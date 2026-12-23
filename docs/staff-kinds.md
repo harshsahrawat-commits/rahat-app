@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-23 at 921323f9
+verified: 2026-12-23 at d66a6936
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -138,7 +138,8 @@ whatever the admin's kind says.
 | `pay.manage` | Look after salaries: see every employee's pay and record each month's | the Accounts kind's by default (the owner, 15 November 2026; migration `20261115220000`, which taught the database the tick and gave it to every school's Accounts kind at once, as production held no school); about staff, not children, so reach does not apply, and given to one person or taken from one for the whole school only (the admin's form asks no "Where" for it, and the database refuses some Classes or one Section). Also anyone in Finance today while it is switched on, unless the admin unticks it for that person (D5 of the departments, migration `20261122070000`), and the school's admin as the admin since #1051 (below). Without it, every employee reads only their own pay, and the principal a count with no amounts (`docs/pay.md`). Decided by Harsh on 5 Dec 2026 (audit F-017): whether the principal sees names and amounts is each school's own choice, asked during its onboarding week; today the admin gives it to her alone with this tick or a place in Finance |
 | `circulars.receive` | Receive the board's circulars | the Principal kind's by default (so the principal, the vice principal and the in-charges), and the school's admin as the admin (migration `20261128120000`; the owner, 31 October 2026); only in a school whose board on Settings is CBSE (`school_board()`), and given to one person or taken from one for the whole school only, as salaries are. Each new CBSE circular reaches them in two plain lines ([board circulars](board-circulars.md)) |
 | `fees.manage` | Keep fees | the school's fee plan and every child's fees, where the school has the fees module ([fees](fees.md)); given or taken for the whole school only; opens Fees in the side menu (the Fee plan page), and records payments with their receipts on a child's fees page |
-| `transport.manage`, `library.manage` | Planned features | not in Rahat yet; a kind may hold the code before the feature exists |
+| `transport.manage` | Planned feature | the school's buses and every child's place on one, where the school has the transport module ([transport](transport.md)): the database holds them since migration `20261223090000`, and its pages come next; given or taken for the whole school only |
+| `library.manage` | Planned feature | not in Rahat yet; a kind may hold the code before the feature exists |
 
 **Reach.** Each kind says whose records its ticks reach (`staff_kinds.reach`): every child
 (`school`), or only the children in the person's care (`own`): the Section they are Class
@@ -186,8 +187,8 @@ owner, 3 October 2026, [#64](https://github.com/harshsahrawat-commits/rahat-app/
 | Accounts | Accountant, fee clerk | look after salaries; fees when built | every child |
 | Medical | nurse, doctor | health | every child |
 | Library and laboratory | Librarian, laboratory staff | library when built | every child |
-| Transport | transport in-charge, driver, conductor | transport when built. Drivers and bus attendants are a later kind of user: for now they are on the staff record with no sign-in, and the Transport in-charge uses Rahat (the owner, 5 December 2026, audit F-043; not built yet: Driver is a post title of this kind, which signs in) | every child |
-| Support, no access | housekeeping, security, estate | nothing; on record only; can never sign in | none |
+| Transport | transport in-charge | transport (part 1 built, `docs/transport.md`; its pages follow) | every child |
+| Support, no access | housekeeping, security, estate; drivers, conductors and bus attendants, until the bus driver and the marshal become two user types of their own (the owner, 22 December 2026, in place of audit F-043; not built yet, `docs/transport.md`; on record only since migration `20261223090000`) | nothing; on record only; can never sign in | none |
 
 Decided by Harsh on 5 Dec 2026 (audit F-257): Rahat's users are of two kinds, the school's
 employees and the parents. The ten default kinds above stay for now, drawn from section 1's
@@ -491,8 +492,8 @@ school can rename, add or stop using any of them.
 | Accounts | Accounts Officer, Accountant, Cashier | none until fees are built |
 | Medical | Medical Officer, Nurse, Compounder | none |
 | Library and laboratory | Librarian, Library Assistant, Laboratory Assistant, Laboratory Technical Assistant, Lab Attendant | none until the library is built |
-| Transport | Transport In-charge, Driver, Conductor, Bus Attendant | none until transport is built |
-| Support, no access | Multi-Tasking Staff (Peon), Security Guard, Night Watchman, Housekeeping, Gardener, Maintenance | none |
+| Transport | Transport In-charge | none |
+| Support, no access | Driver, Conductor, Bus Attendant, Multi-Tasking Staff (Peon), Security Guard, Night Watchman, Housekeeping, Gardener, Maintenance | none |
 
 **Adding a person.** The admin chooses the kind, then one of that kind's post titles, then
 what the person does:
