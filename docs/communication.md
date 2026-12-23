@@ -588,7 +588,8 @@ still names the families who were waiting. The database holds who may close
 and when (`notice_may_close()`, `close_notice()`, migration 20261223050000):
 its sender, or, once the sender's last day has passed, the admin (not their
 post's next holder, who holds a leaver's notice only while it still collects
-answers); and it refuses any new answer to a closed notice. One answer was
+answers); and it refuses any new answer to a closed notice, a slip signed
+on paper included (`record_signed_on_paper()`, migration 20261223060000). One answer was
 already in: a family whose signatures were all in before the closing still
 gets its signed copy finished, and its Done with it. As for a withdrawn
 notice, a closed one that asked a family for a reply no longer says one is

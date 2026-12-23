@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-22 at 91c5f62
+verified: 2026-12-22 at 66a45b5
 ---
 # When someone leaves the school
 
@@ -544,6 +544,9 @@ whose access has closed.
 | fit_request_answers | written_by | account | kept | Who wrote an answer on a Fit my school request (the admin, or someone on the Rahat team), kept with it. |  |
 | fit_requests | asked_by | account | kept | The admin who sent a Fit my school request, kept with it; whoever is the school's admin reads the school's requests, an earlier admin's included (`is_admin`). Her waiting cards are cancelled the day after her last day, so a Ready request of hers becomes Not now. | `docs/fit-my-school.md` |
 | fit_requests | staff_id | staff | kept | The admin's staff row on a Fit my school request, kept with her name; emptied if the row is ever deleted. | `docs/fit-my-school.md` |
+| forms_signed_on_paper | mistake_marked_by | account | kept | A record of who did it, kept with their name. |  |
+| forms_signed_on_paper | recorded_by | account | kept | A record of who did it, kept with their name. |  |
+| forms_signed_on_paper | student_id | child | kept | His family's form signed on paper and its photo are write-once and kept with his signed forms (20261223060000). | `docs/documents.md` |
 | guardians | verified_by | staff | kept | A record of who did it, kept with their name. |  |
 | guardians | user_id | family | closes | A family's sign-in reads each child for 90 days after his last day, and has the Rahat bar only while a child of theirs is still at the school (`family_window_open()`, `memory_side_open()`, 20261202200000). Seven days after the 90 days their diary, chats, cards, scheduled tasks and own skills at the school are erased (`family_leaver_due()`, 20261202210000); the guardian row stays. A parent with no counted link left has the day that last link ended counted as their last day (`family_links_ended`, 20261216140000, #1182). | `family_window_open()`, `family_leaver_due()` |
 | handover_notes | leaver_id | staff | kept | Her handover note for each part of her work, written up to the end of her last day and kept: whoever takes each part reads its note from the day they take it, and the admin reads every one (`handover_parts_on()`, 20261211230000). | `write_handover_note_on()` |

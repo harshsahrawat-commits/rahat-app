@@ -7077,6 +7077,85 @@ export type Database = {
           },
         ]
       }
+      forms_signed_on_paper: {
+        Row: {
+          answer: string
+          file_id: string
+          id: string
+          issue_id: string
+          mistake_marked_at: string | null
+          mistake_marked_by: string | null
+          notice_id: string
+          recorded_at: string
+          recorded_by: string | null
+          school_id: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer: string
+          file_id: string
+          id?: string
+          issue_id: string
+          mistake_marked_at?: string | null
+          mistake_marked_by?: string | null
+          notice_id: string
+          recorded_at?: string
+          recorded_by?: string | null
+          school_id: string
+          student_id: string
+        }
+        Update: {
+          answer?: string
+          file_id?: string
+          id?: string
+          issue_id?: string
+          mistake_marked_at?: string | null
+          mistake_marked_by?: string | null
+          notice_id?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          school_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "forms_signed_on_paper_file_id_school_id_fkey"
+            columns: ["file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "forms_signed_on_paper_issue_id_school_id_fkey"
+            columns: ["issue_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "issued_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "forms_signed_on_paper_notice_id_school_id_fkey"
+            columns: ["notice_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "notices"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "forms_signed_on_paper_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "forms_signed_on_paper_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       guardians: {
         Row: {
           address: string | null
@@ -15127,6 +15206,23 @@ export type Database = {
           original_name: string
         }[]
       }
+      child_forms_signed_on_paper: {
+        Args: { p_student: string }
+        Returns: {
+          answer: string
+          can_mark_mistake: boolean
+          content_type: string
+          issue_id: string
+          issue_number: string
+          issue_title: string
+          notice_id: string
+          notice_title: string
+          paper_id: string
+          recorded_at: string
+          replaced: boolean
+          storage_path: string
+        }[]
+      }
       child_leave_i_record: { Args: { p_student: string; s: string }; Returns: boolean }
       // Called only inside tell_child_leave(), give_child_leave_reason() and withdraw_child_leave() (no grant to anyone).
       child_leave_teller: {
@@ -15732,6 +15828,8 @@ export type Database = {
           issue_path: string | null
           issue_title: string | null
           notice_id: string
+          paper_answer: string | null
+          paper_at: string | null
           school_id: string
           signatures_done: number
           student_id: string
@@ -16502,6 +16600,7 @@ export type Database = {
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
       long_leave_plan_days: { Args: { p_school: string }; Returns: number }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
+      mark_paper_form_mistake: { Args: { p_paper: string }; Returns: undefined }
       mark_pay: {
         Args: { p_items: Json; p_key: string; p_month: string; p_school: string }
         Returns: { batch_id: string; saved: number; unchanged: number }[]
@@ -17041,6 +17140,17 @@ export type Database = {
       // Kept by hand as nullable: a mark the Rahat team or the sample data
       // wrote has no marked_at (migration 20261029120000).
       office_takes_its_people: { Args: { p_staff: string; s: string }; Returns: undefined }
+      paper_form_families: {
+        Args: { p_notices: string[] }
+        Returns: { notice_id: string; signed_on: string | null; student_id: string }[]
+      }
+      // Called only inside record_signed_on_paper() (no grant to anyone).
+      paper_form_follower: { Args: { p_notice: string; p_student: string }; Returns: boolean }
+      paper_form_readable: { Args: { p_paper: string }; Returns: boolean }
+      // Called only by the functions of 20261223060000 (no grant to anyone).
+      paper_form_standing: { Args: { p_notice: string; p_student: string }; Returns: string }
+      // Called only inside notice_recipients_guard() (no grant to anyone).
+      paper_form_undone: { Args: { p_notice: string; p_student: string }; Returns: boolean }
       parent_child_attendance: {
         Args: { stu: string }
         Returns: {
@@ -17658,6 +17768,10 @@ export type Database = {
         }
       }
       // Kept by hand: p_sent_by may be empty, as sent_by_staff_id may.
+      record_signed_on_paper: {
+        Args: { p_answer: string; p_file: string; p_notice: string; p_student: string }
+        Returns: string
+      }
       record_transfer_package_send: {
         Args: { p_issue_ids: string[]; p_school: string; p_sent_by: string | null; p_student: string; p_to_email: string }
         Returns: string
