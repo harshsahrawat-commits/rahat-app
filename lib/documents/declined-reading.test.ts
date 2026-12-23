@@ -2,6 +2,7 @@
 // answer need not fit the shape asked for, so these go through the real SDK with only the network stood in.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readStudentLayout } from "@/lib/adapting/student-layout-reader";
 import { readPlannerPages } from "@/lib/calendar/planner-reader";
 import { readExampleCard } from "./example-reader";
 
@@ -35,6 +36,10 @@ describe("A file Claude declines to read", () => {
 
   it("is reported as declined for a report card", async () => {
     expect(await readExampleCard({ kind: "pdf", data: pdf })).toEqual({ ok: false, reason: "refused" });
+  });
+
+  it("is reported as declined for a student list's layout, with what the call used", async () => {
+    expect(await readStudentLayout("Name | Class")).toMatchObject({ ok: false, reason: "refused", usage: { inputTokens: 1, outputTokens: 1 } });
   });
 
   it("is reported as declined for a year planner", async () => {
