@@ -39,14 +39,34 @@ beforeEach(() => {
 });
 
 describe("GET /api/parent/children/[studentId]/paper/[paperId]", () => {
-  it("gives the family the photo of the slip they signed on paper, under the form's name", async () => {
-    const supabase = signedIn({ "rpc.child_forms_signed_on_paper": { data: [ROW] } });
+  it("gives the family the photo of the slip they asked for, of Aarav's two, under the form's name, never kept by a cache on the way", async () => {
+    // Aarav has two slips: the swimming one, listed first, and the zoo trip's; Pooja asks for the zoo trip's.
+    const swimming = {
+      ...ROW,
+      paper_id: "dddddddd-0000-4000-8000-0000000000d2",
+      issue_number: "DEV/CR/2026-27/0009",
+      issue_title: "Swimming consent",
+      recorded_at: "2026-12-23T06:00:00Z",
+      storage_path: "s/uploads/u/swimming.png",
+    };
+    const supabase = signedIn({ "rpc.child_forms_signed_on_paper": { data: [swimming, ROW] } });
     const res = await GET(req(), params());
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("image/png");
     expect(res.headers.get("Content-Disposition")).toContain("Trip consent (signed on paper).png");
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
     expect(supabase.callsFor("rpc.child_forms_signed_on_paper").map((c) => c.args[0])).toEqual([{ p_student: STUDENT }]);
+    expect(mockDownload).toHaveBeenCalledTimes(1);
     expect(mockDownload).toHaveBeenCalledWith("s/uploads/u/slip.png");
+  });
+
+  it("gives a slip the school scanned as a PDF as a PDF", async () => {
+    signedIn({ "rpc.child_forms_signed_on_paper": { data: [{ ...ROW, storage_path: "s/uploads/u/slip.pdf", content_type: "application/pdf" }] } });
+    const res = await GET(req(), params());
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("application/pdf");
+    expect(res.headers.get("Content-Disposition")).toContain("Trip consent (signed on paper).pdf");
+    expect(mockDownload).toHaveBeenCalledWith("s/uploads/u/slip.pdf");
   });
 
   it("answers a slip not on the child's list, or a malformed id, with a 404 and fetches nothing", async () => {

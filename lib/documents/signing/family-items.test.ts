@@ -81,5 +81,10 @@ describe("a form the family signed on paper (a80)", () => {
     const paper = { at: "2026-12-22T06:00:00Z", answer: "consent" };
     expect(signState({ sign: { needed: 2, done: 1, copyId: "c", completedAt: null, paper } }, false)).toBe("paper");
     expect(signState({ sign: { needed: 1, done: 0, copyId: null, completedAt: null, paper } }, true)).toBe("paper");
+    // Pooja gave the one signature on Rahat, Rahat failed to finish her copy, and the school then
+    // recorded her slip signed in ink (record_signed_on_paper() refuses only a finished copy):
+    // her notice says signed on paper, never Finish, which the database would refuse.
+    expect(signState({ sign: { needed: 1, done: 1, copyId: "c", completedAt: null, paper } }, false)).toBe("paper");
+    expect(signState({ sign: { needed: 1, done: 1, copyId: "c", completedAt: null, paper } }, false, true)).toBe("paper");
   });
 });
