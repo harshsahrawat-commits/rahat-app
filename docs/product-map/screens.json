@@ -17417,7 +17417,7 @@
     },
     {
      "label": "Publish / Share marks / Unpublish / Stop sharing / Publish & share",
-     "does": "Takes the step, Publish after 'Publish anyway' while children have no mark (they stay blank, out of the class average); writes every step to the test's history with who and when",
+     "does": "Takes the step, Publish after 'Publish anyway' while children have no mark (they stay blank, out of the class average; if the last blank is filled while Rahat asks, the question says no child is left without a mark and the same button reads Publish); writes every step to the test's history with who and when",
      "calls": "app/actions/marks.releaseTest",
      "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:244"
     },
