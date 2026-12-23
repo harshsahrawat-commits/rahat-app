@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { toChildDocuments } from "@/lib/parent/documents";
-import { toPaperForms, withPaperForms } from "@/lib/documents/signing/paper-forms";
+import { familyPaperForms, withPaperForms } from "@/lib/documents/signing/paper-forms";
 import { isUuid } from "@/lib/school/sessions";
 
 export const runtime = "nodejs";
@@ -77,8 +77,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ studentI
   }
 
   const { documents, signed: signedCopies } = toChildDocuments(rows ?? [], signed ?? []);
-  // A slip the family signed in ink that the school recorded sits beside the copies signed on Rahat (a80).
-  return json({ ok: true, documents, signed: withPaperForms(signedCopies, toPaperForms(papers ?? [])) });
+  // A slip the family signed in ink that the school recorded sits beside the copies signed on Rahat (a80),
+  // the one that counts only, even for a parent who may mark an older one a mistake at work.
+  return json({ ok: true, documents, signed: withPaperForms(signedCopies, familyPaperForms(papers ?? [])) });
 }
 
 /** Every parent response is private and uncacheable — one family's documents. */

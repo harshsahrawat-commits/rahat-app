@@ -45,7 +45,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ studentI
     console.error("[parent/paper] read failed:", error);
     return familyJson({ ok: false, error: "Couldn't load right now. Try again in a moment." }, 502);
   }
-  const paper = (rows ?? []).find((r) => r.paper_id === paperId.toLowerCase());
+  // Only the slip that counts: the database also lists an older one it replaced for whoever may
+  // mark it a mistake, a parent who works at the school among them, but a family is given only its answer.
+  const paper = (rows ?? []).find((r) => r.paper_id === paperId.toLowerCase() && !r.replaced);
   const ending = paper ? ENDINGS[paper.content_type] : undefined;
   if (!paper || !ending) return familyJson({ ok: false, error: NOT_HERE }, 404);
 

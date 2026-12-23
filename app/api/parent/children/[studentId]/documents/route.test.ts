@@ -171,6 +171,36 @@ describe("GET /api/parent/children/[studentId]/documents", () => {
     expect(supabase.callsFor("rpc.child_forms_signed_on_paper")[0]!.args[0]).toEqual({ p_student: STUDENT });
   });
 
+  it("shows a parent who also teaches at the school and recorded an older slip only the slip that counts, with no Mistake, as every other family sees it (a80)", async () => {
+    // child_forms_signed_on_paper() gives whoever may mark a slip a mistake the older
+    // slips too, as replaced, and says they may mark it; the family's page shows neither.
+    const slip = {
+      notice_id: "n2",
+      notice_title: "Zoo trip",
+      issue_id: "i9",
+      issue_number: "DPS/CF/2026-27/0004",
+      issue_title: "Trip consent",
+      storage_path: "s1/uploads/u/slip.jpg",
+      content_type: "image/jpeg",
+      can_mark_mistake: true,
+    };
+    signedIn({
+      ...OWN,
+      [RPC]: { data: [] },
+      "rpc.child_signed_copies": { data: [] },
+      "rpc.child_forms_signed_on_paper": {
+        data: [
+          { ...slip, paper_id: "p2", answer: "consent", recorded_at: "2026-11-15T05:00:00Z", replaced: false },
+          { ...slip, paper_id: "p1", answer: "no_consent", recorded_at: "2026-11-14T05:00:00Z", replaced: true },
+        ],
+      },
+    });
+    const body = await (await call()).json();
+    expect(body.signed).toEqual([
+      { id: "p2", number: "DPS/CF/2026-27/0004", title: "Trip consent", completedAt: "2026-11-15T05:00:00Z", answers: ["consent"], paper: true },
+    ]);
+  });
+
   it("answers a child who is not the caller's, and a malformed id, with the same 404", async () => {
     signedIn({ ...OWN, [RPC]: { data: [] } });
     const stranger = await call(OTHER);

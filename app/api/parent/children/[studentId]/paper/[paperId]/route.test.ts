@@ -58,6 +58,14 @@ describe("GET /api/parent/children/[studentId]/paper/[paperId]", () => {
     expect(mockDownload).not.toHaveBeenCalled();
   });
 
+  it("gives no photo of an older slip a newer one replaced, even to a parent who also teaches at the school and recorded it", async () => {
+    // child_forms_signed_on_paper() lists the older slip for whoever may mark it a mistake;
+    // a family is given only the slip that counts.
+    signedIn({ "rpc.child_forms_signed_on_paper": { data: [{ ...ROW, replaced: true, can_mark_mistake: true }] } });
+    expect((await GET(req(), params())).status).toBe(404);
+    expect(mockDownload).not.toHaveBeenCalled();
+  });
+
   it("is a 502 when the read fails, and a 401 when nobody is signed in", async () => {
     signedIn({ "rpc.child_forms_signed_on_paper": { error: { message: "boom" } } });
     expect((await GET(req(), params())).status).toBe(502);

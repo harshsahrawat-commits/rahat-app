@@ -142,6 +142,9 @@ test("28. A consent slip signed in ink counts: Tarun sends 4-A's families a trip
     await expect(pooja.getByText(/^Signed on paper\./)).toHaveCount(0);
     await expect(pooja.getByRole("button", { name: "Email code" })).toBeVisible();
     await pooja.goto("/parent");
-    await expect(pooja.getByRole("region", { name: "Documents" }).getByRole("listitem").filter({ hasText: form }).filter({ hasText: "Signed on paper" })).toHaveCount(0);
+    // The list loads in the browser: wait for what it says before checking what is missing.
+    const poojasDocuments = pooja.getByRole("region", { name: "Documents" });
+    await expect(poojasDocuments.getByText(/^(Nothing yet\.|What the school issued for your child)/)).toBeVisible();
+    await expect(poojasDocuments.getByRole("listitem").filter({ hasText: form }).filter({ hasText: "Signed on paper" })).toHaveCount(0);
   });
 });
