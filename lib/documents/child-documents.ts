@@ -152,7 +152,7 @@ async function recordAgain(
 ): Promise<SignedCopyRow[]> {
   const standing = rows.filter((x) => !x.replaced);
   if (standing.length === 0) return slips;
-  const { again } = await paperFormsOf(db, [...new Set(standing.map((x) => x.notice_id))]);
+  const { again } = await paperFormsOf(db, [...new Set(standing.map((x) => x.notice_id))], studentId);
   const noticeOf = new Map(standing.filter((x) => again.get(x.notice_id)?.has(studentId)).map((x) => [x.paper_id, x.notice_id]));
   return slips.map((slip) => (noticeOf.has(slip.id) ? { ...slip, recordAgain: { noticeId: noticeOf.get(slip.id)! } } : slip));
 }

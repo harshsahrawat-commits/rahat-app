@@ -241,8 +241,34 @@ describe("readChildDocuments", () => {
       ["Picnic consent", null],
       ["Sports day consent", { noticeId: id(401) }],
     ]);
-    // Asked once, about the notices of the slips that stand only.
-    expect(supabase.callsFor("rpc.paper_form_families").map((c) => c.args[0])).toEqual([{ p_notices: [id(401), id(403)] }]);
+    // Asked once, about the notices of the slips that stand only (the stand-in also records the filter on Aarav's rows).
+    expect(supabase.callsFor("rpc.paper_form_families").filter((c) => c.method === "rpc").map((c) => c.args[0])).toEqual([{ p_notices: [id(401), id(403)] }]);
+  });
+
+  it("asks once, about Aarav alone, when his slip stands on a whole-school notice of 3,500 families", async () => {
+    const papers = [
+      {
+        paper_id: id(501), notice_id: id(401), notice_title: "Sports day", issue_id: id(801), issue_number: "DPS/CF/2026-27/0501",
+        issue_title: "Sports day consent", answer: "consent", recorded_at: "2026-11-14T08:00:00Z", storage_path: "s/uploads/u/slip.jpg",
+        content_type: "image/jpeg", replaced: false, can_mark_mistake: true,
+      },
+    ];
+    // The principal follows every family of the whole-school notice, so the database would list all 3,500 of them.
+    const everyone = Array.from({ length: 3500 }, (_, i) => ({ notice_id: id(401), student_id: id(20000 + i), signed_on: null, record_again: false }));
+    const asked: unknown[][] = [];
+    const supabase = db({
+      "issued_documents.select": { data: [] },
+      "rpc.child_signed_copies": { data: [] },
+      "rpc.child_forms_signed_on_paper": { data: papers },
+      "rpc.paper_form_families": (calls) => {
+        asked.push(calls.filter((c) => c.method === "eq").map((c) => c.args));
+        return { data: [...everyone, { notice_id: id(401), student_id: CHILD, signed_on: "paper", record_again: true }] };
+      },
+    });
+    const out = await readChildDocuments(supabase as never, where);
+    expect(out.signed.map((x) => x.recordAgain ?? null)).toEqual([{ noticeId: id(401) }]);
+    // One request for Aarav's own rows, not four pages of every family (part of the self-check of #1779's button).
+    expect(asked).toEqual([[["student_id", CHILD]]]);
   });
 
   it("asks nothing about recording a slip again when no slip of the child stands", async () => {

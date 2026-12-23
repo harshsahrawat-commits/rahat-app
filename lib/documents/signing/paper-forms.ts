@@ -45,15 +45,18 @@ export type PaperForms = { families: Map<string, PaperFamilies>; again: Map<stri
  * families whose answer this person follows, and those whose slip stands on
  * a notice that still takes one (record_again); a notice with none is left
  * out of each. Read a page at a time in a fixed order, so a whole-school
- * notice of a big school is listed whole (read-pages.ts). A failed read throws.
+ * notice of a big school is listed whole (read-pages.ts). Given a child, only
+ * that child's rows are sent back, so a child's page asks once rather than for
+ * every family of a whole-school notice. A failed read throws.
  */
-export async function paperFormsOf(db: SupabaseClient<Database>, noticeIds: readonly string[]): Promise<PaperForms> {
+export async function paperFormsOf(db: SupabaseClient<Database>, noticeIds: readonly string[], child?: string): Promise<PaperForms> {
   const families = new Map<string, Map<string, PaperSigned>>();
   const again = new Map<string, Set<string>>();
   if (noticeIds.length === 0) return { families, again };
-  const rows = await everyPage((from, to) =>
-    db.rpc("paper_form_families", { p_notices: [...noticeIds] }).order("notice_id").order("student_id").range(from, to),
-  );
+  const rows = await everyPage((from, to) => {
+    const read = db.rpc("paper_form_families", { p_notices: [...noticeIds] });
+    return (child ? read.eq("student_id", child) : read).order("notice_id").order("student_id").range(from, to);
+  });
   for (const r of rows) {
     const these = families.get(r.notice_id) ?? new Map<string, PaperSigned>();
     these.set(r.student_id, r.signed_on === "rahat" || r.signed_on === "paper" ? r.signed_on : null);
