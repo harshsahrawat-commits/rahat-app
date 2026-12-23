@@ -1405,3 +1405,44 @@ describe("An initial typed small before the mark (#1563)", () => {
     expect(says("give Kavya a leave")).toBe(false);
   });
 });
+
+describe("An initial is read only where a name can begin and end (#1563, the review of #1810)", () => {
+  const roster = (...names: string[]) => names.map((name, i) => kid(70 + i, name, String(50 + i)));
+  const says = (words: string, children: RosterChild[], typed: string | null = words) => saidBy(words, children[0]!.name, children[0]!, children, typed);
+
+  it("the A of UKG-A, IV-A, Nursery A or Section A is the Section's, not A Kumar's initial", () => {
+    const two = roster("A Kumar", "Ravi Kumar");
+    for (const words of ["Mark UKG-A Kumar absent", "Mark IV-A Kumar absent", "Mark Class IV A Kumar absent", "Nursery A Kumar absent", "In Section A Kumar is absent"]) {
+      expect(says(words, two), words).toBe(false);
+      expect(says(words, two, null), `spoken: ${words}`).toBe(false);
+    }
+    expect(says("Present today, A Kumar absent", two)).toBe(true);
+    expect(says("Mark A Kumar's attendance, absent", two)).toBe(true);
+  });
+
+  it("the word \"I\" is not Kavya I's initial", () => {
+    const two = roster("Kavya I", "Kavya B");
+    expect(says("Mark Kavya I think she is absent", two)).toBe(false);
+    expect(says("Kavya I forgot to mark, she is absent", two)).toBe(false);
+    expect(says("Mark Kavya I also forgot", two)).toBe(false);
+    expect(says("Mark Kavya I absent", two)).toBe(true);
+    expect(says("Kavya I is present", two)).toBe(true);
+    expect(says("Mark kavya i. absent", two)).toBe(true);
+  });
+
+  it("a longer name said is not the shorter one inside it, however it is spelled", () => {
+    expect(says("Mark Ravee A Kumar absent", roster("A Kumar", "Ravi A Kumar"))).toBe(false);
+    expect(says("Mark Ravee A Kumar absent", roster("A Kumar", "Ravi A Kumar"), null)).toBe(false);
+    expect(says("Mark Ravi A Kumarr absent", roster("Ravi A", "Ravi A Kumar"))).toBe(false);
+    expect(says("Mark Ravi A. Kumarr absent", roster("Ravi A", "Ravi A Kumar"))).toBe(false);
+    expect(says("Mark Ravi A Kumar absent", roster("A Kumar", "Ravi Kumar"))).toBe(false);
+  });
+
+  it("an initial's dot keeps one name together, and a comma keeps two apart", () => {
+    expect(says("Mark Kavya A. Sharma absent", roster("Kavya A Sharma", "Kavya B Sharma"))).toBe(true);
+    expect(says("mark kavya a. today", roster("Kavya A", "Kavya B"))).toBe(true);
+    expect(says("Mark Kavya A. She is absent", roster("Kavya A", "Kavya B"))).toBe(true);
+    expect(says("kavya i will mark her", roster("Kavya I", "Kavya B"))).toBe(false);
+    expect(says("Ravi, A Kumar", roster("Ravi A Kumar", "Ravi B Kumar"))).toBe(false);
+  });
+});

@@ -299,44 +299,56 @@ const numbersSaid = (words: string) =>
 /** The words that can name a child: a lone letter says nothing, since the "a" of "A-101" is also the "A" of "4-A". */
 const namingWords = (s: string) => tokens(s).filter((w) => w.length > 1 || /\p{N}/u.test(w));
 
+/** The words of an attendance sentence that can stand right before, or right after, a whole name. */
+const BEFORE_A_NAME = new Set("mark marked and or also but for of is are was that only please kindly absent present today yes no not except put set make keep".split(" "));
+const AFTER_A_NAME = new Set("is was are as and or also but too absent present on in of from today yesterday tomorrow has had will came left she he roll attendance".split(" "));
+
 /**
- * Where the person's words hold a name with an initial in it, whole and in
- * order: "Kavya A" or "Kavya A.", which tells her from Kavya B (#1563). Each
- * place is the first and last word it takes. "a" and "i" are words too ("give
- * Kavya a warning"), so as an initial they count only as a capital, with
- * their dot or before "absent" or "present"; a letter after a number is a Section's ("4-A Kumar"); and an
- * initial never ends at an apostrophe or hyphen ("Kavya D'Souza").
+ * Whether the person's words hold a name with an initial in it, whole and in
+ * order: "Kavya A" or "Kavya A.", which tells her from Kavya B (#1563). It
+ * counts only where the name can begin and end: beside punctuation or a word of
+ * an attendance sentence. So the "A" of "UKG-A Kumar" or "Section A" is the
+ * Section's, and "Ravee A Kumar" or "Kavya D'Souza" is somebody else; anything
+ * else is asked about. "a" and "i" are words too ("give Kavya a warning",
+ * "Kavya I think"), so they need their dot or "absent" or "present" after
+ * them; only a capital A does without.
  */
-function placesWithInitial(text: string, name: string): { from: number; to: number }[] {
+function holdsWithInitial(text: string, name: string): boolean {
   const parts = tokens(name);
   const initial = (w: string) => /^\p{L}$/u.test(w);
-  if (!parts.some(initial)) return [];
+  if (!parts.some(initial)) return false;
   const words = [...text.matchAll(/[\p{L}\p{M}\p{N}]+/gu)].map((m) => ({ word: m[0], from: m.index, to: m.index + m[0].length }));
   const holds = (part: string, i: number, start: number) => {
     const w = words[start + i];
     if (!w || w.word.toLowerCase() !== part) return false;
-    // Nothing between the words but space, or an initial's dot: "Kavya. A child is away" holds no "Kavya A".
+    // Nothing between the words but space, or an initial's dot: "Kavya, a child is away" holds no "Kavya A".
     if (i > 0 && !(initial(parts[i - 1]!) ? /^\.?[ \t]*$/ : /^[ \t]+$/).test(text.slice(words[start + i - 1]!.to, w.from))) return false;
-    if (!initial(part)) return true;
-    if (/^['’\-‐‑–—][\p{L}\p{N}]/u.test(text.slice(w.to))) return false;
-    if (i === 0 && /\p{N}[\s.\-‐‑–—]*$/u.test(text.slice(0, w.from))) return false;
-    // Typed small, "mark kavya a absent": only a mark follows an initial that way.
-    return (part !== "a" && part !== "i") || w.word !== part || text[w.to] === "." || /^\s+(absent|present)\b/i.test(text.slice(w.to));
+    if (part !== "a" && part !== "i") return true;
+    return w.word === "A" || text[w.to] === "." || /^\s+(is\s+)?(absent|present)\b/i.test(text.slice(w.to));
   };
-  return words.flatMap((_, start) =>
-    parts.every((part, i) => holds(part, i, start)) ? [{ from: words[start]!.from, to: words[start + parts.length - 1]!.to }] : [],
+  const canBegin = (at: number) => {
+    const before = text.slice(0, at);
+    const word = /(?<![\p{L}\p{M}\p{N}\-‐‑–—'’])(\p{L}+)[ \t]+$/u.exec(before)?.[1];
+    return /(^|[,;:.!?(\n])\s*$/.test(before) || BEFORE_A_NAME.has(word?.toLowerCase() ?? "");
+  };
+  const canEnd = (at: number) => {
+    let after = text.slice(at).replace(/^['’]s(?![\p{L}\p{N}])/u, "");
+    // A dot after an initial may belong to the name ("Ravi A. Kumar"), so the word past it is read too.
+    if (initial(parts.at(-1)!)) after = after.replace(/^\./, "");
+    const word = /^[ \t]+(\p{L}+)/u.exec(after)?.[1];
+    return /^\s*($|[,;:.!?)\n])/.test(after) || AFTER_A_NAME.has(word?.toLowerCase() ?? "");
+  };
+  return words.some(
+    (w, start) => parts.every((part, i) => holds(part, i, start)) && canBegin(w.from) && canEnd(words[start + parts.length - 1]!.to),
   );
 }
 
 /**
  * Whether the person's words name this child by the whole name, initial
- * included: somewhere that is not inside another child's longer name ("Ravi A
- * Kumar" is not A Kumar), and, spoken, with no other child's name the same
- * name written another way (a Riya A and a Ria A are asked about, #1550).
+ * included, with no other child's name the same, or, spoken, the same name
+ * written another way (a Riya A and a Ria A are asked about, #1550).
  */
 function saysWithInitial(heard: string, child: RosterChild, roster: readonly RosterChild[], typed: string | null): boolean {
-  const text = heard.normalize("NFC");
-  const others = roster.filter((other) => other.id !== child.id);
   const mine = tokens(child.name);
   const typedNow = new Set(tokens(typed ?? ""));
   const spoken = !namingWords(child.name).some((w) => typedNow.has(w));
@@ -344,9 +356,8 @@ function saysWithInitial(heard: string, child: RosterChild, roster: readonly Ros
     const theirs = tokens(name);
     return theirs.length === mine.length && theirs.every((w, i) => w === mine[i] || (spoken && spellingTwin(nameKey(w), nameKey(mine[i]!))));
   };
-  if (others.some((other) => sameName(other.name))) return false;
-  const theirPlaces = others.flatMap((other) => placesWithInitial(text, other.name));
-  return placesWithInitial(text, child.name).some((at) => !theirPlaces.some((t) => t.from <= at.from && t.to >= at.to && t.to - t.from > at.to - at.from));
+  if (roster.some((other) => other.id !== child.id && sameName(other.name))) return false;
+  return holdsWithInitial(heard.normalize("NFC"), child.name);
 }
 
 /**
