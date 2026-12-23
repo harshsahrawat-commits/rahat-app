@@ -106,13 +106,15 @@ describe("Mrs Sharma records Aarav's trip consent slip, signed in ink", () => {
     expect(rpcs(db)).toEqual([]);
   });
 
-  it("puts the database's refusals in words: not hers to record, no form, already signed on Rahat", async () => {
+  it("puts the database's refusals in words: not hers to record, no form, already signed on Rahat, and a notice its sender closed meanwhile", async () => {
     const cases: [string | undefined, string][] = [
       ["paper_not_yours", W.errors.notYours],
       ["paper_no_form", W.errors.noForm],
       ["paper_signed_on_rahat", W.errors.signedOnRahat],
       ["paper_file", W.errors.notThat],
       ["paper_answer", W.errors.noAnswer],
+      // Mrs Sharma has "Your Class" open when the trip notice's sender closes it: she is told why, not to try again.
+      ["notice_closed", W.errors.closed],
       [undefined, W.errors.failed],
     ];
     for (const [hint, words] of cases) {

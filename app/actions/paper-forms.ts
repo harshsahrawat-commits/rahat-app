@@ -82,6 +82,7 @@ const REFUSALS: Record<string, string> = {
   paper_signed_on_rahat: w.errors.signedOnRahat,
   paper_file: w.errors.notThat,
   paper_answer: w.errors.noAnswer,
+  notice_closed: w.errors.closed,
 };
 
 /**

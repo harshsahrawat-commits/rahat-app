@@ -1045,7 +1045,8 @@ export const PAPER_FORM_WORDS = {
   mistakeAria: (title: string) => `Mistake: ${title}`,
   /** Under a slip a newer one replaced, shown only to whoever may mark it a mistake. */
   replaced: "A newer slip replaced this one. If this slip is not this child's, mark it a mistake.",
-  mistakeSure: "Was this slip recorded for the wrong child? It stays on record, marked a mistake, and can't be unmarked. The family is asked to sign again unless another answer of theirs stands.",
+  mistakeSure:
+    "Was this slip recorded for the wrong child? It stays on record, marked a mistake, and can't be unmarked. The family is asked to sign again unless another answer of theirs stands. On a notice that was closed or withdrawn, nobody is asked again and no new slip can be recorded.",
   mistakeYes: "Mark mistake",
   /** In place of the button, beside a family that signed already and owes only the file the notice also asks for. */
   signedAlready: (on: "rahat" | "paper") => (on === "paper" ? "Signed on paper; file to come" : "Signed on Rahat; file to come"),
@@ -1058,6 +1059,8 @@ export const PAPER_FORM_WORDS = {
     notYours: "You can't record this family's form. Its sender, the principal, the admin and the child's Class teacher can.",
     noForm: "This notice has no form to sign any more, or it was withdrawn.",
     signedOnRahat: "This family has already signed the form on Rahat.",
+    /** The notice's sender closed it past its deadline meanwhile (20261223050000). */
+    closed: "This notice was closed by its sender, so it takes no more answers, a slip signed on paper included.",
     failed: "Rahat couldn't record the slip. Try again.",
     mistakeNotYours: "Only whoever recorded this slip, or the admin, can mark it a mistake.",
     mistakeAlready: "This slip is already marked a mistake.",

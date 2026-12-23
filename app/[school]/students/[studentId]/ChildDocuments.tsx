@@ -35,7 +35,15 @@ import { showIssuedDocumentToFamily } from "@/app/actions/issue";
 import { markPaperFormMistake } from "@/app/actions/paper-forms";
 import Button from "@/components/ui/Button";
 import type { ChildDocument } from "@/lib/documents/child-documents";
-import { CHILD_DOCUMENTS_WORDS as w, CHILD_FAMILY_FILES_WORDS, CHILD_SIGNED_WORDS, FAMILY_SIGNING_WORDS, ISSUE_WORDS, PAPER_FORM_WORDS } from "@/lib/documents/words";
+import {
+  CHILD_DOCUMENTS_WORDS as w,
+  CHILD_FAMILY_FILES_WORDS,
+  CHILD_SIGNED_WORDS,
+  COULDNT_REACH,
+  FAMILY_SIGNING_WORDS,
+  ISSUE_WORDS,
+  PAPER_FORM_WORDS,
+} from "@/lib/documents/words";
 import type { ChildFamilyFile } from "@/lib/documents/signing/family-file-reads";
 import type { SignedCopyRow } from "@/lib/parent/documents";
 import { dayInWords } from "@/lib/school/dates";
@@ -86,6 +94,9 @@ export default function ChildDocuments({
       if (!done.ok) setProblem(done.error);
       // A plain page load redraws Signed forms without the slip (a router refresh could stall, #252).
       else window.location.reload();
+    } catch {
+      // No answer at all (the wifi down, a new version deployed meanwhile): the slip still stands, so say so.
+      setProblem(COULDNT_REACH);
     } finally {
       setBusy(null);
       setWrong(null);

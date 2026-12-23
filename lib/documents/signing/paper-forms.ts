@@ -12,8 +12,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import { readData } from "@/lib/supabase/read-guard";
 import type { SignedCopyRow } from "@/lib/parent/documents";
+import { everyPage } from "./read-pages";
 
 type PaperRpcRow = Database["public"]["Functions"]["child_forms_signed_on_paper"]["Returns"][number];
 
@@ -32,12 +32,16 @@ export type PaperFamilies = ReadonlyMap<string, PaperSigned>;
 /**
  * For each of the notices given that carries a form families sign, the
  * waiting families whose answer this person follows; a notice with none is
- * left out. A failed read throws.
+ * left out. Read a page at a time in a fixed order, so a whole-school notice
+ * of a big school is listed whole (read-pages.ts). A failed read throws.
  */
 export async function paperFormFamilies(db: SupabaseClient<Database>, noticeIds: readonly string[]): Promise<Map<string, PaperFamilies>> {
   const byNotice = new Map<string, Map<string, PaperSigned>>();
   if (noticeIds.length === 0) return byNotice;
-  for (const r of readData(await db.rpc("paper_form_families", { p_notices: [...noticeIds] })) ?? []) {
+  const rows = await everyPage((from, to) =>
+    db.rpc("paper_form_families", { p_notices: [...noticeIds] }).order("notice_id").order("student_id").range(from, to),
+  );
+  for (const r of rows) {
     const families = byNotice.get(r.notice_id) ?? new Map<string, PaperSigned>();
     families.set(r.student_id, r.signed_on === "rahat" || r.signed_on === "paper" ? r.signed_on : null);
     byNotice.set(r.notice_id, families);

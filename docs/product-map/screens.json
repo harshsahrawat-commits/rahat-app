@@ -14408,7 +14408,7 @@
      "label": "Download PDF (in 'Documents')",
      "to": null,
      "when": "On each issued document of the child",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:146",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:157",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
@@ -14422,14 +14422,14 @@
      "label": "Download photo (in 'Signed forms')",
      "to": null,
      "when": "Each slip the child's family signed in ink that the school recorded, for whoever may read it (should-have a80)",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:203",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:214",
      "toNote": "the photo or scan of the slip, through /api/paper/<record>, which reads the record as the person"
     },
     {
      "label": "Download copy (in 'Signed forms')",
      "to": null,
      "when": "Each finished copy of a form the child's family signed, for whoever may read it",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:213",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:224",
      "toNote": "the family's signed copy with Rahat's certificate of completion, through /api/signed/<copy>/pdf, which reads the copy as the person"
     },
     {
@@ -14449,7 +14449,7 @@
      "label": "Download (in 'From the family')",
      "to": null,
      "when": "Each file the child's family uploaded in answer to a notice, for the notice's sender, the admin, the principal and staff who may read the child",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:245",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:256",
      "toNote": "the family's upload, a photo or a PDF, through /api/notices/<id>/files/<row>, which reads notice_files_given() as the person"
     }
    ],
@@ -16602,38 +16602,38 @@
      "label": "A Section's button (more than one)",
      "to": "/[school]/your-class",
      "when": "A Class teacher of two or more Sections",
-     "at": "app/[school]/your-class/page.tsx:109"
+     "at": "app/[school]/your-class/page.tsx:105"
     },
     {
      "label": "Take attendance / Attendance register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "When the Section has children today",
-     "at": "app/[school]/your-class/page.tsx:189"
+     "at": "app/[school]/your-class/page.tsx:185"
     },
     {
      "label": "A child's name in 'Away today'",
      "to": "/[school]/students/[studentId]",
      "when": "When a leave the school was told about keeps a child of the Section away today",
-     "at": "app/[school]/your-class/page.tsx:179",
+     "at": "app/[school]/your-class/page.tsx:175",
      "toNote": "/[school]/students/<the child>#leave"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:204"
+     "at": "app/[school]/your-class/page.tsx:200"
     },
     {
      "label": "A child's name in 'Attendance rules'",
      "to": "/[school]/students/[studentId]",
      "when": "Each child of the Section close to a rule's line or under it",
-     "at": "app/[school]/your-class/page.tsx:296"
+     "at": "app/[school]/your-class/page.tsx:292"
     },
     {
      "label": "Message family",
      "to": "/[school]/students/[studentId]/attendance-letter",
      "when": "Beside each child of the Section close to a rule's line or under it",
-     "at": "app/[school]/your-class/page.tsx:305",
+     "at": "app/[school]/your-class/page.tsx:301",
      "toNote": "/[school]/students/<the child>/attendance-letter?rule=<the rule>"
     },
     {
@@ -16647,13 +16647,13 @@
      "label": "Open remarks",
      "to": "/[school]/remarks/sections/[sectionId]",
      "when": "A Class teacher who writes remarks",
-     "at": "app/[school]/your-class/page.tsx:225"
+     "at": "app/[school]/your-class/page.tsx:221"
     },
     {
      "label": "Report cards",
      "to": "/[school]/your-class/report-cards",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:237"
+     "at": "app/[school]/your-class/page.tsx:233"
     },
     {
      "label": "A child's name in the results",
@@ -16683,7 +16683,7 @@
      "label": "School set-up (Change this in School set-up.)",
      "to": "/[school]/admin/staff",
      "when": "The admin, who is the Class teacher of no Section (#1386)",
-     "at": "app/[school]/your-class/page.tsx:86"
+     "at": "app/[school]/your-class/page.tsx:82"
     }
    ],
    "access": [
@@ -16720,7 +16720,7 @@
      ],
      "result": "opens",
      "note": "A Class teacher today (the seeded teacher is Class teacher of 4-A): the Section's attendance, children and results, read through the table rules (a Class teacher sees every subject's published tests of her Section; #64)",
-     "at": "app/[school]/your-class/page.tsx:100",
+     "at": "app/[school]/your-class/page.tsx:96",
      "text": "if (!chosen) {"
     },
     {
@@ -16734,7 +16734,7 @@
      ],
      "result": "opens",
      "note": "Anyone on staff who is not a Class teacher today is told so on the page, beside the side menu; the side menu offers 'Your Class' only to a Class teacher. Any kind can be made a Class teacher in School set-up, the principal never (the owner, 28 October 2026)",
-     "at": "app/[school]/your-class/page.tsx:77",
+     "at": "app/[school]/your-class/page.tsx:73",
      "text": "if (sections.length === 0) {"
     }
    ],

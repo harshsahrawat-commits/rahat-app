@@ -47,6 +47,16 @@ describe("paperFormFamilies", () => {
     expect(supabase.callsFor("rpc.paper_form_families")).toHaveLength(1);
   });
 
+  it("lists every one of 3,500 families waiting on a whole-school notice, reading them a page at a time in a fixed order", async () => {
+    const families = Array.from({ length: 3500 }, (_, i) => ({ notice_id: TRIP, student_id: id(10000 + i), signed_on: null }));
+    const supabase = db({ "rpc.paper_form_families": { data: families } });
+    const paper = await paperFormFamilies(supabase as never, [TRIP]);
+    expect(paper.get(TRIP)?.size).toBe(3500);
+    expect(paper.get(TRIP)?.has(id(13499))).toBe(true);
+    // Four pages of at most 1,000 rows (the most one request answers), each asking the same list.
+    expect(supabase.callsFor("rpc.paper_form_families")).toHaveLength(4);
+  });
+
   it("throws when the read fails, rather than showing no button", async () => {
     const supabase = db({ "rpc.paper_form_families": { data: null, error: { message: "permission denied", code: "42501" } } });
     await expect(paperFormFamilies(supabase as never, [TRIP])).rejects.toThrow();

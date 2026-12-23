@@ -24,6 +24,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
+import { everyPage, inPieces } from "./read-pages";
 
 type Db = SupabaseClient<Database>;
 
@@ -208,40 +209,59 @@ export async function readNoticeConsents(
   const attachment = readData(await db.from("notice_attachments").select("issue_id, families_sign").eq("notice_id", noticeId).maybeSingle());
   if (!attachment?.issue_id) return null;
   const familiesSign: 1 | 2 | null = attachment.families_sign === 1 || attachment.families_sign === 2 ? attachment.families_sign : null;
+  // A whole-school notice of a big school has thousands of copies and slips:
+  // each list is read a page at a time and named in pieces (read-pages.ts).
   const [issue, copies, papers] = await Promise.all([
     db.from("issued_documents").select("id, number, title").eq("id", attachment.issue_id).maybeSingle(),
-    db
-      .from("signed_copies")
-      .select("id, student_id, signatures_needed, completed_at, started_at")
-      .eq("notice_id", noticeId)
-      .order("started_at", { ascending: true }),
+    everyPage((from, to) =>
+      db
+        .from("signed_copies")
+        .select("id, student_id, signatures_needed, completed_at, started_at")
+        .eq("notice_id", noticeId)
+        .order("started_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
     // The slips signed in ink recorded on this notice; each family's standing one counts (standingSlips()).
     familiesSign
-      ? db.from("forms_signed_on_paper").select("id, student_id, answer, recorded_at, mistake_marked_at").eq("notice_id", noticeId)
-      : Promise.resolve(null),
+      ? everyPage((from, to) =>
+          db
+            .from("forms_signed_on_paper")
+            .select("id, student_id, answer, recorded_at, mistake_marked_at")
+            .eq("notice_id", noticeId)
+            .order("recorded_at", { ascending: true })
+            .order("id", { ascending: true })
+            .range(from, to),
+        )
+      : Promise.resolve([]),
   ]);
   const issueRow = readData(issue);
-  const paperOf = standingSlips((papers ? readData(papers) : null) ?? []);
+  const paperOf = standingSlips(papers);
   // A family recorded on paper is answered by its slip: a copy it had begun on Rahat no longer counts.
-  const copyRows = (readData(copies) ?? []).filter((c) => !paperOf.has(c.student_id));
+  const copyRows = copies.filter((c) => !paperOf.has(c.student_id));
   const base = { issue: issueRow ? { id: issueRow.id, number: issueRow.number, title: issueRow.title } : null, familiesSign };
   if (copyRows.length === 0 && paperOf.size === 0) return { ...base, copies: [] };
 
-  const [signatures, named] = await Promise.all([
-    copyRows.length === 0
-      ? Promise.resolve(null)
-      : db
-          .from("document_signatures")
-          .select("copy_id, copy_slot, answer")
-          .in(
-            "copy_id",
-            copyRows.map((c) => c.id),
-          )
-          .order("copy_slot", { ascending: true }),
-    names([...new Set([...copyRows.map((c) => c.student_id), ...paperOf.keys()])]),
+  const [signatures, namePieces] = await Promise.all([
+    Promise.all(
+      inPieces(copyRows.map((c) => c.id)).map((ids) =>
+        everyPage((from, to) =>
+          db
+            .from("document_signatures")
+            .select("id, copy_id, copy_slot, answer")
+            .in("copy_id", ids)
+            .order("copy_id", { ascending: true })
+            .order("copy_slot", { ascending: true })
+            .order("id", { ascending: true })
+            .range(from, to),
+        ),
+      ),
+    ),
+    Promise.all(inPieces([...new Set([...copyRows.map((c) => c.student_id), ...paperOf.keys()])]).map(names)),
   ]);
+  const named = new Map(namePieces.flatMap((m) => [...m]));
   const answersOf = new Map<string, string[]>();
-  for (const s of (signatures ? readData(signatures) : null) ?? []) {
+  for (const s of signatures.flat()) {
     if (!s.copy_id || !s.answer) continue;
     answersOf.set(s.copy_id, [...(answersOf.get(s.copy_id) ?? []), s.answer]);
   }

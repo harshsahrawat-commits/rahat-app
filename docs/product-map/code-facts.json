@@ -101933,7 +101933,7 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:146",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:157",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -101943,7 +101943,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${entry.sourceDocumentId}?correct=${entry.id}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:152",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:163",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -101953,7 +101953,7 @@
      "kind": "link",
      "written": "/api/paper/${copy.id}?school=${schoolId}",
      "pattern": "/api/paper/*",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:203",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:214",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -101963,7 +101963,7 @@
      "kind": "link",
      "written": "/api/signed/${copy.id}/pdf?school=${schoolId}",
      "pattern": "/api/signed/*/pdf",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:213",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:224",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -101973,7 +101973,7 @@
      "kind": "link",
      "written": "/api/notices/${f.noticeId}/files/${f.rowId}?school=${schoolId}",
      "pattern": "/api/notices/*/files/*",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:245",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:256",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -108951,7 +108951,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/class-teachers",
      "pattern": "/*/admin/staff/class-teachers",
-     "at": "app/[school]/your-class/page.tsx:86",
+     "at": "app/[school]/your-class/page.tsx:82",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/class-teachers"
@@ -108961,7 +108961,7 @@
      "kind": "link",
      "written": "/${school}/your-class?section=${s.id}",
      "pattern": "/*/your-class",
-     "at": "app/[school]/your-class/page.tsx:109",
+     "at": "app/[school]/your-class/page.tsx:105",
      "from": "screen",
      "targets": [
       "/[school]/your-class"
@@ -108971,7 +108971,7 @@
      "kind": "link",
      "written": "/${school}/students/${a.studentId}#leave",
      "pattern": "/*/students/*",
-     "at": "app/[school]/your-class/page.tsx:179",
+     "at": "app/[school]/your-class/page.tsx:175",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -108982,7 +108982,7 @@
      "kind": "link",
      "written": "/${school}/students/${c.studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/your-class/page.tsx:204",
+     "at": "app/[school]/your-class/page.tsx:200",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -108993,7 +108993,7 @@
      "kind": "link",
      "written": "/${school}/remarks/sections/${chosen.id}",
      "pattern": "/*/remarks/sections/*",
-     "at": "app/[school]/your-class/page.tsx:225",
+     "at": "app/[school]/your-class/page.tsx:221",
      "from": "screen",
      "targets": [
       "/[school]/remarks/sections/[sectionId]"
@@ -109003,7 +109003,7 @@
      "kind": "link",
      "written": "/${school}/your-class/report-cards${sections.length > 1 ?",
      "pattern": "/*/your-class/report-cards${sections.length > 1 ",
-     "at": "app/[school]/your-class/page.tsx:237",
+     "at": "app/[school]/your-class/page.tsx:233",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -109013,7 +109013,7 @@
      "kind": "link",
      "written": "/${school}/students/${c.studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/your-class/page.tsx:296",
+     "at": "app/[school]/your-class/page.tsx:292",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -109025,7 +109025,7 @@
      "written": "/${school}/sections/${chosen.id}/attendance",
      "via": "register",
      "pattern": "/*/sections/*/attendance",
-     "at": "app/[school]/your-class/page.tsx:189",
+     "at": "app/[school]/your-class/page.tsx:185",
      "from": "screen",
      "targets": [
       "/[school]/sections/[sectionId]/attendance"
@@ -109514,22 +109514,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/your-class/page.tsx:74",
+     "at": "app/[school]/your-class/page.tsx:70",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/your-class/page.tsx:73",
+     "at": "app/[school]/your-class/page.tsx:69",
      "from": "screen"
     },
     {
      "gate": "registersIKeep",
-     "at": "app/[school]/your-class/page.tsx:140",
+     "at": "app/[school]/your-class/page.tsx:136",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/your-class/page.tsx:83",
+     "at": "app/[school]/your-class/page.tsx:79",
      "from": "screen"
     },
     {
