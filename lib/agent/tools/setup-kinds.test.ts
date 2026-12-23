@@ -313,6 +313,91 @@ describe("taking away salaries or health information that Finance or Medical giv
     expect((await read(takenWhen({ from: "2026-12-01" }))).throughDepartments).toEqual(LOOKS);
   });
 
+  // Part 54's review of #1582: See salaries (pay.see) and looking after salaries (pay.manage) each show every employee's
+  // payslips, so taking one away leaves the other showing them, as health.see and health.manage do above.
+  const seePay = (over: Partial<PersonAbility> = {}) => ability(57, 61, "pay.see", over);
+  const tarunWith = (places: DepartmentPlace[], abilities: PersonAbility[] = ABILITIES, kinds: KindRow[] = KINDS) =>
+    withPlaces(places, { abilities: vi.fn(async () => abilities), kinds: vi.fn(async () => kinds) });
+  // A school that ticks See salaries on its Teacher kind.
+  const teachersSeePay = () => KINDS.map((k) => (k.builtInKey === "teacher" ? kind(31, "teacher", { codes: [...preset("teacher").codes, "pay.see"] }) : k));
+  const onAccounts = (abilities: PersonAbility[] = ABILITIES) =>
+    reads({
+      kinds: vi.fn(async () => [...KINDS, kind(35, "accounts")]),
+      people: vi.fn(async () => PEOPLE.map((p) => (p.id === uid(61) ? { ...p, kindId: uid(35) } : p))),
+      abilities: vi.fn(async () => abilities),
+    });
+
+  it("taking away Tarun's salaries through Finance while See salaries is his own or his kind's, says he can no longer record them and that he still sees every payslip", async () => {
+    const own = await takeAway(tarunWith([place(61, "finance")], [...ABILITIES, seePay()]), {});
+    expect(own.card).toMatchObject({ proposal: { code: "pay.manage", given: false, through: "Finance", paySeenAlsoBy: "an ability given to them on its own" } });
+    expect((await takeAway(tarunWith([place(61, "finance")], ABILITIES, teachersSeePay()), {})).card).toMatchObject({
+      proposal: { code: "pay.manage", through: "Finance", paySeenAlsoBy: "their kind of account (Teacher)" },
+    });
+    // Looking after salaries from the Accounts kind, with See salaries of his own: the card names that too.
+    const accounts = await takeAway(onAccounts([...ABILITIES, seePay()]), {});
+    expect(accounts.card).toMatchObject({ proposal: { code: "pay.manage", given: false, paySeenAlsoBy: "an ability given to them on its own" } });
+    expect(accounts.card!.proposal).not.toHaveProperty("through");
+    // Without See salaries, or with it ended or taken away, the card says nothing more.
+    for (const [why, extra] of [
+      ["never given", []],
+      ["ended on 31 October", [seePay({ to: "2026-10-31" })]],
+      ["taken away", [seePay({ given: false })]],
+    ] as const) {
+      const card = (await takeAway(tarunWith([place(61, "finance")], [...ABILITIES, ...extra]), {})).card;
+      expect(card, why).toMatchObject({ proposal: { code: "pay.manage", given: false, through: "Finance" } });
+      expect(card!.proposal, why).not.toHaveProperty("paySeenAlsoBy");
+    }
+  });
+
+  it("taking away See salaries that Tarun's kind gives, while Finance or an ability of his own lets him look after salaries, makes the card and names what still shows him every payslip", async () => {
+    const seeing = { ability: "pay.see" };
+    const finance = await takeAway(tarunWith([place(61, "finance")], ABILITIES, teachersSeePay()), seeing);
+    expect(finance.card).toMatchObject({ proposal: { code: "pay.see", given: false, scope: "school", paidAlsoBy: "their place in Finance" } });
+    expect(finance.card!.proposal).not.toHaveProperty("through");
+    expect((await takeAway(tarunWith([], [...ABILITIES, ability(58, 61, "pay.manage")], teachersSeePay()), seeing)).card).toMatchObject({
+      proposal: { code: "pay.see", paidAlsoBy: "an ability given to them on its own" },
+    });
+    // Nothing else lets him look after salaries, or Finance's is taken away for good: the card names nothing more.
+    for (const [why, places, abilities] of [
+      ["no place in Finance", [], ABILITIES],
+      ["Finance's taken away for good", [place(61, "finance")], [...ABILITIES, ability(58, 61, "pay.manage", { given: false, from: "2026-10-01" })]],
+    ] as const) {
+      const card = (await takeAway(tarunWith([...places], [...abilities], teachersSeePay()), seeing)).card;
+      expect(card, why).toMatchObject({ proposal: { code: "pay.see", given: false } });
+      expect(card!.proposal, why).not.toHaveProperty("paidAlsoBy");
+    }
+  });
+
+  it("asked to stop Tarun seeing salaries when only Finance, the Accounts kind or an ability of his own to look after them shows him every payslip, says what does and how to stop it, never that there is nothing to take away", async () => {
+    const seeing = { ability: "pay.see" };
+    const finance = await takeAway(tarunWith([place(61, "finance")]), seeing);
+    expect(finance.card).toBeUndefined();
+    expect(finance.output).toEqual({
+      notProposed:
+        "Their place in Finance lets Tarun Teacher Test look after salaries, which shows every employee's payslips (pay.manage), so taking away only seeing them (pay.see) would not stop it: to stop it, take away pay.manage.",
+    });
+    expect((await takeAway(onAccounts(), seeing)).output).toEqual({
+      notProposed:
+        "Their kind of account (Accounts) lets Tarun Teacher Test look after salaries, which shows every employee's payslips (pay.manage), so taking away only seeing them (pay.see) would not stop it: to stop it, take away pay.manage.",
+    });
+    expect((await takeAway(tarunWith([], [...ABILITIES, ability(58, 61, "pay.manage")]), seeing)).output).toEqual({
+      notProposed:
+        "An ability given to them on its own lets Tarun Teacher Test look after salaries, which shows every employee's payslips (pay.manage), so taking away only seeing them (pay.see) would not stop it: to stop it, end what they were given on its own (Given: look after salaries: see every employee's pay and record each month's, across the school).",
+    });
+    // See salaries of his own as well: the admin is told to end that too.
+    expect((await takeAway(tarunWith([place(61, "finance")], [...ABILITIES, seePay()]), seeing)).output).toMatchObject({
+      notProposed: expect.stringContaining("to stop it, take away pay.manage and end what they were given on its own (Given: see salaries: every employee's payslips, without recording them, across the school)."),
+    });
+    // His kind gives See salaries and it is already taken away, while Finance still shows him every payslip.
+    const seeingTaken = await takeAway(tarunWith([place(61, "finance")], [...ABILITIES, seePay({ given: false, from: "2026-10-01" })], teachersSeePay()), seeing);
+    expect(seeingTaken.output).toEqual({
+      notProposed:
+        "Tarun Teacher Test has that already: Taken away: see salaries: every employee's payslips, without recording them, across the school. Their place in Finance still lets Tarun Teacher Test look after salaries, which shows every employee's payslips (pay.manage): to stop it, take away pay.manage.",
+    });
+    // Nothing that lets him look after salaries: nothing to take away, as before.
+    expect((await takeAway(tarunWith([]), seeing)).output).toMatchObject({ notProposed: expect.stringContaining("nothing to take away") });
+  });
+
   it("says nothing of a place in Finance or Medical for Anita, the admin, or for Ramesh, who never signs in", async () => {
     const read = async (r: SetupKindReads, who: string) => (await run(asAdmin(r), "kinds_of_account", { kind: null, person: who })).output as Record<string, unknown>;
     const anita = await read(withPlaces([place(60, "medical"), place(60, "finance")]), "Anita");
