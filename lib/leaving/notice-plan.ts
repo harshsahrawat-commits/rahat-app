@@ -44,6 +44,12 @@ export type NoticeTimetable = Omit<PlanTimetable, "startsOn" | "endsOn" | "away"
   /** The session's periods, in the order of the day. */
   periods: readonly string[];
   subjectNames: Readonly<Record<string, string>>;
+  /**
+   * The lessons a long leave's plan gave a colleague, which no swap moves: a
+   * moved one would be a lesson the plan never recorded, and stay with the
+   * colleague when the teacher came back early (#1766).
+   */
+  lentByLeave?: ReadonlySet<string>;
 };
 
 /**
@@ -196,6 +202,7 @@ export function noticePlan(t: NoticeTimetable, rules: PlanRules): NoticePlan {
         const l = theirs[0]!;
         // apply_notice_plan() moves only a lesson that has begun by the handover day; one that begins later is the timetable's to change.
         if (l.validFrom >= t.handoverOn) break;
+        if (t.lentByLeave?.has(l.id)) break;
         if (during.some((o) => o.groupId === l.groupId && o.staffId !== c.staffId && slotKey(o) === slotKey(l))) break;
         const to = placeFor(c.staffId, l, avoid);
         if (!to) break;
