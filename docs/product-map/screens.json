@@ -12050,13 +12050,13 @@
      "label": "\u2190 Applications",
      "to": "/[school]/admissions",
      "when": null,
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:221"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:222"
     },
     {
      "label": "A possible duplicate's reference",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Another application has the same name and date of birth",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:246",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:247",
      "toNote": "that application's own page"
     },
     {
@@ -12066,29 +12066,35 @@
      "at": "app/[school]/admissions/[applicationId]/Decisions.tsx:135"
     },
     {
+     "label": "Open record (the one taken back)",
+     "to": "/[school]/students/[studentId]",
+     "when": "An admission was taken back as entered in error and a parent with no other child at the school still signs in on that record",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:390"
+    },
+    {
      "label": "Open record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is accepted",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:381"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:382"
     },
     {
      "label": "Open record (under 'Parent's sign-in')",
      "to": "/[school]/students/[studentId]",
      "when": "Accepted, for whoever admits children: where the email is corrected, the sign-in given to the other parent or taken away",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:462"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:471"
     },
     {
      "label": "Check claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "An entry-level application",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:639",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:648",
      "toNote": "its session and Class"
     },
     {
      "label": "Open (a document)",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:485",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:494",
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {

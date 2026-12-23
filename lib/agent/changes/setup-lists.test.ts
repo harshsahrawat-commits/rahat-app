@@ -1,3 +1,4 @@
+import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import { describe, expect, it, vi } from "vitest";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { changeRuntime } from "./carry-out";
@@ -18,7 +19,7 @@ import {
   type ClassSubjectsSet,
   type Way,
 } from "./setup-lists";
-import { setupListRuntimes, SETUP_LIST_WORDS, type SetupListActions, type SetupListNow, type TaughtNow } from "./setup-lists-run";
+import { REAL_LIST_NOW, setupListRuntimes, SETUP_LIST_WORDS, type SetupListActions, type SetupListNow, type TaughtNow } from "./setup-lists-run";
 import { SETUP_WORDS } from "./setup-run";
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -199,6 +200,21 @@ describe("School set-up's cards, part 1's second half", () => {
     // The sign-in, not a change: said so.
     const trouble = actions({ removeClass: vi.fn(async () => ({ ok: false as const, error: ADMIN_COPY.refusals.tryAgain })) });
     expect(await setupListRuntimes(trouble, now()).add_usual_classes!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: false, words: ADMIN_COPY.refusals.tryAgain });
+  });
+
+  // Removing the Class would be refused (#1589), so Undo leaves every one of them as it was (#640).
+  it.each([
+    ["a job or an ability names one of them", "responsibility_assignments"],
+    ["an ability names one of them", "staff_abilities"],
+  ])("Undo of the usual Classes removes none when %s", async (_, table) => {
+    const db = createMockSupabase({ responses: { "sections.select": { data: [] }, [`${table}.select`]: { data: [{ id: uid(500) }] } } });
+    await expect(REAL_LIST_NOW.classesHeld(db as never, [uid(12), uid(13)])).resolves.toBe(true);
+    expect(db.callsFor(table).filter((c) => c.method === "overlaps").map((c) => c.args)).toContainEqual(["class_level_ids", [uid(12), uid(13)]]);
+  });
+
+  it("Undo of the usual Classes goes ahead when nothing names them", async () => {
+    const db = createMockSupabase({});
+    await expect(REAL_LIST_NOW.classesHeld(db as never, [uid(12)])).resolves.toBe(false);
   });
 
   it("refuses the usual Classes when the school's Classes or its word changed since the card", async () => {
@@ -416,5 +432,18 @@ describe("School set-up's cards, part 1's second half", () => {
     expect(await setupListRuntimes(actions(), changed).copy_class_subjects!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
     // The source changed since the card: refused.
     expect(await setupListRuntimes(actions(), now({ taught: vi.fn(async () => at.slice(1)) })).copy_class_subjects!.carryOut(COPY, CTX)).toMatchObject({ ok: false, reason: "changed_since" });
+  });
+});
+
+describe("a Section a child is planned to move to counts as holding something, so Undo leaves it (#1644)", () => {
+  it.each([
+    ["a move is waiting", [{ id: "p1" }], true],
+    ["nothing is in it", [], false],
+  ])("when %s", async (_, plans, held) => {
+    const db = createMockSupabase({ responses: { "section_move_plans.select": { data: plans } } });
+    expect(await REAL_LIST_NOW.sectionsHeld(db as never, ["sec-1"])).toBe(held);
+    const asked = db.callsFor("section_move_plans");
+    expect(asked.filter((c) => c.method === "in").map((c) => c.args)).toEqual([["to_section_id", ["sec-1"]]]);
+    expect(asked.filter((c) => c.method === "eq").map((c) => c.args)).toEqual([["status", "waiting"]]);
   });
 });

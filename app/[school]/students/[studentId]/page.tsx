@@ -783,7 +783,7 @@ export default async function StudentRecordPage({
             studentId={studentId}
             first={first}
             requests={conversations}
-            names={conversationNames ?? { children: new Map(), staff: new Map(), myDepartments: new Map() }}
+            names={conversationNames ?? { children: new Map(), staff: new Map(), myDepartments: new Map(), admin: false }}
             staffId={actor.staffId}
             today={today}
             mayWrite={mayWriteAbout}
