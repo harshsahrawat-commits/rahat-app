@@ -184,6 +184,8 @@ export const PARENT_COPY = {
     intro: "What the school has sent your family in the last year, newest first. Open one to read it.",
     none: "The school hasn't sent your family a notice in the last year.",
     withdrawn: "Withdrawn",
+    /** A notice its sender closed after its deadline before the family did it (should-have a46). */
+    closed: "Closed",
   },
   fees: {
     /** A row in the side menu once a child's school keeps fees in Rahat (docs/fees.md, part 6). */
@@ -243,6 +245,25 @@ export const PARENT_COPY = {
     },
     claimLine: (amount: string, way: string, reference: string, day: string) => `${amount} by ${way}, reference ${reference}, paid ${day}`,
     schoolNote: (note: string) => `The school's note: ${note}`,
+    /** The yearly fee certificate for income tax, a row for each year the family paid in (docs/fees.md, part 9; lib/fees/tax.ts). */
+    tax: {
+      heading: "Tax certificate",
+      intro: "For a parent's income-tax return: the tuition fees the school received from April to March, with each receipt and who paid it.",
+      get: "Get certificate",
+      getting: "Making it…",
+      download: "Download",
+      made: (number: string) => `${number} is ready. It is in Documents too.`,
+      counts: (amount: string) => `${amount} of what was paid counts.`,
+      running: "The year is still running, so a certificate made now counts payments up to today.",
+      issued: (number: string, total: string, day: string) => `${number} · ${total} · Issued ${day}`,
+      soFar: (day: string) => `It counts payments up to ${day}. One for the whole year can be made after 31 March.`,
+      changed: (number: string) => `${number} is out of date: something it says has changed. A new certificate replaces it.`,
+      lapsed: (number: string) => `${number} is no longer valid: a payment it counted was returned or cancelled.`,
+      emptied: (number: string) => `${number} is out of date: the fees it counted no longer count for income tax.`,
+      heads: (heads: string) => `The school hasn't marked these fees for income tax yet: ${heads}. Ask its office, then get the certificate here.`,
+      none: "Nothing paid in this year counts for income tax.",
+      making: "Being printed. Open Fees again in two minutes.",
+    },
   },
   calendar: {
     /** One row and one page, with two tabs (the My calendar plan, question 3, answer (a)). */
@@ -381,8 +402,8 @@ export const PARENT_COPY = {
     meeting: (day: string) => `Shared after the parent-teacher meeting, ${day}`,
     /** Over the remark about the child as a whole, where a subject remark names its subject. */
     whole: (first: string) => `About ${first} as a whole`,
-    /** Under each remark. */
-    by: (name: string) => `Written by ${name}`,
+    /** Under each remark: "Written by Priya Sharma on 10 Dec 2026" (audit F-267: each remark with its date). */
+    by: (name: string, day: string) => `Written by ${name} on ${day}`,
   },
 
   /** A child's documents (DocumentsSection.tsx, documents-view.ts; the documents' core, pull request 10, part c). */
@@ -394,6 +415,8 @@ export const PARENT_COPY = {
     line: (number: string, day: string) => `${number} · Issued ${day}`,
     replaces: (number: string) => `Corrects ${number}.`,
     replacedBy: (number: string) => `Replaced by ${number}. Use the newer copy.`,
+    /** A fee certificate for income tax that counted a payment since returned or cancelled (docs/fees.md, part 9). */
+    lapsed: "No longer valid: a payment it counted was returned or cancelled. Get a new one from Fees.",
     replacedTag: "Replaced",
     download: "Download PDF",
   },

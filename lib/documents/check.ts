@@ -10,7 +10,10 @@
  * ("being signed, not issued yet") or whose signing was withdrawn ("withdrawn
  * before it was issued"), neither of which is ever valid; and it lists a
  * form's signed copies, each with the day it completed and its fingerprint
- * (the signing tail's S2). It is open to Rahat's server alone (the service
+ * (the signing tail's S2). A fee certificate for income tax that counted a
+ * payment since returned or cancelled answers "lapsed": no longer valid
+ * (docs/fees.md, part 9). The page never says why, since that is the
+ * family's own matter. It is open to Rahat's server alone (the service
  * role), as the public admission page's function is, so no full-power
  * function is open to anyone on the internet.
  */
@@ -34,7 +37,9 @@ export type CheckAnswer =
   | ({ state: "replaced" } & Issued)
   // Sent for signing and not complete, or withdrawn before it completed: never issued, so never valid.
   | ({ state: "waiting" } & About)
-  | ({ state: "withdrawn" } & About);
+  | ({ state: "withdrawn" } & About)
+  // A fee certificate for income tax that no longer stands (docs/fees.md, part 9).
+  | ({ state: "lapsed" } & About);
 
 const SHA256 = /^[0-9a-f]{64}$/;
 
@@ -72,7 +77,7 @@ export async function checkIssuedDocument(input: unknown): Promise<CheckAnswer> 
   if (row.status === "valid" || row.status === "replaced") {
     return { state: row.status, ...about, replacedBy: row.replaced_by, signedCopies: signedCopiesOf(row.signed_copies) };
   }
-  if (row.status === "waiting" || row.status === "withdrawn") return { state: row.status, ...about };
+  if (row.status === "waiting" || row.status === "withdrawn" || row.status === "lapsed") return { state: row.status, ...about };
   // An answer this page has no words for checks as nothing, never as valid.
   return { state: "not_found" };
 }

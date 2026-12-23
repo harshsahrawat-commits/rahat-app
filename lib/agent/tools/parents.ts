@@ -47,7 +47,7 @@ import { CHILD_LEAVE_WORDS, leaveDays, leaveStanding, reasonGivenBy, reasonWords
 import { parentLeave } from "@/lib/children-leave/rows";
 import { collapseToDays, yearsIn, type AttendanceDay } from "@/lib/parent/attendance";
 import { toChildDocuments, type ChildDocumentRow } from "@/lib/parent/documents";
-import { toChildRemarks, type RemarkMeeting } from "@/lib/parent/remarks";
+import { readChildRemarkRows, toChildRemarks, type RemarkMeeting } from "@/lib/parent/remarks";
 import { toChildResults, type ResultRow } from "@/lib/parent/results";
 import { readData } from "@/lib/supabase/read-guard";
 import { readParentChildren, type ParentChild } from "../briefing";
@@ -135,7 +135,7 @@ export const REAL_PARENT_READS: ParentReads = {
     return toChildResults(readData(await db.rpc("parent_child_results", { stu: studentId })) ?? []).tests;
   },
   async remarks(db, studentId) {
-    return toChildRemarks(readData(await db.rpc("parent_child_remarks", { stu: studentId })) ?? []).meetings;
+    return toChildRemarks(await readChildRemarkRows(db, studentId)).meetings;
   },
   async documents(db, studentId) {
     return toChildDocuments(readData(await db.rpc("parent_child_documents", { p_student: studentId })) ?? []).documents;
@@ -270,8 +270,14 @@ export function noticeState(n: FamilyNotice, today: string): { state: string; wa
   const copy = PARENT_NOTICE_COPY.page;
   const withdrawnOn = n.withdrawnAt ? momentDay(n.withdrawnAt) : null;
   if (withdrawnOn) return { state: `Withdrawn by ${n.withdrawnByName ?? n.senderName} on ${withdrawnOn}; its text is no longer shown`, waitsFor: null };
+  // Closed by its sender after its deadline (should-have a46): what the family
+  // already did still shows, and otherwise it needs nothing more from them.
+  const closed = n.closedAt
+    ? { state: `Closed by ${n.closedByName ?? n.senderName} on ${momentDay(n.closedAt)}; it no longer needs anything from your family`, waitsFor: null }
+    : null;
   if (n.asksReply) {
     if (n.reply) return { state: `Your family replied on ${momentDay(n.reply.at)}`, waitsFor: null };
+    if (closed) return closed;
     if (repliesOpen(n, today)) return { state: `Waiting for your family's reply; replies close on ${dayInWords(n.repliesCloseOn!)}`, waitsFor: "Reply" };
     return { state: n.repliesCloseOn ? `Replies closed on ${dayInWords(n.repliesCloseOn)}` : "Replies are closed", waitsFor: null };
   }
@@ -283,6 +289,7 @@ export function noticeState(n: FamilyNotice, today: string): { state: string; wa
     return { state: copy.levels[n.level], waitsFor: null };
   }
   if (n.doneAt) return { state: `Done on ${momentDay(n.doneAt)}`, waitsFor: null };
+  if (closed) return closed;
   // The state in plain words, never by the button's name (#730): the button
   // is named only in theirPress, which tells the parent what to press.
   if (!needsFamily(n, today)) return { state: copy.levels[n.level], waitsFor: null };
@@ -429,7 +436,7 @@ export function parentTools(
   const remarks: RahatTool<{ child: string | null }> = {
     name: "child_remarks",
     does: "read",
-    description: "One of the parent's children's remarks: what the teachers wrote about the child, as a whole and subject by subject, shared with the family after each parent-teacher meeting, the newest meeting first, with each teacher's name.",
+    description: "One of the parent's children's remarks: what the teachers wrote about the child, as a whole and subject by subject, shared with the family after each parent-teacher meeting, the newest meeting first, with each teacher's name and the day they wrote it.",
     input: z.object({ child: CHILD }),
     async run(input) {
       const found = await child(input.child);
@@ -444,7 +451,7 @@ export function parentTools(
           child: c.name,
           meetings: meetings.map((m) => ({
             sharedOn: momentDay(m.sharedAt),
-            remarks: m.remarks.map((r) => ({ about: r.subject ?? `${c.name} as a whole`, by: r.writtenBy, words: cut(r.body) })),
+            remarks: m.remarks.map((r) => ({ about: r.subject ?? `${c.name} as a whole`, by: r.writtenBy, writtenOn: momentDay(r.writtenAt), words: cut(r.body) })),
           })),
           onTheirPage: ON_PAGE.remarks(c.name),
         },
@@ -457,7 +464,7 @@ export function parentTools(
   const documents: RahatTool<{ child: string | null }> = {
     name: "child_documents",
     does: "read",
-    description: "One of the parent's children's documents the school issued and showed the family (report cards, certificates, letters), the newest first, each with its number and the day it was issued; a corrected one says which copy replaced it.",
+    description: "One of the parent's children's documents the school issued and showed the family (report cards, certificates, letters), the newest first, each with its number and the day it was issued; a corrected one says which copy replaced it, and a fee certificate for income tax says when it is no longer valid.",
     input: z.object({ child: CHILD }),
     async run(input) {
       const found = await child(input.child);
@@ -477,6 +484,8 @@ export function parentTools(
             ...(d.term ? { term: d.term } : {}),
             ...(d.replacedBy ? { replacedBy: d.replacedBy } : {}),
             ...(d.replaces ? { corrects: d.replaces } : {}),
+            // One already replaced only names the newer one, as Documents does (correctionLine()).
+            ...(d.stands || d.replacedBy ? {} : { note: "No longer valid: a payment it counted was returned or cancelled. The parent gets a new one from Fees." }),
           })),
           onTheirPage: ON_PAGE.documents(c.name),
         },

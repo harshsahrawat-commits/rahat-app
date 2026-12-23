@@ -37,15 +37,22 @@ export type StoredLink = { type: "link"; href: string; title: string };
  */
 export type StoredTakeover = { type: "took_over"; runId: string };
 
-/** What a Rahat message keeps beside its words. */
-export type StoredPart = StoredStep | StoredLink | StoredTakeover;
+/**
+ * On a person's message: they typed every word of it, so a child's name in it is spelled as they meant when a later
+ * question in the chat puts that child on a card (#1550, the review of #1636). Never replayed to the model.
+ */
+export type StoredTyped = { type: "typed" };
+
+/** What a message keeps beside its words. */
+export type StoredPart = StoredStep | StoredLink | StoredTakeover | StoredTyped;
 
 /**
  * A message as the replay reads it. A person's question carries the effort
  * its run was answered at, so the replay puts back the same effort note
- * before it and the chat's cached start stays the same.
+ * before it and the chat's cached start stays the same, and whether they
+ * typed it (StoredTyped).
  */
-export type StoredMessage = { author: "person" | "rahat"; body: string; parts: StoredStep[]; effort?: string | null };
+export type StoredMessage = { author: "person" | "rahat"; body: string; parts: StoredStep[]; effort?: string | null; typed?: boolean };
 
 export type ChatRecord = { id: string; model: string | null };
 
@@ -178,7 +185,9 @@ export function supabaseRecords(db: Admin = createAdminClient()): RunRecords {
           author,
           body: m.body,
           parts: Array.isArray(m.parts) ? (m.parts as unknown as StoredStep[]).filter((p) => p?.type === "step") : [],
-          ...(author === "person" ? { effort: (m.run_id && effortOf.get(m.run_id)) || null } : {}),
+          ...(author === "person"
+            ? { effort: (m.run_id && effortOf.get(m.run_id)) || null, typed: Array.isArray(m.parts) && m.parts.some((p) => (p as { type?: unknown } | null)?.type === "typed") }
+            : {}),
         };
       });
     },

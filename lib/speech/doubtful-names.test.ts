@@ -1,0 +1,390 @@
+import { describe, expect, it } from "vitest";
+import { doubtfulNames, nameChange, nameHeard, putName } from "./doubtful-names";
+import { spellNamesAsTheSchoolDoes } from "./name-spelling";
+import { trialNames } from "./trial";
+
+const CLASS_8B = trialNames();
+
+describe("which words of a spoken remark may be a child's name heard wrongly", () => {
+  it("is Prabhbar in \"Prabhbar's attention drifts after lunch\", and only that sentence is sent", () => {
+    expect(doubtfulNames("Prabhbar's attention drifts after lunch. Sitting in the front row has helped.", CLASS_8B)).toEqual({
+      said: "Prabhbar's attention drifts after lunch.",
+      words: ["Prabhbar"],
+    });
+  });
+
+  it("is Faz in \"Mohammad Faz scored 18\", once Mohammad is written as the school writes it", () => {
+    const { text } = spellNamesAsTheSchoolDoes("Mohammad Faz scored 18 out of 25 in the second unit test.", CLASS_8B);
+    expect(doubtfulNames(text, CLASS_8B)).toEqual({ said: "Mohammed Faz scored 18 out of 25 in the second unit test.", words: ["Faz"] });
+  });
+
+  // The other remarks of the owner's own recordings (22 December 2026), as the speech service wrote them.
+  it.each([
+    "Aarav led his group's science model this week and explained it clearly to the visitors.",
+    "Ananya finds fractions difficult. Practice at home with simple word problems will help.",
+    "Subhashree's English composition shows real imagination and careful spelling.",
+    "Neel was absent on Monday and Tuesday and has 2 worksheets to complete.",
+    "Riya and Diya worked together on the Hindi play and both spoke clearly.",
+    "Siddharth needs to bring his geometry box every day. He has forgotten it 3 times.",
+    "Gurpreet has shown steady progress from UT1 to UT2 in science.",
+    "Joel was not in class for the PTM rehearsal and missed the instructions.",
+    "Vaishnavi represented A to B in the inter-house quizzes and came back with good ideas.",
+    "In Class VI she reads well. Homework is late.",
+  ])("is no word of \"%s\", so nothing is asked", (remark) => {
+    expect(doubtfulNames(remark, CLASS_8B)).toBeNull();
+  });
+
+  it("is none when the page knows no names", () => {
+    expect(doubtfulNames("Prabhbar reads.", [])).toBeNull();
+  });
+});
+
+describe("whether a mark that fits no child was said with a name", () => {
+  it.each([
+    ["swavik thirty six", "swavik"],
+    ["bhiksha absent", "bhiksha"],
+    ["subhashree for forty three", "subhashree for"],
+    ["swavik got forty two", "swavik"],
+    ["swavik absentee", "swavik"],
+    ["abby now forty six", "abby now"],
+    ["om prakaash 38", "om prakaash"],
+    ["roll seventeen swavik forty and a half", "swavik"],
+  ])("is in \"%s\": %s, without the mark or the roll number", (heard, name) => expect(nameHeard(heard)).toBe(name));
+  it.each(["roll 62 40", "roll number sixty two forty", "roll 9 absent", "roll 62 got 40", "roll 62 scored 40 marks", "roll 9 absentee", "roll 62 okay 40"])("is not in \"%s\", so nothing is asked", (heard) => expect(nameHeard(heard)).toBeNull());
+});
+
+describe("what one tap on the child changes in the remark", () => {
+  it.each([
+    ["Prabhbar's attention drifts after lunch.", "Prabhbar", "Prajwal Gowda", "Prajwal's attention drifts after lunch."],
+    ["Mohammed Faz scored 18.", "Faz", "Mohammed Faiz", "Mohammed Faiz scored 18."],
+    ["Subha Shree sang.", "Subha", "Subhashree Mohanty", "Subhashree sang."],
+    ["Subha Shree sang.", "Shree", "Subhashree Mohanty", "Subhashree sang."],
+    ["Lal Remruata's kite flew.", "Remruata", "Lalremruata Hmar", "Lalremruata's kite flew."],
+    ["Om Prakaash led.", "Prakaash", "Omprakash Jha", "Omprakash led."],
+    // Every part of a name written in pieces goes, however the speech service cut it.
+    ["Subha-Shree sang.", "Subha", "Subhashree Mohanty", "Subhashree sang."],
+    ["Subha-shree's song was lovely.", "Subha", "Subhashree Mohanty", "Subhashree's song was lovely."],
+    ["Meena akshi helped with the chart.", "Meena", "Meenakshi Sundaram", "Meenakshi helped with the chart."],
+    ["Lal Rin Pui sang.", "Lal", "Lalrinpuii Sailo", "Lalrinpuii sang."],
+    ["Lal Rin Pui sang.", "Rin", "Lalrinpuii Sailo", "Lalrinpuii sang."],
+    ["Lal Rin Pui sang.", "Pui", "Lalrinpuii Sailo", "Lalrinpuii sang."],
+    // A verb after a misheard name stays.
+    ["Prabhbar drifts off after lunch.", "Prabhbar", "Prajwal Gowda", "Prajwal drifts off after lunch."],
+    ["Prabhbar-led teams win.", "Prabhbar", "Prajwal Gowda", "Prajwal-led teams win."],
+    // #1607: no word beside a name is lost.
+    ["In Class VI Raaj led the team.", "Raaj", "Viraj Singh", "In Class VI Viraj led the team."],
+    ["In Class VI Raaj led the team.", "Raaj", "Kavin Raj", "In Class VI Raj led the team."],
+    ["Hi Maani, well done.", "Maani", "Mani Das", "Hi Mani, well done."],
+    ["As Meeta said, it rained.", "Meeta", "Mita Roy", "As Mita said, it rained."],
+    // Nor an everyday word people are called too (the third review of #1634).
+    ["We will meet Ali tomorrow.", "Ali", "Mitali Roy", "We will meet Mitali tomorrow."],
+    ["She reads better than Vee.", "Vee", "Thanvi Iyer", "She reads better than Thanvi."],
+    // An everyday word goes when it is the first or last part of the name itself.
+    ["Tree Bhuvan sang.", "Bhuvan", "Tribhuvan Negi", "Tribhuvan sang."],
+    ["Today Party Ban sang.", "Ban", "Parthiban Selvam", "Today Parthiban sang."],
+    ["Zoo Bead sang.", "Bead", "Zubeida Khatoon", "Zubeida sang."],
+    ["Today Add Wait sang.", "Add", "Advait Kulkarni", "Today Advait sang."],
+    ["Add wait sang.", "Add", "Advait Kulkarni", "Advait sang."],
+    ["Today tree Bhuvan sang.", "Bhuvan", "Tribhuvan Negi", "Today Tribhuvan sang."],
+    ["Sat Vik sang.", "Vik", "Satvik Rao", "Satvik sang."],
+    ["Hi Tesh sang.", "Tesh", "Hitesh Shah", "Hitesh sang."],
+    ["Today Day Anand sang.", "Anand", "Dayanand Rao", "Today Dayanand sang."],
+    ["On Sports Day Anand sang.", "Anand", "Dayanand Rao", "On Sports Day Dayanand sang."],
+    ["In Class VI Raj led.", "Raj", "Viraj Shah", "In Class VI Viraj led."],
+    ["In Group A Shok danced.", "Shok", "Ashok Rao", "In Group A Ashok danced."],
+    ["Har meet sang.", "Har", "Harmeet Kaur", "Harmeet sang."],
+    ["Gur Meet sang.", "Gur", "Gurmeet Singh", "Gurmeet sang."],
+    ["San Jay sang.", "Jay", "Sanjay Rao", "Sanjay sang."],
+    ["Nil Esh sang.", "Esh", "Nilesh Patil", "Nilesh sang."],
+    // A word of the sentence that only sounds like a part of the name stays (#1666).
+    ["We met Ali today.", "Ali", "Mitali Roy", "We met Mitali today."],
+    ["Jas met his mother.", "Jas", "Jasmeet Kaur", "Jasmeet met his mother."],
+    ["We saw Rabh today.", "Rabh", "Saurabh Jain", "We saw Saurabh today."],
+    ["On Sports Day Ananth sang.", "Ananth", "Dayanand Rao", "On Sports Day Dayanand sang."],
+    ["Hi Raaj, well done.", "Raaj", "Viraj Shah", "Hi Viraj, well done."],
+    ["At the party Ban sang.", "Ban", "Parthiban Selvam", "At the party Parthiban sang."],
+    ["In Section B Haskar danced.", "Haskar", "Bhaskar Rao", "In Section B Bhaskar danced."],
+    ["We will meet Ali tomorrow.", "Ali", "Meetali Roy", "We will meet Meetali tomorrow."],
+    // Both halves go also when they are not the name letter for letter (the review of #1692).
+    ["Today Sat Wik sang.", "Wik", "Satvik Rao", "Today Satvik sang."],
+    ["Today Sat Beer sang.", "Beer", "Satbir Singh", "Today Satbir sang."],
+    ["Today Sat Naam sang.", "Naam", "Satnam Singh", "Today Satnam sang."],
+    ["Today Hi Tish sang.", "Tish", "Hitesh Shah", "Today Hitesh sang."],
+    ["Today Day Ananth sang.", "Ananth", "Dayanand Rao", "Today Dayanand sang."],
+    ["Aarav and Sat Wik sang.", "Wik", "Satvik Rao", "Aarav and Satvik sang."],
+    ["Today Gur Meet sang.", "Gur", "Gurmit Singh", "Today Gurmit sang."],
+    // "Day" is an event's in any sentence of the box, and after "Today" or a day of the week it is half of the name.
+    ["He was ill. Today Day Anand sang.", "Anand", "Dayanand Rao", "He was ill. Today Dayanand sang."],
+    ["On Monday Day Anand sang.", "Anand", "Dayanand Rao", "On Monday Dayanand sang."],
+    ["Sports Day Anand sang.", "Anand", "Dayanand Rao", "Sports Day Dayanand sang."],
+    ["He was ill. On Sports Day Anand sang.", "Anand", "Dayanand Rao", "He was ill. On Sports Day Dayanand sang."],
+    ["At the Sports Meet Ali won.", "Ali", "Meetali Roy", "At the Sports Meet Meetali won."],
+    ["One day Anand sang.", "Anand", "Dayanand Rao", "One day Dayanand sang."],
+    // Small letters too, where the word can be nothing of hers.
+    ["Today hi Tesh sang.", "Tesh", "Hitesh Shah", "Today Hitesh sang."],
+    ["Today day Anand sang.", "Anand", "Dayanand Rao", "Today Dayanand sang."],
+    ["Rish hi is absent.", "Rish", "Rishi Nair", "Rishi is absent."],
+    ["Jig met sang.", "Jig", "Jigmet Dorje", "Jigmet sang."],
+    ["He said hi Tesh, how are you.", "Tesh", "Hitesh Shah", "He said hi Hitesh, how are you."],
+    // The verb after a name stays.
+    ["Today Har is absent.", "Har", "Haris Khan", "Today Haris is absent."],
+    ["Har is kind.", "Har", "Haris Khan", "Haris is kind."],
+    ["Let Jas meet his mother.", "Jas", "Jasmeet Kaur", "Let Jasmeet meet his mother."],
+    ["Will Jas meet Aarav?", "Jas", "Jasmeet Kaur", "Will Jasmeet meet Aarav?"],
+    ["Today Har meet is absent.", "Har", "Harmeet Kaur", "Today Harmeet is absent."],
+    ["I know who Har is.", "Har", "Haris Khan", "I know who Haris is."],
+    ["Pris has improved.", "Pris", "Prisha Jain", "Prisha has improved."],
+    ["Anik left early.", "Anik", "Aniket Rao", "Aniket left early."],
+    ["On Monday Rosh sang.", "Rosh", "Roshan Das", "On Monday Roshan sang."],
+    ["The day Rosh sang was a joy.", "Rosh", "Roshan Das", "The day Roshan sang was a joy."],
+    ["We put Kav in the front row.", "Kav", "Kavin Raj", "We put Kavin in the front row."],
+    ["Rish hi and Aarav sang.", "Rish", "Rishi Nair", "Rishi and Aarav sang."],
+    ["We saw Kav in class.", "Kav", "Kavin Raj", "We saw Kavin in class."],
+    ["Tan may not come.", "Tan", "Tanmay Roy", "Tanmay may not come."],
+    ["Har is on time.", "Har", "Haris Khan", "Haris is on time."],
+    ["We saw Mahe as he ran.", "Mahe", "Mahesh Rao", "We saw Mahesh as he ran."],
+    ["Kavi in the front row sang.", "Kavi", "Kavin Raj", "Kavin in the front row sang."],
+    ["Kav in need of help asked Zoya.", "Kav", "Kavin Raj", "Kavin in need of help asked Zoya."],
+    ["Bis was on time.", "Bis", "Biswas Roy", "Biswas was on time."],
+    ["Har is made captain.", "Har", "Harish Rao", "Harish is made captain."],
+    ["Chand an sang.", "Chand", "Chandan Rao", "Chandan sang."],
+    // So does a word of hers before it.
+    ["We put Tel in the front row.", "Tel", "Patel Shah", "We put Patel in the front row."],
+    ["Today met Ali at the gate.", "Ali", "Mitali Roy", "Today met Mitali at the gate."],
+    ["Last May Hesh joined.", "Hesh", "Mahesh Rao", "Last May Mahesh joined."],
+    ["We were glad last May Hesh joined.", "Hesh", "Mahesh Rao", "We were glad last May Mahesh joined."],
+    ["Prav In sang.", "Prav", "Pravin Shah", "Pravin sang."],
+    ["Jas met Ahmed.", "Jas", "Jasmeet Kaur", "Jasmeet met Ahmed."],
+    // The child by the full name: the surname is nobody they met (the third review of #1692).
+    ["Today Add wait Rao received a prize.", "Add", "Advait Rao", "Today Advait Rao received a prize."],
+    ["Today Jig met Dorje sang.", "Jig", "Jigmet Dorje", "Today Jigmet Dorje sang."],
+    ["Aarav and Cha ran Rao danced.", "Cha", "Charan Rao", "Aarav and Charan Rao danced."],
+    ["Well done, Add wait Rao.", "Add", "Advait Rao", "Well done, Advait Rao."],
+    ["We met Ali Roy today.", "Ali", "Mitali Roy", "We met Mitali Roy today."],
+    ["Satya met Rao today.", "Satya", "Satyajit Rao", "Satyajit met Rao today."],
+    ["An Kit More rose early.", "Kit", "Ankit More", "Ankit More rose early."],
+    ["He believed in Dara.", "Dara", "Indira Rao", "He believed in Indira."],
+    ["The song on Kar and Zoya won.", "Kar", "Onkar Singh", "The song on Onkar and Zoya won."],
+    ["Ask Dul today.", "Dul", "Abdul Karim", "Ask Abdul today."],
+    ["The Award Iti won was big.", "Iti", "Aditi Rao", "The Award Aditi won was big."],
+    // Half of the name goes whatever the verb after it (the second review of #1692).
+    ["Today Add wait received a prize.", "Add", "Advait Rao", "Today Advait received a prize."],
+    ["Jig met showed his work.", "Jig", "Jigmet Dorje", "Jigmet showed his work."],
+    ["Jig-met received a prize.", "Jig", "Jigmet Dorje", "Jigmet received a prize."],
+    ["Today Add wait kept quiet.", "Add", "Advait Rao", "Today Advait kept quiet."],
+    ["Call Yan received a prize.", "Yan", "Kalyan Rao", "Kalyan received a prize."],
+    ["Today Jig met Zoya.", "Jig", "Jigmet Dorje", "Today Jigmet met Zoya."],
+    ["In Maths Jig met his match.", "Jig", "Jigmet Dorje", "In Maths Jigmet met his match."],
+    ["He said Jig met his mother.", "Jig", "Jigmet Dorje", "He said Jigmet met his mother."],
+    ["Aarav sang and met Ali at the gate.", "Ali", "Mitali Roy", "Aarav sang and met Mitali at the gate."],
+    ["Nit it seems is ill.", "Nit", "Nitin Rao", "Nitin it seems is ill."],
+    // The month in a date and the event keep their word, whatever stands before them.
+    ["On 5th May Hesh joined.", "Hesh", "Mahesh Rao", "On 5th May Mahesh joined."],
+    ["From 3 May Hesh was absent.", "Hesh", "Mahesh Rao", "From 3 May Mahesh was absent."],
+    ["On Children's Day Anand sang.", "Anand", "Dayanand Rao", "On Children's Day Dayanand sang."],
+    ["On Teachers' Day Anand sang.", "Anand", "Dayanand Rao", "On Teachers' Day Dayanand sang."],
+    ["We praised May Uri today.", "Uri", "Mayuri Patil", "We praised Mayuri today."],
+    ["Today May Uri sang.", "Uri", "Mayuri Patil", "Today Mayuri sang."],
+    // An everyday word begins a name that begins with the same sound, also spelt another way.
+    ["Today Call Yan sang.", "Yan", "Kalyan Rao", "Today Kalyan sang."],
+    ["We praised Call Pesh today.", "Pesh", "Kalpesh Shah", "We praised Kalpesh today."],
+    ["Today Zoo Bin sang.", "Bin", "Jubin Roy", "Today Jubin sang."],
+    ["Aarav and Zoo Hi danced.", "Hi", "Juhi Rao", "Aarav and Juhi danced."],
+    ["Today Cup Il sang.", "Il", "Kapil Dev", "Today Kapil sang."],
+    ["Today Can Ishk sang.", "Ishk", "Kanishk Rao", "Today Kanishk sang."],
+    ["Today Come Lesh sang.", "Lesh", "Kamlesh Rao", "Today Kamlesh sang."],
+    ["In Maths Come Lesh improved.", "Lesh", "Kamlesh Rao", "In Maths Kamlesh improved."],
+    ["Day Enand sang.", "Enand", "Dayanand Rao", "Dayanand sang."],
+    ["Mock Sha left early.", "Sha", "Moksha Jain", "Moksha left early."],
+    ["Zoya met Ali today.", "Ali", "Mitali Roy", "Zoya met Mitali today."],
+    ["We will call Yan tomorrow.", "Yan", "Kalyan Rao", "We will call Kalyan tomorrow."],
+    ["The next day Anand sang.", "Anand", "Dayanand Rao", "The next day Dayanand sang."],
+    ["Aarav sang and met Ali.", "Ali", "Mitali Roy", "Aarav sang and met Mitali."],
+    ["Yesterday, met Ali at the gate.", "Ali", "Mitali Roy", "Yesterday, met Mitali at the gate."],
+    ["With clay Mini made a pot.", "Mini", "Kamini Rao", "With clay Kamini made a pot."],
+    ["Chess Hav won, and Judo Aarav.", "Hav", "Keshav Rao", "Chess Keshav won, and Judo Aarav."],
+    ["On Doctors' Day Anand sang.", "Anand", "Dayanand Rao", "On Doctors' Day Dayanand sang."],
+    ["On Yoga Day Anant sang.", "Anant", "Dayanand Rao", "On Yoga Day Dayanand sang."],
+    ["She taught May Uri today.", "Uri", "Mayuri Patil", "She taught Mayuri today."],
+    ["We heard that yesterday Jig met Zoya.", "Jig", "Jigmet Dorje", "We heard that yesterday Jigmet met Zoya."],
+    ["Tell Swa to read.", "Swa", "Swati Rao", "Tell Swati to read."],
+    ["Today Ylor sat quietly.", "Ylor", "Taylor Dias", "Today Taylor sat quietly."],
+    ["Jig met left early.", "Jig", "Jigmet Dorje", "Jigmet left early."],
+    // A subject after the name can sing nothing.
+    ["Today Sid Art sang.", "Sid", "Siddharth Rao", "Today Siddharth sang."],
+  ])("\"%s\" with %s meant for %s", (box, word, child, after) => {
+    expect(putName(box, nameChange(box, word, child)!)).toBe(after);
+  });
+
+  it("changes the words wherever they stand, and never part of another word", () => {
+    const box = "Faz ran. Fazil helped Faz. Faz's kite flew.";
+    expect(putName(box, nameChange(box, "Faz", "Mohammed Faiz")!)).toBe("Faiz ran. Fazil helped Faiz. Faiz's kite flew.");
+  });
+
+  // The word can stand in one box as the whole name and as half of one (review of #1634).
+  it.each([
+    ["Subha sang. Subha Shree danced.", "Subhashree Mohanty", "Subhashree sang. Subha Shree danced.", "Subhashree sang. Subhashree danced."],
+    ["Subha Shree danced. Subha sang.", "Subhashree Mohanty", "Subhashree danced. Subha sang.", "Subhashree danced. Subhashree sang."],
+    ["Subha sang. Subha-Shree danced.", "Subhashree Mohanty", "Subhashree sang. Subha-Shree danced.", "Subhashree sang. Subhashree danced."],
+    ["Subha sang. Subha shree danced.", "Subhashree Mohanty", "Subhashree sang. Subha shree danced.", "Subhashree sang. Subhashree danced."],
+  ])("\"%s\": the first tap leaves no half of a name, and a second question settles the rest", (box, child, once, twice) => {
+    const first = putName(box, nameChange(box, "Subha", child)!);
+    expect(first).toBe(once);
+    expect(putName(first, nameChange(first, "Subha", child)!)).toBe(twice);
+  });
+
+  it("leaves \"Raj Kumar\" alone when Raj is meant for Rajan Verma: a surname that is not his would be left standing", () => {
+    const box = "Raj helped Raj Kumar.";
+    const once = putName(box, nameChange(box, "Raj", "Rajan Verma")!);
+    expect(once).toBe("Rajan helped Raj Kumar.");
+    expect(nameChange(once, "Raj", "Rajan Verma")).toBeNull();
+    expect(nameChange("Raj Kumar sang.", "Raj", "Rajan Verma")).toBeNull();
+  });
+
+  it.each([
+    ["Watching Swavik dance was a joy.", "Swavik", "Souvik Das", "Watching Souvik dance was a joy."],
+    ["Swavik Das led.", "Swavik", "Souvik Das", "Souvik Das led."],
+    ["Our House Captain Swavik led.", "Swavik", "Souvik Das", "Our House Captain Souvik led."],
+    ["Swavik Das led.", "Swavik", "Souvik Kumar Das", "Souvik Das led."],
+  ])("\"%s\": an everyday word, also first in a sentence, and the child's own surname are no half of a wrong name", (box, word, child, after) => {
+    expect(putName(box, nameChange(box, word, child)!)).toBe(after);
+  });
+
+  it.each([
+    "Raj Kumar sang.", "Today Raj Kumar sang.", "On Annual Day Raj Kumar sang.", "Strengths:\nRaj Kumar sings well.",
+    "S Kumar sang.", "S. Kumar sang.", "Today S Kumar sang.", "Raj K. Kumar sang.", "Kumar B sang.", "Kumar B. Rao sang.", "S-Kumar sang.",
+    "Bharat Kumar sang.", "Meet Kumar sang.", "Kumar Dash sang.",
+  ])("\"%s\" is somebody else's name, so no \"Kunal\" is offered for its \"Kumar\" when Kunal Verma was meant", (box) => {
+    expect(nameChange(box, "Kumar", "Kunal Verma")).toBeNull();
+  });
+
+  it.each([
+    ["And Rosh sang.", "Rosh", "Anand Rakesh", "And Rakesh sang."],
+    ["She Laa sang.", "Laa", "Sheela Nair", "She Sheela sang."],
+  ])("\"%s\": an everyday word beside the name stays, even where the two together sound like it", (box, word, child, after) => {
+    expect(putName(box, nameChange(box, word, child)!)).toBe(after);
+  });
+
+  it.each([
+    ["Meet Ali tomorrow.", "Ali", "Meetali Roy"],
+    ["Meet Ali tomorrow.", "Ali", "Mitali Roy"],
+    ["Hi Tish, well done.", "Tish", "Hitesh Shah"],
+    ["Met Ali today.", "Ali", "Mitali Roy"],
+    ["Today Jas meet his mother.", "Jas", "Jasmeet Kaur"],
+    ["Let Har meet play.", "Har", "Harmeet Kaur"],
+    ["Aarav and Chi ran Rao danced.", "Chi", "Charan Rao"],
+    ["I saw that zoo Naid Sharma sat quietly.", "Naid", "Junaid Sharma"],
+    ["Our zoo Bin Dorje sang.", "Bin", "Jubin Dorje"],
+    ["Our bee Tto Sharma sang.", "Tto", "Bittu Sharma"],
+    ["We saw Jas meet today.", "Jas", "Jasmeet Kaur"],
+    ["We helped Jas meet.", "Jas", "Jasmeet Kaur"],
+    ["Today hi Mit sang.", "Mit", "Himmat Singh"],
+    ["I told Samrit hi.", "Samrit", "Samriddhi Rao"],
+    ["In Art Ika won.", "Ika", "Artika Sen"],
+    ["Last May Uri joined.", "Uri", "Mayuri Patil"],
+    ["At Assembly Day Anand sang.", "Anand", "Dayanand Rao"],
+    ["Today sat Vik sang.", "Vik", "Satvik Rao"],
+    ["We praised sat Naam.", "Naam", "Satnam Singh"],
+    ["We praised Roh it.", "Roh", "Rohit Sen"],
+    ["Aarav, Jig met and Zoya sang.", "Jig", "Jigmet Dorje"],
+    ["Aarav, sat Vik and Zoya sang.", "Vik", "Satvik Rao"],
+    ["We praised Jig met.", "Jig", "Jigmet Dorje"],
+    ["We saw Jig met sing.", "Jig", "Jigmet Dorje"],
+    ["He was ill. Hi Tish, well done.", "Tish", "Hitesh Shah"],
+    ["We Met Ali today.", "Ali", "Mitali Roy"],
+    ["On Sat Vik sang.", "Vik", "Satvik Rao"],
+    ["Today in Art Ika won.", "Ika", "Artika Sen"],
+    ["Today in Dira sang.", "Dira", "Indira Rao"],
+    ["At Assembly Day Ananth sang.", "Ananth", "Dayanand Rao"],
+    ["As Meeta said, it rained.", "Meeta", "Asmita Sen"],
+    ["Today Har Is absent.", "Har", "Haris Khan"],
+    ["A dance by Raj And her friend.", "Raj", "Rajan Pillai"],
+    ["We praised Roh it for his song.", "Roh", "Rohit Sen"],
+    ["We saw Nit in sing.", "Nit", "Nitin Rao"],
+    ["Abhij it helped Zoya.", "Abhij", "Abhijit Das"],
+    ["Prav in helped Zoya.", "Prav", "Praveen Nair"],
+    ["We saw Prav in.", "Prav", "Praveen Nair"],
+    ["We saw Tan may today.", "Tan", "Tanmay Roy"],
+    ["We saw Tan may.", "Tan", "Tanmay Roy"],
+    ["Tan may sang.", "Tan", "Tanmay Roy"],
+    ["Today Har is sang.", "Har", "Haris Khan"],
+    ["We praised Har is.", "Har", "Haris Khan"],
+    ["Aarav, Har is and Zoya sang.", "Har", "Haris Khan"],
+    ["We saw Har is sing.", "Har", "Haris Khan"],
+    ["He sat with in Dira.", "Dira", "Indira Rao"],
+    ["Aarav, as Hwin and Zoya sang.", "Hwin", "Ashwin Nair"],
+    ["Rosh sang spoke well.", "Rosh", "Roshan Das"],
+    ["Anik left is absent.", "Anik", "Aniket Rao"],
+    // The second review of #1692: a half that could be hers, with a verb or nothing of hers after it.
+    ["Today sat Vik received a prize.", "Vik", "Satvik Rao"],
+    ["Aarav and sat Vik got a prize.", "Vik", "Satvik Rao"],
+    ["Today sat Vik never cried.", "Vik", "Satvik Rao"],
+    ["Her friend sat Vik cried.", "Vik", "Satvik Rao"],
+    ["Well done sat Vik.", "Vik", "Satvik Rao"],
+    ["Please help sat Vik with tables.", "Vik", "Satvik Rao"],
+    ["Zoya sits beside sat Vik in class.", "Vik", "Satvik Rao"],
+    ["Today Jig met quickly finished.", "Jig", "Jigmet Dorje"],
+    ["We thanked Jig met for the card.", "Jig", "Jigmet Dorje"],
+    ["Zoya sits beside Jig met in class.", "Jig", "Jigmet Dorje"],
+    ["Today Roh it sleeps well.", "Roh", "Rohit Sen"],
+    ["Call Yan tomorrow.", "Yan", "Kalyan Rao"],
+    ["In April and May Hesh improved.", "Hesh", "Mahesh Rao"],
+    ["Till the 10th of May Hesh was ill.", "Hesh", "Mahesh Rao"],
+    ["Since 1st May Uri comes on time.", "Uri", "Mayuri Patil"],
+    ["On 5 May Ank sang.", "Ank", "Mayank Shah"],
+    ["At the Zonal Meet Ali won.", "Ali", "Meetali Roy"],
+    ["At the CBSE Meet Ali won.", "Ali", "Meetali Roy"],
+    ["At the Regional Meet Ali won.", "Ali", "Meetali Roy"],
+    ["On Flag Day Anand sang.", "Anand", "Dayanand Rao"],
+    ["In Maths Day Anand improved.", "Anand", "Dayanand Rao"],
+    ["In Music and Art Ika improved.", "Ika", "Artika Sen"],
+    ["I taught Sid Art today.", "Sid", "Siddharth Rao"],
+    ["Sid Art marks improved.", "Sid", "Siddharth Rao"],
+    ["We gave Sam Art homework.", "Sam", "Samarth Jain"],
+    ["She teaches Sid Art and Craft.", "Sid", "Siddharth Rao"],
+    // The two together are the name, or one letter from it, and nothing shows the everyday word to be hers.
+    ["This week call Yan spelt every word.", "Yan", "Kalyan Rao"],
+    ["When call Yan and Zoya sang, we clapped.", "Yan", "Kalyan Rao"],
+    ["Thank you call Yan for this.", "Yan", "Kalyan Rao"],
+    ["Today call Yan came.", "Yan", "Kalyan Rao"],
+    ["We call Yan spelt every word.", "Yan", "Kalyan Rao"],
+    ["I saw that fell Ix always sings.", "Ix", "Felix Dias"],
+    ["I saw that day Anand always sings.", "Anand", "Dayanand Rao"],
+    ["Our bee Kash sat quietly.", "Kash", "Bikash Sen"],
+    ["Our bee Kesh sat quietly.", "Kesh", "Bikash Sen"],
+    ["He said hi Ra read well.", "Ra", "Heera Nair"],
+    ["He said hi Mma read well.", "Mma", "Himmat Singh"],
+    ["Today ran Ver in Class 8 sang.", "Ver", "Ranvir Singh"],
+    ["Yesterday, Cha ran in Class 8 sang.", "Cha", "Charan Rao"],
+    ["Ask Cha ran to read.", "Cha", "Charan Rao"],
+    ["Then Che ran topped the class.", "Che", "Charan Rao"],
+    ["We praised Che ran.", "Che", "Charan Rao"],
+    ["Har is spelt every word.", "Har", "Haris Khan"],
+    ["Har is hasn't come.", "Har", "Haris Khan"],
+    ["I saw that mock Sha left.", "Sha", "Moksha Jain"],
+    ["When met Ali in Class 8 sang, we clapped.", "Ali", "Mitali Roy"],
+    ["Today met Ali quickly finished.", "Ali", "Mitali Roy"],
+    ["Today call Yan at home.", "Yan", "Kalyan Rao"],
+    ["Then Pin to always sings.", "Pin", "Pinto Dias"],
+    ["Because at Arva never forgets.", "Arva", "Atharva Joshi"],
+    ["Roh it then sang.", "Roh", "Rohit Sen"],
+    ["We praised Prav in for his song.", "Prav", "Praveen Nair"],
+    ["In Maths Back Ul improved.", "Ul", "Bakul Shah"],
+    ["Roh it always sings.", "Roh", "Rohit Sen"],
+    ["Roh it seems is ill.", "Roh", "Rohit Sen"],
+    ["We told Jig met her marks.", "Jig", "Jigmet Dorje"],
+    ["Give this to Gen gully.", "Gen", "Ganguly Sen"],
+    ["Today Sak Hi topped the class.", "Sak", "Sakshi Jain"],
+  ])("\"%s\" may be a word and a name or one name in two halves, so nothing is offered for \"%s\" (%s)", (box, word, child) => {
+    expect(nameChange(box, word, child)).toBeNull();
+  });
+
+  it("is nothing rather than half a name: \"Subha-Zqxtr\" is never made \"Subhashree-Zqxtr\"", () => {
+    expect(nameChange("Subha-Zqxtr sang.", "Subha", "Subhashree Mohanty")).toBeNull();
+  });
+
+  it("is nothing when the word is not there, or is the child's name already", () => {
+    expect(nameChange("He reads well.", "Prabhbar", "Prajwal Gowda")).toBeNull();
+    expect(nameChange("Prajwal reads well.", "Prajwal", "Prajwal Gowda")).toBeNull();
+  });
+});

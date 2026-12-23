@@ -6,8 +6,11 @@
     "node": ">=22"
   },
   "scripts": {
+    "postinstall": "node scripts/react-ping/patch.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/react-ping/patch.mjs --before-build",
     "build": "next build",
+    "postbuild": "node scripts/react-ping/check-build.mjs",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
@@ -26,7 +29,8 @@
     "circulars:read": "SKIP_CIRCULAR_READING=0 vitest run lib/board-circulars/reader.live.test.ts",
     "layouts:read": "SKIP_LAYOUT_READING=0 vitest run lib/adapting/student-layout.live.test.ts",
     "files:sort": "SKIP_FILE_SORT=0 vitest run lib/leaving/file-sort.live.test.ts",
-    "test:rls": "vitest run supabase/rls.integration.test.ts scripts/school-import/school-import.integration.test.ts scripts/wipe-school-data.integration.test.ts lib/habits/nightly.integration.test.ts lib/habits/demo-month.integration.test.ts lib/agent/skill-offers.integration.test.ts supabase/seed.integration.test.ts lib/requests/gate.integration.test.ts lib/adapting/apply-db.integration.test.ts lib/adapting/apply-lists.integration.test.ts lib/staff-page/staff-page.integration.test.ts lib/speech/heard-names.integration.test.ts lib/documents/stored-size.integration.test.ts lib/adapting/apply-calendar.integration.test.ts",
+    "heard-names:bank": "SKIP_HEARD_NAMES=0 vitest run lib/speech/meant.live.test.ts",
+    "test:rls": "vitest run supabase/rls.integration.test.ts scripts/school-import/school-import.integration.test.ts scripts/wipe-school-data.integration.test.ts lib/habits/nightly.integration.test.ts lib/habits/demo-month.integration.test.ts lib/agent/skill-offers.integration.test.ts supabase/seed.integration.test.ts lib/requests/gate.integration.test.ts lib/adapting/apply-db.integration.test.ts lib/adapting/apply-lists.integration.test.ts lib/staff-page/staff-page.integration.test.ts lib/speech/heard-names.integration.test.ts lib/documents/stored-size.integration.test.ts lib/adapting/apply-calendar.integration.test.ts lib/adapting/apply-timetable.integration.test.ts",
     "plan:apply": "SKIP_PLAN_APPLY=0 PLAN_STEP=apply vitest run lib/adapting/apply.live.test.ts",
     "plan:put-back": "SKIP_PLAN_APPLY=0 PLAN_STEP=put-back vitest run lib/adapting/apply.live.test.ts",
     "migrations:checksums": "node scripts/migrations-checksums.mjs",
@@ -87,7 +91,7 @@
     "jsqr": "1.4.0",
     "lucide-react": "^1.61.0",
     "mammoth": "1.13.0",
-    "next": "^15.5.28",
+    "next": "15.5.31",
     "puppeteer-core": "25.13.0",
     "qrcode": "^1.5.4",
     "react": "^19.2.5",
@@ -111,7 +115,7 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "eslint": "^9.39.4",
-    "eslint-config-next": "^15.5.28",
+    "eslint-config-next": "15.5.31",
     "fflate": "0.8.3",
     "pg": "^8.23.0",
     "png-to-ico": "^3.0.1",
@@ -122,6 +126,7 @@
   "overrides": {
     "uuid": "^11.1.1",
     "postcss": "^8.5.18",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "unzipper": "^0.12.5"
   }
 }

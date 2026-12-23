@@ -202,8 +202,19 @@ export default async function ApplicationPage({
   const arrivedAt = (holders.find((h) => h.guardianId === signInPerson?.guardian_id) ?? holders[0])?.signInEmail ?? signInPerson?.email ?? "";
   const childFirst = app.first_name;
   const testable = hasAdmissionTest(klass?.standard_level ?? null);
-  const identifier = (value: string | null, declined: boolean, show: (v: string) => string = (v) => v) =>
-    value ? show(value) : declined ? copy.declinedByParent : copy.notGiven;
+  const identifier = (value: string | null, declined: boolean, show: (v: string) => string) => (value ? show(value) : declined ? copy.declinedByParent : "");
+
+  const ids: [string, string][] = (
+    [
+      [copy.fields.apaar, app.apaar_id, app.apaar_declined, (v: string) => v],
+      [copy.fields.pen, app.pen, app.pen_declined, (v: string) => v],
+      [copy.fields.aadhaar, app.aadhaar, app.aadhaar_declined, maskedAadhaar],
+    ] as const
+  )
+    .filter(([, value, declined]) => value || declined)
+    .map(([label, value, declined, show]) => [label, identifier(value, declined, show)]);
+  // The same for the other two boxes the form no longer has.
+  const latestRecord: [string, string][] = app.latest_record ? [[copy.fields.latestRecord, app.latest_record]] : [];
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
@@ -290,7 +301,7 @@ export default async function ApplicationPage({
             <Facts
               rows={[
                 [copy.fields.address, app.address],
-                [copy.fields.locality, app.locality],
+                ...(app.locality ? ([[copy.fields.locality, app.locality]] as [string, string][]) : []),
                 [copy.fields.pincode, app.pincode],
               ]}
             />
@@ -302,7 +313,7 @@ export default async function ApplicationPage({
                 app.first_time_in_school
                   ? [
                       [copy.fields.firstTime, copy.firstTimeYes],
-                      [copy.fields.latestRecord, app.latest_record],
+                      ...latestRecord,
                     ]
                   : [
                       [copy.fields.previousSchool, app.previous_school],
@@ -310,7 +321,7 @@ export default async function ApplicationPage({
                       [copy.fields.previousClass, app.previous_class],
                       [copy.fields.previousResult, app.previous_result],
                       [copy.fields.tc, app.tc_status ? copy.tc[app.tc_status] : null],
-                      [copy.fields.latestRecord, app.latest_record],
+                      ...latestRecord,
                     ]
               }
             />
@@ -354,15 +365,12 @@ export default async function ApplicationPage({
             </Block>
           ) : null}
 
-          <Block title={copy.sections.ids} className="xl:col-start-2 xl:row-start-3">
-            <Facts
-              rows={[
-                [copy.fields.apaar, identifier(app.apaar_id, app.apaar_declined)],
-                [copy.fields.pen, identifier(app.pen, app.pen_declined)],
-                [copy.fields.aadhaar, identifier(app.aadhaar, app.aadhaar_declined, maskedAadhaar)],
-              ]}
-            />
-          </Block>
+          {/* The form no longer asks these: shown only for an application that holds one, or a parent's no. */}
+          {ids.length > 0 ? (
+            <Block title={copy.sections.ids} className="xl:col-start-2 xl:row-start-3">
+              <Facts rows={ids} />
+            </Block>
+          ) : null}
         </div>
 
         <aside className="flex min-w-0 flex-col gap-10">

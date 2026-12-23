@@ -619,7 +619,7 @@ grant execute on function public.homework_file(uuid, uuid) to authenticated;
 comment on function public.homework_file(uuid, uuid) is
   'Where one worksheet''s bytes are in workspace-files, for whoever may read its piece of homework: a member of staff, or with a child named, his confirmed family. Nothing for anyone else. 20261223110000.';
 
--- As 20261112200000 made it, and a worksheet: while its piece stands, and for
+-- As 20261223060000 made it, and a worksheet: while its piece stands, and for
 -- 30 days after the piece was deleted or the worksheet was taken off it, as a
 -- deleted working document's upload is kept.
 create or replace function public.documents_file_in_use(p_file uuid) returns boolean
@@ -631,6 +631,7 @@ language sql stable security definer set search_path = '' as $$
       or exists (select 1 from public.signature_images si where si.file_id = p_file)
       or exists (select 1 from public.notice_files nf where nf.file_id = p_file)
       or exists (select 1 from public.deck_pictures p where p.file_id = p_file)
+      or exists (select 1 from public.forms_signed_on_paper fp where fp.file_id = p_file)
       or exists (select 1 from public.homework_files hf
                    join public.homework h on h.id = hf.homework_id and h.school_id = hf.school_id
                   where hf.file_id = p_file
@@ -638,13 +639,13 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.documents_file_in_use(uuid) from public, anon, authenticated, service_role;
 comment on function public.documents_file_in_use(uuid) is
-  'Whether a working document, a layout, the school''s settings, an issued document, a signature image, a file given to a notice, a presentation''s picture or a piece of homework (until 30 days after it was deleted) refers to the file. Called only by the documents functions.';
+  'Whether a working document, a layout, the school''s settings, an issued document, a signature image, a file given to a notice, a presentation''s picture, a form signed on paper or a piece of homework (until 30 days after it was deleted) refers to the file. Called only by the documents functions.';
 
 -- ─── §7 Quick links leave Homework to the side menu ──────────────────────────
 
 -- Homework joins the side menu for whoever sets it, so habits' suggested Quick
 -- links leave '/homework' out like the menu's other places: the function of
--- 20261222030000_fees_in_the_menu.sql with '/homework' added to the menu's
+-- 20261223010000_fit_my_school.sql with '/homework' added to the menu's
 -- places (Harsh's choice (a), 1 November 2026: a second link to a page the
 -- menu already holds adds clutter and saves no tap).
 -- The suggested Quick links, after a night's summary: ended when their page
@@ -661,7 +662,7 @@ declare
   -- holds the three together.
   c_menu constant text[] := array[
     '/', '/your-class', '/classes', '/students', '/staff', '/marks', '/homework', '/remarks', '/notices', '/messages',
-    '/calendar', '/workspace', '/cover', '/timetable', '/leave', '/rules', '/admissions', '/salaries', '/fees', '/admin', '/chats', '/memory', '/pay', '/feedback', '/me'
+    '/calendar', '/workspace', '/cover', '/timetable', '/leave', '/rules', '/admissions', '/salaries', '/fees', '/admin', '/fit', '/chats', '/memory', '/pay', '/feedback', '/me'
   ];
   v_pins integer;
   v_suggested integer;

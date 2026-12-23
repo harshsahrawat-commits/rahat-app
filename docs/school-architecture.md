@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-22 at 939df48
+verified: 2026-12-22 at 7b57f67
 ---
 
 # How Rahat understands a school
@@ -896,12 +896,27 @@ after its onboarding week. Not built yet.
   (`app/[school]/marks/`), publish and share them from the test's page, and a
   Class teacher reads their Section's results in "Your Class"
   (`app/[school]/your-class/`); step 1's marks flow, October 2026.
-- **Publish needs every child marked** (step 1's marks flow, migration
-  `20261030120000`): a teacher's Publish is refused while a child of the group,
-  on the test's day, has neither a mark nor "absent" (`publish_needs_every_mark`).
-  This was a default the owner had not chosen; on 5 December 2026 he asked to
-  be asked about it (audit F-268), and it stays as built until he answers.
-  Rahat's own loads of past tests are not held to it.
+- **Publish with gaps, after a warning** (Harsh, 22 December 2026, audit
+  F-268, pick b; migration `20261223045000`): Publish goes ahead while a child
+  of the group has no mark, once the teacher answers "Publish anyway?" on the
+  test's page ("3 children have no mark. Publish anyway?"). The database
+  counts them just before publishing (`test_blanks`), so a blank the open
+  page did not know of (a save that failed, a colleague who cleared a mark)
+  brings the question back with its number. Those children
+  stay blank, never a zero: "No mark yet" on the test's sheet and in the
+  Section's results (a dash there still means the child was not in the
+  test's group that day), left out of the class average and of a report
+  card's totals. The staff's page for the child shows the test with "No mark
+  yet" too, so a Class teacher looking at one child does not miss it; the
+  database names each blank only to those who see that child's marks
+  (`blank_marks_i_see`). The parent's page has no line for it until there is
+  a mark (`parent_child_results`, which leaves out a row with only the
+  teacher's note). A mark given later follows the rule for
+  any published test: unpublish, correct, publish again; the parent then
+  reads it as a first mark, from the share that brought it, never as
+  "corrected" (`marks.mark_first_given_at`). Until then Publish
+  waited for every mark or "absent" (`publish_needs_every_mark`, migration
+  `20261030120000`).
 - **Every test has the day it was held** (Harsh, 5 December 2026, audit
   F-164): the database refuses a test without one, for everyone (migration
   `20261222190000`), as the marks form and the school loader already did. The
@@ -932,8 +947,9 @@ after its onboarding week. Not built yet.
   written by the database to `assessment_releases`, with who and when, and never
   changed, so unpublishing no longer loses when parents first saw a test.
   When a mark (a number, or absent) last changed is stamped on it
-  (`marks.mark_changed_at`), so a parent can be told a shared mark was
-  corrected.
+  (`marks.mark_changed_at`), and when the child's mark was first given
+  (`marks.mark_first_given_at`, migration `20261223045000`), so a parent is
+  told a mark they saw was corrected, and only that.
 - **The class average** comes from the database for the whole group:
   `test_average(test)` for staff who read the test, and, for a confirmed parent,
   `parent_child_results(child)`, which adds when parents first saw each test and
@@ -1243,11 +1259,11 @@ and the family's records since the access rule's tidy-up (migration
 `20261003230000_access_rule_tidy_up.sql`). The office admits a child on the
 "Admit a child" page ([admissions.md](admissions.md), step 1); whoever holds
 the Section allotment responsibility for the Class, or the admin, moves a child
-to another Section mid-year with "Move" on the child's record. For now the
-form moves a child from today (`MOVE_DAYS_AHEAD` in `lib/school/section-move.ts`;
-the coordinator's order of 22 December 2026, after the review of #1541). A
-move for a later day is a plan, not a place (migration `20261222215000`): the
-same person saves it with `plan_section_move()`, nothing about the child's
+to another Section mid-year with "Move" on the child's record. A move from
+today is made at once; a later day, up to 60 days ahead (`MOVE_DAYS_AHEAD` in
+`lib/school/section-move.ts`), plans it. A move for a later day is a plan, not
+a place (migration `20261222215000`): the form saves it with
+`plan_section_move()`, nothing about the child's
 place changes before the day, so the family's pages show the Section the child
 is in, and the hourly `pg_cron` job `rahat-section-moves` makes it with
 `move_student()` at five past midnight in India on its day
@@ -1277,7 +1293,14 @@ plan for the same child made at the same moment wait for each other
 (`section_move_plans`), never a family, and nobody signed in writes one
 directly, moves a child from a later day, or adds a second place in a school
 year from a later day (`move_ahead_is_planned`); a child's first place of a
-year, or of an admission after coming back, may start on any day. No screen plans a move yet.
+year, or of an admission after coming back, may start on any day. While a plan
+waits, the child's record says "Moves to 6-A from <day>" to every member of
+staff, with the reason Rahat could not make it yet if a run was refused, offers
+"Call off" (which asks first) instead of the form to whoever could plan it, and
+says for 30 days that a plan was called off and why (that the child is leaving
+only to whoever may read their admission), until another plan waits or
+the child has been moved since. The admit page counts a child planned to join a
+Section in its seats and next roll number.
 
 ### Protecting the admin account
 
@@ -1537,11 +1560,15 @@ Attendance, tests and marks:
   attendance marks and the two mark statuses (a mark given, or absent), so it
   can no longer accept a mark the app would refuse or drop
   ([part 10](#10-what-the-admin-controls); #88). Built in 5a.
-- **Tests are not deleted.** A test cannot be deleted, and marks cannot be lost
-  by removing their test. Only a teacher of the test's teaching group, or staff
-  who see every child's records, can add or change its tests (#73). Built in
-  5a. That a test is never deleted was a default the owner had not chosen; he
-  is to be asked about it (audit F-268).
+- **A test is deleted only before it was ever published** (Harsh, 22
+  December 2026, audit F-268, pick c: "any time before it's published"):
+  the test's own teacher deletes it from its page, after a question that
+  names how many marks go with it ("Delete Unit test 2? Its 12 marks go with
+  it, for good."), and its marks go too (`delete_test()`, migration
+  `20261223045000`). A test that was ever published, even if unpublished
+  since to correct a mark, is kept for good (hint `test_was_published`), and
+  no other path deletes a test or loses its marks. Only a teacher of the
+  test's teaching group can add or change its tests (#73).
 - **Notes.** The attendance and marks screens let a teacher add a short note.
   Saving without a note keeps the note already there (#99). Built for
   attendance on the register (PR #199): a note is saved on its own, so a tap
@@ -1710,7 +1737,7 @@ and news chosen for the child's Class.
 | 1 | A page for each child: attendance, drawn as the class register, and the child's details, using the whole screen | Done (PRs #68 and #69, 21 September 2026) |
 | 2 | "Share marks" for tests, and each child's results | Done in step 1's marks flow (October 2026): every shared test in full under the chart, with the class average and "Corrected on" (`app/parent/ResultsSection.tsx`, `/api/parent/children/<child>/results`) |
 | 3 | The performance chart | Done in step 1's marks flow (October 2026): one chart per subject, the child's percentage in each test with the class average beside it, the latest mark and its trend in words, and a switch from one session to every session |
-| 4 | Remarks, permanent once shared | Done in step 1's remarks flow (30 October 2026): the database (migration `20261030130000`: `remarks`, `parent_child_remarks`), the staff screens (`app/[school]/remarks`: Remarks in the side menu, the write box beside "About the child", the Class teacher's Share), and on each child's page every meeting's shared remarks, the newest first, each under its subject with its teacher's name (`app/parent/RemarksSection.tsx`, `/api/parent/children/<child>/remarks`), with a line in "For your information" when a meeting's remarks are shared. Parents review a child's remarks at the parent-teacher meeting, not as each is written, and no AI writes them (the owner, 30 October 2026; again on 5 December 2026, audit F-074: Rahat keeps the teacher's own words and may only tidy their grammar and language, keeping the meaning; the tidy is not built yet). A remark never names the child's place in the class (`lib/remarks/place-in-class.ts`, #96) |
+| 4 | Remarks, permanent once shared | Done in step 1's remarks flow (30 October 2026): the database (migration `20261030130000`: `remarks`, `parent_child_remarks`), the staff screens (`app/[school]/remarks`: Remarks in the side menu, the write box beside "About the child", the Class teacher's Share), and on each child's page every meeting's shared remarks, the newest first, each under its subject with its teacher's name and the day it was written, several from one teacher in the order written (audit F-267) (`app/parent/RemarksSection.tsx`, `/api/parent/children/<child>/remarks`), with a line in "For your information" when a meeting's remarks are shared. Parents review a child's remarks at the parent-teacher meeting, not as each is written, and no AI writes them (the owner, 30 October 2026; again on 5 December 2026, audit F-074: Rahat keeps the teacher's own words and may only tidy their grammar and language, keeping the meaning; the tidy is not built yet). A remark never names the child's place in the class (`lib/remarks/place-in-class.ts`, #96) |
 | 5 | Notices to parents, from whoever is responsible for the audience | Done in group 1 of the [build plan](build-plan.md) (decisions 6 and 6a, 29 October 2026): text only until the file store; once its key is in, JEV answers four yes-or-no questions about the words and Rahat's own code sets the level from them (the owner, 5 December 2026, audit F-136) |
 | Then | News from hand-picked, trusted sources, refreshed every day. It starts with a research step; nothing is designed yet | Not started |
 
@@ -1724,8 +1751,12 @@ The owner's decisions:
   presses "Share marks".**
 - **The only comparison is the class average.** Parents never see a rank or a
   child's place in the class (#96).
-- **Remarks are permanent once shared.** Every teacher writes a remark about
-  each child they teach, for the next parent-teacher meeting; parents review
+- **Remarks are permanent once shared.** Every teacher writes remarks about
+  each child they teach, for the next parent-teacher meeting, as many in one
+  subject as she likes through the term, each with the day she wrote it, which
+  the family and the principal see beside it (Harsh, 5 December 2026, audit
+  F-267; migration `20261223025000` took away the one-open-remark rule,
+  `remarks_one_open_idx`, and gave `parent_child_remarks` the day); parents review
   them at the meeting, and the child's Class teacher then shares her
   Section's remarks, from when the parents read them in Rahat (the owner, 30
   October 2026). Before that a remark can be changed or deleted, and only its
@@ -1863,11 +1894,12 @@ The owner's decisions:
   and a corrected mark shows to parents at once; parents see the teacher's name
   under a remark. On 5 December 2026 (audit F-268) the owner asked to be
   asked again, one at a time, about the marks defaults he had not chosen
-  himself, whether shown at approval or taken without asking him: the average
-  hidden below five marks, a test never deleted, Publish needing every mark or
-  "absent", parents never seeing a teacher's notes, and only the Class
-  teacher told when a test is published. Until he answers, they stay as
-  built.
+  himself, and answered on 22 December 2026: the average stays hidden below
+  five marks; a test is deleted only before it was ever published, its marks
+  with it (pick c); Publish goes ahead with gaps after a warning, the gaps
+  left blank (pick b); parents never see a teacher's notes; and only the
+  Class teacher is told when a test is published (pick a), parents hearing
+  of it when the teacher shares it with them.
 
 Parents read their child's attendance through a narrow database function that
 first checks the parent's confirmed link to the child (`parent_child_attendance`),

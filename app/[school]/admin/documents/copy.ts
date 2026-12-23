@@ -48,6 +48,8 @@ export function documentsCopy() {
     // While Rahat changes the draft from the bar (lib/documents/rahat-writes.ts).
     rahatAnswering: "Rahat is answering. You can type again as soon as it finishes.",
     rahatChanged: "Rahat changed this draft. Reload the page to see it before you go on.",
+    // Coming back to a draft left a moment ago, when it could not be read again.
+    lastWords: "Reload the page to see your last words before you go on.",
     records: "Add record",
     recordsHint: "Click in the page where it should go, then choose the record. Report cards fill it in for each child.",
     recordsRepeat: "Subjects, assessments and areas: put their records in one row of a table, and the row is repeated for each.",

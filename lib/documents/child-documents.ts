@@ -4,7 +4,9 @@
  * on the child, the newest first, each replaced copy right below the
  * correction that replaced it (./corrections.ts), with who issued it,
  * whether the family sees it, and the numbers of the copy it corrects and
- * of the correction that replaced it.
+ * of the correction that replaced it. A fee certificate for income tax that
+ * counted a payment since returned or cancelled says it no longer stands, as
+ * the family's list and the check page do.
  *
  * Every read is the signed-in person's own, so row-level security decides
  * which come back (issued_document_readable(): staff who may see the
@@ -50,6 +52,8 @@ export type ChildDocument = {
   replaces: string | null;
   /** The number of the printed correction that replaced it, or null. */
   replacedBy: string | null;
+  /** False only for a fee certificate for income tax that counted a payment since returned or cancelled (docs/fees.md, part 9). */
+  stands: boolean;
 };
 
 export type ChildDocuments = {
@@ -96,6 +100,11 @@ export async function readChildDocuments(
   if (rows.length === 0) return { documents: [], mayIssue, kinds, signed, family };
 
   const names = await namesFor(db, r.schoolId, rows.map((x) => x.issued_by));
+  // A returned cheque ends the certificate that counted it, which the row
+  // itself cannot say (child_certificates_lapsed(), 20261222230000).
+  const lapsed = new Set(
+    rows.some((x) => x.kind === "fee_tax_certificate") ? (readData(await db.rpc("child_certificates_lapsed", { p_student: r.studentId })) ?? []) : [],
+  );
   const numberOf = new Map(rows.map((x) => [x.id, x.number]));
   // Each listed copy's correction: the printed issue naming it (one at most).
   const correctionOf = new Map(rows.filter((x) => x.replaces_id !== null).map((x) => [x.replaces_id as string, x.number]));
@@ -116,6 +125,7 @@ export async function readChildDocuments(
         sourceDocumentId: x.source_document_id,
         replaces: x.replaces_id ? (numberOf.get(x.replaces_id) ?? null) : null,
         replacedBy: correctionOf.get(x.id) ?? null,
+        stands: !lapsed.has(x.id),
       })),
     ),
   };

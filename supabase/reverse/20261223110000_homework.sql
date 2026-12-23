@@ -1,7 +1,7 @@
 -- Reverse of 20261223110000_homework.sql: every piece of homework, its
 -- worksheets' places and its Not done marks go, with their functions.
--- documents_file_in_use() gets back its body from 20261112200000 and
--- habits_suggest_links() the one from 20261222030000. The uploads themselves
+-- documents_file_in_use() gets back its body from 20261223060000 and
+-- habits_suggest_links() the one from 20261223010000. The uploads themselves
 -- stay in files, and the clock erases those nothing else refers to 30 days
 -- after they arrived. The events ledger keeps its lines about homework.
 
@@ -15,11 +15,12 @@ language sql stable security definer set search_path = '' as $$
       or exists (select 1 from public.issued_documents i where i.pdf_file_id = p_file)
       or exists (select 1 from public.signature_images si where si.file_id = p_file)
       or exists (select 1 from public.notice_files nf where nf.file_id = p_file)
-      or exists (select 1 from public.deck_pictures p where p.file_id = p_file);
+      or exists (select 1 from public.deck_pictures p where p.file_id = p_file)
+      or exists (select 1 from public.forms_signed_on_paper fp where fp.file_id = p_file);
 $$;
 revoke execute on function public.documents_file_in_use(uuid) from public, anon, authenticated, service_role;
 comment on function public.documents_file_in_use(uuid) is
-  'Whether a working document, a layout, the school''s settings, an issued document, a signature image, a file given to a notice or a presentation''s picture refers to the file. Called only by the documents functions.';
+  'Whether a working document, a layout, the school''s settings, an issued document, a signature image, a file given to a notice, a presentation''s picture or a form signed on paper refers to the file. Called only by the documents functions.';
 
 drop function public.homework_file(uuid, uuid);
 drop function public.child_homework(uuid);
@@ -40,7 +41,7 @@ drop table public.homework_files;
 drop table public.homework;
 drop function public.groups_i_set_homework();
 
--- As 20261222030000_fees_in_the_menu.sql made it.
+-- As 20261223010000_fit_my_school.sql made it.
 -- The suggested Quick links, after a night's summary: ended when their page
 -- is no longer a habit, is pinned, is already in the side menu, or has no
 -- place left; one new one at most a week, into an empty place, of a page the
@@ -55,7 +56,7 @@ declare
   -- holds the three together.
   c_menu constant text[] := array[
     '/', '/your-class', '/classes', '/students', '/staff', '/marks', '/remarks', '/notices', '/messages',
-    '/calendar', '/workspace', '/cover', '/timetable', '/leave', '/rules', '/admissions', '/salaries', '/fees', '/admin', '/chats', '/memory', '/pay', '/feedback', '/me'
+    '/calendar', '/workspace', '/cover', '/timetable', '/leave', '/rules', '/admissions', '/salaries', '/fees', '/admin', '/fit', '/chats', '/memory', '/pay', '/feedback', '/me'
   ];
   v_pins integer;
   v_suggested integer;
