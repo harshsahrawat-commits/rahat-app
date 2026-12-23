@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentProps } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ComponentProps } from "react";
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { ChoiceGroup, FormMessage, SelectField, TextAreaField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import { DELETE_WORDS } from "@/components/app/delete-words";
@@ -23,9 +23,11 @@ import {
 } from "@/lib/parent/details";
 import { changeChildDetail, contactEmailStep, fetchChildDetails, type ChildDetailsRead, type ContactEmailAnswer, type ContactEmailAsked, type DetailChangeAsked, type DetailSaved } from "./parent-api";
 import { asksSeen, checkLabel, checkLine, confirmationLine, isDue, type Confirmation, type DetailCheck } from "@/lib/parent/confirmation";
-import { MISSING_VALUE, type ChildRecord, type Loaded } from "./parent-view";
+import { MISSING_VALUE, type ChildRecord } from "./parent-view";
 import { useParentLists } from "./ParentLists";
 import { useWho } from "./who-choice";
+import { useReadAgain } from "./use-read-again";
+import { withSavedChange } from "./saved-change";
 import { PARENT_COPY } from "./copy";
 
 const W = PARENT_COPY.childDetails;
@@ -77,7 +79,6 @@ export default function DetailsSection({
   /** Called after the child's name changes, so the page's heading reads it again. */
   onNameChanged: () => void;
 }) {
-  const [result, setResult] = useState<Loaded<ChildDetailsRead> | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -90,39 +91,13 @@ export default function DetailsSection({
       setSaving(false);
     }
   };
+  const read = useCallback(() => fetchChildDetails(studentId), [studentId]);
+  const [result, readAgain, saved] = useReadAgain(read);
+  useEffect(() => setEditing(null), [read]);
+
   const [who, setWho] = useWho(schoolId, result?.ok ? result.value.signedIn : "");
 
   const { reread } = useParentLists();
-
-  const read = useCallback(() => fetchChildDetails(studentId), [studentId]);
-  // Reads are numbered: the last one asked for, and the one on screen, which an older answer never replaces (#1758).
-  const newest = useRef(0);
-  const shown = useRef(0);
-  useEffect(() => {
-    const turn = ++newest.current;
-    setResult(null);
-    setEditing(null);
-    shown.current = turn - 1;
-    void read().then((next) => {
-      if (turn > shown.current) {
-        shown.current = turn;
-        setResult(next);
-      }
-    });
-    return () => {
-      shown.current = ++newest.current;
-    };
-  }, [read]);
-  /** Reads the page again after a change. A failed second read keeps what is on screen. */
-  const readAgain = async () => {
-    const turn = ++newest.current;
-    const next = await read();
-    // Newer than what is on screen is enough: a later read may still fail.
-    if (next.ok && turn > shown.current) {
-      shown.current = turn;
-      setResult(next);
-    }
-  };
 
   return (
     <section id="details" aria-labelledby="details-heading" className="scroll-mt-6">
@@ -157,6 +132,7 @@ export default function DetailsSection({
                 if (answer.ok) {
                   setWho(change.who);
                   setEditing(null);
+                  saved((now) => ({ ...now, details: withSavedChange(now.details, change) }));
                   // A confirmation, or a change of a detail the school asked about, may take "Check Aarav's details" out of
                   // Waiting for you, which is on this page too.
                   if ((result.value.confirmation && isDue(result.value.confirmation)) || result.value.checks.length > 0) reread();

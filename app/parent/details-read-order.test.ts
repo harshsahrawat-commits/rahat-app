@@ -102,7 +102,7 @@ describe("the child's details read again after a change", () => {
     expect(row("Address").textContent).toContain("16 Civil Lines, Jaipur");
   });
 
-  it("shows the address saved first when the read after the second save fails", async () => {
+  it("shows the address saved last when the read after the first save answers and the read after the second fails", async () => {
     changeChildDetail.mockResolvedValue({ ok: true });
     const first = slowRead();
     await changeAddress("14 Civil Lines, Jaipur");
@@ -110,7 +110,15 @@ describe("the child's details read again after a change", () => {
     await changeAddress("16 Civil Lines, Jaipur");
     await first("14 Civil Lines, Jaipur");
     await second(null);
-    expect(row("Address").textContent).toContain("14 Civil Lines, Jaipur");
+    expect(row("Address").textContent).toContain("16 Civil Lines, Jaipur");
+  });
+
+  it("fills a form reopened before the page is read again with the address just saved, so Save cannot write the old one back (#1767)", async () => {
+    changeChildDetail.mockResolvedValue({ ok: true });
+    slowRead();
+    await changeAddress("14 Civil Lines, Jaipur");
+    await press(inRow("Address", "Change"));
+    expect(row("Address").querySelector<HTMLInputElement>('input:not([type="radio"]), textarea')!.value).toBe("14 Civil Lines, Jaipur");
   });
 
   it("lets nothing else be changed after a refusal about who is speaking until the parents have been read again", async () => {
