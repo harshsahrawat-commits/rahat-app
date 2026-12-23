@@ -101,22 +101,29 @@ export function timeFrom(raw: unknown): string | null | undefined {
   return checked.ok ? checked.time : undefined;
 }
 
-/** A stop's two times, null on a journey the bus does not stop there; undefined for a time that is none, or for no time at all. */
+/** A stop's two times, null on a journey the bus does not stop there. */
 export type StopTimes = Record<Trip, string | null>;
 
-export function stopTimesFrom(boxes: Record<Trip, unknown>): StopTimes | undefined {
+/** The two time boxes of a stop in use, which may both be empty; undefined for a time that is none. */
+export function timesFrom(boxes: Record<Trip, unknown>): StopTimes | undefined {
   const toSchool = timeFrom(boxes.to_school);
   const toHome = timeFrom(boxes.to_home);
-  if (toSchool === undefined || toHome === undefined || (toSchool === null && toHome === null)) return undefined;
-  return { to_school: toSchool, to_home: toHome };
+  return toSchool === undefined || toHome === undefined ? undefined : { to_school: toSchool, to_home: toHome };
+}
+
+/** The same for a new stop, which needs one time at least; undefined with neither. */
+export function stopTimesFrom(boxes: Record<Trip, unknown>): StopTimes | undefined {
+  const times = timesFrom(boxes);
+  return times && (times.to_school !== null || times.to_home !== null) ? times : undefined;
 }
 
 /**
  * The journeys a change of a stop's times names. The boxes start with today's
- * times, so a time the person left as it was is not a change: it is left out,
- * and whatever is planned for that journey stays. To take a planned change
- * back the person ticks Keep under that time, and it is sent as it stands.
- * Undefined when nothing was changed or kept.
+ * times, or the first one planned, so a time the person left as it was is not
+ * a change: it is left out, and whatever is planned for that journey stays. To
+ * take a planned change back, or to start a planned time on another day or
+ * hold it for longer, the person ticks Keep under that time, and it is sent as
+ * it stands. Undefined when nothing was changed or kept.
  */
 export function timesToChange(now: StopTimes, typed: StopTimes, keep: readonly Trip[] = []): Partial<StopTimes> | undefined {
   const moved = TRIPS.filter((trip) => typed[trip] !== now[trip] || keep.includes(trip));

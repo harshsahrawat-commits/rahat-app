@@ -20,6 +20,7 @@ const src = (file: string) => stripComments(readFileSync(path.join(here, file), 
 const LIST = "page.tsx";
 const BUS = path.join("buses", "[busId]", "page.tsx");
 const ROUTE = path.join("routes", "[routeId]", "page.tsx");
+const STOPS = path.join("routes", "[routeId]", "StopRows.tsx");
 const CHANGES = path.join("changes", "page.tsx");
 /** The pages something is saved on; Changes is only read. */
 const SAVED = [LIST, BUS, ROUTE];
@@ -55,13 +56,13 @@ describe("the Transport pages", () => {
     // Rahat's one box for every delete (components/app/ConfirmDeleteSave.tsx): the first tap only asks, the bus goes on the second.
     expect(src(BUS)).toMatch(/<ConfirmDeleteSave[^>]*what=\{bus\.name\}[^>]*action=\{removeBus\.bind/);
     expect(src(ROUTE)).toMatch(/<ConfirmDeleteSave[^>]*what=\{route\.name\}[^>]*action=\{removeRoute\.bind/);
-    expect(src(ROUTE)).toMatch(/<ConfirmDeleteSave[^>]*what=\{stop\.name\}[^>]*action=\{removeStop\.bind/);
+    expect(src(STOPS)).toMatch(/<ConfirmDeleteSave[^>]*what=\{stop\.name\}[^>]*action=\{removeStop\.bind/);
   });
 
   it("how a save went is said at the part of the page it was made in, so a refusal is never out of sight", () => {
     const action = stripComments(readFileSync(path.join(here, "..", "..", "actions", "transport.ts"), "utf8"));
     const page: Record<string, string> = { crew: BUS, routes: LIST, bus: ROUTE, stops: ROUTE };
-    const parts = new Set([...action.matchAll(/answer\([^\n]*, "([a-z]+)"\)/g)].map((m) => m[1]!));
+    const parts = new Set([...action.matchAll(/answer(?:On)?\([^\n]*, "([a-z]+)"\)/g)].map((m) => m[1]!));
     expect([...parts].sort()).toEqual(Object.keys(page).sort());
     for (const at of parts) {
       expect(src(page[at]!), at).toMatch(new RegExp(`<section id="${at}"`));
@@ -75,6 +76,11 @@ describe("the Transport pages", () => {
     expect(src(LIST)).toContain("href={`/${school}/transport/changes`}");
     expect(src(BUS)).toContain("href={`/${school}/transport/changes?bus=${bus.id}`}");
     expect(src(ROUTE)).toContain("href={`/${school}/transport/changes?route=${route.id}`}");
+  });
+
+  it("a change the families read says so beside the reason, one only the staff read says that", () => {
+    expect(src(ROUTE)).toMatch(/<DaysBoxes [^>]*id="route-bus"[^>]*reasonHint=\{words\.familyReasonHint\}/);
+    expect(src(BUS)).toMatch(/<DaysBoxes [^>]*id=\{job\}[^>]*reasonHint=\{words\.crewReasonHint\}/);
   });
 
   it("a mistake is said in words, and an address nobody sent says nothing", () => {

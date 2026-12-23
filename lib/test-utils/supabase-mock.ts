@@ -206,7 +206,10 @@ export function createMockSupabase(
           filters.push([column, value]);
           return builder;
         },
-        or: () => builder,
+        or: (filter: string) => {
+          calls.push({ table: key, method: "or", args: [filter] });
+          return builder;
+        },
         range: (from: number, to: number) => {
           window = [from, to];
           return builder;

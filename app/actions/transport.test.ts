@@ -16,7 +16,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/attendance/register", () => ({ todayInIndia: () => "2026-12-22" }));
 
 import { addBus, addRoute, addStop, changeBus, changeRoute, changeStop, removeBus, removeRoute, removeStop, setBusCrew, setRouteBus, setStopTimes } from "./transport";
-import { TRANSPORT_WORDS } from "@/lib/transport/words";
+import { TRANSPORT_ERRORS, TRANSPORT_WORDS } from "@/lib/transport/words";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -105,6 +105,8 @@ describe("Mr Khan (Transport in-charge) keeps the school's buses", () => {
     const supabase = setup({ "buses.update": { data: [{ id: BUS }] } });
     expect(await landing(removeBus("nextgen", BUS))).toBe("/nextgen/transport?saved=1");
     expect(written(supabase, "buses", "update")).toEqual([{ removed_at: expect.any(String) }]);
+    // This school's bus only.
+    expect(supabase.callsFor("buses").filter((c) => c.method === "eq").map((c) => c.args)).toEqual([["id", BUS], ["school_id", SCHOOL]]);
     expect(supabase.calls.some((c) => c.method === "delete")).toBe(false);
 
     setup({ "buses.update": { error: { code: "P0001", message: "x", hint: "bus_has_routes" } } });
@@ -151,7 +153,6 @@ describe("a bus's driver and marshal", () => {
       ["bus_crew_not_here", "crew_not_here"],
       ["bus_crew_elsewhere", "crew_elsewhere"],
       ["transport_not_yours", "not_yours"],
-      ["transport_removed", "removed"],
       ["bus_day", "day"],
     ]) {
       setup({ "rpc.set_bus_crew": { error: { code: "P0001", message: "x", hint } } });
@@ -208,7 +209,8 @@ describe("a route and the bus that runs it", () => {
       ["bus_day", "past_day"],
       ["transport_removed", "removed"],
     ]) {
-      setup({ "rpc.set_route_bus": { error: { code: "P0001", message: "x", hint } } });
+      // The route itself is still in use, so "removed" is the bus that was chosen.
+      setup({ "rpc.set_route_bus": { error: { code: "P0001", message: "x", hint } }, "bus_routes.select": { data: [{ id: ROUTE }] } });
       expect(await landing(setRouteBus("nextgen", ROUTE, form({ bus: BUS_9, from: "2027-01-11" }))), hint).toBe(at(`error=${error}`));
     }
   });
@@ -223,9 +225,10 @@ describe("a route and the bus that runs it", () => {
     expect(supabase.calls.some((c) => c.method === "delete")).toBe(false);
   });
 
-  it("a route with children on it is not removed, and its page says so", async () => {
+  it("a route with children on it is not removed, and its page says to move them to another route, not to another stop", async () => {
     setup({ "bus_routes.update": { error: { code: "P0001", message: "x", hint: "bus_stop_in_use" } } });
-    expect(await landing(removeRoute("nextgen", ROUTE))).toBe(`/nextgen/transport/routes/${ROUTE}?error=stop_in_use`);
+    expect(await landing(removeRoute("nextgen", ROUTE))).toBe(`/nextgen/transport/routes/${ROUTE}?error=route_ridden`);
+    expect(TRANSPORT_ERRORS.route_ridden).toBe("Children ride this route, now or from a coming day. Move them to another route first.");
   });
 });
 
@@ -271,6 +274,26 @@ describe("a route's stops and their times", () => {
     expect(supabase.calls).toHaveLength(0);
   });
 
+  it("Sector 22 park, planned from 4 January, is opened today at the same 7:10: Keep under the time sends it as it stands", async () => {
+    const supabase = setup({ "rpc.set_bus_stop_times": { data: null } });
+    const planned = { shown_to_school: "07:10", shown_to_home: "", to_school: "07:10", to_home: "", from: "2026-12-22" };
+    expect(await landing(setStopTimes("nextgen", ROUTE, STOP, form({ ...planned, keep_to_school: "1" })))).toBe(at("saved=1"));
+    expect(asked(supabase, "set_bus_stop_times")).toMatchObject([{ p_times: { to_school: "07:10" }, p_from: "2026-12-22" }]);
+  });
+
+  it("emptying the only time of a stop no child uses takes it back, for good or from 11 to 15 January; a time that is none is refused", async () => {
+    const supabase = setup({ "rpc.set_bus_stop_times": { data: null } });
+    const only = { shown_to_school: "07:10", shown_to_home: "", to_school: "", to_home: "" };
+    expect(await landing(setStopTimes("nextgen", ROUTE, STOP, form({ ...only, from: "2026-12-22" })))).toBe(at("saved=1"));
+    expect(await landing(setStopTimes("nextgen", ROUTE, STOP, form({ ...only, from: "2027-01-11", until: "2027-01-15" })))).toBe(at("saved=1"));
+    expect(asked(supabase, "set_bus_stop_times")).toMatchObject([
+      { p_times: { to_school: null }, p_from: "2026-12-22" },
+      { p_times: { to_school: null }, p_from: "2027-01-11", p_until: "2027-01-15" },
+    ]);
+    expect(await landing(setStopTimes("nextgen", ROUTE, STOP, form({ ...only, to_school: "25:00", from: "2026-12-22" })))).toBe(at("error=bad_time"));
+    expect(asked(supabase, "set_bus_stop_times")).toHaveLength(2);
+  });
+
   it("a first day already past is refused in words that say which days can be chosen", async () => {
     setup({ "rpc.set_bus_stop_times": { error: { code: "23514", message: "x", hint: "bus_day" } } });
     expect(await landing(setStopTimes("nextgen", ROUTE, STOP, form({ ...SHOWN, to_school: "06:55", to_home: "14:35", from: "2026-12-21" })))).toBe(at("error=past_day"));
@@ -292,6 +315,45 @@ describe("a route's stops and their times", () => {
     const eq = supabase.callsFor("bus_stops").filter((c) => c.method === "eq").map((c) => c.args);
     expect(eq).toEqual([["id", STOP], ["school_id", SCHOOL], ["id", STOP], ["school_id", SCHOOL]]);
     expect(supabase.calls.some((c) => c.method === "delete")).toBe(false);
+  });
+});
+
+describe("a save on a bus or a route that a colleague has just removed", () => {
+  const gone = { error: { code: "23514", message: "x", hint: "transport_removed" } };
+  const refusals = { "buses.update": gone, "bus_routes.update": gone, "bus_stops.update": gone, "rpc.set_bus_crew": gone, "rpc.set_route_bus": gone, "rpc.add_bus_stop": gone, "rpc.set_bus_stop_times": gone };
+  const onBus = () => [
+    changeBus("nextgen", BUS, form(BUS_4)),
+    removeBus("nextgen", BUS),
+    setBusCrew("nextgen", BUS, form({ job: "driver", person: SURESH, from: "2027-01-11" })),
+  ];
+  const onRoute = () => [
+    changeRoute("nextgen", ROUTE, form({ name: "Rohini Sector 22" })),
+    removeRoute("nextgen", ROUTE),
+    setRouteBus("nextgen", ROUTE, form({ bus: BUS_9, from: "2027-01-11" })),
+    addStop("nextgen", ROUTE, form(MARKET)),
+    changeStop("nextgen", ROUTE, STOP, form({ name: "Sector 22 market" })),
+    setStopTimes("nextgen", ROUTE, STOP, form({ to_school: "06:55", to_home: "14:35", shown_to_school: "07:05", shown_to_home: "14:35", from: "2027-01-11" })),
+    removeStop("nextgen", ROUTE, STOP),
+  ];
+
+  it("opens the Transport page, which says that the bus or the route is gone, never its own page, which is not found any more", async () => {
+    setup({ ...refusals, "buses.select": { data: [] }, "bus_routes.select": { data: [] } });
+    for (const save of onBus()) expect(await landing(save)).toBe("/nextgen/transport?error=bus_gone");
+    for (const save of onRoute()) expect(await landing(save)).toBe("/nextgen/transport?error=route_gone&at=routes#routes");
+    expect(TRANSPORT_ERRORS.bus_gone).toBe("That bus was removed meanwhile, so nothing was saved.");
+    expect(TRANSPORT_ERRORS.route_gone).toBe("That route was removed meanwhile, so nothing was saved.");
+  });
+
+  it("a stop removed from a route that is still there is said on the route's page", async () => {
+    const supabase = setup({ ...refusals, "bus_routes.select": { data: [{ id: ROUTE }] } });
+    expect(await landing(removeStop("nextgen", ROUTE, STOP))).toBe(`/nextgen/transport/routes/${ROUTE}?error=removed&at=stops#stops`);
+    const looked = supabase.callsFor("bus_routes").filter((c) => c.method !== "select").map((c) => [c.method, ...c.args]);
+    expect(looked).toEqual([["eq", "id", ROUTE], ["eq", "school_id", SCHOOL], ["is", "removed_at", null]]);
+  });
+
+  it("when Rahat cannot read whether it is still there, the Transport page opens, which always is", async () => {
+    setup({ ...refusals, "bus_routes.select": { error: { message: "down" } } });
+    expect(await landing(removeStop("nextgen", ROUTE, STOP))).toBe("/nextgen/transport?error=removed&at=routes#routes");
   });
 });
 

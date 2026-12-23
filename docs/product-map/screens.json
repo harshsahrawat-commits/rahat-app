@@ -3914,9 +3914,9 @@
    "shows": [
     "'\u2190 Home', the heading 'Transport' and what the page is for",
     "'Changes', the list of every change",
-    "A card for each bus, Bus 4 before Bus 10: its number plate and seats, 'Driver' and 'Marshal' with who has each today ('No driver today', 'No marshal today' in red), and who has it next and from which day; with none, 'No buses yet. Add the first one below.'",
+    "A card for each bus, Bus 4 before Bus 10: its number plate and seats, 'Driver' and 'Marshal' with who has each today and up to which day when that ends ('No driver today', 'No marshal today' in red), and who has it next, from which day and until which; with none, 'No buses yet. Add the first one below.'",
     "The boxes 'Bus', 'Number plate' and 'Seats' for a new bus",
-    "'Routes': a card for each route with the bus that runs it today ('No bus today' in red), the bus planned after it and from which day, and how many stops it has; with none, 'No routes yet.'",
+    "'Routes': a card for each route with the bus that runs it today ('No bus today' in red), the bus planned after it with its days, and how many stops it has; with none, 'No routes yet.'",
     "The boxes for a new route: 'Route', 'Bus', 'From', 'Until' (empty when it is for good) and 'Reason'; before the first bus, 'Add a bus first, then the route it runs.'",
     "After a save 'Saved.', or the refusal in words, such as 'That name is already used. Choose another.', at the part of the page it was made in"
    ],
@@ -3925,13 +3925,13 @@
      "label": "Add bus",
      "does": "Adds the bus and opens its page",
      "calls": "addBus",
-     "at": "app/[school]/transport/page.tsx:66"
+     "at": "app/[school]/transport/page.tsx:65"
     },
     {
      "label": "Add route",
      "does": "Adds the route with the bus that runs it from that day, and opens its page for the stops",
      "calls": "addRoute",
-     "at": "app/[school]/transport/page.tsx:94"
+     "at": "app/[school]/transport/page.tsx:93"
     }
    ],
    "leadsTo": [
@@ -3939,25 +3939,25 @@
      "label": "\u2190 Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/transport/page.tsx:40"
+     "at": "app/[school]/transport/page.tsx:39"
     },
     {
      "label": "Changes",
      "to": "/[school]/transport/changes",
      "when": null,
-     "at": "app/[school]/transport/page.tsx:47"
+     "at": "app/[school]/transport/page.tsx:46"
     },
     {
      "label": "a bus",
      "to": "/[school]/transport/buses/[busId]",
      "when": null,
-     "at": "app/[school]/transport/page.tsx:76"
+     "at": "app/[school]/transport/page.tsx:75"
     },
     {
      "label": "a route",
      "to": "/[school]/transport/routes/[routeId]",
      "when": null,
-     "at": "app/[school]/transport/page.tsx:111"
+     "at": "app/[school]/transport/Cards.tsx:18"
     },
     {
      "label": "Opens the new bus's own page",
@@ -3995,11 +3995,12 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep routes, vehicles and which children ride which service.' at this school today, the Transport kind by default, and the admin, while the school uses Rahat's transport. The page asks the database's own schools_i_keep_transport() before it reads anything.",
-     "at": "app/[school]/transport/page.tsx:31",
+     "at": "app/[school]/transport/page.tsx:30",
      "text": "const actor = await transportForPage(school);"
     },
     {
      "people": [
+      "admin",
       "principal",
       "teacher",
       "office",
@@ -4008,7 +4009,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them that tick, and everyone while the school does not use Rahat's transport: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/transport/page.tsx:32",
+     "at": "app/[school]/transport/page.tsx:31",
      "text": "if (!actor) notFound();"
     },
     {
@@ -4043,7 +4044,7 @@
     "'Changes', the list of every change to this bus",
     "'Change': the boxes 'Bus', 'Number plate' and 'Seats', and 'Remove'",
     "'Driver and marshal': a card for each job with who has it today and since when or up to which day, who has it next, and the boxes to change it: the person ('Bus staff' first, then 'Other staff', each with their post title and the bus they are on, or 'Nobody'), 'From', 'Until' (empty when it is for good) and 'Reason'",
-    "'Routes': the routes it runs, today or from a coming day; with none, 'This bus runs no route. Add one on the Transport page.'",
+    "'Routes': the routes it runs, today or from a coming day, each with every stretch of days it does ('Up to 10 January 2027 \u00b7 Bus 4 from 16 January 2027'); with none, 'This bus runs no route. Add one on the Transport page.'",
     "After a save 'Saved.', or the refusal in words, such as 'They have a job on another bus, or the other job on this one, on those days. Take them off it first.'"
    ],
    "actions": [
@@ -4063,7 +4064,7 @@
      "label": "Save (Driver, Marshal)",
      "does": "Gives the job to that person, or to nobody, from a day, until a day or for good; the change and its reason go in the log",
      "calls": "setBusCrew",
-     "at": "app/[school]/transport/buses/[busId]/page.tsx:164"
+     "at": "app/[school]/transport/buses/[busId]/page.tsx:163"
     }
    ],
    "leadsTo": [
@@ -4096,6 +4097,12 @@
      "to": "/[school]/transport/buses/[busId]",
      "when": "after a Save",
      "at": "components/app/SaveForm.tsx:35"
+    },
+    {
+     "label": "Opens the Transport page, with 'That bus was removed meanwhile, so nothing was saved.'",
+     "to": "/[school]/transport",
+     "when": "after a save on a bus that a colleague has just removed",
+     "at": "components/app/SaveForm.tsx:35"
     }
    ],
    "access": [
@@ -4120,6 +4127,7 @@
     },
     {
      "people": [
+      "admin",
       "principal",
       "teacher",
       "office",
@@ -4164,7 +4172,7 @@
     "'Change' beside the name: the box 'Route', and 'Remove'",
     "'Bus': the bus that runs it today ('No bus today' in red) and up to which day, each planned change with its days, and 'Change bus' with the bus or 'No bus', 'From', 'Until' (empty when it is for good) and 'Reason', which the families it reaches read",
     "'Stops': a row for each stop in the order the bus reaches it on the way to school, with its 'Pick-up' and 'Drop' times today ('Not used' when the bus does not stop there one way) and each planned change with its days; with none, 'No stops yet. Add the first one below.'",
-    "'Change' on a stop: its two times with the days and the reason, its name, and 'Remove'",
+    "'Change' on a stop: its two times with the days and the reason, 'Keep' under a time with something planned, its name, and 'Remove'. An empty time means that the bus does not stop there on that way",
     "The boxes for a new stop: 'Stop', 'Pick-up', 'Drop', 'From', 'Until' and 'Reason'",
     "After a save 'Saved.', or the refusal in words, such as 'Children use this stop, now or from a coming day. Move them to another stop first.', at the part of the page it was made in"
    ],
@@ -4173,11 +4181,11 @@
      "label": "Save (Change)",
      "does": "Saves the route's name",
      "calls": "changeRoute",
-     "at": "app/[school]/transport/routes/[routeId]/page.tsx:55"
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:54"
     },
     {
      "label": "Remove (route)",
-     "does": "Asks first, 'You are about to delete Rohini Sector 21. Do you still want to delete it?', then takes the route out of use with its stops; its past stays. Refused while a child is on one of its stops",
+     "does": "Asks first, 'You are about to delete Rohini Sector 21. Do you still want to delete it?', then takes the route out of use with its stops; its past stays. Refused while a child is on one of its stops, who has to move to another route first",
      "calls": "removeRoute",
      "at": "components/app/ConfirmDeleteSave.tsx:42"
     },
@@ -4185,25 +4193,25 @@
      "label": "Save (Change bus)",
      "does": "Gives the route to that bus, or to none, from a day, until a day or for good; refused when the bus has fewer seats than the children who ride it, or when none would run it while children ride it",
      "calls": "setRouteBus",
-     "at": "app/[school]/transport/routes/[routeId]/page.tsx:103"
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:102"
     },
     {
      "label": "Add stop",
      "does": "Adds a stop with its pick-up time, its drop time, or both",
      "calls": "addStop",
-     "at": "app/[school]/transport/routes/[routeId]/page.tsx:139"
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:138"
     },
     {
      "label": "Save (a stop's times)",
-     "does": "Changes the times that were touched, from a day, until a day or for good; refused when a child would be left at a stop with no time",
+     "does": "Changes the times that were touched, from a day, until a day or for good; a time with 'Keep' ticked holds as it stands on those days, so a planned change is taken back, or a time that has not begun starts on another day or runs for longer; both may be emptied. Refused when a child would be left at a stop with no time",
      "calls": "setStopTimes",
-     "at": "app/[school]/transport/routes/[routeId]/page.tsx:186"
+     "at": "app/[school]/transport/routes/[routeId]/StopRows.tsx:50"
     },
     {
      "label": "Save (a stop's name)",
      "does": "Saves the stop's name",
      "calls": "changeStop",
-     "at": "app/[school]/transport/routes/[routeId]/page.tsx:192"
+     "at": "app/[school]/transport/routes/[routeId]/StopRows.tsx:56"
     },
     {
      "label": "Remove (stop)",
@@ -4217,19 +4225,19 @@
      "label": "\u2190 Transport",
      "to": "/[school]/transport",
      "when": null,
-     "at": "app/[school]/transport/routes/[routeId]/page.tsx:44"
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:43"
     },
     {
      "label": "Changes",
      "to": "/[school]/transport/changes",
      "when": null,
-     "at": "app/[school]/transport/routes/[routeId]/page.tsx:72"
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:71"
     },
     {
      "label": "the bus",
      "to": "/[school]/transport/buses/[busId]",
      "when": null,
-     "at": "app/[school]/transport/routes/[routeId]/page.tsx:82"
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:81"
     },
     {
      "label": "Remove (route)",
@@ -4247,6 +4255,12 @@
      "label": "Opens this page again, with 'Saved.' or the refusal in words",
      "to": "/[school]/transport/routes/[routeId]",
      "when": "after a Save or Add stop",
+     "at": "components/app/SaveForm.tsx:35"
+    },
+    {
+     "label": "Opens the Transport page, with 'That route was removed meanwhile, so nothing was saved.'",
+     "to": "/[school]/transport",
+     "when": "after a save on a route that a colleague has just removed",
      "at": "components/app/SaveForm.tsx:35"
     }
    ],
@@ -4267,11 +4281,12 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep routes, vehicles and which children ride which service.' at this school today, the Transport kind by default, and the admin, while the school uses Rahat's transport. The page asks the database's own schools_i_keep_transport() before it reads anything. A route of another school, or one that was removed, is not found.",
-     "at": "app/[school]/transport/routes/[routeId]/page.tsx:31",
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:30",
      "text": "const actor = await transportForPage(school);"
     },
     {
      "people": [
+      "admin",
       "principal",
       "teacher",
       "office",
@@ -4280,7 +4295,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them that tick, and everyone while the school does not use Rahat's transport: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/transport/routes/[routeId]/page.tsx:32",
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:31",
      "text": "if (!actor || !isUuid(routeId)) notFound();"
     },
     {
@@ -4371,6 +4386,7 @@
     },
     {
      "people": [
+      "admin",
       "principal",
       "teacher",
       "office",

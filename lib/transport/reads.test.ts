@@ -81,6 +81,14 @@ describe("the school's buses", () => {
     await expect(readBusStaff(actorWith({ "staff.select": down }), { buses: [], turns: [] }, TODAY)).rejects.toThrow();
   });
 
+  it("only this school's buses are asked for, and the turns that still hold today, a last day today among them", async () => {
+    // Someone who keeps transport at two schools reads both in the database, so each page asks for its own.
+    const actor = actorWith({ "buses.select": buses, "rpc.bus_crew_of": crew, "staff.select": { data: [] } });
+    await readBuses(actor, TODAY);
+    expect(actor.mock.callsFor("buses")).toContainEqual({ table: "buses", method: "eq", args: ["school_id", SCHOOL] });
+    expect(actor.mock.callsFor("rpc.bus_crew_of")).toContainEqual({ table: "rpc.bus_crew_of", method: "or", args: [`valid_to.is.null,valid_to.gte.${TODAY}`] });
+  });
+
   it("a removed bus is never asked for, and the admin is never offered as a driver", async () => {
     const actor = actorWith({ "buses.select": buses, "rpc.bus_crew_of": { data: [] }, "staff.select": { data: [] } });
     await readBusStaff(actor, await readBuses(actor, TODAY), TODAY);
@@ -137,6 +145,13 @@ describe("the school's routes and their stops", () => {
     await expect(readStops(actorWith({ "bus_stops.select": stops, "bus_stop_times.select": down }), ROUTE, TODAY)).rejects.toThrow();
   });
 
+  it("a route lists its own stops alone, and none that was removed", async () => {
+    const actor = actorWith({ "bus_stops.select": stops, "bus_stop_times.select": times });
+    await readStops(actor, ROUTE, TODAY);
+    const asked = actor.mock.callsFor("bus_stops").filter((c) => c.method !== "select").map((c) => [c.method, ...c.args]);
+    expect(asked).toEqual([["eq", "school_id", SCHOOL], ["eq", "route_id", ROUTE], ["is", "removed_at", null]]);
+  });
+
   it("a removed route or stop is never asked for", async () => {
     const actor = actorWith({ "bus_routes.select": routes, "bus_route_buses.select": once(runs), "bus_stops.select": once(stops) });
     await readRoutes(actor, TODAY);
@@ -170,6 +185,8 @@ describe("the log of every change", () => {
     const actor = actorWith({ "bus_changes.select": { data: [] } });
     await readChanges(actor, null, 2, TODAY);
     const calls = actor.mock.callsFor("bus_changes");
+    // This school's log alone, also for someone who keeps transport at two schools.
+    expect(calls.filter((c) => c.method === "eq").map((c) => c.args)).toEqual([["school_id", SCHOOL]]);
     expect(calls.find((c) => c.method === "range")?.args).toEqual([50, 100]);
     expect(calls.find((c) => c.method === "order")?.args).toEqual(["changed_at", { ascending: false }]);
   });
@@ -198,7 +215,11 @@ describe("the log of every change", () => {
   it("a child is named with the Section they are in today, so two Aarav Sharmas are told apart", async () => {
     const students = { data: [{ id: "a", full_name: "Aarav Sharma" }, { id: "b", full_name: "Aarav Sharma" }, { id: "c", full_name: "Diya Nair" }] };
     const place = (id: string, name: string, level: string) => ({ student_id: id, sections: { name, class_levels: { name: `Class ${level}`, short_name: level } } });
-    const got = await readChildNames(actorWith({ "students.select": students, "enrollments.select": { data: [place("a", "B", "6"), place("b", "A", "4")] } }), ["a", "b", "c"], TODAY);
+    const actor = actorWith({ "students.select": students, "enrollments.select": { data: [place("a", "B", "6"), place("b", "A", "4")] } });
+    const got = await readChildNames(actor, ["a", "b", "c"], TODAY);
     expect([...got.values()]).toEqual(["Aarav Sharma (6-B)", "Aarav Sharma (4-A)", "Diya Nair"]);
+    // Never a Section entered in error, one still to begin or one that has ended.
+    const asked = actor.mock.callsFor("enrollments").map((c) => [c.method, ...c.args]);
+    for (const only of [["neq", "status", "entered_in_error"], ["lte", "valid_from", TODAY], ["or", `valid_to.is.null,valid_to.gte.${TODAY}`]]) expect(asked).toContainEqual(only);
   });
 });

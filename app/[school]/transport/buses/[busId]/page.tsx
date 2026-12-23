@@ -106,8 +106,7 @@ export default async function BusPage({
                 {route.name}
               </a>
               <span className="ml-3 text-[16px] text-muted">
-                {words.stopsCount(route.stopCount)}
-                {when.from > today ? ` · ${words.planned(bus.name, when.from, when.to)}` : when.to ? ` · ${words.upTo(when.to)}` : ""}
+                {[words.stopsCount(route.stopCount), ...words.runs(bus.name, when, today)].join(" · ")}
               </span>
             </li>
           ))}
