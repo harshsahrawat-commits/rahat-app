@@ -200,4 +200,12 @@ describe("A mark corrected while its first save is still going (#1784)", () => {
     expect(box().value).toBe("15");
     expect(page.textContent).not.toContain("That did not save.");
   });
+
+  it("A mark typed as 14.0, with Enter and then leaving the box before it has saved, is sent once", async () => {
+    saveMark.mockReturnValueOnce(new Promise(() => {}));
+    show({ kind: "none" });
+    await typeAndEnter("14.0");
+    await act(async () => box().blur());
+    expect(saveMark).toHaveBeenCalledTimes(1);
+  });
 });

@@ -501,6 +501,8 @@ function Row({
       );
       return;
     }
+    // 14.0 and 014 are the 14 already shown, or already on its way.
+    if (parsed.value !== null && row.mark.kind === "marks" && parsed.value === row.mark.value) return;
     save(now);
   }
 
