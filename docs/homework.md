@@ -47,7 +47,7 @@ The database holds every one of them (`20261223110000_homework.sql`).
 |---|---|
 | The child's confirmed family | What was set for the classes the child is in, never a neighbour class's. A child who joined on Wednesday sees what is due from then on, not what was due before; one who left keeps what was due up to the last day (`homework_for_child()`, through `parent_child_homework()`). |
 | The class's teachers, and its substitute today | Every piece of the class. |
-| The Class teacher, the head of the subject, the examination in-charge, the principal, the office and the admin | The same classes whose published marks they see (`groups_i_see_published()`), one child at a time (`child_homework()`). |
+| The Class teacher, the head of the subject, the examination in-charge, the principal, the office and the admin | The same classes whose published marks they see (`groups_i_see_published()`), one child at a time and only a child whose marks they see: in a class drawn from 4-A and 4-B, 4-A's Class teacher reads nothing of a 4-B child (`child_homework()`). |
 
 **A "Not done" mark** is read by that child's own family and by the staff who
 read the child's homework, never by another family. The teacher reads the

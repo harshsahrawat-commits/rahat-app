@@ -40,7 +40,9 @@
 --      marks, and nobody else. homework_for_child(): what is on a child's
 --      page, his own mark with it. parent_child_homework() answers it to his
 --      confirmed family (is_guardian_of(), with its 90 days after he leaves),
---      child_homework() to staff, for the classes §3 lets them read.
+--      child_homework() to staff, for the classes §3 lets them read, there
+--      only of a child whose marks they see: in a class drawn from 4-A and
+--      4-B, 4-A's Class teacher reads nothing of a 4-B child's homework.
 --   §6 homework_file(): where a worksheet's bytes are, for whoever may read
 --      its piece; Rahat's server fetches them. documents_file_in_use() counts
 --      a worksheet, so the clock keeps it while its piece stands and for 30
@@ -589,13 +591,22 @@ language sql stable security definer set search_path = '' as $$
     cross join lateral public.homework_for_child(s.school_id, s.id) h
    where s.id = stu
      and (h.teaching_group_id in (select public.groups_i_set_homework())
-          or h.teaching_group_id in (select public.groups_i_see_published()))
+          -- A class drawn from 4-A and 4-B is among those 4-A's Class teacher
+          -- sees, through 4-A. So the child must be within her reach too, or
+          -- the person reads the whole class: as marks_read asks of a mark.
+          or (h.teaching_group_id in (select public.groups_i_see_published())
+              and (s.id in (select public.children_in_scope('marks.see_published'))
+                   or exists (
+                     select 1 from public.my_responsibilities() r
+                       join public.teaching_groups g on g.id = h.teaching_group_id and g.school_id = r.school_id
+                      where r.code = 'examination_in_charge'
+                         or (r.code in ('head_of_department', 'subject_coordinator') and r.subject_id = g.subject_id)))))
    order by h.due_on, h.subject, h.set_at, h.homework_id;
 $$;
 revoke execute on function public.child_homework(uuid) from public, anon, service_role;
 grant execute on function public.child_homework(uuid) to authenticated;
 comment on function public.child_homework(uuid) is
-  'A child''s homework as his family reads it, for his page on the staff side: only of the classes whose homework the signed-in member of staff may read. 20261223110000.';
+  'A child''s homework as his family reads it, for his page on the staff side: only of the classes the signed-in member of staff sets homework for, and of those whose published marks they see, there only of a child whose marks they see too (as marks_read decides). 20261223110000.';
 
 -- ─── §6 the worksheets' bytes ────────────────────────────────────────────────
 

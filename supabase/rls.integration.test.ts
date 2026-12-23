@@ -60971,6 +60971,77 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("check 8, a French class drawn from 4-A and 4-B: Mrs Sharma, Class teacher of 4-A and head of Hindi, reads the French homework and Not done of 4-A's Aarav and nothing of 4-B's Riya; Riya's own Class teacher, their French teacher, French's head and coordinator, the examination in-charge, the principal and the admin read hers", async () => {
+      await inTx(async (as) => {
+        const french = await insId("insert into subjects (school_id, name) values ($1, 'French') returning id", [S1]);
+        const both = await insId(
+          "insert into teaching_groups (school_id, session_id, subject_id, name, kind) values ($1, $2, $3, 'French, 4-A and 4-B', 'custom') returning id",
+          [S1, s.sess1, french],
+        );
+        for (const section of [s.secPriA, s.secPriB]) {
+          await client.query("insert into teaching_group_sections (school_id, teaching_group_id, session_id, section_id) values ($1, $2, $3, $4)", [S1, both, s.sess1, section]);
+        }
+        for (const child of [s.stuPriA, s.stuPriB]) {
+          await client.query(
+            "insert into subject_enrollments (school_id, student_id, teaching_group_id, session_id, subject_id, source, valid_from) values ($1, $2, $3, $4, $5, 'chosen', '2026-04-01')",
+            [S1, child, both, s.sess1, french],
+          );
+        }
+        // Mrs Sharma (Class teacher of 4-A, head of Hindi), Mr Khan (Class teacher of 4-B), Mrs Iyer (French teacher), Mr Bose (head of French),
+        // Mrs Das (French coordinator), Mrs Nair (examination in-charge).
+        const person = (n: number) => `00000000-4015-4015-4015-0000000000${n}`;
+        const [SHARMA, KHAN, IYER, BOSE, NAIR, DAS] = [21, 22, 23, 24, 25, 26].map(person) as [string, string, string, string, string, string];
+        for (const [uid, name] of [[SHARMA, "Mrs Sharma"], [KHAN, "Mr Khan"], [IYER, "Mrs Iyer"], [BOSE, "Mr Bose"], [NAIR, "Mrs Nair"], [DAS, "Mrs Das"]] as const) {
+          await addStaff(uid, S1, "teacher", name);
+        }
+        await makeClassTeacher(SHARMA, s.secPriA);
+        await makeClassTeacher(KHAN, s.secPriB);
+        await teaches(IYER, both);
+        const { subject_id: hindi } = one(await client.query<{ subject_id: string }>("select subject_id from teaching_groups where id = $1", [s.grpPriA]));
+        await client.query("delete from responsibility_assignments where school_id = $1 and code = 'head_of_department' and subject_id = $2", [S1, hindi]);
+        for (const [uid, code, subject] of [[SHARMA, "head_of_department", hindi], [BOSE, "head_of_department", french], [DAS, "subject_coordinator", french]] as const) {
+          await client.query("insert into responsibility_assignments (school_id, staff_id, code, subject_id, valid_from) values ($1, $2, $3, $4, '2026-04-01')", [
+            S1,
+            await staffOf(uid),
+            code,
+            subject,
+          ]);
+        }
+        await client.query("delete from responsibility_assignments where school_id = $1 and code = 'examination_in_charge'", [S1]);
+        await client.query("insert into responsibility_assignments (school_id, staff_id, code, valid_from) values ($1, $2, 'examination_in_charge', '2026-04-01')", [
+          S1,
+          await staffOf(NAIR),
+        ]);
+        const page9 = await older(both, "French page 9", await today());
+        await as(IYER);
+        for (const child of [s.stuPriA, s.stuPriB]) expect(one(await client.query<{ moved: boolean }>(NOT_DONE, [page9, child, true])).moved).toBe(true);
+        const notDone = async (child: string) =>
+          (await client.query<{ body: string; not_done: boolean }>("select body, not_done_at is not null as not_done from child_homework($1) where subject = 'French'", [child])).rows;
+        const read = [{ body: "French page 9", not_done: true }];
+        for (const [who, uid, aarav, riya] of [
+          ["Mrs Sharma", SHARMA, read, []],
+          ["Mr Khan", KHAN, [], read],
+          ["Mrs Iyer", IYER, read, read],
+          ["Mr Bose", BOSE, read, read],
+          ["Mrs Das", DAS, read, read],
+          ["Mrs Nair", NAIR, read, read],
+          ["the principal", P1, read, read],
+          ["the admin", ADM, read, read],
+        ] as const) {
+          await as(uid);
+          expect([await notDone(s.stuPriA), await notDone(s.stuPriB)], who).toEqual([aarav, riya]);
+        }
+        // The examination in-charge reads every published mark by that job, also with "See published marks" taken off her; so it is here.
+        await as(null);
+        await client.query("insert into staff_abilities (school_id, staff_id, code, given, valid_from) values ($1, $2, 'marks.see_published', false, '2026-04-01')", [
+          S1,
+          await staffOf(NAIR),
+        ]);
+        await as(NAIR);
+        expect([await notDone(s.stuPriA), await notDone(s.stuPriB)]).toEqual([read, read]);
+      });
+    });
+
     it("check 10: on the due day Mrs Rao marks Dev Not done; only his family and the staff who read his homework see it, nobody sees it before that day, and she can take it back", async () => {
       await inTx(async (as) => {
         const now = await today();
