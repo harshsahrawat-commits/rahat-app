@@ -2,6 +2,7 @@ import { FAMILY_SIGNING_WORDS, NOTICE_CONSENTS_WORDS as w } from "@/lib/document
 import { consentTally, type NoticeConsents as Consents } from "@/lib/documents/signing/notice-forms";
 import { sentInWords } from "@/lib/notices/compose";
 import { PROSE } from "@/lib/page-frame";
+import PaperSlip from "../PaperSlip";
 
 const LINK = "inline-flex min-h-[44px] items-center text-[16px] text-primary underline underline-offset-4 decoration-primary/40 hover:decoration-primary";
 
@@ -20,10 +21,21 @@ const answerWords = (answers: readonly string[]) => answers.map((a) => FAMILY_SI
  * with their signed copy, or "Signed on paper" with the slip's photo where
  * the school recorded the slip signed in ink (should-have a80). The families
  * still to sign are the notice's "Families who haven't done it", since Done
- * waits for the signature.
+ * waits for the signature. Beside a family's slip that stands, whoever may
+ * record it, while the notice still takes a slip, gets "Signed on paper" again,
+ * to correct an answer saved wrong (again, from paper_form_families(), #1779).
  * Read by lib/documents/signing/notice-forms.ts.
  */
-export default function NoticeConsents({ consents, schoolId }: { consents: Consents; schoolId: string }) {
+export default function NoticeConsents({
+  consents,
+  schoolId,
+  again = null,
+}: {
+  consents: Consents;
+  schoolId: string;
+  /** The children whose slip this person may record again on this notice, with the school's address for the panel. */
+  again?: { school: string; noticeId: string; students: ReadonlySet<string> } | null;
+}) {
   const { issue, familiesSign, copies } = consents;
   const tally = consentTally(copies);
   return (
@@ -67,6 +79,9 @@ export default function NoticeConsents({ consents, schoolId }: { consents: Conse
                     <a href={`/api/signed/${c.copyId}/pdf?school=${schoolId}`} className={LINK}>
                       {w.downloadCopy}
                     </a>
+                  ) : null}
+                  {c.paperId && again?.students.has(c.studentId) ? (
+                    <PaperSlip school={again.school} noticeId={again.noticeId} studentId={c.studentId} name={c.name ?? w.unnamed} again />
                   ) : null}
                 </li>
               ))}

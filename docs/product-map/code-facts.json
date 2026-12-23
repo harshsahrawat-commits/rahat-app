@@ -101099,7 +101099,7 @@
      "kind": "link",
      "written": "/api/issued/${issue.id}/pdf?school=${schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:37",
+     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:49",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -101109,7 +101109,7 @@
      "kind": "link",
      "written": "/api/paper/${c.paperId}?school=${schoolId}",
      "pattern": "/api/paper/*",
-     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:63",
+     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:75",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -101119,7 +101119,7 @@
      "kind": "link",
      "written": "/api/signed/${c.copyId}/pdf?school=${schoolId}",
      "pattern": "/api/signed/*/pdf",
-     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:67",
+     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:79",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -101181,7 +101181,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:411",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:417",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -102055,12 +102055,12 @@
    "actions": [
     {
      "action": "paper-forms.paperSlipLink",
-     "at": "app/[school]/notices/PaperSlip.tsx:14",
+     "at": "app/[school]/notices/PaperSlip.tsx:16",
      "from": "screen"
     },
     {
      "action": "paper-forms.recordPaperForm",
-     "at": "app/[school]/notices/PaperSlip.tsx:14",
+     "at": "app/[school]/notices/PaperSlip.tsx:16",
      "from": "screen"
     },
     {
@@ -123022,7 +123022,7 @@
      "kind": "link",
      "written": "/api/issued/${entry.id}/pdf?school=${schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:157",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:158",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -123032,7 +123032,7 @@
      "kind": "link",
      "written": "/${school}/workspace/${entry.sourceDocumentId}?correct=${entry.id}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:163",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:164",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -123042,7 +123042,7 @@
      "kind": "link",
      "written": "/api/paper/${copy.id}?school=${schoolId}",
      "pattern": "/api/paper/*",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:214",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:215",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -123052,7 +123052,7 @@
      "kind": "link",
      "written": "/api/signed/${copy.id}/pdf?school=${schoolId}",
      "pattern": "/api/signed/*/pdf",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:224",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:225",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -123062,7 +123062,7 @@
      "kind": "link",
      "written": "/api/notices/${f.noticeId}/files/${f.rowId}?school=${schoolId}",
      "pattern": "/api/notices/*/files/*",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:256",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:261",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -124021,6 +124021,16 @@
     }
    ],
    "actions": [
+    {
+     "action": "paper-forms.paperSlipLink",
+     "at": "app/[school]/notices/PaperSlip.tsx:16",
+     "from": "screen"
+    },
+    {
+     "action": "paper-forms.recordPaperForm",
+     "at": "app/[school]/notices/PaperSlip.tsx:16",
+     "from": "screen"
+    },
     {
      "action": "certificate-requests.answerCertificateRequest",
      "at": "app/[school]/students/[studentId]/CertificateRequests.tsx:19",
@@ -141414,12 +141424,12 @@
    "actions": [
     {
      "action": "paper-forms.paperSlipLink",
-     "at": "app/[school]/notices/PaperSlip.tsx:14",
+     "at": "app/[school]/notices/PaperSlip.tsx:16",
      "from": "screen"
     },
     {
      "action": "paper-forms.recordPaperForm",
-     "at": "app/[school]/notices/PaperSlip.tsx:14",
+     "at": "app/[school]/notices/PaperSlip.tsx:16",
      "from": "screen"
     },
     {

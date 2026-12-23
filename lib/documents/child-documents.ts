@@ -34,7 +34,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
 import { toSignedCopies, type SignedCopyRow } from "@/lib/parent/documents";
-import { toPaperForms, withPaperForms } from "@/lib/documents/signing/paper-forms";
+import { paperFormsOf, toPaperForms, withPaperForms } from "@/lib/documents/signing/paper-forms";
 import { correctionsTogether } from "./corrections";
 import { readChildFamilyFiles, type ChildFamilyFile } from "./signing/family-file-reads";
 import { namesFor } from "./reads";
@@ -101,7 +101,8 @@ export async function readChildDocuments(
   const rows = readData(issued) ?? [];
   const mayIssue = readData(may) === true;
   const kinds = [...(readData(reportCardsMay) === true ? ["report_card"] : []), ...((readData(kindsMay) as string[] | null) ?? [])];
-  const signed = withPaperForms(toSignedCopies(readData(signedCopies) ?? []), toPaperForms(readData(papers) ?? []));
+  const paperRows = readData(papers) ?? [];
+  const signed = withPaperForms(toSignedCopies(readData(signedCopies) ?? []), await recordAgain(db, r.studentId, paperRows, toPaperForms(paperRows)));
   if (rows.length === 0) return { documents: [], mayIssue, kinds, signed, family };
 
   const names = await namesFor(db, r.schoolId, rows.map((x) => x.issued_by));
@@ -134,4 +135,24 @@ export async function readChildDocuments(
       })),
     ),
   };
+}
+
+/**
+ * The child's slips that stand, each marked with its notice where this person
+ * may record the family's slip again because the notice still takes one
+ * (paper_form_families()'s record_again, #1779), so a slip saved with the
+ * wrong answer is corrected from the child's page, as by a Class teacher who
+ * did not send the notice. Asked only when a slip stands.
+ */
+async function recordAgain(
+  db: Db,
+  studentId: string,
+  rows: readonly { paper_id: string; notice_id: string; replaced: boolean }[],
+  slips: SignedCopyRow[],
+): Promise<SignedCopyRow[]> {
+  const standing = rows.filter((x) => !x.replaced);
+  if (standing.length === 0) return slips;
+  const { again } = await paperFormsOf(db, [...new Set(standing.map((x) => x.notice_id))]);
+  const noticeOf = new Map(standing.filter((x) => again.get(x.notice_id)?.has(studentId)).map((x) => [x.paper_id, x.notice_id]));
+  return slips.map((slip) => (noticeOf.has(slip.id) ? { ...slip, recordAgain: { noticeId: noticeOf.get(slip.id)! } } : slip));
 }

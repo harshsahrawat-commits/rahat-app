@@ -207,6 +207,50 @@ describe("readChildDocuments", () => {
     expect(supabase.callsFor("rpc.child_forms_signed_on_paper")[0]!.args[0]).toEqual({ p_student: CHILD });
   });
 
+  it("offers Signed on paper again beside Aarav's sports-day slip that stands, where the database says this person may record it again, and never beside the picnic slip a newer one replaced (#1779)", async () => {
+    const slip = (paper: number, notice: number, title: string, replaced: boolean) => ({
+      paper_id: id(paper),
+      notice_id: id(notice),
+      notice_title: title,
+      issue_id: id(300 + paper),
+      issue_number: `DPS/CF/2026-27/${paper}`,
+      issue_title: `${title} consent`,
+      answer: "consent",
+      recorded_at: `2026-11-${paper - 487}T08:00:00Z`,
+      storage_path: "s/uploads/u/slip.jpg",
+      content_type: "image/jpeg",
+      replaced,
+      can_mark_mistake: true,
+    });
+    const papers = [slip(501, 401, "Sports day", false), slip(502, 402, "Picnic", true), slip(503, 403, "Mela", false)];
+    const supabase = db({
+      "issued_documents.select": { data: [] },
+      "rpc.child_signed_copies": { data: [] },
+      "rpc.child_forms_signed_on_paper": { data: papers },
+      // The mela notice was closed past its deadline: its slip stands, but takes no new one.
+      "rpc.paper_form_families": {
+        data: [
+          { notice_id: id(401), student_id: CHILD, signed_on: "paper", record_again: true },
+          { notice_id: id(403), student_id: CHILD, signed_on: "paper", record_again: false },
+        ],
+      },
+    });
+    const out = await readChildDocuments(supabase as never, where);
+    expect(out.signed.map((x) => [x.title, x.recordAgain ?? null])).toEqual([
+      ["Mela consent", null],
+      ["Picnic consent", null],
+      ["Sports day consent", { noticeId: id(401) }],
+    ]);
+    // Asked once, about the notices of the slips that stand only.
+    expect(supabase.callsFor("rpc.paper_form_families").map((c) => c.args[0])).toEqual([{ p_notices: [id(401), id(403)] }]);
+  });
+
+  it("asks nothing about recording a slip again when no slip of the child stands", async () => {
+    const supabase = db({ "issued_documents.select": { data: [] }, "rpc.child_signed_copies": { data: [] }, "rpc.child_forms_signed_on_paper": { data: [] } });
+    await readChildDocuments(supabase as never, where);
+    expect(supabase.callsFor("rpc.paper_form_families")).toHaveLength(0);
+  });
+
   it("throws a failed read of the forms signed on paper rather than leaving them out", async () => {
     const supabase = db({
       "issued_documents.select": { data: [] },

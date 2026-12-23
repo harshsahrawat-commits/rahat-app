@@ -7,7 +7,10 @@
  * (record_signed_on_paper()); paper_form_families() says, for the notices a
  * page shows, which waiting families' answers this person follows and
  * whether each has signed already (on Rahat, or on paper, with only a file
- * still to come), so the button shows only where pressing it can work.
+ * still to come), so the button shows only where pressing it can work, and
+ * which families' slip stands on a notice that still takes one, so a slip
+ * saved with the wrong answer can be recorded again (record_again, #1779,
+ * migration 20261224175500).
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -26,27 +29,43 @@ export const isPaperAnswer = (a: unknown): a is PaperAnswer => a === "consent" |
 /** A waiting family's form: still to sign (null), or signed already, on Rahat or on paper, with a file still to come. */
 export type PaperSigned = "rahat" | "paper" | null;
 
-/** A notice's waiting families whose slip this person may record, by the child, with whether each signed already. */
+/**
+ * The families whose answer to a notice this person follows, by the child,
+ * with whether each signed already: every family still waiting, and, on a
+ * notice still open, those done by a slip that stands ("paper"). The
+ * waiting list looks up only its own families.
+ */
 export type PaperFamilies = ReadonlyMap<string, PaperSigned>;
+
+/** For the notices a page shows: the families above, and the children whose slip this person may record again, by notice. */
+export type PaperForms = { families: Map<string, PaperFamilies>; again: Map<string, ReadonlySet<string>> };
 
 /**
  * For each of the notices given that carries a form families sign, the
- * waiting families whose answer this person follows; a notice with none is
- * left out. Read a page at a time in a fixed order, so a whole-school notice
- * of a big school is listed whole (read-pages.ts). A failed read throws.
+ * families whose answer this person follows, and those whose slip stands on
+ * a notice that still takes one (record_again); a notice with none is left
+ * out of each. Read a page at a time in a fixed order, so a whole-school
+ * notice of a big school is listed whole (read-pages.ts). A failed read throws.
  */
-export async function paperFormFamilies(db: SupabaseClient<Database>, noticeIds: readonly string[]): Promise<Map<string, PaperFamilies>> {
-  const byNotice = new Map<string, Map<string, PaperSigned>>();
-  if (noticeIds.length === 0) return byNotice;
+export async function paperFormsOf(db: SupabaseClient<Database>, noticeIds: readonly string[]): Promise<PaperForms> {
+  const families = new Map<string, Map<string, PaperSigned>>();
+  const again = new Map<string, Set<string>>();
+  if (noticeIds.length === 0) return { families, again };
   const rows = await everyPage((from, to) =>
     db.rpc("paper_form_families", { p_notices: [...noticeIds] }).order("notice_id").order("student_id").range(from, to),
   );
   for (const r of rows) {
-    const families = byNotice.get(r.notice_id) ?? new Map<string, PaperSigned>();
-    families.set(r.student_id, r.signed_on === "rahat" || r.signed_on === "paper" ? r.signed_on : null);
-    byNotice.set(r.notice_id, families);
+    const these = families.get(r.notice_id) ?? new Map<string, PaperSigned>();
+    these.set(r.student_id, r.signed_on === "rahat" || r.signed_on === "paper" ? r.signed_on : null);
+    families.set(r.notice_id, these);
+    if (r.record_again === true) again.set(r.notice_id, (again.get(r.notice_id) ?? new Set<string>()).add(r.student_id));
   }
-  return byNotice;
+  return { families, again };
+}
+
+/** The families of paperFormsOf() alone, for a page that offers only the first slip. */
+export async function paperFormFamilies(db: SupabaseClient<Database>, noticeIds: readonly string[]): Promise<Map<string, PaperFamilies>> {
+  return (await paperFormsOf(db, noticeIds)).families;
 }
 
 /**

@@ -70,6 +70,12 @@ export type SignedCopyRow = {
    * so a wrong child's slip recorded before the right one can be marked.
    */
   replaced?: true;
+  /**
+   * On the slip that stands, for whoever may record the family's slip while
+   * the notice still takes one: the notice, so "Signed on paper" records it
+   * again with the right answer (#1779, migration 20261224175500).
+   */
+  recordAgain?: { noticeId: string };
 };
 
 export type ChildDocuments = {
