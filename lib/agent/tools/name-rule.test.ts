@@ -1343,3 +1343,30 @@ describe("a first message that refuses, asks without a question mark or tells, o
   });
 
 });
+
+describe("Two children told apart by an initial (#1563)", () => {
+  const KAVYA_A = kid(30, "Kavya A", "12");
+  const KAVYA_B = kid(31, "Kavya B", "13");
+  const BOTH = [KAVYA_A, KAVYA_B, ZUBIN];
+  const says = (words: string, child: RosterChild) => saidBy(words, child.name, child, BOTH, words);
+
+  it("\"Mark Kavya A absent\" names Kavya A and not Kavya B, typed or spoken", () => {
+    for (const words of ["Mark Kavya A absent", "Kavya A. is absent", "mark kavya b and Kavya A absent"]) expect(says(words, KAVYA_A)).toBe(true);
+    expect(says("Mark Kavya A absent", KAVYA_B)).toBe(false);
+    expect(saidBy("Mark Kavya A absent", "Kavya A", KAVYA_A, BOTH)).toBe(true);
+    expect(says("mark kavya b absent", KAVYA_B)).toBe(true);
+  });
+
+  it("a lone letter anywhere else names neither: the A of 4-A, the word a, the name alone", () => {
+    for (const words of ["Mark everyone in 4-A present", "Kavya, 4-A, is absent", "give Kavya a warning", "Mark Kavya absent"]) {
+      expect(says(words, KAVYA_A)).toBe(false);
+      expect(says(words, KAVYA_B)).toBe(false);
+    }
+  });
+
+  it("gives the attendance card for Kavya A when the teacher typed \"Mark Kavya A absent in 4-A today\"", async () => {
+    const reads = registerReads({ [SEC_4A.id]: [KAVYA_A, KAVYA_B], [SEC_4B.id]: [KABIR] });
+    const done = await markAbsent(reads, KAVYA_A.name, typed("Mark Kavya A absent in 4-A today"));
+    expect(done.card).toBeDefined();
+  });
+});

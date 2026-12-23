@@ -300,12 +300,35 @@ const numbersSaid = (words: string) =>
 const namingWords = (s: string) => tokens(s).filter((w) => w.length > 1 || /\p{N}/u.test(w));
 
 /**
+ * Whether the person's words hold a name with an initial in it, whole and in
+ * order: "Kavya A" or "Kavya A.", which tells her from Kavya B (#1563). "a"
+ * and "i" are words too ("give Kavya a warning"), so as an initial they count
+ * only as a capital or with their dot.
+ */
+function saysWithInitial(heard: string, name: string): boolean {
+  const parts = tokens(name);
+  const initial = (w: string) => /^\p{L}$/u.test(w);
+  if (!parts.some(initial)) return false;
+  const text = heard.normalize("NFC");
+  const words = [...text.matchAll(/[\p{L}\p{M}\p{N}]+/gu)].map((m) => ({ word: m[0], from: m.index, to: m.index + m[0].length }));
+  return words.some((_, start) =>
+    parts.every((part, i) => {
+      const w = words[start + i];
+      if (!w || w.word.toLowerCase() !== part) return false;
+      // Nothing between the words but space, or an initial's dot: "Kavya. A child is away" holds no "Kavya A".
+      if (i > 0 && !(initial(parts[i - 1]!) ? /^\.?[ \t]*$/ : /^[ \t]+$/).test(text.slice(words[start + i - 1]!.to, w.from))) return false;
+      return (part !== "a" && part !== "i") || w.word !== part || text[w.to] === ".";
+    }),
+  );
+}
+
+/**
  * Whether the person's own words in the chat name this child of the
  * Section, as the card has them (`asked`, matched to `child` on the roster):
  * by the roll number or the admission number they were asked by, or by
  * words of the name that pick out this child alone. "Aarav" names neither
  * Aarav Mehta nor Aarav Shah when both are in the Section; "Aarav Shah" or
- * "Shah" names one.
+ * "Shah" names one. An initial counts only in the whole name (saysWithInitial).
  */
 export function saidBy(heard: string, asked: string, child: RosterChild, roster: readonly RosterChild[], typed: string | null = null): boolean {
   const said = new Set(tokens(heard));
@@ -315,6 +338,8 @@ export function saidBy(heard: string, asked: string, child: RosterChild, roster:
     const words = namingWords(child.admissionNo);
     return words.length > 0 && words.every((w) => said.has(w));
   }
+  const written = tokens(child.name).join(" ");
+  if (saysWithInitial(heard, child.name) && !roster.some((other) => other.id !== child.id && tokens(other.name).join(" ") === written)) return true;
   // A name the person typed counts as they spelled it (#1550): the words of this child's name they typed pick the
   // child out unless another child's name has those very words ("Puja" typed names Puja Mehta beside Pooja Mehta).
   // Only when every word Rahat asked by is this child's own as the school writes it: "Puja Mehta" typed for Pooja
