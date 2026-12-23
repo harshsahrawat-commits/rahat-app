@@ -300,26 +300,53 @@ const numbersSaid = (words: string) =>
 const namingWords = (s: string) => tokens(s).filter((w) => w.length > 1 || /\p{N}/u.test(w));
 
 /**
- * Whether the person's words hold a name with an initial in it, whole and in
- * order: "Kavya A" or "Kavya A.", which tells her from Kavya B (#1563). "a"
- * and "i" are words too ("give Kavya a warning"), so as an initial they count
- * only as a capital or with their dot.
+ * Where the person's words hold a name with an initial in it, whole and in
+ * order: "Kavya A" or "Kavya A.", which tells her from Kavya B (#1563). Each
+ * place is the first and last word it takes. "a" and "i" are words too ("give
+ * Kavya a warning"), so as an initial they count only as a capital, with
+ * their dot or before "absent" or "present"; a letter after a number is a Section's ("4-A Kumar"); and an
+ * initial never ends at an apostrophe or hyphen ("Kavya D'Souza").
  */
-function saysWithInitial(heard: string, name: string): boolean {
+function placesWithInitial(text: string, name: string): { from: number; to: number }[] {
   const parts = tokens(name);
   const initial = (w: string) => /^\p{L}$/u.test(w);
-  if (!parts.some(initial)) return false;
-  const text = heard.normalize("NFC");
+  if (!parts.some(initial)) return [];
   const words = [...text.matchAll(/[\p{L}\p{M}\p{N}]+/gu)].map((m) => ({ word: m[0], from: m.index, to: m.index + m[0].length }));
-  return words.some((_, start) =>
-    parts.every((part, i) => {
-      const w = words[start + i];
-      if (!w || w.word.toLowerCase() !== part) return false;
-      // Nothing between the words but space, or an initial's dot: "Kavya. A child is away" holds no "Kavya A".
-      if (i > 0 && !(initial(parts[i - 1]!) ? /^\.?[ \t]*$/ : /^[ \t]+$/).test(text.slice(words[start + i - 1]!.to, w.from))) return false;
-      return (part !== "a" && part !== "i") || w.word !== part || text[w.to] === ".";
-    }),
+  const holds = (part: string, i: number, start: number) => {
+    const w = words[start + i];
+    if (!w || w.word.toLowerCase() !== part) return false;
+    // Nothing between the words but space, or an initial's dot: "Kavya. A child is away" holds no "Kavya A".
+    if (i > 0 && !(initial(parts[i - 1]!) ? /^\.?[ \t]*$/ : /^[ \t]+$/).test(text.slice(words[start + i - 1]!.to, w.from))) return false;
+    if (!initial(part)) return true;
+    if (/^['’\-‐‑–—][\p{L}\p{N}]/u.test(text.slice(w.to))) return false;
+    if (i === 0 && /\p{N}[\s.\-‐‑–—]*$/u.test(text.slice(0, w.from))) return false;
+    // Typed small, "mark kavya a absent": only a mark follows an initial that way.
+    return (part !== "a" && part !== "i") || w.word !== part || text[w.to] === "." || /^\s+(absent|present)\b/i.test(text.slice(w.to));
+  };
+  return words.flatMap((_, start) =>
+    parts.every((part, i) => holds(part, i, start)) ? [{ from: words[start]!.from, to: words[start + parts.length - 1]!.to }] : [],
   );
+}
+
+/**
+ * Whether the person's words name this child by the whole name, initial
+ * included: somewhere that is not inside another child's longer name ("Ravi A
+ * Kumar" is not A Kumar), and, spoken, with no other child's name the same
+ * name written another way (a Riya A and a Ria A are asked about, #1550).
+ */
+function saysWithInitial(heard: string, child: RosterChild, roster: readonly RosterChild[], typed: string | null): boolean {
+  const text = heard.normalize("NFC");
+  const others = roster.filter((other) => other.id !== child.id);
+  const mine = tokens(child.name);
+  const typedNow = new Set(tokens(typed ?? ""));
+  const spoken = !namingWords(child.name).some((w) => typedNow.has(w));
+  const sameName = (name: string) => {
+    const theirs = tokens(name);
+    return theirs.length === mine.length && theirs.every((w, i) => w === mine[i] || (spoken && spellingTwin(nameKey(w), nameKey(mine[i]!))));
+  };
+  if (others.some((other) => sameName(other.name))) return false;
+  const theirPlaces = others.flatMap((other) => placesWithInitial(text, other.name));
+  return placesWithInitial(text, child.name).some((at) => !theirPlaces.some((t) => t.from <= at.from && t.to >= at.to && t.to - t.from > at.to - at.from));
 }
 
 /**
@@ -338,8 +365,7 @@ export function saidBy(heard: string, asked: string, child: RosterChild, roster:
     const words = namingWords(child.admissionNo);
     return words.length > 0 && words.every((w) => said.has(w));
   }
-  const written = tokens(child.name).join(" ");
-  if (saysWithInitial(heard, child.name) && !roster.some((other) => other.id !== child.id && tokens(other.name).join(" ") === written)) return true;
+  if (saysWithInitial(heard, child, roster, typed)) return true;
   // A name the person typed counts as they spelled it (#1550): the words of this child's name they typed pick the
   // child out unless another child's name has those very words ("Puja" typed names Puja Mehta beside Pooja Mehta).
   // Only when every word Rahat asked by is this child's own as the school writes it: "Puja Mehta" typed for Pooja
