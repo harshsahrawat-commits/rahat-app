@@ -334,6 +334,11 @@ export function signedCopyHref(studentId: string, copyId: string): string {
   return `/api/parent/children/${encodeURIComponent(studentId)}/signed/${encodeURIComponent(copyId)}/pdf`;
 }
 
+/** Where the photo of a slip the family signed in ink downloads (a80). */
+export function paperSlipHref(studentId: string, paperId: string): string {
+  return `/api/parent/children/${encodeURIComponent(studentId)}/paper/${encodeURIComponent(paperId)}`;
+}
+
 /** A code to sign the form a notice carries, for one child, emailed to the address the parent signs in with; answers that address. */
 export function askSigningCode(noticeId: string, studentId: string): Promise<Loaded<{ email: string | null }>> {
   return request(`/api/parent/notices/${encodeURIComponent(noticeId)}/sign/code`, (b) => ({ email: typeof b.email === "string" ? b.email : null }), post({ studentId }));

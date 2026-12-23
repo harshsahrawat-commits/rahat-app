@@ -137,10 +137,10 @@ export function stopsInOrder(stops: readonly Stop[]): Stop[] {
 /** A route in use: its name, how many stops it has, and which bus runs it, by id. */
 export type Route = { id: string; name: string; stopCount: number; bus: Ahead<string> };
 
-/** The routes a bus runs today or is to run, with what holds for it on each. */
-export function routesOf(busId: string, routes: readonly Route[]): { route: Route; when: Span<string | null> }[] {
+/** The routes a bus runs today or is to run, each with all the days it does: Bus 4 up to 10 January, and again from the 16th once it is back from the workshop. */
+export function routesOf(busId: string, routes: readonly Route[]): { route: Route; when: Span<string | null>[] }[] {
   return routes.flatMap((route) => {
-    const when = [route.bus.now, ...route.bus.next].find((s) => s.value === busId);
-    return when ? [{ route, when }] : [];
+    const when = [route.bus.now, ...route.bus.next].filter((s) => s.value === busId);
+    return when.length > 0 ? [{ route, when }] : [];
   });
 }

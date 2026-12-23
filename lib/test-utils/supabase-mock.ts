@@ -205,7 +205,10 @@ export function createMockSupabase(
       };
       const builder: RpcCall = {
         order: () => builder,
-        or: () => builder,
+        or: (filter: string) => {
+          calls.push({ table: key, method: "or", args: [filter] });
+          return builder;
+        },
         // Recorded, so a test can check whose rows, and of which days, were asked for; the mock's answer is what the test typed in.
         in: (column: string, values: readonly unknown[]) => {
           calls.push({ table: key, method: "in", args: [column, values] });

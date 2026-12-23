@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PRESET_POST_TITLES } from "@/lib/school/presets";
 import { BUS_TITLES, ahead, byBusName, jobOn, routesOf, staffToChoose, stopsInOrder, type Ahead, type CrewTurn, type Route, type Stop } from "./view";
+import { TRANSPORT_WORDS } from "./words";
 
 const RAMESH = "ramesh";
 const SURESH = "suresh";
@@ -140,10 +141,20 @@ describe("which bus runs a route, today and on the days to come", () => {
     const today = { now: { from: "2026-07-01", to: null, value: "bus4" }, next: [] };
     const later = { now: { from: "2026-07-01", to: "2027-01-10", value: "bus9" }, next: [{ from: "2027-01-11", to: null, value: "bus4" }] };
     const other = { now: { from: "2026-07-01", to: null, value: "bus9" }, next: [] };
-    expect(routesOf("bus4", [route("Rohini", today), route("Pitampura", later), route("Dwarka", other)]).map((r) => [r.route.name, r.when.from])).toEqual([
-      ["Rohini", "2026-07-01"],
-      ["Pitampura", "2027-01-11"],
+    expect(routesOf("bus4", [route("Rohini", today), route("Pitampura", later), route("Dwarka", other)]).map((r) => [r.route.name, r.when.map((s) => s.from)])).toEqual([
+      ["Rohini", ["2026-07-01"]],
+      ["Pitampura", ["2027-01-11"]],
     ]);
+  });
+
+  it("Bus 4, in the workshop from 11 to 15 January, says on its page that it runs the route again from the 16th", () => {
+    const bus = ahead([{ from: "2026-07-01", to: "2027-01-10", value: "bus4" }, { from: "2027-01-11", to: "2027-01-15", value: "bus9" }, { from: "2027-01-16", to: null, value: "bus4" }], TODAY);
+    const rohini: Route = { id: "rohini", name: "Rohini Sector 21", stopCount: 2, bus };
+    const [four] = routesOf("bus4", [rohini]);
+    expect(TRANSPORT_WORDS.runs("Bus 4", four!.when, TODAY)).toEqual(["Up to 10 January 2027", "Bus 4 from 16 January 2027"]);
+    expect(TRANSPORT_WORDS.runs("Bus 9", routesOf("bus9", [rohini])[0]!.when, TODAY)).toEqual(["Bus 9 from 11 January 2027 to 15 January 2027"]);
+    // For good, from before today: nothing to add.
+    expect(TRANSPORT_WORDS.runs("Bus 4", [{ from: "2026-07-01", to: null }], TODAY)).toEqual([]);
   });
 });
 

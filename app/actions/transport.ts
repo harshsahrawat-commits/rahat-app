@@ -8,7 +8,8 @@
  * Nothing here changes a fee. Each runs from a SaveForm
  * (components/app/SaveForm.tsx) or a Remove box and answers with the page's
  * address, with ?saved or ?error=<word> (lib/transport/words.ts,
- * TRANSPORT_ERRORS), which the form opens.
+ * TRANSPORT_ERRORS), which the form opens; when a colleague removed the bus or
+ * the route meanwhile, with the Transport page's.
  *
  * The database holds every rule (migration 20261223090000): who may write
  * (the bus tables' write rules, schools_i_keep_transport()), a name used
@@ -47,6 +48,7 @@ import {
   seatsFrom,
   stopTimesFrom,
   timeFrom,
+  timesFrom,
   timesToChange,
   tripsFrom,
 } from "@/lib/transport/form";
@@ -109,6 +111,45 @@ const busPath = (busId: string) => (isUuid(busId) ? `/buses/${busId}` : "");
 const routePath = (routeId: string) => (isUuid(routeId) ? `/routes/${routeId}` : "");
 const childPath = (studentId: string) => (isUuid(studentId) ? `/children/${studentId}` : "/children");
 
+/** Whose page a save was made on. */
+type PageOf = { bus: string } | { route: string };
+
+/**
+ * The outcome on the page of the bus or the route the save was made on. When
+ * a colleague has removed that bus or route meanwhile its page is not found
+ * any more, so the Transport page opens and says it. Rahat looks after every
+ * save that was refused, for a save can be refused for another reason first
+ * (no time changed, a day already past, a child who rides another route by
+ * now, for a route goes only once its children have one). When it cannot read
+ * whether the bus or the route is still there, the Transport page, which
+ * always is, says why the save was refused.
+ */
+async function answerOn(slug: string, page: PageOf, outcome: Outcome, at?: string): Promise<string> {
+  const ofBus = "bus" in page;
+  const own = ofBus ? busPath(page.bus) : routePath(page.route);
+  if (outcome.ok) return answer(slug, own, outcome, at);
+  const there = own === "" ? null : await stillInUse(slug, page);
+  if (there) return answer(slug, own, outcome, at);
+  const gone = there === null ? outcome : no(ofBus ? "bus_gone" : "route_gone");
+  return ofBus ? answer(slug, "", gone) : answer(slug, "", gone, "routes");
+}
+
+/** Whether the bus or the route is in use at this school; null when it cannot be read. */
+async function stillInUse(slug: string, page: PageOf): Promise<boolean | null> {
+  const me = await who(slug);
+  if (!me.ok) return null;
+  const { supabase, schoolId } = me.actor;
+  const { data, error } =
+    "bus" in page
+      ? await supabase.from("buses").select("id").eq("id", page.bus).eq("school_id", schoolId).is("removed_at", null)
+      : await supabase.from("bus_routes").select("id").eq("id", page.route).eq("school_id", schoolId).is("removed_at", null);
+  if (error) {
+    console.error("[transport] reading whether a bus or a route is still in use failed:", error);
+    return null;
+  }
+  return (data ?? []).length > 0;
+}
+
 /** What a change of one row answered: no row means it is not this person's to change, or not there. */
 function changed(got: { data: unknown[] | null; error: { code?: string; hint?: string | null } | null }, what: string): Outcome {
   if (got.error) return refused(got.error, what);
@@ -161,7 +202,7 @@ async function insertBus(slug: string, form: FormData): Promise<{ ok: true; id: 
 
 /** Changes a bus's name, number plate and seats. */
 export async function changeBus(slug: string, busId: string, form: FormData): Promise<string> {
-  return answer(slug, busPath(busId), await saveBus(slug, busId, form));
+  return answerOn(slug, { bus: busId }, await saveBus(slug, busId, form));
 }
 
 async function saveBus(slug: string, busId: string, form: FormData): Promise<Outcome> {
@@ -177,7 +218,7 @@ async function saveBus(slug: string, busId: string, form: FormData): Promise<Out
 /** Takes a bus with no route left out of use, and opens the list of buses. */
 export async function removeBus(slug: string, busId: string): Promise<string> {
   const outcome = await endBus(slug, busId);
-  return answer(slug, outcome.ok ? "" : busPath(busId), outcome);
+  return outcome.ok ? answer(slug, "", outcome) : answerOn(slug, { bus: busId }, outcome);
 }
 
 async function endBus(slug: string, busId: string): Promise<Outcome> {
@@ -192,7 +233,7 @@ async function endBus(slug: string, busId: string): Promise<Outcome> {
 
 /** From a day, until a day or for good, names a bus's driver or marshal, or nobody. */
 export async function setBusCrew(slug: string, busId: string, form: FormData): Promise<string> {
-  return answer(slug, busPath(busId), await saveCrew(slug, busId, form), "crew");
+  return answerOn(slug, { bus: busId }, await saveCrew(slug, busId, form), "crew");
 }
 
 async function saveCrew(slug: string, busId: string, form: FormData): Promise<Outcome> {
@@ -235,7 +276,7 @@ async function insertRoute(slug: string, form: FormData): Promise<{ ok: true; id
 
 /** Changes a route's name. */
 export async function changeRoute(slug: string, routeId: string, form: FormData): Promise<string> {
-  return answer(slug, routePath(routeId), await saveRoute(slug, routeId, form));
+  return answerOn(slug, { route: routeId }, await saveRoute(slug, routeId, form));
 }
 
 async function saveRoute(slug: string, routeId: string, form: FormData): Promise<Outcome> {
@@ -251,7 +292,7 @@ async function saveRoute(slug: string, routeId: string, form: FormData): Promise
 /** Takes a route out of use with its stops, while no child uses them, and opens the list of routes. */
 export async function removeRoute(slug: string, routeId: string): Promise<string> {
   const outcome = await endRoute(slug, routeId);
-  return outcome.ok ? answer(slug, "", outcome, "routes") : answer(slug, routePath(routeId), outcome);
+  return outcome.ok ? answer(slug, "", outcome, "routes") : answerOn(slug, { route: routeId }, outcome);
 }
 
 async function endRoute(slug: string, routeId: string): Promise<Outcome> {
@@ -259,15 +300,15 @@ async function endRoute(slug: string, routeId: string): Promise<Outcome> {
   if (!me.ok) return me;
   if (!isUuid(routeId)) return no("try_again");
   const { supabase, schoolId } = me.actor;
-  return changed(
-    await supabase.from("bus_routes").update({ removed_at: new Date().toISOString() }).eq("id", routeId).eq("school_id", schoolId).select("id"),
-    "removing a route",
-  );
+  const got = await supabase.from("bus_routes").update({ removed_at: new Date().toISOString() }).eq("id", routeId).eq("school_id", schoolId).select("id");
+  // The route's stops go with it, so the refusal names a stop; what helps is another route.
+  if (got.error?.hint === "bus_stop_in_use") return no("route_ridden");
+  return changed(got, "removing a route");
 }
 
 /** From a day, until a day or for good, gives a route another bus, or none. */
 export async function setRouteBus(slug: string, routeId: string, form: FormData): Promise<string> {
-  return answer(slug, routePath(routeId), await saveRouteBus(slug, routeId, form), "bus");
+  return answerOn(slug, { route: routeId }, await saveRouteBus(slug, routeId, form), "bus");
 }
 
 async function saveRouteBus(slug: string, routeId: string, form: FormData): Promise<Outcome> {
@@ -290,7 +331,7 @@ async function saveRouteBus(slug: string, routeId: string, form: FormData): Prom
 
 /** Adds a stop to a route, with its time on the way to school, on the way home, or both. */
 export async function addStop(slug: string, routeId: string, form: FormData): Promise<string> {
-  return answer(slug, routePath(routeId), await insertStop(slug, routeId, form), "stops");
+  return answerOn(slug, { route: routeId }, await insertStop(slug, routeId, form), "stops");
 }
 
 async function insertStop(slug: string, routeId: string, form: FormData): Promise<Outcome> {
@@ -309,7 +350,7 @@ async function insertStop(slug: string, routeId: string, form: FormData): Promis
 
 /** Changes a stop's name. */
 export async function changeStop(slug: string, routeId: string, stopId: string, form: FormData): Promise<string> {
-  return answer(slug, routePath(routeId), await saveStop(slug, stopId, form), "stops");
+  return answerOn(slug, { route: routeId }, await saveStop(slug, stopId, form), "stops");
 }
 
 async function saveStop(slug: string, stopId: string, form: FormData): Promise<Outcome> {
@@ -322,17 +363,17 @@ async function saveStop(slug: string, stopId: string, form: FormData): Promise<O
   return changed(await supabase.from("bus_stops").update({ name }).eq("id", stopId).eq("school_id", schoolId).select("id"), "changing a stop");
 }
 
-/** From a day, until a day or for good, changes when the bus is at a stop. */
+/** From a day, until a day or for good, changes when the bus is at a stop, or says that it does not stop there; the database refuses that while a child uses it. */
 export async function setStopTimes(slug: string, routeId: string, stopId: string, form: FormData): Promise<string> {
-  return answer(slug, routePath(routeId), await saveStopTimes(slug, stopId, form), "stops");
+  return answerOn(slug, { route: routeId }, await saveStopTimes(slug, stopId, form), "stops");
 }
 
 async function saveStopTimes(slug: string, stopId: string, form: FormData): Promise<Outcome> {
   const me = await who(slug);
   if (!me.ok) return me;
   if (!isUuid(stopId)) return no("try_again");
-  const typed = stopTimesFrom({ to_school: form.get("to_school"), to_home: form.get("to_home") });
-  if (!typed) return no("time");
+  const typed = timesFrom({ to_school: form.get("to_school"), to_home: form.get("to_home") });
+  if (!typed) return no("bad_time");
   const days = daysFrom(form);
   if ("error" in days) return no(days.error);
   // The times the boxes started with, so only a time that was changed or kept is sent (timesToChange).
@@ -347,7 +388,7 @@ async function saveStopTimes(slug: string, stopId: string, form: FormData): Prom
 
 /** Takes a stop out of its route, while no child uses it. */
 export async function removeStop(slug: string, routeId: string, stopId: string): Promise<string> {
-  return answer(slug, routePath(routeId), await endStop(slug, stopId), "stops");
+  return answerOn(slug, { route: routeId }, await endStop(slug, stopId), "stops");
 }
 
 async function endStop(slug: string, stopId: string): Promise<Outcome> {
@@ -370,7 +411,7 @@ export async function placeChild(slug: string, studentId: string, form: FormData
 
 /** The same for the children ticked on a route's page, all of them or none, each only on the journeys they ride this route (placesToMove). */
 export async function moveChildren(slug: string, routeId: string, form: FormData): Promise<string> {
-  return answer(slug, routePath(routeId), await savePlaces(slug, [...new Set(form.getAll("child"))], form, { onRoute: routeId }), "children");
+  return answerOn(slug, { route: routeId }, await savePlaces(slug, [...new Set(form.getAll("child"))], form, { onRoute: routeId }), "children");
 }
 
 async function savePlaces(slug: string, children: readonly unknown[], form: FormData, move?: { onRoute: string }): Promise<Outcome> {

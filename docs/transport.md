@@ -2,7 +2,7 @@
 purpose: Transport as built, part by part. The Transport in-charge's pages. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, the ten checks, and what is not built yet
 read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes or bus_ride_changes, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
 kind: living
-verified: 2026-12-23 at a7c7664
+verified: 2026-12-23 at 07e9da86
 ---
 # Transport
 
@@ -149,8 +149,8 @@ only, and a kind that reaches only its own children cannot hold it.
 
 | Page | What Mr Khan (Transport in-charge) does there |
 |---|---|
-| Transport (`/transport`) | Sees every bus, Bus 4 before Bus 10, with its number plate, its seats, who drives it today, who its marshal is and who has either job next. A bus with nobody on a job today says so in red. Below them, every route with the bus that runs it today, the bus planned after it, and how many stops it has. Adds a bus, or a route with its bus. |
-| One bus (`/transport/buses/[busId]`) | Changes its name, number plate and seats, removes it, and names its driver and marshal: from a day, until a day or for good, with an optional reason. Suresh (driver) drives Bus 4 from 11 to 15 January while Ramesh (driver) is away, and Ramesh has it again on the 16th by itself. The routes the bus runs are listed there. |
+| Transport (`/transport`) | Sees every bus, Bus 4 before Bus 10, with its number plate, its seats, who drives it today, who its marshal is, up to which day when that ends, and who has either job next. A bus with nobody on a job today says so in red. Below them, every route with the bus that runs it today, the bus planned after it, and how many stops it has. Adds a bus, or a route with its bus. |
+| One bus (`/transport/buses/[busId]`) | Changes its name, number plate and seats, removes it, and names its driver and marshal: from a day, until a day or for good, with an optional reason. Suresh (driver) drives Bus 4 from 11 to 15 January while Ramesh (driver) is away, and Ramesh has it again on the 16th by itself. The routes the bus runs are listed there, each with every stretch of days it does. |
 | One route (`/transport/routes/[routeId]`) | Changes its name, removes it with its stops, and says which bus runs it: Bus 9 from 11 to 15 January while Bus 4 is in the workshop, and Bus 4 again on the 16th by itself. Adds a stop with its pick-up time, its drop time or both, and changes them for good or for some days. Every change to come is written beside what stands today, and the days nothing holds are said ("No bus from 16 January"). Below are the seats left on the way to school and on the way home, and every child who rides the route in the order the bus meets them; ticked children move to another stop or route together, all or none, each only on the journeys they ride this route. |
 | Children (`/transport/children`) | Finds a child by name or admission number, with the Students page's own search, and sees the stop, the time, the route and the bus that take them to school and home today. |
 | One child (`/transport/children/[studentId]`) | Sees which bus takes Aarav (6-B) to school and home, today and as planned, in the words his family reads (`child_bus()`). Gives him a stop for one journey or both, or takes him off, from a day, until a day or for good, with an optional reason the family reads. |
@@ -165,12 +165,22 @@ only, and a kind that reaches only its own children cannot hold it.
   only so a mistake arrives in plain words, and put each refusal of the
   database in words (`lib/transport/words.ts`).
 - **Removing a bus, a route or a stop asks first** and erases nothing
-  (`removed_at`).
+  (`removed_at`). A save on a bus or a route that a colleague removed
+  meanwhile opens the Transport page and says so, whatever the save was
+  refused for (`answerOn()`, `app/actions/transport.ts`), because its own page
+  is not found any more.
 - **Only a time that was changed is saved.** The two times of a stop are typed
   side by side, so the page sends what each box started with, and a planned
   change of the drop stays when only the pick-up is changed
-  (`timesToChange()`). Ticking Keep under a time takes back what is planned for
-  that journey, and leaves the other journey's plan alone.
+  (`timesToChange()`). A time with something planned has Keep under it: ticked,
+  the time in the box holds from the first day on. So a planned change is taken
+  back, or a time that has not begun starts earlier or runs for longer, and
+  the other journey's plan is left alone. An empty box says that the bus does
+  not stop there on that way; both may be empty while no child uses the stop.
+  A time that has not begun starts later by emptying its box from its first day
+  until the day before the new one: Keep from a later day changes nothing.
+- **What ends is said with its last day,** on the cards too, so a driver for
+  five days never reads as one for good.
 - **A route's bus and a stop's times change from today or a later day,** and a
   first day already past is refused in those words. A driver's turn or a child's
   place may be written down late.

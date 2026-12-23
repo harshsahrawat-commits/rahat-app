@@ -16,7 +16,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/attendance/register", () => ({ todayInIndia: () => "2026-12-22" }));
 
 import { addBus, addRoute, addStop, changeBus, changeRoute, changeStop, moveChildren, placeChild, removeBus, removeRoute, removeStop, setBusCrew, setRouteBus, setStopTimes, takeChildOff } from "./transport";
-import { TRANSPORT_WORDS } from "@/lib/transport/words";
+import { TRANSPORT_ERRORS, TRANSPORT_WORDS } from "@/lib/transport/words";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -29,8 +29,11 @@ const AARAV = id(51);
 const DIYA = id(52);
 const RIYA = id(53);
 
+/** Bus 4 and its route are still in use, unless a test says otherwise: a refused save looks (answerOn). */
+const IN_USE: MockResponses = { "buses.select": { data: [{ id: BUS }] }, "bus_routes.select": { data: [{ id: ROUTE }] } };
+
 function setup(responses: MockResponses = {}) {
-  const supabase = createMockSupabase({ user: { id: "khan" }, responses });
+  const supabase = createMockSupabase({ user: { id: "khan" }, responses: { ...IN_USE, ...responses } });
   mockStaffForAction.mockResolvedValue({ ok: true, actor: { supabase, schoolId: SCHOOL, userId: "khan", slug: "nextgen" } });
   return supabase;
 }
@@ -44,6 +47,9 @@ const form = (fields: Record<string, string>) => {
 /** What a save asked a table to write: the values of each insert or update. */
 const written = (supabase: MockSupabase, table: string, method: "insert" | "update") =>
   supabase.callsFor(table).filter((c) => c.method === method).map((c) => c.args[0]);
+
+/** Every write and every database function a save asked for; the look whether its bus or route is still in use is none. */
+const changesAsked = (supabase: MockSupabase) => supabase.calls.filter((c) => c.table.startsWith("rpc.") || ["insert", "update", "upsert", "delete"].includes(c.method));
 
 /** What a save asked a database function. */
 const asked = (supabase: MockSupabase, fn: string) => supabase.callsFor(`rpc.${fn}`).map((c) => c.args[0]);
@@ -108,6 +114,8 @@ describe("Mr Khan (Transport in-charge) keeps the school's buses", () => {
     const supabase = setup({ "buses.update": { data: [{ id: BUS }] } });
     expect(await landing(removeBus("nextgen", BUS))).toBe("/nextgen/transport?saved=1");
     expect(written(supabase, "buses", "update")).toEqual([{ removed_at: expect.any(String) }]);
+    // This school's bus only.
+    expect(supabase.callsFor("buses").filter((c) => c.method === "eq").map((c) => c.args)).toEqual([["id", BUS], ["school_id", SCHOOL]]);
     expect(supabase.calls.some((c) => c.method === "delete")).toBe(false);
 
     setup({ "buses.update": { error: { code: "P0001", message: "x", hint: "bus_has_routes" } } });
@@ -145,7 +153,7 @@ describe("a bus's driver and marshal", () => {
     expect(await landing(setBusCrew("nextgen", BUS, form({ job: "driver", person: SURESH, from: "" })))).toBe(at("day"));
     expect(await landing(setBusCrew("nextgen", BUS, form({ job: "driver", person: SURESH, from: "2027-01-11", until: "2027-01-10" })))).toBe(at("until"));
     expect(await landing(setBusCrew("nextgen", BUS, form({ job: "conductor", person: SURESH, from: "2027-01-11" })))).toBe(at("try_again"));
-    expect(supabase.calls).toHaveLength(0);
+    expect(changesAsked(supabase)).toHaveLength(0);
   });
 
   it("each refusal of the database arrives in its own words", async () => {
@@ -154,7 +162,6 @@ describe("a bus's driver and marshal", () => {
       ["bus_crew_not_here", "crew_not_here"],
       ["bus_crew_elsewhere", "crew_elsewhere"],
       ["transport_not_yours", "not_yours"],
-      ["transport_removed", "removed"],
       ["bus_day", "day"],
     ]) {
       setup({ "rpc.set_bus_crew": { error: { code: "P0001", message: "x", hint } } });
@@ -211,6 +218,7 @@ describe("a route and the bus that runs it", () => {
       ["bus_day", "past_day"],
       ["transport_removed", "removed"],
     ]) {
+      // The route itself is still in use, so "removed" is the bus that was chosen.
       setup({ "rpc.set_route_bus": { error: { code: "P0001", message: "x", hint } } });
       expect(await landing(setRouteBus("nextgen", ROUTE, form({ bus: BUS_9, from: "2027-01-11" }))), hint).toBe(at(`error=${error}`));
     }
@@ -226,9 +234,10 @@ describe("a route and the bus that runs it", () => {
     expect(supabase.calls.some((c) => c.method === "delete")).toBe(false);
   });
 
-  it("a route with children on it is not removed, and its page says so", async () => {
+  it("a route with children on it is not removed, and its page says to move them to another route, not to another stop", async () => {
     setup({ "bus_routes.update": { error: { code: "P0001", message: "x", hint: "bus_stop_in_use" } } });
-    expect(await landing(removeRoute("nextgen", ROUTE))).toBe(`/nextgen/transport/routes/${ROUTE}?error=stop_in_use`);
+    expect(await landing(removeRoute("nextgen", ROUTE))).toBe(`/nextgen/transport/routes/${ROUTE}?error=route_ridden`);
+    expect(TRANSPORT_ERRORS.route_ridden).toBe("Children ride this route, now or from a coming day. Move them to another route first.");
   });
 });
 
@@ -271,7 +280,27 @@ describe("a route's stops and their times", () => {
   it("saving with neither time changed nor taken back says so, and changes nothing that is planned", async () => {
     const supabase = setup();
     expect(await landing(setStopTimes("nextgen", ROUTE, STOP, form({ ...SHOWN, to_school: "07:05", to_home: "14:35", from: "2027-01-11" })))).toBe(at("error=same_times"));
-    expect(supabase.calls).toHaveLength(0);
+    expect(changesAsked(supabase)).toHaveLength(0);
+  });
+
+  it("Sector 22 park, planned from 4 January, is opened today at the same 7:10: Keep under the time sends it as it stands", async () => {
+    const supabase = setup({ "rpc.set_bus_stop_times": { data: null } });
+    const planned = { shown_to_school: "07:10", shown_to_home: "", to_school: "07:10", to_home: "", from: "2026-12-22" };
+    expect(await landing(setStopTimes("nextgen", ROUTE, STOP, form({ ...planned, keep_to_school: "1" })))).toBe(at("saved=1"));
+    expect(asked(supabase, "set_bus_stop_times")).toMatchObject([{ p_times: { to_school: "07:10" }, p_from: "2026-12-22" }]);
+  });
+
+  it("emptying the only time of a stop no child uses takes it back, for good or from 11 to 15 January; a time that is none is refused", async () => {
+    const supabase = setup({ "rpc.set_bus_stop_times": { data: null } });
+    const only = { shown_to_school: "07:10", shown_to_home: "", to_school: "", to_home: "" };
+    expect(await landing(setStopTimes("nextgen", ROUTE, STOP, form({ ...only, from: "2026-12-22" })))).toBe(at("saved=1"));
+    expect(await landing(setStopTimes("nextgen", ROUTE, STOP, form({ ...only, from: "2027-01-11", until: "2027-01-15" })))).toBe(at("saved=1"));
+    expect(asked(supabase, "set_bus_stop_times")).toMatchObject([
+      { p_times: { to_school: null }, p_from: "2026-12-22" },
+      { p_times: { to_school: null }, p_from: "2027-01-11", p_until: "2027-01-15" },
+    ]);
+    expect(await landing(setStopTimes("nextgen", ROUTE, STOP, form({ ...only, to_school: "25:00", from: "2026-12-22" })))).toBe(at("error=bad_time"));
+    expect(asked(supabase, "set_bus_stop_times")).toHaveLength(2);
   });
 
   it("a first day already past is refused in words that say which days can be chosen", async () => {
@@ -298,6 +327,75 @@ describe("a route's stops and their times", () => {
   });
 });
 
+describe("a save on a bus or a route that a colleague has just removed", () => {
+  const gone = { error: { code: "23514", message: "x", hint: "transport_removed" } };
+  const refusals = { "buses.update": gone, "bus_routes.update": gone, "bus_stops.update": gone, "rpc.set_bus_crew": gone, "rpc.set_route_bus": gone, "rpc.add_bus_stop": gone, "rpc.set_bus_stop_times": gone };
+  const onBus = () => [
+    changeBus("nextgen", BUS, form(BUS_4)),
+    removeBus("nextgen", BUS),
+    setBusCrew("nextgen", BUS, form({ job: "driver", person: SURESH, from: "2027-01-11" })),
+  ];
+  const onRoute = () => [
+    changeRoute("nextgen", ROUTE, form({ name: "Rohini Sector 22" })),
+    removeRoute("nextgen", ROUTE),
+    setRouteBus("nextgen", ROUTE, form({ bus: BUS_9, from: "2027-01-11" })),
+    addStop("nextgen", ROUTE, form(MARKET)),
+    changeStop("nextgen", ROUTE, STOP, form({ name: "Sector 22 market" })),
+    setStopTimes("nextgen", ROUTE, STOP, form({ to_school: "06:55", to_home: "14:35", shown_to_school: "07:05", shown_to_home: "14:35", from: "2027-01-11" })),
+    removeStop("nextgen", ROUTE, STOP),
+    // Aarav was given another route before this one could go, so he is not found on it.
+    moveChildren("nextgen", ROUTE, form({ child: AARAV, to_school: STOP, to_home: "", from: "2027-01-11" })),
+  ];
+
+  it("opens the Transport page, which says that the bus or the route is gone, never its own page, which is not found any more", async () => {
+    setup({ ...refusals, "buses.select": { data: [] }, "bus_routes.select": { data: [] } });
+    for (const save of onBus()) expect(await landing(save)).toBe("/nextgen/transport?error=bus_gone");
+    for (const save of onRoute()) expect(await landing(save)).toBe("/nextgen/transport?error=route_gone&at=routes#routes");
+    expect(TRANSPORT_ERRORS.bus_gone).toBe("That bus was removed meanwhile, so nothing was saved.");
+    expect(TRANSPORT_ERRORS.route_gone).toBe("That route was removed meanwhile, so nothing was saved.");
+  });
+
+  it("says so too when the save is refused for another reason first: no time changed, a last day before the first, a day already past, no seats typed", async () => {
+    const past = { error: { code: "23514", message: "x", hint: "bus_day" } };
+    setup({ "buses.select": { data: [] }, "bus_routes.select": { data: [] }, "rpc.set_bus_stop_times": past, "rpc.set_route_bus": past, "rpc.set_bus_crew": { error: { code: "P0001", message: "x", hint: "bus_crew_begun" } } });
+    const times = { to_school: "07:05", to_home: "14:35", shown_to_school: "07:05", shown_to_home: "14:35", from: "2027-01-11" };
+    const onRouteToo = [
+      setStopTimes("nextgen", ROUTE, STOP, form(times)),
+      setStopTimes("nextgen", ROUTE, STOP, form({ ...times, until: "2027-01-10" })),
+      setStopTimes("nextgen", ROUTE, STOP, form({ ...times, to_school: "06:55", from: "2026-12-21" })),
+      setRouteBus("nextgen", ROUTE, form({ bus: BUS_9, from: "2026-12-21" })),
+      setRouteBus("nextgen", ROUTE, form({ bus: "", from: "2027-01-11" })),
+      changeRoute("nextgen", ROUTE, form({ name: "" })),
+      addStop("nextgen", ROUTE, form({ ...MARKET, name: "" })),
+      changeStop("nextgen", ROUTE, STOP, form({ name: "" })),
+    ];
+    for (const save of onRouteToo) expect(await landing(save)).toBe("/nextgen/transport?error=route_gone&at=routes#routes");
+    const onBusToo = [
+      changeBus("nextgen", BUS, form({ ...BUS_4, seats: "0" })),
+      setBusCrew("nextgen", BUS, form({ job: "driver", person: "", from: "2027-01-11" })),
+      setBusCrew("nextgen", BUS, form({ job: "driver", person: SURESH, from: "2027-01-11" })),
+    ];
+    for (const save of onBusToo) expect(await landing(save)).toBe("/nextgen/transport?error=bus_gone");
+  });
+
+  it("a bus or a route counts as there only at this school and while it is not removed", async () => {
+    const supabase = setup(refusals);
+    expect(await landing(removeStop("nextgen", ROUTE, STOP))).toBe(`/nextgen/transport/routes/${ROUTE}?error=removed&at=stops#stops`);
+    expect(await landing(setBusCrew("nextgen", BUS, form({ job: "driver", person: "", from: "2027-01-11" })))).toBe(`/nextgen/transport/buses/${BUS}?error=person&at=crew#crew`);
+    const looked = (table: string) => supabase.callsFor(table).filter((c) => c.method !== "select").map((c) => [c.method, ...c.args]);
+    expect(looked("bus_routes")).toEqual([["eq", "id", ROUTE], ["eq", "school_id", SCHOOL], ["is", "removed_at", null]]);
+    expect(looked("buses")).toEqual([["eq", "id", BUS], ["eq", "school_id", SCHOOL], ["is", "removed_at", null]]);
+  });
+
+  it("when Rahat cannot read whether it is still there, the Transport page opens, which always is, with the save's own words", async () => {
+    const down = { error: { message: "down" } };
+    setup({ ...refusals, "buses.select": down, "bus_routes.select": down });
+    expect(await landing(removeStop("nextgen", ROUTE, STOP))).toBe("/nextgen/transport?error=removed&at=routes#routes");
+    expect(await landing(changeRoute("nextgen", ROUTE, form({ name: "" })))).toBe("/nextgen/transport?error=place_name&at=routes#routes");
+    expect(await landing(changeBus("nextgen", BUS, form({ ...BUS_4, seats: "0" })))).toBe("/nextgen/transport?error=seats");
+  });
+});
+
 describe("a child's place on a bus", () => {
   const at = (query: string) => `/nextgen/transport/children/${AARAV}?${query}`;
   const onRoute = (query: string) => `/nextgen/transport/routes/${ROUTE}?${query}&at=children#children`;
@@ -316,6 +414,7 @@ describe("a child's place on a bus", () => {
   const placeRow = (n: number, student_id: string, trip: string, valid_from = "2026-07-01", valid_to: string | null = null) =>
     ({ id: id(n), student_id, stop_id: MARKET_ROW, trip, valid_from, valid_to });
   const routeOf = (...places: ReturnType<typeof placeRow>[]): MockResponses => ({
+    "bus_routes.select": { data: [{ id: ROUTE }] },
     "bus_stops.select": { data: [{ id: MARKET_ROW }, { id: STOP }] },
     // Read a page at a time, so only the first page has them.
     "bus_places.select": (chain) => ({ data: chain.some((c) => c.method === "range" && c.args[0] === 0) ? places : [] }),
@@ -373,7 +472,7 @@ describe("a child's place on a bus", () => {
     expect(await landing(placeChild("nextgen", AARAV, form({ ...BOTH, to_school: "", to_home: "" })))).toBe(at("error=child_stop"));
     expect(await landing(placeChild("nextgen", AARAV, form({ ...BOTH, from: "" })))).toBe(at("error=day"));
     expect(await landing(placeChild("nextgen", "aarav", form(BOTH)))).toBe("/nextgen/transport/children?error=try_again");
-    expect(supabase.calls).toHaveLength(0);
+    expect(changesAsked(supabase)).toHaveLength(0);
   });
 
   it("check 3: Aarav is taken off the bus from 1 February, so 31 January is his last day on it", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeDaysFrom, childStopsFrom, dayFrom, isCrewJob, isTrip, nameFrom, plateFrom, seatsFrom, stopTimesFrom, timeFrom, timesToChange, tripsFrom } from "./form";
+import { changeDaysFrom, childStopsFrom, dayFrom, isCrewJob, isTrip, nameFrom, plateFrom, seatsFrom, stopTimesFrom, timeFrom, timesFrom, timesToChange, tripsFrom } from "./form";
 
 describe("what the Transport in-charge types", () => {
   it("a bus's name is tidied, and an empty or too long one is refused", () => {
@@ -114,6 +114,11 @@ describe("a stop's two times", () => {
     expect(timesToChange(now, now, ["to_school", "to_home"])).toEqual(now);
     // One taken back and the other changed, in one save.
     expect(timesToChange(now, { to_school: "07:05", to_home: "14:45" }, ["to_school"])).toEqual({ to_school: "07:05", to_home: "14:45" });
+  });
+
+  it("a stop in use may be left with neither time, and a time that is none is still refused", () => {
+    expect(timesFrom({ to_school: "", to_home: "" })).toEqual({ to_school: null, to_home: null });
+    expect(timesFrom({ to_school: "07:05", to_home: "25:00" })).toBeUndefined();
   });
 
   it("with neither time changed nor taken back there is nothing to save", () => {

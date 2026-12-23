@@ -3933,10 +3933,10 @@
    "shows": [
     "'\u2190 Home', the heading 'Transport' and what the page is for",
     "'Changes', the list of every change",
+    "A card for each bus, Bus 4 before Bus 10: its number plate and seats, 'Driver' and 'Marshal' with who has each today and up to which day when that ends ('No driver today', 'No marshal today' in red), and who has it next, from which day and until which; with none, 'No buses yet. Add the first one below.'",
     "'Children', where a child is found and put on a bus",
-    "A card for each bus, Bus 4 before Bus 10: its number plate and seats, 'Driver' and 'Marshal' with who has each today ('No driver today', 'No marshal today' in red), and who has it next and from which day; with none, 'No buses yet. Add the first one below.'",
     "The boxes 'Bus', 'Number plate' and 'Seats' for a new bus",
-    "'Routes': a card for each route with the bus that runs it today ('No bus today' in red), the bus planned after it and from which day, and how many stops it has; with none, 'No routes yet.'",
+    "'Routes': a card for each route with the bus that runs it today ('No bus today' in red), the bus planned after it with its days, and how many stops it has; with none, 'No routes yet.'",
     "The boxes for a new route: 'Route', 'Bus', 'From', 'Until' (empty when it is for good) and 'Reason'; before the first bus, 'Add a bus first, then the route it runs.'",
     "After a save 'Saved.', or the refusal in words, such as 'That name is already used. Choose another.', at the part of the page it was made in"
    ],
@@ -3945,13 +3945,13 @@
      "label": "Add bus",
      "does": "Adds the bus and opens its page",
      "calls": "addBus",
-     "at": "app/[school]/transport/page.tsx:69"
+     "at": "app/[school]/transport/page.tsx:68"
     },
     {
      "label": "Add route",
      "does": "Adds the route with the bus that runs it from that day, and opens its page for the stops",
      "calls": "addRoute",
-     "at": "app/[school]/transport/page.tsx:97"
+     "at": "app/[school]/transport/page.tsx:96"
     }
    ],
    "leadsTo": [
@@ -3959,31 +3959,31 @@
      "label": "\u2190 Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/transport/page.tsx:40"
+     "at": "app/[school]/transport/page.tsx:39"
     },
     {
      "label": "Changes",
      "to": "/[school]/transport/changes",
      "when": null,
-     "at": "app/[school]/transport/page.tsx:50"
+     "at": "app/[school]/transport/page.tsx:49"
     },
     {
      "label": "Children",
      "to": "/[school]/transport/children",
      "when": null,
-     "at": "app/[school]/transport/page.tsx:47"
+     "at": "app/[school]/transport/page.tsx:46"
     },
     {
      "label": "a bus",
      "to": "/[school]/transport/buses/[busId]",
      "when": null,
-     "at": "app/[school]/transport/page.tsx:79"
+     "at": "app/[school]/transport/page.tsx:78"
     },
     {
      "label": "a route",
      "to": "/[school]/transport/routes/[routeId]",
      "when": null,
-     "at": "app/[school]/transport/page.tsx:114"
+     "at": "app/[school]/transport/Cards.tsx:18"
     },
     {
      "label": "Opens the new bus's own page",
@@ -4021,11 +4021,12 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Keep routes, vehicles and which children ride which service.' at this school today, the Transport kind by default, and the admin, while the school uses Rahat's transport. The page asks the database's own schools_i_keep_transport() before it reads anything.",
-     "at": "app/[school]/transport/page.tsx:31",
+     "at": "app/[school]/transport/page.tsx:30",
      "text": "const actor = await transportForPage(school);"
     },
     {
      "people": [
+      "admin",
       "principal",
       "teacher",
       "office",
@@ -4034,7 +4035,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, unless the school gave them that tick, and everyone while the school does not use Rahat's transport: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/transport/page.tsx:32",
+     "at": "app/[school]/transport/page.tsx:31",
      "text": "if (!actor) notFound();"
     },
     {
@@ -4069,7 +4070,7 @@
     "'Changes', the list of every change to this bus",
     "'Change': the boxes 'Bus', 'Number plate' and 'Seats', and 'Remove'",
     "'Driver and marshal': a card for each job with who has it today and since when or up to which day, who has it next, and the boxes to change it: the person ('Bus staff' first, then 'Other staff', each with their post title and the bus they are on, or 'Nobody'), 'From', 'Until' (empty when it is for good) and 'Reason'",
-    "'Routes': the routes it runs, today or from a coming day; with none, 'This bus runs no route. Add one on the Transport page.'",
+    "'Routes': the routes it runs, today or from a coming day, each with every stretch of days it does ('Up to 10 January 2027 \u00b7 Bus 4 from 16 January 2027'); with none, 'This bus runs no route. Add one on the Transport page.'",
     "After a save 'Saved.', or the refusal in words, such as 'They have a job on another bus, or the other job on this one, on those days. Take them off it first.'"
    ],
    "actions": [
@@ -4089,7 +4090,7 @@
      "label": "Save (Driver, Marshal)",
      "does": "Gives the job to that person, or to nobody, from a day, until a day or for good; the change and its reason go in the log",
      "calls": "setBusCrew",
-     "at": "app/[school]/transport/buses/[busId]/page.tsx:164"
+     "at": "app/[school]/transport/buses/[busId]/page.tsx:163"
     }
    ],
    "leadsTo": [
@@ -4122,6 +4123,12 @@
      "to": "/[school]/transport/buses/[busId]",
      "when": "after a Save",
      "at": "components/app/SaveForm.tsx:35"
+    },
+    {
+     "label": "Opens the Transport page, with 'That bus was removed meanwhile, so nothing was saved.'",
+     "to": "/[school]/transport",
+     "when": "after a save on a bus that a colleague has just removed",
+     "at": "components/app/SaveForm.tsx:35"
     }
    ],
    "access": [
@@ -4146,6 +4153,7 @@
     },
     {
      "people": [
+      "admin",
       "principal",
       "teacher",
       "office",
@@ -4190,7 +4198,7 @@
     "'Change' beside the name: the box 'Route', and 'Remove'",
     "'Bus': the bus that runs it today ('No bus today' in red) and up to which day, each planned change with its days, and 'Change bus' with the bus or 'No bus', 'From', 'Until' (empty when it is for good) and 'Reason', which the families it reaches read",
     "'Stops': a row for each stop in the order the bus reaches it on the way to school, with its 'Pick-up' and 'Drop' times today ('Not used' when the bus does not stop there one way) and each planned change with its days; with none, 'No stops yet. Add the first one below.'",
-    "'Change' on a stop: its two times with the days and the reason, its name, and 'Remove'",
+    "'Change' on a stop: its two times with the days and the reason, 'Keep' under a time with something planned, its name, and 'Remove'. An empty time means that the bus does not stop there on that way",
     "The boxes for a new stop: 'Stop', 'Pick-up', 'Drop', 'From', 'Until' and 'Reason'",
     "'Children': the seats left on the way to school and on the way home ('No seat left' in red), today and on the coming days they differ; then every child who rides the route, today or from a coming day, in the order the bus meets them, with their Section, their stop on each journey and each planned change; with none, 'No child rides this route yet.'",
     "'Move' under the children: the new stop for 'To school' and for 'To home', each with its time and under its route ('No change' to leave one as it is), 'From', 'Until' and 'Reason'",
@@ -4205,7 +4213,7 @@
     },
     {
      "label": "Remove (route)",
-     "does": "Asks first, 'You are about to delete Rohini Sector 21. Do you still want to delete it?', then takes the route out of use with its stops; its past stays. Refused while a child is on one of its stops",
+     "does": "Asks first, 'You are about to delete Rohini Sector 21. Do you still want to delete it?', then takes the route out of use with its stops; its past stays. Refused while a child is on one of its stops, who has to move to another route first",
      "calls": "removeRoute",
      "at": "components/app/ConfirmDeleteSave.tsx:42"
     },
@@ -4223,15 +4231,15 @@
     },
     {
      "label": "Save (a stop's times)",
-     "does": "Changes the times that were touched, from a day, until a day or for good; refused when a child would be left at a stop with no time",
+     "does": "Changes the times that were touched, from a day, until a day or for good; a time with 'Keep' ticked holds as it stands on those days, so a planned change is taken back, or a time that has not begun starts earlier or runs for longer (emptied for its first days, it starts later); both may be emptied. Refused when a child would be left at a stop with no time",
      "calls": "setStopTimes",
-     "at": "app/[school]/transport/routes/[routeId]/page.tsx:300"
+     "at": "app/[school]/transport/routes/[routeId]/StopRows.tsx:50"
     },
     {
      "label": "Save (a stop's name)",
      "does": "Saves the stop's name",
      "calls": "changeStop",
-     "at": "app/[school]/transport/routes/[routeId]/page.tsx:306"
+     "at": "app/[school]/transport/routes/[routeId]/StopRows.tsx:56"
     },
     {
      "label": "Remove (stop)",
@@ -4296,6 +4304,12 @@
      "at": "components/app/ConfirmDeleteSave.tsx:42"
     },
     {
+     "label": "Opens the Transport page, with 'That route was removed meanwhile, so nothing was saved.'",
+     "to": "/[school]/transport",
+     "when": "after a save on a route that a colleague has just removed",
+     "at": "components/app/SaveForm.tsx:35"
+    },
+    {
      "label": "Opens this page again, with 'Saved.' or the refusal in words",
      "to": "/[school]/transport/routes/[routeId]",
      "when": "after a Save, Add stop or Move",
@@ -4324,6 +4338,7 @@
     },
     {
      "people": [
+      "admin",
       "principal",
       "teacher",
       "office",
@@ -4423,6 +4438,7 @@
     },
     {
      "people": [
+      "admin",
       "principal",
       "teacher",
       "office",
@@ -18313,37 +18329,37 @@
      "label": "A mark, or Absent",
      "does": "Saves the child's mark as the teacher leaves the box, refusing a number above the test's maximum, below 0, or with more than two decimals",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:406"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:473"
     },
     {
      "label": "Speak marks / Stop listening, and a child's name when asked which child",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; every mark for one child is saved at once, as a typed mark is, and 'undo' puts the child's earlier mark back. A name heard a letter or so off, such as 'Lalremurata' for Lalremruata, is taken only when it fits exactly one child on the sheet; a name that fits two children or none saves nothing until the teacher chooses. Where HEARD_NAMES is on (off everywhere for now), a model offers the one or two children a name that fits none may mean ('Did you mean Souvik Das?'), and only a tap on the child saves the mark. 'Roll seventeen, forty-eight' is read as roll 17, mark 48",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:138"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:154"
     },
     {
      "label": "Save note",
      "does": "Saves the teacher's own note on a mark, which only the group's teachers see",
      "calls": "app/actions/marks.saveMarkNote",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:542"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:639"
     },
     {
      "label": "Speak / Stop listening (in a note)",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page. A name of a child on the sheet heard with only a vowel or an h off is written as the school writes it when no other name is near it, with a line under Speak saying so. Where HEARD_NAMES is on (off everywhere for now), a model offers the one or two children another name in the new words may mean, and a tap writes the name the school's way",
      "calls": "POST /api/speech",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:671"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:768"
     },
     {
      "label": "Publish / Share marks / Unpublish / Stop sharing / Publish & share",
-     "does": "Takes the step, Publish after 'Publish anyway' while children have no mark (they stay blank, out of the class average); writes every step to the test's history with who and when",
+     "does": "Takes the step, Publish after 'Publish anyway' while children have no mark (they stay blank, out of the class average; if the last blank is filled while Rahat asks, the question says no child is left without a mark and the same button reads Publish; while a box holds a value that is not a mark, nothing is published and a line names the child to correct); writes every step to the test's history with who and when",
      "calls": "app/actions/marks.releaseTest",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:241"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:277"
     },
     {
      "label": "Delete / Delete forever",
      "does": "Deletes a test that was never published, with its marks and notes, and records it; the database refuses a test that was ever published, and anyone who does not keep the group's marks",
      "calls": "app/actions/marks.deleteTest",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:266"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:282"
     },
     {
      "label": "Save changes",
@@ -18375,7 +18391,7 @@
      "label": "Delete forever",
      "to": "/[school]/marks/groups/[groupId]",
      "when": "Once a test never published is deleted, back to its group's tests",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:287"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:326"
     },
     {
      "label": "(adding a test)",
@@ -21792,6 +21808,13 @@
      "toNote": "the PDF exactly as the school printed it on issue, through /api/parent/children/<id>/documents/<issue>/pdf, which checks the family's own list first"
     },
     {
+     "label": "Download photo (in 'Signed forms')",
+     "to": null,
+     "when": "Each slip the family signed in ink that the school recorded (should-have a80)",
+     "at": "app/parent/DocumentsSection.tsx:214",
+     "toNote": "the photo or scan of the slip, through /api/parent/children/<id>/paper/<record>, which reads the family's own list first"
+    },
+    {
      "label": "Open message (after telling the school about an absence)",
      "to": "/parent/messages/[requestId]",
      "when": "just after a reason or 'Was present' is sent",
@@ -22481,13 +22504,13 @@
      "label": "Email code",
      "does": "Starts the family's signed copy for that child and emails a six-digit code to the address the parent signs in with",
      "calls": "app/api/parent/notices/[noticeId]/sign/code",
-     "at": "app/parent/NoticeCarries.tsx:419"
+     "at": "app/parent/NoticeCarries.tsx:430"
     },
     {
      "label": "Sign",
      "does": "Checks the code and appends the parent's stamp, with their answer and, when ticked, their signature photo, to the family's copy; the last signature finishes the copy and marks the family done",
      "calls": "app/api/parent/notices/[noticeId]/sign",
-     "at": "app/parent/NoticeCarries.tsx:442"
+     "at": "app/parent/NoticeCarries.tsx:453"
     }
    ],
    "leadsTo": [

@@ -20,6 +20,7 @@ const src = (file: string) => stripComments(readFileSync(path.join(here, file), 
 const LIST = "page.tsx";
 const BUS = path.join("buses", "[busId]", "page.tsx");
 const ROUTE = path.join("routes", "[routeId]", "page.tsx");
+const STOPS = path.join("routes", "[routeId]", "StopRows.tsx");
 const CHANGES = path.join("changes", "page.tsx");
 const CHILDREN = path.join("children", "page.tsx");
 const CHILD = path.join("children", "[studentId]", "page.tsx");
@@ -64,13 +65,13 @@ describe("the Transport pages", () => {
     // Rahat's one box for every delete (components/app/ConfirmDeleteSave.tsx): the first tap only asks, the bus goes on the second.
     expect(src(BUS)).toMatch(/<ConfirmDeleteSave[^>]*what=\{bus\.name\}[^>]*action=\{removeBus\.bind/);
     expect(src(ROUTE)).toMatch(/<ConfirmDeleteSave[^>]*what=\{route\.name\}[^>]*action=\{removeRoute\.bind/);
-    expect(src(ROUTE)).toMatch(/<ConfirmDeleteSave[^>]*what=\{stop\.name\}[^>]*action=\{removeStop\.bind/);
+    expect(src(STOPS)).toMatch(/<ConfirmDeleteSave[^>]*what=\{stop\.name\}[^>]*action=\{removeStop\.bind/);
   });
 
   it("how a save went is said at the part of the page it was made in, so a refusal is never out of sight", () => {
     const action = stripComments(readFileSync(path.join(here, "..", "..", "actions", "transport.ts"), "utf8"));
     const page: Record<string, string> = { crew: BUS, routes: LIST, bus: ROUTE, stops: ROUTE, children: ROUTE };
-    const parts = new Set([...action.matchAll(/answer\([^\n]*, "([a-z]+)"\)/g)].map((m) => m[1]!));
+    const parts = new Set([...action.matchAll(/answer(?:On)?\([^\n]*, "([a-z]+)"\)/g)].map((m) => m[1]!));
     expect([...parts].sort()).toEqual(Object.keys(page).sort());
     for (const at of parts) {
       expect(src(page[at]!), at).toMatch(new RegExp(`<section id="${at}"`));
@@ -111,6 +112,30 @@ describe("the Transport pages", () => {
   it("check 9: a child's page and a route's say that nothing there changes a fee, and neither touches one", () => {
     expect(words.childrenIntro).toMatch(/Nothing here changes the child's fees/);
     for (const file of [...PAGES, "parts.tsx"]) expect(src(file), file).not.toMatch(/fee_|lib\/fees|actions\/fees/);
+  });
+
+  it("a bus's page says on which days the bus runs each of its routes, not only which routes they are", () => {
+    // The words themselves are tested beside words.runs() (lib/transport/view.test.ts).
+    expect(src(BUS)).toContain("const mine = routesOf(bus.id, routes);");
+    expect(src(BUS)).toMatch(/mine\.map\(\(\{ route, when \}\) => \([\s\S]*?\{\[words\.stopsCount\(route\.stopCount\), \.\.\.words\.runs\(bus\.name, when, today\)\]\.join\(" · "\)\}/);
+  });
+
+  it("a bus's page gives the driver's and the marshal's last day, those who follow with their days, and says when nobody has the job today", () => {
+    expect(src(BUS)).toContain("{now.to ? words.upTo(now.to) : words.since(now.from)}");
+    expect(src(BUS)).toContain("{turn.name} <span className=\"text-muted\">· {turn.to ? words.days(turn.from, turn.to) : words.onwards(turn.from)}</span>");
+    expect(src(BUS)).toContain("{words.nobodyToday[job]}");
+  });
+
+  it("a route's page gives its bus's last day and every bus planned with its days, says how to take a planned one back, and says when no bus runs it today", () => {
+    expect(src(ROUTE)).toMatch(/\{now\.to \? <span[^>]*>\{words\.upTo\(now\.to\)\}<\/span> : null\}/);
+    expect(src(ROUTE)).toMatch(/\{next\.map\(\(span\) => \(\s*<p[^>]*>\s*\{words\.planned\(busName\(span\.value\), span\.from, span\.to\)\}/);
+    expect(src(ROUTE)).toMatch(/\{next\.length > 0 \? <p[^>]*>\{words\.takeBack\}<\/p> : null\}/);
+    expect(src(ROUTE)).toContain("{words.noBusToday}");
+  });
+
+  it("a change the families read says so beside the reason, one only the staff read says that", () => {
+    expect(src(ROUTE)).toMatch(/<DaysBoxes [^>]*id="route-bus"[^>]*reasonHint=\{words\.familyReasonHint\}/);
+    expect(src(BUS)).toMatch(/<DaysBoxes [^>]*id=\{job\}[^>]*reasonHint=\{words\.crewReasonHint\}/);
   });
 
   it("a mistake is said in words, and an address nobody sent says nothing", () => {
