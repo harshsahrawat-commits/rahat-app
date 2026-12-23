@@ -8,7 +8,7 @@
  */
 
 import { cache } from "react";
-import { audienceKinds, reachesParents, type AudienceKind, type AudienceRow, type NoticeAudience } from "@/lib/notices/compose";
+import { audienceKinds, reachesParents, targetsFor, type AudienceKind, type AudienceRow, type NoticeAudience } from "@/lib/notices/compose";
 import type { NoticeLevel } from "@/lib/notices/level";
 import { classFamilyNotices, waitingFamiliesOf, type ClassFamilyNotice, type WaitingFamily } from "@/lib/notices/waiting-families";
 import { can } from "@/lib/permissions/check";
@@ -25,6 +25,30 @@ export const readAudienceKinds = cache(async (actor: StaffActor): Promise<Audien
   const writesToParents = rows.some((r) => r.audience === "school" || r.audience === "classes" || r.audience === "section" || r.audience === "group");
   return audienceKinds(rows, writesToParents && can(actor, "notices.send"));
 });
+
+/** How many children one page of children_in_scope() carries. */
+const SCOPE_PAGE = 1000;
+
+/**
+ * Whether the person may still write to every family or colleague a notice of
+ * theirs went to, so "Withdraw & edit" is offered only when the corrected one
+ * can be sent (#1683): a group may have closed, or the admin taken the sending
+ * of notices away, since it went. The database's own two answers, as
+ * send_notice() checks them: notice_audiences(), and for one child's parents
+ * children_in_scope().
+ */
+export async function mayWriteAgain(actor: StaffActor, n: { audience: NoticeAudience; targets: readonly string[] }): Promise<boolean> {
+  const kind = (await readAudienceKinds(actor)).find((k) => k.audience === n.audience);
+  if (!kind) return false;
+  if (targetsFor(n.audience) === "none") return true;
+  if (n.targets.length === 0) return false;
+  if (n.audience !== "child") return n.targets.every((t) => kind.options.some((o) => o.id === t));
+  for (let from = 0; ; from += SCOPE_PAGE) {
+    const page: string[] = readData(await actor.supabase.rpc("children_in_scope", { p_code: "notices.send" }).range(from, from + SCOPE_PAGE - 1)) ?? [];
+    if (page.includes(n.targets[0]!)) return true;
+    if (page.length < SCOPE_PAGE) return false;
+  }
+}
 
 export type SentNotice = {
   id: string;

@@ -17944,7 +17944,7 @@
      "label": "Withdraw",
      "does": "Takes the notice out of every list; anyone who opens it sees that it was withdrawn",
      "calls": "app/actions/notices.withdrawNotice",
-     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:29"
+     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:33"
     },
     {
      "label": "Close",
@@ -17976,38 +17976,38 @@
      "label": "Notices (back)",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/[noticeId]/page.tsx:156"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:158"
     },
     {
      "label": "Notices to 4-A's families (back)",
      "to": "/[school]/classes/sections/[sectionId]/notices",
      "when": "The principal or the admin, opened from a Section's notices in Classes",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:156"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:158"
     },
     {
      "label": "Home (back)",
      "to": "/[school]",
      "when": "A member of staff it reached, or any member of staff for a notice to the whole school's parents",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:407"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:409"
     },
     {
      "label": "Withdraw",
      "to": "/[school]/notices/[noticeId]",
      "when": "The sender, once it is withdrawn: the same page, saying so",
-     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:35"
+     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:39"
     },
     {
      "label": "Withdraw & edit",
      "to": "/[school]/notices/new",
      "when": "The sender, once it is withdrawn",
-     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:35",
+     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:39",
      "toNote": "/[school]/notices/new?from=<the withdrawn notice>, the form filled in from it"
     },
     {
      "label": "Reply (spoken as Reply to Ritu Sharma)",
      "to": "/[school]/messages/new",
      "when": "A member of staff a notice from another member of staff reached, while it stands (requests, R10)",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:368",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:370",
      "toNote": "/[school]/messages/new?notice=<the notice>"
     },
     {

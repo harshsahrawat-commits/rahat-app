@@ -82426,7 +82426,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:407",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:409",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -82446,7 +82446,7 @@
     {
      "kind": "link",
      "computed": "back.href",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:156",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:158",
      "from": "screen"
     },
     {
@@ -83259,7 +83259,7 @@
     },
     {
      "action": "notices.withdrawNotice",
-     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:20",
+     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:24",
      "from": "screen"
     },
     {
