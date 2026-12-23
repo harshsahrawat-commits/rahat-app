@@ -190,13 +190,15 @@ export async function readSectionCards(
         .order("id")
         .range(from, to),
     ),
-    // Each child's progress card for the term, in a Class that keeps one (audit F-162).
+    // Each child's progress card for the term, in a Class that keeps one (audit F-162), once shared,
+    // so the Class teacher's preview shows what the principal, who reads only shared cards, issues.
     forChildren(ids, (piece, from, to) =>
       db
         .from("progress_cards")
         .select("student_id, areas")
         .eq("school_id", schoolId)
         .eq("term_id", term.id)
+        .not("shared_at", "is", null)
         .in("student_id", piece)
         .order("id")
         .range(from, to),

@@ -226,7 +226,7 @@ describe("readCardRecords", () => {
     );
   });
 
-  it("fills Learning areas from Aarav's UKG progress card for the term, each level as Beginner (Stream), and reads it for that child and term only (audit F-162)", async () => {
+  it("fills Learning areas from Aarav's UKG progress card for the term once Mrs Das has shared it, each level as Beginner (Stream), so her preview and the card the principal issues match (audit F-162)", async () => {
     const db = createMockSupabase({
       responses: responses({
         "progress_cards.select": {
@@ -244,6 +244,7 @@ describe("readCardRecords", () => {
         ["eq", "school_id", SCHOOL],
         ["eq", "student_id", CHILD],
         ["eq", "term_id", TERM],
+        ["not", "shared_at", "is", null],
       ]),
     );
   });

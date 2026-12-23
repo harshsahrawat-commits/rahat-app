@@ -32,9 +32,11 @@
  *   each test. The Class teacher's latest remark of the term is the card's.
  * - Learning areas: in a Class that keeps a progress card in place of tests
  *   (audit F-162), the child's card for the term, each area with a level as
- *   "Beginner (Stream)" (lib/progress-card/areas.ts), read like a remark: the
- *   Class teacher reads her own before she shares it, everyone else once it
- *   is shared (migration 20261224080000). Elsewhere the list stays empty.
+ *   "Beginner (Stream)" (lib/progress-card/areas.ts), once the Class teacher
+ *   has shared it (migration 20261224080000). Only a shared card is read,
+ *   though she can read her open one, so her preview shows what the
+ *   principal, who reads only shared cards, issues. Elsewhere the list stays
+ *   empty.
  * - Not kept by Rahat yet, so empty: the child's own words, the parent's
  *   feedback and the result of the year.
  *
@@ -236,8 +238,16 @@ export async function readCardRecords(
       .gte("written_at", `${term.starts_on}T00:00:00+05:30`)
       .lte("written_at", `${term.ends_on}T23:59:59+05:30`),
     readSchoolGrades(db, schoolId),
-    // The child's progress card for the term, in a Class that keeps one (audit F-162).
-    db.from("progress_cards").select("areas").eq("school_id", schoolId).eq("student_id", input.studentId).eq("term_id", term.id).maybeSingle(),
+    // The child's progress card for the term, in a Class that keeps one (audit F-162), once shared:
+    // the Class teacher can read her open card, the principal who issues the report card cannot.
+    db
+      .from("progress_cards")
+      .select("areas")
+      .eq("school_id", schoolId)
+      .eq("student_id", input.studentId)
+      .eq("term_id", term.id)
+      .not("shared_at", "is", null)
+      .maybeSingle(),
   ]);
 
   const sectionRow = readData(section);
