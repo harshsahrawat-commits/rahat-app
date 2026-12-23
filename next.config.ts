@@ -35,6 +35,12 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // No "X-Powered-By: Next.js": it tells a stranger what to try first.
   poweredByHeader: false,
+  // A production build type-checks the app without its tests: npm run typecheck
+  // and the Typecheck check already read every file, and both together no
+  // longer fit in the 4 GB the checks give the build.
+  typescript: {
+    tsconfigPath: process.env.NODE_ENV === "production" ? "tsconfig.build.json" : "tsconfig.json",
+  },
   // A Workspace document's words also travel through server actions (Save
   // copy, say; saving as the person types has a route of its own), and the database
   // takes a body of up to 2 MB (BODY_MAX_BYTES, lib/documents/rules.ts), with

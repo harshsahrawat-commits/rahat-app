@@ -1009,18 +1009,75 @@ export const NOTICE_CONSENTS_WORDS = {
   unnamed: "A child",
   waiting: (done: number, needed: number) => (done >= needed ? "Signed. Rahat is still finishing the family's copy" : "One signature of two is in"),
   signedOn: (day: string) => `Signed ${day}`,
+  /** A family's slip signed in ink, recorded by the school (20261223060000). */
+  onPaper: (day: string) => `Signed on paper ${day}`,
+  photo: "Download photo",
   downloadCopy: "Signed copy",
   /** Where the families still to sign are listed. */
   waitingHint: "The families still to sign are under \"Families who haven't done it\".",
 } as const;
 
+/**
+ * "Signed on paper" beside a family under "Families who haven't done it"
+ * (should-have a80; Harsh, 22 December 2026, option a): a photo of the slip
+ * signed in ink and its answer, recorded on the notice
+ * (app/actions/paper-forms.ts).
+ */
+export const PAPER_FORM_WORDS = {
+  // button-words-allow: the name in the option Harsh chose for this button (22 December 2026, a80 option a)
+  open: "Signed on paper",
+  /** Said aloud only: the child's name stands beside the button. */
+  openAria: (name: string) => `Signed on paper: ${name}`,
+  heading: (name: string) => `${name}'s slip signed in ink`,
+  photo: "Photo",
+  photoHint: "A photo or scan of the signed slip: JPEG, PNG or PDF, up to 10 MB.",
+  answer: "Answer",
+  consent: "Gave consent",
+  noConsent: "No consent",
+  save: "Save",
+  saving: "Saving…",
+  cancel: "Cancel",
+  saved: (name: string) => `Recorded: ${name}'s family signed the form on paper.`,
+  /** Under the answer: two parents who answered differently on one slip (the coordinator's choice, 22 December 2026). */
+  twoAnswers: "If the parents ticked different answers, choose No consent.",
+  /** On the child's page, beside a slip recorded beside the wrong child: whoever recorded it, or the admin. */
+  mistake: "Mistake",
+  mistakeAria: (title: string) => `Mistake: ${title}`,
+  /** Under a slip a newer one replaced, shown only to whoever may mark it a mistake. */
+  replaced: "A newer slip replaced this one. If this slip is not this child's, mark it a mistake.",
+  mistakeSure:
+    "Was this slip recorded for the wrong child? It stays on record, marked a mistake, and can't be unmarked. The family is asked to sign again unless another answer of theirs stands. On a notice that was closed or withdrawn, nobody is asked again and no new slip can be recorded.",
+  mistakeYes: "Mark mistake",
+  /** In place of the button, beside a family that signed already and owes only the file the notice also asks for. */
+  signedAlready: (on: "rahat" | "paper") => (on === "paper" ? "Signed on paper; file to come" : "Signed on Rahat; file to come"),
+  errors: {
+    noPhoto: "Choose a photo or scan of the signed slip.",
+    noAnswer: "Choose the answer ticked on the slip.",
+    type: "That isn't a photo or a PDF. Choose a JPEG, PNG or PDF.",
+    size: "That file is over 10 MB. Choose a smaller photo or scan.",
+    notThat: "That file isn't the photo or PDF it says it is. Choose another.",
+    notYours: "You can't record this family's form. Its sender, the principal, the admin and the child's Class teacher can.",
+    noForm: "This notice has no form to sign any more, or it was withdrawn.",
+    signedOnRahat: "This family has already signed the form on Rahat.",
+    /** The notice was closed past its deadline meanwhile, by its sender or, once the sender has left, the admin (20261223050000). */
+    closed: "This notice was closed, so it takes no more answers, a slip signed on paper included.",
+    failed: "Rahat couldn't record the slip. Try again.",
+    mistakeNotYours: "Only whoever recorded this slip, or the admin, can mark it a mistake.",
+    mistakeAlready: "This slip is already marked a mistake.",
+    mistakeFailed: "Rahat couldn't mark the slip. Try again.",
+  },
+} as const;
+
 /** The staff child page: the forms the child's family signed (S4c). */
 export const CHILD_SIGNED_WORDS = {
   heading: "Signed forms",
-  hint: "Forms the school asked the family to sign, with their answers and the certificate Rahat adds.",
+  hint: "Forms the school asked the family to sign, with their answers: signed on Rahat with the certificate Rahat adds, or on paper with a photo of the slip.",
   line: (number: string, day: string) => `${number} · Signed ${day}`,
+  /** A slip signed in ink that the school recorded (a80). */
+  paperLine: (number: string, day: string) => `${number} · Signed on paper ${day}`,
   answer: (answers: readonly string[]) => (answers.length > 1 ? `Answers: ${answers.join("; ")}` : `Answer: ${answers[0] ?? ""}`),
   download: "Download copy",
+  photo: "Download photo",
 } as const;
 
 /** "Write a notice": the template a notice to staff carries (S5). */
