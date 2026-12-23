@@ -281,6 +281,10 @@ describe("what one tap on the child changes in the remark", () => {
     ["Tell Swa to read.", "Swa", "Swati Rao", "Tell Swati to read."],
     ["Today Ylor sat quietly.", "Ylor", "Taylor Dias", "Today Taylor sat quietly."],
     ["Jig met left early.", "Jig", "Jigmet Dorje", "Jigmet left early."],
+    // "City" begins Sitaram, Sita and Sitalakshmi, so it is no everyday word (the third review of #1765).
+    ["We praised City Ram.", "Ram", "Sitaram Sharma", "We praised Sitaram."],
+    ["Today City Ram sang.", "Ram", "Sitaram Rao", "Today Sitaram sang."],
+    ["City Lakshmi sang.", "Lakshmi", "Sitalakshmi Iyer", "Sitalakshmi sang."],
     // A subject after the name can sing nothing.
     ["Today Sid Art sang.", "Sid", "Siddharth Rao", "Today Siddharth sang."],
   ])("\"%s\" with %s meant for %s", (box, word, child, after) => {

@@ -224,7 +224,7 @@ const FIRST_OF_TWO = new Set([...EVENTS, ..."roll spelling world talent story qu
 const STANDS_ALONE = /^(?:maths|mathematics|science|hindi|sanskrit|music|dance|yoga|library)$/;
 /** Whether two words with a capital may be one thing: "Roll Call" and "Swimming Cup", and not "In Sports Call Yan won". */
 const firstOfTwo = (first: string, second: string) =>
-  second === "call" ? /^(?:roll|phone|video)$/.test(first) : second === "zoo" ? /^(?:national|state|city)$/.test(first) : FIRST_OF_TWO.has(first) && !STANDS_ALONE.test(first);
+  second === "call" ? /^(?:roll|phone|video)$/.test(first) : second === "zoo" ? /^(?:national|state)$/.test(first) : FIRST_OF_TWO.has(first) && !STANDS_ALONE.test(first);
 /** What a school's meet is called by, before a "Meet" that is no child: "the Zonal Meet". */
 const KIND_OF_MEET = new Set("zonal district state regional national cluster divisional block taluka interschool interhouse athletic athletics swimming annual".split(" "));
 /** These come before a child called Meet as well: "The junior Meet Kumar", "In Maths Meet Kumar did well". The event is "at the Junior Meet". */
@@ -455,7 +455,8 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
       // "This Tree Bhuvan never listens" is Tribhuvan, but "Under this Tree Bhuvan sat" is not.
       const thing = /^(?:the|an?|every|each)$/.test(wordAt(n - 1)) || (/^(?:this|that)$/.test(wordAt(n - 1)) && /^(?:in|on|at|near|under|by|behind|beside|from|to|of|inside|for|with)$/.test(wordAt(n - 2)));
       if (thing) return NAMED_AFTER.has(wordAt(to + 1)) ? "unsure" : "word";
-      if (capitalised(ts[n - 1]!.base) && noName(ts[n - 1]!.base) && (wordAt(n - 2) === "the" || firstOfTwo(wordAt(n - 1), wordAt(n)))) return "unsure";
+      // "City" is on no list of everyday words, because it begins Sitaram and Sita as well.
+      if (capitalised(ts[n - 1]!.base) && (noName(ts[n - 1]!.base) || wordAt(n - 1) === "city") && (wordAt(n - 2) === "the" || firstOfTwo(wordAt(n - 1), wordAt(n)))) return "unsure";
     }
     if (!ownWord(ts[n]!.base) && !(verbOrWord && (ordinary(ts[n]!.base) || DOES.has(wordAt(n))))) return maybePiece(n) ? "name" : near && !THE_OR_DOER.test(wordAt(n - 1)) ? "unsure" : "word";
     const follows = (k: number) => k >= 0 && /^[^\S\n]+$/.test(between(k) ?? "");

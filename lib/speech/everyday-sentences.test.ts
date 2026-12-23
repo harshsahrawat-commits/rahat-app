@@ -197,6 +197,7 @@ describe("everyday sentences around a misheard name", () => {
   it("a misheard name that is an everyday word as written is asked about when a child's name is very near it, and only then", () => {
     expect(doubtfulNames("Today Monsoon helped his friend.", ["Mansoor Ali", "Aarav Test"])?.words).toEqual(["Monsoon"]);
     expect(doubtfulNames("Monsoon helped his friend.", ["Mansoor Ali", "Aarav Test"])?.words).toEqual(["Monsoon"]);
+    expect(doubtfulNames("Today City sang.", ["Sita Rao", "Aarav Test"])?.words).toEqual(["City"]);
     expect(doubtfulNames("Today Monsoon began.", ["Souvik Das", "Mohini Rao"])).toBeNull();
     expect(doubtfulNames("On Founders Day he sang.", ["Gounder Selvam", "Aarav Test"])).toBeNull();
     // Of five letters or fewer too many are near a name.
