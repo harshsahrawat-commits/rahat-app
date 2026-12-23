@@ -59,7 +59,7 @@ import { upiPayeeFrom } from "../lib/fees/upi";
 import { daysOver } from "../lib/leaving/leaver-days";
 import { emptiesTheLists } from "../lib/early-collection/collect";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
-import { ABOUT_NOBODY } from "../lib/documents/signing/notice-forms";
+import { ABOUT_NOBODY, standingSlips, type SlipRow } from "../lib/documents/signing/notice-forms";
 import { checkGradeBands, gradesFromSettings } from "../lib/documents/grade-bands";
 import { familyNotices, needsFamily, type ParentNoticeRow } from "../lib/notices/parent-items";
 import { CBSE_BANDS } from "../lib/documents/card-marks";
@@ -31600,6 +31600,55 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(one(await client.query<{ all_in: boolean }>(RECORD, [k, "Meera Sharma", "I have read the trip consent form for Aarav.", "consent", null, await serverFile()])).all_in).toBe(true);
           await client.query("select complete_signed_copy($1, $2)", [copy, await serverFile()]);
           expect((await done(as, after)).d).toBe(true);
+        });
+      });
+
+      // The notice's page picks each family's slip again in the app (standingSlips(), lib/documents/signing/notice-forms.ts); this holds it to the database's pick.
+      it("the notice's page counts the same slip of Aarav's family as his Signed forms do: the newest to the microsecond, the lower id when two were recorded at once, never one marked a mistake, and none once every slip is", async () => {
+        await inTx(async (as) => {
+          const { notice } = await tripForm(as);
+          const photos = [await slip(as, ADM), await slip(as, ADM), await slip(as, ADM)];
+          await as(ADM);
+          const ids: string[] = [];
+          for (const photo of photos) ids.push(one(await client.query<{ id: string }>(RECORD_PAPER, [notice, s.stuPriA, photo, "consent"])).id);
+          /** The slip each side counts for Aarav, as the admin reads them: the page's pick over the rows it reads, and his Signed forms' (child_forms_signed_on_paper()). */
+          const counted = async () => {
+            await as(ADM);
+            const rows = (
+              await client.query<SlipRow>(
+                "select id, student_id, answer, to_json(recorded_at) #>> '{}' as recorded_at, to_json(mistake_marked_at) #>> '{}' as mistake_marked_at from forms_signed_on_paper where notice_id = $1",
+                [notice],
+              )
+            ).rows;
+            const listed = (await client.query<{ paper_id: string }>("select paper_id from child_forms_signed_on_paper($1) where notice_id = $2 and not replaced", [s.stuPriA, notice])).rows;
+            return { page: standingSlips(rows).get(s.stuPriA)?.id ?? null, signedForms: listed[0]?.paper_id ?? null };
+          };
+          /** Sets when each slip was recorded, to the microsecond, past the write-once guard. */
+          const recordedAt = async (times: string[]) => {
+            await as(null);
+            await client.query("set local session_replication_role = replica");
+            for (const [i, at] of times.entries()) await client.query("update forms_signed_on_paper set recorded_at = $2 where id = $1", [ids[i], at]);
+            await client.query("set local session_replication_role = origin");
+          };
+          // Recorded one after another: the last.
+          expect(await counted()).toEqual({ page: ids[2], signedForms: ids[2] });
+          // All three at one moment: the lower id.
+          await recordedAt(["2026-12-01 06:00:00.5+00", "2026-12-01 06:00:00.5+00", "2026-12-01 06:00:00.5+00"]);
+          const lowest = [...ids].sort()[0];
+          expect(await counted()).toEqual({ page: lowest, signedForms: lowest });
+          // Less than a millisecond apart: the later one.
+          await recordedAt(["2026-12-01 06:00:00.123400+00", "2026-12-01 06:00:00.123456+00", "2026-12-01 06:00:00.1234+00"]);
+          expect(await counted()).toEqual({ page: ids[1], signedForms: ids[1] });
+          // That one marked a mistake: of the other two, recorded at the same microsecond, the lower id.
+          await as(ADM);
+          await client.query("select mark_paper_form_mistake($1)", [ids[1]]);
+          const tied = [ids[0], ids[2]].sort()[0];
+          expect(await counted()).toEqual({ page: tied, signedForms: tied });
+          // Every slip a mistake: none counts.
+          await as(ADM);
+          await client.query("select mark_paper_form_mistake($1)", [ids[0]]);
+          await client.query("select mark_paper_form_mistake($1)", [ids[2]]);
+          expect(await counted()).toEqual({ page: null, signedForms: null });
         });
       });
 
