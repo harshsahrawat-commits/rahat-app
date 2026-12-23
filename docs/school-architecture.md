@@ -993,14 +993,23 @@ never sees a marks screen."). The database part is migration
   literacy; aesthetic and cultural; positive learning habits. Each takes
   Beginner (Stream), Progressing (Mountain) or Proficient (Sky): CBSE's words
   for NCERT's three levels, shown together. Each area may carry a remark.
-- **The Class teacher writes it, a term at a time.** The child's Class teacher
-  today saves the card for a term of the child's session that has begun
-  (`write_progress_card`), and changes it as often as she likes until she
-  shares the term's cards for her Section (`share_progress_cards`, which
-  shares every card with at least one area marked). Once shared a card is kept
-  as it was, as a shared remark is.
+- **The Class teacher writes it, a term at a time.** A term's card belongs to
+  the Section the child sat in that term (`progress_card_children`: placed in
+  it on some day of the term, up to today). That Section's Class teacher today
+  saves the card for a term that has begun (`write_progress_card`), an area at
+  a time if she likes, and changes it until she shares the term's cards for
+  her Section (`share_progress_cards`). Share sends only a finished card, one
+  with a level in all six areas (`progress_card_finished`; Harsh: "marks a
+  level in each area"); a remark is her choice in each area, and a card not
+  finished stays open for her. A child who moves on before Share (to another
+  Section in the term, into the next session on 1 April, or out of the school)
+  keeps that term's card with the old Section, whose Class teacher still
+  finishes and shares it; in a term split between two Sections either Class
+  teacher may. Once shared a card is kept as it was, as a shared remark is.
 - **Who reads it.** The child's Class teacher reads her children's cards,
-  open or shared. Once shared, whoever sees the child's published marks reads
+  open or shared, and a Section's Class teacher the cards of its children for
+  each term, a child who has moved on included
+  (`progress_cards_i_class_teach`). Once shared, whoever sees the child's published marks reads
   it: the principal, and the admin, who sees no card before it is shared and
   writes none, as with marks (audit F-028, F-073). A confirmed parent reads
   the shared cards through `parent_child_progress_cards`.

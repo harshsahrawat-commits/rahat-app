@@ -17666,8 +17666,11 @@ export type Database = {
         }[]
       }
       progress_card_areas_ok: { Args: { a: Json }; Returns: boolean }
+      progress_card_children: { Args: { p_section: string; p_term: string }; Returns: string[] }
       progress_card_classes: { Args: { s: string }; Returns: string[] }
+      progress_card_finished: { Args: { a: Json }; Returns: boolean }
       progress_card_groups: { Args: { s: string }; Returns: string[] }
+      progress_cards_i_class_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
       publish_entry_list: { Args: { p_list_id: string; p_seen: string }; Returns: undefined }
       published_tests_i_see_whole: { Args: Record<PropertyKey, never>; Returns: string[] }
       publish_entry_scheme: { Args: { p_scheme_id: string; p_seen: string }; Returns: undefined }

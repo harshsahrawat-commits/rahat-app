@@ -16,6 +16,13 @@
 -- each term and shares the cards; and a Class that already has marks keeps
 -- them readable.
 --
+-- Two readings of those words, told to the coordinator on 23 December 2026:
+-- a card is finished, and goes to the family, once every area has a level
+-- ("marks a level in each area"); a remark is the teacher's choice in each
+-- area. And a term's card belongs to the Section the child sat in that term,
+-- so a child who moves on before Share (to another Section, into the next
+-- session on 1 April, or out of the school) does not leave it unshareable.
+--
 -- WHAT IT DOES.
 --   §1 The module "Progress card" in Rahat's library, which only the Rahat
 --      team switches on for a school (school_modules, 20261128200000), and
@@ -30,12 +37,16 @@
 --      beginner, progressing and proficient; a remark is optional.
 --   §3 The guard: a shared card is kept as it was and never deleted, as a
 --      shared remark is; a card stays one child's, for one term.
---   §4 write_progress_card() for the child's Class teacher today, in a
---      covered Class, for a term of the child's session that has begun;
---      share_progress_cards() for the Section's Class teacher, a term at a
---      time.
+--   §4 progress_card_children(): a Section's children for a term, those
+--      placed in it on a day of the term up to today.
+--      write_progress_card() for the Class teacher today of a Section the
+--      child sat in during the term, in a covered Class, for a term that has
+--      begun; share_progress_cards() for the Section's Class teacher, a term
+--      at a time, every finished card of its children for the term
+--      (progress_card_finished(): a level in all six areas).
 --   §5 Reading: the child's Class teacher reads her children's cards, open
---      or shared; once shared, whoever sees the child's published marks
+--      or shared, and a Section's Class teacher the cards of its children
+--      for each term (progress_cards_i_class_teach()); once shared, whoever sees the child's published marks
 --      (marks.see_published) reads it, the principal and the admin included.
 --      The admin sees no card before it is shared and writes none, as with
 --      marks and remarks (audit F-028, F-073). parent_child_progress_cards()
@@ -292,11 +303,49 @@ create trigger progress_cards_guard before update or delete on public.progress_c
 
 -- ─── §4 writing and sharing ─────────────────────────────────────────────────
 
--- The child's Class teacher today saves the child's card for a term: the
--- whole set of areas as it now stands, replacing what was there. The term
--- is one of the session of the child's Section today, begun by today; the
--- Section's Class keeps a progress card; the card is not shared yet.
--- Returns the card.
+-- A Section's children for a term: every child placed in it on some day of
+-- the term up to today, for a term of the Section's session. A term's card
+-- belongs to the Section the child sat in that term, so its Class teacher
+-- still finishes and shares the card of a child who has moved on: to
+-- another Section in the term, into the next session on 1 April, or out of
+-- the school. A place entered in error (it ends the day before it began)
+-- counts for no day. Answers the school's own staff only.
+create or replace function public.progress_card_children(p_section uuid, p_term uuid) returns setof uuid
+language sql stable security definer set search_path = '' as $$
+  select distinct e.student_id
+    from public.enrollments e
+    join public.sections sec on sec.id = e.section_id and sec.school_id = e.school_id
+    join public.session_terms t on t.id = p_term and t.school_id = sec.school_id and t.session_id = sec.session_id
+   where e.section_id = p_section
+     and e.status <> 'entered_in_error'
+     and (e.valid_to is null or e.valid_to >= e.valid_from)
+     and e.valid_from <= least(t.ends_on, (now() at time zone 'Asia/Kolkata')::date)
+     and (e.valid_to is null or e.valid_to >= t.starts_on)
+     and public.is_school_staff(sec.school_id);
+$$;
+revoke execute on function public.progress_card_children(uuid, uuid) from public, anon;
+grant execute on function public.progress_card_children(uuid, uuid) to authenticated;
+comment on function public.progress_card_children(uuid, uuid) is
+  'A Section''s children for a term of its session (audit F-162): every child placed in it on some day of the term up to today, so a child who moved on still has that term''s card with the Section. The cards its Class teacher writes, reads and shares for the term. Answers the school''s own staff only.';
+
+-- Whether a card is finished: a level in every one of the six areas (Harsh:
+-- "marks a level in each area"). Only a finished card is shared.
+create or replace function public.progress_card_finished(a jsonb) returns boolean
+language sql immutable set search_path = '' as $$
+  select coalesce(
+    public.progress_card_areas_ok(a)
+    and a ?& array['physical', 'socio_emotional', 'cognitive', 'language', 'aesthetic', 'learning_habits'],
+    false);
+$$;
+revoke execute on function public.progress_card_finished(jsonb) from public, anon;
+grant execute on function public.progress_card_finished(jsonb) to authenticated;
+comment on function public.progress_card_finished(jsonb) is
+  'Whether a progress card is finished (audit F-162): well formed, with a level in each of the six areas. Only a finished card is shared with the family.';
+
+-- The Class teacher today of a Section the child sat in during the term
+-- saves the child's card for that term: the whole set of areas as it now
+-- stands, replacing what was there. The term has begun; the Section's Class
+-- keeps a progress card; the card is not shared yet. Returns the card.
 create or replace function public.write_progress_card(p_student uuid, p_term uuid, p_areas jsonb)
 returns uuid
 language plpgsql security definer set search_path = '' as $$
@@ -309,20 +358,35 @@ declare
   v_shared timestamptz;
 begin
   select stu.school_id into v_school from public.students stu where stu.id = p_student;
-  if v_school is null or public.my_staff_id(v_school) is null
-     or not (p_student in (select public.children_i_class_teach())) then
+  if v_school is null or public.my_staff_id(v_school) is null then
     raise exception 'only the child''s Class teacher writes their progress card'
       using errcode = 'insufficient_privilege', hint = 'progress_card_not_class_teacher';
   end if;
-  -- The Section the child is placed in today, which she is Class teacher of.
+  if not exists (
+    select 1 from public.session_terms t
+     where t.id = p_term and t.school_id = v_school and t.starts_on <= v_today
+  ) then
+    raise exception 'a progress card is for a term of the child''s session that has begun'
+      using errcode = 'check_violation', hint = 'progress_card_term';
+  end if;
+  -- A Section she is Class teacher of today that the child sat in during
+  -- the term, the latest place first.
   select e.section_id into v_section
     from public.enrollments e
     join public.my_responsibilities() r
       on r.school_id = e.school_id and r.code = 'class_teacher' and r.section_id = e.section_id
    where e.school_id = v_school and e.student_id = p_student
-     and e.valid_from <= v_today and (e.valid_to is null or e.valid_to >= v_today)
+     and e.student_id in (select public.progress_card_children(e.section_id, p_term))
    order by e.valid_from desc
    limit 1;
+  if v_section is null then
+    if p_student in (select public.children_i_class_teach()) then
+      raise exception 'a progress card is for a term of the child''s session that has begun'
+        using errcode = 'check_violation', hint = 'progress_card_term';
+    end if;
+    raise exception 'only the child''s Class teacher writes their progress card'
+      using errcode = 'insufficient_privilege', hint = 'progress_card_not_class_teacher';
+  end if;
   if not exists (
     select 1 from public.sections sec
      where sec.id = v_section and sec.school_id = v_school
@@ -330,14 +394,6 @@ begin
   ) then
     raise exception 'this child''s Class keeps no progress card'
       using errcode = 'check_violation', hint = 'progress_card_off';
-  end if;
-  if not exists (
-    select 1 from public.session_terms t
-      join public.sections sec on sec.session_id = t.session_id and sec.school_id = t.school_id
-     where t.id = p_term and t.school_id = v_school and sec.id = v_section and t.starts_on <= v_today
-  ) then
-    raise exception 'a progress card is for a term of the child''s session that has begun'
-      using errcode = 'check_violation', hint = 'progress_card_term';
   end if;
   if p_areas is null or not public.progress_card_areas_ok(p_areas) then
     raise exception 'each area takes one of the three levels and, if any, a remark of up to 1000 characters'
@@ -374,12 +430,13 @@ $$;
 revoke execute on function public.write_progress_card(uuid, uuid, jsonb) from public, anon;
 grant execute on function public.write_progress_card(uuid, uuid, jsonb) to authenticated;
 comment on function public.write_progress_card(uuid, uuid, jsonb) is
-  'The child''s Class teacher today saves the child''s progress card for a term (audit F-162): the whole set of areas as it now stands. Refuses a child she is not Class teacher of (progress_card_not_class_teacher), a Class that keeps no card (progress_card_off), a term not of the child''s session or not begun (progress_card_term), areas out of shape (progress_card_areas) and a card already shared (progress_card_shared). Returns the card.';
+  'The Class teacher today of a Section the child sat in during the term saves the child''s progress card for that term (audit F-162): the whole set of areas as it now stands. Refuses a child she is not Class teacher of for the term (progress_card_not_class_teacher), a term not begun or not one of a Section the child sat in (progress_card_term), a Class that keeps no card (progress_card_off), areas out of shape (progress_card_areas) and a card already shared (progress_card_shared). Returns the card.';
 
--- The Class teacher of a Section shares the term's cards of the children
--- placed in it today, every card with at least one area marked; they are
--- then kept as they were and the families read them. Records
--- progress_cards.shared in the ledger. Returns how many were shared.
+-- The Class teacher of a Section shares the term's finished cards of its
+-- children for the term (progress_card_children()), a level in every area;
+-- they are then kept as they were and the families read them. A card not
+-- finished stays open for her. Records progress_cards.shared in the ledger.
+-- Returns how many were shared.
 create or replace function public.share_progress_cards(p_section uuid, p_term uuid) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -420,12 +477,8 @@ begin
      where c.school_id = v_school
        and c.term_id = p_term
        and c.shared_at is null
-       and c.areas <> '{}'::jsonb
-       and c.student_id in (
-         select e.student_id from public.enrollments e
-          where e.school_id = v_school and e.section_id = p_section
-            and e.valid_from <= v_today and (e.valid_to is null or e.valid_to >= v_today)
-       )
+       and public.progress_card_finished(c.areas)
+       and c.student_id in (select public.progress_card_children(p_section, p_term))
     returning c.id
   )
   select count(*) into v_count from shared;
@@ -440,20 +493,36 @@ $$;
 revoke execute on function public.share_progress_cards(uuid, uuid) from public, anon;
 grant execute on function public.share_progress_cards(uuid, uuid) to authenticated;
 comment on function public.share_progress_cards(uuid, uuid) is
-  'The Class teacher of a Section shares a term''s progress cards of the children placed in it today, every one with at least one area marked (audit F-162); they are then kept as they were and the families read them. Records progress_cards.shared in the ledger. Returns how many were shared.';
+  'The Class teacher of a Section shares a term''s finished progress cards, a level in every area, of the children placed in it during the term (audit F-162); they are then kept as they were and the families read them. Records progress_cards.shared in the ledger. Returns how many were shared.';
 
 -- ─── §5 reading ─────────────────────────────────────────────────────────────
 
 -- Staff: the child's Class teacher reads her children's cards, open or
--- shared; a shared card is read by whoever the published-marks rule reaches
--- the child for, the principal and the school's admin included. Nobody
--- writes the table directly.
+-- shared, and a Section's Class teacher reads the cards of its children for
+-- each term, a child who has moved on included, so she sees what she shares;
+-- a shared card is read by whoever the published-marks rule reaches the
+-- child for, the principal and the school's admin included. Nobody writes
+-- the table directly.
+create or replace function public.progress_cards_i_class_teach() returns setof uuid
+language sql stable security definer set search_path = '' as $$
+  select c.id
+    from public.my_responsibilities() r
+    join public.progress_cards c on c.school_id = r.school_id
+   where r.code = 'class_teacher' and r.section_id is not null
+     and c.student_id in (select public.progress_card_children(r.section_id, c.term_id));
+$$;
+revoke execute on function public.progress_cards_i_class_teach() from public, anon;
+grant execute on function public.progress_cards_i_class_teach() to authenticated;
+comment on function public.progress_cards_i_class_teach() is
+  'The progress cards a person reads as a Class teacher today by Section (audit F-162): each card of a child placed in her Section during the card''s term, a child who has moved on since included.';
+
 revoke all on public.progress_cards from anon, authenticated, service_role;
 grant select on public.progress_cards to authenticated;
 
 create policy progress_cards_read on public.progress_cards for select to authenticated
   using (
     student_id in (select public.children_i_class_teach())
+    or id in (select public.progress_cards_i_class_teach())
     or (shared_at is not null and student_id in (select public.children_in_scope('marks.see_published')))
   );
 

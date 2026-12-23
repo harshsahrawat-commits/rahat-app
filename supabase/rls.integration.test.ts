@@ -19518,7 +19518,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
   describe("the progress card for the youngest Classes (Harsh, 22 December 2026, audit F-162; 20261224080000)", () => {
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
-    type Ukg = { level: string; section: string; group: string; aarav: string; term1: string; term2: string; later: string; oldTest: string };
+    type Ukg = {
+      level: string;
+      section: string;
+      group: string;
+      aarav: string;
+      admission: string;
+      term1: string;
+      term2: string;
+      later: string;
+      oldTest: string;
+    };
     /**
      * On the owner connection, inside inTx: UKG-A in the current session, with
      * English taught to the whole Section by Mrs Sharma (TPRI), who is also its
@@ -19541,7 +19551,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         [S1, TPRI, group],
       );
       const aarav = await insStudent(S1, "Aarav");
-      await admitAndPlace(aarav, section);
+      const { admission_id: admission } = await admitAndPlace(aarav, section);
       await client.query(
         "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'father', now(), $4)",
         [S1, aarav, s.gdnS1, GPAR],
@@ -19564,20 +19574,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         [S1, group],
       );
       await insMark(S1, oldTest, aarav);
-      return { level, section, group, aarav, term1, term2, later, oldTest };
+      return { level, section, group, aarav, admission, term1, term2, later, oldTest };
     }
     const switchOn = () => client.query("insert into school_modules (school_id, module_key) values ($1, 'progress_card')", [S1]);
+    // Three of the six areas marked so far: saved, not yet finished.
     const AREAS = {
       physical: { level: "progressing", remark: "Hops on one foot and catches a big ball." },
       language: { level: "beginner" },
       learning_habits: { level: "proficient", remark: "Puts the blocks away without being asked." },
+    };
+    // A level in every area: finished, so Share sends it (Harsh: "marks a level in each area").
+    const FULL = {
+      ...AREAS,
+      socio_emotional: { level: "progressing", remark: "Waits for his turn on the slide." },
+      cognitive: { level: "proficient" },
+      aesthetic: { level: "beginner", remark: "Loves the colours, holds the crayon tight." },
     };
     const writeSql = "select write_progress_card($1, $2, $3::jsonb) as id";
     const write = async (child: string, term: string, areas: unknown = AREAS) =>
       one(await client.query<{ id: string }>(writeSql, [child, term, JSON.stringify(areas)])).id;
     const writeHint = (child: string, term: string, areas: unknown = AREAS) => hintFrom(writeSql, [child, term, JSON.stringify(areas)]);
 
-    it("Mrs Sharma, UKG-A's Class teacher, marks Aarav's level in each area with a remark and changes it before sharing; nobody else writes his card, the principal and the admin included", async () => {
+    it("Mrs Sharma, UKG-A's Class teacher, saves Aarav's card an area at a time and changes it before sharing; nobody else writes his card, the principal and the admin included", async () => {
       await inTx(async (as) => {
         await as(null);
         const u = await ukgA();
@@ -19614,7 +19632,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const u = await ukgA();
         await switchOn();
         await as(TPRI);
-        const card = await write(u.aarav, u.term2);
+        const card = await write(u.aarav, u.term2, FULL);
         const parentRows = async (uid: string) => {
           await as(uid);
           return (
@@ -19635,7 +19653,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await cardsSeen(P1)).toEqual([card]);
         expect(await cardsSeen(ADM)).toEqual([card]);
         for (const uid of [TSEC, GPAR, GPAR2, P2]) expect(await cardsSeen(uid), uid).toEqual([]);
-        expect(await parentRows(GPAR)).toEqual([{ card_id: card, term: "Card term 2", areas: AREAS, written_by: "tpri" }]);
+        expect(await parentRows(GPAR)).toEqual([{ card_id: card, term: "Card term 2", areas: FULL, written_by: "tpri" }]);
         for (const uid of [GPAR2, GPAR3, TPRI, P1]) expect(await parentRows(uid), uid).toEqual([]);
         // Kept as it was: not saved again, not changed or deleted on the owner connection.
         await as(TPRI);
@@ -19734,7 +19752,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("Share shares the term's marked cards of the children in UKG-A today, and only the Section's Class teacher shares", async () => {
+    it("Share sends the term's finished cards, a level in every area, of UKG-A's children, and only the Section's Class teacher shares; Riya's card, three areas marked, stays open until Mrs Sharma finishes it", async () => {
       await inTx(async (as) => {
         await as(null);
         const u = await ukgA();
@@ -19743,11 +19761,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await admitAndPlace(meera, u.section);
         const kabir = await insStudent(S1, "Kabir");
         await admitAndPlace(kabir, u.section);
+        const riya = await insStudent(S1, "Riya");
+        await admitAndPlace(riya, u.section);
         await as(TPRI);
-        const aaravCard = await write(u.aarav, u.term2);
-        // Meera's card has no area marked yet; Kabir's is for the first term.
+        const finished = async (areas: unknown) =>
+          one(await client.query<{ ok: boolean }>("select progress_card_finished($1::jsonb) as ok", [JSON.stringify(areas)])).ok;
+        expect([await finished(FULL), await finished(AREAS), await finished({})]).toEqual([true, false, false]);
+        const aaravCard = await write(u.aarav, u.term2, FULL);
+        // Meera's card has no area marked yet, Riya's three, and Kabir's is for the first term.
         const meeraCard = await write(meera, u.term2, {});
-        const kabirCard = await write(kabir, u.term1);
+        const riyaCard = await write(riya, u.term2, AREAS);
+        const kabirCard = await write(kabir, u.term1, FULL);
         for (const uid of [TSEC, P1, ADM]) {
           await as(uid);
           expect(await hintFrom("select share_progress_cards($1, $2)", [u.section, u.term2]), uid).toBe("progress_card_not_class_teacher");
@@ -19755,16 +19779,76 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(TPRI);
         expect(await hintFrom("select share_progress_cards($1, $2)", [u.section, u.later])).toBe("progress_card_term");
         expect(one(await client.query<{ n: number }>("select share_progress_cards($1, $2) as n", [u.section, u.term2])).n).toBe(1);
-        const shared = (await client.query<{ id: string }>("select id from progress_cards where shared_at is not null order by id")).rows.map((r) => r.id);
-        expect(shared).toEqual([aaravCard]);
-        expect(shared).not.toContain(meeraCard);
-        expect(shared).not.toContain(kabirCard);
+        const sharedNow = async () =>
+          (await client.query<{ id: string }>("select id from progress_cards where shared_at is not null order by id")).rows.map((r) => r.id);
+        expect(await sharedNow()).toEqual([aaravCard]);
+        for (const card of [meeraCard, riyaCard, kabirCard]) expect(await sharedNow()).not.toContain(card);
+        // Riya's card stays open: Mrs Sharma finishes it and shares again, which sends it alone.
+        expect(await write(riya, u.term2, FULL)).toBe(riyaCard);
+        expect(one(await client.query<{ n: number }>("select share_progress_cards($1, $2) as n", [u.section, u.term2])).n).toBe(1);
+        expect((await sharedNow()).sort()).toEqual([aaravCard, riyaCard].sort());
         // Sharing again shares nothing more.
         expect(one(await client.query<{ n: number }>("select share_progress_cards($1, $2) as n", [u.section, u.term2])).n).toBe(0);
         await as(null);
         expect(
-          (await client.query("select payload from events where action = 'progress_cards.shared' and entity_id = $1", [u.section])).rows,
-        ).toEqual([{ payload: { term_id: u.term2, count: 1 } }]);
+          (await client.query("select payload from events where action = 'progress_cards.shared' and entity_id = $1 order by created_at, id", [u.section])).rows,
+        ).toEqual([{ payload: { term_id: u.term2, count: 1 } }, { payload: { term_id: u.term2, count: 1 } }]);
+      });
+    });
+
+    it("Aarav moved from UKG-A to UKG-B today before his first-term card was shared: Mrs Sharma still finishes, reads and shares it, and his father reads it; UKG-B's Class teacher reads it but neither writes nor shares it, and his second-term card is hers alone", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const u = await ukgA();
+        await switchOn();
+        const sectionB = await insSection(S1, s.sess1, u.level, "B");
+        await makeClassTeacher(TSEC, sectionB);
+        const cardsSeen = async (uid: string) => {
+          await as(uid);
+          return (await client.query<{ id: string }>("select id from progress_cards order by id")).rows.map((r) => r.id);
+        };
+        const children = async (uid: string, section: string, term: string) => {
+          await as(uid);
+          return (await client.query<{ id: string }>("select progress_card_children($1, $2) as id", [section, term])).rows.map((r) => r.id);
+        };
+        const share = async (section: string, term: string) =>
+          one(await client.query<{ n: number }>("select share_progress_cards($1, $2) as n", [section, term])).n;
+        await as(TPRI);
+        const first = await write(u.aarav, u.term1);
+        // His place in UKG-A ended yesterday; he sits in UKG-B from today.
+        await as(null);
+        await client.query(`update enrollments set valid_to = ${TODAY} - 1, status = 'section_changed' where student_id = $1 and valid_to is null`, [u.aarav]);
+        await client.query(
+          `insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) values ($1, $2, $3, $4, $5, ${TODAY})`,
+          [S1, u.aarav, u.admission, sectionB, s.sess1],
+        );
+        // The first term's children of each Section, as their Class teachers and a parent ask.
+        expect(await children(TPRI, u.section, u.term1)).toEqual([u.aarav]);
+        expect(await children(TSEC, sectionB, u.term1)).toEqual([]);
+        expect(await children(TSEC, sectionB, u.term2)).toEqual([u.aarav]);
+        expect(await children(TPRI, u.section, u.term2)).toEqual([]);
+        expect(await children(GPAR, u.section, u.term1)).toEqual([]);
+        // Mrs Sharma reads and finishes the first term's card; the second term is not hers.
+        expect(await cardsSeen(TPRI)).toEqual([first]);
+        expect(await write(u.aarav, u.term1, FULL)).toBe(first);
+        expect(await writeHint(u.aarav, u.term2)).toBe("progress_card_not_class_teacher");
+        // UKG-B's Class teacher reads his first-term card but writes and shares only the second term's.
+        await as(TSEC);
+        expect(await cardsSeen(TSEC)).toEqual([first]);
+        expect(await writeHint(u.aarav, u.term1, FULL)).toBe("progress_card_term");
+        const second = await write(u.aarav, u.term2, FULL);
+        expect(await share(sectionB, u.term1)).toBe(0);
+        expect((await cardsSeen(TSEC)).sort()).toEqual([first, second].sort());
+        expect(await cardsSeen(TPRI)).toEqual([first]);
+        // Mrs Sharma shares UKG-A's first term: his card goes, and his father reads it.
+        await as(TPRI);
+        expect(await share(u.section, u.term1)).toBe(1);
+        await as(GPAR);
+        expect(
+          (await client.query<{ card_id: string }>("select card_id from parent_child_progress_cards($1)", [u.aarav])).rows.map((r) => r.card_id),
+        ).toEqual([first]);
+        await as(null);
+        expect(one(await client.query<{ section_id: string }>("select section_id from progress_cards where id = $1", [first])).section_id).toBe(u.section);
       });
     });
   });
