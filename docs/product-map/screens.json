@@ -14232,7 +14232,13 @@
      "label": "Show family, then Show family to confirm (in 'Documents')",
      "does": "For whoever may issue for the child: shows an issued document about the child, not a report card, to the child's family from now on, once; this page and the document's own page are refreshed",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:147"
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:159"
+    },
+    {
+     "label": "Mistake, then Mark mistake (on a slip signed on paper, in 'Signed forms')",
+     "does": "For whoever recorded the slip, while still on the staff, and the admin: marks a slip recorded beside the wrong child a mistake, once asked to be sure. The record stays with who marked it and when, and the mark is never taken off; the slip leaves the list, and unless another answer of the family stands, the family shows again under 'Families who haven't done it' and may sign on Rahat (the coordinator's choice of 22 December 2026, for Harsh to overrule)",
+     "calls": "app/actions/paper-forms.markPaperFormMistake",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:207"
     },
     {
      "label": "Add / Change, then Save (beside 'APAAR ID' or 'PEN')",
@@ -14409,21 +14415,28 @@
      "label": "Download PDF (in 'Documents')",
      "to": null,
      "when": "On each issued document of the child",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:126",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:157",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
      "label": "Correct it (in 'Documents')",
      "to": "/[school]/workspace/[documentId]",
      "when": "For whoever may issue for the child, on an issued document no correction replaced yet, issued from a Workspace document",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:132",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:152",
      "toNote": "/[school]/workspace/<the document it was issued from>?correct=<the issued copy>, which opens it ready to correct"
+    },
+    {
+     "label": "Download photo (in 'Signed forms')",
+     "to": null,
+     "when": "Each slip the child's family signed in ink that the school recorded, for whoever may read it (should-have a80)",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:214",
+     "toNote": "the photo or scan of the slip, through /api/paper/<record>, which reads the record as the person"
     },
     {
      "label": "Download copy (in 'Signed forms')",
      "to": null,
      "when": "Each finished copy of a form the child's family signed, for whoever may read it",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:177",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:224",
      "toNote": "the family's signed copy with Rahat's certificate of completion, through /api/signed/<copy>/pdf, which reads the copy as the person"
     },
     {
@@ -14443,7 +14456,7 @@
      "label": "Download (in 'From the family')",
      "to": null,
      "when": "Each file the child's family uploaded in answer to a notice, for the notice's sender, the admin, the principal and staff who may read the child",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:197",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:256",
      "toNote": "the family's upload, a photo or a PDF, through /api/notices/<id>/files/<row>, which reads notice_files_given() as the person"
     }
    ],
@@ -16583,64 +16596,71 @@
     "Someone who is not a Class teacher today: 'Your Class is for Class teachers, and you aren't the Class teacher of a class today.' and 'If that's wrong, ask the admin to update it in School set-up.', or for the admin 'Change this in School set-up.', the link opening Staff",
     "The side menu, where 'Your Class' is marked as the current place. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
-   "actions": [],
+   "actions": [
+    {
+     "label": "Signed on paper, then Save (beside a family under 'Families who haven't done it')",
+     "does": "For whoever follows that family's answer to the notice (its sender, its holder once the sender has left, the principal, the admin, or the child's Class teacher today), beside a family still to sign: records the slip the family signed in ink, with its photo or scan (a JPEG, PNG or PDF of up to 10 MB) and the answer ticked on it (Gave consent or No consent; No consent when the parents ticked different answers); the family then counts as done and leaves the list (should-have a80)",
+     "calls": "app/actions/paper-forms.recordPaperForm",
+     "at": "app/[school]/notices/PaperSlip.tsx:64"
+    }
+   ],
    "leadsTo": [
     {
      "label": "A Section's button (more than one)",
      "to": "/[school]/your-class",
      "when": "A Class teacher of two or more Sections",
-     "at": "app/[school]/your-class/page.tsx:108"
+     "at": "app/[school]/your-class/page.tsx:105"
     },
     {
      "label": "Take attendance / Attendance register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "When the Section has children today",
-     "at": "app/[school]/your-class/page.tsx:187"
+     "at": "app/[school]/your-class/page.tsx:185"
     },
     {
      "label": "A child's name in 'Away today'",
      "to": "/[school]/students/[studentId]",
      "when": "When a leave the school was told about keeps a child of the Section away today",
-     "at": "app/[school]/your-class/page.tsx:177",
+     "at": "app/[school]/your-class/page.tsx:175",
      "toNote": "/[school]/students/<the child>#leave"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:202"
+     "at": "app/[school]/your-class/page.tsx:200"
     },
     {
      "label": "A child's name in 'Attendance rules'",
      "to": "/[school]/students/[studentId]",
      "when": "Each child of the Section close to a rule's line or under it",
-     "at": "app/[school]/your-class/page.tsx:294"
+     "at": "app/[school]/your-class/page.tsx:292"
     },
     {
      "label": "Message family",
      "to": "/[school]/students/[studentId]/attendance-letter",
      "when": "Beside each child of the Section close to a rule's line or under it",
-     "at": "app/[school]/your-class/page.tsx:303",
+     "at": "app/[school]/your-class/page.tsx:301",
      "toNote": "/[school]/students/<the child>/attendance-letter?rule=<the rule>"
     },
     {
      "label": "Message family",
      "to": "/[school]/messages/new",
      "when": "Beside each family of the Section that hasn't done a notice with a deadline and has a parent on Rahat",
-     "at": "app/[school]/notices/WaitingFamilies.tsx:50",
+     "at": "app/[school]/notices/WaitingFamilies.tsx:74",
      "toNote": "/[school]/messages/new?child=<the child>, the family chosen"
     },
     {
      "label": "Open remarks",
      "to": "/[school]/remarks/sections/[sectionId]",
      "when": "A Class teacher who writes remarks",
-     "at": "app/[school]/your-class/page.tsx:223"
+     "at": "app/[school]/your-class/page.tsx:221"
     },
     {
      "label": "Report cards",
      "to": "/[school]/your-class/report-cards",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:235"
+     "at": "app/[school]/your-class/page.tsx:233"
     },
     {
      "label": "A child's name in the results",
@@ -16670,7 +16690,7 @@
      "label": "School set-up (Change this in School set-up.)",
      "to": "/[school]/admin/staff",
      "when": "The admin, who is the Class teacher of no Section (#1386)",
-     "at": "app/[school]/your-class/page.tsx:85"
+     "at": "app/[school]/your-class/page.tsx:82"
     }
    ],
    "access": [
@@ -16707,7 +16727,7 @@
      ],
      "result": "opens",
      "note": "A Class teacher today (the seeded teacher is Class teacher of 4-A): the Section's attendance, children and results, read through the table rules (a Class teacher sees every subject's published tests of her Section; #64)",
-     "at": "app/[school]/your-class/page.tsx:99",
+     "at": "app/[school]/your-class/page.tsx:96",
      "text": "if (!chosen) {"
     },
     {
@@ -16721,7 +16741,7 @@
      ],
      "result": "opens",
      "note": "Anyone on staff who is not a Class teacher today is told so on the page, beside the side menu; the side menu offers 'Your Class' only to a Class teacher. Any kind can be made a Class teacher in School set-up, the principal never (the owner, 28 October 2026)",
-     "at": "app/[school]/your-class/page.tsx:76",
+     "at": "app/[school]/your-class/page.tsx:73",
      "text": "if (sections.length === 0) {"
     }
    ],
@@ -17943,6 +17963,12 @@
      "does": "On a notice to staff that carries a template, in place of Done: Rahat prints the person's copy as last saved, exactly as Download makes a PDF, keeps it named with them, and gives it to the sender only; the notice is done for them, and the newest submission counts",
      "calls": "app/actions/notice-copies.submitNoticeCopy",
      "at": "app/[school]/notices/[noticeId]/NoticeCopy.tsx:75"
+    },
+    {
+     "label": "Signed on paper, then Save (beside a family under 'Families who haven't done it')",
+     "does": "For whoever follows that family's answer to the notice (its sender, its holder once the sender has left, the principal, the admin, or the child's Class teacher today), beside a family still to sign: records the slip the family signed in ink, with its photo or scan (a JPEG, PNG or PDF of up to 10 MB) and the answer ticked on it (Gave consent or No consent; No consent when the parents ticked different answers); the family then counts as done and leaves the list (should-have a80)",
+     "calls": "app/actions/paper-forms.recordPaperForm",
+     "at": "app/[school]/notices/PaperSlip.tsx:64"
     }
    ],
    "leadsTo": [
@@ -17950,19 +17976,19 @@
      "label": "Notices (back)",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/[noticeId]/page.tsx:153"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:156"
     },
     {
      "label": "Notices to 4-A's families (back)",
      "to": "/[school]/classes/sections/[sectionId]/notices",
      "when": "The principal or the admin, opened from a Section's notices in Classes",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:153"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:156"
     },
     {
      "label": "Home (back)",
      "to": "/[school]",
      "when": "A member of staff it reached, or any member of staff for a notice to the whole school's parents",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:384"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:407"
     },
     {
      "label": "Withdraw",
@@ -17981,7 +18007,7 @@
      "label": "Reply (spoken as Reply to Ritu Sharma)",
      "to": "/[school]/messages/new",
      "when": "A member of staff a notice from another member of staff reached, while it stands (requests, R10)",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:345",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:368",
      "toNote": "/[school]/messages/new?notice=<the notice>"
     },
     {
@@ -18006,21 +18032,28 @@
      "label": "Message family",
      "to": "/[school]/messages/new",
      "when": "The sender of a notice to parents with a deadline, beside each family not done that has a parent on Rahat",
-     "at": "app/[school]/notices/WaitingFamilies.tsx:50",
+     "at": "app/[school]/notices/WaitingFamilies.tsx:74",
      "toNote": "/[school]/messages/new?child=<the child>, the family chosen"
     },
     {
      "label": "Download form (in 'The form')",
      "to": null,
      "when": "The sender and the admin, on a notice to parents that carries an issued form",
-     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:35",
+     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:37",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
+    },
+    {
+     "label": "Download photo (in 'The form')",
+     "to": null,
+     "when": "The sender and the admin, beside each family whose slip signed in ink was recorded (should-have a80)",
+     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:63",
+     "toNote": "the photo or scan of the slip, through /api/paper/<record>, which reads the record as the person"
     },
     {
      "label": "Signed copy (in 'The form')",
      "to": null,
      "when": "The sender and the admin, beside each family that finished signing the form",
-     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:58",
+     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:67",
      "toNote": "the family's signed copy with Rahat's certificate of completion, through /api/signed/<copy>/pdf, which reads the copy as the person"
     },
     {
@@ -18097,7 +18130,7 @@
      ],
      "result": "opens",
      "note": "The notice's sender, the principal and the admin, who read every notice of the school (row-level security, migrations 20261029180000 and 20261103230000; a Principal-kind in-charge of only some Classes reads only their own), a member of staff it reached, and every member of staff for a notice to the parents of the whole school (staff_notices()); only the sender sees Withdraw, only someone it reached sees Done, on a notice with a deadline",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:118",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:119",
      "text": "if (!n && !reached) notFound();"
     },
     {
@@ -18111,7 +18144,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff, a notice of another school, or an address that is not a notice's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:118",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:119",
      "text": "if (!n && !reached) notFound();"
     }
    ],
