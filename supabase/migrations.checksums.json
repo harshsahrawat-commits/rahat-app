@@ -277,6 +277,6 @@
     "20261223060000_forms_signed_on_paper.sql": "sha256:16da78325b34163b219a8e8d943cc87130206922818b4e38639bb59f08f97bf4",
     "20261223070000_see_salaries_without_recording_them.sql": "sha256:15ce165448c234bdd3299cf911b2f5f26becc2fc7a5f23c35f2fcc83d4ff0b75",
     "20261223080000_clubs_houses_and_teams.sql": "sha256:0fcb43c6fb317a4ef0cc29571bfcefdee82a40768be0f52f6ed5852eb4546d3e",
-    "20261223095000_notice_to_a_house_club_or_team.sql": "sha256:04f0553c90aab7256c62ac918dba2299d5497952223007e0e1c7e6502d9d7adf"
+    "20261223095000_notice_to_a_house_club_or_team.sql": "sha256:00dacbc3848095a149994af005b5542f668638950b7b74a45783b2134dae0bcb"
   }
 }

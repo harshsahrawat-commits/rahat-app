@@ -46,10 +46,10 @@
 -- in the group on the day it is sent: one whose place ended yesterday, or
 -- begins tomorrow, is not reached.
 --
--- SAFE FOR THE APP DEPLOYED BEFORE IT. The column is new and empty, every
--- function keeps its name, arguments and columns, and the deployed app leaves
--- out an audience it does not know, in the form (audienceKinds()) and in the
--- side menu (menu-reach.ts), so nobody is offered one until the screens follow.
+-- SAFE FOR THE APP DEPLOYED BEFORE IT. The column is new and empty and every
+-- function keeps its name, arguments and columns. No screen makes a house, a
+-- club or a team yet, so none is offered to anybody; and the notice form
+-- leaves out an audience it does not know (audienceKinds()).
 --
 -- REVERSE: supabase/reverse/20261223095000_notice_to_a_house_club_or_team.sql.
 
