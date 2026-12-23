@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-23 at 64e30021
+verified: 2026-12-23 at d66a6936
 ---
 
 # How Rahat understands a school
@@ -748,6 +748,16 @@ child's page and the family's app are not built yet.
   (`responsibility_assignments.student_group_id`). She changes the children of
   her own clubs and teams, and names the captains and vice-captains of any
   group she is in charge of. Which house a child is in is the admin's alone.
+- **A notice may go to one** (the database since `20261223095000`; the screens
+  follow): to the families of the children in it that day, never to one who has
+  left it. Whoever writes to the whole school's families may write to any with
+  a child in it, and a teacher in charge who holds "Send notices to parents" to
+  her own, unless a child in it is of a Class or a Section the school has taken
+  that away from her for. One that shares its name with one of another kind says
+  its kind, "Football (team)". The notice keeps which one it went to and its
+  name on the day; once its sender has left the school, whoever is then in
+  charge can remind about it or withdraw it, and only the admin closes it, as
+  for any notice. A meeting is not called with one.
 - **Endings.** Closing a group ends its places, posts and teachers' time in
   charge the day before; opened again, it starts empty. A child's last day ends
   his places and posts (`docs/leaving.md`), and the list before Save names them.
@@ -1799,7 +1809,8 @@ The owner's decisions:
   reach follows responsibility: the whole school for the Principal kind (the
   Vice Principal included), the office and, since #1051, the admin; a group for whoever is responsible
   for it (an in-charge's Classes, a Class teacher's Section, a subject teacher's
-  teaching group, a club or house in-charge once those exist); one child's
+  teaching group, the teacher in charge of a house, a club or a team, in the
+  database since `20261223095000`); one child's
   parents for anyone whose work reaches the child. The audience is a group
   Rahat records, never a hand-typed list. Detail in the
   [build plan](build-plan.md), decisions 6 and 6a. The principal reads every
