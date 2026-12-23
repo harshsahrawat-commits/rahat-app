@@ -209,3 +209,25 @@ describe("A mark corrected while its first save is still going (#1784)", () => {
     expect(saveMark).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Absent pressed while a typed mark is still saving (#1792)", () => {
+  const absent = () => [...page.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")].at(-1)!;
+
+  it("Tarun types 14 and presses Absent before it has saved: Absent is sent after it, and a second press does not undo it", async () => {
+    saveMark.mockReturnValueOnce(new Promise(() => {}));
+    saveMark.mockReturnValueOnce(new Promise(() => {}));
+    show({ kind: "none" });
+    await typeAndLeave("14");
+    await act(async () => absent().click());
+    await act(async () => absent().click());
+    expect(saveMark.mock.calls.map((call) => call[1].mark)).toEqual(["14", "absent"]);
+    expect(absent().getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("Once Absent has saved, pressing it again takes it off", async () => {
+    show({ kind: "none" });
+    await act(async () => absent().click());
+    await act(async () => absent().click());
+    expect(saveMark.mock.calls.map((call) => call[1].mark)).toEqual(["absent", ""]);
+  });
+});

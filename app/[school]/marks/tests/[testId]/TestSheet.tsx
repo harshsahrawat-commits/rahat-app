@@ -450,9 +450,11 @@ function Row({
   onBox: (studentId: string, refusedFor: string | null) => void;
 }) {
   const [typed, setTyped] = useState(boxText(row.mark));
-  const [pending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const sent = useRef(0);
+  // A press of Absent still on its way: only that stops a second press, never a typed mark still saving (#1792).
+  const [absentGoing, setAbsentGoing] = useState(false);
   const fieldId = `mark-${row.studentId}`;
   const absent = row.mark.kind === "absent";
   const outOf = formatMarks(maxMarks);
@@ -477,6 +479,7 @@ function Row({
     const mine = ++sent.current;
     startTransition(async () => {
       const result = await saveMark(slug, { testId, studentId: row.studentId, mark: next });
+      if (mine === sent.current) setAbsentGoing(false);
       const putBack = release(result.ok);
       // A refusal of an older value says nothing about the one sent after it.
       if (!result.ok && mine === sent.current) {
@@ -559,9 +562,10 @@ function Row({
               type="button"
               aria-pressed={absent}
               aria-label={COPY.sheet.absentLabel(row.name)}
-              aria-disabled={pending || undefined}
+              aria-disabled={absentGoing || undefined}
               onClick={() => {
-                if (pending) return;
+                if (absentGoing) return;
+                setAbsentGoing(true);
                 save(absent ? "" : "absent");
               }}
               className={`min-h-[44px] rounded-md border px-3 text-[15px] font-medium transition-colors cursor-pointer aria-disabled:cursor-wait focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
