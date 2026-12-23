@@ -63125,6 +63125,174 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("the Chess Club is closed and opened again the same day: Aarav, its captain since last month, and Meera, a captain taken out that morning, are put back in and neither is captain; named again, Aarav stays it when he is taken out and put back; Meera, named captain of the Football team and taken out that morning too, is its captain still when she is put back there (#1791)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await as(null);
+        const aarav = await placeSince(w.chess, s.stuPriA, 30);
+        const meera = await placeSince(w.chess, s.stuPriB, 30);
+        await client.query(`insert into student_group_posts (school_id, member_id, post, valid_from) values ($1, $2, 'captain', ${TODAY} - 30)`, [S1, aarav]);
+        const football = await placeSince(w.football, s.stuPriB, 30);
+        await as(ADM);
+        // Meera is made a captain only today, in both.
+        await client.query(POST, [meera, "captain"]);
+        await client.query(POST, [football, "captain"]);
+        await change(leaves(w.chess, s.stuPriB), leaves(w.football, s.stuPriB));
+        await client.query("update student_groups set closed_on = $2 where id = $1", [w.chess, await day(0)]);
+        // His month as captain, until yesterday, stays on record; hers, begun today, never was.
+        expect((await client.query("select member_id, valid_from::text, valid_to::text from student_group_posts where member_id = any($1::uuid[])", [[aarav, meera]])).rows).toEqual([
+          { member_id: aarav, valid_from: await day(-30), valid_to: await day(-1) },
+        ]);
+        await client.query("update student_groups set closed_on = null where id = $1", [w.chess]);
+        await change(joins(w.chess, s.stuPriA), joins(w.chess, s.stuPriB));
+        const posts = async () => Object.fromEntries((await childrenOf(w.chess)).map((c) => [c.student_id, c.post]));
+        expect(await posts()).toEqual({ [s.stuPriA]: null, [s.stuPriB]: null });
+        await client.query(POST, [(await childrenOf(w.chess)).find((c) => c.student_id === s.stuPriA)!.member_id, "captain"]);
+        await change(leaves(w.chess, s.stuPriA));
+        await change(joins(w.chess, s.stuPriA));
+        expect(await posts()).toEqual({ [s.stuPriA]: "captain", [s.stuPriB]: null });
+        await change(joins(w.football, s.stuPriB));
+        expect((await childrenOf(w.football)).map((c) => c.post)).toEqual(["captain"]);
+      });
+    });
+
+    it("Aarav, captain of Udaigiri for a month, left the school yesterday and is admitted again today: put back in Udaigiri he is not its captain; named today, he stays it when he is taken out and put back (#1791)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await as(null);
+        const since = await placeSince(w.udaigiri, s.stuPriA, 30);
+        await client.query(`insert into student_group_posts (school_id, member_id, post, valid_from) values ($1, $2, 'captain', ${TODAY} - 30)`, [S1, since]);
+        await lastDay(as, s.stuPriA, await day(-1));
+        await as(null);
+        await client.query("select admit_student($1, $2, $3)", [s.stuPriA, s.lvl3, await day(0)]);
+        await as(ADM);
+        await change(joins(w.udaigiri, s.stuPriA));
+        const now = async () => (await childrenOf(w.udaigiri))[0]!;
+        expect((await now()).post).toBeNull();
+        await client.query(POST, [(await now()).member_id, "captain"]);
+        await change(leaves(w.udaigiri, s.stuPriA));
+        await change(joins(w.udaigiri, s.stuPriA));
+        expect((await now()).post).toBe("captain");
+      });
+    });
+
+    it("Aarav is named captain of Udaigiri this morning, then the office records that he left yesterday, and he is admitted again today: put back in Udaigiri he is not its captain (#1791)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await as(null);
+        const since = await placeSince(w.udaigiri, s.stuPriA, 30);
+        await as(ADM);
+        await client.query(POST, [since, "captain"]);
+        await lastDay(as, s.stuPriA, await day(-1));
+        await as(null);
+        await client.query("select admit_student($1, $2, $3)", [s.stuPriA, s.lvl3, await day(0)]);
+        await as(ADM);
+        await change(joins(w.udaigiri, s.stuPriA));
+        expect((await childrenOf(w.udaigiri)).map((c) => c.post)).toEqual([null]);
+      });
+    });
+
+    it("Aarav's last day is yesterday, recorded last week; he was named captain of Udaigiri after that and is admitted again today: put back in Udaigiri he is not its captain (#1791)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await as(null);
+        const since = await placeSince(w.udaigiri, s.stuPriA, 30);
+        await lastDay(as, s.stuPriA, await day(-1));
+        await as(null);
+        // As set_student_group_post() writes one: with no last day of its own.
+        await client.query(`insert into student_group_posts (school_id, member_id, post, valid_from) values ($1, $2, 'captain', ${TODAY} - 3)`, [S1, since]);
+        await client.query("select admit_student($1, $2, $3)", [s.stuPriA, s.lvl3, await day(0)]);
+        await as(ADM);
+        await change(joins(w.udaigiri, s.stuPriA));
+        expect((await childrenOf(w.udaigiri)).map((c) => c.post)).toEqual([null]);
+      });
+    });
+
+    it("Aarav's last day is recorded for five days ahead and he is captain of Udaigiri until then: his post ends with him, on that day (#1791)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await as(null);
+        const since = await placeSince(w.udaigiri, s.stuPriA, 30);
+        await client.query(`insert into student_group_posts (school_id, member_id, post, valid_from) values ($1, $2, 'captain', ${TODAY} - 30)`, [S1, since]);
+        await lastDay(as, s.stuPriA, await day(5));
+        await as(ADM);
+        expect((await childrenOf(w.udaigiri)).map((c) => c.post)).toEqual(["captain"]);
+        await as(null);
+        expect((await client.query("select valid_from::text, valid_to::text from student_group_posts where member_id = $1", [since])).rows).toEqual([
+          { valid_from: await day(-30), valid_to: await day(5) },
+        ]);
+      });
+    });
+
+    it("Aarav, captain of Udaigiri, left the school yesterday: Kabir, captain of the Chess Club since last month, and Meera, named captain of the Football team this morning, stay captains (#1791)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await as(null);
+        const kabir = await placeSince(w.chess, s.stuSec, 30);
+        const aarav = await placeSince(w.udaigiri, s.stuPriA, 30);
+        for (const member of [kabir, aarav]) await client.query(`insert into student_group_posts (school_id, member_id, post, valid_from) values ($1, $2, 'captain', ${TODAY} - 30)`, [S1, member]);
+        const meera = await placeSince(w.football, s.stuPriB, 30);
+        await as(ADM);
+        await client.query(POST, [meera, "captain"]);
+        await lastDay(as, s.stuPriA, await day(-1));
+        await as(null);
+        const posts = async (member: string) => (await client.query("select valid_from::text, valid_to::text from student_group_posts where member_id = $1", [member])).rows;
+        expect(await posts(aarav)).toEqual([{ valid_from: await day(-30), valid_to: await day(-1) }]);
+        expect(await posts(kabir)).toEqual([{ valid_from: await day(-30), valid_to: null }]);
+        expect(await posts(meera)).toEqual([{ valid_from: await day(0), valid_to: null }]);
+      });
+    });
+
+    it("the admin saves Mrs Sharma's last day at the very moment another admin closes her Chess Club: neither save stops the other, and her time in charge has ended (#1791)", async () => {
+      // Committed for real, on two connections, then removed: one transaction
+      // (inTx) cannot hold a row against itself. A teacher and a club of their own.
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const uid = randomUUID();
+      const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+      let teacher = "";
+      let club = "";
+      try {
+        await addStaff(uid, S1, "teacher", `club-race-${uid.slice(0, 8)}`);
+        teacher = await staffOf(uid);
+        club = await makeGroup("club", `Chess Club ${uid.slice(0, 8)}`);
+        const charge = await insId(IN_CHARGE, [S1, teacher, "club_in_charge", club]);
+
+        // The closing has taken the club's row and not yet reached who is in charge of it.
+        await other.query("begin");
+        await other.query("select 1 from student_groups where id = $1 for no key update", [club]);
+        await client.query("begin");
+        await client.query("set local lock_timeout = '2s'");
+        await client.query("update staff set left_on = $2 where id = $1", [teacher, await day(5)]);
+        const closing = other.query("update student_groups set closed_on = $2 where id = $1", [club, await day(0)]).then(
+          () => "closed",
+          (e: PgError) => e.code,
+        );
+        await client.query("commit");
+        expect(await closing).toBe("closed");
+        await other.query("commit");
+        expect((await client.query("select valid_to::text from responsibility_assignments where id = $1", [charge])).rows).toEqual([{ valid_to: await day(-1) }]);
+        expect((await client.query("select left_on::text from staff where id = $1", [teacher])).rows).toEqual([{ left_on: await day(5) }]);
+      } finally {
+        await client.query("rollback").catch(() => undefined);
+        await other.query("rollback").catch(() => undefined);
+        await other.end();
+        // Everything the case wrote is removed, the ledger's rows past its guard, so the next test starts clean.
+        await client.query("begin");
+        await client.query("set local session_replication_role = replica");
+        await client.query("delete from events where id > $1::bigint", [lastEvent]);
+        await client.query("commit");
+        if (teacher) {
+          await client.query("delete from staff_leaving_ends where staff_id = $1", [teacher]);
+          await client.query("delete from responsibility_assignments where staff_id = $1", [teacher]);
+        }
+        if (club) await client.query("delete from student_groups where id = $1", [club]);
+        if (teacher) await client.query("delete from staff where id = $1", [teacher]);
+        await client.query("delete from auth.users where id = $1", [uid]);
+      }
+    });
+
     it("signed-in people alone run the functions the screens call, and nobody runs the ones behind the rules", async () => {
       const can = async (role: string, fn: string) => one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
       for (const fn of [
@@ -63149,6 +63317,352 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       ]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
+    });
+
+    // The third part of the recorded design (docs/school-architecture.md, "Houses, clubs and teams"): a notice to one
+    // of them. Who writes to families, and what a notice keeps, follow docs/communication.md, as for a teaching group.
+    describe("a notice to the families of one house, club or team (20261223095000)", () => {
+      const SEND = "select * from send_notice($1, $2, 'student_group', $3::uuid[], $4, 'We meet in the library this Friday.', $5::date, null, false, false)";
+      type Sent = { notice_id: string; recipient_count: number; no_sign_in_count: number };
+      const send = async (group: string, due: string | null = null) => one(await client.query<Sent>(SEND, [S1, randomUUID(), [group], "Friday's meeting", due]));
+      const sendHint = (...groups: string[]) => hintFrom(SEND, [S1, randomUUID(), groups, "Friday's meeting", null]);
+      /** The houses, clubs and teams the form offers, in its order. */
+      const offered = async () =>
+        (await client.query<{ label: string }>("select label from notice_audiences($1) where audience = 'student_group' order by sort_order, label", [S1])).rows.map((r) => r.label);
+      /** On the owner connection: the children a notice reached. */
+      const reached = async (notice: string) =>
+        (await client.query<{ student_id: string }>("select student_id from notice_recipients where notice_id = $1 order by student_id", [notice])).rows.map((r) => r.student_id);
+      /** On the owner connection: a place from one day to another, counted from today; null is a place still open. */
+      const place = (group: string, student: string, from: number, to: number | null) =>
+        client.query(
+          `insert into student_group_members (school_id, group_id, student_id, valid_from, valid_to)
+           values ($1, $2, $3, ${TODAY} + $4::integer, ${TODAY} + $5::integer)`,
+          [S1, group, student, from, to],
+        );
+      /** The Chess Club with Aarav and Kabir in it today; Meera's place ended yesterday, and she comes back tomorrow. */
+      async function chessClub(as: (uid: string | null) => Promise<void>): Promise<World> {
+        const w = await world(as);
+        await as(null);
+        await place(w.chess, s.stuPriA, -10, null);
+        await place(w.chess, s.stuSec, 0, null);
+        await place(w.chess, s.stuPriB, -10, -1);
+        await place(w.chess, s.stuPriB, 1, null);
+        return w;
+      }
+
+      it("Mrs Sharma, in charge of the Chess Club, writes to it: the families of Aarav and Kabir, in it today, get her notice, and Meera's, whose place ended yesterday and begins again tomorrow, does not", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await as(TPRI);
+          expect(await offered()).toEqual(["Chess Club"]);
+          // How many it would reach, said before Send: Kabir's parent has not confirmed yet, so is not on Rahat.
+          expect(one(await client.query("select recipient_count, no_sign_in_count from notice_reach($1, 'student_group', $2::uuid[])", [S1, [w.chess]]))).toEqual({
+            recipient_count: 2,
+            no_sign_in_count: 1,
+          });
+          const sent = await send(w.chess);
+          expect(sent).toMatchObject({ recipient_count: 2, no_sign_in_count: 1 });
+          await as(GPAR);
+          expect((await client.query("select student_id, audience_label from parent_notices() where notice_id = $1", [sent.notice_id])).rows).toEqual([
+            { student_id: s.stuPriA, audience_label: "Parents of Chess Club" },
+          ]);
+          await as(GPAR2);
+          expect((await client.query("select 1 from parent_notices() where notice_id = $1", [sent.notice_id])).rowCount).toBe(0);
+          await as(null);
+          expect(await reached(sent.notice_id)).toEqual([s.stuPriA, s.stuSec].sort());
+        });
+      });
+
+      it("the admin, the principal and the office, who write to the whole school's families, may write to every house, club and team that runs with a child in it today, houses first; one with nobody in it, or closed, is not offered and is refused", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await place(w.udaigiri, s.stuPriB, -3, null);
+          await place(w.football, s.stuSec, -3, null);
+          for (const uid of [ADM, P1, OFF]) {
+            await as(uid);
+            expect(await offered(), uid).toEqual(["Udaigiri", "Chess Club", "Football"]);
+            // Nilgiri has nobody in it yet.
+            expect(await sendHint(w.nilgiri), uid).toBe("notice_out_of_reach");
+            // One at a time, as a Section or a teaching group is.
+            expect(await sendHint(w.chess, w.football), uid).toBe("notice_out_of_reach");
+            expect(await sendHint(), uid).toBe("notice_out_of_reach");
+          }
+          await as(P1);
+          const toHouse = await send(w.udaigiri);
+          await as(null);
+          expect(await reached(toHouse.notice_id)).toEqual([s.stuPriB]);
+          await as(ADM);
+          await client.query("update student_groups set closed_on = (now() at time zone 'Asia/Kolkata')::date where id = $1", [w.football]);
+          expect(await offered()).toEqual(["Udaigiri", "Chess Club"]);
+          expect(await sendHint(w.football)).toBe("notice_out_of_reach");
+          // A meeting is still called with a Class, a Section or a teaching group, never with one of these.
+          expect((await client.query("select 1 from meeting_audiences($1) where audience = 'student_group'", [S1])).rowCount).toBe(0);
+        });
+      });
+
+      it("nobody else writes to the Chess Club: not Mr Rao, in charge of the Football team alone, not the counsellor, not a parent nor another school's principal, not Mrs Sharma once her time in charge has ended, nor while the school has taken 'Send notices to parents' away from her", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await place(w.football, s.stuPriA, -3, null);
+          for (const uid of [TSEC, CNS]) {
+            await as(uid);
+            expect(await offered(), uid).toEqual(uid === TSEC ? ["Football"] : []);
+            expect(await sendHint(w.chess), uid).toBe("notice_out_of_reach");
+          }
+          for (const uid of [GPAR, P2]) {
+            await as(uid);
+            expect(await offered(), uid).toEqual([]);
+            expect(await sendHint(w.chess), uid).toBe("notice_not_staff");
+          }
+          await as(null);
+          const taken = await insId(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'notices.send', false, 'school', ${TODAY} - 1) returning id`,
+            [S1, await staffOf(TPRI)],
+          );
+          await as(TPRI);
+          expect(await offered()).toEqual([]);
+          expect(await sendHint(w.chess)).toBe("notice_out_of_reach");
+          await as(null);
+          await client.query("delete from staff_abilities where id = $1", [taken]);
+          await as(TPRI);
+          expect(await offered()).toEqual(["Chess Club"]);
+          await as(null);
+          await client.query(`update responsibility_assignments set valid_to = ${TODAY} - 1 where student_group_id = $1`, [w.chess]);
+          await as(TPRI);
+          expect(await offered()).toEqual([]);
+          expect(await sendHint(w.chess)).toBe("notice_out_of_reach");
+        });
+      });
+
+      it("with 'Send notices to parents' taken away from Mrs Sharma for Class III alone, she writes to the Chess Club only once Aarav of 3-A has left it, and the principal writes to it all along", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from) values ($1, $2, 'notices.send', false, 'classes', $3::uuid[], ${TODAY} - 1)`,
+            [S1, await staffOf(TPRI), [s.lvl3]],
+          );
+          await as(TPRI);
+          expect(await offered()).toEqual([]);
+          expect(await sendHint(w.chess)).toBe("notice_out_of_reach");
+          await as(P1);
+          expect(await offered()).toEqual(["Chess Club"]);
+          await as(null);
+          await client.query(`update student_group_members set valid_to = ${TODAY} - 1 where student_id = $1`, [s.stuPriA]);
+          await as(TPRI);
+          // Kabir of 7-A is the one child left in it today.
+          expect(await offered()).toEqual(["Chess Club"]);
+          const sent = await send(w.chess);
+          await as(null);
+          expect(await reached(sent.notice_id)).toEqual([s.stuSec]);
+        });
+      });
+
+      it("with 'Send notices to parents' taken away from Mrs Sharma for 3-A alone, she can't write to the Chess Club while Aarav sits in 3-A, and can from the day he moves to 3-B", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from) values ($1, $2, 'notices.send', false, 'section', $3, ${TODAY} - 1)`,
+            [S1, await staffOf(TPRI), s.secPriA],
+          );
+          await as(TPRI);
+          expect(await offered()).toEqual([]);
+          expect(await sendHint(w.chess)).toBe("notice_out_of_reach");
+          await as(ADM);
+          await client.query("select move_student($1, $2, $3)", [s.enrPriA, s.secPriB, await day(0)]);
+          await as(TPRI);
+          expect(await offered()).toEqual(["Chess Club"]);
+          const sent = await send(w.chess);
+          await as(null);
+          expect(await reached(sent.notice_id)).toEqual([s.stuPriA, s.stuSec].sort());
+        });
+      });
+
+      it("the counsellor, whose kind of account never sends notices to parents, can't write to the Football team even when put in charge of it; given 'Send notices to parents' for Class III, they can", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await place(w.football, s.stuPriA, -3, null);
+          await putInCharge(CNS, "club_in_charge", w.football);
+          await as(CNS);
+          expect((await client.query("select id from student_groups_i_lead() as id")).rows).toEqual([{ id: w.football }]);
+          expect(await offered()).toEqual([]);
+          expect(await sendHint(w.football)).toBe("notice_out_of_reach");
+          await as(null);
+          await client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from) values ($1, $2, 'notices.send', true, 'classes', $3::uuid[], ${TODAY})`,
+            [S1, await staffOf(CNS), [s.lvl3]],
+          );
+          await as(CNS);
+          expect(await offered()).toEqual(["Football"]);
+          const sent = await send(w.football);
+          await as(null);
+          expect(await reached(sent.notice_id)).toEqual([s.stuPriA]);
+        });
+      });
+
+      it("a Football club beside the Football team: each is offered with its kind, and the families of the team read 'Parents of Football (team)'; with the club closed, the team is Football again", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          const club = await makeGroup("club", "football");
+          await change(joins(w.football, s.stuPriA), joins(club, s.stuPriB));
+          expect(await offered()).toEqual(["football (club)", "Football (team)"]);
+          const sent = await send(w.football);
+          await as(GPAR);
+          expect((await client.query("select audience_label from parent_notices() where notice_id = $1", [sent.notice_id])).rows).toEqual([{ audience_label: "Parents of Football (team)" }]);
+          await as(ADM);
+          await client.query(`update student_groups set closed_on = ${TODAY} where id = $1`, [club]);
+          expect(await offered()).toEqual(["Football"]);
+        });
+      });
+
+      it("the notice keeps which club it went to and the club's name on that day, whatever the club is called later; it is never moved to another", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await as(TPRI);
+          const sent = await send(w.chess);
+          const kept = async () =>
+            one(await client.query("select audience, student_group_id, audience_label, section_id, teaching_group_id from notices where id = $1", [sent.notice_id]));
+          await as(ADM);
+          await client.query("update student_groups set name = 'Chess and Go Club' where id = $1", [w.chess]);
+          expect(await offered()).toEqual(["Chess and Go Club"]);
+          await as(null);
+          expect(await kept()).toEqual({ audience: "student_group", student_group_id: w.chess, audience_label: "Parents of Chess Club", section_id: null, teaching_group_id: null });
+          expect(await hintFrom("update notices set student_group_id = $2 where id = $1", [sent.notice_id, w.football])).toBe("notice_as_sent");
+          // Emptied, as every other reference of a notice may be when what it names is removed: the words stay.
+          await client.query("update notices set student_group_id = null where id = $1", [sent.notice_id]);
+          expect(await kept()).toMatchObject({ student_group_id: null, audience_label: "Parents of Chess Club" });
+        });
+      });
+
+      it("Mrs Sharma asks the club's families for something by a day: Aarav's family marks it done and leaves her list of families still to do it, and Meera, who comes back to the club after it was sent, is not on it; a notice to the club may also ask each family for a file", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await as(TPRI);
+          const sent = await send(w.chess, "2099-01-10");
+          // Meera comes back to the club today instead of tomorrow, after the notice went.
+          await as(null);
+          await client.query(`delete from student_group_members where student_id = $1 and valid_from > ${TODAY}`, [s.stuPriB]);
+          await place(w.chess, s.stuPriB, 0, null);
+          const waiting = async (uid: string) => {
+            await as(uid);
+            return (await client.query<{ student_id: string }>("select student_id from notice_waiting_families($1)", [sent.notice_id])).rows.map((r) => r.student_id).sort();
+          };
+          expect(await waiting(TPRI)).toEqual([s.stuPriA, s.stuSec].sort());
+          expect(await waiting(ADM)).toEqual([s.stuPriA, s.stuSec].sort());
+          for (const uid of [TSEC, OFF, GPAR]) expect(await waiting(uid), uid).toEqual([]);
+          await as(GPAR);
+          await client.query("select mark_notice_done($1)", [sent.notice_id]);
+          expect(await waiting(TPRI)).toEqual([s.stuSec]);
+          const withFile = one(
+            await client.query<Sent>(
+              "select * from send_notice_carrying($1, $2, 'student_group', $3::uuid[], 'Trip to the chess finals', 'Please sign the form.', '2099-01-10'::date, null, false, false, null, null::smallint, null, 'The signed trip form')",
+              [S1, randomUUID(), [w.chess]],
+            ),
+          );
+          expect(withFile.recipient_count).toBe(3);
+          expect((await client.query("select asks_file from notice_attachments where notice_id = $1", [withFile.notice_id])).rows).toEqual([{ asks_file: "The signed trip form" }]);
+        });
+      });
+
+      it("once the day has passed, Mrs Sharma closes her notice to the Chess Club, as she would one to a Section (should-have a46): Kabir's family, still to do it, can no longer answer, and Aarav's Done stays; nobody else closes it while she is at the school, and the admin does once she has left", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await as(TPRI);
+          const [trip, finals] = [await send(w.chess, "2099-01-10"), await send(w.chess, "2099-01-10")];
+          const mayClose = async (uid: string, notice: string) => {
+            await as(uid);
+            return one(await client.query<{ may: boolean }>("select notice_may_close($1) as may", [notice])).may;
+          };
+          const closes = async (uid: string, notice: string) => {
+            await as(uid);
+            return hintFrom("select close_notice($1)", [notice]);
+          };
+          // Not before its day has passed.
+          expect(await mayClose(TPRI, trip.notice_id)).toBe(false);
+          expect(await closes(TPRI, trip.notice_id)).toBe("notice_not_overdue");
+          await as(GPAR);
+          await client.query("select mark_notice_done($1)", [trip.notice_id]);
+          await as(null);
+          // Sent five days ago for yesterday (its row is write-once, so the test lifts the guard for this one line).
+          await client.query("alter table notices disable trigger notices_guard");
+          await client.query(`update notices set sent_at = sent_at - interval '5 days', sent_on = sent_on - 5, due_on = ${TODAY} - 1 where id = any($1::uuid[])`, [[trip.notice_id, finals.notice_id]]);
+          await client.query("alter table notices enable trigger notices_guard");
+          for (const uid of [TSEC, P1, ADM, OFF, GPAR]) {
+            expect(await mayClose(uid, trip.notice_id), uid).toBe(false);
+            expect(await closes(uid, trip.notice_id), uid).toBe("notice_not_yours");
+          }
+          expect(await mayClose(TPRI, trip.notice_id)).toBe(true);
+          expect(await closes(TPRI, trip.notice_id)).toBe("no error");
+          await as(null);
+          expect(await hintFrom("update notice_recipients set done_at = now() where notice_id = $1 and student_id = $2", [trip.notice_id, s.stuSec])).toBe("notice_closed");
+          expect((await client.query("select student_id from notice_recipients where notice_id = $1 and done_at is not null", [trip.notice_id])).rows).toEqual([{ student_id: s.stuPriA }]);
+          // A closed notice stays closed, and is reminded no more.
+          expect(await hintFrom("update notices set closed_at = null where id = $1", [trip.notice_id])).toBe("notice_closed");
+          expect(await hintFrom("update notices set reminded_at = now() where id = $1", [trip.notice_id])).toBe("notice_closed");
+          await client.query(`update responsibility_assignments set valid_to = ${TODAY} - 2 where student_group_id = $1`, [w.chess]);
+          await client.query(`update staff set left_on = ${TODAY} - 2 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+          expect(await mayClose(P1, finals.notice_id)).toBe(false);
+          expect(await mayClose(ADM, finals.notice_id)).toBe(true);
+          expect(await closes(ADM, finals.notice_id)).toBe("no error");
+        });
+      });
+
+      it("once Mrs Sharma has left the school, her notice to the Chess Club is held by Mr Rao, who took the club over the day after her last day, and by the admin, and he reads the families still to do it as she did (#1545); whoever was in charge before, and the principal, do not hold it", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await as(TPRI);
+          const sent = await send(w.chess, "2099-01-10");
+          const heldBy = async (uid: string) => {
+            await as(uid);
+            return one(await client.query<{ held: boolean }>("select notice_held_by_me($1) as held", [sent.notice_id])).held;
+          };
+          expect(await heldBy(TSEC)).toBe(false);
+          await as(null);
+          await client.query(`update responsibility_assignments set valid_to = ${TODAY} - 2 where student_group_id = $1`, [w.chess]);
+          await client.query(`update staff set left_on = ${TODAY} - 2 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+          const inCharge = (uid: string, from: string, to: string | null) =>
+            client.query("insert into responsibility_assignments (school_id, staff_id, code, student_group_id, valid_from, valid_to) select $1, id, 'club_in_charge', $2, $4::date, $5::date from staff where user_id = $3 and school_id = $1", [S1, w.chess, uid, from, to]);
+          await inCharge(CNS, "2026-04-01", await day(-30));
+          await inCharge(TSEC, await day(-1), null);
+          for (const [uid, held] of [[TSEC, true], [ADM, true], [CNS, false], [P1, false], [OFF, false]] as const) expect(await heldBy(uid), uid).toBe(held);
+          const waiting = async (uid: string) => {
+            await as(uid);
+            return (await client.query<{ student_id: string }>("select student_id from notice_waiting_families($1)", [sent.notice_id])).rows.map((r) => r.student_id).sort();
+          };
+          expect(await waiting(TSEC)).toEqual([s.stuPriA, s.stuSec].sort());
+          expect(await waiting(CNS)).toEqual([]);
+          await as(TSEC);
+          expect(await hintFrom("select remind_notice($1)", [sent.notice_id])).toBe("no error");
+        });
+      });
+
+      it("Mrs Sharma has left, and Mr Rao takes the Chess Club over only next month: until that day he doesn't hold her notice nor read which families still have it to do, and from that day he does", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await as(TPRI);
+          const sent = await send(w.chess, "2099-01-10");
+          await as(null);
+          await client.query(`update responsibility_assignments set valid_to = ${TODAY} - 2 where student_group_id = $1`, [w.chess]);
+          await client.query(`update staff set left_on = ${TODAY} - 2 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+          const next = await insId("insert into responsibility_assignments (school_id, staff_id, code, student_group_id, valid_from) values ($1, $2, 'club_in_charge', $3, $4) returning id", [
+            S1,
+            await staffOf(TSEC),
+            w.chess,
+            await day(30),
+          ]);
+          const seenByMrRao = async () => {
+            await as(TSEC);
+            return {
+              held: one(await client.query<{ held: boolean }>("select notice_held_by_me($1) as held", [sent.notice_id])).held,
+              waiting: (await client.query<{ student_id: string }>("select student_id from notice_waiting_families($1)", [sent.notice_id])).rows.map((r) => r.student_id).sort(),
+            };
+          };
+          expect(await seenByMrRao()).toEqual({ held: false, waiting: [] });
+          // His first day comes.
+          await as(null);
+          await client.query("update responsibility_assignments set valid_from = $2 where id = $1", [next, await day(0)]);
+          expect(await seenByMrRao()).toEqual({ held: true, waiting: [s.stuPriA, s.stuSec].sort() });
+        });
+      });
     });
   });
 
