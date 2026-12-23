@@ -176,12 +176,13 @@ export function withoutMarks(said: string): string {
   // Small letters: "got a c" (but not "e-learning" and "e.g."), "two b's", and an "a" that is the grade: "got an a", any
   // before a word that no "a" stands before ("got a in Maths", "Rohaan a today", "a or b", but "came to a in the end"),
   // "got a plus", "gave Rohaan a plus", "Her grade is a minus" (but not "a plus point", nor "It is a plus for Rohaan"),
-  // "got a last term", "straight a grades", and any with no word straight after it ("Her grade is a.").
+  // "got a last term", "straight a grades", and any with no word straight after it ("Her grade is a.", "a
+  // straight-a-student", but not "now-a-days").
   const small = (i: number) => {
     const { word, start, end } = ts[i]!;
     if (/^[a-fo]['’]s$/.test(word)) return true;
     if (/^[b-fo]$/.test(word)) return !/\p{L}[.-]$/u.test(said.slice(0, start)) && !/^[.-]\p{L}/u.test(said.slice(end));
-    if (word !== "a" || (/\p{L}{2}-$/u.test(said.slice(0, start)) && /^-\p{L}/u.test(said.slice(end)))) return false; // "now-a-days"
+    if (word !== "a" || (/now-$/i.test(said.slice(0, start)) && /^-day/i.test(said.slice(end)))) return false;
     const [before, earlier, next] = [ws[i - 1] ?? "", ws[i - 2] ?? "", ws[i + 1] ?? ""];
     if (/^(?:an|the|his|their|our|my|straight)$/.test(before) || !/^[^\S\n]+["“‘'(]*[\p{L}\p{N}]/u.test(said.slice(end))) return true;
     const rest = said.slice(end).toLowerCase();

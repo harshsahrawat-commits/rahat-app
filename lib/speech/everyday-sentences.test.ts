@@ -138,9 +138,11 @@ const WITH_A_MARK: [string, string][] = [
   ["Rohaan gets a now-a-days.", "Rohaan gets … now-a-days."], ["Rohaan got a to-day.", "Rohaan got … to-day."], ["Rohaan got a in-spite of his fever.", "Rohaan got … in-spite of his fever."],
   ["Rohaan got a her teacher is proud.", "Rohaan got … her teacher is proud."], ["Rohaan got a it was well earned.", "Rohaan got … it was well earned."],
   ["Rohaan got a my best pupil.", "Rohaan got … my best pupil."], ["Rohaan got a our class cheered.", "Rohaan got … our class cheered."], ["Rohaan got a their first.", "Rohaan got … their first."],
+  ["Rohaan is a straight-a-student.", "Rohaan is a straight-…-student."], ["Rohaan got straight-a-grades.", "Rohaan got straight-…-grades."], ["Rohaan is an all-a-student.", "Rohaan is an all-…-student."], ["Rohaan is now-a-plus.", "Rohaan is now-…-plus."], ["Rohaan had a straight-a-day.", "Rohaan had a straight-…-day."],
+  ["Rohaan and his friend got their a stars.", "Rohaan and his friend got their … stars."], ["Rohaan got my a star.", "Rohaan got my … star."], ["Rohaan got our a grade.", "Rohaan got our … grade."],
   ["Rohaan got a I am proud.", "Rohaan got … I am proud."], ["Rohaan got a you see.", "Rohaan got … you see."], ["Rohaan's friend got her a back.", "Rohaan's friend got her … back."],
   // No mark, so nothing goes.
-  ["It is also a plus for Rohaan.", "It is also a plus for Rohaan."], ["It is really a plus for Rohaan.", "It is really a plus for Rohaan."], ["Rohaan works hard now-a-days.", "Rohaan works hard now-a-days."], ["His help is always a plus, Rohaan.", "His help is always a plus, Rohaan."],
+  ["It is also a plus for Rohaan.", "It is also a plus for Rohaan."], ["It is really a plus for Rohaan.", "It is really a plus for Rohaan."], ["Rohaan works hard now-a-days.", "Rohaan works hard now-a-days."], ["Now-a-days Rohaan reads more.", "Now-a-days Rohaan reads more."], ["His help is always a plus, Rohaan.", "His help is always a plus, Rohaan."],
   ["Rohaan wants to be a IT teacher.", "Rohaan wants to be a IT teacher."], ["Rohaan got a so-so result.", "Rohaan got a so-so result."],
   ["Rohaan had a first time on stage.", "Rohaan had a first time on stage."], ["Rohaan has a last wish.", "Rohaan has a last wish."], ["Rohaan is a all rounder.", "Rohaan is a all rounder."],
   ["She has a before school club.", "She has a before school club."], ["Rohaan had a last birthday with us.", "Rohaan had a last birthday with us."],
