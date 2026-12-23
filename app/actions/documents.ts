@@ -141,19 +141,22 @@ function answer<T>(result: DocumentsResult<T>): { ok: true; value: T } | Failure
 function bodyToSave(body: unknown): { ok: true; body: Json; kind: RahatKind } | Failure {
   if (isSheetJson(body)) {
     const sheet = checkSheet(body);
-    if (!sheet.ok || !fitsBody(sheet.sheet)) return { ok: false, error: words.sheetBody };
+    if (!sheet.ok) return { ok: false, error: words.sheetBody };
+    if (!fitsBody(sheet.sheet)) return failed("body");
     return { ok: true, body: sheet.sheet as Json, kind: "sheet" };
   }
   if (bodyType(body) === "slides") {
     const deck = checkDeck(body);
-    if (!deck.ok || !fitsBody(deck.deck)) return { ok: false, error: words.deckBody };
+    if (!deck.ok) return { ok: false, error: words.deckBody };
+    if (!fitsBody(deck.deck)) return failed("body");
     return { ok: true, body: deck.deck as Json, kind: "slides" };
   }
-  if (!isDocumentBody(body)) return { ok: false, error: words.body };
+  // Too large is said as too large, as the database says it, never as unreadable (#1590).
+  if (!isDocumentBody(body)) return bodyType(body) === "doc" && !fitsBody(body) ? failed("body") : { ok: false, error: words.body };
   const checked = checkDocumentBody(body);
   if (!checked.ok) return { ok: false, error: checked.problem === "picture" ? words.picture : words.body };
   // Measured again: the schema fills attributes in, which makes the body larger (#1590).
-  if (!fitsBody(checked.body)) return { ok: false, error: words.body };
+  if (!fitsBody(checked.body)) return failed("body");
   return { ok: true, body: checked.body as Json, kind: "document" };
 }
 
@@ -456,7 +459,8 @@ export async function makeWorkspaceDocument(
   }
   const content = [...start, ...added];
   const body = content.length > 0 ? { type: "doc", content } : undefined;
-  if (body && !isDocumentBody(body)) return { ok: false, error: words.body };
+  // Each part passed alone, so a template and the words together can only be too large.
+  if (body && !isDocumentBody(body)) return failed("body");
   const made = answer(await createDocument(g.actor.supabase, { schoolId: g.actor.schoolId, title, body: body as Json | undefined }));
   if (!made.ok) return made;
   await ledger(g.actor, made.value, "document.created", { by_rahat: true, ...(templateId ? { from_template: templateId } : {}) });
