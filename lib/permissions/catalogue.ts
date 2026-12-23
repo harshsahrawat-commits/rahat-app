@@ -52,6 +52,12 @@ export type Permission = {
    * whole school's.
    */
   wholeSchool?: true;
+  /**
+   * Held only by a kind that reaches every child, never by one that reaches
+   * only the children in the person's care: the database refuses it there
+   * (staff_kinds_fees_whole_school, staff_kinds_transport_whole_school).
+   */
+  everyChild?: true;
 };
 
 export const PERMISSIONS = [
@@ -179,10 +185,16 @@ export const PERMISSIONS = [
     code: "fees.manage",
     sentence: "Keep fee schedules, charges and payments.",
     wholeSchool: true,
+    everyChild: true,
   },
+  // Transport (20261223090000; docs/transport.md): the school's buses and
+  // which child boards which. The school's, as fees are, so with the same two
+  // limits; its pages are still to come.
   {
     code: "transport.manage",
     sentence: "Keep routes, vehicles and which children ride which service.",
+    wholeSchool: true,
+    everyChild: true,
     notBuilt: "Not in Rahat yet.",
   },
   { code: "library.manage", sentence: "Keep the library's books and loans.", notBuilt: "Not in Rahat yet." },
@@ -214,6 +226,12 @@ export function isPermissionCode(code: string): code is PermissionCode {
 export function isWholeSchoolOnly(code: string): boolean {
   const p = BY_CODE.get(code);
   return p !== undefined && "wholeSchool" in p;
+}
+
+/** Whether only a kind that reaches every child may hold this code (Permission.everyChild). */
+export function needsEveryChild(code: string): boolean {
+  const p = BY_CODE.get(code);
+  return p !== undefined && "everyChild" in p;
 }
 
 /** The codes only the Admin kind may hold. */
@@ -379,7 +397,7 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
     key: "transport",
     role: "custom",
     name: "Transport",
-    description: "Transport in-charge, drivers and conductors: finds any child and, when built, keeps routes and who rides them.",
+    description: "Transport in-charge: finds any child, and keeps the buses, their routes and stops, and who rides them.",
     codes: ["transport.manage"],
     reach: "school",
   },
@@ -387,7 +405,7 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
     key: "support",
     role: "custom",
     name: "Support, no access",
-    description: "Housekeeping, security, estate and other staff who never use Rahat: on the school's record only.",
+    description: "Drivers, conductors, bus attendants, housekeeping, security, estate and other staff who never use Rahat: on the school's record only.",
     codes: [],
     reach: "school",
     noSignIn: true,
