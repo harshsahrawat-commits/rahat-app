@@ -87,17 +87,17 @@ const WITH_A_MARK: [string, string][] = [
   ["Thirty Six for Rohaan.", "… for Rohaan."], ["Thirtysix for Rohaan.", "… for Rohaan."], ["Seven and a half for Rohaan.", "… for Rohaan."], ["A hundred for Rohaan.", "… for Rohaan."],
   ["Rohaan: 36/50.", "Rohaan: …/…."], ["Rohaan got 7½.", "Rohaan got …."], ["Rohaan got 100%.", "Rohaan got …%."], ["Rohaan got ൩൬.", "Rohaan got …."], ["Rohaan got 36marks.", "Rohaan got …marks."],
   ["Rohaan got twenty, then thirty.", "Rohaan got …, then …."], ["Rohaan lost Five marks.", "Rohaan lost … marks."], ["Rohaan's marks: 12, 14.", "Rohaan's marks: …, …."],
-  ["Full marks for Rohaan.", "… for Rohaan."], ["Half marks for Rohaan.", "… for Rohaan."], ["Rohaan got a full score.", "Rohaan got a …."], ["Rohaan got cent percent.", "Rohaan got …."],
+  ["Full marks for Rohaan.", "… for Rohaan."], ["Half marks for Rohaan.", "… for Rohaan."], ["Rohaan got a full score.", "Rohaan got … …."], ["Rohaan got cent percent.", "Rohaan got …."],
   ["Rohaan got an A in Maths.", "Rohaan got an … in Maths."], ["A+ for Rohaan.", "…+ for Rohaan."], ["B for Rohaan.", "… for Rohaan."], ["Rohaan moved from C to B.", "Rohaan moved from … to …."],
   ["Rohaan got B2 in Science.", "Rohaan got … in Science."], ["A Grade for Rohaan.", "… Grade for Rohaan."],
   ["A in Maths for Rohaan.", "… in Maths for Rohaan."], ["A for Rohaan.", "… for Rohaan."], ["Maths: A in the unit test for Rohaan.", "Maths: … in the unit test for Rohaan."],
   ["A again for Rohaan.", "… again for Rohaan."], ["A on the project, Rohaan.", "… on the project, Rohaan."], ["A was well earned, Rohaan.", "… was well earned, Rohaan."],
-  ["Rohaan got two A's and a B.", "Rohaan got … … and a …."], ["Rohaan got three As and two Bs.", "Rohaan got … … and … …."],
+  ["Rohaan got two A's and a B.", "Rohaan got … … and … …."], ["Rohaan got three As and two Bs.", "Rohaan got … … and … …."],
   ["A went to Rohaan.", "… went to Rohaan."], ["A given to Rohaan.", "… given to Rohaan."], ["As in Maths for Rohaan.", "… in Maths for Rohaan."], ["As and Bs for Rohaan.", "… and … for Rohaan."],
   ["Rohaan got two Os.", "Rohaan got … …."],
   // A small letter, other words for a number, and a number in Roman letters.
-  ["Rohaan got a c in Maths.", "Rohaan got a … in Maths."], ["Rohaan got b in Maths.", "Rohaan got … in Maths."], ["Rohaan got a in Maths.", "Rohaan got … in Maths."],
-  ["Rohaan got a dozen right.", "Rohaan got a … right."], ["Rohaan got two dozens.", "Rohaan got … …."], ["Rohaan got centum.", "Rohaan got …."], ["Rohaan got XII marks.", "Rohaan got … marks."],
+  ["Rohaan got a c in Maths.", "Rohaan got … … in Maths."], ["Rohaan got b in Maths.", "Rohaan got … in Maths."], ["Rohaan got a in Maths.", "Rohaan got … in Maths."],
+  ["Rohaan got a dozen right.", "Rohaan got … … right."], ["Rohaan got two dozens.", "Rohaan got … …."], ["Rohaan got centum.", "Rohaan got …."], ["Rohaan got XII marks.", "Rohaan got … marks."],
   ["Rohaan got XII out of XX.", "Rohaan got … out of …."],
   // A small "a" that is the grade (the review of #1692).
   ["Rohaan got an a in Maths.", "Rohaan got an … in Maths."], ["Rohaan got an a.", "Rohaan got an …."], ["Rohaan's grade is a.", "Rohaan's grade is …."], ["Rohaan got two a's.", "Rohaan got … …."],
@@ -110,7 +110,7 @@ const WITH_A_MARK: [string, string][] = [
   ["Her grade is a plus.", "Her grade is … plus."], ["Rohaan's marks were a minus.", "Rohaan's marks were … minus."], ["Rohaan went from b to a plus in Maths.", "Rohaan went from … to … plus in Maths."], ["Rohaan improved to a plus.", "Rohaan improved to … plus."], ["Rohaan improved to a in the end.", "Rohaan improved to … in the end."], ["Rohaan came to a in Maths.", "Rohaan came to … in Maths."],
   ["Rohaan moved to a in Maths.", "Rohaan moved to … in Maths."], ["Rohaan rose to a in Maths.", "Rohaan rose to … in Maths."], ["Rohaan moved up to a in Maths.", "Rohaan moved up to … in Maths."],
   ["Rohaan got a or b in Maths.", "Rohaan got … or … in Maths."], ["Rohaan got a because he worked hard.", "Rohaan got … because he worked hard."], ["Rohaan got a overall.", "Rohaan got … overall."], ["Rohaan's grade is a now.", "Rohaan's grade is … now."], ["Rohaan got a while others got b.", "Rohaan got … while others got …."],
-  ["Rohaan got a too.", "Rohaan got … too."], ["Rohaan sat for a while.", "Rohaan sat for a while."], ["It is a plus for Rohaan.", "It is a plus for Rohaan."],
+  ["Rohaan got a too.", "Rohaan got … too."], ["Rohaan sat for a while.", "Rohaan sat for … while."], ["It is a plus for Rohaan.", "It is … plus for Rohaan."],
   ["Rohaan went from c to a in Hindi.", "Rohaan went from … to … in Hindi."], ["Grade a for Rohaan.", "Grade … for Rohaan."],
   // A small "a" as a grade after other words (#1769).
   ["I gave Rohaan a plus.", "I gave Rohaan … plus."], ["I gave Rohaan Gupta a minus in Maths.", "I gave Rohaan Gupta … minus in Maths."],
@@ -122,7 +122,7 @@ const WITH_A_MARK: [string, string][] = [
   ["Rohaan got a three times.", "Rohaan got … … times."], ["Rohaan got a second time.", "Rohaan got … second time."], ["Rohaan got a every time.", "Rohaan got … every time."],
   ["Rohaan got a both times.", "Rohaan got … both times."], ["Rohaan got a each term.", "Rohaan got … each term."], ["Rohaan got a when he tried.", "Rohaan got … when he tried."],
   ["Rohaan got a after the retest.", "Rohaan got … after the retest."], ["Rohaan got a despite his fever.", "Rohaan got … despite his fever."], ["Rohaan got a he smiled.", "Rohaan got … he smiled."],
-  ["Rohaan got straight a grades.", "Rohaan got straight … grades."], ["Rohaan is a straight a student.", "Rohaan is a straight … student."], ["Rohaan got all a grades.", "Rohaan got all … grades."],
+  ["Rohaan got straight a grades.", "Rohaan got straight … grades."], ["Rohaan is a straight a student.", "Rohaan is … straight … student."], ["Rohaan got all a grades.", "Rohaan got all … grades."],
   ["I gave Rohaan a grade in Maths.", "I gave Rohaan … grade in Maths."], ["A as well for Rohaan.", "… as well for Rohaan."],
   ["Rohaan managed a last Monday.", "Rohaan managed … last Monday."], ["His a last term made us proud.", "His … last term made us proud."], ["Rohaan got the a grade.", "Rohaan got the … grade."],
   ["Rohaan got his a back.", "Rohaan got his … back."], ["Rohaan's a made him happy.", "Rohaan's … made him happy."], ["Rohaan got a even though he was ill.", "Rohaan got … even though he was ill."],
@@ -141,28 +141,38 @@ const WITH_A_MARK: [string, string][] = [
   ["Rohaan got a last week.", "Rohaan got … last week."], ["Rohaan got a last night.", "Rohaan got … last night."], ["Rohaan got a last semester.", "Rohaan got … last semester."],
   ["Rohaan was given a twice.", "Rohaan was given … twice."], ["I gave Rohaan Gupta a twice.", "I gave Rohaan Gupta … twice."], ["Rohaan's grade was a twice.", "Rohaan's grade was … twice."],
   ["Rohaan rose to a before the break.", "Rohaan rose to … before the break."], ["Rohaan got a not b.", "Rohaan got … not …."],
-  ["Rohaan gets a now-a-days.", "Rohaan gets … now-a-days."], ["Rohaan got a to-day.", "Rohaan got … to-day."], ["Rohaan got a in-spite of his fever.", "Rohaan got … in-spite of his fever."],
+  ["Rohaan gets a now-a-days.", "Rohaan gets … now-…-days."], ["Rohaan got a to-day.", "Rohaan got … to-day."], ["Rohaan got a in-spite of his fever.", "Rohaan got … in-spite of his fever."],
   ["Rohaan got a her teacher is proud.", "Rohaan got … her teacher is proud."], ["Rohaan got a it was well earned.", "Rohaan got … it was well earned."],
   ["Rohaan got a my best pupil.", "Rohaan got … my best pupil."], ["Rohaan got a our class cheered.", "Rohaan got … our class cheered."], ["Rohaan got a their first.", "Rohaan got … their first."],
-  ["Rohaan is a straight-a-student.", "Rohaan is a straight-…-student."], ["Rohaan got straight-a-grades.", "Rohaan got straight-…-grades."], ["Rohaan is an all-a-student.", "Rohaan is an all-…-student."], ["Rohaan is now-a-plus.", "Rohaan is now-…-plus."], ["Rohaan had a straight-a-day.", "Rohaan had a straight-…-day."],
+  ["Rohaan is a straight-a-student.", "Rohaan is … straight-…-student."], ["Rohaan got straight-a-grades.", "Rohaan got straight-…-grades."], ["Rohaan is an all-a-student.", "Rohaan is an all-…-student."], ["Rohaan is now-a-plus.", "Rohaan is now-…-plus."], ["Rohaan had a straight-a-day.", "Rohaan had … straight-…-day."],
   ["Rohaan and his friend got their a stars.", "Rohaan and his friend got their … stars."], ["Rohaan got my a star.", "Rohaan got my … star."], ["Rohaan got our a grade.", "Rohaan got our … grade."],
   ["Rohaan got a I am proud.", "Rohaan got … I am proud."], ["Rohaan got a you see.", "Rohaan got … you see."], ["Rohaan's friend got her a back.", "Rohaan's friend got her … back."],
-  // No mark, so nothing goes.
-  ["It is also a plus for Rohaan.", "It is also a plus for Rohaan."], ["It is really a plus for Rohaan.", "It is really a plus for Rohaan."], ["Rohaan works hard now-a-days.", "Rohaan works hard now-a-days."], ["Now-a-days Rohaan reads more.", "Now-a-days Rohaan reads more."], ["His help is always a plus, Rohaan.", "His help is always a plus, Rohaan."],
-  ["Rohaan wants to be a IT teacher.", "Rohaan wants to be a IT teacher."], ["Rohaan got a so-so result.", "Rohaan got a so-so result."],
-  ["Rohaan had a first time on stage.", "Rohaan had a first time on stage."], ["Rohaan has a last wish.", "Rohaan has a last wish."], ["Rohaan is a all rounder.", "Rohaan is a all rounder."],
-  ["She has a before school club.", "She has a before school club."], ["Rohaan had a last birthday with us.", "Rohaan had a last birthday with us."],
-  ["Rohaan has a plus point, he listens.", "Rohaan has a plus point, he listens."], ["It's a plus that Rohaan reads.", "It's a plus that Rohaan reads."],
-  ["His help was a plus for the team.", "His help was a plus for the team."], ["Rohaan got a last chance.", "Rohaan got a last chance."],
-  ["I gave Rohaan a last chance.", "I gave Rohaan a last chance."], ["Rohaan got a second chance.", "Rohaan got a second chance."],
-  ["I gave Rohaan a while to think.", "I gave Rohaan a while to think."], ["That is all a teacher can ask of Rohaan.", "That is all a teacher can ask of Rohaan."],
-  ["I gave Rohaan a book.", "I gave Rohaan a book."], ["I gave her a card.", "I gave her a card."], ["Rohaan made a to-do list.", "Rohaan made a to-do list."],
-  ["Rohaan had a so-so day.", "Rohaan had a so-so day."], ["Rohaan was given a part in the play.", "Rohaan was given a part in the play."],
-  ["Rohaan of Class XII got a star for neat work.", "Rohaan of Class XII got a star for neat work."], ["Rohaan did e-learning, e.g. on Monday.", "Rohaan did e-learning, e.g. on Monday."], ["Rohaan got a book. I mark his work.", "Rohaan got a book. I mark his work."],
-  ["A quiet child, like Rohaan.", "A quiet child, like Rohaan."], ["I sat with Rohaan.", "I sat with Rohaan."], ["Rohaan and I read Attendance rules.", "Rohaan and I read Attendance rules."],
-  ["Rohaan's result is a surprise, and he got a star.", "Rohaan's result is a surprise, and he got a star."], ["Rohaan got a \"well done\" from me.", "Rohaan got a \"well done\" from me."],
-  ["Rohaan went from c to a better mark.", "Rohaan went from … to a better mark."], ["Rohaan came to a in the end.", "Rohaan came to a in the end."],
-  ["As Rohaan said, it rained.", "As Rohaan said, it rained."], ["As for Rohaan, he sang.", "As for Rohaan, he sang."], ["A kind, helpful child like Rohaan.", "A kind, helpful child like Rohaan."],
+  // Every letter by itself goes, whatever the words around it (#1805), so an "a" that is no grade goes with the grades.
+  ["Rohaan obtained a twice.", "Rohaan obtained … twice."], ["Rohaan scores a twice.", "Rohaan scores … twice."], ["Rohaan passed with a grade.", "Rohaan passed with … grade."],
+  ["Rohaan's grade is always a plus.", "Rohaan's grade is always … plus."], ["Rohaan's grade has been a plus.", "Rohaan's grade has been … plus."], ["Rohaan was graded as a plus.", "Rohaan was graded as … plus."],
+  ["Rohaan was a minus.", "Rohaan was … minus."], ["Rohaan got a last session.", "Rohaan got … last session."], ["Rohaan got a last exams.", "Rohaan got … last exams."],
+  ["Rohaan got a last unit test.", "Rohaan got … last unit test."], ["Rohaan got a first term and b second term.", "Rohaan got … first term and … second term."], ["A last term for Rohaan.", "… last term for Rohaan."],
+  ["A twice for Rohaan.", "… twice for Rohaan."], ["I gave Rohaan a while others got b.", "I gave Rohaan … while others got …."],
+  ["Rohaan went from b-to-a-plus.", "Rohaan went from …-to-…-plus."], ["Rohaan went from e-to-d.", "Rohaan went from …-to-…."], ["Rohaan went from d-to-e.", "Rohaan went from …-to-…."], ["Rohaan got g in Art.", "Rohaan got … in Art."], ["Rohaan got s's and o's.", "Rohaan got … and …."],
+  ["Rohaan got As this term.", "Rohaan got … this term."], ["Rohaan’s A’s and b’s came.", "Rohaan’s … and … came."], ["Rohaan got ए in Maths.", "Rohaan got … in Maths."], ["Rohaan and i read rules.", "Rohaan and i read rules."],
+  ["As, Bs and a C for Rohaan.", "…, … and … … for Rohaan."], ["Rohaan's grades: As.", "Rohaan's grades: …."], ["Rohaan's grades: As, mostly.", "Rohaan's grades: …, mostly."],
+  ["It is also a plus for Rohaan.", "It is also … plus for Rohaan."], ["It is really a plus for Rohaan.", "It is really … plus for Rohaan."], ["Rohaan works hard now-a-days.", "Rohaan works hard now-…-days."], ["Now-a-days Rohaan reads more.", "Now-…-days Rohaan reads more."], ["His help is always a plus, Rohaan.", "His help is always … plus, Rohaan."],
+  ["Rohaan wants to be a IT teacher.", "Rohaan wants to be … IT teacher."], ["Rohaan got a so-so result.", "Rohaan got … so-so result."],
+  ["Rohaan had a first time on stage.", "Rohaan had … first time on stage."], ["Rohaan has a last wish.", "Rohaan has … last wish."], ["Rohaan is a all rounder.", "Rohaan is … all rounder."],
+  ["She has a before school club.", "She has … before school club."], ["Rohaan had a last birthday with us.", "Rohaan had … last birthday with us."],
+  ["Rohaan has a plus point, he listens.", "Rohaan has … plus point, he listens."], ["It's a plus that Rohaan reads.", "It's … plus that Rohaan reads."],
+  ["His help was a plus for the team.", "His help was … plus for the team."], ["Rohaan got a last chance.", "Rohaan got … last chance."],
+  ["I gave Rohaan a last chance.", "I gave Rohaan … last chance."], ["Rohaan got a second chance.", "Rohaan got … second chance."],
+  ["I gave Rohaan a while to think.", "I gave Rohaan … while to think."], ["That is all a teacher can ask of Rohaan.", "That is all … teacher can ask of Rohaan."],
+  ["I gave Rohaan a book.", "I gave Rohaan … book."], ["I gave her a card.", "I gave her … card."], ["Rohaan made a to-do list.", "Rohaan made … to-do list."],
+  ["Rohaan had a so-so day.", "Rohaan had … so-so day."], ["Rohaan was given a part in the play.", "Rohaan was given … part in the play."],
+  ["Rohaan of Class XII got a star for neat work.", "Rohaan of Class XII got … star for neat work."], ["Rohaan did e-learning, e.g. on Monday.", "Rohaan did …-learning, ….…. on Monday."], ["Rohaan got a book. I mark his work.", "Rohaan got … book. I mark his work."],
+  ["A quiet child, like Rohaan.", "… quiet child, like Rohaan."], ["A kind, helpful child like Rohaan.", "… kind, helpful child like Rohaan."],
+  ["Rohaan's result is a surprise, and he got a star.", "Rohaan's result is … surprise, and he got … star."], ["Rohaan got a \"well done\" from me.", "Rohaan got … \"well done\" from me."],
+  ["Rohaan went from c to a better mark.", "Rohaan went from … to … better mark."], ["Rohaan came to a in the end.", "Rohaan came to … in the end."],
+  // No mark and no letter by itself, so nothing goes.
+  ["As Rohaan said, it rained.", "As Rohaan said, it rained."], ["As for Rohaan, he sang.", "As for Rohaan, he sang."],
+  ["I sat with Rohaan.", "I sat with Rohaan."], ["Rohaan and I read Attendance rules.", "Rohaan and I read Attendance rules."],
 ];
 
 /** Children whose names sound like a number, all in one Section. */
@@ -186,8 +196,12 @@ describe("everyday sentences around a misheard name", () => {
     expect(wrong).toEqual([]);
   });
 
-  it("every mark is taken out, said before the name or after it, and nothing else", () => {
+  it("every mark and every letter by itself but \"I\" is taken out, said before the name or after it, and nothing else", () => {
     expect(WITH_A_MARK.map(([said]) => [said, withoutMarks(said)])).toEqual(WITH_A_MARK);
+  });
+
+  it("a grade is taken out also after a name of three words", () => {
+    expect(withoutMarks("I gave Lal Rin Pui a twice.")).toBe("I gave Lal Rin Pui … twice.");
   });
 
   it("a number is never asked about as a child's name, also with a Neel, a Kirti and a Shivan in the Section", () => {
