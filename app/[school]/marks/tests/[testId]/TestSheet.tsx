@@ -455,6 +455,7 @@ function Row({
   const sent = useRef(0);
   // A press of Absent still on its way: only that stops a second press, never a typed mark still saving (#1792).
   const [absentGoing, setAbsentGoing] = useState(false);
+  const absentSave = useRef(0);
   const fieldId = `mark-${row.studentId}`;
   const absent = row.mark.kind === "absent";
   const outOf = formatMarks(maxMarks);
@@ -479,7 +480,7 @@ function Row({
     const mine = ++sent.current;
     startTransition(async () => {
       const result = await saveMark(slug, { testId, studentId: row.studentId, mark: next });
-      if (mine === sent.current) setAbsentGoing(false);
+      if (mine === absentSave.current) setAbsentGoing(false);
       const putBack = release(result.ok);
       // A refusal of an older value says nothing about the one sent after it.
       if (!result.ok && mine === sent.current) {
@@ -566,6 +567,7 @@ function Row({
               onClick={() => {
                 if (absentGoing) return;
                 setAbsentGoing(true);
+                absentSave.current = sent.current + 1;
                 save(absent ? "" : "absent");
               }}
               className={`min-h-[44px] rounded-md border px-3 text-[15px] font-medium transition-colors cursor-pointer aria-disabled:cursor-wait focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${

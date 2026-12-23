@@ -230,4 +230,16 @@ describe("Absent pressed while a typed mark is still saving (#1792)", () => {
     await act(async () => absent().click());
     expect(saveMark.mock.calls.map((call) => call[1].mark)).toEqual(["absent", ""]);
   });
+
+  it("Absent taken off, a mark typed before that saved: once the first answers, Absent can be pressed again while the mark saves", async () => {
+    let first!: (answer: unknown) => void;
+    saveMark.mockReturnValueOnce(new Promise((done) => (first = done)));
+    saveMark.mockReturnValueOnce(new Promise(() => {}));
+    show({ kind: "absent" });
+    await act(async () => absent().click());
+    await typeAndLeave("14");
+    await act(async () => first({ ok: true }));
+    await act(async () => absent().click());
+    expect(saveMark.mock.calls.map((call) => call[1].mark)).toEqual(["", "14", "absent"]);
+  });
 });
