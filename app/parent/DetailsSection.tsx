@@ -27,7 +27,6 @@ import { MISSING_VALUE, type ChildRecord } from "./parent-view";
 import { useParentLists } from "./ParentLists";
 import { useWho } from "./who-choice";
 import { useReadAgain } from "./use-read-again";
-import { withSavedChange } from "./saved-change";
 import { PARENT_COPY } from "./copy";
 
 const W = PARENT_COPY.childDetails;
@@ -92,7 +91,7 @@ export default function DetailsSection({
     }
   };
   const read = useCallback(() => fetchChildDetails(studentId), [studentId]);
-  const [result, readAgain, saved] = useReadAgain(read);
+  const [result, readAgain, put] = useReadAgain(read);
   useEffect(() => setEditing(null), [read]);
 
   const [who, setWho] = useWho(schoolId, result?.ok ? result.value.signedIn : "");
@@ -132,12 +131,12 @@ export default function DetailsSection({
                 if (answer.ok) {
                   setWho(change.who);
                   setEditing(null);
-                  saved((now) => ({ ...now, details: withSavedChange(now.details, change) }));
                   // A confirmation, or a change of a detail the school asked about, may take "Check Aarav's details" out of
                   // Waiting for you, which is on this page too.
                   if ((result.value.confirmation && isDue(result.value.confirmation)) || result.value.checks.length > 0) reread();
-                  // Not waited for: the change itself was saved.
-                  void readAgain();
+                  // The save answers with the details as they now stand. Without them, read again, not waited for.
+                  if (answer.now) put(answer.now);
+                  else void readAgain();
                   if (change.kind === "detail" && change.field === "full_name") onNameChanged();
                 } else if (answer.field === "who") {
                   // The parent picked may no longer be named from this sign-in (given a sign-in of their own, or their
