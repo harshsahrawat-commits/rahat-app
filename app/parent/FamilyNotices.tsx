@@ -90,6 +90,8 @@ function List({ notices }: { notices: FamilyNotice[] }) {
               <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-[15px] leading-[1.5]">
                 {n.withdrawnAt ? (
                   <span className="rounded-md border border-edge px-2 py-0.5 font-medium text-muted">{PARENT_COPY.notices.withdrawn}</span>
+                ) : n.closedAt && !n.doneAt ? (
+                  <span className="rounded-md border border-edge px-2 py-0.5 font-medium text-muted">{PARENT_COPY.notices.closed}</span>
                 ) : waiting && n.level === "urgent" ? (
                   <span className="inline-flex items-center gap-1.5 font-semibold text-error">
                     <span aria-hidden="true" className="size-2 rounded-full bg-error" />

@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * A test's mark sheet and its release buttons, together, because Publish waits
- * on the sheet: it opens once every child has a mark or Absent.
+ * A test's mark sheet and its release buttons, together, because Publish reads
+ * the sheet: with a child still unmarked it says how many and asks first.
  *
  * THE SHEET. One row per child in roll-number order: a box for the mark, out
  * of the test's maximum, saved when the teacher moves on (Tab, Enter or a
@@ -12,10 +12,13 @@
  * saved on its own, so a mark never wipes it (#99), and only the teacher sees
  * it. Published, the sheet is read-only.
  *
- * THE BUTTONS (the owner, 3 October and 29 October 2026). Publish, once every
- * child is done; then Share with parents; Unpublish to correct; Stop sharing.
- * A test parents saw before and the teacher unpublished to correct offers
- * "Publish and share again" first.
+ * THE BUTTONS (the owner, 3 October and 29 October 2026). Publish; then Share
+ * with parents; Unpublish to correct; Stop sharing. A test parents saw before
+ * and the teacher unpublished to correct offers "Publish and share again"
+ * first. With children unmarked, Publish asks "Publish anyway?" and those
+ * children stay blank; a test never published has Delete, whose box (the
+ * shared ConfirmDelete, which every delete opens first) names the marks that
+ * go with it (Harsh, 22 December 2026, audit F-268).
  *
  * SPEAKING MARKS (voice V3): above the rows, "Speak marks" fills the sheet
  * from what the teacher says (SpeakMarks.tsx). A spoken mark is saved exactly
@@ -29,9 +32,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { releaseTest, saveMark, saveMarkNote, type ReleaseAction } from "@/app/actions/marks";
-import { countSheet, formatMarks, parseMark, readyToPublish, type MarkValue, type TestState } from "@/lib/marks/sheet";
+import { deleteTest, releaseTest, saveMark, saveMarkNote, type ReleaseAction } from "@/app/actions/marks";
+import { countSheet, followSheet, formatMarks, parseMark, type MarkValue, type PublishQuestion, type TestState } from "@/lib/marks/sheet";
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 import type { SheetRow } from "../../read";
 import { MARKS_COPY } from "../../copy";
 import SpeakMarks from "./SpeakMarks";
@@ -58,10 +62,16 @@ type Props = {
   mine: boolean;
   /** Parents saw this test before it was unpublished: offer "Publish and share again". */
   sharedBefore: boolean;
+  /** The test was published at some time: it is kept for good, so no Delete (Harsh, 22 December 2026, audit F-268). */
+  everPublished: boolean;
+  /** The test's name, for the question before a delete. */
+  testName: string;
+  /** Where the teacher goes once the test is deleted: the group's tests. */
+  afterDelete: string;
   rows: SheetRow[];
 };
 
-export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, maxMarks, state, mine, sharedBefore, rows: initial }: Props) {
+export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, maxMarks, state, mine, sharedBefore, everPublished, testName, afterDelete, rows: initial }: Props) {
   const [rows, setRowsState] = useState(initial);
   // The rows as they stand this moment: spoken marks can arrive two at once, before React draws the first.
   const rowsNow = useRef(initial);
@@ -146,7 +156,20 @@ export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, 
         {rows.length === 0 ? COPY.test.noChildren : COPY.test.counts(counts)}
       </p>
 
-      {mine ? <Release slug={slug} testId={testId} state={state} sharedBefore={sharedBefore} missing={counts.missing} ready={readyToPublish(counts)} /> : null}
+      {mine ? (
+        <Release
+          slug={slug}
+          testId={testId}
+          state={state}
+          sharedBefore={sharedBefore}
+          missing={counts.missing}
+          ready={counts.total > 0}
+          canDelete={!everPublished}
+          testName={testName}
+          marks={counts.marked + counts.absent}
+          afterDelete={afterDelete}
+        />
+      ) : null}
       {!editable && state !== "working" ? <p className="mt-4 text-muted text-[15px]">{mine ? COPY.test.frozen : COPY.test.readOnly}</p> : null}
 
       {voiceOn && editable && rows.length > 0 ? (
@@ -182,32 +205,86 @@ function Release({
   sharedBefore,
   missing,
   ready,
+  canDelete,
+  testName,
+  marks,
+  afterDelete,
 }: {
   slug: string;
   testId: string;
   state: TestState;
   sharedBefore: boolean;
+  /** Children with neither a mark nor Absent: Publish asks first while there are any. */
   missing: number;
+  /** The test has children to publish for. */
   ready: boolean;
+  canDelete: boolean;
+  testName: string;
+  /** Marks given so far (a number or Absent), named in the question before a delete. */
+  marks: number;
+  afterDelete: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [doing, setDoing] = useState<ReleaseAction | null>(null);
+  const [doing, setDoing] = useState<ReleaseAction | "delete" | null>(null);
+  // A Publish that waits for "Publish anyway", while children have no mark (Harsh, 22 December 2026, audit F-268, pick b),
+  // with the number asked about: the page's own count first, the database's when Publish found another.
+  const [asking, setAsking] = useState<PublishQuestion<ReleaseAction> | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A refused delete shows in the box, which stays open, not under the buttons behind it.
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const R = COPY.release;
+  // A mark typed while the question is open changes its number, and the last blank filled closes it (part 55's review of #1740).
+  useEffect(() => {
+    setAsking((question) => followSheet(question, missing));
+  }, [missing]);
 
-  function run(action: ReleaseAction) {
+  // `confirmedBlanks`: how many children with no mark the teacher agreed to publish (0 when none was asked about).
+  function run(action: ReleaseAction, confirmedBlanks?: number) {
     if (pending) return;
     setError(null);
+    setAsking(null);
     setDoing(action);
     startTransition(async () => {
-      const result = await releaseTest(slug, { testId, action });
+      const result = await releaseTest(slug, { testId, action, confirmedBlanks });
       setDoing(null);
       if (!result.ok) {
+        // Publish found blanks this page did not ask about: ask again with the database's number, and show them.
+        if (result.blanks !== undefined) {
+          setAsking({ action, blanks: result.blanks, seen: missing });
+          router.refresh();
+          return;
+        }
         setError(result.error);
         return;
       }
       router.refresh();
+    });
+  }
+  // Publish at once when every child is done; otherwise say how many are blank and ask.
+  function publish(action: ReleaseAction) {
+    if (pending) return;
+    if (missing > 0) {
+      setError(null);
+      setAsking({ action, blanks: missing, seen: missing });
+      return;
+    }
+    run(action, 0);
+  }
+  function remove() {
+    if (pending) return;
+    setError(null);
+    setDeleteError(null);
+    setDoing("delete");
+    startTransition(async () => {
+      const result = await deleteTest(slug, { testId });
+      if (!result.ok) {
+        setDoing(null);
+        setDeleteError(result.error);
+        return;
+      }
+      // A full page load: a move inside the page right after a save can stall on the old page, showing a test that is gone (#252).
+      window.location.assign(afterDelete);
     });
   }
   const busy = (a: ReleaseAction) => pending && doing === a;
@@ -216,25 +293,57 @@ function Release({
     <div className="mt-6 rounded-md border border-border bg-bg px-5 py-4">
       {state === "working" ? (
         <>
-          <div className="flex flex-wrap items-center gap-3">
-            {sharedBefore ? (
-              <>
-                <PrimaryButton type="button" busy={pending || !ready} onClick={() => run("publish_and_share")}>
-                  {busy("publish_and_share") ? R.publishing : R.again}
+          {asking ? (
+            <div role="group" aria-labelledby="publish-gaps">
+              <p id="publish-gaps" className="text-text text-[18px]">
+                {R.gaps(asking.blanks)}
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <PrimaryButton type="button" busy={pending} onClick={() => run(asking.action, asking.blanks)}>
+                  {busy(asking.action) ? R.publishing : R.anyway}
                 </PrimaryButton>
-                <TextButton type="button" busy={pending || !ready} onClick={() => run("publish")}>
-                  {busy("publish") ? R.publishing : R.publish}
+                <TextButton type="button" busy={pending} onClick={() => setAsking(null)}>
+                  {R.back}
                 </TextButton>
-              </>
-            ) : (
-              <PrimaryButton type="button" busy={pending || !ready} onClick={() => run("publish")}>
-                {busy("publish") ? R.publishing : R.publish}
-              </PrimaryButton>
-            )}
-          </div>
-          <p className="mt-2 max-w-[60ch] text-muted text-[15px] leading-[1.5]">
-            {ready ? (sharedBefore ? R.againHint : R.publishHint) : R.notReady(missing)}
-          </p>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              {sharedBefore ? (
+                <>
+                  <PrimaryButton type="button" busy={pending || !ready} onClick={() => publish("publish_and_share")}>
+                    {busy("publish_and_share") ? R.publishing : R.again}
+                  </PrimaryButton>
+                  <TextButton type="button" busy={pending || !ready} onClick={() => publish("publish")}>
+                    {busy("publish") ? R.publishing : R.publish}
+                  </TextButton>
+                </>
+              ) : (
+                <PrimaryButton type="button" busy={pending || !ready} onClick={() => publish("publish")}>
+                  {busy("publish") ? R.publishing : R.publish}
+                </PrimaryButton>
+              )}
+              {canDelete ? (
+                <ConfirmDelete
+                  label={R.delete}
+                  ariaLabel={R.deleteAria(testName)}
+                  what={testName}
+                  note={R.deleteNote(marks)}
+                  confirmLabel={R.deleteConfirm}
+                  pendingLabel={R.deleting}
+                  pending={pending && doing === "delete"}
+                  error={deleteError}
+                  onCancel={() => setDeleteError(null)}
+                  onConfirm={remove}
+                />
+              ) : null}
+            </div>
+          )}
+          {asking ? null : (
+            <p className="mt-2 max-w-[60ch] text-muted text-[15px] leading-[1.5]">
+              {missing === 0 ? (sharedBefore ? R.againHint : R.publishHint) : R.notReady(missing)}
+            </p>
+          )}
         </>
       ) : (
         <>
@@ -398,7 +507,7 @@ function Row({
           </>
         ) : (
           <p className="text-[18px] tabular-nums text-text">
-            {row.mark.kind === "marks" ? `${formatMarks(row.mark.value)} / ${outOf}` : row.mark.kind === "absent" ? COPY.sheet.absent : COPY.sheet.none}
+            {row.mark.kind === "marks" ? `${formatMarks(row.mark.value)} / ${outOf}` : row.mark.kind === "absent" ? COPY.sheet.absent : row.blank ? COPY.sheet.noMark : COPY.sheet.none}
           </p>
         )}
       </div>

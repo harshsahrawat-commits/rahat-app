@@ -120,11 +120,13 @@ describe("what is sent to the model", () => {
     expect(prompt.match(/<\/?said>/g)).toHaveLength(2);
   });
 
-  it("goes only to the 5.5 generation, at low effort", async () => {
-    expect(HEARD_NAME_CANDIDATES).toEqual(["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]);
+  it("goes to Opus 5.5 at low effort, the model the owner chose on 22 December 2026", async () => {
     const { client, sent } = claude([]);
     await meantWith(SOUVIK, { client });
-    expect(HEARD_NAME_CANDIDATES).toContain(sent[0]!.model);
-    expect(sent[0]).toMatchObject({ system: MEANT_SYSTEM, output_config: { effort: "low" } });
+    expect(sent[0]).toMatchObject({ model: "claude-opus-5-5", system: MEANT_SYSTEM, output_config: { effort: "low" } });
+  });
+
+  it("is compared only between models of the 5.5 generation", () => {
+    expect(HEARD_NAME_CANDIDATES).toEqual(["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]);
   });
 });

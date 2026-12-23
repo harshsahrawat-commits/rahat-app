@@ -22,6 +22,9 @@
  * A withdrawn notice leaves every list. One its sender reminded the families
  * about (lib/notices/reminder.ts, migration 20261111010000) enters the bell
  * from the day of the reminder, with "Reminded on 12 Nov 2026" on its card.
+ * One its sender closed after its deadline (should-have a46,
+ * lib/notices/closing.ts) needs nothing more from the family: it leaves
+ * "Waiting for you" and the bell, and takes no Done or reply, its words kept.
  *
  * Pure: no Supabase, no React.
  */
@@ -57,6 +60,9 @@ export type ParentNoticeRow = {
   reminded_at: string | null;
   /** Who withdrew it (migration 20261202170000, #1149); null when its sender did before Rahat kept it. */
   withdrawn_by_name?: string | null;
+  /** When it was closed past its deadline, and by whom (migration 20261223050000, should-have a46). */
+  closed_at?: string | null;
+  closed_by_name?: string | null;
 };
 
 /** Which children and school an item is about: the first child, and every one it reached. */
@@ -92,6 +98,10 @@ export type FamilyNotice = {
   reply: { text: string; at: string } | null;
   /** When its sender reminded the families who hadn't done it, or null. */
   remindedAt: string | null;
+  /** When its sender closed it past its deadline (should-have a46), or null. */
+  closedAt: string | null;
+  /** Who closed it, by name that day; null while it is open. */
+  closedByName: string | null;
 };
 
 /**
@@ -195,6 +205,8 @@ export function familyNotices(rows: readonly ParentNoticeRow[], names: ReadonlyM
         repliesCloseOn: first.asks_reply ? first.replies_close_on : null,
         reply: replied ? { text: replied.reply_text!, at: replied.replied_at! } : null,
         remindedAt: first.reminded_at ?? null,
+        closedAt: first.closed_at ?? null,
+        closedByName: first.closed_at ? (first.closed_by_name ?? null) : null,
       };
     })
     .sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt) || a.id.localeCompare(b.id));
@@ -220,21 +232,35 @@ export const noticeKey = (noticeId: string) => `notice:${noticeId}`;
  */
 export const leavesByClear = (n: Pick<FamilyNotice, "dueOn" | "asksReply">) => n.dueOn === null && !n.asksReply;
 
-/** Whether the family may still reply to it: it asked, none has, and replies have not closed. */
+/** Whether the family may still reply to it: it asked, none has, replies have not closed, and its sender has not closed it. */
 export const repliesOpen = (n: FamilyNotice, today: string) =>
-  n.asksReply && n.reply === null && n.withdrawnAt === null && n.repliesCloseOn !== null && today <= n.repliesCloseOn;
+  n.asksReply && n.reply === null && n.withdrawnAt === null && n.closedAt === null && n.repliesCloseOn !== null && today <= n.repliesCloseOn;
 
 /**
  * Whether a notice still needs the family: it asks something of them (Urgent
  * or "Needs you"), and no parent has pressed Done on it, or, if it asked for
  * a reply, replied while replies are open. One with no deadline needs a parent
- * until that parent clears it. A withdrawn notice needs nothing.
+ * until that parent clears it. A withdrawn notice, or one its sender closed
+ * after its deadline, needs nothing.
  */
 export function needsFamily(n: FamilyNotice, today: string): boolean {
   return (
-    n.withdrawnAt === null && n.level !== "information" && n.doneAt === null && !n.cleared && (!n.asksReply || repliesOpen(n, today))
+    n.withdrawnAt === null &&
+    n.closedAt === null &&
+    n.level !== "information" &&
+    n.doneAt === null &&
+    !n.cleared &&
+    (!n.asksReply || repliesOpen(n, today))
   );
 }
+
+/**
+ * Whether the notice's page still shows its level ("Needs you", "Urgent") in
+ * its side panel: not on a withdrawn notice, nor on one its sender closed
+ * before the family did it, whose page says it no longer needs anything from
+ * them (decision 11, should-have a46).
+ */
+export const levelShown = (n: FamilyNotice) => n.withdrawnAt === null && (n.closedAt === null || n.doneAt !== null);
 
 /**
  * The notices waiting for the family: those that need them, until a parent

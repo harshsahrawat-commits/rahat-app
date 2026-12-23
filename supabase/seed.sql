@@ -84,6 +84,8 @@
 -- One DO block, so the tripwire and the inserts succeed or fail as a unit.
 do $$
 declare
+  -- India's today: the database's own date is on yesterday until 5:30 AM India time (#1737).
+  today          constant date := (now() at time zone 'Asia/Kolkata')::date;
   dev_school_id constant uuid := 'de000000-0000-4000-8000-0000000000a1';
 
   principal_user_id constant uuid := 'de000000-0000-4000-8000-000000000001';
@@ -145,9 +147,9 @@ declare
   -- An April-to-March session holding today, so the attendance and tests
   -- below always fall inside it, whenever the seed runs.
   session_start constant date := make_date(
-    extract(year from current_date)::int - case when extract(month from current_date) < 4 then 1 else 0 end, 4, 1);
+    extract(year from today)::int - case when extract(month from today) < 4 then 1 else 0 end, 4, 1);
   -- The twelve weeks before today, or as much of them as the session holds.
-  window_start constant date := greatest(current_date - 84, session_start);
+  window_start constant date := greatest(today - 84, session_start);
   level_4 uuid;
   level_8 uuid;
   maths_4a_group uuid;
@@ -464,7 +466,7 @@ begin
   perform public.admit_student(stu_3, null, session_start, section_4a, '3');
   perform public.admit_student(stu_4, null, session_start, section_8a, '1');
   perform public.admit_student(stu_5, null, session_start, section_8a, '2');
-  perform public.admit_student(stu_6, level_4, current_date, null, null);
+  perform public.admit_student(stu_6, level_4, today, null, null);
 
   -- 6b. The parent of Aarav Test: a guardian row that signs in as the parent
   --     account above, and a link the parent has ALREADY confirmed, so /parent shows the
@@ -484,9 +486,9 @@ begin
   -- 7. Tests and marks. 40% of 50 is 20. A test belongs to a teaching group;
   --    a mark needs the child's membership of it, which step 6 made.
   insert into public.assessments (id, school_id, teaching_group_id, name, max_marks, conducted_on) values
-    (asm_clear, dev_school_id, maths_4a_group,   'Sample test 1 — nobody below 40%',         50, greatest(current_date - 14, session_start)),
-    (asm_mixed, dev_school_id, maths_4a_group,   'Sample test 2 — below, exactly at, above', 50, greatest(current_date - 7, session_start)),
-    (asm_8a,    dev_school_id, science_8a_group, 'Sample test (secondary)',                  50, greatest(current_date - 7, session_start));
+    (asm_clear, dev_school_id, maths_4a_group,   'Sample test 1 — nobody below 40%',         50, greatest(today - 14, session_start)),
+    (asm_mixed, dev_school_id, maths_4a_group,   'Sample test 2 — below, exactly at, above', 50, greatest(today - 7, session_start)),
+    (asm_8a,    dev_school_id, science_8a_group, 'Sample test (secondary)',                  50, greatest(today - 7, session_start));
 
   insert into public.marks (school_id, assessment_id, student_id, obtained_marks, status) values
     (dev_school_id, asm_clear, stu_1, 35, 'submitted'),
@@ -526,7 +528,7 @@ begin
     end
   from (
     select g::date as day, row_number() over (order by g) as rn
-    from generate_series(window_start, current_date - 1, interval '1 day') as g
+    from generate_series(window_start, today - 1, interval '1 day') as g
     where extract(isodow from g) < 7
   ) as d
   cross join (values (stu_1), (stu_2), (stu_3)) as s(id);
@@ -592,6 +594,8 @@ values
 --      race's task bank is her, so the offer changes no task the race asks.
 do $$
 declare
+  -- India's today: the database's own date is on yesterday until 5:30 AM India time (#1737).
+  today          constant date := (now() at time zone 'Asia/Kolkata')::date;
   dev_school_id  constant uuid := 'de000000-0000-4000-8000-0000000000a1';
   principal_user constant uuid := 'de000000-0000-4000-8000-000000000001';
   teacher_user   constant uuid := 'de000000-0000-4000-8000-000000000002';
@@ -602,8 +606,8 @@ declare
   -- The register's marks in its own order (lib/attendance/register.ts).
   marks_order    constant text[] := array['present', 'absent', 'approved_leave', 'medical_leave'];
   session_start  constant date := make_date(
-    extract(year from current_date)::int - case when extract(month from current_date) < 4 then 1 else 0 end, 4, 1);
-  window_start   constant date := greatest(current_date - 84, session_start);
+    extract(year from today)::int - case when extract(month from today) < 4 then 1 else 0 end, 4, 1);
+  window_start   constant date := greatest(today - 84, session_start);
   skill uuid;
   first_version uuid;
   second_version uuid;
@@ -637,7 +641,7 @@ begin
          'asked', 'fixed', 'job', gen_random_uuid(), 'done', f.started, f.started + interval '1 minute'
   from (
     select (g::date + time '15:00') at time zone 'Asia/Kolkata' as started
-    from generate_series(current_date - 28, current_date - 1, interval '1 day') as g
+    from generate_series(today - 28, today - 1, interval '1 day') as g
     where extract(isodow from g) = 5
   ) as f
   where f.started > now() - interval '30 days';
@@ -658,7 +662,7 @@ begin
   insert into public.rahat_scheduled_tasks (school_id, user_id, side, title, words, weekdays, at_time, next_run_at, created_at)
   values (dev_school_id, teacher_user, 'staff', 'Monday absences', 'Tell me who in 4-A was absent last week.',
           '{1}', time '07:30',
-          ((current_date + (7 - (extract(isodow from current_date)::int - 1) % 7)) + time '07:30') at time zone 'Asia/Kolkata',
+          ((today + (7 - (extract(isodow from today)::int - 1) % 7)) + time '07:30') at time zone 'Asia/Kolkata',
           now() - interval '2 days');
 
   -- Sunita Teacher Test's weeks, Monday to Saturday as 4-A's register above.
@@ -666,7 +670,7 @@ begin
   -- same whenever the seed runs.
   for d in
     select g::date as day, row_number() over (order by g) as rn
-    from generate_series(window_start, current_date - 1, interval '1 day') as g
+    from generate_series(window_start, today - 1, interval '1 day') as g
     where extract(isodow from g) < 7
   loop
     -- Rahat's home page each morning: a day with a visit, so the day is in

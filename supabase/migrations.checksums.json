@@ -271,6 +271,9 @@
     "20261223010000_fit_my_school.sql": "sha256:5b73ab94a3e9493373cc9ecb1d04a4df5ec0bd9d9c30b334233c5b16ef4956f0",
     "20261223020000_only_the_admin_sets_the_ways_to_pay.sql": "sha256:930553c6330c46540facf6aeadaa9d56ae46bdf780026be3dc660a71a5913a72",
     "20261223025000_several_dated_remarks.sql": "sha256:4f90602316a009d75eafa70d1088093bdff3a954edc579819a673b2e99e9a84e",
-    "20261223040000_parents_read_their_schools_quiet_hours.sql": "sha256:8edff9223aa5479a193d11c280a2a409e5cbae15e3beefbe2a2e3143c4f0b241"
+    "20261223040000_parents_read_their_schools_quiet_hours.sql": "sha256:8edff9223aa5479a193d11c280a2a409e5cbae15e3beefbe2a2e3143c4f0b241",
+    "20261223045000_delete_unpublished_test_and_publish_with_gaps.sql": "sha256:53bed9a0add55f561c897743a18df4da42b1acb3fbc57a64bccdbdaf49c3b35a",
+    "20261223050000_sender_closes_an_overdue_family_item.sql": "sha256:e5ce43f14221f2694e8845a0b71606cdecef994256df2cd2273f2f9c242862bf",
+    "20261223060000_forms_signed_on_paper.sql": "sha256:16da78325b34163b219a8e8d943cc87130206922818b4e38639bb59f08f97bf4"
   }
 }

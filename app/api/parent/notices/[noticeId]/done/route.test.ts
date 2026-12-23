@@ -52,6 +52,14 @@ describe("POST /api/parent/notices/[noticeId]/done", () => {
     expect(supabase.callsFor("rpc.mark_notice_done")).toEqual([]);
   });
 
+  // Decision 11: closed by its sender after its deadline (should-have a46), it takes no more presses.
+  it("tells the parent a notice its sender closed meanwhile no longer takes Done", async () => {
+    signedIn({ "rpc.mark_notice_done": { error: { code: "23514", hint: "notice_closed", message: "x" } } });
+    const res = await POST(req(), params(NOTICE));
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ ok: false, error: "This notice was closed, so it no longer takes answers." });
+  });
+
   it("is a 502 when the write fails", async () => {
     signedIn({ "rpc.mark_notice_done": { error: { message: "boom" } } });
     const res = await POST(req(), params(NOTICE));

@@ -7077,6 +7077,85 @@ export type Database = {
           },
         ]
       }
+      forms_signed_on_paper: {
+        Row: {
+          answer: string
+          file_id: string
+          id: string
+          issue_id: string
+          mistake_marked_at: string | null
+          mistake_marked_by: string | null
+          notice_id: string
+          recorded_at: string
+          recorded_by: string | null
+          school_id: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer: string
+          file_id: string
+          id?: string
+          issue_id: string
+          mistake_marked_at?: string | null
+          mistake_marked_by?: string | null
+          notice_id: string
+          recorded_at?: string
+          recorded_by?: string | null
+          school_id: string
+          student_id: string
+        }
+        Update: {
+          answer?: string
+          file_id?: string
+          id?: string
+          issue_id?: string
+          mistake_marked_at?: string | null
+          mistake_marked_by?: string | null
+          notice_id?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          school_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "forms_signed_on_paper_file_id_school_id_fkey"
+            columns: ["file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "forms_signed_on_paper_issue_id_school_id_fkey"
+            columns: ["issue_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "issued_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "forms_signed_on_paper_notice_id_school_id_fkey"
+            columns: ["notice_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "notices"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "forms_signed_on_paper_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "forms_signed_on_paper_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       guardians: {
         Row: {
           address: string | null
@@ -8307,6 +8386,7 @@ export type Database = {
           created_at: string
           id: string
           mark_changed_at: string | null
+          mark_first_given_at: string | null
           notes: string | null
           obtained_marks: number | null
           school_id: string
@@ -8319,6 +8399,7 @@ export type Database = {
           created_at?: string
           id?: string
           mark_changed_at?: string | null
+          mark_first_given_at?: string | null
           notes?: string | null
           obtained_marks?: number | null
           school_id: string
@@ -8331,6 +8412,7 @@ export type Database = {
           created_at?: string
           id?: string
           mark_changed_at?: string | null
+          mark_first_given_at?: string | null
           notes?: string | null
           obtained_marks?: number | null
           school_id?: string
@@ -9106,6 +9188,9 @@ export type Database = {
           audience_label: string
           body: string
           class_level_ids: string[] | null
+          closed_at: string | null
+          closed_by_name: string | null
+          closed_by_user_id: string | null
           department_id: string | null
           due_on: string | null
           id: string
@@ -9142,6 +9227,9 @@ export type Database = {
           audience_label: string
           body?: string
           class_level_ids?: string[] | null
+          closed_at?: string | null
+          closed_by_name?: string | null
+          closed_by_user_id?: string | null
           department_id?: string | null
           due_on?: string | null
           id?: string
@@ -9178,6 +9266,9 @@ export type Database = {
           audience_label?: string
           body?: string
           class_level_ids?: string[] | null
+          closed_at?: string | null
+          closed_by_name?: string | null
+          closed_by_user_id?: string | null
           department_id?: string | null
           due_on?: string | null
           id?: string
@@ -14809,6 +14900,7 @@ export type Database = {
       auth_account_id: { Args: { addr: string }; Returns: string | null }
       auth_end_sessions: { Args: { target: string }; Returns: number }
       belongs_to_school: { Args: { s: string }; Returns: boolean }
+      blank_marks_i_see: { Args: { p_students: string[] }; Returns: { test_id: string; student_id: string }[] }
       boards_i_follow: { Args: Record<PropertyKey, never>; Returns: string[] }
       // Kept by hand: a child may have no relation, phone or email recorded;
       // Postgres records no nullability for a RETURNS TABLE column.
@@ -15114,6 +15206,23 @@ export type Database = {
           original_name: string
         }[]
       }
+      child_forms_signed_on_paper: {
+        Args: { p_student: string }
+        Returns: {
+          answer: string
+          can_mark_mistake: boolean
+          content_type: string
+          issue_id: string
+          issue_number: string
+          issue_title: string
+          notice_id: string
+          notice_title: string
+          paper_id: string
+          recorded_at: string
+          replaced: boolean
+          storage_path: string
+        }[]
+      }
       child_leave_i_record: { Args: { p_student: string; s: string }; Returns: boolean }
       // Called only inside tell_child_leave(), give_child_leave_reason() and withdraw_child_leave() (no grant to anyone).
       child_leave_teller: {
@@ -15207,6 +15316,7 @@ export type Database = {
         Returns: { last_ok_at: string | null; last_run_at: string | null }[]
       }
       close_issue_request: { Args: { p_request: string }; Returns: undefined }
+      close_notice: { Args: { p_notice_id: string }; Returns: undefined }
       close_memory: { Args: { p_entry: string; p_until: string }; Returns: undefined }
       close_record_note: { Args: { p_note: string; p_until: string }; Returns: undefined }
       codes_for_child: { Args: { p_student: string; s: string }; Returns: string[] }
@@ -15460,6 +15570,7 @@ export type Database = {
       }
       delete_document: { Args: { p_document: string }; Returns: undefined }
       delete_remark: { Args: { p_remark: string }; Returns: undefined }
+      delete_test: { Args: { p_test: string }; Returns: number }
       // Called only inside department_gives() (no grant to anyone); kept by
       // hand as nullable: a department that carries no access has no code.
       department_access_code: { Args: { p_key: string }; Returns: string | null }
@@ -15717,6 +15828,8 @@ export type Database = {
           issue_path: string | null
           issue_title: string | null
           notice_id: string
+          paper_answer: string | null
+          paper_at: string | null
           school_id: string
           signatures_done: number
           student_id: string
@@ -16487,6 +16600,7 @@ export type Database = {
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
       long_leave_plan_days: { Args: { p_school: string }; Returns: number }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
+      mark_paper_form_mistake: { Args: { p_paper: string }; Returns: undefined }
       mark_pay: {
         Args: { p_items: Json; p_key: string; p_month: string; p_school: string }
         Returns: { batch_id: string; saved: number; unchanged: number }[]
@@ -16925,6 +17039,7 @@ export type Database = {
       // the principal and the admin (migration 20261111210000).
       notice_done_count: { Args: { p_notice_id: string }; Returns: number | null }
       notice_held_by_me: { Args: { p_notice: string }; Returns: boolean }
+      notice_may_close: { Args: { p_notice: string }; Returns: boolean }
       choose_files_receiver: { Args: { p_school: string; p_staff: string; p_receiver: string | null }; Returns: undefined }
       // Rahat's server only (the service role).
       documents_pass_on_leavers: { Args: { p_limit: number }; Returns: number }
@@ -17025,6 +17140,17 @@ export type Database = {
       // Kept by hand as nullable: a mark the Rahat team or the sample data
       // wrote has no marked_at (migration 20261029120000).
       office_takes_its_people: { Args: { p_staff: string; s: string }; Returns: undefined }
+      paper_form_families: {
+        Args: { p_notices: string[] }
+        Returns: { notice_id: string; signed_on: string | null; student_id: string }[]
+      }
+      // Called only inside record_signed_on_paper() (no grant to anyone).
+      paper_form_follower: { Args: { p_notice: string; p_student: string }; Returns: boolean }
+      paper_form_readable: { Args: { p_paper: string }; Returns: boolean }
+      // Called only by the functions of 20261223060000 (no grant to anyone).
+      paper_form_standing: { Args: { p_notice: string; p_student: string }; Returns: string }
+      // Called only inside notice_recipients_guard() (no grant to anyone).
+      paper_form_undone: { Args: { p_notice: string; p_student: string }; Returns: boolean }
       parent_child_attendance: {
         Args: { stu: string }
         Returns: {
@@ -17279,8 +17405,9 @@ export type Database = {
         }[]
       }
       // Kept by hand: the text of a withdrawn notice, a deadline, the days it
-      // takes, when replies close, Done, the reply and the reminder can all be
-      // empty; Postgres records no nullability for a RETURNS TABLE column.
+      // takes, when replies close, Done, the reply, the reminder and the
+      // closing can all be empty; Postgres records no nullability for a
+      // RETURNS TABLE column.
       parent_notices: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -17303,6 +17430,8 @@ export type Database = {
           title: string
           withdrawn_at: string | null
           withdrawn_by_name: string | null
+          closed_at: string | null
+          closed_by_name: string | null
         }[]
       }
       // Kept by hand, for the same reason as parent_children_display.
@@ -17639,6 +17768,10 @@ export type Database = {
         }
       }
       // Kept by hand: p_sent_by may be empty, as sent_by_staff_id may.
+      record_signed_on_paper: {
+        Args: { p_answer: string; p_file: string; p_notice: string; p_student: string }
+        Returns: string
+      }
       record_transfer_package_send: {
         Args: { p_issue_ids: string[]; p_school: string; p_sent_by: string | null; p_student: string; p_to_email: string }
         Returns: string
@@ -18730,6 +18863,7 @@ export type Database = {
           marks_entered: number
         }[]
       }
+      test_blanks: { Args: { p_test: string }; Returns: number }
       tests_i_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
       tests_published: { Args: Record<PropertyKey, never>; Returns: string[] }
       transfer_cover_data: { Args: { p_school: string; p_student: string }; Returns: Json }

@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-22 at be2f530
+verified: 2026-12-22 at 91c5f62
 ---
 # Requests: people reach each other through Rahat
 
@@ -574,8 +574,28 @@ families (`notice_waiting_families()`: the sender, the principal and the admin
 every one, a Class teacher today their Section's children placed today, anyone
 else nothing) and the Class teacher's list (`class_family_notices()`), and
 `remind_notice()` now takes a notice to parents (migration 20261111010000).
-Not built: a sender closing an overdue item without withdrawing it (decision
-11's "closed by the sender").
+
+Once its deadline has passed, the notice's page offers its sender Close, while
+any family has not done it (decision 11's "closed by the sender";
+should-have a46; `lib/notices/closing.ts`). The families still waiting are no
+longer asked: it leaves their "Waiting for you", the bell, their calendar and
+the Class teacher's list, and is reminded no more. Nobody can press Done,
+reply, upload or sign it any more, but unlike Withdraw its words and every
+answer already in stay. A family that had not done it reads "Closed by Mrs Rao
+on 20 Dec 2026. It no longer needs anything from you." on its page, and Closed
+beside it in their notices; the sender's page says who closed it and when, and
+still names the families who were waiting. The database holds who may close
+and when (`notice_may_close()`, `close_notice()`, migration 20261223050000):
+its sender, or, once the sender's last day has passed, the admin (not their
+post's next holder, who holds a leaver's notice only while it still collects
+answers); and it refuses any new answer to a closed notice, a slip signed
+on paper included (`record_signed_on_paper()`, migration 20261223060000). One answer was
+already in: a family whose signatures were all in before the closing still
+gets its signed copy finished, and its Done with it. As for a withdrawn
+notice, a closed one that asked a family for a reply no longer says one is
+awaited on the sender's page or the Notices list, and leaves the handover's
+open notices and the sender's "For your information" (`noticeStands()` in
+`lib/notices/closing.ts`); a reply that came before the closing stays shown.
 
 ### The admin's two settings
 
@@ -1207,7 +1227,11 @@ to a leaver to whoever takes their responsibility, else to the office, the
 asker told each time; the parent's end runs no model unless they ask Rahat in
 words; a parent's message carries no file (decided by Harsh on 5 Dec 2026,
 audit F-093, in place of attachments on a request waiting for parents'
-uploads); and the
+uploads), and a parent uploads only what the school asks for, in answer to a
+notice that names it or on its admission form; a request between members of
+staff carries no file either, since a member of staff passes a colleague a
+file by sharing it from the Workspace (later item a45, closed on 22 December
+2026 with nothing to build); and the
 counters run from day one, read on the Rahat team's side only.
 
 ## 7. Not built, and later
@@ -1220,12 +1244,6 @@ counters run from day one, read on the Rahat team's side only.
   yet (PTM slot bookings, once on this list, left the build plan on
   20 November 2026), so those questions still travel as messages and are answered by a
   person's tap; NextGen's data carries several of them as data without a flow.
-- **A sender closing an overdue family deadline item without withdrawing the
-  notice** (decision 11's "closed by the sender").
-- **Attachments on a request.** Decided by Harsh on 5 Dec 2026 (audit
-  F-093): a parent's message carries no file; a parent uploads only what the
-  school asks for, in answer to a notice that names it or on its admission
-  form. Files on a request between members of staff are not built.
 - **A request between staff about an applicant**, which waits for the child's
   record, since a request has no column for an application.
 - **Phone notifications**, which come with the Android and iOS apps

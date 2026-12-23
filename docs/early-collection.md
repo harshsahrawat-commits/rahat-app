@@ -2,7 +2,7 @@
 purpose: Early collection as built. Who may collect a child early at reception, the list of people a school lets collect and who keeps it, the office recording each collection after an ID check, who reads it and who is told
 read_when: Changing the early_collection setting, early_collection_people or early_collections, add_collect_person(), remove_collect_person(), record_early_collection(), early_collection_in_error(), child_collect_rule(), section_children_collected_early() or early_collections_to_tell_me(), or the screens that show a child collected early
 kind: living
-verified: 2026-12-22 at 27d644e
+verified: 2026-12-22 at 9991960
 ---
 # Early collection
 
@@ -139,9 +139,11 @@ recorded it, and, if it was recorded in error, who said so and when.
   reason ("Mrs Kapoor already marked it a wrong entry."). A refusal that means
   the record changed since the page read it (already marked, already off the
   list, already collected today, the school's rule or who keeps the list
-  changed, a full list, a person no longer on it) comes with the record as it
-  now stands (`present`), and the panel shows it beside the reason, so it stops
-  offering what was just refused (#1631; `changedSince()` names those hints).
+  changed, a full list, a person no longer on it, a parent picked under
+  "Collected by" who is no longer linked to the child) comes with the record as
+  it now stands (`present`), and the panel shows it beside the reason, so it
+  stops offering what was just refused (#1631, #1663; `changedSince()` names
+  those hints, and a "who" refusal counts when a parent was picked).
 - **The family's page** (`app/parent/EarlyCollectionSection.tsx`, through
   `app/api/parent/children/[studentId]/early-collection/route.ts`): the same
   panel for the family, with Add and Remove (which asks first, in the same
@@ -149,7 +151,16 @@ recorded it, and, if it was recorded in error, who said so and when.
   asking "Who is this?" as the child's details do when the family has more than
   one sign-in. The page asks it once for both sections
   (`app/parent/who-choice.ts`): a parent chosen, or Switch pressed, under one
-  is the one the other names at once. Where early collection is off and nothing is on record, the
+  is the one the other names at once, and a form already open asks again
+  with nobody ticked. A "who" refusal (a parent this sign-in
+  spoke for was given a sign-in of their own since the page was read) asks
+  again and reads the parents anew, as the child's details do (#1663); if
+  that read fails, the list, the form and the refusal stay as they were. The
+  panel waits for that read before it gives the refusal back, so an Add
+  pressed meanwhile is not saved and then put back off the screen by the
+  older list, and a read that brings the next day keeps the refusal and the
+  words typed (the panel starts afresh only for another child). Where
+  early collection is off and nothing is on record, the
   section does not show. A person someone else in the family took off since
   the page was read is told as such ("Ramesh Kumar is already off the list.")
   and the list shows as it now stands, as on the child's record; a change that
