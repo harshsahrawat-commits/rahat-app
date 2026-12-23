@@ -9,7 +9,7 @@ import {
   claudeTrouble,
   noteClaudeFailure,
   runClaudeCreditWatch,
-  takeCreditRefusals,
+  takeClaudeRefusals,
   type ClaudeCreditDeps,
 } from "./claude-credit";
 
@@ -53,13 +53,15 @@ describe("Why Claude refused", () => {
     expect(claudeTrouble("credit balance is too low")).toBeNull();
   });
 
-  it("Counts only the refusals for want of credit, and hands each over once", () => {
-    takeCreditRefusals();
+  it("Counts the refusals for want of credit and those for the key or the account apart, nothing else, and hands each over once", () => {
+    takeClaudeRefusals();
     noteClaudeFailure(NO_CREDIT());
     noteClaudeFailure(answered(529, "overloaded_error", "Overloaded"));
+    noteClaudeFailure(answered(429, "rate_limit_error", "Slow down"));
+    noteClaudeFailure(answered(401, "authentication_error", "invalid x-api-key"));
     noteClaudeFailure(NO_CREDIT());
-    expect(takeCreditRefusals()).toBe(2);
-    expect(takeCreditRefusals()).toBe(0);
+    expect(takeClaudeRefusals()).toEqual({ credit: 2, setup: 1 });
+    expect(takeClaudeRefusals()).toEqual({ credit: 0, setup: 0 });
   });
 });
 
@@ -67,7 +69,7 @@ describe("Why Claude refused", () => {
 const at = (hour: number, minute = 0) => new Date(Date.UTC(2026, 11, 24, hour - 5, minute - 30));
 
 /** The day's earlier runs, by what each kept of this warning (null for a run before it was built). */
-function fakeDb(earlier: Array<{ emailed: boolean } | null>, error: { code: string; message: string } | null = null) {
+function fakeDb(earlier: Array<{ emailed: string[] } | null>, error: { code: string; message: string } | null = null) {
   const gte = vi.fn(async () => (error ? { data: null, error } : { data: earlier.map((claudeCredit) => ({ claudeCredit })), error: null }));
   const select = vi.fn(() => ({ gte }));
   const from = vi.fn(() => ({ select }));
@@ -76,7 +78,7 @@ function fakeDb(earlier: Array<{ emailed: boolean } | null>, error: { code: stri
 
 function deps(over: Partial<ClaudeCreditDeps> = {}) {
   const send = vi.fn<(email: SendEmailInput) => Promise<SendEmailResult>>(async () => ({ ok: true }));
-  return { send, all: { refused: 5, now: at(5), env: {}, send, endBy: Date.now() + 60_000, ...over } as ClaudeCreditDeps };
+  return { send, all: { refused: { credit: 5, setup: 0 }, now: at(5), env: {}, send, endBy: Date.now() + 60_000, ...over } as ClaudeCreditDeps };
 }
 
 describe("Telling Rahat's team that Claude refuses for want of credit", () => {
@@ -94,22 +96,47 @@ describe("Telling Rahat's team that Claude refuses for want of credit", () => {
     expect(email.to).toBe("harsh@userahat.com");
     expect(email.subject).toBe("Rahat's Anthropic credit has run out");
     expect(email.text).toContain("https://platform.claude.com/");
-    expect(watch).toEqual({ refused: 5, dayUnread: false, emailed: true, emailFailed: false });
+    expect(watch).toEqual({ refused: { credit: 5, setup: 0 }, dayUnread: false, emailed: ["credit"], emailFailed: [] });
     expect(claudeCreditOutcome(watch)).toBe("ok");
     expect(claudeCreditHadWork(watch)).toBe(true);
   });
 
   it("At 6 AM the same day, still without credit, no second email goes", async () => {
-    const { db } = fakeDb([null, { emailed: false }, { emailed: true }]);
+    const { db } = fakeDb([null, { emailed: [] }, { emailed: ["credit"] }]);
     const d = deps({ now: at(6) });
     const watch = await runClaudeCreditWatch(db, d.all);
     expect(d.send).not.toHaveBeenCalled();
-    expect(watch).toEqual({ refused: 5, dayUnread: false, emailed: false, emailFailed: false });
+    expect(watch).toEqual({ refused: { credit: 5, setup: 0 }, dayUnread: false, emailed: [], emailFailed: [] });
   });
 
-  it("In an hour Claude refused nothing for want of credit, nothing is read or sent", async () => {
+  it("When Claude refuses Rahat's key or account, the Rahat team gets one email a day in words of its own, saying where to check it", async () => {
+    const d = deps({ refused: { credit: 0, setup: 5 } });
+    const watch = await runClaudeCreditWatch(fakeDb([]).db, d.all);
+    expect(d.send).toHaveBeenCalledTimes(1);
+    const email = d.send.mock.calls[0]![0];
+    expect(email.to).toBe("harsh@userahat.com");
+    expect(email.subject).toBe("Claude is refusing Rahat's Anthropic key or account");
+    expect(email.text).toContain("https://platform.claude.com/");
+    expect(email.text).not.toMatch(/credit/i);
+    expect(email.idempotencyKey).toBe("claude-setup/2026-12-24");
+    expect(watch).toEqual({ refused: { credit: 0, setup: 5 }, dayUnread: false, emailed: ["setup"], emailFailed: [] });
+    expect(claudeCreditHadWork(watch)).toBe(true);
+
+    const next = deps({ refused: { credit: 0, setup: 5 }, now: at(6) });
+    expect(await runClaudeCreditWatch(fakeDb([{ emailed: ["setup"] }]).db, next.all)).toMatchObject({ emailed: [] });
+    expect(next.send).not.toHaveBeenCalled();
+  });
+
+  it("A key put right in the morning, with no credit behind it, still tells the team about the credit the same day", async () => {
+    const d = deps({ refused: { credit: 3, setup: 1 }, now: at(6) });
+    const watch = await runClaudeCreditWatch(fakeDb([{ emailed: ["setup"] }]).db, d.all);
+    expect(d.send.mock.calls.map(([e]) => e.idempotencyKey)).toEqual(["claude-credit/2026-12-24"]);
+    expect(watch).toMatchObject({ emailed: ["credit"], emailFailed: [] });
+  });
+
+  it("In an hour Claude refused nothing for the credit, the key or the account, nothing is read or sent", async () => {
     const { db, from } = fakeDb([]);
-    const d = deps({ refused: 0 });
+    const d = deps({ refused: { credit: 0, setup: 0 } });
     const watch = await runClaudeCreditWatch(db, d.all);
     expect(from).not.toHaveBeenCalled();
     expect(d.send).not.toHaveBeenCalled();
@@ -123,8 +150,8 @@ describe("Telling Rahat's team that Claude refuses for want of credit", () => {
   });
 
   it("Is the same words every time, whatever was refused, so it can hold no school's or child's details, and carries the day's key so Resend drops a repeat", async () => {
-    const one = deps({ refused: 1, now: at(5) });
-    const many = deps({ refused: 40, now: at(8, 45) });
+    const one = deps({ refused: { credit: 1, setup: 0 }, now: at(5) });
+    const many = deps({ refused: { credit: 40, setup: 0 }, now: at(8, 45) });
     await runClaudeCreditWatch(fakeDb([]).db, one.all);
     await runClaudeCreditWatch(fakeDb([]).db, many.all);
     expect(many.send.mock.calls[0]![0]).toEqual(one.send.mock.calls[0]![0]);
@@ -143,11 +170,11 @@ describe("Telling Rahat's team that Claude refuses for want of credit", () => {
     const refused = deps();
     refused.send.mockResolvedValueOnce({ ok: false, skipped: false, error: "network" });
     const failed = await runClaudeCreditWatch(fakeDb([]).db, refused.all);
-    expect(failed).toMatchObject({ emailed: false, emailFailed: true });
+    expect(failed).toMatchObject({ emailed: [], emailFailed: ["credit"] });
     expect(claudeCreditOutcome(failed)).toBe("failed");
 
     const slow = deps({ endBy: Date.now() + 20 });
     slow.send.mockReturnValueOnce(new Promise(() => {}));
-    expect(await runClaudeCreditWatch(fakeDb([]).db, slow.all)).toMatchObject({ emailed: false, emailFailed: true });
+    expect(await runClaudeCreditWatch(fakeDb([]).db, slow.all)).toMatchObject({ emailed: [], emailFailed: ["credit"] });
   });
 });

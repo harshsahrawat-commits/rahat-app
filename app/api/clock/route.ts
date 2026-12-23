@@ -12,7 +12,7 @@ import { noteLinesOutcome, runNoteLinesClock } from "@/lib/memory/note-lines-clo
 import { memoryCopy } from "@/lib/memory/operations";
 import { productKey } from "@/lib/memory/copy.mjs";
 import { creditHadWork, creditOutcome, readCredit, runCreditWatch } from "@/lib/memory/credit-watch";
-import { claudeCreditHadWork, claudeCreditOutcome, runClaudeCreditWatch, takeCreditRefusals } from "@/lib/claude-credit";
+import { claudeCreditHadWork, claudeCreditOutcome, runClaudeCreditWatch, takeClaudeRefusals } from "@/lib/claude-credit";
 import { sendEmail } from "@/lib/email/resend";
 import { recheckOutcome, runRecheckClock } from "@/lib/recheck/clock";
 import { leaversOutcome, runLeaversClock } from "@/lib/leaving/clock";
@@ -54,7 +54,8 @@ import { learnedOutcome, runLearnedClock } from "@/lib/staff-page/learned-clock"
  * (lib/leaving/file-sort-clock.ts), then Rahat's short lines repeating
  * each new note on a child's page (lib/memory/note-lines-clock.ts), then,
  * last, the warning to the Rahat team when Claude refused any of these for
- * want of credit (lib/claude-credit.ts), each reported on its own.
+ * want of credit, or refused the key or the account (lib/claude-credit.ts),
+ * each reported on its own.
  * Each run is one row in clock_runs, started before the work and finished
  * after it, so an admin can see that the clock is running.
  *
@@ -200,10 +201,11 @@ export async function POST(request: Request) {
         endBy: runStarted + maxDuration * 1000 - 10_000,
       })
     : { read: 0, lines: 0, dropped: 0, failed: 0, unreadable: 0, listFailed: false, usd: 0 };
-  // Claude's refusals for want of credit, whichever part met them, so after
-  // the last call to Claude: one email to the Rahat team a day.
+  // Claude's refusals for want of credit, or of the key or the account,
+  // whichever part met them, so after the last call to Claude: one email of
+  // each kind to the Rahat team a day.
   const claudeCredit = await runClaudeCreditWatch(db, {
-    refused: takeCreditRefusals(),
+    refused: takeClaudeRefusals(),
     now: new Date(),
     env: process.env,
     send: sendEmail,

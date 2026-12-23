@@ -147,13 +147,14 @@ copy, from 5 to 9 in India's morning, at most 5 a run, the oldest first, while t
   answer counts, and so does a reading the database refused to keep; after two mornings of those
   it is shown by its title alone. No credit, a bad key, too many calls, Anthropic being down or a
   copy that would not open counts for nothing: the circular waits for a later morning, up to 14
-  days counting the day it was kept. No answer in time may be a long circular or Anthropic
-  hanging, so that circular is tried once a morning. The circular's own failures and the answers
-  that did not come in time are at most eight tries together. No credit, a bad key or too many
+  days counting the day it was kept. No answer in the full 60 seconds may be a long circular or
+  Anthropic hanging, so that circular is tried once a morning. The circular's own failures and
+  those are at most eight tries together. A reading cut off sooner, because the clock's run was
+  ending, counts for nothing and is tried again the next hour. No credit, a bad key or too many
   calls also ends that hour's reading, since the next circular would meet the same. What each
   circular met is kept in the run's `clock_runs` summary (`boardReading.misses`, by the circular's
-  id); when the earlier runs cannot be read, nothing is read that hour. No credit also emails the
-  Rahat team (`docs/operations.md`, "Rahat's clock").
+  id); when the earlier runs cannot be read, nothing is read that hour. No credit or a bad key also
+  emails the Rahat team (`docs/operations.md`, "Rahat's clock").
 
 **The bank** (`lib/board-circulars/bank.ts`) holds thirty past circulars, 22 July to 17 November
 2026, marked on 28 November 2026 by a Claude reader from the PDFs (the owner may change any mark),

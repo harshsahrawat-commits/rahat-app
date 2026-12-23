@@ -21,8 +21,9 @@
  * shown by its title. No credit, a bad key, too many calls or Anthropic being
  * down holds nothing against it: it waits for a later morning (#1812, where a
  * day without credit would have left every circular unread for good). No answer
- * in time may be either, so it is tried once a morning; own failures and those
- * together cost at most MOST_TRIES tries. What each circular met is kept in the
+ * in the full time may be either, so it is tried once a morning; own failures
+ * and those together cost at most MOST_TRIES tries. One cut off sooner, because
+ * the run was ending, counts for nothing; a run has time for one such at most. What each circular met is kept in the
  * run's clock_runs summary (misses, by a public circular's id), so no new table
  * is needed, and the one tried longest ago goes first, so none holds up the rest.
  */
@@ -74,8 +75,14 @@ export function summaryOf(lines: readonly string[]): string | null {
   return kept.join("\n").slice(0, 600).trim();
 }
 
-/** Why a reading gave no word on the circular itself: Claude could not be asked, or no answer came in time. */
-export type ReaderTrouble = ClaudeTrouble | "slow";
+/**
+ * Why a reading gave no word on the circular itself: Claude could not be asked,
+ * no answer came in the full time a reading may take ("slow"), or it was cut
+ * off sooner because the clock's run was ending ("short").
+ */
+export type ReaderTrouble = ClaudeTrouble | "slow" | "short";
+/** The troubles the next circular would meet too, so they end the hour's readings. */
+const ENDS_THE_HOUR: ReadonlySet<ReaderTrouble | null> = new Set<ReaderTrouble>(["credit", "setup", "busy"]);
 
 /** The longest one reading may take, and the shortest worth starting. */
 export const READ_TIMEOUT_MS = 60_000;
@@ -129,8 +136,9 @@ export async function readCircularPdf(
   } catch (e) {
     console.error("[board-circulars] reading failed:", e instanceof Anthropic.APIError || e instanceof AnthropicError ? e.message : "unknown error");
     const trouble = noteClaudeFailure(e);
-    // A circular too long to read in the time, or Anthropic hanging: the error does not say which.
-    if (e instanceof APIConnectionTimeoutError) return { trouble: "slow" };
+    // In the full time: a circular too long to read, or Anthropic hanging; the
+    // error does not say which. In less, the next hour has the full time to give.
+    if (e instanceof APIConnectionTimeoutError) return { trouble: timeoutMs < READ_TIMEOUT_MS ? "short" : "slow" };
     return trouble && { trouble };
   }
 }
@@ -263,8 +271,7 @@ export async function runReaderClock(db: Db, deps: ReaderDeps): Promise<ReaderCl
     // What a reading may take: what is left of the run once the judgment and
     // the save are allowed for. Too little, and it waits for the next hour.
     const room = Math.min(READ_TIMEOUT_MS, deps.endBy - Date.now() - JUDGE_WORST_MS - SAVE_MS);
-    const refused = out.trouble !== null && out.trouble !== "down" && out.trouble !== "slow";
-    if (refused || asked >= READS_A_RUN || Date.now() >= deps.stopBy || room < SHORTEST_READ_MS) {
+    if (ENDS_THE_HOUR.has(out.trouble) || asked >= READS_A_RUN || Date.now() >= deps.stopBy || room < SHORTEST_READ_MS) {
       out.waiting += 1;
       continue;
     }

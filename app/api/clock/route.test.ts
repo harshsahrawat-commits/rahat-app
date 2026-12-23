@@ -3,7 +3,7 @@ import { POST } from "./route";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { runMemoryClock } from "@/lib/memory/clock";
 import { runCreditWatch } from "@/lib/memory/credit-watch";
-import { noteClaudeFailure, runClaudeCreditWatch, takeCreditRefusals } from "@/lib/claude-credit";
+import { noteClaudeFailure, runClaudeCreditWatch, takeClaudeRefusals } from "@/lib/claude-credit";
 import { APIError } from "@anthropic-ai/sdk";
 import { memoryCopy } from "@/lib/memory/operations";
 import { runHabitsClock } from "@/lib/habits/clock";
@@ -176,7 +176,7 @@ const BOARD = { outcome: "unchanged" as const, kept: 0, notFetched: 0 };
 /** The reader's counts as the answer gives them; the run's record also keeps which circulars failed by their own fault. */
 const BOARD_READING = { read: 0, failed: 0, waiting: 0, trouble: null };
 const BOARD_READING_KEPT = { ...BOARD_READING, misses: {} as Record<string, "own"> };
-const CLAUDE_CREDIT_IDLE = { refused: 0, dayUnread: false, emailed: false, emailFailed: false };
+const CLAUDE_CREDIT_IDLE = { refused: { credit: 0, setup: 0 }, dayUnread: false, emailed: [], emailFailed: [] };
 
 const RECHECK = { failed: false, counts: { schools: 1, raised: 0, withdrawn: 2, lapsed: 0, offered_back: 0 } };
 const LEAVERS = { failed: false, passed: 1, moved: 0 };
@@ -213,8 +213,8 @@ beforeEach(() => {
   vi.mocked(createAdminClient).mockReset();
   vi.mocked(runMemoryClock).mockReset().mockResolvedValue({ ...COUNTS });
   vi.mocked(runCreditWatch).mockReset().mockResolvedValue({ ...CREDIT_IDLE });
-  takeCreditRefusals();
-  vi.mocked(runClaudeCreditWatch).mockReset().mockImplementation(async (_db, d) => ({ ...CLAUDE_CREDIT_IDLE, refused: d.refused, emailed: d.refused > 0 }));
+  takeClaudeRefusals();
+  vi.mocked(runClaudeCreditWatch).mockReset().mockImplementation(async (_db, d) => ({ ...CLAUDE_CREDIT_IDLE, refused: d.refused, emailed: d.refused.credit > 0 ? ["credit" as const] : [] }));
   vi.mocked(runHabitsClock).mockReset().mockResolvedValue({ ...HABITS });
   vi.mocked(runPatternsClock).mockReset().mockResolvedValue({ ...PATTERNS });
   vi.mocked(runPatternTellingsClock).mockReset().mockResolvedValue({ ...TELLINGS });
@@ -344,16 +344,16 @@ describe("POST /api/clock", () => {
     const before = Date.now();
     const res = await call(`Bearer ${SECRET}`);
     const deps = vi.mocked(runClaudeCreditWatch).mock.calls[0]![1];
-    expect(deps.refused).toBe(2);
+    expect(deps.refused).toEqual({ credit: 2, setup: 0 });
     expect(deps.endBy).toBeLessThan(before + 180_000);
-    expect(await res.json()).toMatchObject({ outcome: "partial", claudeCredit: { refused: 2, emailed: true } });
-    expect(runs.update).toHaveBeenLastCalledWith(expect.objectContaining({ summary: expect.objectContaining({ claudeCredit: { ...CLAUDE_CREDIT_IDLE, refused: 2, emailed: true } }) }));
+    expect(await res.json()).toMatchObject({ outcome: "partial", claudeCredit: { refused: { credit: 2, setup: 0 }, emailed: ["credit"] } });
+    expect(runs.update).toHaveBeenLastCalledWith(expect.objectContaining({ summary: expect.objectContaining({ claudeCredit: { ...CLAUDE_CREDIT_IDLE, refused: { credit: 2, setup: 0 }, emailed: ["credit"] } }) }));
 
     // The next hour counts from nothing, and an idle warning stays out of the run's word.
     wireRuns();
-    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ outcome: "ok", claudeCredit: { refused: 0 } });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ outcome: "ok", claudeCredit: { refused: { credit: 0, setup: 0 } } });
     // An email that did not go makes the run partial.
-    vi.mocked(runClaudeCreditWatch).mockResolvedValueOnce({ refused: 1, dayUnread: false, emailed: false, emailFailed: true });
+    vi.mocked(runClaudeCreditWatch).mockResolvedValueOnce({ refused: { credit: 0, setup: 1 }, dayUnread: false, emailed: [], emailFailed: ["setup"] });
     wireRuns();
     expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ outcome: "partial" });
   });
