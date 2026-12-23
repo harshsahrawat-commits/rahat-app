@@ -158,6 +158,20 @@ describe("readSectionCards", () => {
     ]);
   });
 
+  it("fills each child's Learning areas from that child's own progress card for the term, and none for a child with no card (audit F-162)", async () => {
+    const db = createMockSupabase({
+      responses: responses({
+        "progress_cards.select": { data: [{ student_id: AARAV, areas: { cognitive: { level: "beginner" } } }] },
+      }),
+    });
+    const [diya, aarav] = (await read(db))!.children;
+    expect(aarav!.records!.lists.areas).toEqual([{ "areas.name": "Cognitive development", "areas.level": "Beginner (Stream)" }]);
+    expect(diya!.records!.lists.areas).toEqual([]);
+    const calls = db.callsFor("progress_cards");
+    expect(has(calls, "eq", "term_id", TERM)).toBe(true);
+    expect(calls.some((c) => c.method === "in" && c.args[0] === "student_id")).toBe(true);
+  });
+
   it("asks for the children in pieces and pages, and for the term's own days, tests and remarks", async () => {
     const db = createMockSupabase({ responses: responses() });
     await read(db);

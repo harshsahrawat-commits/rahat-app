@@ -243,6 +243,7 @@ export function reachesScreen(screen: string, reach: QuickLinkReach): boolean {
 export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/your-class": "Your Class",
   "/your-class/report-cards": "Report cards",
+  "/your-class/progress-card": "Progress card",
   "/report-cards": "Report cards to issue",
   "/classes": "Classes",
   "/classes/attendance-rules": "Attendance rules",

@@ -1004,7 +1004,7 @@ keep a **progress card** in place of tests and marks (audit F-162; Harsh, 22
 December 2026: "Mrs Das (UKG-A) opens Aarav's progress card, marks a level in
 each area, writes a remark, and the parents read it at the end of term. She
 never sees a marks screen."). The database part is migration
-`20261224080000`; the screens follow it.
+`20261224080000`.
 
 - **Off until onboarding switches it on.** The card is a module, "Progress
   card", which only the Rahat team switches on for a school
@@ -1042,6 +1042,18 @@ never sees a marks screen."). The database part is migration
   teaching group in a covered Class (`progress_card_groups`); tests kept there
   before the card was switched on, and their marks, stay as they are and stay
   readable.
+- **The screens.** Your Class shows a Progress card panel for a Section in a
+  covered Class, leading to Your Class › Progress card
+  ([page](../app/[school]/your-class/progress-card/page.tsx)): the term's
+  children with how far each card has got, the open child's card with a Level
+  and an optional Remark for each area, and Share for the term's finished
+  cards. The children listed are the term's (`progress_card_children`), so a
+  child who has since moved on keeps a row marked "No longer in UKG-A". The
+  report card's Learning areas are filled from the term's shared card
+  ([card-records.ts](../lib/documents/card-records.ts)). The family's page,
+  School set-up's setting and the side menu follow in the next change. The
+  six area names stay fixed in version 1; a school's own names wait until a
+  school asks (the coordinator with Harsh, 22 December 2026).
 
 ### Records are never lost when the structure changes
 

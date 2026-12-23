@@ -128,7 +128,7 @@ export async function readSectionCards(
   // The term so far: cards looked at mid-term count the days marked until today.
   const until = today < term.ends_on ? today : term.ends_on;
 
-  const [sessionRead, details, places, links, attendance, studies, remarks] = await Promise.all([
+  const [sessionRead, details, places, links, attendance, studies, remarks, progress] = await Promise.all([
     db.from("academic_sessions").select("name").eq("school_id", schoolId).eq("id", term.session_id).maybeSingle(),
     // The date of birth and the admission's parents, each only when the access rule shows it (#64).
     Promise.all(
@@ -187,6 +187,17 @@ export async function readSectionCards(
         .in("student_id", piece)
         .gte("written_at", `${term.starts_on}T00:00:00+05:30`)
         .lte("written_at", `${term.ends_on}T23:59:59+05:30`)
+        .order("id")
+        .range(from, to),
+    ),
+    // Each child's progress card for the term, in a Class that keeps one (audit F-162).
+    forChildren(ids, (piece, from, to) =>
+      db
+        .from("progress_cards")
+        .select("student_id, areas")
+        .eq("school_id", schoolId)
+        .eq("term_id", term.id)
+        .in("student_id", piece)
         .order("id")
         .range(from, to),
     ),
@@ -273,6 +284,7 @@ export async function readSectionCards(
   const attendanceOf = byChild(attendance);
   const studiesOf = byChild(studies);
   const remarksOf = byChild(remarks);
+  const progressOf = new Map(progress.map((r) => [r.student_id, r.areas] as const));
   const marksOf = byChild(marks);
 
   const children = placed.map((c): SectionCard => {
@@ -300,6 +312,7 @@ export async function readSectionCards(
         tests,
         marks: marksOf(c.studentId),
         remarks: remarksOf(c.studentId),
+        progress: progressOf.get(c.studentId) ?? null,
         bands,
         today,
       }),

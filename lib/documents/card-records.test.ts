@@ -226,6 +226,28 @@ describe("readCardRecords", () => {
     );
   });
 
+  it("fills Learning areas from Aarav's UKG progress card for the term, each level as Beginner (Stream), and reads it for that child and term only (audit F-162)", async () => {
+    const db = createMockSupabase({
+      responses: responses({
+        "progress_cards.select": {
+          data: { areas: { language: { level: "progressing", remark: "Tells a story in order." }, physical: { level: "proficient" } } },
+        },
+      }),
+    });
+    const records = (await read(db))!;
+    expect(records.lists.areas).toEqual([
+      { "areas.name": "Physical development", "areas.level": "Proficient (Sky)" },
+      { "areas.name": "Language and literacy", "areas.level": "Progressing (Mountain)" },
+    ]);
+    expect(filters(db.callsFor("progress_cards"))).toEqual(
+      expect.arrayContaining([
+        ["eq", "school_id", SCHOOL],
+        ["eq", "student_id", CHILD],
+        ["eq", "term_id", TERM],
+      ]),
+    );
+  });
+
   it("prints the grades of the card's stage: the school's own for Class 6's Middle stage, the stage asked for, CBSE's for a Class off the list (#512)", async () => {
     // Middle stage at this school: A from 75, B from 50, C below. Mathematics is 98 / 120 (82%), English 40 / 100.
     const middle = [

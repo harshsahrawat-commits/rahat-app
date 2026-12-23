@@ -30,8 +30,13 @@
  *   saved with no term belongs to the term its date falls in, testsOfTerm),
  *   and its teacher's latest remark of the term; the assessment record lists
  *   each test. The Class teacher's latest remark of the term is the card's.
- * - Not kept by Rahat yet, so empty: learning area levels, the child's own
- *   words, the parent's feedback and the result of the year.
+ * - Learning areas: in a Class that keeps a progress card in place of tests
+ *   (audit F-162), the child's card for the term, each area with a level as
+ *   "Beginner (Stream)" (lib/progress-card/areas.ts), read like a remark: the
+ *   Class teacher reads her own before she shares it, everyone else once it
+ *   is shared (migration 20261224080000). Elsewhere the list stays empty.
+ * - Not kept by Rahat yet, so empty: the child's own words, the parent's
+ *   feedback and the result of the year.
  *
  * readCardTerms gives the page the current session's terms to choose from.
  *
@@ -47,6 +52,7 @@ import { collapseToDays } from "@/lib/parent/attendance";
 import { dayInWords } from "@/lib/school/dates";
 import { sectionLabel } from "@/lib/school/labels";
 import type { AdminActor } from "@/lib/school/admin-action";
+import { areaItems, readAreas } from "@/lib/progress-card/areas";
 import { readCount, readData } from "@/lib/supabase/read-guard";
 
 type Db = AdminActor["supabase"];
@@ -184,7 +190,7 @@ export async function readCardRecords(
   // The term so far: a card looked at mid-term counts the days marked until today.
   const until = input.today < term.ends_on ? input.today : term.ends_on;
 
-  const [section, teacher, principal, links, marked, studies, remarks, grades] = await Promise.all([
+  const [section, teacher, principal, links, marked, studies, remarks, grades, progress] = await Promise.all([
     db.from("sections").select("name, class_levels(name, short_name, standard_level)").eq("school_id", schoolId).eq("id", place.section_id).maybeSingle(),
     db
       .from("responsibility_assignments")
@@ -230,6 +236,8 @@ export async function readCardRecords(
       .gte("written_at", `${term.starts_on}T00:00:00+05:30`)
       .lte("written_at", `${term.ends_on}T23:59:59+05:30`),
     readSchoolGrades(db, schoolId),
+    // The child's progress card for the term, in a Class that keeps one (audit F-162).
+    db.from("progress_cards").select("areas").eq("school_id", schoolId).eq("student_id", input.studentId).eq("term_id", term.id).maybeSingle(),
   ]);
 
   const sectionRow = readData(section);
@@ -281,6 +289,7 @@ export async function readCardRecords(
     tests,
     marks,
     remarks: readData(remarks) ?? [],
+    progress: readData(progress)?.areas ?? null,
     // The grades of the card's stage: the one asked for, else the one the child's Class prints.
     bands: bandsFor(grades, input.stage !== undefined ? input.stage : stageForLevel(classLevel?.standard_level ?? null)),
     today: input.today,
@@ -333,6 +342,8 @@ export type CardParts = {
   tests: readonly TestRow[];
   marks: readonly MarkRow[];
   remarks: readonly RemarkRow[];
+  /** The areas of the child's progress card for the term, as stored, in a Class that keeps one (audit F-162); else none. */
+  progress?: unknown;
   /** The grade bands of the stage whose card is printed (grade-bands.ts). */
   bands: readonly GradeBand[];
   today: string;
@@ -433,7 +444,7 @@ export function cardRecordsOf(p: CardParts): CardRecords {
       "words.parent": null,
       "words.result": null,
     },
-    lists: { subjects: subjectItems, assessments: assessmentItems, areas: [] },
+    lists: { subjects: subjectItems, assessments: assessmentItems, areas: areaItems(readAreas(p.progress ?? null)) },
   };
 }
 
