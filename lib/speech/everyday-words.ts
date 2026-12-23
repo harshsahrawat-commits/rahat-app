@@ -9,6 +9,18 @@
 // Lower case; a heard word is compared as it is written, its case aside. A word that is also a child's name (Das,
 // Isha, Raksha) is never listed: such a word is the child's name and stays as it is. Pure data.
 
+const PLACES = [
+  "india", "bharat", "nepal", "bhutan", "america", "england", "britain", "china", "japan", "russia", "france",
+  "germany", "australia", "canada", "africa", "asia", "europe", "dubai", "usa", "mexico",
+  "andhra", "pradesh", "arunachal", "assam", "bihar", "chhattisgarh", "goa", "gujarat", "haryana", "himachal",
+  "jharkhand", "karnataka", "kerala", "madhya", "maharashtra", "manipur", "meghalaya", "mizoram", "nagaland", "odisha",
+  "orissa", "punjab", "rajasthan", "sikkim", "nadu", "telangana", "tripura", "uttar", "uttarakhand", "bengal", "delhi",
+  "kashmir", "ladakh", "puducherry", "chandigarh", "mumbai", "bombay", "chennai", "madras", "kolkata", "calcutta",
+  "bengaluru", "bangalore", "hyderabad", "pune", "jaipur", "lucknow", "patna", "bhopal", "indore", "nagpur", "surat",
+  "ahmedabad", "kanpur", "agra", "varanasi", "noida", "gurgaon", "gurugram",
+  "northeast", "southeast", "northwest", "southwest",
+];
+
 export const EVERYDAY_WORDS: ReadonlySet<string> = new Set([
   // Days and months.
   "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
@@ -21,16 +33,7 @@ export const EVERYDAY_WORDS: ReadonlySet<string> = new Set([
   "maths", "math", "mathematics", "science", "physics", "chemistry", "biology", "history", "geography", "civics",
   "economics", "commerce", "accountancy", "accounts", "computer", "computers", "drawing", "music", "dance", "sports",
   "games", "yoga", "grammar", "literature", "algebra", "geometry", "teacher", "principal", "madam", "sir",
-  // Places.
-  "india", "bharat", "nepal", "bhutan", "america", "england", "britain", "china", "japan", "russia", "france",
-  "germany", "australia", "canada", "africa", "asia", "europe", "dubai", "usa",
-  "andhra", "pradesh", "arunachal", "assam", "bihar", "chhattisgarh", "goa", "gujarat", "haryana", "himachal",
-  "jharkhand", "karnataka", "kerala", "madhya", "maharashtra", "manipur", "meghalaya", "mizoram", "nagaland", "odisha",
-  "orissa", "punjab", "rajasthan", "sikkim", "nadu", "telangana", "tripura", "uttar", "uttarakhand", "bengal", "delhi",
-  "kashmir", "ladakh", "puducherry", "chandigarh", "mumbai", "bombay", "chennai", "madras", "kolkata", "calcutta",
-  "bengaluru", "bangalore", "hyderabad", "pune", "jaipur", "lucknow", "patna", "bhopal", "indore", "nagpur", "surat",
-  "ahmedabad", "kanpur", "agra", "varanasi", "noida", "gurgaon", "gurugram",
-  "northeast", "southeast", "northwest", "southwest",
+  ...PLACES,
   // Festivals.
   "diwali", "holi", "eid", "christmas", "dussehra", "navratri", "pongal", "onam", "lohri",
   // Family.
@@ -51,4 +54,11 @@ export const EVERYDAY_WORDS: ReadonlySet<string> = new Set([
 /** Whether a word, as heard, is an everyday word listed here. */
 export function everydayWord(word: string): boolean {
   return EVERYDAY_WORDS.has(word.toLowerCase());
+}
+
+const TOWNS: ReadonlySet<string> = new Set(PLACES);
+
+/** Whether a word is a town, a state or a country listed here, which a zoo or a cup may be named after: "Delhi Zoo". */
+export function aTown(word: string): boolean {
+  return TOWNS.has(word.toLowerCase());
 }

@@ -15,8 +15,8 @@
  */
 
 import { ALSO_NAMES, COMMON_WORDS, MORE_COMMON_WORDS } from "./common-words";
-import { ASKS, DOERS, DOES, EVENTS, HOW_OFTEN, everydayPiece, pieceBeforeSurname, isVerb, type Piece } from "./everyday-piece";
-import { everydayWord } from "./everyday-words";
+import { ASKS, DOERS, DOES, EVENTS, HOW_OFTEN, canMeet, everydayPiece, pieceBeforeSurname, isVerb, type Piece } from "./everyday-piece";
+import { aTown, everydayWord } from "./everyday-words";
 import { FILLER, nameKey, numberAt, words } from "./spoken-marks";
 
 /** The most words of one piece asked about at once: a sentence about three classmates and one more. */
@@ -246,32 +246,56 @@ const FIRST_OF_TWO = new Set([...EVENTS, ..."roll spelling world talent story qu
 /** Of these, the subjects, which stand alone as well: "In Maths Call Yan helped" is Kalyan. */
 const STANDS_ALONE = /^(?:maths|mathematics|science|hindi|sanskrit|music|dance|yoga|library)$/;
 /** Whether two words with a capital may be one thing: "Roll Call" and "Swimming Cup", and not "In Sports Call Yan won". */
-const firstOfTwo = (first: string, second: string) =>
-  second === "call" ? /^(?:roll|phone|video)$/.test(first) : second === "zoo" ? /^(?:national|state)$/.test(first) : FIRST_OF_TWO.has(first) && !STANDS_ALONE.test(first);
+const firstOfTwo = (first: string, second: string, before: string) =>
+  second === "call"
+    ? /^(?:roll|phone|video|parents?|conference)$/.test(first) || (/^(?:on|during)$/.test(before) && /^(?:group|class|school|office|home|family)$/.test(first))
+    : /^(?:zoo|park)$/.test(second)
+      ? /^(?:national|state|children)$/.test(first)
+      : FIRST_OF_TWO.has(first) && !STANDS_ALONE.test(first);
+/** Places a class goes to that are on no list of everyday words, because half of a name may be heard as one: "Shop Alini" for Shalini. */
+const A_PLACE = new Set("city mall shop store market bank beach river lake hill valley island tower port hotel fort mandir masjid campus ride".split(" "));
+/** What is named after a town or a person: "Delhi Zoo", "Lodhi Park". */
+const hasAName = (word: string) => A_PLACE.has(word) || /^(?:zoo|park|cup)$/.test(word);
+/** What stands before a place, and before no person who does something: "At Phoenix Mall Swavik ran", but "We saw Raj Hill Kumar today" is one name. */
+const NO_PERSON = /^(?:the|at|in|inside|outside)$/;
 /** What a school's meet is called by, before a "Meet" that is no child: "the Zonal Meet". */
 const KIND_OF_MEET = new Set("zonal district state regional national cluster divisional block taluka interschool interhouse athletic athletics swimming annual".split(" "));
 /** These come before a child called Meet as well: "The junior Meet Kumar", "In Maths Meet Kumar did well". The event is "at the Junior Meet". */
 const CHILD_MEET = /^(?:junior|senior|house|school|teacher|parent|grandparent|founder|maths|mathematics|science|hindi|sanskrit|music|dance|yoga|library)$/;
+/** These begin a school's own name as well: "At National School Meet Kumar is loved". */
+const NAMES_A_SCHOOL = /^(?:national|state|district|regional)$/;
 /** Whether a "Meet" is the event, by the three words before it, the nearest first, and whether the nearest has a capital. */
 const aMeet = (kind: string, before: string, first: string, capital: boolean) => {
   if (/^(?:father|mother)$/.test(kind)) return false;
   if (!CHILD_MEET.test(kind)) return EVENTS.has(kind) || (before === "the" && KIND_OF_MEET.has(kind));
+  if (kind === "school" && NAMES_A_SCHOOL.test(before) && first !== "the") return false;
   if (before === "inter" || KIND_OF_MEET.has(before) || (kind === "teacher" && /^parents?$/.test(before))) return true;
   const when = /^(?:at|in|on|during|before|after)$/.test(first);
   if (before === "the") return when;
   // "At School Meet Swavik won" and "At our School Meet Swavik won", and not "At our school Meet Kumar did well", "At Maths
-  // Meet Kumar did well", "At his House Meet Kumar won", "In our School Meet Kumar is the tallest" nor "At Modern School Meet
-  // Kumar is loved".
+  // Meet Kumar did well", "At his House Meet Kumar won", "In our School Meet Kumar is the tallest", "At Modern School Meet
+  // Kumar is loved" nor "During our Maths Meet Kumar slept".
   if (!capital || /^(?:junior|senior|house)$/.test(kind)) return false;
-  return before === "at" ? !STANDS_ALONE.test(kind) : when && first !== "in" && /^(?:our|my|his|her|their|this|that|last|every|each|a)$/.test(before);
+  return before === "at" ? !STANDS_ALONE.test(kind) : (STANDS_ALONE.test(kind) ? first === "at" : when && first !== "in") && /^(?:our|my|his|her|their|this|that|last|every|each|a)$/.test(before);
 };
 /** A number that is no date's: "In Class 8 May Hesh sang". */
 const A_NUMBER_OF = /(?:^|[^\p{L}])(?:class|std|standard|grade|section|group|team|house|test|exam|paper|term|unit|round|level|period|chapter|lesson|page|roll|number|no\.?)[^\S\n]+\p{N}{1,2}[^\S\n]+$/iu;
 /** Said to somebody, with their name after it: "Well done, Call Yan". */
 const PRAISE = /(?:^|[^\p{L}])(?:well done|good (?:job|work)|great (?:job|work)|bravo|congratulations|congrats|thank you|thanks|happy birthday|get well soon|sorry),[^\S\n]+$/iu;
+/** Said to somebody, or about when: "Note for Aarav, Call Yan and Zoya" and "If you see Aarav, Call Yan and Zoya" ask for a call, and list nobody. */
+const SAID_TO = /(?:^|[.!?।:\n]["”’')]*[^\S\n]*)["“‘'(]?(?:notes?|reminder|message|request|dear|hi|hello|hey|please|if|when|once|unless)(?!\p{L})[^.!?।:\n]*$/iu;
+/** What is asked for with the call: "Aarav, Call Yan and ask for the form", "Aarav, Call Yan, tell him". */
+const AND_ASK =
+  /^(?:,|[^\S\n]+and(?!\p{L})|,[^\S\n]+and(?!\p{L}))[^\S\n]+(?:then[^\S\n]+)?(?:ask|tell|say|remind|inform|check|find|give|send|get|take|let|make|see|show|speak|talk|discuss|share|collect|confirm|explain|request|thank|wish|invite|bring|write|note|fix|help|please)(?!\p{L})/u;
 /** What stands before the first word of a sentence, a line, what follows a colon, or what somebody says (and not `We praised "Sat Vik"`). */
 const BEGINS = /(?:^|[.!?।:\n])[\s"“‘'(]*(?:(?:[-–—•*]|\p{N}{1,2}\))\s+)?$|(?:^|[,(]\s*|(?:^|\s)(?:said|says|asked|shouted|wrote|replied)\s+)["“]$/iu;
 
+/** Words that stand between a helper and the child: "Will little Jas meet Kaur?", "Did Aarav, Zoya and Jas meet Kaur?" */
+const BESIDE_A_CHILD = /^(?:and|or|the|our|my|your|his|her|their|this|that|little|young|new|friend|classmate|brother|sister|cousin)$/;
+/** Where a teacher has somebody: "We had Jasmeet Kaur in class last year". */
+const IN_CLASS = /^[^\S\n]+(?:in[^\S\n]+(?:(?:our|my|this|the)[^\S\n]+)?(?:class|school|section|team|group)|with[^\S\n]+us|as)(?!\p{L})/iu;
+/** Before a word of the teacher's own in small letters: "our tree", "every city". */
+const BEFORE_A_WORD = /^(?:the|an?|his|her|our|their|my|your|this|that|every|each)$/;
 /** Before a thing and never before a person: "on the Monsoon", "In Monsoon". */
 const A_THING = /(?:^|[^\p{L}])(?:the|an?|this|that|every|each|last|next|in|during|on|at)[^\S\n]+$/iu;
 
@@ -287,6 +311,13 @@ type Place = { heard: string; written: string; from: number; to: number };
 const LETTER_AFTER = new Set(["section", "sec", "class", "std", "standard", "grade", "group", "team", "set", "batch", "house", "block", "wing", "part", "option", "level", "a", "an"]);
 /** Whether the word at `n`, after a name, says what somebody does: "Swavik sang", "Swavik organised two games". */
 const does = (ts: Token[], n: number) => ts[n] !== undefined && isVerb(ts[n].base.toLowerCase(), "the");
+const isAName = (ts: Token[], n: number) => ts[n] !== undefined && capitalised(ts[n].base) && !noName(ts[n].base);
+/** Whether somebody does something from `n` on, with who else does it said first: "… and Zoya sang". */
+const theyDo = (text: string, ts: Token[], n: number) => {
+  let k = n;
+  while (ts[k] && (ts[k]!.base === "and" || isAName(ts, k)) && ts[k + 1] && /^,? $/.test(text.slice(ts[k]!.end, ts[k + 1]!.start))) k++;
+  return does(ts, k);
+};
 
 /** A Class or a stream as it is written in capitals: "VI", "LKG", "MPC". One letter is a Class only after the word: "Class V B", and not "V S Kumar". */
 const CLASS_NUMBER = /^(?:[IVX]{2,}|[JLNSU]?KG|NUR|N(?:URSERY|ursery)|P(?:REP|rep)|PP|MPC|B[Ii]?PC|[CHM]EC|PC[MB]|PCM[BC])$/;
@@ -300,8 +331,17 @@ const AFTER_A_PERSON = new Set("to for as from and or with at on in by of up dow
 const NEW_PART = /^(?:because|when|while|since|so|but|if|unless|before|after|until|till|though|although|where|who|which|that|than|once)$/;
 /** Things and what is said of them, after an owner, that are verbs elsewhere: "Kumar's chess set", "Kumar's old used books". */
 const OWNED = /^(?:set|sets|bats|used|felt|cut|lost|left)$/;
+/** Done to a thing, not by it: "Kumar's notebook signed", "Kumar's bag sent home". */
+const DONE_TO_A_THING = /ed$|^(?:sent|brought|made|found|hung|kept|put|built|read)$/;
+/** Of these, what a thing does by itself: "Swavik's marks improved". A seat is changed by somebody, and may change. */
+const BY_ITSELF =
+  /^(?:improved|dropped|slipped|increased|decreased|declined|developed|progressed|recovered|suffered|worked|stopped|started|ended|finished|happened|arrived|looked|seemed|sounded|appeared|remained|needed|lacked|lasted|failed|showed|helped|deserved|reached|scored|visited|joined|played|performed|danced|cheered|smiled|laughed|cried|tried|turned|settled|landed|stayed|faded|worsened|weakened|wandered|drifted|doubled|soared|jumped)$/;
+/** Somebody of the owner's, who does things: "Swavik's mother signed the form". */
+const SOMEBODY_OF = /^(?:mother|father|mom|mum|dad|mummy|papa|parents?|brothers?|sisters?|uncle|aunt|aunty|grand\p{L}+|cousins?|friends?|family|teacher|coach|partner|classmates?|neighbour|guardian|driver|group|team|class)$/u;
+/** Whom it is done to, after a verb: "Swavik's project made us proud", "Swavik's story touched the class", and not "Kumar's form signed the next day". */
+const WHOM_IT_DID = /^(?:(?:well|nicely|beautifully)$|(?:us|me|him|her|them|everyone|everybody)(?: |$)|(?:the|its|his|our|my|their|your|an?) (?!(?:next|same|last|other|following|previous|first|second|third|whole|few|day|week|month|year) ))/;
 /** What stands after an "improved" that is a verb, and not after "Kumar's old coloured pencils". */
-const AFTER_DOING = /^(?:|about|why|as|all|twice|every|each|both|next|tomorrow|then|there|here|during|without|over|up|still|too|again|also|today|yesterday|now|well|much|more|the|an?|his|her|him|them|us|me|it|everyone|school|home|class|their|our|this|last|in|on|at|by|from|to|for|with|and|\p{L}+ly)$/u;
+const AFTER_DOING = /^(?:|about|why|as|all|twice|every|each|both|next|tomorrow|then|there|here|during|without|over|up|still|too|again|also|today|yesterday|now|well|much|more|the|an?|its|my|your|his|her|him|them|us|me|it|everyone|everybody|school|home|class|their|our|this|last|in|on|at|by|from|to|for|with|and|\p{L}+ly)$/u;
 /**
  * Whether somebody does something, or something is so, before the sentence ends or a new part of it begins: "Swavik in
  * Section C got A", and not "Kumar in his team", "Kumar to read to us" nor "Kumar and was happy". After an owner the first
@@ -313,6 +353,8 @@ function saysSomething(rest: string, owner: boolean): boolean {
   const verb = (n: number) => {
     const w = words[n] ?? "";
     if (/^(?:to|with|of)$/.test(words[n - 1] ?? "") || !isVerb(w, "the")) return false;
+    // "He got B. Kumar's notebook signed when he came" had it signed.
+    if (owner && n > 0 && DONE_TO_A_THING.test(w) && !BY_ITSELF.test(w) && !SOMEBODY_OF.test(words[n - 1]!) && !WHOM_IT_DID.test(words.slice(n + 1).join(" "))) return false;
     return !owner || (n === 0 ? /^(?:is|are|was|were|has|had)$/.test(w) : !OWNED.test(w) && (!/ed$/.test(w) || AFTER_DOING.test(words[n + 1] ?? "") || NEW_PART.test(words[n + 1] ?? "")));
   };
   const end = words.findIndex((w, n) => NEW_PART.test(w) || (w === "and" && (verb(n + 1) || /^(?:i|we|he|she|they|it)$/.test(words[n + 1] ?? ""))) || (w === "as" && !/^(?:usual|always|ever|well|expected)$/.test(words[n + 1] ?? "")));
@@ -400,6 +442,8 @@ const CHILD_POST = /^(?:librarian|coordinator|chairman|chairperson|minister|inch
 const OPENS = /^(?:(?:today|yesterday) )?(?:(?:along )?with|for|to|from|like|unlike|besides?|near|without|about|under|(?:thanks|owing|due) to|because of|in front of|(?:\p{L}+ )?by)$/u;
 /** What a member of staff does with "As" before them: "As Librarian Kumar said books are due". */
 const REPORTS = /^(?:said|says|told|tells|asked|asks|informed|explained|mentioned|suggested|advised|announced|requested|noted|pointed|instructed|promised)$/;
+/** Why somebody else had to do without them: "As Librarian Kumar was absent", and not "As Librarian Swavik was busy with books" nor "… is on duty every Friday". */
+const WAS_AWAY = /^[^\S\n]+(?:is|was|(?:has|had) been)[^\S\n]+(?:absent|away|ill|sick|unwell|late|busy(?![^\S\n]+(?:with|\p{L}+ing)(?!\p{L}))|on[^\S\n]+(?:leave|holiday))(?!\p{L})/u;
 /** Before a "to coach" or "to nurse" that is done: "We need to coach Swavik", and not "He gave the ball to coach Kumar". */
 const TO_DO = /^(?:needs?|needed|wants?|wanted|have|has|had|likes?|liked|loves?|going|tr(?:y|ies|ied|ying)|plan(?:s|ned|ning)?|hopes?|hoped|start(?:ed)?|began|begun|used|ready|able|how|continued?|decided|agreed|offered|promised|asked|told|happy|glad|keen|time|turn|chance|important|easy|hard|difficult|forgot|learn(?:ed|t)|volunteered|refused)$/;
 /** What is named after somebody: "the Raj Kumar trophy". */
@@ -422,8 +466,8 @@ function grownUpAt(text: string, ts: Token[], k: number, name: number): boolean 
   // does it. "As Librarian Swavik did well in Hindi, Maths and Science" has a comma of another kind.
   const comma = /^[^.!?।\n,]*,[^\S\n]+(?=\p{L})/u.exec(text.slice(ts[name]!.end));
   const doer = comma ? ts.findIndex((t) => t.start === ts[name]!.end + comma[0].length) : -1;
-  const another = doer >= 0 && (/^(?:he|she|they|we|i|you|it|all|everyone|the|his|her|our|my|their)$/i.test(ts[doer]!.base) || ((capitalised(ts[doer]!.base) || /^(?:children|students|parents|class|nobody|everybody)$/.test(ts[doer]!.base)) && does(ts, doer + 1)));
-  if (back.slice(0, 3).includes("as") && spaced(name) && (REPORTS.test(ts[name + 1]!.base) || another)) return true;
+  const another = doer >= 0 && (/^(?:he|she|they|we|i|you|it|all|everyone|there|the|his|her|our|my|their)$/i.test(ts[doer]!.base) || (ts[doer]!.base === "no" && ts[doer + 1]?.base !== "doubt") || ((capitalised(ts[doer]!.base) || /^(?:children|students|parents|class|nobody|everybody)$/.test(ts[doer]!.base)) && theyDo(text, ts, doer + 1)));
+  if (back.slice(0, 3).includes("as") && spaced(name) && (REPORTS.test(ts[name + 1]!.base) || WAS_AWAY.test(text.slice(ts[name]!.end)) || another)) return true;
   // "Student Coordinator Swavik", "Class Librarian Swavik", "As Librarian Swavik did well" and "As health minister Swavik
   // spoke", but "As Director Kumar spoke" and "As Chief Minister Kumar arrived".
   if (CHILD_POST.test(post) && (back[0] === "student" || (back[0] === "class" && post === "librarian"))) return false;
@@ -438,7 +482,9 @@ function grownUpAt(text: string, ts: Token[], k: number, name: number): boolean 
     // "We asked him to coach Swavik" and "I stayed back to coach Swavik", and not "We took him to nurse Kumar" nor "He went
     // back to coach Kumar".
     const told = /^(?:him|her|them|me|us|you)$/.test(back[1] ?? "") || (k >= 2 && capitalised(ts[k - 2]!.base));
-    const toDo = TO_DO.test(back[1] ?? "") || (told && TO_DO.test(back[2] ?? "")) || /^(?:back|early|late) (?:stay(?:s|ed|ing)?|\S+ (?:i|we))(?: |$)/.test(back.slice(1).join(" "));
+    // "He listened hard to coach Kumar" and "He gave his turn to coach Kumar" may be to the coach.
+    if (back[0] === "to" && ((back[1] === "hard" && /^listen(?:s|ed|ing)?$/.test(back[2] ?? "")) || (/^(?:time|turn|chance)$/.test(back[1] ?? "") && /^(?:my|his|her|their|our|your)$/.test(back[2] ?? "") && /^(?:gave|gives?|giving|given|left|lost|passed|offered)$/.test(back[3] ?? "")))) return true;
+    const toDo = TO_DO.test(back[1] ?? "") || (told && TO_DO.test(back[2] ?? "")) || /^(?:(?:back|early|late) stay(?:s|ed|ing)?|back (?:held|waited) (?:i|we)|(?:early|late) \S+ (?:i|we))(?: |$)/.test(back.slice(1).join(" "));
     if (/^(?:i|we|they|please)$/.test(back[0] ?? "") || (back[0] === "you" && !/^thanks?$/.test(back[1] ?? "")) || (back[0] === "to" && toDo)) return false;
   }
   if (whose < 0 && /^(?:any|every|each|which|what)$/.test(back[0] ?? "")) return false;
@@ -458,8 +504,10 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
   const runs = partsOf(child);
   const between = (k: number) => (ts[k] && ts[k + 1] ? text.slice(ts[k]!.start + ts[k]!.base.length, ts[k + 1]!.start) : null);
   const wordAt = (n: number) => ts[n]?.base.toLowerCase() ?? "";
+  /** Whether the word at `n` ends the name of a place in a town: "Delhi Zoo", "In Mexico City", and not "He is from Delhi. City Kumar sang". */
+  const inATown = (n: number) => hasAName(wordAt(n)) && between(n - 1) === " " && aTown(wordAt(n - 1));
   // A rarer everyday word may be a piece of the name ("Tree Bhuvan"), but not in "At the party Ban sang" or "We put Tel first".
-  const maybePiece = (n: number) => capitalised(ts[n]!.base) || !ordinary(ts[n]!.base) || !(DOERS.has(wordAt(n - 1)) || /^(?:the|an?|his|her|our|their|my|your|this|that|every|each)$/.test(wordAt(n - 1)));
+  const maybePiece = (n: number) => capitalised(ts[n]!.base) || !ordinary(ts[n]!.base) || !(DOERS.has(wordAt(n - 1)) || BEFORE_A_WORD.test(wordAt(n - 1)));
   // One of the commonest words ("Sat Vik", "Har meet"), and any in small letters after the name ("Rosh sang", "Add wait"),
   // is a piece by what stands around the two (./everyday-piece.ts).
   const piece = (n: number, from: number, to: number, run: string): Piece => {
@@ -467,19 +515,27 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
     const said = text.slice(0, ts[n]!.start);
     // "Reminder, Call Yan" asks for a call as "Call Yan" does, but not a list ("Aarav, Call Yan and Zoya") nor "Well done, Call Yan".
     const after = text.slice(ts[to]!.end - ts[to]!.tail.length);
-    const listed = n > 0 && (PRAISE.test(said) ? /^(?:[.!?।\n]|$)/.test(after) : capitalised(ts[n - 1]!.base) && !noName(ts[n - 1]!.base) && (/^(?:,|[^\S\n]+and(?!\p{L}))/u.test(after) || does(ts, to + 1)));
+    const named = isAName(ts, n - 1);
+    const andMore = /^(?:,|[^\S\n]+and(?!\p{L}))/u.test(after) && !AND_ASK.test(after) && (!SAID_TO.test(said) || theyDo(text, ts, to + 1));
+    const listed = n > 0 && (PRAISE.test(said) ? /^(?:[.!?।\n]|$)/.test(after) : named && (andMore || does(ts, to + 1)));
     const begins = BEGINS.test(said) || (ASKS.has(wordAt(n)) && /,[^\S\n]+$/.test(said) && !listed);
     const verbOrWord = capitalised(ts[n]!.base) ? begins : DOES.has(wordAt(n)) || ASKS.has(wordAt(n)) || n > at;
     const heard = ts.slice(from, to + 1).map((t) => t.base).join("");
     const near = letters(sound(heard), sound(run)) <= 1;
+    // "In our city Lakshmi won": no part of a name, though "City Ram" is Sitaram.
+    if (ts[n]!.base === "city" && BEFORE_A_WORD.test(wordAt(n - 1))) return "word";
     // "At the Zoo Bin cried" is Bin at the zoo, and "At Roll Call Yan was absent" may be Yan at roll call. The word before is
     // no part of the name: "An War sang" is Anwar.
-    if (n === from && !ownWord(ts[n]!.base) && ordinary(ts[n]!.base) && capitalised(ts[n]!.base) && between(n - 1) === " ") {
+    if (n === from && !ownWord(ts[n]!.base) && (ordinary(ts[n]!.base) || A_PLACE.has(wordAt(n))) && capitalised(ts[n]!.base) && /^(?:['’]s)? $/.test(between(n - 1) ?? "")) {
       // "This Tree Bhuvan never listens" is Tribhuvan, but "Under this Tree Bhuvan sat" is not.
       const thing = /^(?:the|an?|every|each)$/.test(wordAt(n - 1)) || (/^(?:this|that)$/.test(wordAt(n - 1)) && /^(?:in|on|at|near|under|by|behind|beside|from|to|of|inside|for|with)$/.test(wordAt(n - 2)));
       if (thing) return NAMED_AFTER.has(wordAt(to + 1)) ? "unsure" : "word";
+      // Nobody is "at" a child who does something: "At Zoo Bin cried" and "At Zoo Bin's mother cried", and not "In Zoo Bin we
+      // see a leader".
+      if (/^(?:at|in|on|during)$/.test(wordAt(n - 1)) && theyDo(text, ts, ts[to]!.tail === "" ? to + 1 : to + 2)) return "unsure";
+      if (inATown(n)) return "unsure";
       // "City" is on no list of everyday words, because it begins Sitaram and Sita as well.
-      if (capitalised(ts[n - 1]!.base) && (noName(ts[n - 1]!.base) || wordAt(n - 1) === "city") && (wordAt(n - 2) === "the" || firstOfTwo(wordAt(n - 1), wordAt(n)))) return "unsure";
+      if (capitalised(ts[n - 1]!.base) && (noName(ts[n - 1]!.base) || wordAt(n - 1) === "city") && (wordAt(n - 2) === "the" || firstOfTwo(wordAt(n - 1), wordAt(n), wordAt(n - 2)))) return "unsure";
     }
     if (!ownWord(ts[n]!.base) && !(verbOrWord && (ordinary(ts[n]!.base) || DOES.has(wordAt(n))))) return maybePiece(n) ? "name" : near && !THE_OR_DOER.test(wordAt(n - 1)) ? "unsure" : "word";
     const follows = (k: number) => k >= 0 && /^[^\S\n]+$/.test(between(k) ?? "");
@@ -493,8 +549,18 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
     if (n > at && near && next !== "" && tokens(child).some((t) => t.base === next)) {
       const owned = ts[last + 1]!.tail !== "";
       const then = between(last + 1)?.trim() === ts[last + 1]!.tail ? wordAt(last + 2) : "";
-      const acts = then !== "" && (does(ts, owned ? last + 3 : last + 2) || (!owned && HOW_OFTEN.has(then) && does(ts, last + 3)));
-      return pieceBeforeSurname({ word: wordAt(n), lead: follows(from - 1) ? wordAt(from - 1) : "", then, owned, acts, same: sound(heard) === sound(run) });
+      // Whom the sentence lets, asks or makes meet: "When can Aarav and Jas meet Kaur?", "Will little Jas meet Kaur?"
+      let who = from - 1;
+      while (who >= 0 && /^,? $/.test(between(who) ?? "") && (isAName(ts, who) || BESIDE_A_CHILD.test(wordAt(who)) || (/^(?:you|he|she|they|we|i)$/.test(wordAt(who)) && /^(?:and|or)$/.test(wordAt(who + 1))))) who--;
+      const helper = follows(who) ? wordAt(who) : "";
+      // "Aarav and Jas meet Kaur every day" meet him, and in "Aarav and Jas meet Kaur of Class 3 sang" they sang. "We had Jas
+      // meet Kaur in class last year" had one child.
+      const rest = text.slice(ts[last + 1]!.end);
+      const had = helper === "had" && /^(?:i|we|you|they)$/.test(wordAt(who - 1)) && IN_CLASS.test(rest);
+      const helped = !had && (canMeet(helper, follows(who - 1) ? wordAt(who - 1) : "") || (helper === "" && wordAt(from - 1) === "and" && then !== "" && !(/^(?:of|from)$/.test(then) && saysSomething(rest, false))));
+      const often = !owned && HOW_OFTEN.has(then);
+      const acts = then !== "" && (does(ts, owned ? last + 3 : last + 2) || (often && does(ts, last + 3)) || (helped && DOES.has(`${often ? wordAt(last + 3) : then}s`)));
+      return pieceBeforeSurname({ word: wordAt(n), lead: follows(from - 1) ? wordAt(from - 1) : "", helped, then, owned, acts, same: sound(heard) === sound(run) });
     }
     return everydayPiece({
       word: wordAt(n),
@@ -564,6 +630,13 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
   // Kumar" when Kunal Verma was meant). A capital is enough, also at the start of a sentence, where only an everyday
   // word ("Watching Swavik", "Annual Day") is known to be no name.
   const own = new Set(tokens(child).map((t) => t.base));
+  /** Whether the word at `k` ends any other place's name: "At Phoenix Mall Swavik ran", "At New Phoenix Mall Swavik ran", and not "At Rohan Mall Kumar's house". */
+  const atAPlace = (k: number) => {
+    if (!hasAName(wordAt(k)) || !isAName(ts, k - 1) || !theyDo(text, ts, best!.to + 1)) return false;
+    let where = k - 2;
+    while (where >= 0 && capitalised(ts[where]!.base) && !NO_PERSON.test(wordAt(where))) where--;
+    return NO_PERSON.test(wordAt(where));
+  };
   const half = (gap: number, k: number) => {
     const t = ts[k];
     if (!t) return false;
@@ -579,6 +652,9 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
     if (own.has(t.base)) return false;
     // "At the Zoo Swavik": what "the" stands before is no person, but for "the Raj Kumar trophy".
     if (first && wordAt(k - 1) === "the" && between(k - 1) === " " && !NAMED_AFTER.has(wordAt(best!.to + 1))) return false;
+    // "At Kumar Park Aarav ran" is a place called after somebody, and "At Phoenix Mall Swavik ran" is Swavik at one.
+    if (!first && hasAName(w)) return straight;
+    if (inATown(k) || atAPlace(k)) return false;
     // "At the Fashion Gala Swavik sang" and "At the Zonal Meet Swavik won", and not "The Captain Meet Kumar led".
     if (first && w === "gala" && between(k - 1) === " " && (EVENTS.has(wordAt(k - 1)) || (wordAt(k - 2) === "the" && capitalised(ts[k - 1]!.base)))) return false;
     if (first && w === "meet" && between(k - 1) === " " && aMeet(wordAt(k - 1), wordAt(k - 2), wordAt(k - 3), capitalised(ts[k - 1]!.base))) return false;
@@ -595,6 +671,14 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
   return half(best.from - 1, best.from - 1) || half(best.to, best.to + 1) ? null : best;
 }
 
+/** Whether a "City" is the town: "the City's mayor", "City Hall", "Delhi City". In "City's notebook" and "Today City sang" it may be Sita. */
+function aCity(text: string, ts: Token[], at: number): boolean {
+  if (ts[at]!.base.toLowerCase() !== "city") return false;
+  const [before, next] = [ts[at - 1], ts[at + 1]];
+  if (before && text.slice(before.end, ts[at]!.start) === " " && (aTown(before.base) || /^(?:the|a|this|that|every|each)$/i.test(before.base))) return true;
+  return ts[at]!.tail === "" && next !== undefined && capitalised(next.base) && noName(next.base) && text.slice(ts[at]!.end, next.start) === " ";
+}
+
 /** Every place the doubtful word stands in the text, with the change there. */
 function changesIn(text: string, word: string, child: string): { ts: Token[]; places: Place[] } {
   const ts = tokens(text);
@@ -603,7 +687,7 @@ function changesIn(text: string, word: string, child: string): { ts: Token[]; pl
   const at = ts.findIndex((t) => t.base === word);
   const twice = ts.filter((t) => t.base.toLowerCase() === word.toLowerCase()).length > 1;
   if (ordinary(word) && at >= 0 && (twice || A_THING.test(text.slice(0, ts[at]!.start)))) return { ts, places: [] };
-  return { ts, places: ts.flatMap((t, n) => (t.base === word ? (changeAt(text, ts, n, child) ?? []) : [])) };
+  return { ts, places: ts.flatMap((t, n) => (t.base === word && !aCity(text, ts, n) ? (changeAt(text, ts, n, child) ?? []) : [])) };
 }
 
 /**
