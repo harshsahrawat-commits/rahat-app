@@ -11,8 +11,10 @@ const { fetchChild } = vi.hoisted(() => ({ fetchChild: vi.fn() }));
 vi.mock("./parent-api", () => ({ fetchChild, fetchAttendanceRules: vi.fn(() => new Promise(() => {})) }));
 vi.mock("./FamilyGate", () => ({ useFamily: () => ({ children: [] }) }));
 vi.mock("./ParentLists", () => ({ useParentLists: () => ({ lists: null }) }));
-// The page's sections are not what is tested; the details column is a button that says the name changed.
-vi.mock("./DetailsSection", () => ({ default: ({ onNameChanged }: { onNameChanged: () => void }) => createElement("button", { onClick: onNameChanged }, "Name changed") }));
+// The page's sections are not what is tested; the details column is a button that says the name changed, with the
+// name the save answered with when it answered with one.
+const { saved } = vi.hoisted(() => ({ saved: { name: undefined as string | undefined } }));
+vi.mock("./DetailsSection", () => ({ default: ({ onNameChanged }: { onNameChanged: (name?: string) => void }) => createElement("button", { onClick: () => onNameChanged(saved.name) }, "Name changed") }));
 vi.mock("./AskTheSchool", () => ({ default: () => null }));
 vi.mock("./AttendanceSection", () => ({ default: () => null }));
 vi.mock("./LeaveSection", () => ({ default: () => null }));
@@ -48,5 +50,24 @@ describe("the name in the child page's heading", () => {
     expect(page.querySelector("h1")!.textContent).toBe("Aarav Dev Kumar");
     await act(async () => root.unmount());
     page.remove();
+  });
+
+  it("is the name the save answered with at once, and stays it when the read after fails (#1768)", async () => {
+    fetchChild.mockReset();
+    fetchChild.mockResolvedValueOnce(record("Aarav Kumar"));
+    const page = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(page);
+    await act(async () => root.render(createElement(ChildDashboard, { studentId: "stu-aarav" })));
+
+    let fail!: () => void;
+    fetchChild.mockImplementation(() => new Promise((resolve) => (fail = () => resolve({ ok: false, error: "No connection." }))));
+    saved.name = "Aarav Dev Kumar";
+    await act(async () => page.querySelector("button")!.click());
+    expect(page.querySelector("h1")!.textContent).toBe("Aarav Dev Kumar");
+    await act(async () => fail());
+    expect(page.querySelector("h1")!.textContent).toBe("Aarav Dev Kumar");
+    await act(async () => root.unmount());
+    page.remove();
+    saved.name = undefined;
   });
 });

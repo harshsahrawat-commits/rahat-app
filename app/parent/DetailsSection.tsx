@@ -75,8 +75,8 @@ export default function DetailsSection({
   schoolId: string;
   schoolName: string | null;
   left: boolean;
-  /** Called after the child's name changes, so the page's heading reads it again. */
-  onNameChanged: () => void;
+  /** Called after the child's name changes, with the name the save answered with, for the page's heading. */
+  onNameChanged: (fullName?: string) => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -137,7 +137,7 @@ export default function DetailsSection({
                   // The save answers with the details as they now stand. Without them, read again, not waited for.
                   if (answer.now) put(answer.now);
                   else void readAgain();
-                  if (change.kind === "detail" && change.field === "full_name") onNameChanged();
+                  if (change.kind === "detail" && change.field === "full_name") onNameChanged(answer.now?.details.fullName);
                 } else if (answer.field === "who") {
                   // The parent picked may no longer be named from this sign-in (given a sign-in of their own, or their
                   // link denied, while the page was open): forget them and read the parents again, so the question

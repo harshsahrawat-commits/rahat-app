@@ -33,6 +33,7 @@ const confirmation: Confirmation = { neededSince: "2026-04-01", confirmedAt: nul
 let root: Root;
 let page: HTMLElement;
 let visit = 0;
+const onNameChanged = vi.fn();
 
 beforeEach(async () => {
   vi.clearAllMocks();
@@ -48,7 +49,7 @@ beforeEach(async () => {
       createElement(DetailsSection, {
         studentId: "stu-aarav",
         child: { fullName: "Aarav Kumar", admissionNo: "DEV-001" } as unknown as Parameters<typeof DetailsSection>[0]["child"],
-        schoolId: SCHOOL, schoolName: "Dev School", left: false, onNameChanged: () => {},
+        schoolId: SCHOOL, schoolName: "Dev School", left: false, onNameChanged,
       }),
     );
   });
@@ -119,6 +120,27 @@ describe("the child's details read again after a change", () => {
     await changeAddress("14 Civil Lines, Jaipur");
     await press(inRow("Address", "Change"));
     expect(row("Address").querySelector<HTMLInputElement>('input:not([type="radio"]), textarea')!.value).toBe("14 Civil Lines, Jaipur");
+  });
+
+  it("hands the heading the name the save answered with (#1768)", async () => {
+    const now = { today: "2026-12-22", signedIn: `u-family-${visit}`, details: { ...details, fullName: "Aarav Dev Kumar" }, confirmation, checks: [] };
+    changeChildDetail.mockResolvedValue({ ok: true, now });
+    await press(inRow("Full name", "Change"));
+    await type(row("Full name").querySelector<HTMLInputElement>('input:not([type="radio"]), textarea')!, "Aarav Dev Kumar");
+    await press(inRow("Full name", "Save"));
+    expect(onNameChanged).toHaveBeenCalledWith("Aarav Dev Kumar");
+  });
+
+  it("lets nothing else be changed after a refused contact email about who is speaking until the parents have been read again", async () => {
+    contactEmailStep.mockResolvedValue({ ok: false, field: "who", error: "Choose who you are." });
+    const again = slowRead();
+    await press(inRow("Contact email", "Add"));
+    await type(row("Contact email").querySelector<HTMLInputElement>('input[type="email"]')!, "sunita@example.com");
+    await press(inRow("Contact email", "Send code"));
+    expect(contactEmailStep).toHaveBeenCalled();
+    expect((inRow("Birth date", "Change") ?? inRow("Birth date", "Add"))?.getAttribute("aria-disabled")).toBe("true");
+    await again("12 Civil Lines, Jaipur");
+    expect((inRow("Birth date", "Change") ?? inRow("Birth date", "Add"))?.getAttribute("aria-disabled")).not.toBe("true");
   });
 
   it("lets nothing else be changed after a refusal about who is speaking until the parents have been read again", async () => {

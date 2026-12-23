@@ -77,7 +77,12 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
   const family = useFamily();
   const readRecord = useCallback(() => fetchChild(studentId), [studentId]);
   // After the family changes the child's name the heading reads it again; a failed read keeps what is on screen.
-  const [record, rereadRecord] = useReadAgain(readRecord);
+  const [record, rereadRecord, putRecord] = useReadAgain(readRecord);
+  // A saved name shows at once, from the save's answer; the record is read again as well.
+  const nameChanged = (fullName?: string) => {
+    if (fullName && record?.ok) putRecord({ ...record.value, fullName });
+    void rereadRecord();
+  };
 
   // The child's attendance rules, read once for the page: the register shows where the child stands and the
   // leave form counts a leave against them. Read again after a leave is told or taken back (docs/attendance-rules.md).
@@ -164,7 +169,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
                 schoolId={record.value.schoolId}
                 schoolName={listRow?.schoolName ?? null}
                 left={left !== null}
-                onNameChanged={rereadRecord}
+                onNameChanged={nameChanged}
               />
             </div>
             {lists !== null ? <ScrollToHash settle /> : null}

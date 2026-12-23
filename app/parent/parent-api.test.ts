@@ -19,6 +19,7 @@ import {
   markNoticeDone,
   replyToNotice,
   askSigningCode,
+  changeChildDetail,
   fetchDocuments,
   fetchNoticePage,
   finishForm,
@@ -467,5 +468,17 @@ describe("a child's leave (docs/children-leave.md)", () => {
     expect(JSON.parse(String(lastInit().body))).toEqual({ reason: "unwell", words: "Fever" });
     respond({ ok: false, error: "The school already has the reason for Aarav's leave.", field: null }, 409);
     expect(await giveChildLeaveReason("c1", "l1", { reason: "unwell", words: "" })).toEqual({ ok: false, error: "The school already has the reason for Aarav's leave.", field: null });
+  });
+});
+
+describe("saving a change to a child's details", () => {
+  it("hands the page the details the save answered with, so a reopened form holds them (#1767)", async () => {
+    const details = { fullName: "Aarav Kumar", address: "14 Civil Lines, Jaipur" };
+    globalThis.fetch = (async () => new Response(JSON.stringify({ ok: true, now: { today: "2026-12-23", signedIn: "u1", details } }))) as typeof fetch;
+    expect(await changeChildDetail("stu-aarav", { kind: "detail", field: "address", value: details.address, who: "g-sunita" })).toEqual({
+      ok: true,
+      now: { today: "2026-12-23", signedIn: "u1", details, confirmation: null, checks: [] },
+    });
+    globalThis.fetch = originalFetch;
   });
 });
