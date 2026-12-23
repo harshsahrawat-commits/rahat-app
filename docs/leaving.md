@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-23 at 4b65d8f2
+verified: 2026-12-23 at 22054868
 ---
 # When someone leaves the school
 
@@ -212,7 +212,8 @@ from the day after it (the plan's Part 3, built in L6; the admin's screen,
   periods, by the long-leave plan's rules with no end date
   (`lib/leave/long-leave-plan.ts`, with `subjectOnly`): the school's
   substitution order, at most its "substitutions a day" of extra periods on
-  any one day, never the principal unless the school allows it. A period a
+  any one day, counting the classes its Apply has already handed over and
+  those a long leave's plan gave, never the principal unless the school allows it. A period a
   colleague is already booked as a substitute in, on any day from the
   handover on, is not free, as the timetable's guard counts it (one for
   her own lessons too: Apply calls it off only after moving a swap's

@@ -50,6 +50,12 @@ export type NoticeTimetable = Omit<PlanTimetable, "startsOn" | "endsOn" | "away"
    * colleague when the teacher came back early (#1766).
    */
   lentByLeave?: ReadonlySet<string>;
+  /**
+   * The lessons this plan's Apply has already handed to a colleague. With
+   * the ones a long leave's plan gave, they count towards the school's extra
+   * periods a day (#1743).
+   */
+  handedOn?: ReadonlySet<string>;
 };
 
 /**
@@ -117,11 +123,14 @@ export function noticePlan(t: NoticeTimetable, rules: PlanRules): NoticePlan {
   // would begin later than the plan says), takes nothing; she herself stays, so her lessons are found.
   const staff = t.staff.filter((s) => s.id === t.staffId || (s.leftOn === null && !(s.joinedOn && s.joinedOn > t.handoverOn)));
   const inputs = planInputs({ ...t, staff, startsOn: t.handoverOn, endsOn: t.sessionEndsOn, away: new Set() });
-  const colleagues = inputs.colleagues;
+  const during = lessonsFrom(t);
+  const colleagues = inputs.colleagues.map((c) => ({
+    ...c,
+    handed: during.filter((l) => l.staffId === c.staffId && (t.handedOn?.has(l.id) || t.lentByLeave?.has(l.id))),
+  }));
   // Their busy periods include the ones they are booked in as a substitute.
   const base = planLongLeave(inputs.groups, inputs.sections, colleagues, rules, { subjectOnly: true });
 
-  const during = lessonsFrom(t);
   const groupOf = new Map(t.groups.map((g) => [g.id, g] as const));
   const herGroup = new Map(inputs.groups.map((g) => [g.groupId, g] as const));
   const colleagueOf = new Map(inputs.colleagues.map((c) => [c.staffId, c] as const));
@@ -140,6 +149,12 @@ export function noticePlan(t: NoticeTimetable, rules: PlanRules): NoticePlan {
     given.set(staffId, taken);
     perDay.set(staffId, days);
   };
+  // Only the day's count: `given` is what this plan proposes, which decides the load and what a swap may move.
+  for (const c of colleagues) {
+    const days = new Map<number, number>();
+    for (const l of new Map(c.handed.map((h) => [slotKey(h), h] as const)).values()) days.set(l.weekday, (days.get(l.weekday) ?? 0) + 1);
+    perDay.set(c.staffId, days);
+  }
   for (const g of base.groups) if (g.takenBy) give(g.takenBy.staffId, herGroup.get(g.groupId)!.slots);
 
   const sectionsAt = new Map<string, Set<string>>();

@@ -351,3 +351,25 @@ describe("what Apply hands over for Mrs Gupta's classes", () => {
     expect(sameNoticeItems(seen, { groups: [], posts: [{ section: sectionId("6-B"), staff: "verma" }] })).toBe(false);
   });
 });
+
+// Mr Verma's 8-B (Period 2) and 9-A (Period 4), every day, are classes Apply has since handed to him: two extra periods a day.
+describe("the plan counts the classes already handed to a colleague towards the school's extra periods a day (#1743)", () => {
+  const ids = (...groups: string[]) => new Set(LESSONS.filter((l) => l.staffId === "verma" && groups.includes(l.groupId)).map((l) => l.id));
+  const sixA = (plan: ReturnType<typeof noticePlan>) => plan.groups.find((g) => g.groupId === hindi("6-A"))!.takenBy?.name ?? null;
+  const sixC = (plan: ReturnType<typeof noticePlan>) => plan.groups.find((g) => g.groupId === hindi("6-C"))!.swap?.staffId ?? null;
+
+  it.each([
+    ["Apply on this plan", "handedOn" as const],
+    ["a long leave's plan", "lentByLeave" as const],
+  ])("gives Mr Verma no third extra period a day after %s gave him two", (_who, by) => {
+    const plan = noticePlan(timetable({ [by]: ids(hindi("8-B"), hindi("9-A")) }), RULES);
+    expect(sixA(plan)).toBeNull();
+    expect(sixC(plan)).toBeNull();
+  });
+
+  it("still gives him one more after one was handed over, and then offers no swap for a third", () => {
+    const plan = noticePlan(timetable({ handedOn: ids(hindi("8-B")) }), RULES);
+    expect(sixA(plan)).toBe("Mr Verma");
+    expect(sixC(plan)).toBeNull();
+  });
+});

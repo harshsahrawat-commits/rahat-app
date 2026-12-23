@@ -290,6 +290,11 @@ describe("the plan for the classes left counts the ones already handed over towa
     expect(suggested([])).toBe("rao");
   });
 
+  it("counts a handed-over lesson for Mrs Rao once the admin gives it to her instead of Mr Das", () => {
+    const toDas = (groupId: string, periodId: string) => ({ ...gave(groupId, periodId), staffId: "das" });
+    expect(suggested([toDas("g-3a", "p1"), toDas("g-3b", "p2")])).toBeNull();
+  });
+
   it("does not count Mrs Rao's own lesson as an extra when its room changes during Mrs Sharma's leave", () => {
     // She already taught 3-B on Monday; since 1 February that lesson of hers is in another room, and runs on.
     const own = lesson("rao", "g-3b", 1, "p1", "2027-02-01");

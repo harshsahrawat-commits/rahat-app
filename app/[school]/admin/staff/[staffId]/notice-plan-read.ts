@@ -26,7 +26,7 @@ import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
 import { coversByStaff } from "@/lib/timetable/cover-count";
 import { isoWeekday, type DayLesson } from "@/lib/timetable/cover-day";
-import { markTemporary, type LeavePlanRead } from "@/lib/timetable/upload";
+import { markTemporary, type LeavePlanRead, type NoticePlanRead } from "@/lib/timetable/upload";
 import { allPages, inPieces, monthOf, readCountedCovers, readSession, readStaff, sessionFor, sessionsBetween } from "../../../cover/read";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
@@ -103,7 +103,7 @@ export async function readNoticePlan(
     allPages((a, b) =>
       supabase
         .from("notice_plan_changes")
-        .select("id, kind, teaching_group_id, section_id, staff_id, from_on, last_change")
+        .select("id, kind, teaching_group_id, section_id, staff_id, from_on, last_change, made_lessons, whole_lessons")
         .eq("school_id", schoolId)
         .eq("leaver_id", staffId)
         .neq("last_change", "given_back")
@@ -123,7 +123,8 @@ export async function readNoticePlan(
         .range(a, b),
     ),
   ]);
-  const lentByLeave = await readLentByLeave(supabase, schoolId, from, data.lessons, leavePlans);
+  const notices = changes.flatMap((c) => (c.kind === "group" ? [{ ...c, leaver_id: staffId }] : []));
+  const { lentByLeave, handedOn } = await readHandedLessons(supabase, schoolId, from, data.lessons, leavePlans, notices);
 
   const handed = changes.filter((c) => c.kind === "group" || c.kind === "class_teacher");
   const handedGroups = new Set(handed.flatMap((c) => (c.kind === "group" && c.teaching_group_id ? [c.teaching_group_id] : [])));
@@ -150,6 +151,7 @@ export async function readNoticePlan(
       sectionLabels: data.labels.sections,
       subjectNames,
       lentByLeave,
+      handedOn,
       staff: staff.map((p) => ({ ...p, joinedOn: joinedOn.get(p.id) ?? null })),
       booked,
       classTeachers: classTeachersForPlan(
@@ -182,23 +184,26 @@ export async function readNoticePlan(
 }
 
 /**
- * The lessons still a long leave plan's: the one Apply recorded, or what the
- * admin made of it since (markTemporary(), as the timetable upload tells it).
- * A recorded lesson may have ended since, so they are read by their ids.
+ * The lessons still a long leave plan's, and the ones still where this
+ * leaver's own Apply put them: the lesson recorded, or what the admin made of
+ * it since (markTemporary(), as the timetable upload tells it). A recorded
+ * lesson may have ended since, so they are read by their ids.
  */
-async function readLentByLeave(
+async function readHandedLessons(
   supabase: ServerSupabase,
   schoolId: string,
   from: string,
   running: readonly DayLesson[],
   plans: readonly LeavePlanRead[],
-): Promise<Set<string>> {
-  if (plans.length === 0) return new Set();
+  notices: readonly NoticePlanRead[],
+): Promise<{ lentByLeave: Set<string>; handedOn: Set<string> }> {
+  const ids = [...new Set([...plans.flatMap((p) => p.lesson_ids), ...notices.flatMap((n) => [...n.made_lessons, ...n.whole_lessons])])];
+  if (ids.length === 0) return { lentByLeave: new Set(), handedOn: new Set() };
   const recorded = (
     await Promise.all(
-      inPieces([...new Set(plans.flatMap((p) => p.lesson_ids))]).map(
-        async (ids) =>
-          readData(await supabase.from("lessons").select("id, staff_id, teaching_group_id, period_id, weekday, valid_from, valid_to").eq("school_id", schoolId).in("id", ids)) ?? [],
+      inPieces(ids).map(
+        async (piece) =>
+          readData(await supabase.from("lessons").select("id, staff_id, teaching_group_id, period_id, weekday, valid_from, valid_to").eq("school_id", schoolId).in("id", piece)) ?? [],
       ),
     )
   ).flat();
@@ -211,9 +216,12 @@ async function readLentByLeave(
     valid_from: l.validFrom,
     valid_to: l.validTo,
   }));
-  const ids = new Set(current.map((l) => l.id));
-  const all = [...current, ...recorded.filter((l) => !ids.has(l.id))];
-  return new Set(markTemporary(all, from, plans).flatMap((l) => (l.temporary ? [l.id] : [])));
+  const runningIds = new Set(current.map((l) => l.id));
+  const marked = markTemporary([...current, ...recorded.filter((l) => !runningIds.has(l.id))], from, plans, notices);
+  return {
+    lentByLeave: new Set(marked.flatMap((l) => (l.temporary ? [l.id] : []))),
+    handedOn: new Set(marked.flatMap((l) => (l.handedFrom ? [l.id] : []))),
+  };
 }
 
 /**
