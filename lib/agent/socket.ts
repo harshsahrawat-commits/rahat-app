@@ -136,8 +136,6 @@ export type AskInput = {
   place?: string | null;
   /** The browser's own key for this question, so a retried request starts one run, not two. */
   requestKey: string;
-  /** The request Rahat last answered with "Which Section?" in this bar, so a reply that names a Section opens it (pages.ts). */
-  after?: string | null;
   /**
    * True when the person typed every word of this question; a name in it is then spelled as they meant. Absent or
    * false when any of it was spoken, or the screen cannot tell: the speech service chose the spelling (#1550).
@@ -168,8 +166,7 @@ export type SocketEvent =
   /**
    * Rahat's own "Which Section?" for a request for the attendance register
    * that named none (pages.ts, #1583), with a button to each register; no
-   * model ran and nothing was recorded, so the bar sends the request back
-   * with the next words (`AskInput.after`).
+   * model ran and nothing was recorded.
    */
   | { type: "choice"; ask: string; links: PageLink[] }
   | { type: "start"; chatId: string; runId: string }
@@ -206,7 +203,7 @@ export type SocketDeps = {
    * model, or Rahat's own question with a button to each Section's page when
    * it asks for a Section's page and names no Section (pages.ts, #1583).
    */
-  pages?: (words: string, after: string | null) => Promise<{ href: string; title: string } | { ask: string; links: PageLink[] } | null>;
+  pages?: (words: string) => Promise<{ href: string; title: string } | { ask: string; links: PageLink[] } | null>;
   /**
    * What the person has open, when they asked on a document's page: a note
    * naming the document, its kind and whether they are editing it, so words
@@ -383,7 +380,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   const lastRahat = history.at(-1)?.author === "rahat" ? history.at(-1)!.body.trimEnd() : "";
   const answering = lastRahat.split(/\n\s*\n/).at(-1)!.includes("?");
   if ((router ? kind === "go" : true) && !named && !byRahat && !answering && deps.pages) {
-    const page = await deps.pages(words, input.after ?? null).catch(() => null);
+    const page = await deps.pages(words).catch(() => null);
     if (page && "href" in page) {
       yield { type: "go", href: page.href, title: page.title };
       return;

@@ -53,8 +53,6 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
   const running = useRef<AbortController | null>(null);
   const chatId = useRef<string | null>(null);
   const busyNow = useRef(false);
-  // The request Rahat last answered with "Which Section?": it keeps no record of it, so the next question carries it (#1583).
-  const askedAbout = useRef<string | null>(null);
   const heard = useRef(onChat);
   heard.current = onChat;
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -74,7 +72,6 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
     running.current?.abort();
     running.current = null;
     busyNow.current = false;
-    askedAbout.current = null;
     setChat(null);
     setTurns([]);
     setBusy(false);
@@ -91,8 +88,6 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
     const controller = new AbortController();
     running.current = controller;
     busyNow.current = true;
-    // Kept until an answer begins, so a reply that did not get through still carries it when sent again (#1583).
-    const after = askedAbout.current;
     const update = (change: Partial<Turn> | ((t: Turn) => Partial<Turn>)) =>
       setTurns((all) => {
         const last = all.at(-1);
@@ -116,7 +111,7 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // With the Section a page names after "?" (Your Class), read as the question goes (page-address.ts).
-        body: JSON.stringify({ ...body, words: question, chatId: chatId.current, place: pageAddress(place, window.location.search), requestKey: crypto.randomUUID(), ...(after ? { after } : {}) }),
+        body: JSON.stringify({ ...body, words: question, chatId: chatId.current, place: pageAddress(place, window.location.search), requestKey: crypto.randomUUID() }),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) {
@@ -124,22 +119,15 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
         update({ error: typeof said?.error === "string" ? said.error : BAR_WORDS.unreachable });
         return true;
       }
-      let begun = false;
       for await (const event of readEvents(res.body)) {
-        // An answer has begun, so the request it carried is spent; words Rahat refused unread leave it for the next try.
-        if (!begun && event.type !== "refused") {
-          begun = true;
-          askedAbout.current = null;
-        }
         if (event.type === "go") {
           update({ opening: event.title });
           window.location.assign(event.href);
           return true;
         }
-        // Rahat's own "Which Section?", with a button to each register; a reply that names one opens it.
+        // Rahat's own "Which Section?", with a button to each register (#1583).
         if (event.type === "choice") {
           update({ text: event.ask, links: event.links });
-          askedAbout.current = question;
           continue;
         }
         if (event.type === "start") setChat(event.chatId);

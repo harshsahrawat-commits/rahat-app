@@ -150,7 +150,7 @@ describe("a member of staff asking themselves, named by id (the spoken bank's ru
     expect(found.deps.pages).toBeDefined();
   });
 
-  it("asks Sunita (teacher), who takes 4-A's and 8-B's attendance registers of three, which Section for \"open the register\", and opens 8-B's for her reply \"8-B\" (#1583)", async () => {
+  it("asks Sunita (teacher), who takes 4-A's and 8-B's attendance registers of three, which Section for \"open the register\", with a button to each of hers (#1583)", async () => {
     // The person's own Sections and the register's own check (registers_i_keep, as the register asks), read through the asker.
     const db = createMockSupabase({
       user: { id: "user-sharma" },
@@ -172,14 +172,13 @@ describe("a member of staff asking themselves, named by id (the spoken bank's ru
     });
     const found = await presentAsker(db as never, { userId: "user-sharma", schoolId: SCHOOL });
     if (!found.ok) throw new Error("refused");
-    expect(await found.deps.pages!("Rahat, open the register.", null)).toEqual({
+    expect(await found.deps.pages!("Rahat, open the register.")).toEqual({
       ask: "Which Section?",
       links: [
         { href: "/dev-school/sections/s-4a/attendance", title: "4-A register" },
         { href: "/dev-school/sections/s-8b/attendance", title: "8-B register" },
       ],
     });
-    expect(await found.deps.pages!("8-B", "Rahat, open the register.")).toEqual({ screen: "/sections/[sectionId]/attendance", href: "/dev-school/sections/s-8b/attendance", title: "8-B register" });
   });
 
   it("refuses a client signed in as someone else, or as nobody", async () => {

@@ -35,13 +35,12 @@
  * person may open it for, as the page itself asks it; a register they take
  * comes before those they only read under Classes. When it opens for two or
  * three Sections, Rahat asks "Which Section?" with a button to each, and
- * past that asks for the Section's name (#1583; the coordinator's answer,
- * 22 December 2026). Rahat's question is not kept in the chat, so the bar
- * sends the request it asked about with the next words (`after`): a reply
- * that names only a Section ("8-B", "umm, eight B") is that request with
- * the Section. Words that do not ask to go anywhere ("register") are read
- * as they are, and other Sections' pages ("the teachers", which may mean
- * the staff list) still need a Section.
+ * past that asks for the request again with the Section's name (#1583; the
+ * coordinator's answers, 22 and 23 December 2026). Rahat never guesses the
+ * Section: a reply to its question is read as a question of its own. Words
+ * that do not ask to go anywhere ("register") are read as they are, and
+ * other Sections' pages ("the teachers", which may mean the staff list)
+ * still need a Section.
  *
  * Pure: the Sections, the person's places and the pages' own check are
  * handed in.
@@ -50,7 +49,7 @@
 import { reachesScreen, SCREEN_TITLES, titleAbout, type QuickLinkReach } from "@/lib/habits/quick-links";
 import { hrefFor } from "@/lib/habits/screens";
 import { BAR_WORDS } from "./bar-words";
-import { classNumber, findSection, type SectionRef } from "./tools/context";
+import { findSection, type SectionRef } from "./tools/context";
 
 /**
  * A page and its words. `insteadOf` names the page this one stands in for:
@@ -216,7 +215,23 @@ function sectionIn(words: string[], sections: readonly SectionRef[], going: bool
     found.push(s);
     if (BEFORE_A_SECTION.has(rest[rest.length - 1] ?? "")) rest.pop();
   };
+  // The most words a Section's label takes, such as three in "4-Rani Lakshmi Bai", and one more
+  // for its Class said apart from its name: "four Rani Lakshmi Bai".
+  const longest = Math.min(MOST_WORDS, 1 + Math.max(1, ...sections.map((s) => pageWords(s.label).length)));
   for (let i = 0; i < words.length; i++) {
+    // A label of three words or more is read whole and only whole, the longest first, so that
+    // asking again with a long name opens it (#1583): "4-Rani Lakshmi Bai" before "4-Rani".
+    let long: SectionRef | null = null;
+    let size = 0;
+    for (let n = Math.min(longest, words.length - i); n > 2 && !long; n--) {
+      long = sectionCalled(sections, words.slice(i, i + n), going);
+      size = n;
+    }
+    if (long) {
+      add(long);
+      i += size - 1;
+      continue;
+    }
     // "class 4" or "4 a": a Section's label written as two words.
     const pair = i + 1 < words.length ? sectionCalled(sections, [words[i], words[i + 1]], going) : null;
     const one = sectionCalled(sections, [words[i]], going);
@@ -250,105 +265,17 @@ export type OpensPage = (screen: string, sectionIds: readonly string[]) => Promi
 const actedOn = (open: readonly PageWords[]) => open.filter((p) => !p.insteadOf || !open.some((o) => o.screen === p.insteadOf));
 
 /**
- * Words a reply to "Which Section?" may say around the Section's name and
- * still ask nothing more, wherever they fall: the register's own words
- * ("eight B's register", "the attendance register for 8-B") and "it's".
- */
-const REPLY_ASIDE = new Set([...REGISTER_WORDS.flatMap((w) => w.split(" ")), "it", "is", "its", "that"]);
-
-/**
- * Words a reply may say before the Section's name ("yes, 8-B", "class 8-B")
- * and after it ("the 4-A one"): set aside only when the reply as it is names
- * no Section, so "one A", "Class one" and a Section called "Class 9" are read
- * as they are said.
- */
-const REPLY_BEFORE = new Set(["yes", "class", "section"]);
-const REPLY_AFTER = new Set(["one"]);
-
-/**
- * A name as words, read the same way for a Section's label and for a reply:
- * by pageWords, then a number and a letter joined ("8B") as two words.
- */
-const nameWords = (name: string) => pageWords(name).flatMap((w) => w.match(/\p{N}+|[\p{L}\p{M}]+/gu) ?? []);
-
-/**
- * Whether these words are a Section's whole name, word by word: the same
- * word, or the same Class number (so "eight", "8" and "VIII" are one, as
- * sectionNamedIn in ./tools/context.ts reads them). A letter of the label is
- * read as a number only where the reply says a number there, so "eight I"
- * names 8-I and "8-I" names VIII-I.
- */
-function isWholeName(said: readonly string[], label: string): boolean {
-  const name = nameWords(label);
-  return (
-    name.length === said.length &&
-    name.every((w, i) => w === said[i] || (classNumber(said[i], false) !== null && classNumber(said[i], false) === classNumber(w, true)))
-  );
-}
-
-/**
- * The one Section whose whole name these words are, "many" when they are the
- * whole name of more than one, or null. A school that writes one Class two
- * ways ("8-B", "VIII-B") is told apart as the reply writes it.
- */
-function sectionNamed(said: readonly string[], sections: readonly SectionRef[]): SectionRef | "many" | null {
-  if (said.length === 0) return null;
-  const found = sections.filter((s) => isWholeName(said, s.label));
-  if (found.length <= 1) return found[0] ?? null;
-  return found.find((s) => nameWords(s.label).join(" ") === said.join(" ")) ?? "many";
-}
-
-/** Words a reply may say before a Section's name and after it: the register's own words, a request's going words, and "yes", "class" or "one". */
-const saidBefore = (w: string) => SPOKEN_OPENERS.has(w) || ONLY_GOING.has(w) || REPLY_ASIDE.has(w) || REPLY_BEFORE.has(w);
-const saidAfter = (w: string) => SPOKEN_OPENERS.has(w) || ONLY_GOING.has(w) || REPLY_ASIDE.has(w) || REPLY_AFTER.has(w);
-
-/**
- * A reply to Rahat's "Which Section?": the Section, when the reply names one
- * and asks nothing more; otherwise null, and the reply is a question of its
- * own. The reply as said is tried first, then with the words said around a
- * name taken off its two ends one at a time, so a name that holds one of
- * them ("Class 9", "11-IT", "5-Rani of Jhansi") is read as Rahat asked for
- * it; "section" after a Class number ("Class 8 Section B") is tried last.
- * Sounds ("umm") are left out wherever they fall.
- */
-function sectionReply(reply: string, sections: readonly SectionRef[]): SectionRef | null {
-  const words = nameWords(reply).filter((w) => !SPOKEN_SOUNDS.has(w));
-  const withoutSection = words.filter((w, i) => !(w === "section" && i > 0 && classNumber(words[i - 1], false) !== null));
-  for (const said of withoutSection.length < words.length ? [words, withoutSection] : [words]) {
-    for (let start = 0; start === 0 || (start < said.length && saidBefore(said[start - 1])); start++) {
-      for (let end = said.length; end > start && (end === said.length || saidAfter(said[end])); end--) {
-        const found = sectionNamed(said.slice(start, end), sections);
-        if (found === "many") return null;
-        if (found) return found;
-      }
-    }
-  }
-  return null;
-}
-
-/**
  * The page a question asks to go to, when it is exactly one the person has;
  * Rahat's question when it asks for the attendance register, names no
  * Section and the register opens for several of theirs; otherwise null.
- * `after`: the request Rahat last asked "Which Section?" about, sent back by
- * the bar with the next words.
  */
 export async function matchPage(
   question: string,
-  {
-    school,
-    sections,
-    reach,
-    opens,
-    after = null,
-  }: { school: string; sections: readonly SectionRef[]; reach: QuickLinkReach; opens: OpensPage; after?: string | null },
+  { school, sections, reach, opens }: { school: string; sections: readonly SectionRef[]; reach: QuickLinkReach; opens: OpensPage },
 ): Promise<PageMatch | PageChoice | null> {
-  // A reply to "Which Section?" is the request it answers, about the Section it names (#1583); that request was
-  // short enough to name a page, and the Section is added as found, so a long name never makes it too long.
-  const answered = after && mayNamePage(after) ? sectionReply(question, sections) : null;
-  if (!answered && !mayNamePage(question)) return null;
-  const { words, going } = saidWords(answered ? after! : question);
-  const { section, rest } = answered ? { section: answered, rest: words } : sectionIn(words, sections, going);
+  if (!mayNamePage(question)) return null;
+  const { words, going } = saidWords(question);
+  const { section, rest } = sectionIn(words, sections, going);
   if (section === "many") return null;
   const phrase = rest.filter((w) => !ONLY_GOING.has(w)).join(" ");
   const named = (aboutSection: boolean) => PAGE_WORDS.filter((p) => Boolean(p.aboutSection) === aboutSection && p.words.includes(phrase) && reachesScreen(p.screen, reach));
@@ -398,5 +325,5 @@ async function sectionUnnamed(school: string, sections: readonly SectionRef[], a
   if (theirs.length === 0) return null;
   if (theirs.length === 1) return theirs[0].page;
   if (theirs.length <= MOST_CHOICES) return { ask: BAR_WORDS.whichSection, links: theirs.map(({ page }) => ({ href: page.href, title: page.title })) };
-  return { ask: BAR_WORDS.nameSection(theirs[0].section.label), links: [] };
+  return { ask: BAR_WORDS.askAgain(theirs[0].section.label), links: [] };
 }

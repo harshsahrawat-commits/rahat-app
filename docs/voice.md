@@ -151,7 +151,7 @@ asks to go somewhere ("open", "go", "show", "take", "bring"): the sounds a speak
 words said before the request starts ("Okay, so, Rahat, ...") are left out, so "Umm, Rahat, open 8-B's register"
 opens it, and a Section's number said as a word is read as its figure ("open the register for eight B")
 (`lib/agent/pages.ts`). "Rahat, open the register" with no Section opens the one register the teacher takes, or asks
-"Which Section?", and a spoken "eight B" in reply opens 8-B's (#1583). A reply such as "Okay, 8-B" to Rahat's "Which Section?" asks to go nowhere and stays a
+"Which Section?" and never guesses one: the teacher presses its button or asks again with its name (#1583). A reply such as "Okay, 8-B" to Rahat's "Which Section?" asks to go nowhere and stays a
 reply. The thirty requests of the trial's scripts are a test of which ones open a page with no model. A child's
 name in a spoken request is found by the marks sheet's rule (section 3) on the bar's attendance and marks cards,
 over every child the teacher could mean unless they named the Section in that message or a later one, or named it

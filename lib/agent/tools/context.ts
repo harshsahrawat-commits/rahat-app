@@ -101,7 +101,7 @@ const ROLL_WORDS = new Set(["roll", "number", "no", "num"]);
  * person says, a one-letter Roman numeral counts only in capitals, so "i" and "v" stay words; a
  * Section's own label is read in any case.
  */
-export function classNumber(word: string, fromLabel: boolean): number | null {
+function classNumber(word: string, fromLabel: boolean): number | null {
   const figures = word.replace(/[\u0966-\u096F]/g, (d) => String(d.charCodeAt(0) - 0x0966));
   if (/^[0-9]+$/.test(figures)) return Number(figures);
   const lower = word.toLowerCase();

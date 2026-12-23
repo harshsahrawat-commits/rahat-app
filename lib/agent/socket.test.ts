@@ -327,24 +327,13 @@ describe("Rahat's socket", () => {
       { href: "/dev-school/sections/s-4a/attendance", title: "4-A register" },
       { href: "/dev-school/sections/s-8b/attendance", title: "8-B register" },
     ];
-    const asked: [string, string | null][] = [];
-    const pages: SocketDeps["pages"] = async (words, after) => {
-      asked.push([words, after]);
-      return after ? { href: links[1].href, title: links[1].title } : { ask: "Which Section?", links };
-    };
+    const pages: SocketDeps["pages"] = async () => ({ ask: "Which Section?", links });
     const { mem, model, run } = setup([{ text: "Not asked." }], { router: false, pages });
     expect(await run({ words: "Rahat, open the register." })).toEqual([{ type: "choice", ask: "Which Section?", links }]);
     expect(model.doStreamCalls).toHaveLength(0);
     expect(mem.chats).toHaveLength(0);
     expect(mem.runs).toHaveLength(0);
     expect(mem.messages).toHaveLength(0);
-
-    // The bar sends the request back with Sunita's spoken "eight B", and 8-B's register opens.
-    expect(await run({ words: "eight B", after: "Rahat, open the register." })).toEqual([{ type: "go", ...links[1] }]);
-    expect(asked).toEqual([
-      ["Rahat, open the register.", null],
-      ["eight B", "Rahat, open the register."],
-    ]);
   });
 
   it("answers with the model when matching a page fails", async () => {
