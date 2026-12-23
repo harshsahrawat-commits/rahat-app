@@ -206,7 +206,8 @@ jobs:
         # out (tsconfig.build.json). A whole check without the incremental
         # cache needed about 3.8 GB on 23 December 2026 (tsc
         # --extendedDiagnostics), just under the 4 GB it had (#1773). #665 ran
-        # out of Node's default heap here. 6 GB; GitHub's runner has 16.
+        # out of Node's default heap here. 6 GB; GitHub's runner has 16 while the
+        # repository is public, 8 while it is private.
         env:
           NODE_OPTIONS: --max-old-space-size=6144
         run: npm run typecheck

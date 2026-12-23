@@ -1,3 +1,8 @@
+// What `next build` type-checks (next.config.ts): the app without its test
+// files, which no longer fit beside it in the build's memory (#1773). npm run
+// typecheck still reads everything, through tsconfig.json. `plugins` and
+// `include` are written out again because next build looks for them in the file
+// it is given and may rewrite one that lacks them.
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "plugins": [{ "name": "next" }] },
