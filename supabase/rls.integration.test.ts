@@ -30782,6 +30782,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             [ids],
           )
         ).rows;
+      /** Aarav's rows of the families list, with whether "Signed on paper" is offered again beside his answer (record_again, 20261224175500). */
+      const again = async (ids: string[]) =>
+        (
+          await client.query<{ notice_id: string; student_id: string; signed_on: string | null; record_again: boolean }>(
+            "select notice_id, student_id, signed_on, record_again from paper_form_families($1::uuid[])",
+            [ids],
+          )
+        ).rows
+          .filter((r) => r.student_id === s.stuPriA)
+          .map((r) => ({ notice: r.notice_id, signed: r.signed_on, again: r.record_again }));
       /** Aarav's rows of those. */
       const aarav = (rows: { notice_id: string; student_id: string; signed_on: string | null }[]) =>
         rows.filter((r) => r.student_id === s.stuPriA).map((r) => ({ notice: r.notice_id, signed: r.signed_on }));
@@ -30825,9 +30835,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             ),
           ).toEqual({ paper: true, answer: "consent", done: true });
           expect(await hintFrom("select start_signed_copy($1, $2)", [notice, s.stuPriA])).toBe("signing_copy");
-          // Done, Aarav no longer waits, so nothing shows beside him.
+          // Done on paper, Aarav still shows beside his Class teacher as signed on
+          // paper while the notice is open, so a slip saved with the wrong answer can
+          // be recorded again (the coordinator's choice of 23 December 2026, #1779;
+          // until 20261224175500 nothing showed beside him once he was done).
           await as(TPRI);
-          expect(aarav(await families([notice]))).toEqual([]);
+          expect(aarav(await families([notice]))).toEqual([{ notice, signed: "paper" }]);
         });
       });
 
@@ -31215,7 +31228,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             const stands = left.length > 0 ? left[left.length - 1] : null;
             await as(TSEC);
             expect(await listed(), step).toEqual(left.reverse().map((i) => ({ paper_id: ids[i], replaced: i !== stands, can: true })));
-            expect(aarav(await families([notice])), step).toEqual(stands === null ? [{ notice, signed: null }] : []);
+            // While a slip stands he is listed as signed on paper, so the answer can be recorded again (#1779, 20261224175500); with none, as waiting.
+            expect(aarav(await families([notice])), step).toEqual([{ notice, signed: stands === null ? null : "paper" }]);
             await as(GPAR);
             expect(await listed(), step).toEqual(stands === null ? [] : [{ paper_id: ids[stands], replaced: false, can: false }]);
             expect(await readable(), step).toEqual(stands === null ? [] : [ids[stands]]);
@@ -31758,6 +31772,101 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               ),
             ),
           ).toEqual({ paper: false, done: false });
+        });
+      });
+
+      // A slip saved with the wrong answer is recorded again with the right one
+      // (#1779; the coordinator's choice of 23 December 2026, for Harsh to
+      // overrule; 20261224175500): "Signed on paper" is offered again beside a
+      // family whose slip stands, to whoever may record it, while the notice is open.
+      it("Aarav's slip says No consent but Mr Rao, his Class teacher, saved Gave consent: while the trip form is open Aarav still shows as signed on paper to Mr Rao, to Mrs Sharma who sent it, to the principal and to the admin, and to nobody else; Mr Rao records the slip again with No consent, which counts, and his family stays done", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          // Mr Rao (TSEC) is 3-A's Class teacher; Mrs Sharma (TPRI) teaches Aarav and sent his family the notice; she is not the principal.
+          await makeClassTeacher(TSEC, s.secPriA);
+          const { notice } = await tripForm(as, { audience: "child", targets: [s.stuPriA] }, TPRI);
+          // Before any slip, Signed on paper is the first one, not one again.
+          await as(TSEC);
+          expect(await again([notice])).toEqual([{ notice, signed: null, again: false }]);
+          const wrong = await slip(as, TSEC);
+          await as(TSEC);
+          expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, wrong, "consent"])).toBe("no error");
+          expect(await done(as, notice)).toEqual({ d: true, by: TSEC });
+          for (const uid of [TSEC, TPRI, P1, ADM]) {
+            await as(uid);
+            expect(await again([notice]), uid).toEqual([{ notice, signed: "paper", again: true }]);
+          }
+          for (const uid of [OFF, CNS, P2, GPAR]) {
+            await as(uid);
+            expect(await again([notice]), uid).toEqual([]);
+          }
+          const right = await slip(as, TSEC);
+          await as(TSEC);
+          expect(await hintFrom(RECORD_PAPER, [notice, s.stuPriA, right, "no_consent"])).toBe("no error");
+          expect(await done(as, notice)).toEqual({ d: true, by: TSEC });
+          await as(TSEC);
+          expect(await again([notice])).toEqual([{ notice, signed: "paper", again: true }]);
+          expect(await answers()).toEqual([{ notice_id: notice, answer: "no_consent" }]);
+          await as(GPAR);
+          expect(one(await client.query<{ answer: string }>("select paper_answer as answer from family_notice_items() where notice_id = $1", [notice])).answer).toBe(
+            "no_consent",
+          );
+        });
+      });
+
+      it("no second slip is offered beside Aarav once the principal closed the trip form past its deadline or withdrew it, though his slip stands, even while he owes a photo it also asks; nor on a trip form his parents signed and finished on Rahat", async () => {
+        await inTx(async (as) => {
+          // Closed past its deadline: his slip stands and he is done, but the notice takes no slip.
+          const closed = (await tripForm(as)).notice;
+          const first = await slip(as, P1);
+          await as(P1);
+          expect(await hintFrom(RECORD_PAPER, [closed, s.stuPriA, first, "consent"])).toBe("no error");
+          expect(await again([closed])).toEqual([{ notice: closed, signed: "paper", again: true }]);
+          await as(null);
+          await overdue(closed);
+          await as(P1);
+          expect(await hintFrom("select close_notice($1)", [closed])).toBe("no error");
+          expect(await done(as, closed)).toEqual({ d: true, by: P1 });
+          await as(P1);
+          expect(await again([closed])).toEqual([]);
+          const late = await slip(as, P1);
+          await as(P1);
+          expect(await hintFrom(RECORD_PAPER, [closed, s.stuPriA, late, "no_consent"])).toBe("notice_closed");
+          // A trip form that also asks a photo: his slip stands and he owes the photo, so he waits, as signed on paper;
+          // the slip may be recorded again while it is open, and not once it is closed.
+          const photoToo = (await tripForm(as, { file: "A photo of the Aadhaar card" })).notice;
+          const theirs = await slip(as, P1);
+          await as(P1);
+          expect(await hintFrom(RECORD_PAPER, [photoToo, s.stuPriA, theirs, "consent"])).toBe("no error");
+          expect(await done(as, photoToo)).toEqual({ d: false, by: null });
+          await as(P1);
+          expect(await again([photoToo])).toEqual([{ notice: photoToo, signed: "paper", again: true }]);
+          await as(null);
+          await overdue(photoToo);
+          await as(P1);
+          expect(await hintFrom("select close_notice($1)", [photoToo])).toBe("no error");
+          expect(await again([photoToo])).toEqual([{ notice: photoToo, signed: "paper", again: false }]);
+          // Withdrawn: his slip stands, and nobody is listed.
+          const withdrawn = (await tripForm(as)).notice;
+          const second = await slip(as, P1);
+          await as(P1);
+          expect(await hintFrom(RECORD_PAPER, [withdrawn, s.stuPriA, second, "consent"])).toBe("no error");
+          expect(await hintFrom("select withdraw_notice($1)", [withdrawn])).toBe("no error");
+          expect(await families([withdrawn])).toEqual([]);
+          expect(await again([withdrawn])).toEqual([]);
+          // His parents sign and finish a third trip form on Rahat: done, with no slip, he is not listed for one.
+          const open = (await tripForm(as)).notice;
+          await as(GPAR);
+          const copy = one(await client.query<{ id: string }>("select start_signed_copy($1, $2) as id", [open, s.stuPriA])).id;
+          await as(null);
+          await earlier(GPAR);
+          await asServer();
+          const k = await codeFor(GPAR, null, copy);
+          expect(one(await client.query<{ all_in: boolean }>(RECORD, [k, "Meera Sharma", "I have read the trip consent form for Aarav.", "consent", null, await serverFile()])).all_in).toBe(true);
+          await client.query("select complete_signed_copy($1, $2)", [copy, await serverFile()]);
+          expect((await done(as, open)).d).toBe(true);
+          await as(P1);
+          expect(await again([open])).toEqual([]);
         });
       });
     });

@@ -17142,7 +17142,12 @@ export type Database = {
       office_takes_its_people: { Args: { p_staff: string; s: string }; Returns: undefined }
       paper_form_families: {
         Args: { p_notices: string[] }
-        Returns: { notice_id: string; signed_on: string | null; student_id: string }[]
+        Returns: {
+          notice_id: string
+          record_again: boolean
+          signed_on: string | null
+          student_id: string
+        }[]
       }
       // Called only inside record_signed_on_paper() (no grant to anyone).
       paper_form_follower: { Args: { p_notice: string; p_student: string }; Returns: boolean }
