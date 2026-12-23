@@ -28,14 +28,31 @@ describe("Bus changes: the children whose bus, stop or time was changed on one d
     expect(page).toContain("readRideChangesForStaff(actor, `${on}T00:00:00+05:30`, `${addDays(on, 1)}T00:00:00+05:30`)");
   });
 
+  it("check 12: the principal, Mrs Sharma (teacher; Class teacher of 6-B) and Mr Khan (Transport in-charge) hear of the changes on their home page", () => {
+    // Who hears of which child is lib/transport/ride-news.test.ts, the words lib/waiting/bus-change-item.test.ts.
+    const home = read("..", "information.ts");
+    expect(home).toMatch(/^\s*busNews\(actor, since\),$/m);
+    expect(home).toMatch(/const items = \[[\s\S]*^\s*\.\.\.staffBusItems\(slug, buses\.changes, buses\.names\),$[\s\S]*^  \];$/m);
+  });
+
+  it("check 6: whoever may read Aarav's (6-B) bus sees School bus on his page, and nobody else sees even the heading", () => {
+    // Who may read it is child_bus()'s, through readChildBus() (lib/transport/child-bus.test.ts).
+    const child = read("..", "students", "[studentId]", "page.tsx");
+    expect(child).toContain("readChildBus(supabase, { schoolId, studentId, today }).then(readData),");
+    expect(child).toMatch(/\{bus \? \(\s*<section id="bus"[\s\S]*?<ChildRides rides=\{bus\} \/>\s*<\/div>\s*<\/section>\s*\) : null\}/);
+  });
+
   it("each child opens the School bus part of the child's page, which carries the name the link asks for", () => {
     expect(page).toContain("href={`/${school}/students/${c.id}#bus`}");
     expect(read("..", "students", "[studentId]", "page.tsx")).toContain('<section id="bus" aria-labelledby="bus-heading"');
     expect(read("..", "..", "parent", "BusSection.tsx")).toContain('<section id="bus" aria-labelledby="bus-heading"');
   });
 
-  it("the family's page comes to the bus once it has arrived, because it arrives after the page does", () => {
-    expect(read("..", "..", "parent", "BusSection.tsx")).toMatch(/window\.location\.hash === "#bus"[\s\S]*scrollIntoView/);
+  it("the family's page comes to the bus once it has arrived, unless the parent has moved on by then", () => {
+    // ScrollToHash with settle waits for a part that arrives late and stops at the parent's first scroll, tap or key
+    // (components/app/scroll-to-hash.test.ts); the part never moves the page by itself.
+    expect(read("..", "..", "parent", "ChildDashboard.tsx")).toContain("<ScrollToHash settle />");
+    expect(read("..", "..", "parent", "BusSection.tsx")).not.toMatch(/scroll(IntoView|To)\b/);
   });
 
   it("says the day in words", () => {

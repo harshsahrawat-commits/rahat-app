@@ -103,6 +103,7 @@ describe("the Transport pages", () => {
     expect(list).toMatch(/const day = isIsoDay\(asked\) && asked > today \? asked : today;/);
     // Everything it says is that day's: the riders, their Section, the bus, the driver and the stops' times.
     expect(list).toMatch(/ridersOn\(places, stops, children, day\)/);
+    expect(src(ROUTE)).toMatch(/ridersOf\(places, stops, children, today\)/);
     expect(list).toMatch(/readChildren\(actor, [^\n]*, day\)/);
     expect(list).toMatch(/onDay\(route\.bus, day\)/);
     expect(list).toMatch(/jobOn\(turns, names, bus\.id, job, day\)/);

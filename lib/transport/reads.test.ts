@@ -203,6 +203,31 @@ describe("the children on the buses", () => {
     expect(actor.mock.callsFor("students")).toContainEqual({ table: "students", method: "eq", args: ["school_id", SCHOOL] });
   });
 
+  it("around the new school year a child is in the Section of the day: 6-B up to 31 March, 7-B from 1 April", async () => {
+    // The database answers the places that have begun; an open one lasts at most to its school year's last day (enrollments_guard()).
+    const stint = (id: string, name: string, level: string, from: string, ends: string) => ({
+      student_id: id, valid_from: from, valid_to: null,
+      sections: { name, class_levels: { name: `Class ${level}`, short_name: level }, academic_sessions: { ends_on: ends } },
+    });
+    const all = [
+      stint("aarav", "B", "7", "2027-04-01", "2028-03-31"),
+      stint("aarav", "B", "6", "2026-04-01", "2027-03-31"),
+      // Diya has no place for the new year yet.
+      stint("diya", "A", "4", "2026-04-01", "2027-03-31"),
+    ];
+    const on = async (day: string) => {
+      const actor = actorWith({
+        "students.select": { data: [{ id: "aarav", full_name: "Aarav Sharma" }, { id: "diya", full_name: "Diya Nair" }] },
+        "enrollments.select": { data: all.filter((p) => p.valid_from <= day) },
+      });
+      const children = await readChildren(actor, ["aarav", "diya"], day);
+      return [children.get("aarav")!.section, children.get("diya")!.section];
+    };
+    expect(await on("2027-03-31")).toEqual(["6-B", "4-A"]);
+    expect(await on("2027-04-01")).toEqual(["7-B", null]);
+    expect(await on("2027-04-05")).toEqual(["7-B", null]);
+  });
+
   it("check 2: Aarav's page says what his family is told: no bus up to 3 January, and Bus 4 at 7:05 from the 4th", async () => {
     const actor = actorWith({ "rpc.child_bus": { data: [{ trip: "to_school", bus: "Bus 4", stop: "Sector 21 market", at: "07:05:00", valid_from: "2027-01-04", valid_to: null }] } });
     const rides = await readChildRides(actor, "child1", TODAY);

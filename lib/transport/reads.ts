@@ -203,7 +203,7 @@ export async function readChildren(actor: Reader, studentIds: readonly string[],
         readData(
           await supabase
             .from("enrollments")
-            .select("student_id, sections(name, class_levels(name, short_name))")
+            .select("student_id, valid_to, sections(name, class_levels(name, short_name), academic_sessions(ends_on))")
             .eq("school_id", schoolId)
             .in("student_id", part)
             .neq("status", "entered_in_error")
@@ -215,6 +215,10 @@ export async function readChildren(actor: Reader, studentIds: readonly string[],
   const section = new Map(
     places.flatMap((p) => {
       const of = p.sections?.class_levels;
+      // An open place lasts at most to its school year's last day (enrollments_guard()), so next year's can begin while
+      // this one is still open: on 5 April a child is in 7-B, no longer in 6-B.
+      const lastDay = p.valid_to ?? p.sections?.academic_sessions?.ends_on ?? null;
+      if (lastDay !== null && lastDay < today) return [];
       return of ? [[p.student_id, sectionLabel({ name: of.name, shortName: of.short_name }, p.sections!.name)] as const] : [];
     }),
   );

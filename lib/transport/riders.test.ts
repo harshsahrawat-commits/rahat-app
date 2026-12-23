@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { placesToMove, ridersOf, ridersOn, rideAt, seatsLeft, stopsForTrip, stopsOf, type Place, type RouteWithStops } from "./riders";
-import type { Ahead } from "./view";
+import type { Ahead, Stop } from "./view";
 
 const TODAY = "2026-12-22";
 const AARAV = "aarav";
@@ -83,6 +83,29 @@ describe("the printed Bus list", () => {
     const stopOn = (day: string) => ridersOn(places, rohini.stops, names, day)[0]!.stops.to_school.now.value;
     expect(["2027-01-10", "2027-01-11", "2027-01-15", "2027-01-16"].map(stopOn)).toEqual(["market", "metro", "metro", "market"]);
   });
+
+  it("puts the metro's children first from 11 to 15 January, when the bus is at the market only at 7:25", () => {
+    const market: Stop = {
+      ...rohini.stops[0]!,
+      times: {
+        to_school: {
+          now: { from: "2026-07-01", to: "2027-01-10", value: "07:05" },
+          next: [{ from: "2027-01-11", to: "2027-01-15", value: "07:25" }, { from: "2027-01-16", to: null, value: "07:05" }],
+        },
+        to_home: always("14:35"),
+      },
+    };
+    const places = [place(AARAV, "market", "to_school", "2026-07-01"), place(DIYA, "metro", "to_school", "2026-07-01")];
+    const on = (day: string) => ridersOn(places, [market, rohini.stops[1]!], names, day).map((r) => r.id);
+    expect(["2027-01-10", "2027-01-11", "2027-01-15", "2027-01-16"].map(on)).toEqual([[AARAV, DIYA], [DIYA, AARAV], [DIYA, AARAV], [AARAV, DIYA]]);
+  });
+
+  it("puts a stop with no time on the way to school that day after the ones the bus is at", () => {
+    const market: Stop = { ...rohini.stops[0]!, times: { to_school: { now: { from: "2026-07-01", to: "2027-01-10", value: "07:05" }, next: [{ from: "2027-01-11", to: null, value: null }] }, to_home: always("14:35") } };
+    const places = [place(AARAV, "market", "to_home", "2026-07-01"), place(DIYA, "metro", "to_school", "2026-07-01")];
+    // On the way home Aarav gets off at the market, where the bus does not stop in the morning from the 11th.
+    expect(ridersOn(places, [market, rohini.stops[1]!], names, "2027-01-11").map((r) => r.id)).toEqual([DIYA, AARAV]);
+  });
 });
 
 describe("the children of a route", () => {
@@ -97,6 +120,16 @@ describe("the children of a route", () => {
     const riders = ridersOf(places, rohini.stops, names, TODAY);
     expect(riders.map((r) => r.id)).toEqual([AARAV, DIYA, KABIR]);
     expect(riders.find((r) => r.id === KABIR)!.stops.to_home.now.value).toBeNull();
+  });
+
+  it("who board at one stop come by where they get off, before their names are looked at", () => {
+    const places = [
+      place(AARAV, "market", "to_school", "2026-07-01"),
+      place(AARAV, "metro", "to_home", "2026-07-01"),
+      place(DIYA, "market", "to_school", "2026-07-01"),
+      place(DIYA, "market", "to_home", "2026-07-01"),
+    ];
+    expect(ridersOf(places, rohini.stops, names, TODAY).map((r) => r.id)).toEqual([DIYA, AARAV]);
   });
 
   it("leave out one whose days on the route are over", () => {

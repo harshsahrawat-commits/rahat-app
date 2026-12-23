@@ -52,6 +52,14 @@ describe("the staff's news of the children's changed buses", () => {
     expect((await busNews(actor, SINCE)).changes.map((c) => c.studentId)).toEqual(["aarav"]);
   });
 
+  it("a mother who keeps transport, or is principal, at another school reads no news of her own daughter Riya's bus as staff here", async () => {
+    const OTHER = "22222222-2222-2222-2222-222222222222";
+    for (const elsewhere of ["rpc.schools_i_keep_transport", "rpc.schools_i_principal"]) {
+      const actor = actorWith({ "rpc.bus_rides_changed": two, [elsewhere]: { data: [OTHER] } });
+      expect((await busNews(actor, SINCE)).changes, elsewhere).toEqual([]);
+    }
+  });
+
   it("check 10: a school without the transport module asks one question and nothing more", async () => {
     const actor = actorWith({ "rpc.bus_rides_changed": { data: [] } });
     expect(await busNews(actor, SINCE)).toEqual({ changes: [], names: new Map() });
