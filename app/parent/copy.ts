@@ -184,6 +184,8 @@ export const PARENT_COPY = {
     intro: "What the school has sent your family in the last year, newest first. Open one to read it.",
     none: "The school hasn't sent your family a notice in the last year.",
     withdrawn: "Withdrawn",
+    /** A notice its sender closed after its deadline before the family did it (should-have a46). */
+    closed: "Closed",
   },
   fees: {
     /** A row in the side menu once a child's school keeps fees in Rahat (docs/fees.md, part 6). */

@@ -270,8 +270,14 @@ export function noticeState(n: FamilyNotice, today: string): { state: string; wa
   const copy = PARENT_NOTICE_COPY.page;
   const withdrawnOn = n.withdrawnAt ? momentDay(n.withdrawnAt) : null;
   if (withdrawnOn) return { state: `Withdrawn by ${n.withdrawnByName ?? n.senderName} on ${withdrawnOn}; its text is no longer shown`, waitsFor: null };
+  // Closed by its sender after its deadline (should-have a46): what the family
+  // already did still shows, and otherwise it needs nothing more from them.
+  const closed = n.closedAt
+    ? { state: `Closed by ${n.closedByName ?? n.senderName} on ${momentDay(n.closedAt)}; it no longer needs anything from your family`, waitsFor: null }
+    : null;
   if (n.asksReply) {
     if (n.reply) return { state: `Your family replied on ${momentDay(n.reply.at)}`, waitsFor: null };
+    if (closed) return closed;
     if (repliesOpen(n, today)) return { state: `Waiting for your family's reply; replies close on ${dayInWords(n.repliesCloseOn!)}`, waitsFor: "Reply" };
     return { state: n.repliesCloseOn ? `Replies closed on ${dayInWords(n.repliesCloseOn)}` : "Replies are closed", waitsFor: null };
   }
@@ -283,6 +289,7 @@ export function noticeState(n: FamilyNotice, today: string): { state: string; wa
     return { state: copy.levels[n.level], waitsFor: null };
   }
   if (n.doneAt) return { state: `Done on ${momentDay(n.doneAt)}`, waitsFor: null };
+  if (closed) return closed;
   // The state in plain words, never by the button's name (#730): the button
   // is named only in theirPress, which tells the parent what to press.
   if (!needsFamily(n, today)) return { state: copy.levels[n.level], waitsFor: null };

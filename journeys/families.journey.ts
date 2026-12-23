@@ -30,9 +30,14 @@ test("5. A notice reaches the right families: Tarun asks 4-A's families to send 
     await expect(tarun.getByRole("status").filter({ hasText: /^Sent to \d+ families/ })).toBeVisible();
   });
 
+  // A family's deadline item is closed by its sender only once its deadline has passed (decision 11; should-have a46).
+  await step("Step 2: Tarun's notice offers no Close while its deadline is still ahead", async () => {
+    await expect(tarun.getByRole("main").getByRole("button", { name: "Close", exact: true })).toHaveCount(0);
+  });
+
   // Pooja (parent; mother of Aarav in 4-A).
   const pooja = await cast.as("pooja");
-  await step("Step 2: Pooja finds the notice under Waiting for you on Aarav's page and opens it", async () => {
+  await step("Step 3: Pooja finds the notice under Waiting for you on Aarav's page and opens it", async () => {
     await pooja.goto("/parent");
     await pooja.getByRole("region", { name: "Waiting for you" }).getByRole("link", { name: `Read notice: ${title}` }).click();
     await expect(pooja.getByRole("heading", { level: 1, name: title })).toBeVisible();
@@ -41,7 +46,7 @@ test("5. A notice reaches the right families: Tarun asks 4-A's families to send 
 
   // Harsh, 22 December 2026: nobody presses "I know" on a notice that only gives news, and a parent can clear it. Opening it stores
   // nothing ("Rahat records nothing about when a parent looks at things", audit F-076), so it is still there until she clears it.
-  await step("Step 3: Tarun sends 4-A's families an urgent notice with no deadline", async () => {
+  await step("Step 4: Tarun sends 4-A's families an urgent notice with no deadline", async () => {
     await tarun.goto(`${SCHOOL}/notices/new`);
     await tarun.getByRole("radio", { name: "Parents of a Section" }).check();
     await tarun.getByRole("combobox", { name: "Which Section?" }).selectOption({ label: "4-A" });
@@ -52,7 +57,7 @@ test("5. A notice reaches the right families: Tarun asks 4-A's families to send 
     await tarun.getByRole("button", { name: "Send now" }).click();
     await expect(tarun.getByRole("heading", { level: 1, name: news })).toBeVisible();
   });
-  await step("Step 4: Pooja opens it from Waiting for you, and its page has nothing to press", async () => {
+  await step("Step 5: Pooja opens it from Waiting for you, and its page has nothing to press", async () => {
     await pooja.goto("/parent");
     await pooja.getByRole("region", { name: "Waiting for you" }).getByRole("link", { name: `Read notice: ${news}` }).click();
     await expect(pooja.getByRole("heading", { level: 1, name: news })).toBeVisible();
@@ -60,7 +65,7 @@ test("5. A notice reaches the right families: Tarun asks 4-A's families to send 
     await expect(asks.getByText("Urgent", { exact: true })).toBeVisible();
     await expect(asks.getByRole("button")).toHaveCount(0);
   });
-  await step("Step 5: Back on her home it is still there; she clears it, the colours notice still waits for Done, and both stay under Notices", async () => {
+  await step("Step 6: Back on her home it is still there; she clears it, the colours notice still waits for Done, and both stay under Notices", async () => {
     await pooja.goto("/parent");
     const waiting = pooja.getByRole("region", { name: "Waiting for you" });
     await waiting.getByRole("button", { name: `Clear: ${news}` }).click();

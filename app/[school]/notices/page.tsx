@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import RefusalView from "@/components/app/RefusalView";
 import { todayInIndia } from "@/lib/attendance/register";
-import { noticesCopy, peopleCount, repliesCloseOn, sentInWords } from "@/lib/notices/compose";
+import { replyState } from "@/lib/notices/closing";
+import { noticesCopy, peopleCount, sentInWords } from "@/lib/notices/compose";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { dayInWords } from "@/lib/school/dates";
 import { refusalWords } from "@/lib/school/refusal";
@@ -92,8 +93,8 @@ export default async function NoticesPage({ params }: { params: Promise<{ school
 function SentRow({ notice: n, school, copy, from }: { notice: SentNotice; school: string; copy: ReturnType<typeof noticesCopy>; from?: string }) {
   const progress = [peopleCount(n.recipients, n.toParents)];
   if (n.asksReply) {
-    if (n.replies > 0) progress.push(copy.sent.replied);
-    else if (!n.withdrawnAt) progress.push(todayInIndia() > repliesCloseOn(n.sentAt, n.dueOn) ? copy.sent.noReply : copy.sent.noReplyYet);
+    const reply = replyState(n, todayInIndia());
+    if (reply) progress.push(copy.sent[reply]);
   } else if (n.dueOn && !n.withdrawnAt) progress.push(copy.page.done(n.done, n.recipients).replace(/\.$/, ""));
   return (
     <li>
