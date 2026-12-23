@@ -249,8 +249,11 @@ export type PlanTimetable = {
    * busy then, so Apply would refuse the class (#1136).
    */
   booked?: readonly (PlanSlot & { staffId: string })[];
-  /** What Apply has already handed over, for any leave running on these days: the group, the days, and the lessons it gave. */
-  handed?: readonly { groupId: string; from: string; to: string; lessonIds: readonly string[] }[];
+  /**
+   * What an Apply has already handed over, for these days: whose class it was,
+   * the group, the days (`to` null: for good), and the lessons it gave.
+   */
+  handed?: readonly { fromStaffId: string; groupId: string; from: string; to: string | null; lessonIds: readonly string[] }[];
   /** The lessons Apply recorded, for their weekday and period: one may have ended before the plan's first day, and so not be in `lessons`. */
   recorded?: readonly Pick<DayLesson, "id" | "weekday" | "periodId">[];
 };
@@ -286,6 +289,15 @@ export function planInputs(t: PlanTimetable): { groups: HerGroup[]; sections: He
 
   const recordedOf = new Map([...(t.recorded ?? []), ...t.lessons].map((l) => [l.id, slotKey(l)] as const));
 
+  // Extra periods that never meet on one day are not added up: for each weekday, those of its fullest date.
+  const fullestDays = (ls: readonly DayLesson[]) =>
+    [...new Set(ls.map((l) => l.weekday))].flatMap((weekday) => {
+      const sameDay = ls.filter((l) => l.weekday === weekday);
+      return sameDay
+        .map(({ validFrom }) => slotsOf(sameDay.filter((l) => l.validFrom <= validFrom && (l.validTo === null || l.validTo >= validFrom))))
+        .reduce((most, slots) => (slots.length > most.length ? slots : most), []);
+    });
+
   const colleagues: PlanColleague[] = t.staff
     .filter((s) => s.id !== t.staffId && !s.isAdmin && (s.leftOn === null || s.leftOn >= t.endsOn) && !t.away.has(s.id))
     .map((s) => {
@@ -307,14 +319,18 @@ export function planInputs(t: PlanTimetable): { groups: HerGroup[]; sections: He
         // The lessons Apply gave, or what the admin made of one since (a new room ends it and begins another in the
         // same period inside the same days, as leave_plan_end() and the timetable upload read it), with whoever has
         // it now: the admin may have given it to another teacher, and it is an extra period for them (#1743). Their own
-        // lesson of the group, or an extra one in another period, was never handed over.
-        handed: slotsOf(
+        // lesson of the group, or an extra one in another period, was never handed over, and a class back with the
+        // teacher it was taken from is theirs again.
+        handed: fullestDays(
           theirs.filter((l) =>
             t.handed?.some(
               (h) =>
+                h.fromStaffId !== s.id &&
                 h.groupId === l.groupId &&
                 (h.lessonIds.includes(l.id) ||
-                  (l.validFrom >= h.from && l.validTo !== null && l.validTo <= h.to && h.lessonIds.some((id) => recordedOf.get(id) === slotKey(l)))),
+                  (l.validFrom >= h.from &&
+                    (h.to === null || (l.validTo !== null && l.validTo <= h.to)) &&
+                    h.lessonIds.some((id) => recordedOf.get(id) === slotKey(l)))),
             ),
           ),
         ),

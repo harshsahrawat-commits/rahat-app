@@ -255,7 +255,7 @@ describe("what one press of Apply hands over", () => {
 describe("the plan for the classes left counts the ones already handed over towards the school's extra periods a day (#1598)", () => {
   const lesson = (staffId: string, groupId: string, weekday: number, periodId: string, validFrom = "2026-04-01") => ({ id: `${staffId}-${groupId}-${periodId}`, periodId, weekday, groupId, staffId, roomId: null, validFrom, validTo: null });
   // What Apply records of each row it writes: the colleague, the group, the days and the lessons it gave them.
-  const gave = (groupId: string, periodId: string) => ({ staffId: "rao", groupId, from: "2027-01-05", to: "2027-03-31", lessonIds: [`rao-${groupId}-${periodId}`] });
+  const gave = (groupId: string, periodId: string) => ({ fromStaffId: "iyer", groupId, from: "2027-01-05", to: "2027-03-31" as string | null, lessonIds: [`rao-${groupId}-${periodId}`] });
   const given = (groupId: string, periodId: string) => ({ ...lesson("rao", groupId, 1, periodId, "2027-01-05"), validTo: "2027-03-31" });
   type Handed = ReturnType<typeof gave>[];
   const inputs = (handed: Handed, lessons = [given("g-3a", "p1"), given("g-3b", "p2"), lesson("sharma", "g-4a", 1, "p3")]) =>
@@ -290,9 +290,23 @@ describe("the plan for the classes left counts the ones already handed over towa
     expect(suggested([])).toBe("rao");
   });
 
-  it("counts a handed-over lesson for Mrs Rao once the admin gives it to her instead of Mr Das", () => {
-    const toDas = (groupId: string, periodId: string) => ({ ...gave(groupId, periodId), staffId: "das" });
-    expect(suggested([toDas("g-3a", "p1"), toDas("g-3b", "p2")])).toBeNull();
+  it("counts a handed-over lesson for whoever has it now, such as Mrs Rao after the admin gives it to her instead of Mr Das", () => {
+    // Apply's record holds the lessons it made; who had them then does not matter.
+    expect(suggested([gave("g-3a", "p1"), gave("g-3b", "p2")])).toBeNull();
+  });
+
+  it("does not count Mrs Rao's own classes as extras after she came back early from her own leave", () => {
+    // Her 3-A and 3-B went to a colleague, and are hers again from 1 February until the leave's old last day.
+    const back = (groupId: string, periodId: string) => ({ ...given(groupId, periodId), validFrom: "2027-02-01" });
+    const herOwn = (groupId: string, periodId: string) => ({ ...gave(groupId, periodId), fromStaffId: "rao", to: "2027-01-31" });
+    const lessons = [back("g-3a", "p1"), back("g-3b", "p2"), lesson("sharma", "g-4a", 1, "p3")];
+    expect(suggested([herOwn("g-3a", "p1"), herOwn("g-3b", "p2")], lessons)).toBe("rao");
+  });
+
+  it("does not add up two extra periods that never fall on the same day", () => {
+    const first = { ...given("g-3a", "p1"), validTo: "2027-01-20" };
+    const later = { ...given("g-3b", "p2"), validFrom: "2027-03-01" };
+    expect(suggested([gave("g-3a", "p1"), gave("g-3b", "p2")], [first, later, lesson("sharma", "g-4a", 1, "p3")])).toBe("rao");
   });
 
   it("does not count Mrs Rao's own lesson as an extra when its room changes during Mrs Sharma's leave", () => {

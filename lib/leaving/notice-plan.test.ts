@@ -354,22 +354,25 @@ describe("what Apply hands over for Mrs Gupta's classes", () => {
 
 // Mr Verma's 8-B (Period 2) and 9-A (Period 4), every day, are classes Apply has since handed to him: two extra periods a day.
 describe("the plan counts the classes already handed to a colleague towards the school's extra periods a day (#1743)", () => {
-  const ids = (...groups: string[]) => new Set(LESSONS.filter((l) => l.staffId === "verma" && groups.includes(l.groupId)).map((l) => l.id));
+  const handed = (...sections: string[]) =>
+    sections.map((sec) => ({ fromStaffId: "khan", groupId: hindi(sec), from: "2026-04-01", to: null, lessonIds: LESSONS.filter((l) => l.groupId === hindi(sec)).map((l) => l.id) }));
   const sixA = (plan: ReturnType<typeof noticePlan>) => plan.groups.find((g) => g.groupId === hindi("6-A"))!.takenBy?.name ?? null;
   const sixC = (plan: ReturnType<typeof noticePlan>) => plan.groups.find((g) => g.groupId === hindi("6-C"))!.swap?.staffId ?? null;
 
-  it.each([
-    ["Apply on this plan", "handedOn" as const],
-    ["a long leave's plan", "lentByLeave" as const],
-  ])("gives Mr Verma no third extra period a day after %s gave him two", (_who, by) => {
-    const plan = noticePlan(timetable({ [by]: ids(hindi("8-B"), hindi("9-A")) }), RULES);
+  it("gives Mr Verma no third extra period a day after two were handed to him", () => {
+    const plan = noticePlan(timetable({ handed: handed("8-B", "9-A") }), RULES);
     expect(sixA(plan)).toBeNull();
     expect(sixC(plan)).toBeNull();
   });
 
   it("still gives him one more after one was handed over, and then offers no swap for a third", () => {
-    const plan = noticePlan(timetable({ handedOn: ids(hindi("8-B")) }), RULES);
+    const plan = noticePlan(timetable({ handed: handed("8-B") }), RULES);
     expect(sixA(plan)).toBe("Mr Verma");
+    expect(sixC(plan)).toBeNull();
+  });
+
+  it("offers no swap that would move a class already handed to him", () => {
+    const plan = noticePlan(timetable({ handed: handed("8-A") }), { ...RULES, maxADay: 4 });
     expect(sixC(plan)).toBeNull();
   });
 });

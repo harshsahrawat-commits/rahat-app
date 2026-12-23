@@ -172,7 +172,7 @@ describe("the plan for the classes left counts what was already handed to Mr Ver
   const handedLesson = (id: string, group: string, period: string) => ({ ...lesson(id, "verma", group, 1, period), valid_from: "2027-01-01" });
   const h1 = handedLesson("h1", "g3a", "p1");
   const applied = { id: "n1", kind: "group", teaching_group_id: "g3a", section_id: null, staff_id: "verma", from_on: "2027-01-01", last_change: "applied", made_lessons: ["h1"], whole_lessons: [] };
-  const lentChange = { staff_id: "verma", teaching_group_id: "g4a", from_on: "2026-12-01", to_on: "2027-03-31", ended_on: null, lesson_ids: ["l3"] };
+  const lentChange = { leave_staff_id: "sharma", staff_id: "verma", teaching_group_id: "g4a", from_on: "2026-12-01", to_on: "2027-03-31", ended_on: null, lesson_ids: ["l3"] };
   const lent = { ...lesson("l3", "verma", "g4a", 1, "p3"), valid_from: "2026-12-01", valid_to: "2027-03-31" };
   const taker3B = async (verma4A: unknown, recorded: unknown[], changes: unknown[]) => {
     const running = [LESSONS[1], h1, verma4A, LESSONS[3]];
@@ -191,5 +191,9 @@ describe("the plan for the classes left counts what was already handed to Mr Ver
 
   it("offers him nothing more on Mondays once two were, the school's most extra periods a day", async () => {
     expect(await taker3B(lent, [h1, lent], [lentChange])).toBeNull();
+  });
+
+  it("counts both when the admin has since given Mr Verma a class the long leave's plan gave Mr Das", async () => {
+    expect(await taker3B(lent, [h1, lent], [{ ...lentChange, staff_id: "das" }])).toBeNull();
   });
 });
