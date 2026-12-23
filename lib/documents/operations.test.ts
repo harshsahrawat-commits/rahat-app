@@ -142,6 +142,64 @@ describe("the lock and saving", () => {
     expect(await saveAsCopy(supabase as never, { schoolId: SCHOOL, title: "PTM letter", body })).toEqual({ ok: true, value: id(7) });
     expect(supabase.callsFor("rpc.create_document")[0]!.args[0]).toMatchObject({ p_title: "PTM letter (copy)", p_body: body, p_kind: "document" });
   });
+
+  const LOCKED = new Date(Date.now() + 60_000).toISOString();
+
+  // The database refuses a stale save with 40001, which PostgREST 14 repeats
+  // without end, so the save must not be sent at all (#1817).
+  it.each([
+    ["document", { type: "doc", content: [] }],
+    ["sheet", { type: "sheet", version: 1, tabs: [] }],
+    ["presentation", { type: "slides", version: 1, theme: "school", slides: [] }],
+  ])("a %s saved from an older tab is answered as stale without sending the save", async (_kind, body) => {
+    const supabase = db({
+      "workspace_documents.select": { data: { version_no: 3, locked_until: LOCKED } },
+      "rpc.lock_document": { data: "2026-12-23T10:02:00Z" },
+    });
+    expect(await saveDocument(supabase as never, { documentId: DOC, seenVersion: 2, body })).toEqual({ ok: false, refusal: "stale" });
+    expect(supabase.callsFor("workspace_documents")).toContainEqual(expect.objectContaining({ method: "eq", args: ["id", DOC] }));
+    expect(supabase.callsFor("rpc.save_document")).toHaveLength(0);
+  });
+
+  it.each([
+    ["documents_locked", "locked"],
+    ["documents_waiting", "waiting"],
+    ["documents_signing", "signing"],
+    ["documents_deleted", "deleted"],
+    ["documents_no_access", "no_access"],
+  ])("a save from an older tab that would be refused with %s first still says so", async (hint, refusal) => {
+    const supabase = db({
+      "workspace_documents.select": { data: { version_no: 3, locked_until: LOCKED } },
+      "rpc.lock_document": { error: { hint, code: "23514" } },
+    });
+    expect(await saveDocument(supabase as never, { documentId: DOC, seenVersion: 2, body: {} })).toEqual({ ok: false, refusal });
+    expect(supabase.callsFor("rpc.save_document")).toHaveLength(0);
+  });
+
+  it("a save whose version cannot be read is not sent, and is tried again", async () => {
+    const supabase = db({ "workspace_documents.select": { error: { code: "08006", message: "connection lost" } } });
+    expect(await saveDocument(supabase as never, { documentId: DOC, seenVersion: 2, body: {} })).toEqual({ ok: false, refusal: "try_again" });
+    expect(supabase.callsFor("rpc.save_document")).toHaveLength(0);
+  });
+
+  it("a save from an older tab whose lock was let go is answered by the database, and takes no lock", async () => {
+    for (const locked_until of [null, new Date(Date.now() - 120_000).toISOString()]) {
+      const supabase = db({
+        "workspace_documents.select": { data: { version_no: 3, locked_until } },
+        "rpc.save_document": { error: { hint: "documents_not_locked", code: "55P03" } },
+      });
+      expect(await saveDocument(supabase as never, { documentId: DOC, seenVersion: 2, body: {} })).toEqual({ ok: false, refusal: "not_locked" });
+      expect(supabase.callsFor("rpc.lock_document")).toHaveLength(0);
+    }
+  });
+
+  it("a save from the newest version, or of a document the person cannot see, goes to the database and takes no lock", async () => {
+    for (const read of [{ data: { version_no: 2, locked_until: LOCKED } }, { data: null }]) {
+      const supabase = db({ "workspace_documents.select": read, "rpc.save_document": { data: 3 } });
+      expect(await saveDocument(supabase as never, { documentId: DOC, seenVersion: 2, body: {} })).toEqual({ ok: true, value: 3 });
+      expect(supabase.callsFor("rpc.lock_document")).toHaveLength(0);
+    }
+  });
 });
 
 describe("sharing, comments and handing over", () => {
