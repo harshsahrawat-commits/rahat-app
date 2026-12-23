@@ -81,7 +81,7 @@ const DONE_TO =
 export const isVerb = (word: string, after = "") =>
   VERBS.has(word) || PAST.has(word) || PRESENT.has(word) || (/^\p{L}{3,}ed$/u.test(word) && !DESCRIBED.has(word) && (!DESCRIBED_OR_DONE.has(word) || DONE_TO_IT.test(after))) || /n['’]t$/.test(word);
 /** Said right before a verb, so what stands before it is a person: "Pin to always sings", "Because at Arva never forgets". */
-const HOW_OFTEN = set("always never often usually sometimes also really quickly");
+export const HOW_OFTEN = set("always never often usually sometimes also really quickly");
 /** With one of these before the name, a "meet" after it is the verb ("Let Jas meet his mother"), if somebody follows. */
 const HELPERS = set("let lets will would did does do can could may might shall should must to saw see watched made make helped help");
 /** Whom or what somebody met, sang or won: "Jas met his mother". */
@@ -132,14 +132,16 @@ export type Around = {
 };
 
 export function everydayPiece(at: Around): Piece {
-  const verb = !at.nextCapital && isVerb(at.next, /^\p{L}+[^\S\n]+(\p{L}+)/u.exec(at.rest)?.[1]);
+  // Only after an "is" or a "met" may "organised" say how somebody is: "Har is organised", and "Sat Vik organised two games".
+  const then = /^\p{L}+[^\S\n]+(\p{L}+)/u.exec(at.rest)?.[1] ?? "";
+  const verb = !at.nextCapital && (isVerb(at.next, !at.before && /^(?:is|met|meet)$/.test(at.word) ? then : "the") || (HOW_OFTEN.has(at.next) && at.before && isVerb(then, "the")));
   if (!at.before) return pieceAfter(at, verb);
   if (!at.capital) return smallPieceBefore(at, verb);
   if (at.begins) {
     // "She Laa sang" is Sheela after a "She", and "Today Ylor sang" Taylor after a "Today".
     // "We Kas sang" says that nobody sang, or that Vikas did.
     if ((LEADS.has(at.word) || (DAYS.has(at.word) && at.word !== "day")) && !at.same) return at.word === "we" && at.near && verb ? "unsure" : "word";
-    return (verb && !JOINS.has(at.word)) || (at.ownerActs && !LEADS.has(at.word) && !WITH_A_PERSON.has(at.word)) ? "name" : "unsure";
+    return (verb && !JOINS.has(at.word)) || (at.ownerActs && !LEADS.has(at.word) && (!WITH_A_PERSON.has(at.word) || ASKS.has(at.word))) ? "name" : "unsure";
   }
   if (NEVER_CAPITAL.has(at.word)) return DOERS.has(at.previous) || (at.word === "sat" && at.previous === "on") ? "unsure" : "name";
   const event = /^(?:day|meet)$/.test(at.word);
@@ -199,5 +201,8 @@ const NOT_THE_CHILD = set("house hall group team class section road nagar colony
  */
 export function pieceBeforeSurname(at: { word: string; lead: string; then: string; owned: boolean; acts: boolean; same: boolean }): Piece {
   if (!at.same || NOT_THE_CHILD.has(at.then) || (at.owned && !at.acts)) return "unsure";
-  return /^mee?t$/.test(at.word) && !at.acts && (HELPERS.has(at.lead) || !nobodyIn(at.lead)) ? "unsure" : "name";
+  // "Today Jig met Dorje at the gate" may be a Jig who met a Dorje, and "Let Jas meet Kaur" a Jas who is to meet a Kaur. By
+  // itself "meet" is said of nobody: "We gave a card to Jas meet Kaur".
+  const helped = HELPERS.has(at.lead) && at.lead !== "to";
+  return !at.acts && ((/^mee?t$/.test(at.word) && helped) || (at.word === "met" && !nobodyIn(at.lead))) ? "unsure" : "name";
 }

@@ -2,7 +2,7 @@
 purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the spoken register and "Speak the register", speaking into the bar and into a box, the question about a name Rahat could not place and its test, the spoken request bank, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, the spoken register or Speak the register, the bar's microphone, a box spoken into (a remark, a notice, a mark's note), who a misheard name is taken for, or the voice trial
 kind: living
-verified: 2026-12-22 at 91c5f62
+verified: 2026-12-23 at 91c5f62
 ---
 # Rahat's voice
 
@@ -382,11 +382,13 @@ Rahat then asks about the second.
 
 **Where it offers nothing**, because the name is somebody else's or half of one would be left standing. Another
 capitalised word beside it that is not the child's ("Raj Kumar" when Rajan Verma was meant), also in "the Raj Kumar
-trophy"; an initial ("S Kumar", "Raj A. Kumar", "We got B Kumar to help", "The prize went to B. Kumar", and not the
-Section in "Class VI-B" and "XI Science B" or the grade in "got a B", "improved to B" and "I gave Swavik A in Maths");
-a grown-up's post or title before it, or what children call them after it ("Director Kumar", "Mr. Kumar", "his uncle
-Kumar", "Kumar Sir", and not a post the child holds, "as Librarian Swavik", nor a grown-up told about the child, "I told
-the teacher Swavik was ill"). A capitalised word counts as a name unless it is known for an everyday word: one on any of those lists
+trophy"; an initial ("S Kumar", "Raj A. Kumar", "We got B Kumar to help", "The prize went to B. Kumar", "He got B.
+Kumar's old seat today", and not the Section in "Class VI-B" and "XI Science B" or the grade in "got a B", "improved to
+B" and "I gave Swavik A in Maths"); a grown-up's post or title before it, or what children call them after it ("Director
+Kumar", "Mr. Kumar", "his uncle Kumar", "He went to coach Kumar", "Kumar Sir", and not a post the child holds, "as
+Librarian Swavik", but "As Librarian Kumar said" and "As Coordinator Kumar" are staff; nor a grown-up told about the
+child, "I told the teacher Swavik was ill"). "Our librarian Swavik keeps books" may be either, so nothing is offered. A
+capitalised word counts as a name unless it is known for an everyday word: one on any of those lists
 that nobody is called ("Annual Day", "Watching", but not "Bharat"), one with an English ending ("Shifted",
 "Musically"), or one after "the" ("the Gurudwara"). A word Rahat does not know costs the offer there, never a wrong
 name; it is then added to `MORE_COMMON_WORDS`, with its sentence in `everyday-sentences.test.ts`.

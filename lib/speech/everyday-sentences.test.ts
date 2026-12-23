@@ -35,6 +35,8 @@ const BEFORE_A_NAME = [
   // A grade given to the child, and a grade or a Section that ends the sentence before (#1701).
   "I gave Swavik A in Maths.", "I gave Swavik B for his project.", "I gave Swavik A.", "I gave Swavik A. He smiled.", "Aarav's grade was A. Swavik did well.", "Aarav was given A. Swavik got more.",
   "Aarav is in A. Swavik is in B.", "Aarav got B. Swavik's marks improved too.",
+  "I gave Swavik A in the unit test.", "I gave Swavik A for English.", "I gave Swavik B on his project.", "I gave Swavik A in Class 8 Maths.", "Aarav got B. Swavik's old notebook was lost.", "I gave Swavik A for his project in the exhibition.", "I gave Swavik A in Maths and B in Hindi.", "I gave Swavik A in Maths this term.", "I gave Swavik A in Maths because the work was neat.", "I gave Swavik A for his role in the play.", "I gave Swavik A for being first in the race.",
+  "Aarav got B. Swavik's is A.", "Aarav got B. Swavik's handwriting needs work.", "Aarav got B. Swavik's mother is happy.", "Aarav got B. Swavik's father visited school.", "Aarav got B. Swavik 45.", "Aarav got B. Swavik as usual got A.",
   "I gave young Swavik A in Maths.", "I gave Swavik A+ in Maths.", "I gave Swavik A on Monday.", "I gave Swavik A+.", "Aarav is in B, Swavik is in A.",
   "In Std. 8 B Swavik leads.", "Today, 8 B Swavik led.", "Strengths: 8 B Swavik leads.", "He smiled. 8 B Swavik led.", "In Class VI-S Swavik leads.", "In UKG-S Swavik leads.",
   "Aarav got B. Swavik and Zoya got A.", "Aarav got B. Swavik in Section C got A.", "Aarav scored B. Swavik with more effort can improve.", "Aarav got B. Swavik, on the other hand, got A.", "Aarav was given B. Swavik and Zoya got A.", "Her grade is B. Swavik and Zoya got A.", "Aarav is in A. Swavik organised the fair.", "He got B. Swavik and Zoya got A.", "She got B. Swavik in Section C got A.",
@@ -43,13 +45,15 @@ const BEFORE_A_NAME = [
   "Being Librarian Swavik kept the books tidy.", "As director Swavik led the class play.",
   "I told the teacher Swavik was ill.", "We told the class teacher Swavik was ill.", "He told his teacher Swavik was ill.", "Every teacher Swavik meets likes him.",
   "Thanks to his teacher Swavik improved.", "Because of his teacher Swavik improved.", "Under his coach Swavik improved.", "Thanks to his music teacher Swavik sings well.",
+  "By his teacher Swavik was praised.", "Guided by his coach Swavik won the race.", "Taught by his uncle Swavik sings well.", "Along with his uncle Swavik planted a tree.", "In front of his teacher Swavik sang.", "With his coach Swavik organised games.", "Today with his uncle Swavik went to the zoo.", "With his uncle Swavik went to the zoo, and sang.", "We praised Aarav. With his uncle Swavik went to the zoo.", "As class librarian Swavik keeps the books tidy. Today, he smiled.", "Yesterday, thanks to his teacher Swavik improved.", "As Incharge Swavik did well.",
+  "He has to coach Swavik.", "I was asked to coach Swavik.", "Will coach Swavik for the race.", "You coach Swavik well.", "I will coach Swavik well.",
   // "Miss", "coach" and "nurse" as something that is done.
   "The children miss Swavik.", "His friends miss Swavik.", "Her classmates miss Swavik a lot.", "We coach Swavik after school.", "I will coach Swavik for the race.", "We need to coach Swavik.", "Please nurse Swavik back to health.",
   // Other Classes a Section stands after, and the streams of Class XI and XII.
   "In JKG B Swavik leads.", "In SKG B Swavik leads.", "In NURSERY B Swavik leads.", "In Nursery B Swavik leads.", "In XI MPC B Swavik leads.", "In XI Science B Swavik leads.", "In 11 Commerce B Swavik leads.", "In 8-S Swavik leads.", "In 8S Swavik leads.",
   "In Prep B Swavik leads.", "In XI BIPC B Swavik leads.", "In XI CEC B Swavik leads.", "In XI PCM B Swavik leads.", "In XI PCMB B Swavik leads.",
   // An event the list does not know, after "the".
-  "At the Fashion Gala Swavik sang.", "At the Zonal Meet Swavik won.",
+  "At the Fashion Gala Swavik sang.", "At the Zonal Meet Swavik won.", "At the Junior Meet Swavik won.", "At the Senior Meet Swavik won.", "During the House Meet Swavik ran.", "At the Yoga Meet Swavik won.", "At the Parent Teacher Meet Swavik spoke.",
   // Tamil, the subject.
   "I taught Swavik Tamil today.", "Swavik Tamil marks improved.", "Swavik Tamil handwriting is neat.",
   // The first word of a sentence, a line or what follows a colon.
@@ -151,6 +155,21 @@ describe("everyday sentences around a misheard name", () => {
     // Got or found with an initial, which is no grade: "Aarav got B. Swavik got more" goes on with a new sentence.
     "We got B. Kumar to help.", "The school got B. Kumar to speak.", "The school got B. Kumar and S. Rao to speak.", "We got B. Kumar up on stage.", "He got B. Kumar's seat.", "He was given B. Kumar's seat.", "He is in B. Kumar's class.", "He is in B. Kumar's class now.",
     "We got B. Kumar here today.", "In Science B Kumar did well.", "In Class VI S Kumar helped him.", "In Class 6 S Kumar helped him.", "He got 8. B. Kumar helped him.", "In Nursery S Kumar helped him.", "In MPC K. Kumar teaches Maths.", "We gave Kumar A a book.", "We gave Kumar B informal lessons.", "We saw Kumar B in the hall.", "We got B. Kumar spoke well.", "He came in S. Kumar drove him.", "He sat in B Kumar sang.", "He believes in B. Kumar. Called him twice.", "The school got K. Kumar spoke first.", "The school got B. Kumar.", "The school got B Kumar to speak.", "He scored 8. Science B Kumar taught him.", "In XI Science S Kumar came.", "In 8 days Science B Kumar came.", "Our class coordinator Kumar came.", "As such, teacher Kumar spoke first.", "I gave Raj A. Kumar's book.", "Kumar Tamil sang.",
+    // A member of staff, by what they said, and by a post after "to" or "and" (the review of #1765).
+    "As Coordinator Kumar said, the trip is on Friday.", "As Coordinator Kumar informed us, he was absent.", "As Coordinator Kumar spoke, he slept.", "Being Coordinator Kumar was busy.", "Being Incharge Kumar was busy.",
+    "As Librarian Kumar said, books are due.", "As Incharge Kumar asked, he stayed.", "As class teacher Kumar said, he is shy.", "As coach Kumar says, he runs well.",
+    "As Librarian Kumar said books are due.", "As class librarian Kumar was away, he waited.",
+    "He went to coach Kumar for help.", "We spoke to coach Kumar.", "He went to nurse Kumar with a cut.", "He was ill and nurse Kumar helped him.", "He ran well and coach Kumar praised him.",
+    "He was rude to coach Kumar.", "He gave the ball to coach Kumar.", "Thank you coach Kumar for helping.", "Will coach Kumar come today?", "We thanked Zoya and nurse Kumar.", "Zoya sang, and with her uncle Kumar went home.", "Another teacher Kumar helped him.", "Today miss Kumar came.", "Today with his uncle Kumar he went home.",
+    "Aarav, with his uncle Kumar went home.", "Aarav, guided by his coach Kumar won.",
+    // Something of somebody else's, or somebody else as a partner, with more words after it.
+    "He was given B. Kumar's old seat.", "He was given B. Kumar's seat today.", "He was given B. Kumar's seat because he was late.", "He got B. Kumar's old seat today.", "She got B. Kumar's notebook by mistake.", "The school got B. Kumar's old seat.", "He got B. Kumar's used books.", "He got B. Kumar's chess set.", "He got B. Kumar's old coloured pencils.", "He got B. Kumar's coloured and ruled notebook.", "He was given B. Kumar's seat and he was happy.",
+    "He was given B. Kumar's role as Raj was ill.", "He was given B. Kumar's role once Raj left.", "He got B. Kumar's bag with sketches.",
+    "Aarav was given B. Kumar as a partner.", "He got B. Kumar as his partner.", "He got B. Kumar in his team.", "He got B. Kumar and S. Rao in his team.", "He got B. Kumar as he was late.", "He got B. Kumar in the hall to read.", "He got B. Kumar to say he was ill.", "He got B. Kumar and was happy.",
+    // An initial after the name, where no subject or test follows the letter.
+    "We gave Kumar B for the team.", "I gave Kumar D on Friday his book.", "We gave Kumar B in Class 8 a book.", "We gave Kumar B on the stage a prize.", "We gave Kumar B for two days.", "We gave Kumar B in Class 8 extra work.",
+    // A child called Meet, after a word that is a kind of meet as well.
+    "The junior Meet Kumar won the race.", "The Junior Meet Kumar won.", "The senior Meet Kumar led.", "The house Meet Kumar led.", "This prize is for the junior Meet Kumar.", "The School Meet Kumar attends is far.", "In Maths Meet Kumar did well.", "His father Meet Kumar came.", "In our house Meet Kumar is the tallest.",
     // A word people are called too, after a post.
     "The Captain Bharat Kumar led.", "We gave the book to B. Kumar.",
     // Given, moved or sent back to somebody, which is no grade (the review of #1692).
