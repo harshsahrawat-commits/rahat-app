@@ -771,4 +771,21 @@ test("37. A test before and after Publish: Tarun deletes Unit test 6, never publ
     await expect(tarun.getByRole("listitem").filter({ hasText: "Aarav Test" })).toContainText("15 / 20");
     await expect(tarun.getByRole("button", { name: "Delete Unit test 7" })).toHaveCount(0);
   });
+
+  // Leaving Kabir's box saves his mark, so the button pressed from inside the box must stay under the mouse (#1757).
+  await step("Again: Tarun unpublishes, presses Publish, types Kabir's 9 and presses the button without leaving the box: one press publishes", async () => {
+    await tarun.getByRole("button", { name: "Unpublish" }).click();
+    await tarun.getByRole("button", { name: "Publish", exact: true }).click();
+    const anyway = tarun.getByRole("button", { name: "Publish anyway" });
+    await expect(anyway).toBeVisible();
+    // 25 is more than the test's 20: the same press must not publish without it (#1782).
+    await tarun.getByRole("textbox", { name: "Mark for Kabir Test, out of 20" }).fill("25");
+    await anyway.click();
+    await expect(tarun.getByText("Not published. Kabir Test's mark was not taken: correct it first.")).toBeVisible();
+    await expect(tarun.getByRole("button", { name: "Unpublish" })).toHaveCount(0);
+    await tarun.getByRole("textbox", { name: "Mark for Kabir Test, out of 20" }).fill("9");
+    await anyway.click();
+    await expect(tarun.getByRole("button", { name: "Unpublish" })).toBeVisible();
+    await expect(tarun.getByRole("listitem").filter({ hasText: "Kabir Test" })).toContainText("9 / 20");
+  });
 });

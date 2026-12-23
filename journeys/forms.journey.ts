@@ -11,8 +11,8 @@ import { SCHOOL, expect, nextSchoolDay, setPrefix, step, test, today, walks } fr
 /** The first bytes of a JPEG photo: Rahat's server checks a slip's photo is the type it claims to be. */
 const SLIP_PHOTO = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9]);
 
-test("28. A consent slip signed in ink counts: Tarun sends 4-A's families a trip consent form to sign, records Aarav's slip signed on paper with its photo, and Aarav's family is done; once Tarun marks the slip a mistake, they are asked again", async ({ cast }) => {
-  walks("/[school]/admin/documents", "/[school]/workspace", "/[school]/workspace/[documentId]", "/[school]/notices/new", "/[school]/notices/[noticeId]", "/[school]/students", "/[school]/students/[studentId]");
+test("28. A consent slip signed in ink counts: Tarun sends 4-A's families a trip consent form to sign, records Aarav's slip signed on paper with its photo, and Aarav's family is done, Pooja seeing it signed on paper; once Tarun marks the slip a mistake, she is asked to sign again", async ({ cast }) => {
+  walks("/[school]/admin/documents", "/[school]/workspace", "/[school]/workspace/[documentId]", "/[school]/notices/new", "/[school]/notices/[noticeId]", "/[school]/students", "/[school]/students/[studentId]", "/parent/notices/[noticeId]", "/parent", "/parent/children/[studentId]");
   const child = "Aarav Test";
   const form = "Science centre trip consent";
   const title = "Science centre trip: please sign the consent form";
@@ -48,6 +48,7 @@ test("28. A consent slip signed in ink counts: Tarun sends 4-A's families a trip
 
   // Tarun (teacher; Class teacher of 4-A) sends the form to 4-A's families, each to sign once by the deadline.
   const tarun = await cast.as("tarun");
+  let notice = "";
   await step("Step 3: Tarun writes a notice to the parents of 4-A that carries the form, each family signing once, and sends it", async () => {
     await tarun.goto(`${SCHOOL}/notices/new`);
     await tarun.getByRole("radio", { name: "Parents of a Section" }).check();
@@ -63,6 +64,7 @@ test("28. A consent slip signed in ink counts: Tarun sends 4-A's families a trip
     await tarun.getByRole("button", { name: "Send now" }).click();
     await expect(tarun.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(tarun.getByRole("region", { name: "Families who haven't done it" }).getByText(child, { exact: true })).toBeVisible();
+    notice = new URL(tarun.url()).pathname.split("/").pop() ?? "";
   });
 
   // Aarav's family returned the printed slip signed in ink. Tarun follows his class's answers, so he records it.
@@ -109,9 +111,25 @@ test("28. A consent slip signed in ink counts: Tarun sends 4-A's families a trip
     await expect(signed.getByRole("button", { name: `Mistake: ${form}` })).toBeVisible();
   });
 
+  // Pooja (parent; mother of Aarav in 4-A) has nothing left to sign, and keeps the slip's photo with his signed forms.
+  const pooja = await cast.as("pooja");
+  await step("Step 7: Pooja's notice says the form was signed on paper with her answer and asks her to sign nothing, and Aarav's Documents list it with the photo", async () => {
+    await pooja.goto(`/parent/notices/${notice}`);
+    await expect(pooja.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(pooja.getByText(/^Signed on paper\. The school recorded it on .+, with the answer "I give consent"\.$/)).toBeVisible();
+    await expect(pooja.getByRole("button", { name: "Email code" })).toHaveCount(0);
+    await pooja.goto("/parent");
+    const documents = pooja.getByRole("region", { name: "Documents" });
+    const signed = documents.getByRole("listitem").filter({ hasText: form }).filter({ hasText: "Signed on paper" }).first();
+    await expect(signed.getByText(/^Answer: I give consent$/)).toBeVisible();
+    const photo = await pooja.request.get((await signed.getByRole("link", { name: "Download photo" }).getAttribute("href")) ?? "");
+    expect(photo.ok()).toBe(true);
+    expect(photo.headers()["content-type"]).toBe("image/jpeg");
+  });
+
   // The slip was another child's after all (the coordinator's choice, 22 December 2026, for Harsh to overrule):
   // marked a mistake, it stays on record, and Aarav's family is asked to sign again.
-  await step("Finish: Tarun presses Mistake and Mark mistake; the form leaves Aarav's Signed forms, and Aarav is back under Families who haven't done it", async () => {
+  await step("Finish: Tarun presses Mistake and Mark mistake; the form leaves Aarav's Signed forms, Aarav is back under Families who haven't done it, and Pooja's notice asks her to sign again with nothing signed on paper in Aarav's Documents", async () => {
     const signed = documents.getByRole("listitem").filter({ hasText: form }).filter({ hasText: "Signed on paper" }).first();
     await signed.getByRole("button", { name: `Mistake: ${form}` }).click();
     await expect(signed.getByText(/^Was this slip recorded for the wrong child\?/)).toBeVisible();
@@ -119,5 +137,14 @@ test("28. A consent slip signed in ink counts: Tarun sends 4-A's families a trip
     await expect(documents.getByRole("listitem").filter({ hasText: form }).filter({ hasText: "Signed on paper" })).toHaveCount(0, { timeout: testLimit(15_000) });
     await tarun.goto(noticePage);
     await expect(waiting.getByRole("button", { name: `Signed on paper: ${child}` })).toBeVisible();
+    await pooja.goto(`/parent/notices/${notice}`);
+    await expect(pooja.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(pooja.getByText(/^Signed on paper\./)).toHaveCount(0);
+    await expect(pooja.getByRole("button", { name: "Email code" })).toBeVisible();
+    await pooja.goto("/parent");
+    // The list loads in the browser: wait for what it says before checking what is missing.
+    const poojasDocuments = pooja.getByRole("region", { name: "Documents" });
+    await expect(poojasDocuments.getByText(/^(Nothing yet\.|What the school issued for your child)/)).toBeVisible();
+    await expect(poojasDocuments.getByRole("listitem").filter({ hasText: form }).filter({ hasText: "Signed on paper" })).toHaveCount(0);
   });
 });
