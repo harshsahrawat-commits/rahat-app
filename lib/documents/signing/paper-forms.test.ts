@@ -50,11 +50,24 @@ describe("paperFormFamilies", () => {
   it("lists every one of 3,500 families waiting on a whole-school notice, reading them a page at a time in a fixed order", async () => {
     const families = Array.from({ length: 3500 }, (_, i) => ({ notice_id: TRIP, student_id: id(10000 + i), signed_on: null }));
     const supabase = db({ "rpc.paper_form_families": { data: families } });
+    // The order each page asks for: without one, the database may answer the pages from different orders, so some
+    // families would come twice and others never, with no "Signed on paper" beside them (part 57's review of #1772).
+    const asked: string[][] = [];
+    const rpc = supabase.rpc.bind(supabase);
+    supabase.rpc = ((fn: string, args?: unknown) => {
+      const page = rpc(fn, args);
+      const order = page.order;
+      const columns: string[] = [];
+      asked.push(columns);
+      page.order = (column: string) => (columns.push(column), order(column));
+      return page;
+    }) as typeof supabase.rpc;
     const paper = await paperFormFamilies(supabase as never, [TRIP]);
     expect(paper.get(TRIP)?.size).toBe(3500);
     expect(paper.get(TRIP)?.has(id(13499))).toBe(true);
-    // Four pages of at most 1,000 rows (the most one request answers), each asking the same list.
+    // Four pages of at most 1,000 rows (the most one request answers), each asking the same list in the same order.
     expect(supabase.callsFor("rpc.paper_form_families")).toHaveLength(4);
+    expect(asked).toEqual(Array.from({ length: 4 }, () => ["notice_id", "student_id"]));
   });
 
   it("throws when the read fails, rather than showing no button", async () => {

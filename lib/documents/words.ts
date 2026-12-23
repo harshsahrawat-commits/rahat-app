@@ -1059,8 +1059,8 @@ export const PAPER_FORM_WORDS = {
     notYours: "You can't record this family's form. Its sender, the principal, the admin and the child's Class teacher can.",
     noForm: "This notice has no form to sign any more, or it was withdrawn.",
     signedOnRahat: "This family has already signed the form on Rahat.",
-    /** The notice's sender closed it past its deadline meanwhile (20261223050000). */
-    closed: "This notice was closed by its sender, so it takes no more answers, a slip signed on paper included.",
+    /** The notice was closed past its deadline meanwhile, by its sender or, once the sender has left, the admin (20261223050000). */
+    closed: "This notice was closed, so it takes no more answers, a slip signed on paper included.",
     failed: "Rahat couldn't record the slip. Try again.",
     mistakeNotYours: "Only whoever recorded this slip, or the admin, can mark it a mistake.",
     mistakeAlready: "This slip is already marked a mistake.",
