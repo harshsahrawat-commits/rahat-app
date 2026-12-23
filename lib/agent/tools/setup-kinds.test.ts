@@ -1,9 +1,10 @@
+import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import { describe, expect, it, vi } from "vitest";
 import { defaultKind } from "@/lib/permissions/catalogue";
 import { KIND_CODES, ticked, type KindChange } from "../changes/setup-kinds";
 import type { ServerSupabase, StaffToolContext, StaffWho } from "./context";
 import type { SetupClass, SetupSession } from "./setup";
-import { setupKindTools, type DepartmentPlace, type KindPerson, type KindRow, type PersonAbility, type SetupKindReads } from "./setup-kinds";
+import { REAL_SETUP_KIND_READS, setupKindTools, type DepartmentPlace, type KindPerson, type KindRow, type PersonAbility, type SetupKindReads } from "./setup-kinds";
 import type { TeachSection } from "./setup-teaching";
 import type { AnyRahatTool } from "./shape";
 
@@ -483,5 +484,18 @@ describe("taking away salaries or health information that Finance or Medical giv
     expect((await takeAway(omkarWith([], [...ABILITIES, ability(57, 63, "health.manage", { to: "2026-10-31" })]), seeing)).output).toMatchObject({
       notProposed: expect.stringContaining("nothing to take away."),
     });
+  });
+});
+
+describe("someone whose last day is still ahead has not left, to the Rahat bar (#1632)", () => {
+  it.each([
+    ["no last day", null, false],
+    ["a last day still ahead", "2026-12-31", false],
+    ["a last day that is today", "2026-11-05", false],
+    ["a last day that has passed", "2026-11-04", true],
+  ])("with %s", async (_, left_on, left) => {
+    const db = createMockSupabase({ responses: { "staff.select": { data: [{ id: "s1", full_name: "Tarun", user_id: "u", kind_id: null, left_on }] } } });
+    const people = await REAL_SETUP_KIND_READS.people({ ...ctxFor({ admin: true } as unknown as StaffWho), db: db as unknown as ServerSupabase });
+    expect(people[0]!.left).toBe(left);
   });
 });
