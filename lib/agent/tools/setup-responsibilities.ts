@@ -21,8 +21,10 @@
 
 import { z } from "zod";
 import { readResponsibilities, readResponsibilityKinds } from "@/app/[school]/admin/staff/read";
+import { addDays } from "@/lib/calendar/days";
 import { formatDate } from "@/lib/dates";
 import { readData } from "@/lib/supabase/read-guard";
+import { oneClassNamed } from "@/lib/school/presets";
 import { RESPONSIBILITY_CODE } from "@/lib/school/responsibilities";
 import { endsAfter, firstToStart, runsOnOrAfter } from "@/lib/school/still-running";
 import { codeFor } from "@/lib/school/validate";
@@ -140,7 +142,8 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       return heldWords({
         responsibility: kindLabel.get(h.code) ?? h.code,
         section: h.sectionId ? (label.get(h.sectionId) ?? null) : null,
-        className: h.classId ? (classes.find((c) => c.id === h.classId)?.name ?? null) : null,
+        // As the Staff pages word it: the one Class alone never limits a job given for Classes (#1578).
+        className: classes.find((c) => c.id === oneClassNamed({ code: h.code, class_level_id: h.classId }))?.name ?? null,
         subject: h.subjectId ? (subjects.find((x) => x.id === h.subjectId)?.name ?? null) : null,
         classNames: (h.classIds ?? []).map((id) => classes.find((c) => c.id === id)?.name ?? "").filter(Boolean),
         forClasses: kind?.scope === "classes",
@@ -328,7 +331,8 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
     name: "change_responsibility",
     does: "draft",
     description: [
-      "Proposes, as a card, one of the Staff page's steps on the school's responsibilities other than Class teacher: give gives a member of staff one from a day, with where it applies if anywhere (a Section, a Class or a subject; for in charge of a part of the school, its classes, none for the whole school; for Leave approver, its classes and its switched-on departments, such as Finance or the Office, none of either for the whole school); end ends the one they hold on their last day, all of it, so name a Leave approver's classes or departments only when the admin did.",
+      "Proposes, as a card, one of the Staff page's steps on the school's responsibilities other than Class teacher: give gives a member of staff one from a day; end ends the one they hold on their last day, all of it, so name its Classes, departments, Section or subject only when the admin did.",
+      "Where it applies: leave approver is given for Classes (classes, or className for one) and switched-on departments, such as Finance or the Office; in charge of a part of the school, substitution in charge, timetable in charge and Section allotment are given for Classes; none named means the whole school, so never leave out a Class or department the admin named. Head of department and subject coordinator take a subject; Rahat's others take no Class, Section or subject; the school's own may take one Class, a Section or a subject.",
       "responsibility is its name on the school's list. on is the first day for give and the last day for end, YYYY-MM-DD; null for today. Neither can be undone from the card. It changes nothing until the admin presses Approve. Only for the school's admin.",
     ].join(" "),
     input: z.object({
@@ -353,6 +357,9 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       const p = personOf(r, a.person);
       if ("output" in p) return p;
       const day = a.on ?? ctx.today;
+      // A job held in a Section belongs to that Section's session, and nothing ends
+      // it when the session does: one of another session's Sections is not held now (#1611's review).
+      const ofThisSession = (h: DutyHeld) => h.sectionId === null || r.label.has(h.sectionId);
       const classOf = (asked: string): SetupClass | ToolOutcome =>
         classNamed(r.classes, asked) ?? { output: { notFound: `No Class called "${asked}".`, classes: r.classes.map((c) => c.name) }, line: "Which Class?" };
       let section: TeachSection | null = null;
@@ -361,72 +368,75 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
         if ("output" in x) return x;
         section = x;
       }
+      // Every Class the admin named, from the one-Class box or the list: a Class
+      // dropped here left the card for the whole school (#1557).
+      const classes: SetupClass[] = [];
+      for (const asked of [...(a.className ? [a.className] : []), ...(a.classes ?? [])]) {
+        const c = classOf(asked);
+        if ("output" in c) return c;
+        if (!classes.includes(c)) classes.push(c);
+      }
+      let subject: TeachSubject | null = null;
+      if (a.subject) {
+        const key = squash(a.subject);
+        // An end may name a subject the school has stopped offering.
+        subject = r.subjects.find((x) => (a.do === "end" || !x.archived) && (squash(x.name) === key || (x.shortName !== null && squash(x.shortName) === key))) ?? null;
+        if (!subject) return { output: { notFound: `No subject offered called "${a.subject}".`, subjects: r.subjects.filter((x) => !x.archived).map((x) => x.name) }, line: "Which subject?" };
+      }
 
       if (a.do === "end") {
-        // A Leave approver's places are its Classes and departments (audit F-059),
-        // and an end ends all of a row: when the admin names places, end only a row
-        // held for just those, never one that also reaches a place not named. An end
-        // may name a department switched off since.
+        // A Leave approver's places are its Classes and departments (audit F-059).
+        // An end may name a department switched off since.
         if ((a.departments ?? []).length > 0 && k.code !== "leave_approver") return not(`${k.label} is not given for departments: only Leave approver is.`, "Not for departments");
-        const placeClasses: SetupClass[] = [];
         const placeDepartments: DutyDepartment[] = [];
-        if (k.code === "leave_approver") {
-          for (const asked of [...(a.className ? [a.className] : []), ...(a.classes ?? [])]) {
-            const c = classOf(asked);
-            if ("output" in c) return c;
-            if (!placeClasses.includes(c)) placeClasses.push(c);
-          }
-          for (const asked of a.departments ?? []) {
-            const d = r.departments.find((x) => squash(x.name) === squash(asked));
-            if (!d) return { output: { notFound: `No department called "${asked}".`, departments: r.departments.map((x) => x.name) }, line: "Which department?" };
-            if (!placeDepartments.includes(d)) placeDepartments.push(d);
-          }
+        for (const asked of a.departments ?? []) {
+          const d = r.departments.find((x) => squash(x.name) === squash(asked));
+          if (!d) return { output: { notFound: `No department called "${asked}".`, departments: r.departments.map((x) => x.name) }, line: "Which department?" };
+          if (!placeDepartments.includes(d)) placeDepartments.push(d);
         }
+        const held = r.held.filter((h) => h.staffId === p.id && h.code === k.code);
+        // An end ends all of a row, so it must be for just what was named. A job
+        // given for Classes reaches its list alone: no list is the whole school.
+        const reaches = (h: DutyHeld) => (k.scope === "classes" ? (h.classIds ?? []) : h.classId ? [h.classId] : []);
+        // A Section's own Class named beside it says which Section, not a second place.
+        const placeClasses = section && k.scope !== "classes" ? classes.filter((c) => c.id !== section.classId) : classes;
         const placesNamed = placeClasses.length + placeDepartments.length > 0;
         const just = (ids: readonly string[] | null, want: readonly { id: string }[]) => (ids ?? []).length === want.length && want.every((w) => (ids ?? []).includes(w.id));
-        const held = r.held.filter((h) => h.staffId === p.id && h.code === k.code);
-        const mine = held.filter((h) => (!section || h.sectionId === section.id) && (!placesNamed || (just(h.classIds, placeClasses) && just(h.departmentIds, placeDepartments))));
+        const mine = held.filter((h) => (!section || h.sectionId === section.id) && (!subject || h.subjectId === subject.id) && (!placesNamed || (just(reaches(h), placeClasses) && just(h.departmentIds, placeDepartments))));
         // The ones an end on that day changes: no last day, or a later one (#647).
         const theirs = mine.filter((h) => endsAfter(h.to, day));
         if (theirs.length === 0) {
           const ending = mine.find((h) => h.to !== null && h.to >= ctx.today);
           if (ending) return not(`${p.name}'s time as ${r.what(ending)} already ends on ${formatDate(ending.to)}.`, "Already ending");
-          const otherwise = placesNamed ? held.filter((h) => endsAfter(h.to, day)) : [];
+          const otherwise = held.filter((h) => endsAfter(h.to, day));
           return otherwise.length > 0
             ? not(`${p.name} holds ${andWords(otherwise.map(r.what))}, not just what was named, and an end ends all of it: ask the admin.`, "Held differently")
             : not(`${p.name} does not hold ${k.label} now.`, "Doesn't hold it");
         }
-        if (theirs.length > 1) return { output: { several: `${p.name} holds ${k.label} more than once: ask the admin which.`, held: theirs.map(r.what) }, line: "Which one?" };
-        const h = theirs[0]!;
+        // A row that has begun by that day is the one an end on that day means; one
+        // that starts later is picked only when none has begun (#1611's review).
+        const begun = theirs.filter((h) => h.from <= day);
+        const among = begun.length > 0 ? begun : theirs;
+        // Two rows may both fit what was named, such as one for Class I and one for
+        // Class I and Mathematics: the one that names nothing more is the one meant,
+        // or the wider row could never be ended (#1611's review).
+        const exactly = among.filter((h) => (section || h.sectionId === null) && (subject || h.subjectId === null) && (placesNamed || (reaches(h).every((id) => id === section?.classId) && (h.departmentIds ?? []).length === 0)));
+        const one = among.length === 1 ? among : exactly;
+        if (one.length !== 1) return { output: { several: `${p.name} holds ${k.label} more than once: ask the admin which.`, held: theirs.map(r.what) }, line: "Which one?" };
+        const h = one[0]!;
         if (day < h.from) return not(`${p.name} has held it since ${formatDate(h.from)}: their last day can't be before that.`, "Before it started");
         const what = r.what(h);
-        const c = ResponsibilityEnd.safeParse({ assignmentId: h.id, what, person: p.name, from: h.from, on: day, until: h.to });
+        // What else of the job goes on after that day is named on the card and in
+        // the reply, so the admin never thinks the whole job is over (#1611's review).
+        const keeps = held.filter((x) => x !== h && endsAfter(x.to, day) && ofThisSession(x)).map((x) => (x.from > day ? `${r.what(x)} from ${formatDate(x.from)}` : r.what(x)));
+        const c = ResponsibilityEnd.safeParse({ assignmentId: h.id, what, person: p.name, from: h.from, on: day, until: h.to, ...(keeps.length > 0 ? { keeps } : {}) });
         if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
-        return card(END_RESPONSIBILITY_TOOL, SETUP_DUTY_TITLES.end(p.name, what), c.data, true, `end ${p.name}'s time as ${what}`);
+        const proposed = card(END_RESPONSIBILITY_TOOL, SETUP_DUTY_TITLES.end(p.name, what), c.data, true, `end ${p.name}'s time as ${what}`);
+        return keeps.length > 0 ? { ...proposed, output: { ...(proposed.output as Record<string, unknown>), keeps: `${p.name} keeps ${andWords(keeps)}.` } } : proposed;
       }
 
       if (k.archived) return not(`The school has stopped using ${k.label}: use it again first.`, "Not in use");
       if (!p.teachable) return not(`${p.name} can't sign in, or has left, so the Staff page can't give them a responsibility.`, "Can't be given it");
-      let klass: SetupClass | null = null;
-      if (a.className) {
-        const c = classOf(a.className);
-        if ("output" in c) return c;
-        klass = c;
-      }
-      let subject: TeachSubject | null = null;
-      if (a.subject) {
-        const key = squash(a.subject);
-        subject = r.subjects.find((x) => !x.archived && (squash(x.name) === key || (x.shortName !== null && squash(x.shortName) === key))) ?? null;
-        if (!subject) return { output: { notFound: `No subject offered called "${a.subject}".`, subjects: r.subjects.filter((x) => !x.archived).map((x) => x.name) }, line: "Which subject?" };
-      }
-      const classes: SetupClass[] = [];
-      if (k.scope === "classes") {
-        for (const asked of a.classes ?? []) {
-          const c = classOf(asked);
-          if ("output" in c) return c;
-          if (!classes.includes(c)) classes.push(c);
-        }
-      }
       // Only a Leave approver is given for departments (audit F-059), and only switched-on ones, as the Staff page offers them.
       const departments: DutyDepartment[] = [];
       if ((a.departments ?? []).length > 0) {
@@ -438,8 +448,69 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
           if (!departments.includes(d)) departments.push(d);
         }
       }
-      if (r.held.some((h) => h.staffId === p.id && h.code === k.code && runsOnOrAfter(h.to, day) && h.sectionId === (section?.id ?? null))) {
-        return not(`${p.name} already holds ${k.label}${section ? ` for ${section.label}` : ""}.`, "Already holds it");
+      // What a job can't be limited to is asked about, never dropped. Only the
+      // school's own keeps a single Class beside it.
+      const forClasses = k.scope === "classes";
+      const cannot = [
+        ...(!forClasses && k.preset ? classes.map((c) => c.name) : []),
+        ...(section && (forClasses || k.preset) ? [section.label] : []),
+        ...(subject && (forClasses || (k.preset && k.scope !== "subject")) ? [subject.name] : []),
+      ];
+      if (cannot.length > 0) {
+        const limit = `${k.label} can't be limited to ${andWords(cannot)}`;
+        const without = `ask the admin before giving it without ${cannot.length > 1 ? "those" : "that"}.`;
+        // What it does take stays in the words, so it is not dropped on the second try.
+        const takes = forClasses ? [...classes, ...departments].map((x) => x.name) : k.scope === "subject" && subject ? [subject.name] : [];
+        const where = k.code === "leave_approver" ? "it is given for Classes, departments or the whole school, so ask the admin which." : "it is given for Classes or for the whole school, so ask the admin which Classes.";
+        return not(takes.length > 0 ? `${limit}, only to ${andWords(takes)}: ${without}` : forClasses ? `${limit}: ${where}` : `${limit}: ${without}`, "Can't be limited");
+      }
+      if (k.scope !== "classes" && classes.length > 1) return not(`${k.label} takes one Class at most: ask the admin which.`, "Which Class?");
+      const klass = k.scope === "classes" ? null : (classes[0] ?? null);
+      // A second Class, department or subject is a second one, as the Staff page
+      // and the database save it: only what they already hold it for is refused,
+      // and the refusal says what that is (#1564). A job given for Classes reaches
+      // its list and departments alone, none being the whole school (#1578), and
+      // what a person's rows reach together counts; any other reaches its one Class
+      // and subject together, a place left empty reaching every one.
+      const live = r.held.filter((h) => h.staffId === p.id && h.code === k.code && runsOnOrAfter(h.to, day) && ofThisSession(h));
+      const open = live.filter((h) => h.sectionId === (section?.id ?? null));
+      const holds = (rows: DutyHeld[]) => `${p.name} already holds ${andWords(rows.map(r.what))}`;
+      // In a Section the database keeps one of a job a person holds, whatever else it names.
+      if (section && open.length > 0) return not(`${holds(open)}.`, "Already holds it");
+      // Held outside any Section for the whole school, or for that Section's Class, it reaches the Section already.
+      const reachesSection = section && live.find((h) => h.sectionId === null && (h.classId === null || h.classId === section.classId) && (h.subjectId === null || h.subjectId === subject?.id) && (h.classIds ?? []).length === 0 && (h.departmentIds ?? []).length === 0);
+      if (reachesSection) return not(`${holds([reachesSection])}.`, "Already holds it");
+      if (live.length > 0) {
+        const placesOf = (h: DutyHeld): (string | null)[] => (forClasses ? [...(h.classIds ?? []), ...(h.departmentIds ?? [])] : [h.classId, h.subjectId]);
+        const asked: (string | null)[] = forClasses ? [...classes.map((c) => c.id), ...departments.map((d) => d.id)] : [klass?.id ?? null, subject?.id ?? null];
+        const none = (places: readonly (string | null)[]) => places.every((x) => x === null);
+        if (forClasses) {
+          const whole = open.find((h) => placesOf(h).length === 0);
+          if (whole) return not(`${holds([whole])}.`, "Already holds it");
+          const reached = new Set(open.flatMap(placesOf));
+          // The rows that hold any of what was asked, named in the reply.
+          const holding = open.filter((h) => placesOf(h).some((x) => asked.includes(x)));
+          if (asked.length > 0 && asked.every((x) => reached.has(x))) return not(`${holds(holding)}.`, "Already holds it");
+          // Some of it is held already: the rest is asked about, never given twice.
+          if (holding.length > 0) {
+            const name = new Map([...classes, ...departments].map((x) => [x.id, x.name] as const));
+            const rest = asked.filter((x) => !reached.has(x)).map((x) => name.get(x!) ?? "");
+            return not(`${holds(holding)}: ask the admin whether to give it for ${andWords(rest)} alone.`, "Already holds it");
+          }
+        } else {
+          const wider = open.find((h) => placesOf(h).every((x, i) => x === null || x === asked[i]));
+          if (wider) return not(`${holds([wider])}.`, "Already holds it");
+        }
+        // Nothing named while they hold it somewhere, in a Section too: which other ones, never the whole school instead (#1557).
+        // The whole school can start only the day after their last one ends, so that day is named, never "end it" again.
+        if (!section && none(asked)) {
+          const which = forClasses ? (k.code === "leave_approver" ? "Classes or departments" : "Classes") : k.scope === "subject" ? "subject" : "Class, Section or subject";
+          const ends = live.every((h) => h.to !== null) ? live.map((h) => h.to!).sort().at(-1)! : null;
+          const whole = ends
+            ? `give it for the whole school from ${formatDate(addDays(ends, 1))}, the day after ${live.length > 1 ? "they end" : "it ends"}`
+            : `end ${live.length > 1 ? "those" : "that one"} first and give it for the whole school from the day after ${live.length > 1 ? "their" : "its"} last day`;
+          return not(`${holds(live)}: ask the admin which other ${which}, or ${whole}.`, "Already holds it");
+        }
       }
       const c = ResponsibilityGive.safeParse({
         code: k.code,
@@ -452,8 +523,8 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
         className: klass?.name ?? null,
         subjectId: subject?.id ?? null,
         subject: subject?.name ?? null,
-        classIds: classes.map((x) => x.id),
-        classNames: classes.map((x) => x.name),
+        classIds: k.scope === "classes" ? classes.map((x) => x.id) : [],
+        classNames: k.scope === "classes" ? classes.map((x) => x.name) : [],
         forClasses: k.scope === "classes",
         departmentIds: departments.map((x) => x.id),
         departmentNames: departments.map((x) => x.name),

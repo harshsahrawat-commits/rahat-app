@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   familyNotices,
   joinNames,
+  leavesByClear,
+  levelShown,
+  marksWaiting,
   needsFamily,
   noticeKey,
   PARENT_NOTICE_COPY,
@@ -89,7 +92,28 @@ describe("the family's notices", () => {
 });
 
 describe("in Waiting for you", () => {
-  it("holds a notice that needs the family, with its children and school, until a parent presses it", () => {
+  it("holds a notice that needs the family, with its children and school, until a parent presses Done", () => {
+    const items = parentNoticeWaiting(familyNotices([row({ student_id: RIYA, due_on: "2026-10-31" }), row({ student_id: ARJUN, due_on: "2026-10-31" })], NAMES), TODAY);
+    expect(items).toEqual([
+      {
+        key: "notice:n1",
+        what: "Sports day on Saturday",
+        detail: "From Priya Principal · For Arjun Sharma and Riya Sharma",
+        dueOn: "2026-10-31",
+        arrivedOn: "2026-10-28",
+        arrived: "Sent",
+        urgent: false,
+        href: "/parent/notices/n1",
+        action: "Read notice",
+        studentId: ARJUN,
+        studentIds: [ARJUN, RIYA],
+        schoolId: SCHOOL,
+      },
+    ]);
+    expect(parentNoticeWaiting(familyNotices([row({ due_on: "2026-10-31", done_at: "2026-10-29T05:00:00Z" })], NAMES), TODAY)).toEqual([]);
+  });
+
+  it("holds one with no deadline until this parent clears it, with Clear beside Read notice and nothing to agree to (Harsh, 22 December 2026, in place of 'I know')", () => {
     const items = parentNoticeWaiting(familyNotices([row({ student_id: RIYA }), row({ student_id: ARJUN })], NAMES), TODAY);
     expect(items).toEqual([
       {
@@ -101,13 +125,37 @@ describe("in Waiting for you", () => {
         arrived: "Sent",
         urgent: false,
         href: "/parent/notices/n1",
-        action: "Read notice",
+        action: "Clear",
+        clears: true,
+        alsoOpens: "Read notice",
         studentId: ARJUN,
         studentIds: [ARJUN, RIYA],
         schoolId: SCHOOL,
       },
     ]);
-    expect(parentNoticeWaiting(familyNotices([row({ done_at: "2026-10-29T05:00:00Z" })], NAMES), TODAY)).toEqual([]);
+    expect(parentNoticeWaiting(familyNotices([row()], NAMES, new Set(["notice:n1"])), TODAY)).toEqual([]);
+    expect(JSON.stringify(PARENT_NOTICE_COPY)).not.toContain("I know");
+  });
+
+  it("never carries Clear on one with a deadline or one that asks for a reply, and a clear never takes either away", () => {
+    const cleared = new Set(["notice:n1"]);
+    for (const over of [{ due_on: "2026-11-14" }, { asks_reply: true, replies_close_on: "2026-11-04" }, { due_on: "2026-11-14", asks_reply: true, replies_close_on: "2026-11-04" }]) {
+      const [n] = familyNotices([row(over)], NAMES, cleared);
+      expect(leavesByClear(n!)).toBe(false);
+      expect(n!.cleared).toBeUndefined();
+      const [item] = parentNoticeWaiting([n!], TODAY);
+      expect(item!.clears).toBeUndefined();
+    }
+  });
+
+  it("takes the mark off the Notices page as soon as the notice is cleared in the bell, and keeps it on one still waiting for Done", () => {
+    const [news] = familyNotices([row()], NAMES);
+    const [form] = familyNotices([row({ due_on: "2026-11-14" })], NAMES);
+    expect(marksWaiting(news!, TODAY, new Set(["notice:n1"]))).toBe(true);
+    expect(marksWaiting(news!, TODAY, new Set())).toBe(false);
+    // The list isn't known yet, or couldn't be read: the page goes by its own read.
+    expect(marksWaiting(news!, TODAY, null)).toBe(true);
+    expect(marksWaiting(form!, TODAY, new Set())).toBe(true);
   });
 
   it("pins an urgent one, and starts a deadline's the days of work before it", () => {
@@ -135,6 +183,39 @@ describe("in Waiting for you", () => {
   it("never holds one for information, or one that was withdrawn", () => {
     expect(parentNoticeWaiting(familyNotices([row({ level: "information" })], NAMES), TODAY)).toEqual([]);
     expect(parentNoticeWaiting(familyNotices([row({ withdrawn_at: "2026-10-29T05:00:00Z" })], NAMES), TODAY)).toEqual([]);
+  });
+});
+
+// Decision 11: "Overdue until done or closed by the sender" (should-have a46).
+describe("a deadline item its sender closed after the deadline", () => {
+  const overdue = row({ due_on: "2026-10-27", sent_at: "2026-10-20T04:30:00Z" });
+  const closed = { ...overdue, closed_at: "2026-10-29T05:00:00Z", closed_by_name: "Mrs Rao" };
+
+  it("waits for Riya's family while overdue, and leaves Waiting for you once Mrs Rao closes it", () => {
+    expect(parentNoticeWaiting(familyNotices([overdue], NAMES), TODAY)).toHaveLength(1);
+    expect(parentNoticeWaiting(familyNotices([closed], NAMES), TODAY)).toEqual([]);
+    expect(needsFamily(familyNotices([closed], NAMES)[0]!, TODAY)).toBe(false);
+  });
+
+  it("keeps its words and says who closed it and when", () => {
+    const [n] = familyNotices([closed], NAMES);
+    expect(n).toMatchObject({ body: "Children come in sports uniform.", closedAt: "2026-10-29T05:00:00Z", closedByName: "Mrs Rao" });
+    expect(familyNotices([overdue], NAMES)[0]).toMatchObject({ closedAt: null, closedByName: null });
+  });
+
+  it("takes no reply once closed, though replies would still be open", () => {
+    const asks = { ...closed, asks_reply: true, replies_close_on: "2026-11-04" };
+    expect(repliesOpen(familyNotices([asks], NAMES)[0]!, TODAY)).toBe(false);
+    expect(parentNoticeWaiting(familyNotices([asks], NAMES), TODAY)).toEqual([]);
+  });
+
+  // Found in the browser walk of 22 December 2026: Riya's page said "Closed by
+  // Mrs Rao ... It no longer needs anything from you" beside "Needs you".
+  it("no longer says Needs you on Riya's page once Mrs Rao closes it, unless her family had already done it", () => {
+    expect(levelShown(familyNotices([overdue], NAMES)[0]!)).toBe(true);
+    expect(levelShown(familyNotices([closed], NAMES)[0]!)).toBe(false);
+    const doneFirst = { ...closed, done_at: "2026-10-26T09:00:00Z" };
+    expect(levelShown(familyNotices([doneFirst], NAMES)[0]!)).toBe(true);
   });
 });
 

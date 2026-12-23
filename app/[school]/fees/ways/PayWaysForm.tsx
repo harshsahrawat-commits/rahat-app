@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import type { PayWaysAnswer } from "@/app/actions/fees-ways";
 import Button from "@/components/ui/Button";
 import { TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
+import { useRedrawNudge } from "@/app/[school]/admin/ui/useRedrawNudge";
 import { readQrPicture } from "@/lib/fees/read-qr";
 import { upiPayeeFrom } from "@/lib/fees/upi";
 import { FEES_WAYS_WORDS as words } from "@/lib/fees/words";
@@ -28,7 +29,8 @@ const CHECK =
  * school's QR picture fills the UPI ID, name and merchant code from it
  * (lib/fees/read-qr.ts, in the browser; nothing is uploaded), and they stay
  * editable, so a code Rahat can't read is typed instead. One plain form:
- * Save sends everything to saveFeePayWays().
+ * Save sends everything to saveFeePayWays(), and the page redraws with the
+ * change in its Changes list.
  */
 export default function PayWaysForm({
   action,
@@ -37,7 +39,17 @@ export default function PayWaysForm({
   action: (before: PayWaysAnswer, form: FormData) => Promise<PayWaysAnswer>;
   values: PayWaysValues;
 }) {
-  const [answer, save, saving] = useActionState(action, { error: null, saved: false });
+  // The save answers, then the page redraws with the change in the list
+  // below; that redraw can stick in Next.js 15.5 (#252), so it is nudged
+  // once the save has answered (useRedrawNudge; review of #1555).
+  const [answered, setAnswered] = useState(false);
+  const [answer, save, saving] = useActionState(async (before: PayWaysAnswer, form: FormData) => {
+    setAnswered(false);
+    const next = await action(before, form);
+    setAnswered(true);
+    return next;
+  }, { error: null, saved: false });
+  useRedrawNudge(saving, answered);
   const [upiOn, setUpiOn] = useState(values.upiOn);
   const [bankOn, setBankOn] = useState(values.bankOn);
   const [upiId, setUpiId] = useState(values.upiId);

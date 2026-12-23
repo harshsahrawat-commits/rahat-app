@@ -22,9 +22,14 @@ export function documentLine(doc: ChildDocumentRow): string {
   return COPY.line(doc.number, formatDate(doc.issuedOn));
 }
 
-/** "Replaced by …" or "Corrects …", or null for a document neither corrected nor correcting. */
+/**
+ * "Replaced by …", "No longer valid …" for a fee certificate that counted a
+ * payment since returned, or "Corrects …"; null for a document with none of
+ * them.
+ */
 export function correctionLine(doc: ChildDocumentRow): string | null {
   if (doc.replacedBy) return COPY.replacedBy(doc.replacedBy);
+  if (!doc.stands) return COPY.lapsed;
   if (doc.replaces) return COPY.replaces(doc.replaces);
   return null;
 }

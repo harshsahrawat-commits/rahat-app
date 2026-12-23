@@ -28,7 +28,7 @@ export const MAX_QUICK_LINKS = 4;
  * Rahat never suggests one of these as a Quick link, since the menu already
  * holds it (Harsh's choice (a), 1 November 2026). The nightly summary keeps
  * the same list (habits_suggest_links(), last set by migration
- * 20261221235000_school_rules_in_the_menu.sql), and the test holds the three
+ * 20261223010000_fit_my_school.sql), and the test holds the three
  * together. A person may still pin any of them.
  */
 export const MENU_PLACES: readonly string[] = [
@@ -51,6 +51,7 @@ export const MENU_PLACES: readonly string[] = [
   "/salaries",
   "/fees",
   "/admin",
+  "/fit",
   "/chats",
   "/memory",
   "/pay",
@@ -200,6 +201,8 @@ export type QuickLinkReach = {
 export function screenNeeds(screen: string): keyof QuickLinkReach | null {
   const under = (base: string) => screen === base || screen.startsWith(`${base}/`);
   if (under("/admin")) return "isAdmin";
+  // Fit my school is the admin's alone (decision card D-0010).
+  if (under("/fit")) return "isAdmin";
   if (under("/admissions") || screen === "/students/admit") return "runsAdmissions";
   if (under("/your-class")) return "isClassTeacher";
   if (under("/classes")) return "seesClasses";
@@ -284,6 +287,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/admissions/entry-level/lists": "Lists",
   "/admissions/entry-level/questions": "Questions from parents",
   "/admin": "School set-up",
+  "/fit": "Fit my school",
   "/admin/attendance": "Attendance rules",
   "/admin/calendar": "Calendar set-up",
   "/admin/classes": "Classes",

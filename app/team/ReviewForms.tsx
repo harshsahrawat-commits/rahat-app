@@ -129,6 +129,7 @@ export function ClearIssueButton({ groupId }: { groupId: string }) {
   const { pending, rest, run } = useCaseAction<ReviewField>();
   return (
     <div>
+      {/* delete-confirm-allow: empties one address field, which can be typed in again. */}
       <TextButton type="button" busy={pending} onClick={() => run(() => keepFeedbackIssue({ groupId, url: "" }))}>
         {pending ? w.issue.clearing : w.issue.clear}
       </TextButton>

@@ -9,7 +9,9 @@
  * A week is seven columns, Monday to Sunday: across the top what lasts all
  * day, then the hours with what has a time. A month is its whole weeks, each
  * day with up to three items and "2 more", which opens that week. A closed
- * day is shaded, and today is marked in words as well. Today, the arrows and
+ * day is shaded, and today is marked in words as well. A week too wide for the
+ * page scrolls sideways: its days are never narrower than a word such as
+ * "Mathematics," in an entry (#1668). Today, the arrows and
  * Week or Month are plain links, so the address keeps the view and the day
  * (#252: Next.js 15.5's Link stalls on long pages). A day of the months
  * beside the one shown carries its month's name ("26 Oct"), so it never reads
@@ -85,7 +87,7 @@ function DayHead({ day }: { day: GridDay<{ key: string; at: string | null }> }) 
   return (
     <div className={`border-l border-border px-2 py-2 ${day.closed ? "bg-text/[0.04]" : ""}`}>
       <p className="text-[15px] leading-[1.4] text-text">
-        <span className={day.today ? "rounded-full bg-current-page px-2 py-0.5 font-medium" : "font-medium"}>{shortDay(day.day)}</span>
+        <span className={day.today ? "whitespace-nowrap rounded-full bg-current-page px-2 py-0.5 font-medium" : "font-medium"}>{shortDay(day.day)}</span>
         {day.today ? <span className="ml-1.5 text-muted">{W.todayMark}</span> : null}
       </p>
       <p className="sr-only">{dateWords(day.day)}</p>
@@ -98,7 +100,7 @@ export function CalendarWeek<E extends { key: string; at: string | null }>({ day
   const cell = (day: GridDay<E>) => `min-w-0 border-l border-t border-border p-1.5 ${day.closed ? "bg-text/[0.04]" : ""}`;
   return (
     <div className="mt-6 overflow-x-auto">
-      <div className="grid min-w-[60rem] grid-cols-[4.5rem_repeat(7,minmax(0,1fr))] rounded-md border border-border border-l-0">
+      <div className="grid min-w-[64rem] grid-cols-[4.5rem_repeat(7,minmax(0,1fr))] rounded-md border border-border border-l-0">
         <div aria-hidden="true" />
         {days.map((d) => (
           <DayHead key={d.day} day={d} />

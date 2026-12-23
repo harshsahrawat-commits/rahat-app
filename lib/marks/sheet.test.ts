@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   countSheet,
   dueOn,
+  followSheet,
   formatMarks,
   markValue,
   parseMark,
@@ -82,6 +83,28 @@ describe("the sheet", () => {
     expect(readyToPublish(counts)).toBe(false);
     expect(readyToPublish(countSheet([{ kind: "marks", value: 3 }, { kind: "absent" }]))).toBe(true);
     expect(readyToPublish(countSheet([]))).toBe(false);
+  });
+});
+
+describe("the question before Publish while the teacher keeps typing (part 55's review of #1740)", () => {
+  it("asks about 3 blank children, then 2 once Aarav's mark is typed, and closes when the last blank gets a mark", () => {
+    const asked = { action: "publish", blanks: 3, seen: 3 };
+    const two = followSheet(asked, 2);
+    expect(two).toEqual({ action: "publish", blanks: 2, seen: 2 });
+    expect(followSheet(two, 1)).toEqual({ action: "publish", blanks: 1, seen: 1 });
+    expect(followSheet(followSheet(two, 1), 0)).toBeNull();
+  });
+
+  it("keeps the database's number while the sheet's own count has not moved, and follows the sheet once it does", () => {
+    // The page counted 1 blank; Publish found 2 in the database and asks about those.
+    const fromDatabase = { action: "publish_and_share", blanks: 2, seen: 1 };
+    expect(followSheet(fromDatabase, 1)).toBe(fromDatabase);
+    expect(followSheet(fromDatabase, 2)).toEqual({ action: "publish_and_share", blanks: 2, seen: 2 });
+    expect(followSheet(fromDatabase, 0)).toBeNull();
+  });
+
+  it("does nothing while no question is open", () => {
+    expect(followSheet(null, 4)).toBeNull();
   });
 });
 

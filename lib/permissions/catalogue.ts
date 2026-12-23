@@ -74,7 +74,6 @@ export const PERMISSIONS = [
     code: "pupils.place",
     sentence: "Put children into {Sections} and move them between {Sections}.",
     byReach: true,
-    notBuilt: "No screen moves children yet.",
   },
   // Since audit F-046 (8 December 2026) the tick opens no register to mark:
   // its Class teacher takes it, a teacher named for the day, the admin, or
@@ -142,6 +141,17 @@ export const PERMISSIONS = [
   {
     code: "documents.issue_relieving",
     sentence: "Issue relieving letters to staff who leave.",
+    wholeSchool: true,
+  },
+  // Seeing salaries without recording them (docs/pay.md; audit F-017, Harsh,
+  // 5 December 2026: whether the principal sees names and amounts is each
+  // school's choice): whoever holds it reads every employee's payslips and
+  // each month's list on Salaries, and records nothing. No kind holds it by
+  // default; the admin gives it, for the whole school only (migration
+  // 20261223070000, staff_abilities_pay_see_whole_school).
+  {
+    code: "pay.see",
+    sentence: "See salaries: every employee's payslips, without recording them.",
     wholeSchool: true,
   },
   // Salaries (docs/pay.md; the owner, 15 November 2026): whoever holds it

@@ -34,7 +34,8 @@
  * Pure: no Supabase, no React.
  */
 
-import { DECLINE_WORDS, type RequestKind } from "./compose";
+import { DECLINE_WORDS, type RequestKind, type RequestToJob } from "./compose";
+import { isAbsenceNote } from "./absence";
 import { requestNews } from "./news";
 import type { RequestMessage, RequestState, RequestSummary } from "./read";
 
@@ -101,6 +102,8 @@ export const MESSAGES_WORDS = {
     sent: (to: string) => `Sent to ${to}.`,
     closes: (day: string) => `If nobody writes, Rahat closes it on ${day}.`,
     you: "You",
+    /** Who closed it from the asking side, when it was another of the family's parents who never wrote on it (#934). */
+    yourFamily: "Your family",
     rahat: "Rahat",
     choice: (code: string) => `Pressed: ${code.replace(/_/g, " ")}`,
     /** The reply box's label once this side has written on the conversation. */
@@ -179,6 +182,14 @@ export const MESSAGES_WORDS = {
       purpose && purpose.replace(/[.\s]+$/, "")
         ? `${purpose.replace(/[.\s]+$/, "")}. Everyone in it can read it; whoever opens it first is handling it.`
         : "Everyone in it can read it; whoever opens it first is handling it.",
+    /**
+     * Under the department when a salary question goes to it (the principal's Ask about a late one): inside it only
+     * those who look after salaries, and the admin, read it (audit F-129, migration 20261222060000).
+     */
+    salaryDepartmentHint: (purpose: string | null) =>
+      purpose && purpose.replace(/[.\s]+$/, "")
+        ? `${purpose.replace(/[.\s]+$/, "")}. Only those in it who look after salaries can read it.`
+        : "Only those in it who look after salaries can read it.",
     familyHint: "Every parent of the child on Rahat can read it and answer.",
     kindLegend: "What is it?",
     kindHints: { question: "They answer in words.", task: "They press I'll do it, then Done." } satisfies Record<RequestKind, string>,
@@ -207,6 +218,31 @@ export function isDepartmentKind(recipient: RequestSummary["recipient"]): boolea
 /** A department's message, read by someone in it or by the admin: the person is on its receiving side. */
 export function isDepartmentRequest(r: RequestSummary): boolean {
   return r.side === "recipient" && isDepartmentKind(r.recipient);
+}
+
+/** A question the person's own family wrote from the parent side, read on the staff side (#934). */
+export function fromOwnFamily(r: Pick<RequestSummary, "askerKind" | "side">): boolean {
+  return r.askerKind === "family" && r.side === "asker";
+}
+
+/** Whether a conversation reached this member of staff by name, rather than through a department they are in. */
+export function reachedByName(r: Pick<RequestSummary, "recipient">, staffId: string): boolean {
+  return r.recipient?.kind === "staff" && r.recipient.staffId === staffId;
+}
+
+/**
+ * Whether a conversation belongs on a member of staff's own lists: Messages'
+ * "All", Waiting for you, the bell, the Rahat bar's list and a leaver's
+ * questions. A question their own family wrote from the parent side does
+ * not: it lives on their parent side, and opened on the staff side (from the
+ * child's page, a class attendance page or a link) it shows as theirs, with
+ * no Decline, no reply as the office and no claim (#934; the coordinator's
+ * choice (a), 22 December 2026). The one kept is a family's absence note that
+ * reached them by name as the child's Class teacher: adding it to the
+ * attendance register's note stays theirs (the coordinator's choice 2).
+ */
+export function onStaffLists(r: RequestSummary, staffId: string): boolean {
+  return !fromOwnFamily(r) || (isAbsenceNote(r) && reachedByName(r, staffId));
 }
 
 /** One of the office's shared requests, read on the office's side (for what only the office does, such as a parent's sign-in). */
@@ -319,8 +355,8 @@ export function handlingLine(r: RequestSummary, staffId: string, names: Readonly
  * for you" (lib/requests/news.ts). `departments` are those the person is in
  * today, whose messages nobody is handling wait for them.
  */
-export function isYourTurn(r: RequestSummary, staffId: string, today: string, departments: { has(departmentId: string): boolean }): boolean {
-  return requestNews([r], { today, staffId, departments, href: () => "" }).waiting.length > 0;
+export function isYourTurn(r: RequestSummary, staffId: string, today: string, departments: { has(departmentId: string): boolean }, admin = false): boolean {
+  return requestNews([r], { today, staffId, departments, admin, href: () => "" }).waiting.length > 0;
 }
 
 /** What the person may press on a conversation, by their side, while it is open. */
@@ -350,13 +386,29 @@ function otherSide(r: RequestSummary): string {
 }
 
 /**
+ * Who closed a conversation from its asking side, said to a member of staff who reads it as its asker: "You" only
+ * for what they pressed themselves. Ms Rao reads her family's notes about Kabir as their asker (#934), so the
+ * father's Take back or his reason, which closes as it is sent, is his, by the name on his messages, and "Your
+ * family" for a parent who never wrote on it. Who closed it is kept (requests.closed_by); unknown, it is "You".
+ */
+function askingCloser(r: RequestSummary, me: { userId: string; messages: readonly RequestMessage[] }): string {
+  const words = MESSAGES_WORDS.conversation;
+  if (r.closedBy === null || r.closedBy === me.userId) return words.you;
+  return me.messages.find((m) => m.side === "asker" && m.authorUserId === r.closedBy)?.authorName ?? words.yourFamily;
+}
+
+/**
  * How a closed conversation ended, from where the person stands: "Ritu Sharma
  * declined it: Not mine to answer.", "You marked this done." Null while it is
- * open, and when Rahat closed it, since Rahat's own line says so.
+ * open, and when Rahat closed it, since Rahat's own line says so. On the staff
+ * side `me` (the reader's sign-in and the conversation's messages) says whose
+ * the asking side's Done or Take back was; a family's parent side reads its
+ * own family's as "You", as before.
  */
-export function closingLine(r: RequestSummary): string | null {
+export function closingLine(r: RequestSummary, me?: { userId: string; messages: readonly RequestMessage[] }): string | null {
   const words = MESSAGES_WORDS.conversation;
-  const by = (side: "asker" | "recipient" | "rahat" | null) => (side === r.side ? words.you : otherSide(r));
+  const by = (side: "asker" | "recipient" | "rahat" | null) =>
+    side === "asker" && r.side === "asker" && me !== undefined ? askingCloser(r, me) : side === r.side ? words.you : otherSide(r);
   if (r.state === "done") return r.closedSide === "rahat" || r.closedSide === null ? null : words.closedDone(by(r.closedSide));
   if (r.state === "withdrawn") return words.closedWithdrawn(by("asker"));
   if (r.state === "declined") {
@@ -412,6 +464,19 @@ export const PICKER_FIRST = 8;
  * person whose name or role matches each word. The address book's order is
  * kept.
  */
+/**
+ * The line under a choice in the New message picker: who can read it. A department asked for its Payslips job (the
+ * principal's Ask about a late salary question, lateAskRoute() in lib/requests/late.ts) is read inside only by those
+ * who look after salaries, so it says so rather than "everyone in it" (audit F-034 b and F-129, 20261222220000).
+ */
+export function pickerHint(p: Pick<PickerPerson, "kind" | "label">, toJob: RequestToJob | null | undefined): string | null {
+  const w = MESSAGES_WORDS.compose;
+  if (p.kind === "office") return w.officeHint;
+  if (p.kind === "family") return w.familyHint;
+  if (p.kind === "department") return toJob === "payslips" ? w.salaryDepartmentHint(p.label) : w.departmentHint(p.label);
+  return p.label;
+}
+
 export function pickerMatches<T extends PickerPerson>(people: readonly T[], typed: string): { shown: T[]; more: number } {
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) {

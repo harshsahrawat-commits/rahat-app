@@ -110,7 +110,13 @@ const HEALTH_SEE = readFileSync(
   "utf8",
 );
 const SWAPPED_TO_SEE = ["principal", "teacher", "counselor"];
-const ADDED_SINCE = ["notices.send", "remarks.write", "pay.manage", "circulars.receive", ...NEW_ISSUE_CODES, "health.see"];
+// A see-only salaries tick (20261223070000; audit F-017, should-have b22): the admin lets
+// someone read every payslip without recording pay. No kind holds it by default.
+const SEE_SALARIES = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261223070000_see_salaries_without_recording_them.sql"),
+  "utf8",
+);
+const ADDED_SINCE = ["notices.send", "remarks.write", "pay.manage", "circulars.receive", ...NEW_ISSUE_CODES, "health.see", "pay.see"];
 const ADDED_TO_PRINCIPAL = ["attendance.mark", "marks.enter"];
 const withoutAdded = (codes: readonly string[], key?: string) =>
   codes
@@ -198,7 +204,7 @@ describe("the permission catalogue", () => {
   it("says which ticks change nothing yet, because nothing is built for them", () => {
     const notBuilt = PERMISSION_CODES.filter((c) => permission(c)!.notBuilt);
     expect(notBuilt).toEqual([
-      "pupils.place",
+      // pupils.place left this list when "Move" on a child's record was built (docs/build-plan.md, 4.1).
       "documents.capture",
       "tasks.review",
       // fees.manage left this list when payments were built (docs/fees.md, part 4).
@@ -215,12 +221,14 @@ describe("the permission catalogue", () => {
     }
   });
 
-  it("gives or takes salaries, the board's circulars, relieving letters, fees and transport for the whole school only, as the database holds it", () => {
+  it("gives or takes salaries, seeing them, the board's circulars, relieving letters, fees and transport for the whole school only, as the database holds it", () => {
     // Relieving letters joined on 21 December 2026 (20261221230000): a letter about a member of staff, not a child.
     // Transport joined on 22 December 2026 (20261223090000): keeping it reads every child's place on a bus.
+    // "See salaries" joined on 23 December 2026 (20261223070000; audit F-017): pay is about staff, not children.
     expect(PERMISSION_CODES.filter(isWholeSchoolOnly)).toEqual([
-      "documents.issue_relieving", "pay.manage", "circulars.receive", "fees.manage", "transport.manage",
+      "documents.issue_relieving", "pay.see", "pay.manage", "circulars.receive", "fees.manage", "transport.manage",
     ]);
+    expect(SEE_SALARIES).toMatch(/add constraint staff_abilities_pay_see_whole_school check \(code <> 'pay\.see' or scope = 'school'\)/);
     expect(ISSUE_TICKS).toMatch(
       /add constraint staff_abilities_relieving_whole_school check \(code <> 'documents\.issue_relieving' or scope = 'school'\)/,
     );

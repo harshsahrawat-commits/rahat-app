@@ -12,6 +12,7 @@
  * field is marked; each outcome is said in a status line.
  */
 
+import { useDeleteConfirm } from "@/components/app/ConfirmDelete";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import {
@@ -273,6 +274,7 @@ function ClassEditor({
   const [referenceDate, setReferenceDate] = useState(row.age?.referenceDate ?? session.referenceDate);
   const [relaxation, setRelaxation] = useState(String(row.age?.relaxationDays ?? 0));
   const action = useAction();
+  const { askDelete, deleteDialog } = useDeleteConfirm();
   const showStreams = row.level === 11 || row.streams.length > 0;
   const ageGiven = fromYears.trim() !== "" || fromMonths.trim() !== "";
   const err = (f: AdmissionsField) => (action.field === f ? action.error : null);
@@ -429,13 +431,20 @@ function ClassEditor({
           <TextButton
             type="button"
             busy={action.pending}
-            onClick={() => action.run(() => removeAgeRule(school, session.id, row.id), undefined, onClose)}
+            aria-haspopup="dialog"
+            onClick={() =>
+              askDelete({
+                what: copy.removeAgeWhat(row.name),
+                onConfirm: () => action.run(() => removeAgeRule(school, session.id, row.id), undefined, onClose),
+              })
+            }
           >
             {copy.removeAge}
           </TextButton>
         ) : null}
         <FormMessage error={action.field ? null : action.error} />
       </div>
+      {deleteDialog}
     </div>
   );
 }

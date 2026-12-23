@@ -19,7 +19,7 @@ import { exampleUploadLink, readSchoolCard, readSchoolDocument } from "@/app/act
 import { EXAMPLE_ACCEPT, exampleProblem, exampleTypeOf } from "@/lib/documents/example";
 import type { HpcStage } from "@/lib/documents/hpc";
 import type { SchoolDocumentKind } from "@/lib/documents/school-documents";
-import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
+import { fileAs, WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { createClient } from "@/lib/supabase/client";
 import { PrimaryButton, SecondaryButton } from "../../../ui/buttons";
 import { useSetupAction } from "../../../ui/useSetupAction";
@@ -57,7 +57,7 @@ export default function SchoolCardUpload({ school, target, hasDraft, onRead }: {
           return link;
         }
         try {
-          const { error } = await createClient().storage.from(WORKSPACE_BUCKET).uploadToSignedUrl(link.path, link.token, file, { contentType: type });
+          const { error } = await createClient().storage.from(WORKSPACE_BUCKET).uploadToSignedUrl(link.path, link.token, fileAs(file, type), { contentType: type });
           if (error) throw error;
         } catch {
           setStep(null);
