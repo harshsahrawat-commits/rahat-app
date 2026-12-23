@@ -12,8 +12,10 @@
  * name that fits two children ("Aarav", in a Section with two) or none fills
  * nothing; the screen asks. Names are compared after smoothing the spellings
  * an Indian name is commonly written in (Aarav and Arav, Lakshmi and Laxmi,
- * Preeti and Priti), and a near miss of one letter is accepted only on longer
- * names and only when exactly one child fits.
+ * Preeti and Priti), and a small slip, as the speech service makes when it
+ * writes a name the way it heard it ("Aadya" for Aadhya, "Savik" for Souvik,
+ * the voice trial of 22 December 2026, #1550), is accepted only when exactly
+ * one child fits it: when it could be two, the screen asks.
  *
  * Roll order (the owner's answer 3c, 14 November 2026): names always work,
  * and after the teacher says "roll order" a bare mark ("eighteen", "absent")
@@ -27,6 +29,7 @@
  */
 
 import { parseMark, type ParsedMark } from "@/lib/marks/sheet";
+import { DIFFERENT_NAMES } from "./different-names";
 
 /**
  * A row of the mark sheet, as `SheetRow` carries it, in the sheet's order
@@ -36,7 +39,11 @@ import { parseMark, type ParsedMark } from "@/lib/marks/sheet";
  */
 export type SheetChild = { studentId: string; name: string; rollNo: string | null; hasMark?: boolean };
 
-/** Which child a spoken name points to. */
+/**
+ * Which child a spoken name points to. "several" is a question: the children
+ * it could be, or a single child when Rahat wants a tap to be sure (a roll
+ * number split from its mark).
+ */
 export type ChildMatch = { kind: "one"; studentId: string } | { kind: "several"; studentIds: string[] } | { kind: "none" };
 
 type MarkProblem = Extract<ParsedMark, { ok: false }>["why"];
@@ -78,8 +85,15 @@ export type Dictation = {
   rollOrder: boolean;
   /** The child a bare mark fills while roll order is on; null when it is off or every child has a mark. */
   next: string | null;
+  /**
+   * True once a mark in roll order fitted no child, two children or two
+   * readings ("nil, fifteen" with a Neel in the Section): how far she has read
+   * is then not known, so a bare mark is asked about, never saved at the
+   * place, until she names a child from the place on, or taps one (#1624).
+   */
+  held: boolean;
   /** The marks this dictation saved and that still stand, newest last, with the place before each (for "undo"). */
-  saved: { studentId: string; nextBefore: string | null }[];
+  saved: { studentId: string; nextBefore: string | null; heldBefore: boolean }[];
   /**
    * True while the latest thing heard was not saved: a "Which Aarav?"
    * question, a refusal ("This test is out of 25") or words Rahat could not
@@ -106,7 +120,7 @@ export type Dictation = {
 /** `Dictation.redo` when the mark taken back named no single child. Never a child's id. */
 const NOT_KNOWN = "";
 
-export const NEW_DICTATION: Dictation = { rollOrder: false, next: null, saved: [], open: false, openChild: null, lastWasMark: false, redo: null };
+export const NEW_DICTATION: Dictation = { rollOrder: false, next: null, held: false, saved: [], open: false, openChild: null, lastWasMark: false, redo: null };
 
 export type SpokenReading = {
   entries: SpokenEntry[];
@@ -163,7 +177,7 @@ const TENS: Record<string, number> = {
 // Words a teacher says around a name and a mark that are part of neither.
 // "no" and "sorry" that do not follow a mark ("no, Riya forty" at the start of
 // a dictation) are neither a name nor a correction.
-const FILLER = new Set(["and", "a", "got", "gets", "has", "have", "scored", "scores", "is", "was", "marks", "mark", "next", "then", "um", "uh", "umm", "okay", "ok", "so", "now", "the", "no", "sorry"]);
+export const FILLER = new Set(["and", "a", "got", "gets", "has", "have", "scored", "scores", "is", "was", "marks", "mark", "next", "then", "um", "uh", "umm", "okay", "ok", "so", "now", "the", "no", "sorry"]);
 
 function lookup(table: Record<string, number>, word: string | undefined): number | undefined {
   return word !== undefined && Object.hasOwn(table, word) ? table[word] : undefined;
@@ -414,13 +428,156 @@ function nearMiss(a: string, b: string): "spelling" | "other" | null {
   return slip === null && tail === 1 ? "other" : null;
 }
 
+const VOWELS = "aeiou";
+
+/** A letter that a slip of the ear puts in or leaves out at half the cost of another: a vowel, or the h of "dh", "bh" or "sh". */
+function soft(letter: string): boolean {
+  return VOWELS.includes(letter) || letter === "h";
+}
+
+/**
+ * How far one smoothed name word is from another, as slips: one letter for
+ * another, one put in or left out, or two side by side swapped
+ * ("Lalremurata" for Lalremruata) each cost one, while a vowel for another
+ * vowel, or a vowel or an h put in or left out ("Savik" for Souvik, "Aadya"
+ * for Aadhya), cost half. `hard` counts the whole ones.
+ */
+function slips(a: string, b: string): { total: number; hard: number } {
+  type Cost = { total: number; hard: number };
+  const add = (c: Cost, step: number): Cost => ({ total: c.total + step, hard: c.hard + (step === 1 ? 1 : 0) });
+  const better = (x: Cost, y: Cost): Cost => (x.total < y.total || (x.total === y.total && x.hard <= y.hard) ? x : y);
+  const inOrOut = (letter: string) => (soft(letter) ? 0.5 : 1);
+  const d: Cost[][] = [];
+  for (let i = 0; i <= a.length; i++) {
+    d.push([]);
+    for (let j = 0; j <= b.length; j++) {
+      if (i === 0 && j === 0) d[i]!.push({ total: 0, hard: 0 });
+      else if (i === 0) d[i]!.push(add(d[i]![j - 1]!, inOrOut(b[j - 1]!)));
+      else if (j === 0) d[i]!.push(add(d[i - 1]![j]!, inOrOut(a[i - 1]!)));
+      else {
+        const x = a[i - 1]!;
+        const y = b[j - 1]!;
+        let c = add(d[i - 1]![j - 1]!, x === y ? 0 : VOWELS.includes(x) && VOWELS.includes(y) ? 0.5 : 1);
+        c = better(c, add(d[i - 1]![j]!, inOrOut(x)));
+        c = better(c, add(d[i]![j - 1]!, inOrOut(y)));
+        if (i > 1 && j > 1 && x === b[j - 2] && a[i - 2] === y && x !== y) c = better(c, add(d[i - 2]![j - 2]!, 1));
+        d[i]!.push(c);
+      }
+    }
+  }
+  return d[a.length]![b.length]!;
+}
+
+/** A word without the h after a consonant ("adhya" is adya, "shri" is sri): how a short name may still be told apart. */
+function withoutAspiration(word: string): string {
+  return word.replace(/([^aeiouh])h/g, "$1");
+}
+
+/**
+ * Whether one smoothed name word could be the other as the speech service
+ * misheard it. The shorter the name, the less is allowed, because short
+ * names differ by little (Riya and Diya, Divya and Diya): up to four letters
+ * only an h after a consonant ("Aadya" for Aadhya, "Shri" for Sri); five or
+ * six letters, one slip; seven to nine, one slip and a half, no more than one
+ * of them whole; ten or more, two. Aadhya and Aditya are a slip and a half
+ * apart, so neither is ever taken for the other.
+ */
+export function couldBe(a: string, b: string): boolean {
+  if (a === b) return true;
+  const shorter = Math.min(a.length, b.length);
+  if (shorter <= 4) return withoutAspiration(a) === withoutAspiration(b);
+  const { total, hard } = slips(a, b);
+  if (shorter <= 6) return total <= 1;
+  if (shorter <= 9) return total <= 1.5 && hard <= 1;
+  return total <= 2;
+}
+
+/**
+ * Whether one smoothed name word could be the other by vowels and h's alone ("sweta" for "shveta", "mohamad" for
+ * "mohamed", "savik" for "souvik"): a slip `couldBe` allows with no whole letter changed, added or dropped. "rajat"
+ * is no such slip from "rahat", nor "submit" from "sumit".
+ */
+export function softSlip(a: string, b: string): boolean {
+  return couldBe(a, b) && slips(a, b).hard === 0;
+}
+
+/**
+ * A smoothed name word with the sounds one name is often written with brought together further, only to tell whether
+ * two children's names are one name written two ways: an h after a consonant left out ("sh" as s: Shweta, Sweta;
+ * Siddharth, Siddarth; Divya, Dhivya), "ck" as k (Vikram, Vickram), "ou" as au (Shourya, Shaurya), "iy" as i (Riya,
+ * Ria; Soniya, Sonia; Kaviya, Kavya), y as i (Jay, Jai; Sonya, Sonia), and a doubled letter once. Never used to find a
+ * child: "Ria" heard still names only a Ria, as before.
+ */
+function oneSound(key: string): string {
+  return withoutAspiration(key)
+    .replace(/ck/g, "k")
+    .replace(/ou/g, "au")
+    .replace(/iy/g, "i")
+    .replace(/y/g, "i")
+    .replace(/(.)\1+/g, "$1");
+}
+
+/**
+ * Whether two smoothed name words are one name written two ways, between which the speech service picks by chance:
+ * an a written as e (Mohammad, Mohammed), one sound however it is written (`oneSound`: Sweta and Shweta, Ria and
+ * Riya, Jay and Jai), or ways of writing one name kept together in ./different-names.ts (Atharv and Atharva,
+ * Muhammad and Mohammed). With a child of each spelling in the Section, a name spoken is asked about, never taken as
+ * heard (the coordinator, 22 December 2026). Not true of a word and itself.
+ */
+export function spellingTwin(a: string, b: string): boolean {
+  if (a === b) return false;
+  if (nearMiss(a, b) === "spelling" || oneSound(a) === oneSound(b)) return true;
+  const entry = ENTRY_OF.get(a);
+  return entry !== undefined && ENTRY_OF.get(b) === entry;
+}
+
+/** "spelling" for an a written as e (one name written two ways), "other" for any other slip that `couldBe` allows, null when the words are too far apart. */
+function closeness(a: string, b: string): "spelling" | "other" | null {
+  if (nearMiss(a, b) === "spelling") return "spelling";
+  return couldBe(a, b) ? "other" : null;
+}
+
+// Each smoothed way of writing a name of ./different-names.ts, to the entry it belongs to.
+const ENTRY_OF = new Map<string, number>(DIFFERENT_NAMES.flatMap((entry, i) => entry.split("/").map((n) => [nameKey(n), i] as const)));
+
+/**
+ * Whether a heard name word (smoothed) is itself another name than the child's word it is a slip from: both are kept
+ * apart in ./different-names.ts ("vijay" heard, "vinay" on the list), or the heard word is kept there and the child's
+ * is not a way of writing it. One name written two ways (`spellingTwin`: an a written as e, Mohammad and Mohammed; one
+ * sound, Sonia and Soniya, Shreya and Sreya) is never another (#1550; the review of #1636).
+ */
+export function anotherName(heard: string, name: string): boolean {
+  const entry = ENTRY_OF.get(heard);
+  return entry !== undefined && heard !== name && ENTRY_OF.get(name) !== entry && !spellingTwin(heard, name);
+}
+
+// How well a name fits, from best to worst.
+const FITS = ["exact", "spelling", "other", "another"] as const;
+type Fit = (typeof FITS)[number];
+const worse = (a: Fit, b: Fit): Fit => (FITS.indexOf(a) >= FITS.indexOf(b) ? a : b);
+
+/**
+ * How freely a spoken name may differ from a child's. "slips" takes the small
+ * slips the speech service makes (`couldBe`: "Savik" for Souvik) when one
+ * child fits: the marks sheet and the boxes a teacher speaks into, where
+ * nothing reaches a family until the teacher saves or sends. "strict" takes
+ * only a one-letter near miss on a longer name, and never drops a name said
+ * twice: the attendance register, which saves each mark the moment it is
+ * heard, with no submit step, and which a family sees at once ("Riya was
+ * marked absent today"). The coordinator, 22 December 2026, on #1586.
+ */
+export type NameRule = "slips" | "strict";
+
 /**
  * How well the spoken name words fit a child's name: "exact" when every word
  * is one of the child's (in any order, since registers often put the surname
  * first), "spelling" or "other" when one or more fit only as a near miss of
- * that kind ("other" if any does), null when they do not fit.
+ * that kind ("other" if any does), "another" when a word heard is itself
+ * another name than the child's (`anotherName`: Vijay heard for Vinay), so
+ * the child is only asked about, null when they do not fit.
  */
-function fit(spoken: string[], child: string[]): "exact" | "spelling" | "other" | null {
+function fit(spoken: string[], child: string[], rule: NameRule): Fit | null {
+  const near = rule === "strict" ? nearMiss : closeness;
   const used = new Set<number>();
   const left: string[] = [];
   for (const s of spoken) {
@@ -428,15 +585,52 @@ function fit(spoken: string[], child: string[]): "exact" | "spelling" | "other" 
     if (k >= 0) used.add(k);
     else left.push(s);
   }
-  let kind: "exact" | "spelling" | "other" = "exact";
+  let kind: Fit = "exact";
   for (const s of left) {
-    const k = child.findIndex((c, idx) => !used.has(idx) && nearMiss(c, s) !== null);
+    const k = child.findIndex((c, idx) => !used.has(idx) && near(c, s) !== null);
     if (k < 0) return null;
-    if (nearMiss(child[k], s) === "other") kind = "other";
-    else if (kind === "exact") kind = "spelling";
+    const how = near(child[k]!, s);
+    kind = worse(kind, how === "other" && anotherName(s, child[k]!) ? "another" : how!);
     used.add(k);
   }
   return kind;
+}
+
+/**
+ * Whether the spoken name words name this child once each may be the child's own word written another way
+ * (`spellingTwin`): "Riya" names Ria Das. Only for asking: a child it names beside the child whose name was said
+ * exactly makes the name doubtful.
+ */
+function twinFit(spoken: string[], child: string[]): boolean {
+  const used = new Set<number>();
+  const left = spoken.filter((s) => {
+    const k = child.findIndex((c, idx) => !used.has(idx) && c === s);
+    if (k >= 0) used.add(k);
+    return k < 0;
+  });
+  return left.every((s) => {
+    const k = child.findIndex((c, idx) => !used.has(idx) && spellingTwin(c, s));
+    if (k >= 0) used.add(k);
+    return k >= 0;
+  });
+}
+
+/** Whether a name someone gave is a child's name written another way, as `twinFit` reads it (the Rahat bar asks then too). */
+export function twinName(asked: string, name: string): boolean {
+  const keys = nameWordsOf(asked);
+  return keys.length > 0 && twinFit(keys, nameWordsOf(name));
+}
+
+/**
+ * How a name someone gave fits a child's name, by the marks sheet's own rule: "exact" when each word is one of the
+ * name's, "spelling" when a word is the same name with an a written as e (Mohammad for Mohammed), "other" when a word
+ * is another small slip `couldBe` allows (Sweta for Shweta), "another" when a word is a slip from the name but itself
+ * another name (Vijay for Vinay), which is asked about, null when it does not fit. The Rahat bar uses it too, so a
+ * name is judged the same way in both places (#1550).
+ */
+export function nameFit(asked: string, name: string): Fit | null {
+  const keys = nameWordsOf(asked);
+  return keys.length === 0 ? null : fit(keys, nameWordsOf(name), "slips");
 }
 
 /** A child's name as the words it is compared by: "Joel D'Souza" is joel and dsouza, "Mary-Ann" is mary and ann. */
@@ -451,8 +645,8 @@ function sameRoll(rollNo: string | null, spoken: number): boolean {
   return /^\d+$/.test(r) ? Number(r) === spoken : r === String(spoken);
 }
 
-/** The child a spoken name (and perhaps roll number) points to, if exactly one. */
-export function matchChild(spoken: { words: string[]; rollNo: number | null }, children: SheetChild[]): ChildMatch {
+/** The child a spoken name (and perhaps roll number) points to, if exactly one, read by `rule` (`NameRule`). */
+export function matchChild(spoken: { words: string[]; rollNo: number | null }, children: SheetChild[], rule: NameRule = "slips"): ChildMatch {
   const pool = spoken.rollNo === null ? children : children.filter((c) => sameRoll(c.rollNo, spoken.rollNo!));
   const keys = spoken.words.map(nameKey).filter(Boolean);
   const result = (found: SheetChild[]): ChildMatch =>
@@ -462,22 +656,76 @@ export function matchChild(spoken: { words: string[]; rollNo: number | null }, c
   const exact: SheetChild[] = [];
   const spelling: SheetChild[] = [];
   const other: SheetChild[] = [];
+  const another: SheetChild[] = [];
   for (const c of pool) {
-    const f = fit(keys, nameWordsOf(c.name));
+    const f = fit(keys, nameWordsOf(c.name), rule);
     if (f === "exact") exact.push(c);
     else if (f === "spelling") spelling.push(c);
     else if (f === "other") other.push(c);
+    else if (f === "another") another.push(c);
   }
   // A child whose name was said exactly wins over a near miss that is another
   // name (Rohit over Mohit), but not over another spelling of the same name:
-  // with a Mohammed and a Mohammad, "Mohammed" asks which, because the speech
-  // service chose the spelling, not the teacher. A near miss counts only when
-  // it is the only one: never a guess between two.
-  if (exact.length > 0) return result(spelling.length > 0 ? [...exact, ...spelling] : exact);
-  const near = [...spelling, ...other];
+  // with a Mohammed and a Mohammad, or a Riya and a Ria, "Mohammed" or "Riya"
+  // asks which, because the speech service chose the spelling, not the teacher
+  // (`spellingTwin`), on the attendance register too. A near miss counts only
+  // when it is the only one: never a guess between two.
+  if (exact.length > 0) {
+    const twins = pool.filter((c) => !exact.includes(c) && twinFit(keys, nameWordsOf(c.name)));
+    return result([...exact, ...twins]);
+  }
+  const near = [...spelling, ...other, ...another];
+  if (near.length === 0 && rule === "slips") {
+    // A name said twice, the first try cut short or misheard ("Pranjwal
+    // Prajwal"): the second is the one meant. Only when the words as said fit
+    // nobody, and only when the first try on its own names nobody, or the
+    // very child the second names: "Rohit, Mohit 40" with a Rohit and a
+    // Mohit in the Section, or "Dev, Devansh 40" with a Dev, are two
+    // children, so nobody is matched and the screen asks.
+    const alone = (k: string) => matchChild({ words: [k], rollNo: spoken.rollNo }, children, rule);
+    const restartOf = (k: string, next: string) => {
+      if (!couldBe(k, next) && !(k.length >= 3 && next.startsWith(k))) return false;
+      const first = alone(k);
+      if (first.kind === "none") return true;
+      const second = alone(next);
+      return first.kind === "one" && second.kind === "one" && first.studentId === second.studentId;
+    };
+    const restarted = keys.filter((k, i) => !(i + 1 < keys.length && restartOf(k, keys[i + 1]!)));
+    if (restarted.length > 0 && restarted.length < keys.length) return matchChild({ words: restarted, rollNo: spoken.rollNo }, children, rule);
+  }
+  // A word heard that is another name ("Vijay" with only a Vinay here) is asked about even when only one child fits:
+  // the teacher may have meant a child who is not on this sheet (#1550).
+  if (near.length === 1 && another.length === 1) return { kind: "several", studentIds: [another[0]!.studentId] };
   return near.length === 1 ? result(near) : near.length > 1 ? { kind: "several", studentIds: near.map((c) => c.studentId) } : { kind: "none" };
 }
 
+/**
+ * A roll number and its mark that the speech service ran into one number
+ * ("Roll seventeen, forty-eight" written "Roll 1748"), as the roll and the
+ * mark when exactly one split gives a roll number on the sheet and a mark the
+ * sheet takes; null when none does, or two do ("Roll 125" could be roll 1,
+ * 25 or roll 12, 5), or a child has the whole number as a roll number, or it
+ * has only two digits. A split is a guess, so the screen asks before saving it.
+ */
+function rollRunIntoMark(digits: string, children: SheetChild[], maxMarks: number): { roll: string; mark: string } | null {
+  // Two digits could be a roll number by itself ("Roll 42", then a breath, or
+  // a roll number not in this group), so only three or more are split.
+  if (!/^\d{3,}$/.test(digits) || children.some((c) => sameRoll(c.rollNo, Number(digits)))) return null;
+  const splits: { roll: string; mark: string }[] = [];
+  for (let k = 1; k < digits.length; k++) {
+    const roll = digits.slice(0, k);
+    const mark = digits.slice(k);
+    if (mark.length > 1 && mark.startsWith("0")) continue;
+    if (children.some((c) => sameRoll(c.rollNo, Number(roll))) && parseMark(mark, maxMarks).ok) splits.push({ roll, mark });
+  }
+  return splits.length === 1 ? splits[0]! : null;
+}
+
+
+/** A match for a roll number split from its mark, offered as a question ("Which child?", with that one child to tap) rather than saved. */
+function askIfSplit(match: ChildMatch, split: boolean): ChildMatch {
+  return split && match.kind === "one" ? { kind: "several", studentIds: [match.studentId] } : match;
+}
 
 /** A mark the sheet would save: one child, and nothing the sheet would refuse. */
 function wouldSave(e: SpokenEntry | undefined): e is Extract<SpokenEntry, { kind: "mark" }> & { match: { kind: "one"; studentId: string } } {
@@ -506,12 +754,12 @@ export function nextWithoutMark(children: SheetChild[], from: number, d: Dictati
  * "undo" and the place stay right.
  */
 export function markSaved(d: Dictation, children: SheetChild[], studentId: string): Dictation {
-  const after: Dictation = { ...d, saved: [...d.saved, { studentId, nextBefore: d.next }], open: false, openChild: null, redo: null };
+  const after: Dictation = { ...d, saved: [...d.saved, { studentId, nextBefore: d.next, heldBefore: d.held }], open: false, openChild: null, redo: null };
   if (!d.rollOrder) return after;
   const at = children.findIndex((c) => c.studentId === studentId);
   const place = d.next === null ? children.length : children.findIndex((c) => c.studentId === d.next);
   if (at < place) return after;
-  return { ...after, next: nextWithoutMark(children, at + 1, after) };
+  return { ...after, next: nextWithoutMark(children, at + 1, after), held: false };
 }
 
 /** "roll order", "roll number order", "roll number wise" (and "role", as speech services often write it): how many words, or 0. */
@@ -555,14 +803,18 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
   let name: string[] = [];
   let rollNo: number | null = null;
   let heard: string[] = [];
+  // Whether the roll number was split from a mark run into it ("Roll 1748"):
+  // then the mark is asked about, never saved on a guess.
+  let rollSplit = false;
   const reset = () => {
     name = [];
     rollNo = null;
     heard = [];
+    rollSplit = false;
   };
   const unclear = (said: string) => {
     entries.push({ kind: "unclear", heard: said });
-    d = { ...d, open: true, openChild: null, redo: null };
+    d = { ...d, open: true, openChild: null, redo: null, held: d.rollOrder };
     afterAMark = true;
   };
 
@@ -588,7 +840,7 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
       return;
     }
     // The place goes back to where it was before that mark.
-    d = { ...d, saved: d.saved.slice(0, -1), next: d.rollOrder ? (undone.nextBefore ?? d.next) : d.next, redo: undone.studentId };
+    d = { ...d, saved: d.saved.slice(0, -1), next: d.rollOrder ? (undone.nextBefore ?? d.next) : d.next, held: undone.heldBefore, redo: undone.studentId };
   };
 
   let i = 0;
@@ -617,7 +869,7 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
     if (order > 0) {
       // Words before it ("in", "let's go by") belong to the phrase, not to a name.
       entries.push({ kind: "roll order", heard: [...heard, ...ws.slice(i, i + order)].join(" ") });
-      d = { ...d, rollOrder: true, next: nextWithoutMark(children, 0, d), redo: null };
+      d = { ...d, rollOrder: true, next: nextWithoutMark(children, 0, d), held: false, redo: null };
       afterAMark = false;
       reset();
       i += order;
@@ -626,7 +878,17 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
 
     if (ws[i] === "roll" || ws[i] === "role") {
       const at = ws[i + 1] === "number" || ws[i + 1] === "no" ? i + 2 : i + 1;
-      const n = numberAt(ws, at);
+      let n = numberAt(ws, at);
+      if (n && Number.isInteger(n.value) && n.end === at + 1 && !markAt(ws, skipJoining(ws, n.end).at)) {
+        // No mark after it, not even after "got" or a pause: perhaps the
+        // mark was run into the roll number.
+        const split = rollRunIntoMark(ws[at]!, children, maxMarks);
+        if (split) {
+          ws.splice(at, 1, split.roll, split.mark);
+          n = numberAt(ws, at);
+          rollSplit = true;
+        }
+      }
       if (n && Number.isInteger(n.value)) {
         rollNo = n.value;
         heard.push(...ws.slice(i, n.end));
@@ -668,8 +930,8 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
     if (m) {
       const said = [...heard, ...ws.slice(i, m.end)].join(" ");
       // Who the mark is for: the child named; else the child whose mark was
-      // just taken back; else, in roll order, the child at the place.
-      const target = pending ? null : (d.redo ?? (d.rollOrder ? d.next : null));
+      // just taken back; else, in roll order, the child at the place, if known.
+      const target = pending ? null : (d.redo ?? (d.rollOrder && !d.held ? d.next : null));
       if (!pending && (target === null || target === NOT_KNOWN)) {
         unclear(said);
       } else {
@@ -677,7 +939,7 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
         const entry: SpokenEntry = {
           kind: "mark",
           heard: said,
-          match: pending ? matchChild({ words: name, rollNo }, children) : { kind: "one", studentId: target! },
+          match: pending ? askIfSplit(matchChild({ words: name, rollNo }, children), rollSplit) : { kind: "one", studentId: target! },
           mark: m.mark,
           problem: parsed && !parsed.ok ? parsed.why : null,
           ...(!pending && d.redo === null ? { byRollOrder: true } : {}),
@@ -685,6 +947,7 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
         entries.push(entry);
         if (wouldSave(entry)) d = markSaved(d, children, entry.match.studentId);
         else d = { ...d, open: true, openChild: entry.match.kind === "one" ? entry.match.studentId : null, redo: null };
+        if (d.rollOrder && entry.match.kind !== "one") d = { ...d, held: true };
         afterAMark = true;
       }
       reset();

@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave, its one paid-or-unpaid decision and the admin's correction of it, a training she chose decided paid or unpaid, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan()), the leave year or the long-leave length (leave_year_rules, set_leave_year(), long_leave_plan_days), whether the holidays inside one leave count (leave_holiday_rules, set_leave_holidays(), leave_day_counts())
 kind: living
-verified: 2026-12-21 at 2596e14
+verified: 2026-12-22 at c5c0fb1
 ---
 # Staff leave
 
@@ -31,8 +31,9 @@ Planned with the owner on 17 November 2026, six questions and two follow-ups:
    Decided by Harsh on 5 Dec 2026 (audit F-059): it is an add-on responsibility any
    employee can hold, and a school may have one approver for everyone or
    several, such as one for the teachers, one for Finance and one for
-   Accounts, settled with each school in its onboarding week. Not built yet:
-   a Leave approver holds some Classes or the whole school, not a department.
+   Accounts, settled with each school in its onboarding week. Built since
+   22 December 2026 (migration 20261222180000): a Leave approver holds some
+   Classes, some departments, both, or the whole school ("Who approves").
 2. Rahat keeps track of the days each person has left of their paid leave.
 3. A same-day sick call is an emergency that comes off paid leave by itself;
    once paid leave is used up it is leave without pay. No application.
@@ -254,14 +255,25 @@ a change still waiting.
 
 ## Who approves
 
-The preset responsibility `leave_approver`, "Leave approver", for some Classes
-or the whole school (lib/school/presets.ts). `leave_approvers(school, staff,
-day)` names whoever approves one person's leave on a day: every holder then,
-not herself and not past their last day, whose Classes include one she works
-in (the Classes of the teaching groups she teaches, and the Section she is
-Class teacher of), or who holds it for the whole school. Someone who works in
-no Class (the office, support staff) reaches the whole-school holders. When
-nobody holds it for her, the principal does (the Principal kind, not an
+The preset responsibility `leave_approver`, "Leave approver", for some
+Classes, some departments, both, or the whole school (lib/school/presets.ts;
+`responsibility_assignments.class_level_ids` and `department_ids`, both empty
+for the whole school). Only a Leave approver holds departments, each the
+school's own and each once, and they never change once given, like its
+Classes (hints `responsibility_department_unknown`, `responsibility_moves`).
+`leave_approvers(school, staff, day)` names whoever approves one person's
+leave on a day: every holder then, not herself and not past their last day,
+whose Classes include one she works in (the Classes of the teaching groups
+she teaches, and the Section she is Class teacher of), whose departments
+include one she is in that day while it is switched on
+(`leave_staff_departments()`; a switched-off department runs no team, so it
+reaches nobody), or who holds it for the whole school. So Mr Rao, Leave
+approver for Finance, approves Mrs Gupta's leave in Finance while Mrs Verma,
+Leave approver for Class III, approves the Class III teachers' (audit F-059).
+Several holders may reach the same person, and the first to decide settles
+it. Someone reached by none of them (the office, with no approver for the
+Office) reaches the whole-school holders. When nobody holds it for her, the
+principal does (the Principal kind, not an
 in-charge of only some Classes). The principal's own leave, with nobody
 holding it for her, is approved as she applies; anyone else's, with nobody to
 approve it (a school with no principal on its staff), waits until someone
@@ -654,12 +666,14 @@ not follow the calendar. This is one of [the re-check](recheck.md)'s
 
 ## School set-up › Leave
 
-The admin's page (`app/[school]/admin/leave/`), after Timetable in School
-set-up's list, with its count on the Overview ("6 kinds of leave · the
+The admin's page (`app/[school]/admin/leave/`), step 7 of School set-up's
+list, in its "Your staff" group after Staff and Departments (audit F-254;
+arranged 22 December 2026, because Leave needs nothing from Who teaches what
+or the Timetable), with its count on the Overview ("6 kinds of leave · the
 principal approves all leave"):
 
 - **Who approves leave:** whoever holds "Leave approver" today and for which
-  Classes, or "the principal approves everyone's leave" while nobody does,
+  Classes and departments, or "the principal approves everyone's leave" while nobody does,
   with a link to the Staff page, where it is given like any responsibility.
 - **The leave year:** the year holding today, from `leave_year_of()`: its
   academic session, the month it begins in, or a short year; then any change
@@ -1049,7 +1063,8 @@ tenant-isolation suite compares). A new length holds at once.
 - **The rules** (`lib/leave/long-leave-plan.ts`, pure and tested alone), the
   cover suggestion's (`lib/timetable/suggest.ts`) for a whole group at a
   time, so a class keeps one teacher: the groups with the most periods
-  first; each to someone free in every period of its week, after what the
+  first; each to someone free in every period of its week, with no lesson then
+  and not booked as a substitute then on any day still to be handed over, after what the
   plan has already given them, who already teaches its subject or one of its
   Sections; in the school's cover order, those who know the class best first
   (its subject and a Section, then its subject, then a Section) and then the
@@ -1057,7 +1072,7 @@ tenant-isolation suite compares). A new length holds at once.
   fewest first and then who knows it best; then by name. Unlike one period's
   cover, which puts the Section first, the subject comes before the Section
   here: for weeks on end the class needs its subject taught. At most the
-  school's covers a day of extra periods on any day; never the principal
+  school's covers a day of extra periods on any day, counting what Apply has already handed over for this leave; never the principal
   unless the school lets Rahat suggest the principal when nobody else can. A group nobody can take counts its periods towards the
   temporary teacher. Her Class teacher stand-in is whoever teaches that
   Section the most periods a week and is Class teacher of no other Section,

@@ -45,7 +45,7 @@ const responses = (over: MockResponses = {}): MockResponses => ({
   "rpc.child_family_contacts": {
     data: [
       { guardian_id: SUNITA, full_name: "Sunita Mehta", relation: "mother", phone: "9800000001", email: null, is_primary_contact: true, pan: "ABCDE1234F", blood_group: "B+", holds_sign_in: false },
-      { guardian_id: RAJESH, full_name: "Rajesh Mehta", relation: "father", phone: "9876543210", email: "mehta@example.com", is_primary_contact: false, pan: null, blood_group: null, holds_sign_in: true },
+      { guardian_id: RAJESH, full_name: "Rajesh Mehta", relation: "father", phone: "9876543210", email: "mehta@example.com", is_primary_contact: false, pan: null, blood_group: null, holds_sign_in: true, contact_email: "rajesh.office@mehta.test" },
       { guardian_id: OTHER, full_name: "Asha Rao", relation: "mother", phone: null, email: "asha@example.com", is_primary_contact: false, pan: null, blood_group: null, holds_sign_in: true },
     ],
   },
@@ -61,6 +61,9 @@ const responses = (over: MockResponses = {}): MockResponses => ({
   "rpc.family_set_emergency_contact": { data: null },
   "rpc.family_child_health": { data: [{ blood_group: "B+", conditions: "Asthma", allergies: null, medicines: "Salbutamol inhaler when wheezy" }] },
   "rpc.family_change_health": { data: null },
+  "rpc.child_details_confirmation": { data: [{ needed_since: "2026-03-31T18:30:00Z", reason: null, confirmed_at: null, confirmed_by_name: null, confirmed_by_relation: null }] },
+  "rpc.child_detail_checks": { data: [{ id: "k1", field: "address", note: "The pin code looks wrong", asked_by_name: "Mrs Gupta", asked_at: "2027-01-02T05:00:00Z" }] },
+  "rpc.family_confirm_details": { data: "2027-01-03T05:00:00Z" },
   ...over,
 });
 
@@ -125,6 +128,12 @@ describe("GET /api/parent/children/[studentId]/details", () => {
       ["Rajesh Mehta", true],
       ["Asha Rao", false],
     ]);
+    // The father whose sign-in this is sees his contact email, which he alone sets here (reading 5; 20261222175000).
+    expect(body.details.parents.map((p: { name: string; you: boolean; contactEmail: string | null }) => [p.name, p.you, p.contactEmail])).toEqual([
+      ["Sunita Mehta", false, null],
+      ["Rajesh Mehta", true, "rajesh.office@mehta.test"],
+      ["Asha Rao", false, null],
+    ]);
     // The family's page never carries a parent's sign-in email.
     expect(JSON.stringify(body)).not.toContain("example.com");
     // Its own record is found by the sign-in, at the child's school.
@@ -144,6 +153,23 @@ describe("GET /api/parent/children/[studentId]/details", () => {
     expect(supabase.calls).toEqual([]);
   });
 
+  it("Kabir's details read Unconfirmed and carry Mrs Gupta's open check on his address, so the page can show both (checks 6 and 7)", async () => {
+    signedIn();
+    const body = await (await GET(get(), at())).json();
+    expect(body.confirmation).toEqual({ neededSince: "2026-03-31T18:30:00Z", confirmedAt: null, byName: null, byRelation: null, reason: null });
+    expect(body.checks).toEqual([{ id: "k1", field: "address", note: "The pin code looks wrong", askedBy: "Mrs Gupta", askedAt: "2027-01-02T05:00:00Z" }]);
+  });
+
+  it("502s when the confirmation cannot be read, never a page that says nothing is due", async () => {
+    signedIn({ "rpc.child_details_confirmation": { error: { message: "down" } } });
+    expect((await GET(get(), at())).status).toBe(502);
+  });
+
+  it("502s when the school's open checks cannot be read, never a page that says nothing was asked", async () => {
+    signedIn({ "rpc.child_detail_checks": { error: { message: "down" } } });
+    expect((await GET(get(), at())).status).toBe(502);
+  });
+
   it("502s when a read fails, never an empty page", async () => {
     signedIn({ "rpc.child_detail_changes": { error: { message: "down" } } });
     const res = await GET(get(), at());
@@ -153,11 +179,31 @@ describe("GET /api/parent/children/[studentId]/details", () => {
 });
 
 describe("POST /api/parent/children/[studentId]/details", () => {
+  it("Sunita confirms Kabir's details, naming herself (check 6)", async () => {
+    const { supabase } = signedIn();
+    const res = await POST(post({ kind: "confirm", who: SUNITA, seen: "2027-01-02T05:00:00.123456+00:00" }), at());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true });
+    // The latest ask her page showed goes with it as the database wrote it, so a later ask stays open.
+    expect(supabase.callsFor("rpc.family_confirm_details").map((c) => c.args[0])).toEqual([{ p_student: KABIR, p_who: SUNITA, p_asks_seen: "2027-01-02T05:00:00.123456+00:00" }]);
+  });
+
+  it("A confirmation after Kabir's last day is told the details are closed; one naming nobody is refused before it reaches the database", async () => {
+    signedIn({ "rpc.family_confirm_details": { error: { code: "42501", message: "only the family" } } });
+    const late = await POST(post({ kind: "confirm", who: SUNITA }), at());
+    expect(late.status).toBe(409);
+    const { supabase } = signedIn();
+    const nobody = await POST(post({ kind: "confirm" }), at());
+    expect(nobody.status).toBe(400);
+    expect((await POST(post({ kind: "confirm", who: SUNITA, seen: "yesterday-ish" }), at())).status).toBe(400);
+    expect(supabase.callsFor("rpc.family_confirm_details")).toEqual([]);
+  });
+
   it("Sunita corrects Kabir's date of birth to 21 March: the change is saved in her name, with no reason asked", async () => {
     const { supabase } = signedIn();
     const res = await POST(post({ kind: "detail", field: "date_of_birth", value: "2018-03-21", who: SUNITA }), at());
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true });
+    expect(await res.json()).toMatchObject({ ok: true });
     expect(supabase.callsFor("rpc.family_change_detail")[0]?.args[0]).toEqual({ p_student: KABIR, p_field: "date_of_birth", p_value: "2018-03-21", p_who: SUNITA });
   });
 
@@ -194,6 +240,19 @@ describe("POST /api/parent/children/[studentId]/details", () => {
       { p_student: KABIR, p_field: "conditions", p_value: "Asthma", p_who: SUNITA },
       { p_student: KABIR, p_field: "allergies", p_value: null, p_who: SUNITA },
     ]);
+  });
+
+  it("answers a saved change with the details as they now stand, so the page never offers the old value again (#1767)", async () => {
+    signedIn();
+    const res = await POST(post({ kind: "detail", field: "address", value: "14 Civil Lines, Jaipur", who: SUNITA }), at());
+    expect(await res.json()).toMatchObject({ ok: true, now: { details: { address: "14 Civil Lines,\nJaipur 302006" }, signedIn: expect.any(String) } });
+  });
+
+  it("still says a change is saved when the read after it fails", async () => {
+    signedIn({ "rpc.child_record": { data: null, error: { message: "timeout" } } });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await POST(post({ kind: "detail", field: "address", value: "14 Civil Lines, Jaipur", who: SUNITA }), at());
+    expect(await res.json()).toMatchObject({ ok: true });
   });
 
   it("puts a refused blood group into words", async () => {

@@ -71,6 +71,13 @@ describe("the office never sends a package that disagrees with its own cover pag
     expect(packageProblem(ROWS, issues, ["NGPS/tc2", "NGPS/cc", "NGPS/rc1", "NGPS/rc2", "NGPS/pr"])).toBe("cover_behind");
   });
 
+  it("when the office added or corrected Aarav's APAAR ID after the cover page was printed, nothing goes until the cover page prints it; one typed before it goes", () => {
+    const issues = ISSUES.map((i) => shown(i, "2026-12-15T09:00:00Z"));
+    expect(packageProblem(ROWS, issues, ALL_LISTED, "2026-12-16T09:00:00Z")).toBe("cover_behind");
+    expect(packageProblem(ROWS, issues, ALL_LISTED, "2026-12-15T10:00:00Z")).toBeNull();
+    expect(packageProblem(ROWS, issues, ALL_LISTED, null)).toBeNull();
+  });
+
   it("when the office cannot open a document the cover page lists, such as a report card outside its reach, nothing goes, even before the cover page is printed", () => {
     const issues = ISSUES.filter((i) => i.kind !== "report_card");
     expect(packageProblem(ROWS, issues, ALL_LISTED)).toBe("unreadable");

@@ -98,5 +98,7 @@ describe("test time limits", () => {
     expect(files.length).toBeGreaterThan(100);
     const bare = files.flatMap((f) => bareLimits(f, readFileSync(path.join(REPO_ROOT, f), "utf8")));
     expect(bare).toEqual([]);
-  });
+    // It parses every test file in the repository, about a thousand: 2.5 to 4.5 s
+    // on GitHub's runners on 22 December 2026, and 5.4 s once, past the default 5 s.
+  }, testLimit(20000));
 });

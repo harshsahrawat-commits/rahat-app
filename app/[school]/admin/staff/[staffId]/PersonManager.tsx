@@ -43,6 +43,7 @@ import type { FilesReceiverView } from "./leaving-read";
 import WorkingFiles from "./WorkingFiles";
 import { WORKING_FILES_WORDS, type WorkingFilesView } from "@/lib/leaving/working-files";
 import LeavingStands from "./LeavingStands";
+import { staffListAfterRemoval } from "../left";
 
 export type AbilityView = { id: string; what: string; given: boolean; where: string; from: string; to: string | null };
 
@@ -122,7 +123,7 @@ export default function PersonManager({
           designations={designations}
           noticeRule={noticeRule}
           linked={false}
-          onLeft={() => router.push(`/${school}/admin/staff/people`)}
+          onLeft={(_message, note) => router.push(staffListAfterRemoval(school, note))}
           onSaid={setAnnounce}
         />
       </section>
@@ -488,11 +489,14 @@ function DutiesPart({
   const rest = options.filter((o) => !(o.kind !== null && o.kind === kindKey));
   const [code, setCode] = useState("");
   const [classIds, setClassIds] = useState<string[]>([]);
+  const [departmentIds, setDepartmentIds] = useState<string[]>([]);
   const [subjectId, setSubjectId] = useState("");
   const [from, setFrom] = useState(() => todayInIndia());
   const action = useSetupAction();
   const idBase = useId();
   const chosen = options.find((o) => o.code === code) ?? null;
+  // A Leave approver may hold departments beside Classes (audit F-059).
+  const byDepartment = chosen?.code === "leave_approver" && roles.departments.length > 0;
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -503,6 +507,7 @@ function DutiesPart({
           staffId: person.id,
           code: chosen.code,
           classLevelIds: chosen.scope === "classes" ? classIds : null,
+          departmentIds: byDepartment ? departmentIds : null,
           subjectId: chosen.scope === "subject" ? subjectId || null : null,
           from,
         }),
@@ -510,6 +515,7 @@ function DutiesPart({
         onDone: () => {
           setCode("");
           setClassIds([]);
+          setDepartmentIds([]);
           setSubjectId("");
           onSaid(copy.responsibilities.list.assigned(person.name, chosen.label));
         },
@@ -557,6 +563,7 @@ function DutiesPart({
             onChange={(e) => {
               setCode(e.target.value);
               setClassIds([]);
+              setDepartmentIds([]);
               setSubjectId("");
             }}
             width={WIDTH.wide}
@@ -592,6 +599,26 @@ function DutiesPart({
                   </CheckChip>
                 ))}
               </div>
+            </div>
+          ) : null}
+          {byDepartment ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-[15px] text-muted">{copy.add.departmentsHint}</p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={copy.add.chooseDepartments}>
+                {roles.departments.map((d) => (
+                  <CheckChip
+                    key={d.id}
+                    checked={departmentIds.includes(d.id)}
+                    readOnly={action.pending}
+                    onChange={() =>
+                      setDepartmentIds((all) => (all.includes(d.id) ? all.filter((x) => x !== d.id) : [...all, d.id]))
+                    }
+                  >
+                    {d.name}
+                  </CheckChip>
+                ))}
+              </div>
+              <p className="text-[15px] text-muted">{copy.add.leaveWholeSchool}</p>
             </div>
           ) : null}
           {chosen?.scope === "subject" ? (

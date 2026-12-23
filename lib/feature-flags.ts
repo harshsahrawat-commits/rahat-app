@@ -21,10 +21,9 @@ export function phoneSignInEnabled(env: Env = process.env): boolean {
 
 /**
  * The board's circulars on Rahat's clock (docs/board-circulars.md): the daily
- * read of CBSE's page and each new circular's two lines. OFF until the reader
- * has been measured on the bank of past circulars and the owner has seen the
- * report (the AI model rule: a model's use is tested before it is decided);
- * then BOARD_CIRCULARS=on in the deployment's environment switches both on.
+ * read of CBSE's page and each new circular's two lines. BOARD_CIRCULARS=on in
+ * the deployment's environment switches both on; anything else keeps them off.
+ * On in production since 22 December 2026, at the owner's word.
  */
 export function boardCircularsEnabled(env: Env = process.env): boolean {
   return env.BOARD_CIRCULARS?.trim().toLowerCase() === "on";
@@ -39,6 +38,17 @@ export function boardCircularsEnabled(env: Env = process.env): boolean {
  */
 export function noteLinesEnabled(env: Env = process.env): boolean {
   return env.MEMORY_NOTE_LINES?.trim().toLowerCase() === "on";
+}
+
+/**
+ * Asking a model who a teacher meant by a name Rahat's own rules could not
+ * place (lib/speech/meant.ts), on the marks sheet and in the remark and note
+ * boxes. OFF everywhere until the owner says to turn it on, though the model
+ * is chosen (HEARD_NAME_MODEL in lib/ai-models.ts); HEARD_NAMES=on switches it
+ * on. Without Anthropic's key it stays off.
+ */
+export function heardNamesEnabled(env: Env = process.env): boolean {
+  return env.HEARD_NAMES?.trim().toLowerCase() === "on" && !!env.ANTHROPIC_API_KEY?.trim();
 }
 
 // Cloudflare's published test site key that always passes (Turnstile docs,

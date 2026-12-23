@@ -170,7 +170,7 @@ async function withContents(actor: StaffActor, slug: string, parts: PartView[], 
         return readClassTeacherPart(viewer, slug, p.ref, today, leaverId);
       case "head":
       case "job":
-        return readDepartmentPart(viewer, slug, { part: p.part, ref: p.ref, deptId: p.deptId });
+        return readDepartmentPart(viewer, slug, { part: p.part, ref: p.ref, deptId: p.deptId }, today);
     }
   };
   return Promise.all(

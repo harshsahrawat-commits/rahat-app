@@ -91,6 +91,14 @@ export const PARENT_COPY = {
    * page keeps who changed what (audit F-004, F-007, F-008, F-010).
    */
   childDetails: {
+    // A child's details confirmed each session and when the school asks (audit F-009 a, F-005 a).
+    confirmHeading: "Confirmation",
+    confirmHint: "Read every detail below. When they are all right, confirm them.",
+    confirmHintChecks: (labels: string[]) =>
+      `Check ${labels.join(", ")} and change what is wrong first. When every detail below is right, confirm them.`,
+    checksHeading: "To check",
+    confirmNow: "Confirm",
+    askedFor: "The school asked for: ",
     intro: "These are yours to keep right. A change applies when you save it, and the school sees it at once.",
     introAfterLastDay: "You can read these details. They can't be changed after the last day.",
     address: "Address",
@@ -113,6 +121,8 @@ export const PARENT_COPY = {
     was: "Was ",
     removed: "Removed",
     admissionNo: "Admission number",
+    apaarId: "APAAR ID",
+    pen: "PEN",
     school: "School",
     schoolKeeps: "The school keeps these.",
     change: "Change",
@@ -123,6 +133,20 @@ export const PARENT_COPY = {
     cancel: "Cancel",
     switchWho: "Switch",
     showAll: "Show all",
+    // A parent's own contact email (the families plan, reading 5; audit F-011 b).
+    contactEmail: "Contact email",
+    contactEmailHint: "Rahat emails you here. The school's office keeps the email you sign in with.",
+    newEmail: "New email",
+    newEmailHint: "Rahat emails a six-digit code to it. It becomes your contact email once you type the code here, and Rahat tells the address you sign in with.",
+    sendCode: "Send code",
+    sending: "Sending",
+    codeSent: (email: string) => `Rahat emailed a six-digit code to ${email}. It works for 10 minutes.`,
+    code: "Six-digit code",
+    confirm: "Confirm",
+    confirming: "Confirming",
+    noContactEmail: "None: Rahat emails the address you sign in with.",
+    removedContactEmail: (email: string) => `the contact email ${email}`,
+    afterRemovingContactEmail: "Rahat will email the address you sign in with instead.",
   },
 
   /**
@@ -160,6 +184,8 @@ export const PARENT_COPY = {
     intro: "What the school has sent your family in the last year, newest first. Open one to read it.",
     none: "The school hasn't sent your family a notice in the last year.",
     withdrawn: "Withdrawn",
+    /** A notice its sender closed after its deadline before the family did it (should-have a46). */
+    closed: "Closed",
   },
   fees: {
     /** A row in the side menu once a child's school keeps fees in Rahat (docs/fees.md, part 6). */
@@ -185,6 +211,13 @@ export const PARENT_COPY = {
     noMonths: "Choose a month to pay.",
     tooMany: "That is too many months for one payment. Choose fewer.",
     total: (amount: string) => `Total ${amount}`,
+    /** The Pay box's breakdown, head by head, of what the ticked months come to (Harsh, 22 December 2026). */
+    breakdown: "What you pay",
+    charge: "Charge",
+    concession: "Concession",
+    toPay: "To pay",
+    totalLabel: "Total",
+    breakdownHint: "Paid counts what you paid before and what waits for the school to confirm.",
     ways: { label: "Way to pay", upi: "UPI", bank: "Bank transfer" },
     upiHint: (note: string) => `Scan with any UPI app. The amount and the note ${note} are filled in.`,
     openApp: "Open app",
@@ -212,6 +245,25 @@ export const PARENT_COPY = {
     },
     claimLine: (amount: string, way: string, reference: string, day: string) => `${amount} by ${way}, reference ${reference}, paid ${day}`,
     schoolNote: (note: string) => `The school's note: ${note}`,
+    /** The yearly fee certificate for income tax, a row for each year the family paid in (docs/fees.md, part 9; lib/fees/tax.ts). */
+    tax: {
+      heading: "Tax certificate",
+      intro: "For a parent's income-tax return: the tuition fees the school received from April to March, with each receipt and who paid it.",
+      get: "Get certificate",
+      getting: "Making it…",
+      download: "Download",
+      made: (number: string) => `${number} is ready. It is in Documents too.`,
+      counts: (amount: string) => `${amount} of what was paid counts.`,
+      running: "The year is still running, so a certificate made now counts payments up to today.",
+      issued: (number: string, total: string, day: string) => `${number} · ${total} · Issued ${day}`,
+      soFar: (day: string) => `It counts payments up to ${day}. One for the whole year can be made after 31 March.`,
+      changed: (number: string) => `${number} is out of date: something it says has changed. A new certificate replaces it.`,
+      lapsed: (number: string) => `${number} is no longer valid: a payment it counted was returned or cancelled.`,
+      emptied: (number: string) => `${number} is out of date: the fees it counted no longer count for income tax.`,
+      heads: (heads: string) => `The school hasn't marked these fees for income tax yet: ${heads}. Ask its office, then get the certificate here.`,
+      none: "Nothing paid in this year counts for income tax.",
+      making: "Being printed. Open Fees again in two minutes.",
+    },
   },
   calendar: {
     /** One row and one page, with two tabs (the My calendar plan, question 3, answer (a)). */
@@ -350,8 +402,8 @@ export const PARENT_COPY = {
     meeting: (day: string) => `Shared after the parent-teacher meeting, ${day}`,
     /** Over the remark about the child as a whole, where a subject remark names its subject. */
     whole: (first: string) => `About ${first} as a whole`,
-    /** Under each remark. */
-    by: (name: string) => `Written by ${name}`,
+    /** Under each remark: "Written by Priya Sharma on 10 Dec 2026" (audit F-267: each remark with its date). */
+    by: (name: string, day: string) => `Written by ${name} on ${day}`,
   },
 
   /** A child's documents (DocumentsSection.tsx, documents-view.ts; the documents' core, pull request 10, part c). */
@@ -363,6 +415,8 @@ export const PARENT_COPY = {
     line: (number: string, day: string) => `${number} · Issued ${day}`,
     replaces: (number: string) => `Corrects ${number}.`,
     replacedBy: (number: string) => `Replaced by ${number}. Use the newer copy.`,
+    /** A fee certificate for income tax that counted a payment since returned or cancelled (docs/fees.md, part 9). */
+    lapsed: "No longer valid: a payment it counted was returned or cancelled. Get a new one from Fees.",
     replacedTag: "Replaced",
     download: "Download PDF",
   },

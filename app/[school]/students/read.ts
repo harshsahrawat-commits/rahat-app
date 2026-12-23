@@ -1,8 +1,9 @@
 /**
  * The reads behind the Students page (#445): the register's true count, this
  * session's Sections with how many children each has today, one opened
- * Section's children, a search by name or admission number, and the children
- * in no Section today, a page at a time.
+ * Section's children, a search by name or admission number (and, for Rahat,
+ * by how a name sounds), and the children in no Section today, a page at a
+ * time.
  *
  * The page used to send every child the school has ever had at once (4.8 MB
  * at NextGen's 3,500 children); now it sends the Sections and their counts,
@@ -21,8 +22,10 @@
 import { compareRoll } from "@/lib/attendance/register";
 import { fetchRegisterRows } from "@/lib/register";
 import { sectionLabel } from "@/lib/school/labels";
+import { soundPattern, soundsLike, soundWords } from "@/lib/speech/heard-names";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readCount, readData } from "@/lib/supabase/read-guard";
+import type { NotConfirmedRow } from "./confirmation";
 import { OTHERS_PAGE, SEARCH_LIMIT } from "./copy";
 import { placeOf, type Place, type Stint } from "./place";
 
@@ -56,7 +59,7 @@ async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data
   return rows;
 }
 
-export type SectionCount = { id: string; label: string; count: number };
+export type SectionCount = { id: string; label: string; count: number; /** The children in it today. */ ids: string[] };
 export type ClassRow = { name: string; sections: SectionCount[] };
 
 export type Overview = {
@@ -126,7 +129,7 @@ export async function readOverview(actor: StaffActor, today: string): Promise<Ov
       row = { name, sections: [] };
       classes.push(row);
     }
-    row.sections.push({ id: s.id, label: labelOf(s)!, count: perSection.get(s.id)?.size ?? 0 });
+    row.sections.push({ id: s.id, label: labelOf(s)!, count: perSection.get(s.id)?.size ?? 0, ids: [...(perSection.get(s.id) ?? [])] });
   }
   return { registerCount, hasSession: true, classes, placedIds };
 }
@@ -230,6 +233,40 @@ export async function searchChildren(
 }
 
 /**
+ * Children on the register whose name sounds like `q`, every word of it,
+ * however it is written: the speech service may spell a name it heard
+ * another way ("Kabeer" for Kabir; lib/speech/heard-names.ts). In name order,
+ * with where each is today. Rahat searches this way as well as by the
+ * letters (#1536); the Students page does not. A name with letters the
+ * smoothing cannot read, or an admission number, finds nobody here. At most
+ * SEARCH_LIMIT; `more` says there were others.
+ */
+export async function searchChildrenBySound(
+  actor: Reader,
+  q: string,
+  today: string,
+): Promise<{ children: ChildWithPlace[]; more: boolean }> {
+  const said = soundWords(q);
+  if (said === null) return { children: [], more: false };
+  const { supabase, schoolId } = actor;
+  let query = supabase.from("students").select("id, full_name, admission_no").eq("school_id", schoolId).is("archived_at", null);
+  // One pattern a word, so the database sends only names that may sound so; the smoothing then decides.
+  for (const key of said) query = query.regexIMatch("full_name", soundPattern(key));
+  const rows = readData(await query.order("full_name", { ascending: true }).order("id", { ascending: true }).limit(PAGE_SIZE)) ?? [];
+  const all = rows.filter((r) => soundsLike(q, r.full_name)).sort((a, b) => a.full_name.localeCompare(b.full_name, "en", { sensitivity: "base" }));
+  const shown = all.slice(0, SEARCH_LIMIT);
+  const places = await placesOf(
+    actor,
+    shown.map((c) => c.id),
+    today,
+  );
+  return {
+    children: shown.map((c) => ({ id: c.id, name: c.full_name, admissionNo: c.admission_no, place: places.get(c.id)! })),
+    more: all.length > SEARCH_LIMIT || rows.length >= PAGE_SIZE,
+  };
+}
+
+/**
  * These children, where each is today, keyed by id: the person's Recent
  * (lib/habits/recent.ts). A child no longer on the register (archived), or
  * not one the person can read, is simply not in the answer.
@@ -285,4 +322,30 @@ export async function readOthers(
     from: start,
     children: shown.map((c) => ({ id: c.id, name: c.full_name, admissionNo: c.admission_no, place: places.get(c.id)! })),
   };
+}
+
+/** By Section, the children this person admits and those whose family has not confirmed (families_not_confirmed(), 20261222185000). */
+export async function readNotConfirmed(actor: Reader): Promise<NotConfirmedRow[]> {
+  return readData(await actor.supabase.rpc("families_not_confirmed", { p_school: actor.schoolId })) ?? [];
+}
+
+/** The first day of the school's earliest session, for sessionBegun() (./confirmation.ts). */
+export async function readEarliestStart(actor: Reader): Promise<string | null> {
+  const row = readData(
+    await actor.supabase.from("academic_sessions").select("starts_on").eq("school_id", actor.schoolId).order("starts_on", { ascending: true }).limit(1).maybeSingle(),
+  );
+  return row?.starts_on ?? null;
+}
+
+/** These children's names, in name order, a few at a time (#442). */
+export async function readNames(actor: Reader, ids: readonly string[]): Promise<{ id: string; name: string }[]> {
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += IDS_PER_READ) chunks.push(ids.slice(i, i + IDS_PER_READ));
+  const reads = await Promise.all(
+    chunks.map((chunk) => actor.supabase.from("students").select("id, full_name").eq("school_id", actor.schoolId).in("id", chunk)),
+  );
+  return reads
+    .flatMap((r) => readData(r) ?? [])
+    .map((c) => ({ id: c.id, name: c.full_name }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 }

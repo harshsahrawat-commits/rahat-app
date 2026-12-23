@@ -137,6 +137,7 @@ export default function FilterMenu({
         <button type="button" className={SMALL} disabled={listed.length === 0} onClick={() => tickListed(true)}>
           {sw.filterAll}
         </button>
+        {/* delete-confirm-allow: unticks every value in the filter; no cell changes. */}
         <button type="button" className={SMALL} disabled={listed.length === 0} onClick={() => tickListed(false)}>
           {sw.filterNone}
         </button>

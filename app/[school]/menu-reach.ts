@@ -65,11 +65,11 @@ export async function readMenuReach(
     // children" and is a Class teacher or teaches a group today, the lists
     // the picker shows (the owner, 30 October 2026).
     supabase.rpc("groups_i_teach"),
-    // Salaries, every employee's pay, for whoever looks after salaries today
-    // and the school's admin (#1051): the database's own answer,
-    // schools_i_pay(), which the page asks too and which payslips' read rule
-    // keeps (docs/pay.md; the owner's 3a).
-    supabase.rpc("schools_i_pay"),
+    // Salaries, every employee's pay, for whoever looks after salaries today,
+    // whoever the admin let see them (audit F-017, b22) and the school's admin
+    // (#1051): the database's own answer, schools_i_see_pay(), which the page
+    // asks too and which payslips' read rule keeps (docs/pay.md; the owner's 3a).
+    supabase.rpc("schools_i_see_pay"),
     // Fees, the school's fee plan, for whoever keeps fees and the admin while
     // the school uses Rahat's fees: the database's own answer,
     // schools_i_keep_fees(), which the fee tables' write rules keep

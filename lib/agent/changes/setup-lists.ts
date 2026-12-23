@@ -195,6 +195,7 @@ export const removeSubjectChange: ChangeSpec<SubjectRef> = {
   schema: SubjectRef,
   lines: (s) => [s.name, "It is taught in no Class, in any session, so it leaves the list.", REMOVAL_LINE],
   fields: [],
+  deletes: (s) => ({ what: s.name }),
 };
 
 export const stopSubjectChange: ChangeSpec<SubjectRef> = {

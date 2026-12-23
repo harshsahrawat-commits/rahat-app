@@ -120,6 +120,12 @@ describe("what Mr Verma finds in the part for Hindi in 6-A on Friday 1 January",
     expect(noticeIsOpen({ id: "n", title: "", dueOn: null, withdrawnAt: null }, TODAY)).toBe(false);
   });
 
+  it("says a child's notice its sender closed past its deadline is no longer open, though its replies would have stayed open until next Friday (should-have a46)", () => {
+    const trip = { id: "n", title: "Trip consent", dueOn: "2026-12-31", withdrawnAt: null, openUntil: "2027-01-08" };
+    expect(noticeIsOpen(trip, TODAY)).toBe(true);
+    expect(noticeIsOpen({ ...trip, closedAt: "2027-01-01T05:00:00Z" }, TODAY)).toBe(false);
+  });
+
   it("keeps a child's notice open until its replies close while naming its own deadline, and words one with no deadline by the day replies close", () => {
     const item = openItem(
       "dps",

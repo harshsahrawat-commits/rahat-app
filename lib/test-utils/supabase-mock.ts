@@ -40,7 +40,11 @@
  */
 
 /** `count` stands in for a `{ count: "exact" }` read, as readCount() takes it. */
-type RpcCall = PromiseLike<{ data: unknown; error: unknown }> & { order: (column: string) => RpcCall; range: (from: number, to: number) => RpcCall };
+type RpcCall = PromiseLike<{ data: unknown; error: unknown }> & {
+  order: (column: string) => RpcCall;
+  range: (from: number, to: number) => RpcCall;
+  eq: (column: string, value: unknown) => RpcCall;
+};
 
 export type MockResult = { data?: unknown; error?: unknown; count?: number | null };
 export type MockResponseValue =
@@ -65,7 +69,8 @@ export type MockSupabase = {
   from: (table: string) => unknown;
   /** Postgres function call. Records under table key `rpc.<fn>` and resolves
    * from the response configured at the same key. No chaining — callers await
-   * it directly, or page it with `.order()` and `.range()` as the real client allows. */
+   * it directly, or page it with `.order()` and `.range()` and filter its rows with
+   * `.eq()`, as the real client allows. */
   rpc: (fn: string, args?: unknown) => RpcCall;
   /** Every recorded method call across all tables, in insertion order. */
   calls: CallRecord[];
@@ -175,16 +180,30 @@ export function createMockSupabase(
       calls.push(record);
       const responseOrFn = opts.responses?.[key];
       let window: [number, number] | null = null;
+      const filters: [string, unknown][] = [];
       const answer = () => {
         const result: MockResult =
           typeof responseOrFn === "function"
-            ? responseOrFn([record, ...(window ? [{ table: key, method: "range", args: window } as CallRecord] : [])])
+            ? responseOrFn([
+                record,
+                ...filters.map(([column, value]) => ({ table: key, method: "eq", args: [column, value] }) as CallRecord),
+                ...(window ? [{ table: key, method: "range", args: window } as CallRecord] : []),
+              ])
             : (responseOrFn ?? { data: null, error: null });
-        const data = window && Array.isArray(result.data) ? (result.data as unknown[]).slice(window[0], window[1] + 1) : (result.data ?? null);
+        // Rows that fail an `.eq()` are left out, as the real client's filter does.
+        let rows = Array.isArray(result.data)
+          ? (result.data as Record<string, unknown>[]).filter((row) => filters.every(([column, value]) => row[column] === value))
+          : null;
+        if (rows && window) rows = rows.slice(window[0], window[1] + 1);
+        const data = rows ?? result.data ?? null;
         return { data, error: result.error ?? null };
       };
       const builder: RpcCall = {
         order: () => builder,
+        eq: (column: string, value: unknown) => {
+          filters.push([column, value]);
+          return builder;
+        },
         range: (from: number, to: number) => {
           window = [from, to];
           return builder;

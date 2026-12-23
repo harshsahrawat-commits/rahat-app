@@ -6,7 +6,8 @@ import { matchPage, mayNamePage, type OpensPage } from "./pages";
 import type { RaceAnswer } from "./race";
 import { isUnder, SPOKEN_BANK, SPOKEN_CONTESTANTS, spokenReport, spokenScore, spokenVerdict, underSchool, type SpokenTask } from "./spoken-bank";
 
-// The dev school as the seed has it: the teacher is 4-A's Class teacher and sees 4-A; the principal sees both Sections.
+// The dev school as the seed has it: the teacher is 4-A's Class teacher and sees 4-A; the principal sees both Sections
+// under Classes, writes notices, and neither takes a Section's attendance register nor admits children (#1536).
 const SECTIONS_4A = [{ id: "s-4a", label: "4-A" }];
 const SECTIONS_ALL = [...SECTIONS_4A, { id: "s-8a", label: "8-A" }];
 const NONE: QuickLinkReach = {
@@ -24,15 +25,20 @@ const NONE: QuickLinkReach = {
   followsBoard: false,
 };
 const TEACHER: QuickLinkReach = { ...NONE, isClassTeacher: true, usesMarks: true, writesRemarks: true };
-const PRINCIPAL: QuickLinkReach = { ...NONE, seesClasses: true, writesNotices: true, runsAdmissions: true };
-/** The register's own check: a teacher takes attendance, and so does the principal since 27 November 2026 (a principal may teach). */
+// Applications are the admin's and whoever holds "admit children", the office by default (docs/admissions.md); the seeded principal is neither.
+const PRINCIPAL: QuickLinkReach = { ...NONE, seesClasses: true, writesNotices: true };
+/**
+ * The register's own check: a Section's attendance register is opened by its Class teacher, the teacher she names for
+ * the day, and the admin (decision card D-0001, 8 December 2026), so the dev school's teacher opens 4-A's and its
+ * principal, who teaches no Section there, opens none.
+ */
 const takes = (yes: boolean): OpensPage => async (screen) => screen !== "/sections/[sectionId]/attendance" || yes;
 
 /** What the bar opens for a spoken request with no model, as ask.ts tries it. */
 async function opened(t: SpokenTask) {
   if (!mayNamePage(t.words)) return null;
   const teacher = t.who === "teacher";
-  return matchPage(t.words, { school: "dev-school", sections: teacher ? SECTIONS_4A : SECTIONS_ALL, reach: teacher ? TEACHER : PRINCIPAL, opens: takes(true) });
+  return matchPage(t.words, { school: "dev-school", sections: teacher ? SECTIONS_4A : SECTIONS_ALL, reach: teacher ? TEACHER : PRINCIPAL, opens: takes(teacher) });
 }
 
 const answer = (over: Partial<RaceAnswer>): RaceAnswer => ({

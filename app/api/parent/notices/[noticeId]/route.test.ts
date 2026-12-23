@@ -90,6 +90,9 @@ describe("GET /api/parent/notices/[noticeId]", () => {
         level: "waiting",
         withdrawnAt: null,
         withdrawnByName: null,
+        // Closed by its sender after its deadline (should-have a46): not this one.
+        closedAt: null,
+        closedByName: null,
         children: [
           { id: ARJUN, name: "Arjun Sharma" },
           { id: RIYA, name: "Riya Sharma" },

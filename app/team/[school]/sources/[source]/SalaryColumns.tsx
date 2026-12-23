@@ -57,8 +57,13 @@ export default function SalaryColumns({ slug, sourceId, columns }: { slug: strin
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <SecondaryButton type="submit" busy={pending || !changed}>
-          {pending ? READ_COPY.ask.reading : words.submit}
+          {pending ? READ_COPY.ask.busy : words.submit}
         </SecondaryButton>
+        {pending ? (
+          <p role="status" className="text-[15px] text-muted">
+            {READ_COPY.ask.reading}
+          </p>
+        ) : null}
       </div>
       {any ? (
         <p role="alert" className="mt-2 text-[15px] text-primary-hover">
