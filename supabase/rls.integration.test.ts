@@ -28,6 +28,8 @@ import { testLimit } from "@/lib/test-time";
 import { findPatterns, type PatternDay } from "@/lib/memory/patterns";
 import { endAtTheDatabase, sharedConnection } from "@/lib/test-utils/shared-connection";
 import { normalizeAdmissionNo } from "../lib/admission-no";
+import { bookedFor } from "../lib/leave/long-leave-plan";
+import { REAL_SETUP_KIND_READS } from "../lib/agent/tools/setup-kinds";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk } from "../lib/requests/cover";
@@ -11279,6 +11281,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               appId,
             ]),
           ).toEqual({ from_status: "accepted", to_status: "under_review", note: `Admission entered in error: Meant her twin, Kavya ${"x".repeat(378)}`, by_staff_id: office });
+          // The application page finds this record again by that history line's own moment (readTakenBackRecord, #906).
+          expect(
+            await rowOf(
+              `select a.student_id from student_admissions a
+                 join admission_application_steps t on t.created_at = a.entered_in_error_at and t.school_id = a.school_id
+                where t.application_id = $1 and t.note like 'Admission entered in error%'`,
+              [appId],
+            ),
+          ).toEqual({ student_id: child });
           // The ledger holds ids, never the note.
           expect(
             (await rowOf<{ payload: unknown; actor_id: string }>("select payload, actor_id from events where entity_id = $1 and action = 'student.admission_entered_in_error'", [child])),
@@ -13506,6 +13517,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const theirs = await client.query("update staff set full_name = 'Renamed' where id = $1", [tsec]);
         expect(theirs.rowCount).toBe(0);
       });
+    });
+
+    // #1632: the bar once read any last day on record as gone.
+    it("the Rahat bar counts a member of staff as left from the same day the database does", async () => {
+      const tsec = await staffOf(TSEC);
+      // A fresh transaction each time: only before anyone signs in may the last day be written here.
+      for (const offset of [1, 0, -1]) {
+        await inTx(async (as) => {
+          const row = one(
+            await client.query<{ left_on: string; today: string }>(
+              "update staff set left_on = (now() at time zone 'Asia/Kolkata')::date + $2::int where id = $1 returning left_on::text as left_on, (now() at time zone 'Asia/Kolkata')::date::text as today",
+              [tsec, offset],
+            ),
+          );
+          await as(TSEC);
+          const gone = one(await client.query<{ id: string | null }>("select public.my_staff_id($1) as id", [S1])).id === null;
+          const db = { from: () => ({ select: () => ({ eq: async () => ({ data: [{ id: tsec, full_name: "T", user_id: TSEC, kind_id: null, left_on: row.left_on }], error: null }) }) }) };
+          const [person] = await REAL_SETUP_KIND_READS.people({ db, schoolId: S1, today: row.today } as never);
+          expect(person!.left, `a last day ${offset} days from today`).toBe(gone);
+        });
+      }
     });
 
     it("staff who have left hold nothing: my_staff_id stops the day after their last day", async () => {
@@ -43707,6 +43739,48 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             uid,
           ).toBe("42501");
         }
+      });
+    });
+
+    it("the long-leave plan counts a colleague busy in exactly the periods Apply would refuse for a booked substitution (#1136)", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        // Miss TSEC is away that day, and REL is booked to take her Period 1 class.
+        const tsec = await staffOf(TSEC);
+        const lTsec = one(await client.query<{ id: string }>("select id from lessons where teaching_group_id = $1 and staff_id = $2", [s.grpSec, tsec])).id;
+        await as(ADM);
+        await client.query("select report_absence($1, $2, $3::date, $3::date, null, 'unwell', gen_random_uuid())", [S1, tsec, p.d]);
+        await client.query("select confirm_cover($1, $2::jsonb)", [S1, JSON.stringify([{ lesson: lTsec, on_date: p.d, kind: "substitute", staff: p.rel }])]);
+        await as(null);
+
+        const busyBecauseBooked = async () => {
+          const arranged = (
+            await client.query<{ lessonId: string; onDate: string; staffId: string }>(
+              `select lesson_id as "lessonId", on_date::text as "onDate", staff_id as "staffId" from substitutions
+                where school_id = $1 and cancelled_at is null and on_date between $2 and $3`,
+              [S1, p.from, p.to],
+            )
+          ).rows;
+          const lessons = (
+            await client.query<{ id: string; staffId: string; periodId: string }>(
+              `select id, staff_id as "staffId", period_id as "periodId" from lessons where school_id = $1`,
+              [S1],
+            )
+          ).rows;
+          return bookedFor(p.tpri, arranged, lessons).map((b) => [b.staffId, b.periodId]);
+        };
+        // The fixture's own booking, SUB for one of her classes, books nobody: Apply calls it off.
+        expect(await busyBecauseBooked()).toEqual([[p.rel, p.p1]]);
+
+        await as(ARR);
+        expect(await applyHint(p.absence, [{ group: s.grpPriA, staff: p.rel }])).toBe("lesson_teacher_busy");
+        await as(ADM);
+        await client.query("select cancel_cover(id) from substitutions where lesson_id = $1 and cancelled_at is null", [lTsec]);
+        await as(null);
+        expect(await busyBecauseBooked()).toEqual([]);
+        await as(ARR);
+        expect(await applyPlan(p.absence, [{ group: s.grpPriA, staff: p.rel }])).toBe(1);
+        await as(null);
       });
     });
 

@@ -182,6 +182,13 @@ describe("the plan for the notice period: Mrs Gupta's classes after her last day
     expect(plan.groups.find((g) => g.groupId === hindi("6-C"))!.swap).toBeNull();
   });
 
+  it("counts only the periods each colleague teaches in the week, not a day's substitution", () => {
+    // Mr Verma is booked once, on a free Saturday period: it is not one of his periods a week.
+    const free = noticePlan(timetable({}), RULES).weeks;
+    const withBooking = noticePlan(timetable({ booked: [{ staffId: "verma", weekday: 6, periodId: "p8" }] }), RULES).weeks;
+    expect(withBooking.find((w) => w.staffId === "verma")?.periodsNow).toBe(free.find((w) => w.staffId === "verma")?.periodsNow);
+  });
+
   it("does not give Mr Verma 6-A when he is already booked as a substitute in Monday's Period 1 on 11 January", () => {
     const plan = noticePlan(timetable({ booked: [{ staffId: "verma", weekday: 1, periodId: "p1" }] }), RULES);
     const sixA = plan.groups.find((g) => g.groupId === hindi("6-A"))!;

@@ -246,7 +246,7 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
               withWhom: withWhom(r),
               ...(child && names.has(child) ? { about: names.get(child) } : {}),
               state: STATE_WORDS[r.state],
-              ...(r.state === "open" ? { yourTurn: isYourTurn(r, staffId, ctx.today, departments) } : {}),
+              ...(r.state === "open" ? { yourTurn: isYourTurn(r, staffId, ctx.today, departments, ctx.who.admin) } : {}),
               ...(r.neededBy ? { neededBy: r.neededBy } : {}),
               lastMessageAt: r.lastMessageAt,
             };
@@ -283,7 +283,7 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
           withWhom: withWhom(r),
           ...(child && names.has(child) ? { about: names.get(child) } : {}),
           state: STATE_WORDS[r.state],
-          ...(r.state === "open" ? { yourTurn: isYourTurn(r, staffId, ctx.today, departments) } : {}),
+          ...(r.state === "open" ? { yourTurn: isYourTurn(r, staffId, ctx.today, departments, ctx.who.admin) } : {}),
           ...(r.neededBy ? { neededBy: r.neededBy } : {}),
           messages: messages.map((m) => ({
             from: authorOf(m, ctx.userId, r),
