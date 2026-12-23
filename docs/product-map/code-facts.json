@@ -88081,20 +88081,26 @@
     },
     {
      "kind": "push",
-     "computed": "boxHref(slug, next, back)",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:104",
+     "computed": "back",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:162",
+     "from": "screen"
+    },
+    {
+     "kind": "push",
+     "computed": "boxHref(slug, target, back)",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:176",
      "from": "screen"
     },
     {
      "kind": "assign",
      "computed": "back",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:100",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:165",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "back.href",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:81",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:82",
      "from": "screen"
     },
     {
@@ -88580,22 +88586,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:75",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:76",
      "from": "screen"
     },
     {
      "gate": "notFound",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:105",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/remarks/children/[studentId]/page.tsx:44",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/remarks/children/[studentId]/page.tsx:104",
-     "from": "screen"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:43",
-     "from": "screen"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/remarks/children/[studentId]/page.tsx:103",
      "from": "screen"
     },
     {
@@ -88882,12 +88888,17 @@
    "actions": [
     {
      "action": "remarks.deleteRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:36",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:57",
+     "from": "screen"
+    },
+    {
+     "action": "remarks.openRemarksAbout",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:57",
      "from": "screen"
     },
     {
      "action": "remarks.saveRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:36",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:57",
      "from": "screen"
     },
     {
@@ -114673,17 +114684,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:578",
+     "at": "app/parent/parent-api.ts:582",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:603",
+     "at": "app/parent/parent-api.ts:610",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:653",
+     "at": "app/parent/parent-api.ts:660",
      "from": "screen"
     },
     {
@@ -115076,17 +115087,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:578",
+     "at": "app/parent/parent-api.ts:582",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:603",
+     "at": "app/parent/parent-api.ts:610",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:653",
+     "at": "app/parent/parent-api.ts:660",
      "from": "screen"
     },
     {
@@ -115114,7 +115125,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ChildDashboard.tsx:138",
+     "at": "app/parent/ChildDashboard.tsx:112",
      "from": "screen",
      "targets": [
       "/parent"
@@ -115464,17 +115475,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:578",
+     "at": "app/parent/parent-api.ts:582",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:603",
+     "at": "app/parent/parent-api.ts:610",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:653",
+     "at": "app/parent/parent-api.ts:660",
      "from": "screen"
     },
     {
@@ -115843,17 +115854,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:578",
+     "at": "app/parent/parent-api.ts:582",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:603",
+     "at": "app/parent/parent-api.ts:610",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:653",
+     "at": "app/parent/parent-api.ts:660",
      "from": "screen"
     },
     {
@@ -116222,17 +116233,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:578",
+     "at": "app/parent/parent-api.ts:582",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:603",
+     "at": "app/parent/parent-api.ts:610",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:653",
+     "at": "app/parent/parent-api.ts:660",
      "from": "screen"
     },
     {
@@ -116601,17 +116612,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:578",
+     "at": "app/parent/parent-api.ts:582",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:603",
+     "at": "app/parent/parent-api.ts:610",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:653",
+     "at": "app/parent/parent-api.ts:660",
      "from": "screen"
     },
     {
@@ -116980,17 +116991,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:578",
+     "at": "app/parent/parent-api.ts:582",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:603",
+     "at": "app/parent/parent-api.ts:610",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:653",
+     "at": "app/parent/parent-api.ts:660",
      "from": "screen"
     },
     {
@@ -117359,17 +117370,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:578",
+     "at": "app/parent/parent-api.ts:582",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:603",
+     "at": "app/parent/parent-api.ts:610",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:653",
+     "at": "app/parent/parent-api.ts:660",
      "from": "screen"
     },
     {
@@ -117750,17 +117761,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:578",
+     "at": "app/parent/parent-api.ts:582",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:603",
+     "at": "app/parent/parent-api.ts:610",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:653",
+     "at": "app/parent/parent-api.ts:660",
      "from": "screen"
     },
     {
@@ -118123,17 +118134,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:578",
+     "at": "app/parent/parent-api.ts:582",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:603",
+     "at": "app/parent/parent-api.ts:610",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:653",
+     "at": "app/parent/parent-api.ts:660",
      "from": "screen"
     },
     {
@@ -118506,17 +118517,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:578",
+     "at": "app/parent/parent-api.ts:582",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:603",
+     "at": "app/parent/parent-api.ts:610",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:653",
+     "at": "app/parent/parent-api.ts:660",
      "from": "screen"
     },
     {
@@ -118885,17 +118896,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:578",
+     "at": "app/parent/parent-api.ts:582",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:603",
+     "at": "app/parent/parent-api.ts:610",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:653",
+     "at": "app/parent/parent-api.ts:660",
      "from": "screen"
     },
     {
@@ -119281,17 +119292,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:578",
+     "at": "app/parent/parent-api.ts:582",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:603",
+     "at": "app/parent/parent-api.ts:610",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:653",
+     "at": "app/parent/parent-api.ts:660",
      "from": "screen"
     },
     {
@@ -119674,17 +119685,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:578",
+     "at": "app/parent/parent-api.ts:582",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:603",
+     "at": "app/parent/parent-api.ts:610",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:653",
+     "at": "app/parent/parent-api.ts:660",
      "from": "screen"
     },
     {

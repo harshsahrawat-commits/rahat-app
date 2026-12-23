@@ -546,13 +546,17 @@ async function postLeave(address: string, body: unknown, what: string): Promise<
 
 /** The details the family holds the pen on for one child, with every change saved (lib/parent/details.ts). */
 export function fetchChildDetails(studentId: string): Promise<Loaded<ChildDetailsRead>> {
-  return request(`/api/parent/children/${encodeURIComponent(studentId)}/details`, (b) => ({
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/details`, toDetailsRead);
+}
+
+function toDetailsRead(b: Record<string, unknown>): ChildDetailsRead {
+  return {
     today: String(b.today ?? ""),
     signedIn: String(b.signedIn ?? ""),
     details: b.details as ChildDetails,
     confirmation: (b.confirmation ?? null) as Confirmation | null,
     checks: Array.isArray(b.checks) ? (b.checks as DetailCheck[]) : [],
-  }));
+  };
 }
 
 /** A child's details as the family's page reads them, with whether they are confirmed and the school's open checks. */
@@ -566,7 +570,7 @@ export type DetailChangeAsked =
   | { kind: "confirm"; who: string; seen: string | null };
 
 /** What a change answers: saved, or refused in words naming the detail it is about. */
-export type DetailSaved = { ok: true } | { ok: false; error: string; field: string | null };
+export type DetailSaved = { ok: true; now?: ChildDetailsRead } | { ok: false; error: string; field: string | null };
 
 /**
  * Saves one change to a child's details. It applies at once (audit F-004).
@@ -577,7 +581,10 @@ export async function changeChildDetail(studentId: string, change: DetailChangeA
   try {
     const response = await fetch(`/api/parent/children/${encodeURIComponent(studentId)}/details`, { ...post(change), cache: "no-store", credentials: "same-origin" });
     const answer = (await response.json()) as Envelope;
-    if (answer?.ok === true) return { ok: true };
+    if (answer?.ok === true) {
+      const now = (answer as { now?: unknown }).now;
+      return now ? { ok: true, now: toDetailsRead(now as Record<string, unknown>) } : { ok: true };
+    }
     return { ok: false, error: typeof answer?.error === "string" ? answer.error : UNREACHABLE, field: typeof answer?.field === "string" ? answer.field : null };
   } catch (e) {
     console.error("[parent] changing a child's details failed:", e);

@@ -17,7 +17,7 @@ const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 
-import { deleteRemark, saveRemark, shareWithFamilies } from "./remarks";
+import { deleteRemark, openRemarksAbout, saveRemark, shareWithFamilies } from "./remarks";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -56,6 +56,38 @@ describe("saveRemark", () => {
       p_body: "Reads aloud with confidence; practise joined writing at home.",
     });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  // Issue #1638: the box sends again the key of a Save whose answer was lost, and write_remark() answers the remark already written.
+  it("a Save sent again with the key of a remark already written, with the same words, saves nothing twice and answers saved", async () => {
+    const supabase = setup({ "rpc.write_remark": { data: REMARK }, "remarks.select": { data: { body: "Reads aloud with confidence; practise joined writing at home." } } });
+    expect(await saveRemark("sunrise", fresh)).toEqual({ ok: true });
+    const filters = supabase.callsFor("remarks").map((c) => [c.method, ...c.args]);
+    expect(filters).toContainEqual(["select", "body"]);
+    expect(filters).toContainEqual(["eq", "school_id", SCHOOL]);
+    expect(filters).toContainEqual(["eq", "id", REMARK]);
+  });
+
+  // Part 56's review of #1763: the box no longer carries the words into the saved remark, so the answer tells her to choose;
+  // its second reading: the remark may have been shared since, and then has no Change.
+  it("a Save sent again with that key but other words says the earlier Save already wrote the remark and these words weren't saved, and names it, so the box keeps them for her to save as a new remark or copy in", async () => {
+    setup({ "rpc.write_remark": { data: REMARK }, "remarks.select": { data: { body: "Reads aloud with confidence." } } });
+    expect(await saveRemark("sunrise", fresh)).toEqual({
+      ok: false,
+      error: "Your earlier Save already wrote this remark, so these words weren't saved. Save again to keep them as a new remark or, while that remark isn't shared yet, copy them into it with Change.",
+      savedAs: REMARK,
+    });
+  });
+
+  it("when the saved words can't be read back, asks her to save again rather than say her words were saved", async () => {
+    setup({ "rpc.write_remark": { data: REMARK }, "remarks.select": { error: { code: "XX000", message: "down" } } });
+    expect(await saveRemark("sunrise", fresh)).toEqual({ ok: false, error: "Couldn't save just now. Try again." });
+  });
+
+  it("changing an open remark reads nothing back", async () => {
+    const supabase = setup();
+    expect(await saveRemark("sunrise", { ...fresh, remarkId: REMARK })).toEqual({ ok: true });
+    expect(supabase.callsFor("remarks")).toHaveLength(0);
   });
 
   it("sends no subject for a remark about the child as a whole", async () => {
@@ -154,5 +186,37 @@ describe("shareWithFamilies", () => {
     const supabase = setup();
     expect(await shareWithFamilies("sunrise", SECTION, "not-a-term")).toEqual({ ok: false, error: "This term isn't one of the current session's. Reload the page." });
     expect(supabase.callsFor("rpc.share_with_families")).toHaveLength(0);
+  });
+});
+
+/**
+ * Issue #1647: after a save or a delete the remark box asks which of the
+ * teacher's remarks about the child are still open, so words waiting for one
+ * shared from another computer in the meantime are shown to her, and Save
+ * never leads to it.
+ */
+describe("openRemarksAbout", () => {
+  it("answers the teacher's own remarks about the child not shared yet, in every subject, with when it read them", async () => {
+    const supabase = setup({ "remarks.select": { data: [{ id: REMARK }, { id: KEY }] } });
+    const before = Date.now();
+    const answer = await openRemarksAbout("sunrise", CHILD);
+    expect(answer).toEqual({ ok: true, open: [REMARK, KEY], at: expect.any(Number) });
+    expect(answer.ok && answer.at).toBeGreaterThanOrEqual(before);
+    const filters = supabase.callsFor("remarks").map((c) => [c.method, ...c.args]);
+    expect(filters).toContainEqual(["eq", "school_id", SCHOOL]);
+    expect(filters).toContainEqual(["eq", "student_id", CHILD]);
+    expect(filters).toContainEqual(["eq", "writer_staff_id", STAFF]);
+    expect(filters).toContainEqual(["is", "shared_at", null]);
+    expect(filters.some((f) => f[0] === "eq" && f[1] === "subject_id")).toBe(false);
+  });
+
+  it("answers nothing it can lean on when the read fails, the child is no child, or the person can't be read", async () => {
+    setup({ "remarks.select": { error: { code: "XX000", message: "down" } } });
+    expect(await openRemarksAbout("sunrise", CHILD)).toEqual({ ok: false });
+    const supabase = setup();
+    expect(await openRemarksAbout("sunrise", "nope")).toEqual({ ok: false });
+    expect(supabase.callsFor("remarks")).toHaveLength(0);
+    mockStaffForAction.mockResolvedValue({ ok: false, refusal: "try_again" });
+    expect(await openRemarksAbout("sunrise", CHILD)).toEqual({ ok: false });
   });
 });

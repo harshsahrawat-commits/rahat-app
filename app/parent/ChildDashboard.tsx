@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import Link from "next/link";
 import { fetchAttendanceRules, fetchChild } from "./parent-api";
-import type { ChildRules } from "@/lib/attendance-rules/parent";
-import { failedHeading, leftSchool, type ChildRecord, type Loaded } from "./parent-view";
+import { failedHeading, leftSchool } from "./parent-view";
 import { useFamily } from "./FamilyGate";
 import { PARENT_COPY } from "./copy";
 import { PAGE_GUTTER } from "@/lib/page-frame";
@@ -21,6 +20,7 @@ import RemarksSection from "./RemarksSection";
 import ResultsSection from "./ResultsSection";
 import FamilyLists from "./FamilyLists";
 import { useParentLists } from "./ParentLists";
+import { useReadAgain } from "./use-read-again";
 
 /**
  * One child's page: who they are, then each thing the school has shared about
@@ -75,45 +75,19 @@ import { useParentLists } from "./ParentLists";
  */
 export default function ChildDashboard({ studentId }: { studentId: string }) {
   const family = useFamily();
-  const [record, setRecord] = useState<Loaded<ChildRecord> | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    setRecord(null);
-    void fetchChild(studentId).then((result) => {
-      if (live) setRecord(result);
-    });
-    return () => {
-      live = false;
-    };
-  }, [studentId]);
-  // After the family changes the child's name: the heading reads it again; a failed read keeps what is on screen.
-  const rereadRecord = useCallback(() => {
-    void fetchChild(studentId).then((next) => {
-      if (next.ok) setRecord(next);
-    });
-  }, [studentId]);
+  const readRecord = useCallback(() => fetchChild(studentId), [studentId]);
+  // After the family changes the child's name the heading reads it again; a failed read keeps what is on screen.
+  const [record, rereadRecord, putRecord] = useReadAgain(readRecord);
+  // A saved name shows at once, from the save's answer; the record is read again as well.
+  const nameChanged = (fullName?: string) => {
+    if (fullName && record?.ok) putRecord({ ...record.value, fullName });
+    void rereadRecord();
+  };
 
   // The child's attendance rules, read once for the page: the register shows where the child stands and the
   // leave form counts a leave against them. Read again after a leave is told or taken back (docs/attendance-rules.md).
-  const [rules, setRules] = useState<Loaded<ChildRules> | null>(null);
   const readRules = useCallback(() => fetchAttendanceRules(studentId), [studentId]);
-  useEffect(() => {
-    let live = true;
-    setRules(null);
-    void readRules().then((next) => {
-      if (live) setRules(next);
-    });
-    return () => {
-      live = false;
-    };
-  }, [readRules]);
-  const rereadRules = useCallback(() => {
-    // A failed second read keeps what is on screen.
-    void readRules().then((next) => {
-      if (next.ok) setRules(next);
-    });
-  }, [readRules]);
+  const [rules, rereadRules] = useReadAgain(readRules);
 
   const listRow = family.children.find((child) => child.id === studentId);
   const left = leftSchool(listRow);
@@ -195,7 +169,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
                 schoolId={record.value.schoolId}
                 schoolName={listRow?.schoolName ?? null}
                 left={left !== null}
-                onNameChanged={rereadRecord}
+                onNameChanged={nameChanged}
               />
             </div>
             {lists !== null ? <ScrollToHash settle /> : null}
