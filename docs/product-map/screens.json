@@ -20861,6 +20861,13 @@
      "toNote": "the PDF exactly as the school printed it on issue, through /api/parent/children/<id>/documents/<issue>/pdf, which checks the family's own list first"
     },
     {
+     "label": "Download photo (in 'Signed forms')",
+     "to": null,
+     "when": "Each slip the family signed in ink that the school recorded (should-have a80)",
+     "at": "app/parent/DocumentsSection.tsx:214",
+     "toNote": "the photo or scan of the slip, through /api/parent/children/<id>/paper/<record>, which reads the family's own list first"
+    },
+    {
      "label": "Open message (after telling the school about an absence)",
      "to": "/parent/messages/[requestId]",
      "when": "just after a reason or 'Was present' is sent",
@@ -21550,13 +21557,13 @@
      "label": "Email code",
      "does": "Starts the family's signed copy for that child and emails a six-digit code to the address the parent signs in with",
      "calls": "app/api/parent/notices/[noticeId]/sign/code",
-     "at": "app/parent/NoticeCarries.tsx:419"
+     "at": "app/parent/NoticeCarries.tsx:430"
     },
     {
      "label": "Sign",
      "does": "Checks the code and appends the parent's stamp, with their answer and, when ticked, their signature photo, to the family's copy; the last signature finishes the copy and marks the family done",
      "calls": "app/api/parent/notices/[noticeId]/sign",
-     "at": "app/parent/NoticeCarries.tsx:442"
+     "at": "app/parent/NoticeCarries.tsx:453"
     }
    ],
    "leadsTo": [
