@@ -3,6 +3,7 @@ import {
   familyNotices,
   joinNames,
   leavesByClear,
+  levelShown,
   marksWaiting,
   needsFamily,
   noticeKey,
@@ -182,6 +183,39 @@ describe("in Waiting for you", () => {
   it("never holds one for information, or one that was withdrawn", () => {
     expect(parentNoticeWaiting(familyNotices([row({ level: "information" })], NAMES), TODAY)).toEqual([]);
     expect(parentNoticeWaiting(familyNotices([row({ withdrawn_at: "2026-10-29T05:00:00Z" })], NAMES), TODAY)).toEqual([]);
+  });
+});
+
+// Decision 11: "Overdue until done or closed by the sender" (should-have a46).
+describe("a deadline item its sender closed after the deadline", () => {
+  const overdue = row({ due_on: "2026-10-27", sent_at: "2026-10-20T04:30:00Z" });
+  const closed = { ...overdue, closed_at: "2026-10-29T05:00:00Z", closed_by_name: "Mrs Rao" };
+
+  it("waits for Riya's family while overdue, and leaves Waiting for you once Mrs Rao closes it", () => {
+    expect(parentNoticeWaiting(familyNotices([overdue], NAMES), TODAY)).toHaveLength(1);
+    expect(parentNoticeWaiting(familyNotices([closed], NAMES), TODAY)).toEqual([]);
+    expect(needsFamily(familyNotices([closed], NAMES)[0]!, TODAY)).toBe(false);
+  });
+
+  it("keeps its words and says who closed it and when", () => {
+    const [n] = familyNotices([closed], NAMES);
+    expect(n).toMatchObject({ body: "Children come in sports uniform.", closedAt: "2026-10-29T05:00:00Z", closedByName: "Mrs Rao" });
+    expect(familyNotices([overdue], NAMES)[0]).toMatchObject({ closedAt: null, closedByName: null });
+  });
+
+  it("takes no reply once closed, though replies would still be open", () => {
+    const asks = { ...closed, asks_reply: true, replies_close_on: "2026-11-04" };
+    expect(repliesOpen(familyNotices([asks], NAMES)[0]!, TODAY)).toBe(false);
+    expect(parentNoticeWaiting(familyNotices([asks], NAMES), TODAY)).toEqual([]);
+  });
+
+  // Found in the browser walk of 22 December 2026: Riya's page said "Closed by
+  // Mrs Rao ... It no longer needs anything from you" beside "Needs you".
+  it("no longer says Needs you on Riya's page once Mrs Rao closes it, unless her family had already done it", () => {
+    expect(levelShown(familyNotices([overdue], NAMES)[0]!)).toBe(true);
+    expect(levelShown(familyNotices([closed], NAMES)[0]!)).toBe(false);
+    const doneFirst = { ...closed, done_at: "2026-10-26T09:00:00Z" };
+    expect(levelShown(familyNotices([doneFirst], NAMES)[0]!)).toBe(true);
   });
 });
 

@@ -28,7 +28,9 @@ export const COMMON_WORDS: ReadonlySet<string> = new Set(
     "too towards truly try trying two uncle under understanding unfortunately uniform unit unless until up upon us use usually very waiting want wants was watch water we weak week weekend well went were " +
     "what whatever when whenever where whether which while who whole why will wishing with within without wonderful work worked working worksheet worksheets would write writes writing year yearly yes " +
     "yesterday yet you young sitting standing walking running singing dancing drawing painting bringing coming finishing starting solving speaks sings draws paints dances runs completes submits submitted finishes answers answered listens listened shown shared learnt learned finished started joined your aunty auntie bhaiya didi headmistress headmaster counsellor nurse coach librarian " +
-    "captain monitor house master dr annual republic independence cricket kabaddi chess drama"
+    "captain monitor house master dr annual republic independence cricket kabaddi chess drama " +
+    // Said before a person far more often than heard as a piece of one: "We met Ali" with a Mitali, "Hi Raaj" with a Viraj.
+    "met saw hi hey day gave got tell told took sat sit led lets set sent warn greet tried shall trust"
   ).split(" "),
 );
 
@@ -45,7 +47,7 @@ export const MORE_COMMON_WORDS: ReadonlySet<string> = new Set(
     "carnival carrom carroms cartoon celebration celebrations cello ceremonies ceremony certificate certificates champion champions championship chapters " +
     "chart charts childrens choir cinema circle circletime classmate clay clean cleanliness club clubs cluster coding collage collection color colors colour " +
     "colours committee competition competitions comprehension concept concepts concert conference constitution contest contests corner corridor council " +
-    "cousin cousins craft crafts crisis crossword cultural culture cup cursive cycling dancer day debate debates decoration demo demonstration desk diagram " +
+    "cousin cousins craft crafts crisis crossword cultural culture cup cursive cycling dancer debate debates decoration demo demonstration desk diagram " +
     "diagrams dictionary digital director display distribution district division document donation doodle dress drill drive drum drums earth easter " +
     "education electronics elocution enrichment environment environmental essay essays evaluation eve event events excursion exhibition exhibitions " +
     "experiment experiments expo extempore extension factory fair fairs fancy farewell farm fashion fathers felicitation fest festival festivals fete field " +
@@ -92,15 +94,15 @@ export const MORE_COMMON_WORDS: ReadonlySet<string> = new Set(
     "example excelled exceptional exchange excited excluding excuse excused exemplary exercise expect expecting explain explained expose express extend " +
     "extraordinary extremely fail failed fairly faithful fast favourite fearless feed feedback feel feeling felt fetch fever fifth fill filled finding fine " +
     "firstly fit follow followed followup forever forgive forgot form formerly found fourth frankly frequently fresh fulfilled funny furthermore fyi gained " +
-    "gardening gathered gave generally gently glad gladly goal goals goodbye got graceful grades grading gradually grandma grandpa grateful greatly greet " +
-    "greetings groups grow guess guiding hand handled happened happens happier happily hardly hate headache heard hearing heed held helped hence hereby hey " +
-    "hi hide highlight highly hilarious hired hobbies hobby honestly honor honour honourable hopefully hoping hug hurdles hurrah hurray hurried hurt " +
+    "gardening gathered generally gently glad gladly goal goals goodbye graceful grades grading gradually grandma grandpa grateful greatly " +
+    "greetings groups grow guess guiding hand handled happened happens happier happily hardly hate headache heard hearing heed held helped hence hereby " +
+    "hide highlight highly hilarious hired hobbies hobby honestly honor honour honourable hopefully hoping hug hurdles hurrah hurray hurried hurt " +
     "identify ignore illness imaginative imagine impressed impressive improvements inattentive incident including independent inform informed initially " +
     "injury inquisitive inside insist inspire inspired instruct intelligent interestingly interests interrupt intervene intervention interviewed into " +
     "introduce invite inviting involve involved involving issue issues job judo keen kept kick know knowing kudos labelled lastly lateness laugh laughed " +
-    "lead leadership leading leaned leave led left lend lent lets letting level levelled lift liked likewise listen lively look looking lost loved loves " +
+    "lead leadership leading leaned leave left lend lent letting level levelled lift liked likewise listen lively look looking lost loved loves " +
     "luckily ma'am magnificent mail mailed main mainly maintained manage manages manners marking married martyrs marvellous marvelous matched maturely meant " +
-    "medication medicine mentally mention mentioned mentored message met meters metres minutes mischievous modelled modest modified momentarily moreover " +
+    "medication medicine mentally mention mentioned mentored message meters metres minutes mischievous modelled modest modified momentarily moreover " +
     "motivate motivating motor move moved moving namaskar namaste name naturally naughty nb nearly need needing nevertheless nicely nickname night ninth " +
     "noisily nominate nonetheless noon noteworthy notice noticed noticing notified nowadays nudge numerous nurture obedience obey obeyed observation " +
     "observations observe observed observing obstacle obtained obviously occasional occasionally oddly offer offered official older onto opened ordered " +
@@ -112,17 +114,17 @@ export const MORE_COMMON_WORDS: ReadonlySet<string> = new Set(
     "readily reason reasoned reassure recall recalled receive received reciting recognise recognize recommend recovered refer reference referred reformed " +
     "regarding regardless register registered relax reliable rely remained remark remarkable remarks remembered remind reminded reminder reminding remove " +
     "removed renewed replied reply request required rescue rescued resigned resolve resolved respected respond restless retrained returned reviewed reward " +
-    "rewarded rewarding rolled routinely sadly sat save saved saw scanned scarcely scared schools scold scope score scored scores screened searched seat " +
-    "seated secondly sections seek seen seldom select sending sensitive sent separate serve served set settled seventh several shabash shall sharpened " +
-    "sheltered shift shook shortly shout showed showing sign signed similarly simply sincerely sincerity sit situation sixth skill sleep slowly smart smile " +
+    "rewarded rewarding rolled routinely sadly save saved scanned scarcely scared schools scold scope score scored scores screened searched seat " +
+    "seated secondly sections seek seen seldom select sending sensitive separate serve served settled seventh several shabash sharpened " +
+    "sheltered shift shook shortly shout showed showing sign signed similarly simply sincerely sincerity situation sixth skill sleep slowly smart smile " +
     "smiled socially soft softly solve solved somebody someday somehow something sometime somewhere soothe sorry sort special specifically spend spent spill " +
     "splendid spoke spoken spotted stand status stayed steadily steer step steps stick stood stopped strangely strength strengthened strengths stress " +
     "strictly strike strong strongly struggle struggled struggles studied studious succeed suddenly suggest suggestion suggestions summary superb superbly " +
     "supervise supplied supply supporting surely surprised surprisingly suspect swap sweet talents talkative tall target targets taught teach teaching teams " +
-    "teamwork tease telephoned tell telling temporarily tenth terrific thanked thankful thankfully thanking thereafter thing think thinking thirdly thought " +
-    "thrilled tidy timid tiny tired told tonight took topic topics touch touched toward trace trained training transfer transferred treat tremendous tried " +
-    "tries trouble trust trustee truthful turn turned tutored twice university unlike update upset urge used venue versatile viewed visited wait wake walk " +
-    "walks wanting warm warmly warn warned wash washed watched watching wave weakness weaknesses wear welcome welcomed whereas wherever whom whose wing " +
+    "teamwork tease telephoned telling temporarily tenth terrific thanked thankful thankfully thanking thereafter thing think thinking thirdly thought " +
+    "thrilled tidy timid tiny tired tonight topic topics touch touched toward trace trained training transfer transferred treat tremendous " +
+    "tries trouble trustee truthful turn turned tutored twice university unlike update upset urge used venue versatile viewed visited wait wake walk " +
+    "walks wanting warm warmly warned wash washed watched watching wave weakness weaknesses wear welcome welcomed whereas wherever whom whose wing " +
     "wished woke won worried worry wow yay younger youngest zealous"
   ).split(" "),
 );
@@ -134,5 +136,5 @@ export const MORE_COMMON_WORDS: ReadonlySet<string> = new Set(
  * a name (Hope, Will, Young) stay everyday words.
  */
 export const ALSO_NAMES: ReadonlySet<string> = new Set(
-  "bath bharat bible dash happy karma kashmir lovely mark meet metal moon more mutual nil power rahat remain root san santa sing summit than tsering tshering visual".split(" "),
+  "bath bharat bible dash gala happy hangsing karma kashmir keishing khating lovely mark meet metal moon more mutual nil power rahat remain root san santa sing summit than tamil tating taying tsering tshering visual".split(" "),
 );

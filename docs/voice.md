@@ -2,7 +2,7 @@
 purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the spoken register and "Speak the register", speaking into the bar and into a box, the question about a name Rahat could not place and its test, the spoken request bank, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, the spoken register or Speak the register, the bar's microphone, a box spoken into (a remark, a notice, a mark's note), who a misheard name is taken for, or the voice trial
 kind: living
-verified: 2026-12-22 at 4db6dd3
+verified: 2026-12-22 at 9991960
 ---
 # Rahat's voice
 
@@ -24,7 +24,7 @@ request bank's second paid run (its first fell short; section 2), and Hindi afte
 | 14 Nov 2026 | **Trial voices are the owner plus three to five family or friends**, for now (answer 4a) |
 | 14 Nov 2026 | **Sarvam only**, with the ₹400 the owner put in his Sarvam account: no ElevenLabs, Google or Microsoft, and no four-service trial. The trial checks Sarvam against the two bars instead |
 | 14 Nov 2026 | **Speech goes to Sarvam a piece at a time, cut at the teacher's pauses, through Rahat's server** (the build thread's choice; the owner can overrule it). Sarvam has no short-lived pass for a browser, so its live connection would need the key in every visitor's browser; its one-request path takes the names list for certain, needs no new package and works the same on the Mac and on Vercel. A mark still appears about a second after she says it; what is lost is seeing words appear while she is mid-sentence |
-| 22 Dec 2026 | **A misheard name is worked out from who is speaking and what they can open** (the owner, by voice: "we use things such as contextual awareness. To see what that specific user, who it is, what they have access to, and then like figure out what they were trying to say", then "build this and test it"). The coordinator set the bounds: an offer for one tap, never a silent change; never on the class attendance page; switched off until the owner has seen the test and picked the model (section 6) |
+| 22 Dec 2026 | **A misheard name is worked out from who is speaking and what they can open** (the owner, by voice: "we use things such as contextual awareness. To see what that specific user, who it is, what they have access to, and then like figure out what they were trying to say", then "build this and test it"). The coordinator set the bounds: an offer for one tap, never a silent change; never on the class attendance page; switched off. Having heard the test's results the owner chose the model the same day ("let's go with Opus 5.5"), asked at low effort as tested; it stays switched off until the owner says to turn it on (section 6) |
 
 ## 2. The speech door and Sarvam
 
@@ -333,8 +333,9 @@ The rules of sections 2 and 3 place a name by its spelling, and what they cannot
 six" says no child on the sheet matches, and "Prabhbar's attention drifts" stays as heard in Prajwal's remark. Here
 one direct call to an Anthropic model works out who the teacher meant, from who she is and what is on her page, and
 Rahat **offers** that child for one tap. **It is built and switched off everywhere** (`HEARD_NAMES`,
-`heardNamesEnabled` in `lib/feature-flags.ts`) until the owner has picked the model from the test below; with it off
-both pages are as sections 2 and 3 say and nothing more is sent.
+`heardNamesEnabled` in `lib/feature-flags.ts`) until the owner says to turn it on; with it off both pages are as
+sections 2 and 3 say and nothing more is sent. The model is Opus 5.5 at low effort (`HEARD_NAME_MODEL` in
+`lib/ai-models.ts`), which the owner chose on 22 December 2026 from the test below.
 
 **What the teacher sees.** On the test sheet, "Did you mean Souvik Das? Rahat heard "swavik thirty six"." with his name
 on a button; the tap saves the 36 as a typed mark is saved. With two children it is "Which child is "swavik thirty
@@ -350,39 +351,54 @@ In roll order the place waits after such a name (section 2), so a bare mark said
 tap with nothing said since moves the place on past that child. Once she has read on, her marks have set the place, and
 a late tap leaves it there (`pickedOnSheet`); it steps past the child she taps only when that child was next.
 
-**When a model is asked.** Only about words the rules left in doubt. A name two children share asks "Which child
-is ...?" as before, with no model. On a sheet it is the name of a mark that fits no child (`nameHeard`). In a box it
-is a capitalised word of the new words that no name on the page holds and that is neither a number nor an everyday
-word (`everyday-words.ts`, and `common-words.ts` for the words of remarks and school events); a sentence's first word
-counts only when it is written something like a name on the page, and at most four words are asked about at once
-(`doubtfulNames`, all in `lib/speech/doubtful-names.ts`). **The class attendance page never asks:** it saves at once,
-with no step where the teacher sees the name first (section 5). Nor does a notice, whose words are to families the
-teacher may not have named, nor the bar.
+**When a model is asked.** Only about words the rules left in doubt. A name two children share asks "Which child is
+...?" as before, with no model. On a sheet it is the name of a mark that fits no child (`nameHeard`). In a box it is a
+capitalised word of the new words that no name on the page holds and that is neither a number nor an everyday word
+(`everyday-words.ts`, and `common-words.ts` for the words of remarks and school events), unless a name on the page is
+written almost the same ("Monsoon" with a Mansoor in the Section, which is changed only where the word stands once in
+the box and not after "the" or "in"); a sentence's first word counts only when it is written something like a name on
+the page, and at most four words are asked about at once (`doubtfulNames`, all in `lib/speech/doubtful-names.ts`).
+**The class attendance page never asks:** it saves at once, with no step where the teacher sees the name first
+(section 5). Nor does a notice, whose words are to families the teacher may not have named, nor the bar.
 
 **What the tap changes in a box** (`nameChange`). The word, and the words beside it when together they are nearer to
-the child's name: "Subha Shree", "Subha-Shree", "Meena akshi" and "Lal Rin Pui" go whole. The most everyday words
-(`everyday-words.ts` and `COMMON_WORDS`), a Class number, a number and a verb after the name always stay, so "We will
-meet Ali" keeps its "meet" when Mitali was meant; a rarer one (`MORE_COMMON_WORDS`) goes when it is part of the name
-as heard ("Tree Bhuvan" for Tribhuvan). Where half of a name would be left standing there is no offer: another
-capitalised word or an initial beside it that is not the child's ("Raj Kumar" when Rajan Verma was meant, "S Kumar"
-when Kunal Verma was). It counts as a name unless it is known for an everyday word: one on any of those lists that
-nobody is called ("Annual Day", "Watching", but not "Bharat"), one with an English ending ("Shifted", "Musically"), or
-one after "the" ("the Gurudwara"). A word Rahat does not know costs the offer there, never a wrong name; it is then
-added to `MORE_COMMON_WORDS`, with its sentence in `everyday-sentences.test.ts`. Each place the word
-stands in the box is worked out by itself, and one tap changes the places where the change is the same (`putName`): in
-"Subha sang. Subha Shree danced." the first tap writes Subhashree in the first sentence, and Rahat then asks about the
-second.
+the child's name: "Subha Shree", "Subha-Shree", "Meena akshi" and "Lal Rin Pui" go whole. A Class number and a number
+stay. A rarer everyday word (`MORE_COMMON_WORDS`) with a capital goes when it is part of the name as heard ("Tree
+Bhuvan" for Tribhuvan). One of the most everyday words (`everyday-words.ts` and `COMMON_WORDS`), and any everyday
+word in small letters, may be half of the name or a word of hers, and the words around the two say which
+(`everydayPiece` in `lib/speech/everyday-piece.ts`). Such a word is compared with the name by its sound: "Call" begins
+Kalyan and "Zoo" begins Jubin.
+
+| She said | Meant | The tap |
+|---|---|---|
+| "Today Sat Wik sang", "Jig met sang", "Today Call Yan left early", "Jig met Dorje sang" (his own surname is nobody he met) | Satvik, Jigmet, Kalyan, Jigmet Dorje | both words go |
+| "We met Ali", "Har is absent", "Rosh sang", "On Sports Day Anand sang", "On 5th May Hesh joined" | Mitali, Haris, Roshan, Dayanand, Mahesh | her "met", "is", "sang", "Day" and "May" stay |
+| "Meet Ali tomorrow", "Hi Tish, well done", "We praised Roh it for his song", "Our call Yan is ill", "I taught Sid Art", "At the Zonal Meet Ali won", "I saw that zoo Naid Sharma sat" | Meetali or Ali, Hitesh, Rohit, Kalyan, Siddharth, Meetali, Junaid Sharma | it may be either, so nothing is offered |
+
+Each place the word stands in the box is worked out by itself, and one tap changes the places where the change is the
+same (`putName`): in "Subha sang. Subha Shree danced." the first tap writes Subhashree in the first sentence, and
+Rahat then asks about the second.
+
+**Where it offers nothing**, because the name is somebody else's or half of one would be left standing. Another
+capitalised word beside it that is not the child's ("Raj Kumar" when Rajan Verma was meant), also in "the Raj Kumar
+trophy"; an initial ("S Kumar", "Raj A. Kumar", "We got B Kumar to help", "The prize went to B. Kumar", and not the
+Section in "Class VI-B" or the grade in "got a B" and "improved to B"); a grown-up's post or title before it, or what
+children call them after it ("Director Kumar", "Mr. Kumar", "Kumar Sir", and not "as Librarian Swavik", who may well
+be the child). A capitalised word counts as a name unless it is known for an everyday word: one on any of those lists
+that nobody is called ("Annual Day", "Watching", but not "Bharat"), one with an English ending ("Shifted",
+"Musically"), or one after "the" ("the Gurudwara"). A word Rahat does not know costs the offer there, never a wrong
+name; it is then added to `MORE_COMMON_WORDS`, with its sentence in `everyday-sentences.test.ts`.
 
 **What the model is given** (`lib/speech/meant.ts`): her work on that page ("the Class teacher of 3-A", never her
 name), the page ("entering marks for Unit Test 2, 3-A Mathematics"), the names of the children there as a numbered
 list, which of them have no mark yet, and the words: in a box the sentences the doubtful words stand in, on a sheet
-the name alone. Every number in those sentences, in figures or English words, "full marks" and a grade letter ("an A",
-"two A's", "A in Maths" at the start) go as "…" (`withoutMarks`), so "Rohaan got 36 in the test." is sent as "Rohaan
-got … in the test." and "Nine out of ten for Rohaan." as "… out of … for Rohaan."; her other words about the child go
-as she said them, a place in class ("came first") and a number in Hindi words among them. Never a recording, one of
-Rahat's ids, a mark or the teacher's name. **It answers with numbers of that list only,** so it can name nobody else
-and write no words of its own; a number that is not on the list, or three children for one word, counts as nobody
-(`readMeant`).
+the name alone. Every number in those sentences, in figures or English words, "full marks", "a dozen", "XII marks" and
+a grade letter ("an A", "two A's", "a c", "an a", "a plus", "A in Maths" at the start) go as "…" (`withoutMarks`), so
+"Rohaan got 36 in the test." is sent as "Rohaan got … in the test." and "Nine out of ten for Rohaan." as "… out of …
+for Rohaan."; her other words about the child go as she said them, a place in class ("came first") and a number in
+Hindi words among them. Never a recording, one of Rahat's ids, a mark or the teacher's name. **It answers with numbers
+of that list only,** so it can name nobody else and write no words of its own; a number that is not on the list, or
+three children for one word, counts as nobody (`readMeant`).
 
 **The server reads the list itself.** The browser sends her words and which page she is on
 (`lib/speech/ask-meant.ts`) to `POST /api/speech/meant`, which reads the children as her, by the pages' own rules

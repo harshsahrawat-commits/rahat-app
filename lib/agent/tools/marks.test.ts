@@ -35,9 +35,9 @@ const page = (over: Partial<TestPage> = {}, test: Partial<TestRow> = {}): TestPa
   test: testRow(test),
   mine: true,
   rows: [
-    { studentId: uid(1), name: "Aarav Mehta", rollNo: "1", mark: { kind: "marks", value: 15 }, note: null },
-    { studentId: uid(2), name: "Diya Shah", rollNo: "2", mark: { kind: "none" }, note: null },
-    { studentId: uid(3), name: "Kabir Rao", rollNo: "3", mark: { kind: "none" }, note: null },
+    { studentId: uid(1), name: "Aarav Mehta", rollNo: "1", mark: { kind: "marks", value: 15 }, note: null, blank: false },
+    { studentId: uid(2), name: "Diya Shah", rollNo: "2", mark: { kind: "none" }, note: null, blank: false },
+    { studentId: uid(3), name: "Kabir Rao", rollNo: "3", mark: { kind: "none" }, note: null, blank: false },
   ],
   steps: [],
   average: { entered: 1, value: null },
@@ -178,7 +178,7 @@ describe("save_marks", () => {
   });
 
   it("asks which child when a name fits several or none, and says which marks are not right, proposing nothing", async () => {
-    const twins = page({ rows: [...page().rows, { studentId: uid(4), name: "Aarav Singh", rollNo: "4", mark: { kind: "none" }, note: null }] });
+    const twins = page({ rows: [...page().rows, { studentId: uid(4), name: "Aarav Singh", rollNo: "4", mark: { kind: "none" }, note: null, blank: false }] });
     const unclear = await marksTool("save_marks", marksReads({ page: vi.fn(async () => twins) })).run({ testId: TEST, marks: [{ child: "Aarav", mark: "10" }, { child: "Zoya", mark: "10" }] }, undefined);
     expect(unclear.card).toBeUndefined();
     expect(unclear.output).toEqual({
