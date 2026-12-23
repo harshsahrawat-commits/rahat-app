@@ -50,16 +50,24 @@
 import { reachesScreen, SCREEN_TITLES, titleAbout, type QuickLinkReach } from "@/lib/habits/quick-links";
 import { hrefFor } from "@/lib/habits/screens";
 import { BAR_WORDS } from "./bar-words";
-import { findSection, type SectionRef } from "./tools/context";
+import { classNumber, findSection, type SectionRef } from "./tools/context";
 
 /**
  * A page and its words. `insteadOf` names the page this one stands in for:
  * it opens only for someone that page would turn away, so a person who may
  * open both is taken to the one they act on.
  */
-type PageWords = { screen: string; words: readonly string[]; aboutSection?: true; insteadOf?: string; withoutSection?: true };
+type PageWords = { screen: string; words: readonly string[]; aboutSection?: true; insteadOf?: string; withoutSection?: readonly string[] };
 
 const REGISTER_WORDS = ["register", "attendance", "attendance register"];
+
+/**
+ * The register's names when no Section is named. "Attendance" alone is left
+ * to the model: "show me the attendance" may ask for the whole school's day
+ * (lib/agent/tools/register.ts) and "take the attendance" tells Rahat who is
+ * absent (the reviewer's first reading of #1788).
+ */
+const UNNAMED_REGISTER_WORDS = ["register", "attendance register"];
 
 /** What a person may call each page. A Section's pages need its label in the question. */
 export const PAGE_WORDS: readonly PageWords[] = [
@@ -89,11 +97,11 @@ export const PAGE_WORDS: readonly PageWords[] = [
   { screen: "/staff", words: ["people", "colleagues", "all staff"] },
   { screen: "/admin/staff/people", words: ["staff list", "your staff"] },
   // The register may be asked for with no Section: "open the register" opens the one the person takes (#1583).
-  { screen: "/sections/[sectionId]/attendance", words: REGISTER_WORDS, aboutSection: true, withoutSection: true },
+  { screen: "/sections/[sectionId]/attendance", words: REGISTER_WORDS, aboutSection: true, withoutSection: UNNAMED_REGISTER_WORDS },
   // The register as it is read under Classes, for whoever reads it without
   // taking it, such as the office or the counsellor (#619); the admin (#1051)
   // and the principal (20261128000000) take any, so open the register itself.
-  { screen: "/classes/sections/[sectionId]/attendance", words: REGISTER_WORDS, aboutSection: true, insteadOf: "/sections/[sectionId]/attendance", withoutSection: true },
+  { screen: "/classes/sections/[sectionId]/attendance", words: REGISTER_WORDS, aboutSection: true, insteadOf: "/sections/[sectionId]/attendance", withoutSection: UNNAMED_REGISTER_WORDS },
   { screen: "/marks/sections/[sectionId]", words: ["results", "marks"], aboutSection: true },
   { screen: "/remarks/sections/[sectionId]", words: ["remarks"], aboutSection: true },
   { screen: "/report-cards/[sectionId]", words: ["report cards"], aboutSection: true },
@@ -242,20 +250,54 @@ export type OpensPage = (screen: string, sectionIds: readonly string[]) => Promi
 const actedOn = (open: readonly PageWords[]) => open.filter((p) => !p.insteadOf || !open.some((o) => o.screen === p.insteadOf));
 
 /**
- * Words a reply to "Which Section?" may say around the Section's name and still ask nothing more: "yes, 8-B", "the 4-A one".
- * Set aside only once the Section is read, so "one A" and "Class one" still name 1-A and Class 1.
+ * Words a reply to "Which Section?" may say around the Section's name and
+ * still ask nothing more, wherever they fall: the register's own words
+ * ("eight B's register", "the attendance register for 8-B") and "it's".
  */
-const REPLY_WORDS = new Set(["yes", "one"]);
+const REPLY_ASIDE = new Set([...REGISTER_WORDS.flatMap((w) => w.split(" ")), "it", "is", "its", "that"]);
 
 /**
- * A reply to Rahat's "Which Section?" about the request `after`: when it
- * names one Section and asks nothing more, that request with the Section
- * named; otherwise null, and the reply is a question of its own.
+ * Words a reply may say before the Section's name ("yes, 8-B", "class 8-B")
+ * and after it ("the 4-A one"): set aside only when the reply as it is names
+ * no Section, so "one A", "Class one" and a Section called "Class 9" are read
+ * as they are said.
  */
-function sectionReply(after: string, reply: string, sections: readonly SectionRef[]): string | null {
-  const words = pageWords(reply).filter((w) => !SPOKEN_SOUNDS.has(w) && !SPOKEN_OPENERS.has(w) && !ONLY_GOING.has(w));
-  const { section, rest } = sectionIn(words, sections, true);
-  return section && section !== "many" && rest.every((w) => REPLY_WORDS.has(w)) ? `${after} ${section.label}` : null;
+const REPLY_BEFORE = new Set(["yes", "class", "section"]);
+const REPLY_AFTER = new Set(["one"]);
+
+/**
+ * A Section's name as a whole reply is compared with it: its words in order,
+ * each Class number as its number (so "eight", "8" and "VIII" are one, as
+ * sectionNamedIn in ./tools/context.ts reads them) and every other word in
+ * capitals. A number and a letter joined ("8B") are two words.
+ */
+function nameKey(name: string, fromLabel: boolean): string {
+  return (name.normalize("NFC").match(/\p{N}+|[\p{L}\p{M}]+/gu) ?? []).map((w) => classNumber(w, fromLabel) ?? w.toUpperCase()).join("|");
+}
+
+/** The one Section whose whole name these words are, or null; a school that writes one Section two ways ("8-B", "VIII-B") is told apart as written. */
+function sectionNamed(said: readonly string[], sections: readonly SectionRef[]): SectionRef | null {
+  const key = nameKey(said.join(" "), false);
+  if (key.length === 0) return null;
+  const found = sections.filter((s) => nameKey(s.label, true) === key);
+  return found.length === 1 ? found[0] : findSection(sections, said.join(" "));
+}
+
+/**
+ * A reply to Rahat's "Which Section?": the Section, when the reply names one
+ * and asks nothing more; otherwise null, and the reply is a question of its
+ * own. The whole reply, less the words said around a name, must be the
+ * Section's whole name, so a long name ("4-Rani Lakshmi Bai") is read as
+ * Rahat asked for it.
+ */
+function sectionReply(reply: string, sections: readonly SectionRef[]): SectionRef | null {
+  const said = pageWords(reply).filter((w) => !SPOKEN_SOUNDS.has(w) && !SPOKEN_OPENERS.has(w) && !ONLY_GOING.has(w) && !REPLY_ASIDE.has(w));
+  let start = 0;
+  let end = said.length;
+  while (start < end && REPLY_BEFORE.has(said[start])) start++;
+  while (end > start && REPLY_AFTER.has(said[end - 1])) end--;
+  const trimmed = said.slice(start, end);
+  return sectionNamed(said, sections) ?? (trimmed.length < said.length ? sectionNamed(trimmed, sections) : null);
 }
 
 /**
@@ -275,11 +317,12 @@ export async function matchPage(
     after = null,
   }: { school: string; sections: readonly SectionRef[]; reach: QuickLinkReach; opens: OpensPage; after?: string | null },
 ): Promise<PageMatch | PageChoice | null> {
-  // The request answered was short enough to name a page, so the Section added to it never makes it too long (#1583).
-  const replied = after && mayNamePage(after) ? sectionReply(after, question, sections) : null;
-  if (!replied && !mayNamePage(question)) return null;
-  const { words, going } = saidWords(replied ?? question);
-  const { section, rest } = sectionIn(words, sections, going);
+  // A reply to "Which Section?" is the request it answers, about the Section it names (#1583); that request was
+  // short enough to name a page, and the Section is added as found, so a long name never makes it too long.
+  const answered = after && mayNamePage(after) ? sectionReply(question, sections) : null;
+  if (!answered && !mayNamePage(question)) return null;
+  const { words, going } = saidWords(answered ? after! : question);
+  const { section, rest } = answered ? { section: answered, rest: words } : sectionIn(words, sections, going);
   if (section === "many") return null;
   const phrase = rest.filter((w) => !ONLY_GOING.has(w)).join(" ");
   const named = (aboutSection: boolean) => PAGE_WORDS.filter((p) => Boolean(p.aboutSection) === aboutSection && p.words.includes(phrase) && reachesScreen(p.screen, reach));
@@ -299,7 +342,8 @@ export async function matchPage(
   }
   // No page without a Section answers to these words: a request to go to the register that names no Section.
   if (!going) return null;
-  return sectionUnnamed(school, sections, named(true).filter((p) => p.withoutSection), opens);
+  const unnamed = PAGE_WORDS.filter((p) => p.aboutSection && p.withoutSection?.includes(phrase) && reachesScreen(p.screen, reach));
+  return sectionUnnamed(school, sections, unnamed, opens);
 }
 
 /** A Section's page as the bar opens it, called as Quick links call it. */

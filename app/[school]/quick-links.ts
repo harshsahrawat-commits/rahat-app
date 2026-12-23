@@ -38,6 +38,7 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { registersITakeToday } from "@/lib/attendance/takers";
 import { codesForChild, staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { sectionsIEnterTimetable } from "./admin/timetable/access";
+import { readsRegister, todaysRegistersRead } from "./classes/attendance-rules-read";
 import { describeGroups, readMayMarkAmong } from "./marks/read";
 import { staffNotices } from "./notices/received";
 import { readRemarkGroups, writesRemarks } from "./remarks/read";
@@ -109,6 +110,12 @@ const PAGE_CHECKS: Record<string, PageCheck> = {
   "/sections/[sectionId]/attendance": async (actor, ids) => {
     const takes = await registersITakeToday(actor.supabase, todayInIndia());
     return ids.filter((id) => takes.has(id));
+  },
+  // A Section's attendance under Classes for whoever reads its register today, as that page asks (todaysRegistersRead, #987):
+  // an in-charge of some Classes reaches every Section's page but reads only her own Classes' registers and one she substitutes in.
+  "/classes/sections/[sectionId]/attendance": async (actor, ids) => {
+    const reads = await todaysRegistersRead(actor, todayInIndia());
+    return ids.filter((id) => readsRegister(reads, id));
   },
   // A Section's week the person enters as Timetable in Charge today, as the page asks (sectionsIEnterTimetable); a link to a Section they no longer hold is set aside.
   "/timetable/sections/[sectionId]": async (actor, ids) => {

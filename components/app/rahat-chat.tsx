@@ -91,8 +91,8 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
     const controller = new AbortController();
     running.current = controller;
     busyNow.current = true;
+    // Kept until an answer begins, so a reply that did not get through still carries it when sent again (#1583).
     const after = askedAbout.current;
-    askedAbout.current = null;
     const update = (change: Partial<Turn> | ((t: Turn) => Partial<Turn>)) =>
       setTurns((all) => {
         const last = all.at(-1);
@@ -124,7 +124,13 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
         update({ error: typeof said?.error === "string" ? said.error : BAR_WORDS.unreachable });
         return true;
       }
+      let begun = false;
       for await (const event of readEvents(res.body)) {
+        // An answer has begun, so the request it carried is spent; words Rahat refused unread leave it for the next try.
+        if (!begun && event.type !== "refused") {
+          begun = true;
+          askedAbout.current = null;
+        }
         if (event.type === "go") {
           update({ opening: event.title });
           window.location.assign(event.href);
