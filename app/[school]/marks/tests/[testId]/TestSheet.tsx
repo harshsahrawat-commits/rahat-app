@@ -100,6 +100,8 @@ export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, 
   const noteVoice = useMemo(() => (voiceOn ? { schoolId, known: sheetNames.split("\n"), asksNames } : null), [voiceOn, schoolId, sheetNames, asksNames]);
   const editable = mine && state === "working";
   const [next, setNext] = useState<string | null>(null);
+  // How many marks have been spoken for each child: a spoken one resets the box, also when it is the mark already there.
+  const [spokenFor, setSpokenFor] = useState<Record<string, number>>({});
 
   // The boxes holding a value that is not a mark (25 out of 20), by child, noted as each letter is typed: leaving
   // the box and pressing Publish are one press, so the press must see it at once (#1782).
@@ -147,6 +149,7 @@ export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, 
     async (studentId: string, mark: string): Promise<string | null> => {
       if (!rowsNow.current.some((r) => r.studentId === studentId)) return COPY.refusals.notInClass;
       const spoken: MarkValue = mark === "absent" ? { kind: "absent" } : mark.trim() === "" ? { kind: "none" } : { kind: "marks", value: Number(mark) };
+      setSpokenFor((was) => ({ ...was, [studentId]: (was[studentId] ?? 0) + 1 }));
       const release = hold(studentId, spoken);
       let result: Awaited<ReturnType<typeof saveMark>>;
       try {
@@ -196,6 +199,7 @@ export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, 
             <Row
               key={row.studentId}
               row={row}
+              spoken={spokenFor[row.studentId] ?? 0}
               voice={noteVoice}
               next={editable && row.studentId === next}
               slug={slug}
@@ -255,6 +259,8 @@ function Release({
   // A Publish that was stopped because a box holds a refused value: the line naming the child shows until it is put right.
   const [stopped, setStopped] = useState(false);
   const stoppedFor = stopped ? refusedName() : null;
+  // Once put right the stop is over, so a half-typed mark later ("14.") does not bring the line back.
+  if (stopped && stoppedFor === null) setStopped(false);
   function stop(action: ReleaseAction) {
     const stops = (action === "publish" || action === "publish_and_share") && refusedName() !== null;
     setStopped(stops);
@@ -269,6 +275,9 @@ function Release({
     setAsking((question) => followSheet(question, missing));
   }, [missing]);
 
+  // The number the question showed when a press on its button began. Leaving a mark's box comes between that and the
+  // click, and can raise the number: the teacher has not agreed to the new one.
+  const shownAtPress = useRef(0);
   // `confirmedBlanks`: how many children with no mark the teacher agreed to publish (0 when none was asked about).
   function run(action: ReleaseAction, confirmedBlanks?: number) {
     if (pending || stop(action)) return;
@@ -329,7 +338,16 @@ function Release({
                 {asking.blanks === 0 ? R.noGaps : R.gaps(asking.blanks)}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
-                <PrimaryButton type="button" busy={pending} onClick={() => run(asking.action, asking.blanks)}>
+                <PrimaryButton
+                  type="button"
+                  busy={pending}
+                  onPointerDown={() => (shownAtPress.current = asking.blanks)}
+                  onClick={(e) => {
+                    // A press from the keyboard (detail 0) left the box before it reached the button.
+                    if (e.detail > 0 && asking.blanks > shownAtPress.current) return;
+                    run(asking.action, asking.blanks);
+                  }}
+                >
                   {/* "Publish anyway" keeps the button's width, so a shorter word never slides it from under the mouse (#1757). */}
                   <span className="grid">
                     <span aria-hidden="true" className="invisible col-start-1 row-start-1">
@@ -424,6 +442,7 @@ function boxText(mark: MarkValue): string {
 
 function Row({
   row,
+  spoken,
   voice,
   next,
   slug,
@@ -435,6 +454,8 @@ function Row({
   onBox,
 }: {
   row: SheetRow;
+  /** How many marks have been spoken for this child. */
+  spoken: number;
   /** The school, where the server can hear: Speak into the note (voice V5), and the sheet's children's names. */
   voice: NoteVoice | null;
   /** Roll order fills this row next when a bare mark is spoken. */
@@ -453,14 +474,15 @@ function Row({
   const [, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const sent = useRef(0);
-  // A press of Absent still on its way: only that stops a second press, never a typed mark still saving (#1792).
+  // A press of Absent still on its way stops a second press only while nothing has been sent for the child since:
+  // never for a typed mark still saving (#1792).
   const [absentGoing, setAbsentGoing] = useState(false);
   const absentSave = useRef(0);
   const fieldId = `mark-${row.studentId}`;
   const absent = row.mark.kind === "absent";
   const outOf = formatMarks(maxMarks);
 
-  // Only when the saved mark itself changes: every save draws the sheet again with new rows, and that must not wipe
+  // Only when the saved mark itself changes, or a mark is spoken for this child: every save draws the sheet again with new rows, and that must not wipe
   // what the teacher is typing, or has been refused, in another child's box (#1782).
   const saved = `${row.mark.kind} ${boxText(row.mark)}`;
   const markNow = useRef(row.mark);
@@ -468,7 +490,7 @@ function Row({
   useEffect(() => {
     setTyped(boxText(markNow.current));
     onBox(row.studentId, null);
-  }, [saved, row.studentId, onBox]);
+  }, [saved, spoken, row.studentId, onBox]);
   // A child who leaves the sheet takes the refused value with them.
   useEffect(() => () => onBox(row.studentId, null), [row.studentId, onBox]);
 
@@ -506,7 +528,10 @@ function Row({
       return;
     }
     // 14.0 and 014 are the 14 already shown, or already on its way.
-    if (parsed.value !== null && row.mark.kind === "marks" && parsed.value === row.mark.value) return;
+    if (parsed.value !== null && row.mark.kind === "marks" && parsed.value === row.mark.value) {
+      setError(null);
+      return;
+    }
     save(now);
   }
 
@@ -565,7 +590,7 @@ function Row({
               aria-label={COPY.sheet.absentLabel(row.name)}
               aria-disabled={absentGoing || undefined}
               onClick={() => {
-                if (absentGoing) return;
+                if (absentGoing && absentSave.current === sent.current) return;
                 setAbsentGoing(true);
                 absentSave.current = sent.current + 1;
                 save(absent ? "" : "absent");
