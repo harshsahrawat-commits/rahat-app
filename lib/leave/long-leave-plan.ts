@@ -88,6 +88,8 @@ export type PlanColleague = {
   coversThisMonth: number;
   /** The periods of hers already handed to them, which count towards the day's extra periods (#1598). */
   handed?: readonly PlanSlot[];
+  /** Every period of the week a handed-over lesson of theirs is ever in, on any date: none of them is a swap's to move. */
+  handedEver?: ReadonlySet<string>;
 };
 
 export type PlanRules = { maxADay: number; principal: CoverPrincipal; order: CoverOrder };
@@ -306,6 +308,22 @@ export function planInputs(t: PlanTimetable): { groups: HerGroup[]; sections: He
       for (const l of theirs) {
         for (const sec of groupOf.get(l.groupId)!.sectionIds) inSection.set(sec, (inSection.get(sec) ?? new Set()).add(slotKey(l)));
       }
+      // Their lessons that were handed to them: the ones Apply gave, or what the admin made of one since (a new room
+      // ends it and begins another in the same period inside the same days, as leave_plan_end() and the timetable
+      // upload read it), with whoever has it now: the admin may have given it to another teacher, and it is an extra
+      // period for them (#1743). Their own lesson of the group, or an extra one in another period, was never handed
+      // over, and a class back with the teacher it was taken from is theirs again.
+      const handedLessons = theirs.filter((l) =>
+        t.handed?.some(
+          (h) =>
+            h.fromStaffId !== s.id &&
+            h.groupId === l.groupId &&
+            (h.lessonIds.includes(l.id) ||
+              (l.validFrom >= h.from &&
+                (h.to === null || (l.validTo !== null && l.validTo <= h.to)) &&
+                h.lessonIds.some((id) => recordedOf.get(id) === slotKey(l)))),
+        ),
+      );
       return {
         staffId: s.id,
         name: s.name,
@@ -316,24 +334,8 @@ export function planInputs(t: PlanTimetable): { groups: HerGroup[]; sections: He
         periodsInSection: new Map([...inSection].map(([sec, slots]) => [sec, slots.size] as const)),
         classTeacherOf: new Set(t.classTeachers.filter((c) => c.staffId === s.id).map((c) => c.sectionId)),
         coversThisMonth: t.coversThisMonth.get(s.id) ?? 0,
-        // The lessons Apply gave, or what the admin made of one since (a new room ends it and begins another in the
-        // same period inside the same days, as leave_plan_end() and the timetable upload read it), with whoever has
-        // it now: the admin may have given it to another teacher, and it is an extra period for them (#1743). Their own
-        // lesson of the group, or an extra one in another period, was never handed over, and a class back with the
-        // teacher it was taken from is theirs again.
-        handed: fullestDays(
-          theirs.filter((l) =>
-            t.handed?.some(
-              (h) =>
-                h.fromStaffId !== s.id &&
-                h.groupId === l.groupId &&
-                (h.lessonIds.includes(l.id) ||
-                  (l.validFrom >= h.from &&
-                    (h.to === null || (l.validTo !== null && l.validTo <= h.to)) &&
-                    h.lessonIds.some((id) => recordedOf.get(id) === slotKey(l)))),
-            ),
-          ),
-        ),
+        handed: fullestDays(handedLessons),
+        handedEver: new Set(handedLessons.map((l) => slotKey(l))),
       };
     });
   return { groups, sections, colleagues };

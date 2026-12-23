@@ -375,4 +375,12 @@ describe("the plan counts the classes already handed to a colleague towards the 
     const plan = noticePlan(timetable({ handed: handed("8-A") }), { ...RULES, maxADay: 4 });
     expect(sixC(plan)).toBeNull();
   });
+
+  it("moves no handed-over class whose period changes later in the year", () => {
+    // 8-A on Tuesdays is in Period 3 until 31 January and in Period 6 from 1 February: never both on one date.
+    const later: DayLesson = { ...VERMA_8A_TUESDAY, id: "8a-later", periodId: "p6", validFrom: "2027-02-01" };
+    const lessons = [later, ...LESSONS.map((l) => (l === VERMA_8A_TUESDAY ? { ...l, validTo: "2027-01-31" } : l))];
+    const rows = handed("8-A").map((h) => ({ ...h, lessonIds: [...h.lessonIds, later.id] }));
+    expect(sixC(noticePlan(timetable({ lessons, handed: rows }), { ...RULES, maxADay: 4 }))).toBeNull();
+  });
 });

@@ -193,7 +193,7 @@ export function noticePlan(t: NoticeTimetable, rules: PlanRules): NoticePlan {
       const clashes = her.slots.filter((s) => busy.get(c.staffId)!.has(slotKey(s)) || given.get(c.staffId)?.has(slotKey(s)));
       if (clashes.length === 0 || clashes.length > MOST_MOVES) continue;
       // A period the plan already gives them is not theirs to move.
-      if (clashes.some((s) => given.get(c.staffId)?.has(slotKey(s)))) continue;
+      if (clashes.some((s) => given.get(c.staffId)?.has(slotKey(s)) || c.handedEver?.has(slotKey(s)))) continue;
       if (!fitsADay(c.staffId, her.slots)) continue;
       const moves: SwapMove[] = [];
       const avoid = new Set(herSlots);
