@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-23 at 4b65d8f2
+verified: 2026-12-23 at 64e30021
 ---
 # When someone leaves the school
 
@@ -664,7 +664,7 @@ whose access has closed.
 | requests | sent_by | account | kept | A record of who did it, kept with their name. |  |
 | requests | about_student_id | child | open | A request about him stays open after he leaves; the list before Save shows it. | L7b, #1192 |
 | requests | closed_by | account | kept | A record of who did it, kept with their name. |  |
-| responsibility_assignments | staff_id | staff | ends | Class teacher and her other responsibilities end on her last day; the admin's Waiting for you says when nobody takes one over. | `staff_left_ends_assignments()` |
+| responsibility_assignments | staff_id | staff | ends | Class teacher and her other responsibilities, a house, club or team she is in charge of included, end on her last day; the admin's Waiting for you says when nobody takes one over. | `staff_left_ends_assignments()` |
 | school_modules | switched_on_by | team | kept | A Rahat team member who switched a module on for the school, never a school's staff or family; kept with their name. |  |
 | school_modules | switched_off_by | team | kept | A Rahat team member who switched a module off for the school, never a school's staff or family; kept with their name. |  |
 | school_rulebook | changed_by | staff | kept | The admin's correction of a line: a record of who did it, kept with their name. |  |
@@ -703,6 +703,7 @@ whose access has closed.
 | student_claims | verified_by | staff | kept | A record of who did it, kept with their name. |  |
 | student_claims | verified_by_guardian | family | kept | A record of who did it, kept with their name. |  |
 | student_emergency_contacts | student_id | child | kept | His emergency contacts are kept with his record; his family changes them only while he is at the school (`family_set_emergency_contact()`), and the "In an emergency" box ends on his last day. | 20261222110000 |
+| student_group_members | student_id | child | ends | His place in his house, clubs and teams, and any captain's post in them, ends on his last day; the list before Save names each. | `student_admissions_left_ends_student_groups()` |
 | student_guardians | student_id | child | closes | His family reads his pages and documents for 90 days after his last day, then no longer (`family_window_open()`, in `is_guardian_of()` and every parent read); the link and every record stay the school's. | 20261202200000 |
 | student_guardians | guardian_id | family | closes | The family's link to a child who left closes 90 days after his last day, and their Rahat bar the day after it; a family with another child still at the school keeps everything for that child, the Rahat bar included. | 20261202200000 |
 | student_guardians | confirmed_by | account | kept | A record of who did it, kept with their name. |  |
