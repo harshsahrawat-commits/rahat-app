@@ -1,5 +1,5 @@
 -- The way back from 20261223095000_notice_to_a_house_club_or_team.sql: puts
--- back the eleven functions as they were, drops notices.student_group_id, and
+-- back the fifteen functions as they were, drops notices.student_group_id, and
 -- puts back the audience check without 'student_group'. A notice already sent
 -- to a house, club or team keeps its row, its words and its families' answers
 -- (notices are write-once): the check then stays NOT VALID, so nothing is
@@ -11,6 +11,246 @@
 -- club or team" is offered and refused.
 
 set lock_timeout = '10s';
+
+-- student_groups_closed_ends, as 20261223080000 made it.
+create or replace function public.student_groups_closed_ends() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.student_group_members where group_id = new.id and valid_from >= new.closed_on;
+  update public.student_group_members set valid_to = new.closed_on - 1
+   where group_id = new.id and coalesce(valid_to, 'infinity'::date) >= new.closed_on;
+  delete from public.responsibility_assignments where student_group_id = new.id and valid_from >= new.closed_on;
+  update public.responsibility_assignments set valid_to = new.closed_on - 1
+   where student_group_id = new.id and coalesce(valid_to, 'infinity'::date) >= new.closed_on;
+  return null;
+end;
+$$;
+
+-- student_admissions_left_ends_student_groups, as 20261223080000 made it.
+create or replace function public.student_admissions_left_ends_student_groups() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  -- An admission entered in error never was, nor were its places.
+  delete from public.student_group_members
+   where student_id = new.student_id and school_id = new.school_id
+     and (new.entered_in_error_at is not null or valid_from > new.left_on);
+  update public.student_group_members set valid_to = new.left_on
+   where student_id = new.student_id and school_id = new.school_id
+     and coalesce(valid_to, 'infinity'::date) > new.left_on;
+  return null;
+end;
+$$;
+
+-- change_student_group_children, as 20261223080000 made it.
+create or replace function public.change_student_group_children(p_school uuid, p_changes jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_today date := (now() at time zone 'Asia/Kolkata')::date;
+  v_admin boolean := coalesce(public.is_admin(p_school), false);
+  v_by uuid := public.my_staff_id(p_school);
+  v_groups uuid[];
+  v_c record;
+  v_h record;
+  v_a record;
+  v_member uuid;
+  v_here boolean;
+  v_new boolean;
+  v_joined jsonb := '[]';
+  v_left jsonb := '[]';
+begin
+  if v_by is null then
+    raise exception 'only the admin or the teacher in charge changes who is in a house, club or team'
+      using errcode = 'insufficient_privilege', hint = 'student_group_not_yours';
+  end if;
+  if p_changes is null or jsonb_typeof(p_changes) <> 'array' or jsonb_array_length(p_changes) not between 1 and 500 then
+    raise exception 'one save takes from 1 to 500 changes'
+      using errcode = 'check_violation', hint = 'student_group_changes_bad';
+  end if;
+  -- Each child once in each group, and joining one house at most.
+  if exists (
+       select 1 from jsonb_to_recordset(p_changes) as x("group" uuid, student uuid, joins boolean)
+        where x."group" is null or x.student is null or x.joins is null
+     )
+     or exists (
+       select 1 from jsonb_to_recordset(p_changes) as x("group" uuid, student uuid, joins boolean)
+        group by x."group", x.student having count(*) > 1
+     ) then
+    raise exception 'each change names a group, a child and whether the child joins or leaves, once'
+      using errcode = 'check_violation', hint = 'student_group_changes_bad';
+  end if;
+
+  -- The groups are locked in one order, so a group closing at this moment
+  -- waits, or is seen closed.
+  select array_agg(g.id) into v_groups
+    from (
+      select sg.id from public.student_groups sg
+       where sg.school_id = p_school
+         and sg.id in (select x."group" from jsonb_to_recordset(p_changes) as x("group" uuid))
+       order by sg.id
+       for no key update
+    ) g;
+  if exists (
+    select 1 from jsonb_to_recordset(p_changes) as x("group" uuid)
+     where not (x."group" = any(coalesce(v_groups, '{}')))
+  ) then
+    raise exception 'that house, club or team is not there'
+      using errcode = 'check_violation', hint = 'student_group_gone';
+  end if;
+  -- Which house a child is in is the admin's alone.
+  if not v_admin and exists (
+    select 1 from public.student_groups sg
+     where sg.id = any(v_groups)
+       and (sg.kind = 'house' or sg.id not in (select public.student_groups_i_lead()))
+  ) then
+    raise exception 'only the admin or the teacher in charge changes who is in a house, club or team'
+      using errcode = 'insufficient_privilege', hint = 'student_group_not_yours';
+  end if;
+  if exists (select 1 from public.student_groups sg where sg.id = any(v_groups) and sg.closed_on is not null) then
+    raise exception 'that house, club or team is closed'
+      using errcode = 'check_violation', hint = 'student_group_closed';
+  end if;
+  if exists (
+    select 1
+      from jsonb_to_recordset(p_changes) as x("group" uuid, student uuid, joins boolean)
+      join public.student_groups sg on sg.id = x."group" and sg.kind = 'house'
+     where x.joins
+     group by x.student having count(*) > 1
+  ) then
+    raise exception 'a child is in one house at a time'
+      using errcode = 'check_violation', hint = 'student_one_house';
+  end if;
+  perform 1 from public.students stu
+   where stu.school_id = p_school
+     and stu.id in (select x.student from jsonb_to_recordset(p_changes) as x(student uuid))
+   order by stu.id
+     for no key update;
+
+  -- Those who leave, first.
+  for v_c in
+    select distinct m.group_id, m.student_id
+      from jsonb_to_recordset(p_changes) as x("group" uuid, student uuid, joins boolean)
+      join public.student_group_members m on m.group_id = x."group" and m.student_id = x.student
+     where not x.joins and coalesce(m.valid_to, 'infinity'::date) >= v_today
+     order by m.student_id, m.group_id
+  loop
+    perform public.end_student_group_places(v_c.group_id, v_c.student_id);
+    v_left := v_left || jsonb_build_object('group', v_c.group_id, 'student', v_c.student_id);
+  end loop;
+
+  for v_c in
+    select x."group" as group_id, x.student as student_id, sg.kind
+      from jsonb_to_recordset(p_changes) as x("group" uuid, student uuid, joins boolean)
+      join public.student_groups sg on sg.id = x."group"
+     where x.joins
+     order by x.student, x."group"
+  loop
+    -- Joining a house is leaving the one the child was in.
+    if v_c.kind = 'house' then
+      for v_h in
+        select distinct m.group_id
+          from public.student_group_members m
+          join public.student_groups sg on sg.id = m.group_id and sg.kind = 'house'
+         where m.student_id = v_c.student_id and m.group_id <> v_c.group_id
+           and coalesce(m.valid_to, 'infinity'::date) >= v_today
+         order by m.group_id
+      loop
+        perform public.end_student_group_places(v_h.group_id, v_c.student_id);
+        v_left := v_left || jsonb_build_object('group', v_h.group_id, 'student', v_c.student_id);
+      end loop;
+    end if;
+    -- A place for each stay at the school not over yet, from today or from
+    -- its first day: a child whose last day is recorded and who is already
+    -- admitted again from a later day has two. The guard ends a place with
+    -- its stay.
+    v_here := false;
+    v_new := false;
+    for v_a in
+      select greatest(v_today, a.admitted_on) as first_day, coalesce(a.left_on, 'infinity'::date) as last_day
+        from public.student_admissions a
+        join public.students stu on stu.id = a.student_id and stu.school_id = a.school_id and stu.archived_at is null
+       where a.student_id = v_c.student_id and a.school_id = p_school and a.entered_in_error_at is null
+         and coalesce(a.left_on, 'infinity'::date) >= v_today
+       order by a.admitted_on
+    loop
+      v_here := true;
+      continue when exists (
+        select 1 from public.student_group_members m
+         where m.group_id = v_c.group_id and m.student_id = v_c.student_id
+           and m.valid_from <= v_a.last_day and coalesce(m.valid_to, 'infinity'::date) >= v_a.first_day
+      );
+      insert into public.student_group_members (school_id, group_id, student_id, valid_from)
+      values (p_school, v_c.group_id, v_c.student_id, v_a.first_day)
+      returning id into v_member;
+      v_new := true;
+      -- Taken out and put back the same day, a captain is still the captain.
+      insert into public.student_group_posts (school_id, member_id, post, valid_from)
+      select p_school, v_member, p.post, v_a.first_day
+        from public.student_group_members m
+        join public.student_group_posts p on p.member_id = m.id and coalesce(p.valid_to, 'infinity'::date) >= v_today
+       where m.group_id = v_c.group_id and m.student_id = v_c.student_id
+         and v_a.first_day = v_today and m.valid_to = v_today - 1;
+    end loop;
+    if not v_here then
+      raise exception 'this child is not at the school (child %)', v_c.student_id
+        using errcode = 'check_violation', hint = 'student_group_child_gone';
+    end if;
+    if v_new then
+      v_joined := v_joined || jsonb_build_object('group', v_c.group_id, 'student', v_c.student_id);
+    end if;
+  end loop;
+
+  -- One line in the ledger for each group that changed.
+  insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+  select p_school, v_by, 'student_group', x.group_id, 'student_group.children_changed',
+         jsonb_build_object(
+           'joined', coalesce(jsonb_agg(x.student_id) filter (where x.joined), '[]'),
+           'left', coalesce(jsonb_agg(x.student_id) filter (where not x.joined), '[]'))
+    from (
+      select (j ->> 'group')::uuid as group_id, j ->> 'student' as student_id, true as joined from jsonb_array_elements(v_joined) j
+      union all
+      select (l ->> 'group')::uuid, l ->> 'student', false from jsonb_array_elements(v_left) l
+    ) x
+   group by x.group_id;
+  return jsonb_build_object('joined', jsonb_array_length(v_joined), 'left', jsonb_array_length(v_left));
+end;
+$$;
+
+-- responsibility_assignments_student_group_guard, as 20261223080000 made it.
+create or replace function public.responsibility_assignments_student_group_guard() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_kind text;
+  v_closed_on date;
+begin
+  if tg_op = 'UPDATE' and new.student_group_id is distinct from old.student_group_id then
+    raise exception 'a responsibility keeps its house, club or team (assignment %)', old.id
+      using errcode = 'check_violation', hint = 'responsibility_moves';
+  end if;
+  if new.student_group_id is null then
+    return new;
+  end if;
+  -- The group is locked, so closing it and naming its teacher at the same
+  -- moment cannot miss each other. One of another school finds nothing here
+  -- and is refused by the foreign key.
+  select sg.kind, sg.closed_on into v_kind, v_closed_on
+    from public.student_groups sg
+   where sg.id = new.student_group_id and sg.school_id = new.school_id
+     for no key update;
+  if found and new.code <> (case v_kind when 'house' then 'house_master' else 'club_in_charge' end) then
+    raise exception 'a house has a House master or mistress, a club or a team its in-charge (assignment %)', new.id
+      using errcode = 'check_violation', hint = 'responsibility_group_wrong';
+  end if;
+  -- Only while it runs: ending one is always allowed. One a person's last day
+  -- ended stays ended when that day is taken back after the group has closed
+  -- (staff_left_back() and leaving_put_back() take this refusal as "taken").
+  if v_closed_on is not null
+     and (tg_op = 'INSERT' or coalesce(new.valid_to, 'infinity'::date) > coalesce(old.valid_to, 'infinity'::date)) then
+    raise exception 'that house, club or team is closed (group %)', new.student_group_id
+      using errcode = 'check_violation', hint = 'student_group_closed';
+  end if;
+  return new;
+end;
+$$;
 
 -- notice_audiences, as 20261122090000 made it.
 create or replace function public.notice_audiences(s uuid)

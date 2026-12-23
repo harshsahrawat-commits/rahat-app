@@ -4046,13 +4046,13 @@
      "label": "Tick paid",
      "does": "Records everyone chosen as paid on the chosen day, each as a new version of their month (a tick for someone with nothing recorded starts their month with no lines); then '2 changes saved. 1 was already so.' The database decides: only whoever looks after salaries at this school, a month that has come, a day not after today and not too far from the month, and only people on the staff that month (mark_pay()), each refusal in words. Someone ticked paid who no longer signs in to Rahat, their days after their last day over, gets the payslip by email, and the screen says who it reached or could not (L13)",
      "calls": "app/actions/pay.tickPay",
-     "at": "app/[school]/salaries/[month]/TickPaid.tsx:204"
+     "at": "app/[school]/salaries/[month]/TickPaid.tsx:205"
     },
     {
      "label": "Mark unpaid",
      "does": "Puts everyone chosen back to not paid yet, with no day, the same way",
      "calls": "app/actions/pay.tickPay",
-     "at": "app/[school]/salaries/[month]/TickPaid.tsx:207"
+     "at": "app/[school]/salaries/[month]/TickPaid.tsx:208"
     }
    ],
    "leadsTo": [
@@ -14232,7 +14232,7 @@
      "label": "Show family, then Show family to confirm (in 'Documents')",
      "does": "For whoever may issue for the child: shows an issued document about the child, not a report card, to the child's family from now on, once; this page and the document's own page are refreshed",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:178"
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:159"
     },
     {
      "label": "Mistake, then Mark mistake (on a slip signed on paper, in 'Signed forms')",
@@ -14422,7 +14422,7 @@
      "label": "Correct it (in 'Documents')",
      "to": "/[school]/workspace/[documentId]",
      "when": "For whoever may issue for the child, on an issued document no correction replaced yet, issued from a Workspace document",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:163",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:152",
      "toNote": "/[school]/workspace/<the document it was issued from>?correct=<the issued copy>, which opens it ready to correct"
     },
     {
@@ -20649,7 +20649,7 @@
      "label": "Children",
      "does": "Goes back to the parent home",
      "calls": null,
-     "at": "app/parent/ChildDashboard.tsx:112"
+     "at": "app/parent/ChildDashboard.tsx:138"
     },
     {
      "label": "Sign out (side menu)",
@@ -20673,41 +20673,41 @@
      "label": "Change (a detail under Details, or a health fact under Health)",
      "does": "Opens that detail's form in place, with Save and Cancel. On the visit's first change, when more than one parent may be named from this sign-in, it asks 'Who is this?' ('So the record says who made each change.'), naming the parents with no sign-in of their own and the one signed in; the pick is kept until the browser tab closes. Save applies the change at once, nobody approves it, and Changes shows it with the parent's name and the day (a health fact the medical room changed shows 'Updated by Ms Joseph (medical room), 3 December'); a blank value takes away a detail that may be empty. A refusal is the endpoint's words under the field, such as 'An Aadhaar number has 12 digits.' or 'Pick a real day, not after today.'",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:444"
+     "at": "app/parent/DetailsSection.tsx:456"
     },
     {
      "label": "Add, Change or Remove (an emergency contact)",
      "does": "Add opens Name, Relation and Phone for the first free of the two places; Change opens the same for that contact; Remove asks 'You are about to remove Ramesh Mehta. Do you still want to remove them?' with Remove and Cancel. Each is saved as a change, in the visit's parent's name",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:921"
+     "at": "app/parent/DetailsSection.tsx:933"
     },
     {
      "label": "Send code, then Confirm (the contact email under Parents)",
      "does": "Rahat tells the address they sign in with that a new one was asked for, then emails a six-digit code to the new address (none goes out if that first email can't); once it is typed back the address is the parent's contact email, where Rahat emails the family from then on, Changes shows it, and the address they sign in with is told again, as is the earlier contact email. It is kept on the parent whose sign-in is in use, and Changes names who of the family did it ('Who is this?', as for any other detail); the office keeps the email they sign in with (the families plan, reading 5; audit F-011 b)",
      "calls": "app/api/parent/children/[studentId]/details/email",
-     "at": "app/parent/DetailsSection.tsx:833"
+     "at": "app/parent/DetailsSection.tsx:845"
     },
     {
      "label": "Remove, then Delete (the contact email)",
      "does": "Asks first ('You are about to delete the contact email sunita@work.example. Rahat will email the address you sign in with instead. Do you still want to delete it?', with Delete and Cancel), then no contact email any more: Rahat emails the address they sign in with again, and tells both addresses. Needs no code",
      "calls": "app/api/parent/children/[studentId]/details/email",
-     "at": "app/parent/DetailsSection.tsx:838"
+     "at": "app/parent/DetailsSection.tsx:850"
     },
     {
      "label": "Confirm, then Confirm (Confirmation at the top of Details)",
      "does": "Says the child's details are right for this session: asks 'Who is this?' as the other changes do, answers the school's ask and the checks on the page, and takes 'Check <child>'s details' out of Waiting for you. An ask sent after the page was opened stays",
      "calls": "app/api/parent/children/[studentId]/details",
-     "at": "app/parent/DetailsSection.tsx:567"
+     "at": "app/parent/DetailsSection.tsx:579"
     },
     {
      "label": "Switch",
      "does": "Forgets which parent this visit speaks as, so the next change asks 'Who is this?' again",
-     "at": "app/parent/DetailsSection.tsx:282"
+     "at": "app/parent/DetailsSection.tsx:294"
     },
     {
      "label": "Show all",
      "does": "Shows every change, not only the newest five",
-     "at": "app/parent/DetailsSection.tsx:387"
+     "at": "app/parent/DetailsSection.tsx:399"
     },
     {
      "label": "(page opens, early collection)",
@@ -20739,7 +20739,7 @@
      "label": "Children",
      "to": "/parent",
      "when": "this child's record can't be loaded",
-     "at": "app/parent/ChildDashboard.tsx:112"
+     "at": "app/parent/ChildDashboard.tsx:138"
     },
     {
      "label": "Ask Ritu Sharma / Ask office",
