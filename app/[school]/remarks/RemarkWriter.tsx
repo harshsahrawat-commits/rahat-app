@@ -36,7 +36,9 @@
  * then stay in this box with a key of their own, and a line says she can save
  * them as a new remark or copy them into that one with Change: nothing is
  * carried into its box, where they could replace it or the improvements she
- * made with Change since (keepAsNew, part 56's review of #1763).
+ * made with Change since (keepAsNew, part 56's review of #1763). Once she
+ * copies them into that remark with Change and saves it, they go from this
+ * box (letGoCopied).
  *
  * A remark never says where a child stands in the class (#96): Save names the
  * words to reword before anything is sent, and the server checks again.
@@ -68,6 +70,7 @@ import {
   keepAsNew,
   keepDraft,
   keptKey,
+  letGoCopied,
   letGoWords,
   readDraft,
   remarkDrafts,
@@ -199,7 +202,7 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
         // different remark, so nothing goes into it: these words stay here with a key of their own, and the line says she
         // can save them as a new remark or copy them into that one (part 56's review of #1763).
         setAnswered(true);
-        setKey(keepAsNew(remarkDrafts(), box, body, () => crypto.randomUUID()));
+        setKey(keepAsNew(remarkDrafts(), box, body, result.savedAs, () => crypto.randomUUID()));
         setError(result.error);
         return;
       }
@@ -209,6 +212,8 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
       }
       // Woken if the page's redraw sticks after the save (#252), from the moment the save has answered.
       setAnswered(true);
+      // Words Rahat kept in the new box because this remark was already written, now copied into it, are saved (part 56's second reading of #1763).
+      if (remarkId !== null) letGoCopied(remarkDrafts(), box, body.trim());
       leave(told, await stillOpenAfter(() => openRemarksAbout(slug, studentId)));
     });
   }

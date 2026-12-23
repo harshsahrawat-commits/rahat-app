@@ -44,7 +44,8 @@
  * remark's by then, Rahat can't tell whether she typed on, pasted in another
  * remark or improved that one with Change since, so nothing is carried into
  * it: the words stay in the new box with a key of their own, and she chooses
- * (keepAsNew, part 56's review of #1763).
+ * (keepAsNew, part 56's review of #1763); once she copies them into that
+ * remark with Change, they go (letGoCopied).
  */
 
 export type DraftBox = {
@@ -60,9 +61,10 @@ export type DraftBox = {
 /**
  * seen: when the newest page that showed this box open was drawn (the server's
  * clock, in milliseconds). key: a new remark's save key, kept with its words
- * (#1638).
+ * (#1638). savedAs: the remark an earlier Save of the new box had already
+ * written, from other words, as Rahat answered (keepAsNew).
  */
-export type Drafts = Map<string, { box: DraftBox; words: string; seen: number; key?: string }>;
+export type Drafts = Map<string, { box: DraftBox; words: string; seen: number; key?: string; savedAs?: string }>;
 
 /** Words that had to leave their box, kept to be shown to her until she presses Done or leaves the child's page (#1647). */
 export type LetGo = Map<string, { box: DraftBox; words: string }>;
@@ -106,7 +108,13 @@ export function keepDraft(drafts: Drafts | null, box: DraftBox, words: string, s
     return;
   }
   const kept = saveKey ?? before?.key;
-  drafts.set(key, { box, words, seen: Math.max(seen, before?.seen ?? 0), ...(kept === undefined ? {} : { key: kept }) });
+  drafts.set(key, {
+    box,
+    words,
+    seen: Math.max(seen, before?.seen ?? 0),
+    ...(kept === undefined ? {} : { key: kept }),
+    ...(before?.savedAs === undefined ? {} : { savedAs: before.savedAs }),
+  });
 }
 
 /**
@@ -127,12 +135,29 @@ export function keptKey(drafts: Drafts | null, box: DraftBox): string | null {
  * that remark's box, where it could replace the remark or her improvements
  * (part 56's review of #1763). The words stay in the new box with a fresh key,
  * so Save again keeps them as a new remark, or she copies them in with Change.
- * Answers the new key.
+ * The remark Rahat named waits with them (savedAs), so copying them in lets
+ * them go (letGoCopied). Answers the new key.
  */
-export function keepAsNew(drafts: Drafts | null, box: DraftBox, words: string, fresh: () => string): string {
+export function keepAsNew(drafts: Drafts | null, box: DraftBox, words: string, savedAs: string, fresh: () => string): string {
   const key = fresh();
   keepDraft(drafts, box, words, "", 0, key);
+  const kept = drafts?.get(draftKey(box));
+  if (kept) kept.savedAs = savedAs;
   return key;
+}
+
+/**
+ * Save with Change on the remark Rahat named when it kept her words in the new
+ * box (keepAsNew): once the remark's words hold those words whole, she has
+ * copied them in, so they leave the new box, and Save never leads her back to
+ * them to write the remark twice (part 56's second reading of #1763). Words it
+ * doesn't hold, and words she simply left in the new box, stay.
+ */
+export function letGoCopied(drafts: Drafts | null, saved: DraftBox, words: string): void {
+  if (!drafts || saved.remarkId === null) return;
+  const fresh = draftKey({ ...saved, remarkId: null });
+  const waiting = drafts.get(fresh);
+  if (waiting?.savedAs === saved.remarkId && words.includes(waiting.words.trim())) drafts.delete(fresh);
 }
 
 /**

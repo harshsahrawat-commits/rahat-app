@@ -68,12 +68,13 @@ describe("saveRemark", () => {
     expect(filters).toContainEqual(["eq", "id", REMARK]);
   });
 
-  // Part 56's review of #1763: the box no longer carries the words into the saved remark, so the answer tells her to choose.
+  // Part 56's review of #1763: the box no longer carries the words into the saved remark, so the answer tells her to choose;
+  // its second reading: the remark may have been shared since, and then has no Change.
   it("a Save sent again with that key but other words says the earlier Save already wrote the remark and these words weren't saved, and names it, so the box keeps them for her to save as a new remark or copy in", async () => {
     setup({ "rpc.write_remark": { data: REMARK }, "remarks.select": { data: { body: "Reads aloud with confidence." } } });
     expect(await saveRemark("sunrise", fresh)).toEqual({
       ok: false,
-      error: "Your earlier Save already wrote this remark, so these words weren't saved. Save again to keep them as a new remark, or copy them into the one under Not shared yet with Change.",
+      error: "Your earlier Save already wrote this remark, so these words weren't saved. Save again to keep them as a new remark or, while that remark isn't shared yet, copy them into it with Change.",
       savedAs: REMARK,
     });
   });

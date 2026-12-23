@@ -212,8 +212,9 @@ export const REMARKS_COPY = {
     couldntSave: "Couldn't save just now. Try again.",
     /**
      * A Save sent again with other words after the first one's answer was lost: Rahat had saved the first words (#1638). The
-     * words stay in the box for her to choose (part 56's review of #1763).
+     * words stay in the box for her to choose (part 56's review of #1763); the remark may have been shared since, with no
+     * Change (its second reading).
      */
-    savedBefore: "Your earlier Save already wrote this remark, so these words weren't saved. Save again to keep them as a new remark, or copy them into the one under Not shared yet with Change.",
+    savedBefore: "Your earlier Save already wrote this remark, so these words weren't saved. Save again to keep them as a new remark or, while that remark isn't shared yet, copy them into it with Change.",
   },
 } as const;

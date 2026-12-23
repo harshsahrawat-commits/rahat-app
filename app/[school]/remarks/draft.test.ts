@@ -8,6 +8,7 @@ import {
   hasDraft,
   keepAsNew,
   keepDraft,
+  letGoCopied,
   keptKey,
   letGoWords,
   readDraft,
@@ -341,7 +342,7 @@ describe("Mrs Sharma saves again after the answer to her Save was lost (#1638)",
     const seventeenthBox = { ...newEnglish, remarkId: "remark-17-dec" };
     const pasted = "Aarav asks good questions in the science corner.";
     keepDraft(drafts, newEnglish, pasted, "", AFTER_MEETING, "key-1");
-    expect(keepAsNew(drafts, newEnglish, pasted, () => "key-2")).toBe("key-2");
+    expect(keepAsNew(drafts, newEnglish, pasted, "remark-17-dec", () => "key-2")).toBe("key-2");
     expect(readDraft(drafts, newEnglish, "")).toBe(pasted);
     expect(keptKey(drafts, newEnglish)).toBe("key-2");
     expect(hasDraft(drafts, seventeenthBox)).toBe(false);
@@ -353,11 +354,48 @@ describe("Mrs Sharma saves again after the answer to her Save was lost (#1638)",
     const seventeenthBox = { ...newEnglish, remarkId: "remark-17-dec" };
     keepDraft(drafts, seventeenthBox, "Aarav reads aloud with care, and now with expression.", "Aarav reads aloud with care.", BEFORE_MEETING);
     keepDraft(drafts, newEnglish, "Aarav reads aloud", "", BEFORE_MEETING, "key-1");
-    expect(keepAsNew(drafts, newEnglish, "Aarav reads aloud", () => "key-2")).toBe("key-2");
+    expect(keepAsNew(drafts, newEnglish, "Aarav reads aloud", "remark-17-dec", () => "key-2")).toBe("key-2");
     expect(readDraft(drafts, newEnglish, "")).toBe("Aarav reads aloud");
     expect(keptKey(drafts, newEnglish)).toBe("key-2");
     expect(readDraft(drafts, seventeenthBox, "Aarav reads aloud with care.")).toBe("Aarav reads aloud with care, and now with expression.");
     expect(keptKey(drafts, seventeenthBox)).toBeNull();
+  });
+
+  // Part 56's second reading of #1763: the words she had copied into the saved remark still waited in the new box, so Save led
+  // her back to them and saving there wrote the remark twice.
+  it("she copies the words Rahat said weren't saved into the remark of 17 December with Change and saves it: they leave the new box, because that remark now holds them, so Save goes back to the list rather than to words that would write it twice", () => {
+    const drafts: Drafts = new Map();
+    const letGo: LetGo = new Map();
+    const seventeenthBox = { ...newEnglish, remarkId: "remark-17-dec" };
+    keepDraft(drafts, newEnglish, "Aarav reads aloud with care.", "", BEFORE_MEETING, "key-1");
+    keepAsNew(drafts, newEnglish, "Aarav reads aloud with care.", "remark-17-dec", () => "key-2");
+    // The box keeps its words as it is drawn again with its new key.
+    keepDraft(drafts, newEnglish, "Aarav reads aloud with care.", "", BEFORE_MEETING, "key-2");
+    letGoCopied(drafts, seventeenthBox, "Aarav reads aloud. Aarav reads aloud with care.");
+    expect(hasDraft(drafts, newEnglish)).toBe(false);
+    expect(afterSave(drafts, letGo, seventeenthBox, [], { remarks: ["remark-17-dec"], at: AFTER_MEETING })).toEqual({ to: "list" });
+  });
+
+  it("words the saved remark doesn't hold whole stay in the new box, and so do words beside another remark, Mrs Rao's and Diya's", () => {
+    const drafts: Drafts = new Map();
+    const seventeenthBox = { ...newEnglish, remarkId: "remark-17-dec" };
+    const raoNew = { ...newEnglish, staffId: RAO };
+    const diyaNew = { ...newEnglish, studentId: DIYA };
+    keepAsNew(drafts, newEnglish, "Aarav reads aloud with care.", "remark-17-dec", () => "key-2");
+    keepAsNew(drafts, raoNew, "Aarav reads aloud with care.", "remark-17-dec", () => "key-3");
+    keepAsNew(drafts, diyaNew, "Aarav reads aloud with care.", "remark-17-dec", () => "key-4");
+    letGoCopied(drafts, seventeenthBox, "Aarav reads aloud with care and");
+    expect(readDraft(drafts, newEnglish, "")).toBe("Aarav reads aloud with care.");
+    letGoCopied(drafts, { ...seventeenthBox, remarkId: "remark-10-dec" }, "Aarav reads aloud with care.");
+    expect(readDraft(drafts, newEnglish, "")).toBe("Aarav reads aloud with care.");
+    // Words she simply left in the new box, with no answer from Rahat about a remark, stay whatever it holds.
+    keepDraft(drafts, { ...newEnglish, subjectId: SCIENCE }, "Aarav reads aloud with care.", "", BEFORE_MEETING, "key-5");
+    letGoCopied(drafts, { ...seventeenthBox, subjectId: SCIENCE }, "Aarav reads aloud with care.");
+    expect(hasDraft(drafts, { ...newEnglish, subjectId: SCIENCE })).toBe(true);
+    letGoCopied(drafts, seventeenthBox, "Aarav reads aloud with care.");
+    expect(hasDraft(drafts, newEnglish)).toBe(false);
+    expect(hasDraft(drafts, raoNew)).toBe(true);
+    expect(hasDraft(drafts, diyaNew)).toBe(true);
   });
 
   it("she cuts her words from the new box and pastes them back: the box keeps the key the lost Save sent, so Rahat finds that remark rather than writing it twice", () => {

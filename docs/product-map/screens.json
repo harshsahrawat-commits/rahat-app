@@ -23150,25 +23150,25 @@
      "label": "Speak / Stop listening",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page (the child's name is sent so Sarvam spells it as the register does). A name of this child or a classmate in the Section heard with only a vowel or an h off, such as 'Kabeer' for Kabir, is written as the school writes it when no other name is near it, with the line 'Names written as the school writes them: Kabir (heard \"Kabeer\").' under Speak. Where HEARD_NAMES is on (off everywhere for now), a model offers the one or two children another name in the new words may mean, and a tap writes the name the school's way",
      "calls": "POST /api/speech",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:269"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:274"
     },
     {
      "label": "Save",
-     "does": "Writes the remark, or changes the teacher's own one before it is shared, asks again which of her remarks about the child are still open, then goes back to the list, or to the child's box where her unsaved words still wait; when that answer finds words for a remark shared since that she has not been shown, she stays on the child's page to see them, in a fresh box after a new remark, with 'Your remark is saved. It's under Not shared yet.' (#1647). Back to the list is a move inside the page while her unsaved words about any child still wait, so they stay (#1637). A Save sent again after its answer was lost finds the remark already written instead of writing it twice, the box's words cut and pasted back included; when the words differ from that remark's by then, nothing is written and nothing goes into it: they stay in the box with 'Your earlier Save already wrote this remark, so these words weren't saved. Save again to keep them as a new remark, or copy them into the one under Not shared yet with Change.' (#1638; part 56's review of #1763)",
+     "does": "Writes the remark, or changes the teacher's own one before it is shared, asks again which of her remarks about the child are still open, then goes back to the list, or to the child's box where her unsaved words still wait; when that answer finds words for a remark shared since that she has not been shown, she stays on the child's page to see them, in a fresh box after a new remark, with 'Your remark is saved. It's under Not shared yet.' (#1647). Back to the list is a move inside the page while her unsaved words about any child still wait, so they stay (#1637). A Save sent again after its answer was lost finds the remark already written instead of writing it twice, the box's words cut and pasted back included; when the words differ from that remark's by then, nothing is written and nothing goes into it: they stay in the box with 'Your earlier Save already wrote this remark, so these words weren't saved. Save again to keep them as a new remark or, while that remark isn't shared yet, copy them into it with Change.'; words she copies into that remark with Change leave the box once it is saved (#1638; part 56's review of #1763 and its second reading)",
      "calls": "app/actions/remarks.saveRemark, then app/actions/remarks.openRemarksAbout",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:196"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:199"
     },
     {
      "label": "Delete it",
      "does": "Deletes the teacher's own remark before it is shared, asks again which of her remarks about the child are still open, then goes back to the list, or to the child's box where her unsaved words still wait, or to the box for a new remark to see words a remark shared since could not take (#1647); back to the list by a move inside the page while her unsaved words about any child still wait (#1637)",
      "calls": "app/actions/remarks.deleteRemark, then app/actions/remarks.openRemarksAbout",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:226"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:231"
     },
     {
      "label": "Done",
      "does": "Puts away the unsaved words shown above the box, which their remark could no longer take, once she has them; they were only ever in the page's memory (#1647)",
      "calls": null,
-     "at": "app/[school]/remarks/RemarkWriter.tsx:263"
+     "at": "app/[school]/remarks/RemarkWriter.tsx:268"
     }
    ],
    "leadsTo": [
@@ -23197,21 +23197,21 @@
      "label": "Save or Delete it (on success, words waiting about another child)",
      "to": "/[school]/remarks",
      "when": "After the remark is saved or deleted, with no unsaved words waiting in another box of the child and none newly shown to her, while her unsaved words about another child still wait",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:159",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:162",
      "toNote": "back to the list the teacher came from, by a move inside the page that keeps those words (#1637), nudged against the stall (#252)"
     },
     {
      "label": "Save or Delete it (on success)",
      "to": "/[school]/remarks",
      "when": "After the remark is saved or deleted, with no unsaved words of hers waiting about any child and none newly shown to her",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:162",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:165",
      "toNote": "back to the list the teacher came from, by a full page load (#252)"
     },
     {
      "label": "Save or Delete it (on success, words waiting)",
      "to": "/[school]/remarks/children/[studentId]",
      "when": "After the remark is saved or deleted, while words she has not saved wait in another box of the child, or words a remark shared since could not take are newly shown to her",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:173",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:176",
      "toNote": "the same page, with the box where her unsaved words wait (./draft.ts), or the box for a new remark under the words she is shown (#1647), by a move inside the page that keeps them (#252)"
     },
     {
