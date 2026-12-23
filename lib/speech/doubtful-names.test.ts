@@ -366,6 +366,12 @@ describe("what one tap on the child changes in the remark", () => {
     ["If he is ill, Call Yan's mother.", "Yan", "Kalyan Rao"],
     // The third list of #1701: a place or an event of two words, a number that is no date's, somebody described.
     ["At Roll Call Yan was absent.", "Yan", "Kalyan Rao"],
+    ["On Phone Call Yan was rude.", "Yan", "Kalyan Rao"],
+    ["In Video Call Yan was rude.", "Yan", "Kalyan Rao"],
+    ["At National Zoo Bin cried.", "Bin", "Jubin Thomas"],
+    ["At State Zoo Bin cried.", "Bin", "Jubin Thomas"],
+    ["At City Zoo Bin cried.", "Bin", "Jubin Thomas"],
+    ["At the City Zoo Bin cried.", "Bin", "Jubin Thomas"],
     ["At the World Cup Il cheered.", "Il", "Kapil Rao"],
     ["She won the Tree Bhuvan trophy.", "Bhuvan", "Tribhuvan Rao"],
     ["In Class 8 May Hesh sang.", "Hesh", "Mahesh Rao"],

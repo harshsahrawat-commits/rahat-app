@@ -45,7 +45,7 @@ export const MORE_COMMON_WORDS: ReadonlySet<string> = new Set(
     "awards badge badges badminton balloon band banner baseball basketball bee belt belts bench bhangra birthday black blue board bonfire bookmark booth boy " +
     "boys buddy bulb bulletin business cabinet cadet cadets cafe cafeteria cake calculation calligraphy camp camps candle canteen canvas caption card cards " +
     "carnival carrom carroms cartoon celebration celebrations cello ceremonies ceremony certificate certificates champion champions championship chapters " +
-    "chart charts childrens choir cinema circle circletime classmate clay clean cleanliness club clubs cluster coding collage collection color colors colour " +
+    "chart charts childrens choir cinema circle circletime city classmate clay clean cleanliness club clubs cluster coding collage collection color colors colour " +
     "colours committee competition competitions comprehension concept concepts concert conference constitution contest contests corner corridor council " +
     "cousin cousins craft crafts crisis crossword cultural culture cup cursive cycling dancer debate debates decoration demo demonstration desk diagram " +
     "diagrams dictionary digital director display distribution district division document donation doodle dress drill drive drum drums earth easter " +

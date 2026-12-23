@@ -229,11 +229,18 @@ const firstOfTwo = (first: string, second: string) =>
 const KIND_OF_MEET = new Set("zonal district state regional national cluster divisional block taluka interschool interhouse athletic athletics swimming annual".split(" "));
 /** These come before a child called Meet as well: "The junior Meet Kumar", "In Maths Meet Kumar did well". The event is "at the Junior Meet". */
 const CHILD_MEET = /^(?:junior|senior|house|school|teacher|parent|grandparent|founder|maths|mathematics|science|hindi|sanskrit|music|dance|yoga|library)$/;
-/** Whether a "Meet" is the event, by the three words before it, the nearest first. */
-const aMeet = (kind: string, before: string, first: string) => {
+/** Whether a "Meet" is the event, by the three words before it, the nearest first, and whether the nearest has a capital. */
+const aMeet = (kind: string, before: string, first: string, capital: boolean) => {
   if (/^(?:father|mother)$/.test(kind)) return false;
-  if (CHILD_MEET.test(kind)) return (before === "the" && /^(?:at|in|on|during|before|after)$/.test(first)) || (kind === "teacher" && /^parents?$/.test(before));
-  return EVENTS.has(kind) || (before === "the" && KIND_OF_MEET.has(kind));
+  if (!CHILD_MEET.test(kind)) return EVENTS.has(kind) || (before === "the" && KIND_OF_MEET.has(kind));
+  if (before === "inter" || KIND_OF_MEET.has(before) || (kind === "teacher" && /^parents?$/.test(before))) return true;
+  const when = /^(?:at|in|on|during|before|after)$/.test(first);
+  if (before === "the") return when;
+  // "At School Meet Swavik won" and "At our School Meet Swavik won", and not "At our school Meet Kumar did well", "At Maths
+  // Meet Kumar did well", "At his House Meet Kumar won", "In our School Meet Kumar is the tallest" nor "At Modern School Meet
+  // Kumar is loved".
+  if (!capital || /^(?:junior|senior|house)$/.test(kind)) return false;
+  return before === "at" ? !STANDS_ALONE.test(kind) : when && first !== "in" && /^(?:our|my|his|her|their|this|that|last|every|each|a)$/.test(before);
 };
 /** A number that is no date's: "In Class 8 May Hesh sang". */
 const A_NUMBER_OF = /(?:^|[^\p{L}])(?:class|std|standard|grade|section|group|team|house|test|exam|paper|term|unit|round|level|period|chapter|lesson|page|roll|number|no\.?)[^\S\n]+\p{N}{1,2}[^\S\n]+$/iu;
@@ -271,7 +278,7 @@ const NEW_PART = /^(?:because|when|while|since|so|but|if|unless|before|after|unt
 /** Things and what is said of them, after an owner, that are verbs elsewhere: "Kumar's chess set", "Kumar's old used books". */
 const OWNED = /^(?:set|sets|bats|used|felt|cut|lost|left)$/;
 /** What stands after an "improved" that is a verb, and not after "Kumar's old coloured pencils". */
-const AFTER_DOING = /^(?:|too|again|also|today|yesterday|now|well|much|more|the|an?|his|her|him|them|us|me|it|everyone|school|home|class|their|our|this|last|in|on|at|by|from|to|for|with|and|\p{L}+ly)$/u;
+const AFTER_DOING = /^(?:|about|why|as|all|twice|every|each|both|next|tomorrow|then|there|here|during|without|over|up|still|too|again|also|today|yesterday|now|well|much|more|the|an?|his|her|him|them|us|me|it|everyone|school|home|class|their|our|this|last|in|on|at|by|from|to|for|with|and|\p{L}+ly)$/u;
 /**
  * Whether somebody does something, or something is so, before the sentence ends or a new part of it begins: "Swavik in
  * Section C got A", and not "Kumar in his team", "Kumar to read to us" nor "Kumar and was happy". After an owner the first
@@ -283,7 +290,7 @@ function saysSomething(rest: string, owner: boolean): boolean {
   const verb = (n: number) => {
     const w = words[n] ?? "";
     if (/^(?:to|with|of)$/.test(words[n - 1] ?? "") || !isVerb(w, "the")) return false;
-    return !owner || (n === 0 ? /^(?:is|are|was|were|has|had)$/.test(w) : !OWNED.test(w) && (!/ed$/.test(w) || AFTER_DOING.test(words[n + 1] ?? "")));
+    return !owner || (n === 0 ? /^(?:is|are|was|were|has|had)$/.test(w) : !OWNED.test(w) && (!/ed$/.test(w) || AFTER_DOING.test(words[n + 1] ?? "") || NEW_PART.test(words[n + 1] ?? "")));
   };
   const end = words.findIndex((w, n) => NEW_PART.test(w) || (w === "and" && (verb(n + 1) || /^(?:i|we|he|she|they|it)$/.test(words[n + 1] ?? ""))) || (w === "as" && !/^(?:usual|always|ever|well|expected)$/.test(words[n + 1] ?? "")));
   return words.slice(0, end < 0 ? undefined : end).some((_, n) => verb(n));
@@ -371,7 +378,7 @@ const OPENS = /^(?:(?:today|yesterday) )?(?:(?:along )?with|for|to|from|like|unl
 /** What a member of staff does with "As" before them: "As Librarian Kumar said books are due". */
 const REPORTS = /^(?:said|says|told|tells|asked|asks|informed|explained|mentioned|suggested|advised|announced|requested|noted|pointed|instructed|promised)$/;
 /** Before a "to coach" or "to nurse" that is done: "We need to coach Swavik", and not "He gave the ball to coach Kumar". */
-const TO_DO = /^(?:needs?|needed|wants?|wanted|have|has|had|likes?|liked|loves?|going|tr(?:y|ies|ied|ying)|plan(?:s|ned|ning)?|hopes?|hoped|start(?:ed)?|began|begun|used|ready|able|how|continued?|decided|agreed|offered|promised|asked|told|happy|glad|keen|time)$/;
+const TO_DO = /^(?:needs?|needed|wants?|wanted|have|has|had|likes?|liked|loves?|going|tr(?:y|ies|ied|ying)|plan(?:s|ned|ning)?|hopes?|hoped|start(?:ed)?|began|begun|used|ready|able|how|continued?|decided|agreed|offered|promised|asked|told|happy|glad|keen|time|turn|chance|important|easy|hard|difficult|forgot|learn(?:ed|t)|volunteered|refused)$/;
 /** What is named after somebody: "the Raj Kumar trophy". */
 const NAMED_AFTER = new Set("trophy cup shield award prize medal memorial scholarship tournament hall auditorium stadium ground road library".split(" "));
 
@@ -388,8 +395,12 @@ function grownUpAt(text: string, ts: Token[], k: number, name: number): boolean 
   const post = ts[k]!.base.toLowerCase().replace("’", "'");
   const capital = capitalised(ts[k]!.base);
   const whose = back.slice(0, 2).findIndex((w) => /^(?:the|our|my|his|her|their|your)$/.test(w));
-  // "As Librarian Kumar was away, he waited": what "As" begins ends at the comma, and is about whoever does it.
-  if (back.slice(0, 3).includes("as") && spaced(name) && (REPORTS.test(ts[name + 1]!.base) || /^[^.!?।\n,]*,/.test(text.slice(ts[name]!.end)))) return true;
+  // "As Librarian Kumar was away, he waited" and "…, Aarav waited": what "As" begins ends at the comma, and is about whoever
+  // does it. "As Librarian Swavik did well in Hindi, Maths and Science" has a comma of another kind.
+  const comma = /^[^.!?।\n,]*,[^\S\n]+(?=\p{L})/u.exec(text.slice(ts[name]!.end));
+  const doer = comma ? ts.findIndex((t) => t.start === ts[name]!.end + comma[0].length) : -1;
+  const another = doer >= 0 && (/^(?:he|she|they|we|i|you|it|all|everyone|the|his|her|our|my|their)$/i.test(ts[doer]!.base) || ((capitalised(ts[doer]!.base) || /^(?:children|students|parents|class|nobody|everybody)$/.test(ts[doer]!.base)) && does(ts, doer + 1)));
+  if (back.slice(0, 3).includes("as") && spaced(name) && (REPORTS.test(ts[name + 1]!.base) || another)) return true;
   // "Student Coordinator Swavik", "Class Librarian Swavik", "As Librarian Swavik did well" and "As health minister Swavik
   // spoke", but "As Director Kumar spoke" and "As Chief Minister Kumar arrived".
   if (CHILD_POST.test(post) && (back[0] === "student" || (back[0] === "class" && post === "librarian"))) return false;
@@ -401,15 +412,21 @@ function grownUpAt(text: string, ts: Token[], k: number, name: number): boolean 
   if (/^(?:coach|nurse)$/.test(post)) {
     const asked = /^(?:will|can|could|must|should|would|may|might)$/.test(back[0] ?? "");
     if (asked && (back.length > 1 || !spaced(name) || /^(?:for|after|before|in|on|at|with|until|till|today|tomorrow|daily|every|this|next)$/.test(ts[name + 1]!.base))) return false;
-    if (/^(?:i|we|they|please)$/.test(back[0] ?? "") || (back[0] === "you" && !/^thanks?$/.test(back[1] ?? "")) || (back[0] === "to" && TO_DO.test(back[1] ?? ""))) return false;
+    // "We asked him to coach Swavik" and "I stayed back to coach Swavik", and not "We took him to nurse Kumar" nor "He went
+    // back to coach Kumar".
+    const told = /^(?:him|her|them|me|us|you)$/.test(back[1] ?? "") || (k >= 2 && capitalised(ts[k - 2]!.base));
+    const toDo = TO_DO.test(back[1] ?? "") || (told && TO_DO.test(back[2] ?? "")) || /^(?:back|early|late) (?:stay(?:s|ed|ing)?|\S+ (?:i|we))(?: |$)/.test(back.slice(1).join(" "));
+    if (/^(?:i|we|they|please)$/.test(back[0] ?? "") || (back[0] === "you" && !/^thanks?$/.test(back[1] ?? "")) || (back[0] === "to" && toDo)) return false;
   }
   if (whose < 0 && /^(?:any|every|each|which|what)$/.test(back[0] ?? "")) return false;
   if (!spaced(name) || !does(ts, name + 1)) return true;
-  if (/^(?:told|tells?|telling|informed|reminded|assured)$/.test(back[whose + 1] ?? "")) return false;
+  // What stands before the grown-up: "With his uncle", "With a music teacher", "With uncle".
+  const before = back.slice((whose < 0 ? back.slice(0, 2).findIndex((w) => /^(?:an?|no)$/.test(w)) : whose) + 1);
+  if (/^(?:told|tells?|telling|informed|reminded|assured)$/.test(before[0] ?? "")) return false;
   // "With his uncle Kumar came his aunt" is the uncle, and so is "Aarav, with his uncle Kumar went home."
   const opening = ts[k - back.length - 1];
   if (opening && !noName(opening.base) && capitalised(opening.base) && /^,/.test(text.slice(opening.end))) return true;
-  return /^(?:the|our)$/.test(back[whose] ?? "") || (/^(?:came|comes?|is|was|were|stood|sat)$/.test(ts[name + 1]!.base) && back[whose + 1] !== "by") || !OPENS.test(back.slice(whose + 1).reverse().join(" "));
+  return /^(?:the|our)$/.test(back[whose] ?? "") || (/^(?:came|comes?|is|was|were|stood|sat)$/.test(ts[name + 1]!.base) && before[0] !== "by") || !OPENS.test(before.reverse().join(" "));
 }
 
 /** The change where the doubtful word stands at `at`; null when half of a name would be left standing there. */
@@ -540,7 +557,7 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
     if (first && wordAt(k - 1) === "the" && between(k - 1) === " " && !NAMED_AFTER.has(wordAt(best!.to + 1))) return false;
     // "At the Fashion Gala Swavik sang" and "At the Zonal Meet Swavik won", and not "The Captain Meet Kumar led".
     if (first && w === "gala" && between(k - 1) === " " && (EVENTS.has(wordAt(k - 1)) || (wordAt(k - 2) === "the" && capitalised(ts[k - 1]!.base)))) return false;
-    if (first && w === "meet" && between(k - 1) === " " && aMeet(wordAt(k - 1), wordAt(k - 2), wordAt(k - 3))) return false;
+    if (first && w === "meet" && between(k - 1) === " " && aMeet(wordAt(k - 1), wordAt(k - 2), wordAt(k - 3), capitalised(ts[k - 1]!.base))) return false;
     // Tamil is the subject after a word such as "in", after "taught Swavik", before "marks", and where nothing of a name can
     // follow: "I teach Swavik Tamil and Hindi".
     const subject = first
