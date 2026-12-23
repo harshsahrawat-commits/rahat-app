@@ -58,7 +58,7 @@ import {
   type RahatKind,
 } from "@/lib/documents/operations";
 import {
-  BODY_MAX_BYTES,
+  BODY_MAX_BYTES, storedBytes,
   COMMENT_MAX,
   FILE_LINK_SECONDS,
   TITLE_MAX,
@@ -167,7 +167,7 @@ function bodyType(body: unknown): unknown {
 
 /** Whether a body is no larger than a version holds. */
 function fitsBody(body: unknown): boolean {
-  return new TextEncoder().encode(JSON.stringify(body)).length <= BODY_MAX_BYTES;
+  return storedBytes(body) <= BODY_MAX_BYTES;
 }
 
 /** The Workspace's pages show these lists; refreshed after a change to them. */

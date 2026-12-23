@@ -786,6 +786,13 @@ describe("makeDocumentFromPdf: an uploaded PDF, read in the person's own browser
     }
   });
 
+  it("says a PDF is too large when the database would count it so, though its JSON alone is not (#1590)", async () => {
+    const supabase = upload();
+    const body = { type: "doc", content: Array.from({ length: 20_500 }, () => ({ type: "paragraph", attrs: { id: null, textAlign: null }, content: [{ type: "text", text: "a" }] })) };
+    expect(await makeDocumentFromPdf("sunrise", { documentId: DOC, body })).toEqual({ ok: false, error: FILE_WORDS.pdfProblems.too_large });
+    expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
+  });
+
   it("says a PDF is too large when its words and pictures pass what one document holds", async () => {
     const supabase = upload();
     const body = { type: "doc", content: Array.from({ length: 3 }, () => ({ type: "paragraph", content: [{ type: "text", text: "a".repeat(800_000) }] })) };
