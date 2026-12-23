@@ -58,7 +58,7 @@
       },
       {
         "roll": "14",
-        "name": "Juhi Bhandary"
+        "name": "Jivika Bhandary"
       },
       {
         "roll": "15",
@@ -234,7 +234,7 @@
     {
       "id": "marks-3",
       "part": "marks",
-      "text": "Gaurika twenty-five. Hrithik forty-one. Inderjeet thirty-six point five. Juhi forty-seven. Jyotiraditya thirty-nine.",
+      "text": "Gaurika twenty-five. Hrithik forty-one. Inderjeet thirty-six point five. Jivika forty-seven. Jyotiraditya thirty-nine.",
       "expect": [
         {
           "roll": "11",
