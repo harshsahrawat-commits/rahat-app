@@ -58152,6 +58152,32 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a time that has not begun, the stop Sector 22 park from day 13: the page's line says truly how it starts earlier or later, is held for longer, or is taken back", async () => {
+      // TRANSPORT_WORDS.notBegunHint (lib/transport/words.ts); the page sends the time as it stands for Keep, and none for an emptied box.
+      const planned = async (keep: boolean, from: string, until: string | null) => {
+        let now: { from: string; to: string | null; at: string }[] = [];
+        await inTx(async (as) => {
+          await transportOn();
+          await busPeople();
+          await as(KHAN);
+          const four = await bus4();
+          const park = await insId(NEW_STOP, [four.route, "Sector 22 park", "07:10", null, day(13), day(20), null]);
+          await client.query(TIMES, [park, { to_school: keep ? "07:10" : null }, from, until, null]);
+          now = (await client.query<{ from: string; to: string | null; at: string }>("select valid_from::text as from, valid_to::text as to, to_char(at, 'HH24:MI') as at from bus_stop_times where stop_id = $1 order by valid_from", [park])).rows;
+        });
+        return now;
+      };
+      // Keep: earlier from today on, and for longer with a later last day.
+      expect(await planned(true, day(0), day(20))).toEqual([{ from: day(0), to: day(20), at: "07:10" }]);
+      expect(await planned(true, day(13), day(27))).toEqual([{ from: day(13), to: day(27), at: "07:10" }]);
+      // Keep from a later day changes nothing, so the page never promises it.
+      expect(await planned(true, day(16), day(20))).toEqual([{ from: day(13), to: day(20), at: "07:10" }]);
+      // Emptied from its first day until the day before the new one, it starts later.
+      expect(await planned(false, day(13), day(15))).toEqual([{ from: day(16), to: day(20), at: "07:10" }]);
+      // Emptied from today for good, it is taken back.
+      expect(await planned(false, day(0), null)).toEqual([]);
+    });
+
     it("a route that runs for some days only takes a child for those days and no longer", async () => {
       await inTx(async (as) => {
         await transportOn();

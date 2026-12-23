@@ -82,7 +82,9 @@ export const TRANSPORT_WORDS = {
   keepTime: "Keep",
   keepTimeOf: (time: string) => `Keep ${time}`,
   keepTimeHint: "To take back a planned change, tick Keep under that time: the time in the box then holds from the first day on.",
-  notBegunHint: "For a time that has not begun, tick Keep to start it on another day or hold it for longer, or empty its box to take it back.",
+  // A later first day with Keep changes nothing, because from that day on nothing differs; so the way to start it later is said too.
+  notBegunHint:
+    "For a time that has not begun, tick Keep to start it earlier or hold it for longer. To start it later, empty its box from its first day until the day before the new one. To take it back, empty its box from today.",
   takeBack: "To take back a planned change, save what stood before again, from the day the change begins.",
 
   // The days of a change, and why.

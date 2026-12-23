@@ -14,7 +14,7 @@ const timeInWords = (at: string | null) => (at ? clockInWords(at) : words.notUse
 
 /** One stop with its times today and as planned, and under Edit the boxes that change them, its name, and Remove. */
 export function StopRows({ school, routeId, stop, today }: { school: string; routeId: string; stop: Stop; today: string }) {
-  // Where something is planned, the time in the box can be kept as it stands: today's instead of the planned one, or a planned one from another day or for longer.
+  // Where something is planned, the time in the box can be kept as it stands: today's instead of the planned one, or a planned one from an earlier day or for longer.
   const kept = TRIPS.filter((trip) => stop.times[trip].next.length > 0);
   const stopsToday = (trip: Trip) => stop.times[trip].now.value !== null;
   return (

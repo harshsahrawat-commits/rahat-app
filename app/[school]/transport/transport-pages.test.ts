@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DELETE_WORDS } from "@/components/app/delete-words";
-import { TRANSPORT_ERRORS, TRANSPORT_WORDS as words, transportError } from "@/lib/transport/words";
+import { TRANSPORT_ERRORS, transportError } from "@/lib/transport/words";
 
 // The Transport pages (docs/transport.md, part 2) open only for whoever keeps
 // transport at the school and the admin, through transportForPage()
@@ -76,6 +76,25 @@ describe("the Transport pages", () => {
     expect(src(LIST)).toContain("href={`/${school}/transport/changes`}");
     expect(src(BUS)).toContain("href={`/${school}/transport/changes?bus=${bus.id}`}");
     expect(src(ROUTE)).toContain("href={`/${school}/transport/changes?route=${route.id}`}");
+  });
+
+  it("a bus's page says on which days the bus runs each of its routes, not only which routes they are", () => {
+    // The words themselves are tested beside words.runs() (lib/transport/view.test.ts).
+    expect(src(BUS)).toContain("const mine = routesOf(bus.id, routes);");
+    expect(src(BUS)).toMatch(/mine\.map\(\(\{ route, when \}\) => \([\s\S]*?\{\[words\.stopsCount\(route\.stopCount\), \.\.\.words\.runs\(bus\.name, when, today\)\]\.join\(" · "\)\}/);
+  });
+
+  it("a bus's page gives the driver's and the marshal's last day, those who follow with their days, and says when nobody has the job today", () => {
+    expect(src(BUS)).toContain("{now.to ? words.upTo(now.to) : words.since(now.from)}");
+    expect(src(BUS)).toContain("{turn.name} <span className=\"text-muted\">· {turn.to ? words.days(turn.from, turn.to) : words.onwards(turn.from)}</span>");
+    expect(src(BUS)).toContain("{words.nobodyToday[job]}");
+  });
+
+  it("a route's page gives its bus's last day and every bus planned with its days, says how to take a planned one back, and says when no bus runs it today", () => {
+    expect(src(ROUTE)).toMatch(/\{now\.to \? <span[^>]*>\{words\.upTo\(now\.to\)\}<\/span> : null\}/);
+    expect(src(ROUTE)).toMatch(/\{next\.map\(\(span\) => \(\s*<p[^>]*>\s*\{words\.planned\(busName\(span\.value\), span\.from, span\.to\)\}/);
+    expect(src(ROUTE)).toMatch(/\{next\.length > 0 \? <p[^>]*>\{words\.takeBack\}<\/p> : null\}/);
+    expect(src(ROUTE)).toContain("{words.noBusToday}");
   });
 
   it("a change the families read says so beside the reason, one only the staff read says that", () => {

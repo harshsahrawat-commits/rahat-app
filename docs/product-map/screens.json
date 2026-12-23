@@ -4203,7 +4203,7 @@
     },
     {
      "label": "Save (a stop's times)",
-     "does": "Changes the times that were touched, from a day, until a day or for good; a time with 'Keep' ticked holds as it stands on those days, so a planned change is taken back, or a time that has not begun starts on another day or runs for longer; both may be emptied. Refused when a child would be left at a stop with no time",
+     "does": "Changes the times that were touched, from a day, until a day or for good; a time with 'Keep' ticked holds as it stands on those days, so a planned change is taken back, or a time that has not begun starts earlier or runs for longer (emptied for its first days, it starts later); both may be emptied. Refused when a child would be left at a stop with no time",
      "calls": "setStopTimes",
      "at": "app/[school]/transport/routes/[routeId]/StopRows.tsx:50"
     },

@@ -26,8 +26,11 @@ const ROUTE = id(21);
 const STOP = id(31);
 const SURESH = id(41);
 
+/** Bus 4 and its route are still in use, unless a test says otherwise: a refused save looks (answerOn). */
+const IN_USE: MockResponses = { "buses.select": { data: [{ id: BUS }] }, "bus_routes.select": { data: [{ id: ROUTE }] } };
+
 function setup(responses: MockResponses = {}) {
-  const supabase = createMockSupabase({ user: { id: "khan" }, responses });
+  const supabase = createMockSupabase({ user: { id: "khan" }, responses: { ...IN_USE, ...responses } });
   mockStaffForAction.mockResolvedValue({ ok: true, actor: { supabase, schoolId: SCHOOL, userId: "khan", slug: "nextgen" } });
   return supabase;
 }
@@ -41,6 +44,9 @@ const form = (fields: Record<string, string>) => {
 /** What a save asked a table to write: the values of each insert or update. */
 const written = (supabase: MockSupabase, table: string, method: "insert" | "update") =>
   supabase.callsFor(table).filter((c) => c.method === method).map((c) => c.args[0]);
+
+/** Every write and every database function a save asked for; the look whether its bus or route is still in use is none. */
+const changesAsked = (supabase: MockSupabase) => supabase.calls.filter((c) => c.table.startsWith("rpc.") || ["insert", "update", "upsert", "delete"].includes(c.method));
 
 /** What a save asked a database function. */
 const asked = (supabase: MockSupabase, fn: string) => supabase.callsFor(`rpc.${fn}`).map((c) => c.args[0]);
@@ -144,7 +150,7 @@ describe("a bus's driver and marshal", () => {
     expect(await landing(setBusCrew("nextgen", BUS, form({ job: "driver", person: SURESH, from: "" })))).toBe(at("day"));
     expect(await landing(setBusCrew("nextgen", BUS, form({ job: "driver", person: SURESH, from: "2027-01-11", until: "2027-01-10" })))).toBe(at("until"));
     expect(await landing(setBusCrew("nextgen", BUS, form({ job: "conductor", person: SURESH, from: "2027-01-11" })))).toBe(at("try_again"));
-    expect(supabase.calls).toHaveLength(0);
+    expect(changesAsked(supabase)).toHaveLength(0);
   });
 
   it("each refusal of the database arrives in its own words", async () => {
@@ -210,7 +216,7 @@ describe("a route and the bus that runs it", () => {
       ["transport_removed", "removed"],
     ]) {
       // The route itself is still in use, so "removed" is the bus that was chosen.
-      setup({ "rpc.set_route_bus": { error: { code: "P0001", message: "x", hint } }, "bus_routes.select": { data: [{ id: ROUTE }] } });
+      setup({ "rpc.set_route_bus": { error: { code: "P0001", message: "x", hint } } });
       expect(await landing(setRouteBus("nextgen", ROUTE, form({ bus: BUS_9, from: "2027-01-11" }))), hint).toBe(at(`error=${error}`));
     }
   });
@@ -271,7 +277,7 @@ describe("a route's stops and their times", () => {
   it("saving with neither time changed nor taken back says so, and changes nothing that is planned", async () => {
     const supabase = setup();
     expect(await landing(setStopTimes("nextgen", ROUTE, STOP, form({ ...SHOWN, to_school: "07:05", to_home: "14:35", from: "2027-01-11" })))).toBe(at("error=same_times"));
-    expect(supabase.calls).toHaveLength(0);
+    expect(changesAsked(supabase)).toHaveLength(0);
   });
 
   it("Sector 22 park, planned from 4 January, is opened today at the same 7:10: Keep under the time sends it as it stands", async () => {
@@ -344,16 +350,44 @@ describe("a save on a bus or a route that a colleague has just removed", () => {
     expect(TRANSPORT_ERRORS.route_gone).toBe("That route was removed meanwhile, so nothing was saved.");
   });
 
-  it("a stop removed from a route that is still there is said on the route's page", async () => {
-    const supabase = setup({ ...refusals, "bus_routes.select": { data: [{ id: ROUTE }] } });
-    expect(await landing(removeStop("nextgen", ROUTE, STOP))).toBe(`/nextgen/transport/routes/${ROUTE}?error=removed&at=stops#stops`);
-    const looked = supabase.callsFor("bus_routes").filter((c) => c.method !== "select").map((c) => [c.method, ...c.args]);
-    expect(looked).toEqual([["eq", "id", ROUTE], ["eq", "school_id", SCHOOL], ["is", "removed_at", null]]);
+  it("says so too when the save is refused for another reason first: no time changed, a last day before the first, a day already past, no seats typed", async () => {
+    const past = { error: { code: "23514", message: "x", hint: "bus_day" } };
+    setup({ "buses.select": { data: [] }, "bus_routes.select": { data: [] }, "rpc.set_bus_stop_times": past, "rpc.set_route_bus": past, "rpc.set_bus_crew": { error: { code: "P0001", message: "x", hint: "bus_crew_begun" } } });
+    const times = { to_school: "07:05", to_home: "14:35", shown_to_school: "07:05", shown_to_home: "14:35", from: "2027-01-11" };
+    const onRouteToo = [
+      setStopTimes("nextgen", ROUTE, STOP, form(times)),
+      setStopTimes("nextgen", ROUTE, STOP, form({ ...times, until: "2027-01-10" })),
+      setStopTimes("nextgen", ROUTE, STOP, form({ ...times, to_school: "06:55", from: "2026-12-21" })),
+      setRouteBus("nextgen", ROUTE, form({ bus: BUS_9, from: "2026-12-21" })),
+      setRouteBus("nextgen", ROUTE, form({ bus: "", from: "2027-01-11" })),
+      changeRoute("nextgen", ROUTE, form({ name: "" })),
+      addStop("nextgen", ROUTE, form({ ...MARKET, name: "" })),
+      changeStop("nextgen", ROUTE, STOP, form({ name: "" })),
+    ];
+    for (const save of onRouteToo) expect(await landing(save)).toBe("/nextgen/transport?error=route_gone&at=routes#routes");
+    const onBusToo = [
+      changeBus("nextgen", BUS, form({ ...BUS_4, seats: "0" })),
+      setBusCrew("nextgen", BUS, form({ job: "driver", person: "", from: "2027-01-11" })),
+      setBusCrew("nextgen", BUS, form({ job: "driver", person: SURESH, from: "2027-01-11" })),
+    ];
+    for (const save of onBusToo) expect(await landing(save)).toBe("/nextgen/transport?error=bus_gone");
   });
 
-  it("when Rahat cannot read whether it is still there, the Transport page opens, which always is", async () => {
-    setup({ ...refusals, "bus_routes.select": { error: { message: "down" } } });
+  it("a bus or a route counts as there only at this school and while it is not removed", async () => {
+    const supabase = setup(refusals);
+    expect(await landing(removeStop("nextgen", ROUTE, STOP))).toBe(`/nextgen/transport/routes/${ROUTE}?error=removed&at=stops#stops`);
+    expect(await landing(setBusCrew("nextgen", BUS, form({ job: "driver", person: "", from: "2027-01-11" })))).toBe(`/nextgen/transport/buses/${BUS}?error=person&at=crew#crew`);
+    const looked = (table: string) => supabase.callsFor(table).filter((c) => c.method !== "select").map((c) => [c.method, ...c.args]);
+    expect(looked("bus_routes")).toEqual([["eq", "id", ROUTE], ["eq", "school_id", SCHOOL], ["is", "removed_at", null]]);
+    expect(looked("buses")).toEqual([["eq", "id", BUS], ["eq", "school_id", SCHOOL], ["is", "removed_at", null]]);
+  });
+
+  it("when Rahat cannot read whether it is still there, the Transport page opens, which always is, with the save's own words", async () => {
+    const down = { error: { message: "down" } };
+    setup({ ...refusals, "buses.select": down, "bus_routes.select": down });
     expect(await landing(removeStop("nextgen", ROUTE, STOP))).toBe("/nextgen/transport?error=removed&at=routes#routes");
+    expect(await landing(changeRoute("nextgen", ROUTE, form({ name: "" })))).toBe("/nextgen/transport?error=place_name&at=routes#routes");
+    expect(await landing(changeBus("nextgen", BUS, form({ ...BUS_4, seats: "0" })))).toBe("/nextgen/transport?error=seats");
   });
 });
 

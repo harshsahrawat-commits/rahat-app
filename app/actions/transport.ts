@@ -105,14 +105,17 @@ type PageOf = { bus: string } | { route: string };
 /**
  * The outcome on the page of the bus or the route the save was made on. When
  * a colleague has removed that bus or route meanwhile its page is not found
- * any more, so the Transport page opens and says it; so it does when Rahat
- * cannot read whether it is still there.
+ * any more, so the Transport page opens and says it. Rahat looks after every
+ * save that was refused, for a save can be refused for another reason first
+ * (no time changed, a day already past). When it cannot read whether the bus
+ * or the route is still there, the Transport page, which always is, says why
+ * the save was refused.
  */
 async function answerOn(slug: string, page: PageOf, outcome: Outcome, at?: string): Promise<string> {
   const ofBus = "bus" in page;
   const own = ofBus ? busPath(page.bus) : routePath(page.route);
-  if (outcome.ok || outcome.error !== "removed" || own === "") return answer(slug, own, outcome, at);
-  const there = await stillInUse(slug, page);
+  if (outcome.ok) return answer(slug, own, outcome, at);
+  const there = own === "" ? null : await stillInUse(slug, page);
   if (there) return answer(slug, own, outcome, at);
   const gone = there === null ? outcome : no(ofBus ? "bus_gone" : "route_gone");
   return ofBus ? answer(slug, "", gone) : answer(slug, "", gone, "routes");

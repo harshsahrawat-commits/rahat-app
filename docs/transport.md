@@ -163,17 +163,19 @@ only, and a kind that reaches only its own children cannot hold it.
   database in words (`lib/transport/words.ts`).
 - **Removing a bus, a route or a stop asks first** and erases nothing
   (`removed_at`). A save on a bus or a route that a colleague removed
-  meanwhile opens the Transport page and says so (`answerOn()`,
-  `app/actions/transport.ts`), because its own page is not found any more.
+  meanwhile opens the Transport page and says so, whatever the save was
+  refused for (`answerOn()`, `app/actions/transport.ts`), because its own page
+  is not found any more.
 - **Only a time that was changed is saved.** The two times of a stop are typed
   side by side, so the page sends what each box started with, and a planned
   change of the drop stays when only the pick-up is changed
   (`timesToChange()`). A time with something planned has Keep under it: ticked,
   the time in the box holds from the first day on. So a planned change is taken
-  back, or a time that has not begun starts on another day or runs for longer,
-  and the other journey's plan is left alone. An empty box says that the bus
-  does not stop there on that way; both may be empty while no child uses the
-  stop.
+  back, or a time that has not begun starts earlier or runs for longer, and
+  the other journey's plan is left alone. An empty box says that the bus does
+  not stop there on that way; both may be empty while no child uses the stop.
+  A time that has not begun starts later by emptying its box from its first day
+  until the day before the new one: Keep from a later day changes nothing.
 - **What ends is said with its last day,** on the cards too, so a driver for
   five days never reads as one for good.
 - **A route's bus and a stop's times change from today or a later day,** and a

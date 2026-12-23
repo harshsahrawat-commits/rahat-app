@@ -121,9 +121,9 @@ export function stopTimesFrom(boxes: Record<Trip, unknown>): StopTimes | undefin
  * The journeys a change of a stop's times names. The boxes start with today's
  * times, or the first one planned, so a time the person left as it was is not
  * a change: it is left out, and whatever is planned for that journey stays. To
- * take a planned change back, or to start a planned time on another day or
- * hold it for longer, the person ticks Keep under that time, and it is sent as
- * it stands. Undefined when nothing was changed or kept.
+ * take a planned change back, or to start a planned time earlier or hold it
+ * for longer, the person ticks Keep under that time, and it is sent as it
+ * stands. Undefined when nothing was changed or kept.
  */
 export function timesToChange(now: StopTimes, typed: StopTimes, keep: readonly Trip[] = []): Partial<StopTimes> | undefined {
   const moved = TRIPS.filter((trip) => typed[trip] !== now[trip] || keep.includes(trip));
