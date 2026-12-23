@@ -103,7 +103,7 @@ export async function readNoticePlan(
     allPages((a, b) =>
       supabase
         .from("notice_plan_changes")
-        .select("id, kind, teaching_group_id, section_id, staff_id, from_on, last_change")
+        .select("id, kind, teaching_group_id, section_id, staff_id, from_on, last_change, made_lessons, whole_lessons")
         .eq("school_id", schoolId)
         .eq("leaver_id", staffId)
         .neq("last_change", "given_back")
@@ -115,7 +115,7 @@ export async function readNoticePlan(
     allPages((a, b) =>
       supabase
         .from("leave_plan_changes")
-        .select("id, staff_id, teaching_group_id, from_on, to_on, ended_on, lesson_ids")
+        .select("id, leave_staff_id, staff_id, teaching_group_id, from_on, to_on, ended_on, lesson_ids")
         .eq("school_id", schoolId)
         .eq("kind", "group")
         .gte("to_on", from)
@@ -123,7 +123,22 @@ export async function readNoticePlan(
         .range(a, b),
     ),
   ]);
-  const lentByLeave = await readLentByLeave(supabase, schoolId, from, data.lessons, leavePlans);
+  // What was handed over already, by this plan's Apply or a long leave's: each is an extra period for whoever has it (#1743).
+  const handedRows = [
+    ...changes.flatMap((c) =>
+      c.kind === "group" && c.teaching_group_id
+        ? [{ fromStaffId: staffId, groupId: c.teaching_group_id, from: c.from_on, to: null, lessonIds: [...c.made_lessons, ...c.whole_lessons] }]
+        : [],
+    ),
+    // One never begun was never handed over; one given back early ends the day before it is the teacher's again.
+    ...leavePlans.flatMap((p) =>
+      p.teaching_group_id && (p.ended_on === null || p.ended_on > p.from_on)
+        ? [{ fromStaffId: p.leave_staff_id, groupId: p.teaching_group_id, from: p.from_on, to: p.ended_on ? addDays(p.ended_on, -1) : p.to_on, lessonIds: p.lesson_ids }]
+        : [],
+    ),
+  ];
+  const recorded = await readRecorded(supabase, schoolId, handedRows.flatMap((h) => h.lessonIds));
+  const lentByLeave = lentLessons(from, data.lessons, recorded, leavePlans);
 
   const handed = changes.filter((c) => c.kind === "group" || c.kind === "class_teacher");
   const handedGroups = new Set(handed.flatMap((c) => (c.kind === "group" && c.teaching_group_id ? [c.teaching_group_id] : [])));
@@ -150,6 +165,8 @@ export async function readNoticePlan(
       sectionLabels: data.labels.sections,
       subjectNames,
       lentByLeave,
+      handed: handedRows,
+      recorded: recorded.map((l) => ({ id: l.id, weekday: l.weekday, periodId: l.period_id })),
       staff: staff.map((p) => ({ ...p, joinedOn: joinedOn.get(p.id) ?? null })),
       booked,
       classTeachers: classTeachersForPlan(
@@ -181,27 +198,29 @@ export async function readNoticePlan(
   return { kind: "plan", leftOn, session: { name: session.name, endsOn: session.endsOn }, plan, rules, handedOver, periodNames };
 }
 
-/**
- * The lessons still a long leave plan's: the one Apply recorded, or what the
- * admin made of it since (markTemporary(), as the timetable upload tells it).
- * A recorded lesson may have ended since, so they are read by their ids.
- */
-async function readLentByLeave(
-  supabase: ServerSupabase,
-  schoolId: string,
-  from: string,
-  running: readonly DayLesson[],
-  plans: readonly LeavePlanRead[],
-): Promise<Set<string>> {
-  if (plans.length === 0) return new Set();
-  const recorded = (
+/** The lessons an Apply recorded, by their ids: one may have ended since. */
+async function readRecorded(supabase: ServerSupabase, schoolId: string, ids: readonly string[]) {
+  return (
     await Promise.all(
-      inPieces([...new Set(plans.flatMap((p) => p.lesson_ids))]).map(
-        async (ids) =>
-          readData(await supabase.from("lessons").select("id, staff_id, teaching_group_id, period_id, weekday, valid_from, valid_to").eq("school_id", schoolId).in("id", ids)) ?? [],
+      inPieces([...new Set(ids)]).map(
+        async (piece) =>
+          readData(await supabase.from("lessons").select("id, staff_id, teaching_group_id, period_id, weekday, valid_from, valid_to").eq("school_id", schoolId).in("id", piece)) ?? [],
       ),
     )
   ).flat();
+}
+
+/**
+ * The lessons still a long leave plan's: the one Apply recorded, or what the
+ * admin made of it since (markTemporary(), as the timetable upload tells it).
+ */
+function lentLessons(
+  from: string,
+  running: readonly DayLesson[],
+  recorded: Awaited<ReturnType<typeof readRecorded>>,
+  plans: readonly LeavePlanRead[],
+): Set<string> {
+  if (plans.length === 0) return new Set();
   const current = running.map((l) => ({
     id: l.id,
     staff_id: l.staffId,
