@@ -217,14 +217,18 @@ function sectionIn(words: string[], sections: readonly SectionRef[], going: bool
   };
   // The most words a Section's label takes, such as three in "4-Rani Lakshmi Bai", and one more
   // for its Class said apart from its name: "four Rani Lakshmi Bai".
-  const longest = Math.min(MOST_WORDS, 1 + Math.max(1, ...sections.map((s) => pageWords(s.label).length)));
+  const labelWords = sections.map((s) => ({ section: s, count: pageWords(s.label).length }));
+  const longest = Math.min(MOST_WORDS, 1 + Math.max(1, ...labelWords.map((l) => l.count)));
   for (let i = 0; i < words.length; i++) {
     // A label of three words or more is read whole and only whole, the longest first, so that
     // asking again with a long name opens it (#1583): "4-Rani Lakshmi Bai" before "4-Rani".
+    // Only a label of as many words, or one fewer for its Class said apart, is compared, so that
+    // a word said twice is not joined into a shorter label: "one, one A" is not 11-A.
     let long: SectionRef | null = null;
     let size = 0;
     for (let n = Math.min(longest, words.length - i); n > 2 && !long; n--) {
-      long = sectionCalled(sections, words.slice(i, i + n), going);
+      const near = labelWords.filter((l) => l.count >= n - 1).map((l) => l.section);
+      long = sectionCalled(near, words.slice(i, i + n), going);
       size = n;
     }
     if (long) {

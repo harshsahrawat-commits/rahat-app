@@ -292,6 +292,18 @@ describe("a request for a Section's page that names no Section (#1583; the coord
     expect(MOST_CHOICES).toBe(MAX_LINKS);
   });
 
+  it("never joins a word Mrs Rao (principal) says twice into another Section's name: \"open the register for one, one A\" opens no attendance register in a school with 1-A, 11-A and Class 9", async () => {
+    const sections = [
+      { id: "s-1a", label: "1-A" },
+      { id: "s-11a", label: "11-A" },
+      { id: "s-9", label: "Class 9" },
+    ];
+    const ask = (question: string) => matchPage(question, { school: "dev-school", sections, reach: PRINCIPAL, opens: takes(false) });
+    // It goes to the model, which can ask which Section she meant; before this change it opened nothing too.
+    expect(await ask("open the register for one, one A")).toBeNull();
+    expect(await ask("open the register for eleven A")).toMatchObject({ href: "/dev-school/classes/sections/s-11a/attendance" });
+  });
+
   it("reads Sunita's (teacher) reply \"8-B\" to \"Which Section?\" as a question of its own, and never opens an attendance register Rahat guessed", async () => {
     // Rahat keeps no record of its question, so the reply goes on as words of its own (the coordinator, 23 December 2026).
     for (const reply of ["8-B", "eight B", "yes, 8-B", "the 8-B one", "8-B please"]) {
@@ -299,6 +311,10 @@ describe("a request for a Section's page that names no Section (#1583; the coord
     }
     // The whole request with its Section opens that register, as Rahat's question for four or more asks.
     expect(await match("open 8-B's register", TEACHER, takesOnly("s-4a", "s-8b"))).toEqual({ screen: REGISTER, href: "/dev-school/sections/s-8b/attendance", title: "8-B register" });
+    // For Mrs Rao (principal), who has the Classes page, the typed "8-B" is 8-B's own page there, as before, and no attendance register.
+    const typed = await match("8-B", PRINCIPAL);
+    expect(typed).toMatchObject({ href: "/dev-school/classes/sections/s-8b" });
+    expect(await match("eight B", PRINCIPAL)).toBeNull();
   });
 
   it("gives Sunita (teacher) a button for each of exactly three attendance registers, and asks her to ask again with the name of one of four", async () => {
