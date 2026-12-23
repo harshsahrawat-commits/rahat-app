@@ -19592,16 +19592,76 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       cognitive: { level: "proficient" },
       aesthetic: { level: "beginner", remark: "Loves the colours, holds the crayon tight." },
     };
-    const writeSql = "select write_progress_card($1, $2, $3::jsonb) as id";
-    const write = async (child: string, term: string, areas: unknown = AREAS) =>
-      one(await client.query<{ id: string }>(writeSql, [child, term, JSON.stringify(areas)])).id;
-    const writeHint = (child: string, term: string, areas: unknown = AREAS) => hintFrom(writeSql, [child, term, JSON.stringify(areas)]);
+    const writeSql = "select card_id as id, saved_at::text as saved from write_progress_card($1, $2, $3::jsonb, $4::timestamptz)";
+    /**
+     * The moment the card was last saved, as a page that reads it now holds
+     * it (written_at, or changed_at once changed), or null for no card: as
+     * text, since a JavaScript date drops the database's microseconds.
+     */
+    const seenNow = async (child: string, term: string) =>
+      (
+        await client.query<{ at: string }>(
+          "select coalesce(changed_at, written_at)::text as at from progress_cards where student_id = $1 and term_id = $2",
+          [child, term],
+        )
+      ).rows[0]?.at ?? null;
+    /** Saves from a page that read the card just now, unless `seen` says what an older page read. */
+    const save = async (child: string, term: string, areas: unknown = AREAS, seen?: string | null) =>
+      one(
+        await client.query<{ id: string; saved: string }>(writeSql, [
+          child,
+          term,
+          JSON.stringify(areas),
+          seen === undefined ? await seenNow(child, term) : seen,
+        ]),
+      );
+    const write = async (child: string, term: string, areas: unknown = AREAS) => (await save(child, term, areas)).id;
+    const writeHint = async (child: string, term: string, areas: unknown = AREAS, seen?: string | null) =>
+      hintFrom(writeSql, [child, term, JSON.stringify(areas), seen === undefined ? await seenNow(child, term) : seen]);
+    const shareHint = (section: string, term: string) => hintFrom("select share_progress_cards($1, $2)", [section, term]);
+    const share = async (section: string, term: string) =>
+      one(await client.query<{ n: number }>("select share_progress_cards($1, $2) as n", [section, term])).n;
+    const parentReads = async (child: string) =>
+      (
+        await client.query<{ card_id: string; term: string; written_by: string }>(
+          "select card_id, term, written_by from parent_child_progress_cards($1)",
+          [child],
+        )
+      ).rows;
+    /**
+     * On the owner connection: Mrs Rao (TSEC) is Class teacher of UKG-B, and
+     * holds examination duty on UKG-A, a post that is not its Class teacher's.
+     */
+    async function mrsRaoElsewhere(u: Ukg): Promise<string> {
+      const sectionB = await insSection(S1, s.sess1, u.level, "B");
+      await makeClassTeacher(TSEC, sectionB);
+      await client.query("insert into vocab (school_id, domain, code, label) values ($1, 'responsibility', 'exam_duty', 'Examination duty')", [S1]);
+      await client.query(
+        `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+         values ($1, (select id from staff where user_id = $2 and school_id = $1), 'exam_duty', $3, '2026-04-01')`,
+        [S1, TSEC, u.section],
+      );
+      return sectionB;
+    }
+    /**
+     * On the owner connection: Aarav moves to `to` in the middle of the first
+     * term, his place in UKG-A ending the day before yesterday and the new one
+     * starting yesterday, the term's last day; so he sat in both that term.
+     */
+    async function moveInFirstTerm(u: Ukg, to: string): Promise<void> {
+      await client.query(`update enrollments set valid_to = ${TODAY} - 2, status = 'section_changed' where student_id = $1 and valid_to is null`, [u.aarav]);
+      await client.query(
+        `insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) values ($1, $2, $3, $4, $5, ${TODAY} - 1)`,
+        [S1, u.aarav, u.admission, to, s.sess1],
+      );
+    }
 
-    it("Mrs Sharma, UKG-A's Class teacher, saves Aarav's card an area at a time and changes it before sharing; nobody else writes his card, the principal and the admin included", async () => {
+    it("Mrs Sharma, UKG-A's Class teacher, saves Aarav's card an area at a time and changes it before sharing; nobody else writes his card: not Mrs Rao, Class teacher of UKG-B with examination duty on UKG-A, nor the principal or the admin", async () => {
       await inTx(async (as) => {
         await as(null);
         const u = await ukgA();
         await switchOn();
+        await mrsRaoElsewhere(u);
         await as(TPRI);
         const card = await write(u.aarav, u.term2);
         // Saved again, the same card holds the areas as they now stand.
@@ -19688,6 +19748,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Off: no Class keeps a card, and UKG-A still takes a test.
         expect(await classes(TPRI)).toEqual([]);
         expect(await writeHint(u.aarav, u.term2)).toBe("progress_card_off");
+        expect(await shareHint(u.section, u.term2)).toBe("progress_card_off");
         expect(await newTest(u.group)).toBe("no error");
         expect(await groups(TPRI)).toEqual([]);
         // On: UKG and below, for the school's own staff only.
@@ -19707,6 +19768,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await client.query("select id from assessments where id = $1", [u.oldTest])).rows).toHaveLength(1);
         expect((await client.query("select id from marks where assessment_id = $1 and student_id = $2", [u.oldTest, u.aarav])).rows).toHaveLength(1);
         expect(await writeHint(u.aarav, u.term2)).toBe("no error");
+        // Class 1-A, whose Class teacher she is too, shares no card while the school keeps them only to UKG.
+        await as(null);
+        const oneA = await insSection(S1, s.sess1, classOne, "A");
+        await makeClassTeacher(TPRI, oneA);
+        await as(TPRI);
+        expect(await shareHint(oneA, u.term2)).toBe("progress_card_off");
         // Up to Class 1, as the school chooses.
         await as(null);
         await client.query("insert into school_settings (school_id, key, value) values ($1, 'progress_card_up_to', '1')", [S1]);
@@ -19716,6 +19783,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'progress_card'", [S1]);
         expect(await classes(TPRI)).toEqual([]);
         expect((await client.query("select id from progress_cards where student_id = $1", [u.aarav])).rows).toHaveLength(1);
+        await as(TPRI);
+        expect(await shareHint(u.section, u.term2)).toBe("progress_card_off");
       });
     });
 
@@ -19754,11 +19823,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("Share sends the term's finished cards, a level in every area, of UKG-A's children, and only the Section's Class teacher shares; Riya's card, three areas marked, stays open until Mrs Sharma finishes it", async () => {
+    it("Share sends the term's finished cards, a level in every area, of UKG-A's children, and only the Section's Class teacher shares, not Mrs Rao, Class teacher of UKG-B with examination duty on UKG-A; Riya's card, three areas marked, stays open until Mrs Sharma finishes it", async () => {
       await inTx(async (as) => {
         await as(null);
         const u = await ukgA();
         await switchOn();
+        await mrsRaoElsewhere(u);
         const meera = await insStudent(S1, "Meera");
         await admitAndPlace(meera, u.section);
         const kabir = await insStudent(S1, "Kabir");
@@ -19769,6 +19839,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const finished = async (areas: unknown) =>
           one(await client.query<{ ok: boolean }>("select progress_card_finished($1::jsonb) as ok", [JSON.stringify(areas)])).ok;
         expect([await finished(FULL), await finished(AREAS), await finished({})]).toEqual([true, false, false]);
+        // Five areas of the six are not finished, whichever one is missing.
+        for (const area of Object.keys(FULL)) {
+          expect(await finished(Object.fromEntries(Object.entries(FULL).filter(([key]) => key !== area))), area).toBe(false);
+        }
         const aaravCard = await write(u.aarav, u.term2, FULL);
         // Meera's card has no area marked yet, Riya's three, and Kabir's is for the first term.
         const meeraCard = await write(meera, u.term2, {});
@@ -19776,10 +19850,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const kabirCard = await write(kabir, u.term1, FULL);
         for (const uid of [TSEC, P1, ADM]) {
           await as(uid);
-          expect(await hintFrom("select share_progress_cards($1, $2)", [u.section, u.term2]), uid).toBe("progress_card_not_class_teacher");
+          expect(await shareHint(u.section, u.term2), uid).toBe("progress_card_not_class_teacher");
         }
         await as(TPRI);
-        expect(await hintFrom("select share_progress_cards($1, $2)", [u.section, u.later])).toBe("progress_card_term");
+        expect(await shareHint(u.section, u.later)).toBe("progress_card_term");
         expect(one(await client.query<{ n: number }>("select share_progress_cards($1, $2) as n", [u.section, u.term2])).n).toBe(1);
         const sharedNow = async () =>
           (await client.query<{ id: string }>("select id from progress_cards where shared_at is not null order by id")).rows.map((r) => r.id);
@@ -19851,6 +19925,333 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ).toEqual([first]);
         await as(null);
         expect(one(await client.query<{ section_id: string }>("select section_id from progress_cards where id = $1", [first])).section_id).toBe(u.section);
+      });
+    });
+
+    it("UKG-A's children for a term are those placed in it on some day of the term so far: Kabir, whose place ends on the second term's first day, counts for it; Dev, who joins in three days, does not yet; Riya, whose place from yesterday was entered in error, never counts for the first term; and nobody counts for a term of another school year", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const u = await ukgA();
+        await switchOn();
+        const placed = async (name: string) => {
+          const id = await insStudent(S1, name);
+          await admitAndPlace(id, u.section);
+          return id;
+        };
+        const kabir = await placed("Kabir");
+        await client.query(`update enrollments set valid_to = ${TODAY}, status = 'withdrawn' where student_id = $1`, [kabir]);
+        const dev = await insStudent(S1, "Dev");
+        await client.query(`select public.admit_student($1, null, ${TODAY} + 3, $2, '1')`, [dev, u.section]);
+        // Rahat marks a place entered in error (20261120200000); written here as it then stands, past the guard.
+        const riya = await insStudent(S1, "Riya");
+        await client.query("set local session_replication_role = replica");
+        await client.query(
+          `insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from, valid_to, status)
+           values ($1, $2, $3, $4, $5, ${TODAY} - 1, ${TODAY} - 2, 'entered_in_error')`,
+          [S1, riya, randomUUID(), u.section, s.sess1],
+        );
+        await client.query("set local session_replication_role = origin");
+        // A term of the 2025-26 school year, on this term's dates.
+        const lastYear = await insId(
+          "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2025-26', '2025-04-01', '2026-03-31') returning id",
+          [S1],
+        );
+        await client.query("alter table session_terms disable trigger session_terms_guard");
+        const otherYearTerm = await insId(
+          `insert into session_terms (school_id, session_id, name, starts_on, ends_on) values ($1, $2, 'Card term 2', ${TODAY}, ${TODAY} + 10) returning id`,
+          [S1, lastYear],
+        );
+        await client.query("alter table session_terms enable trigger session_terms_guard");
+        await as(TPRI);
+        const children = async (term: string) =>
+          (await client.query<{ id: string }>("select progress_card_children($1, $2) as id", [u.section, term])).rows.map((r) => r.id).sort();
+        expect(await children(u.term2)).toEqual([u.aarav, kabir].sort());
+        expect(await children(u.term1)).toEqual([u.aarav, kabir].sort());
+        expect(await children(otherYearTerm)).toEqual([]);
+        // So Riya and Dev have no card of UKG-A's yet, and Kabir's is shared with UKG-A's.
+        expect(await writeHint(riya, u.term1)).toBe("progress_card_not_class_teacher");
+        expect(await writeHint(dev, u.term2)).toBe("progress_card_not_class_teacher");
+        await write(kabir, u.term2, FULL);
+        expect(await share(u.section, u.term2)).toBe(1);
+      });
+    });
+
+    it("Mrs Sharma's page, opened before Mrs Rao saved Aarav's first-term card, cannot wipe Mrs Rao's three areas: its save is refused until the card is opened again, and so is a save from a page that saw no card yet; a page carries on from the moment of its own last save (#1798 review)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const u = await ukgA();
+        await switchOn();
+        // Aarav sat in UKG-A, Mrs Sharma's, and then in UKG-B, Mrs Rao's, in the first term.
+        const sectionB = await insSection(S1, s.sess1, u.level, "B");
+        await makeClassTeacher(TSEC, sectionB);
+        await moveInFirstTerm(u, sectionB);
+        const areasNow = async () => {
+          await as(null);
+          return one(await client.query<{ areas: unknown }>("select areas from progress_cards where student_id = $1 and term_id = $2", [u.aarav, u.term1])).areas;
+        };
+        // 10:00 Mrs Sharma opens his card: there is none yet. 10:05 Mrs Rao saves three areas.
+        await as(TSEC);
+        const rao = await save(u.aarav, u.term1, AREAS, null);
+        // 10:10 Mrs Sharma saves from the page she opened at 10:00: refused, and Mrs Rao's areas stay.
+        await as(TPRI);
+        expect(await writeHint(u.aarav, u.term1, FULL, null)).toBe("progress_card_stale");
+        expect(await areasNow()).toEqual(AREAS);
+        // She opens the card again, sees Mrs Rao's areas and saves the rest.
+        await as(TPRI);
+        const sharma = await save(u.aarav, u.term1, FULL);
+        expect(sharma.id).toBe(rao.id);
+        // Mrs Rao's page from 10:05 is now behind in its turn, and the card stays Mrs Sharma's.
+        await as(TSEC);
+        expect(await writeHint(u.aarav, u.term1, AREAS, rao.saved)).toBe("progress_card_stale");
+        expect(await areasNow()).toEqual(FULL);
+        // Mrs Sharma's page carries on from the moment of its own last save, and again from the next.
+        await as(TPRI);
+        const changed = { ...FULL, language: { level: "proficient", remark: "Reads his name and his friend's." } };
+        const next = await save(u.aarav, u.term1, changed, sharma.saved);
+        expect(await save(u.aarav, u.term1, FULL, next.saved)).toMatchObject({ id: rao.id });
+        expect(await writeHint(u.aarav, u.term1, FULL, sharma.saved)).toBe("progress_card_stale");
+      });
+    });
+
+    it("two first saves of Aarav's card at the same moment leave one card: the second waits for the first, then is told the card was saved meanwhile, never a plain error, and the first one's areas stay (#1798 review)", async () => {
+      // Committed for real, on two connections, then removed: one transaction cannot show one save waiting for another.
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const tag = randomUUID().slice(0, 8);
+      const id = { level: randomUUID(), section: randomUUID(), child: randomUUID(), term: randomUUID() };
+      const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+      const moduleWasOn = (await client.query("select 1 from school_modules where school_id = $1 and module_key = 'progress_card'", [S1])).rowCount === 1;
+      const signIn = async (c: Client) => {
+        await c.query("begin");
+        await c.query("set local role authenticated");
+        await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: TPRI, role: "authenticated" })]);
+      };
+      try {
+        // UKG-R, Mrs Sharma's, with one child and a term begun today. Each row is written as it stands,
+        // past the guards, so the removal below can take it all away again.
+        await client.query("begin");
+        await client.query("set local session_replication_role = replica");
+        await client.query(
+          "insert into class_levels (id, school_id, name, short_name, sort_order, standard_level) values ($1, $2, $3, $4, 9, 0)",
+          [id.level, S1, `UKG race ${tag}`, `R${tag}`],
+        );
+        await client.query("insert into sections (id, school_id, session_id, class_level_id, name, capacity) values ($1, $2, $3, $4, 'R', 40)", [
+          id.section, S1, s.sess1, id.level,
+        ]);
+        await client.query("insert into students (id, school_id, full_name) values ($1, $2, $3)", [id.child, S1, `Race child ${tag}`]);
+        await client.query(
+          "insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) values ($1, $2, $3, $4, $5, '2026-04-01')",
+          [S1, id.child, randomUUID(), id.section, s.sess1],
+        );
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), 'class_teacher', $3, '2026-04-01')`,
+          [S1, TPRI, id.section],
+        );
+        await client.query(
+          `insert into session_terms (id, school_id, session_id, name, starts_on, ends_on) values ($1, $2, $3, $4, ${TODAY}, ${TODAY} + 10)`,
+          [id.term, S1, s.sess1, `Race term ${tag}`],
+        );
+        if (!moduleWasOn) await client.query("insert into school_modules (school_id, module_key) values ($1, 'progress_card')", [S1]);
+        await client.query("commit");
+
+        // Mrs Sharma saves from one page; before that save is done, a second page of hers saves too.
+        await signIn(client);
+        await client.query(writeSql, [id.child, id.term, JSON.stringify(AREAS), null]);
+        await signIn(other);
+        let settled = false;
+        const late = other
+          .query(writeSql, [id.child, id.term, JSON.stringify(FULL), null])
+          .then(
+            () => "saved",
+            (e: { hint?: string; code?: string }) => e.hint ?? `refused with no hint (${e.code})`,
+          )
+          .finally(() => {
+            settled = true;
+          });
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        expect(settled).toBe(false);
+        await client.query("commit");
+        expect(await late).toBe("progress_card_stale");
+        await other.query("rollback");
+        expect((await client.query("select areas from progress_cards where student_id = $1", [id.child])).rows).toEqual([{ areas: AREAS }]);
+      } finally {
+        await client.query("rollback").catch(() => undefined);
+        await other.query("rollback").catch(() => undefined);
+        await other.end();
+        await client.query("reset role");
+        await client.query("begin");
+        await client.query("set local session_replication_role = replica");
+        await client.query("delete from progress_cards where student_id = $1", [id.child]);
+        await client.query("delete from session_terms where id = $1", [id.term]);
+        await client.query("delete from responsibility_assignments where section_id = $1", [id.section]);
+        await client.query("delete from enrollments where student_id = $1", [id.child]);
+        await client.query("delete from students where id = $1", [id.child]);
+        await client.query("delete from sections where id = $1", [id.section]);
+        await client.query("delete from class_levels where id = $1", [id.level]);
+        if (!moduleWasOn) await client.query("delete from school_modules where school_id = $1 and module_key = 'progress_card'", [S1]);
+        await client.query("delete from events where id > $1", [lastEvent]);
+        await client.query("commit");
+      }
+    });
+
+    it("Mrs Sharma, Class teacher of UKG-A and of 1-A at a school that keeps cards up to UKG, still finishes and shares the first-term card of Aarav, moved up from UKG-A to 1-A in that term; Kabir, only ever in 1-A, has no card (#1798 review)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const u = await ukgA();
+        await switchOn();
+        const classOne = await insClassLevel(S1, "Class I", "I", 1);
+        const oneA = await insSection(S1, s.sess1, classOne, "A");
+        await makeClassTeacher(TPRI, oneA);
+        await moveInFirstTerm(u, oneA);
+        const kabir = await insStudent(S1, "Kabir");
+        await admitAndPlace(kabir, oneA);
+        await as(TPRI);
+        const card = await write(u.aarav, u.term1, FULL);
+        expect(await writeHint(kabir, u.term1, FULL)).toBe("progress_card_off");
+        expect(await share(u.section, u.term1)).toBe(1);
+        await as(null);
+        expect(one(await client.query<{ section_id: string }>("select section_id from progress_cards where id = $1", [card])).section_id).toBe(u.section);
+      });
+    });
+
+    it("Aarav moved from UKG-A to UKG-B in the first term, both Mrs Sharma's: his card for that term is written for UKG-B, his latest place, and when Mrs Rao takes UKG-B over and carries the card on it becomes hers, its Section the one she keeps; the family reads the writer's name as it is on the day the card is shared", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const u = await ukgA();
+        await switchOn();
+        const sectionB = await insSection(S1, s.sess1, u.level, "B");
+        await makeClassTeacher(TPRI, sectionB);
+        await moveInFirstTerm(u, sectionB);
+        const cardRow = async (card: string) => {
+          await as(null);
+          return one(
+            await client.query<{ section_id: string; writer_name: string; writer_staff_id: string }>(
+              "select section_id, writer_name, writer_staff_id from progress_cards where id = $1",
+              [card],
+            ),
+          );
+        };
+        const staffOf = async (uid: string) =>
+          one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [uid, S1])).id;
+        await as(TPRI);
+        const card = await write(u.aarav, u.term1, AREAS);
+        expect(await cardRow(card)).toEqual({ section_id: sectionB, writer_name: "tpri", writer_staff_id: await staffOf(TPRI) });
+        // Mrs Rao is UKG-B's Class teacher from today, and UKG-A stays Mrs Sharma's.
+        await client.query(`update responsibility_assignments set valid_to = ${TODAY} - 1 where section_id = $1 and code = 'class_teacher'`, [sectionB]);
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), 'class_teacher', $3, ${TODAY})`,
+          [S1, TSEC, sectionB],
+        );
+        await as(TSEC);
+        expect(await write(u.aarav, u.term1, FULL)).toBe(card);
+        expect(await cardRow(card)).toEqual({ section_id: sectionB, writer_name: "tsec", writer_staff_id: await staffOf(TSEC) });
+        // Mrs Sharma, for UKG-A, carries it on too: the card is hers again, and UKG-A's.
+        await as(TPRI);
+        expect(await write(u.aarav, u.term1, FULL)).toBe(card);
+        expect(await cardRow(card)).toEqual({ section_id: u.section, writer_name: "tpri", writer_staff_id: await staffOf(TPRI) });
+        // Her name is changed in the staff list before she shares: the family reads it as it is that day.
+        await client.query("update staff set full_name = 'Mrs Sharma' where user_id = $1 and school_id = $2", [TPRI, S1]);
+        await as(TPRI);
+        expect(await share(u.section, u.term1)).toBe(1);
+        await as(GPAR);
+        expect(await parentReads(u.aarav)).toEqual([{ card_id: card, term: "Card term 1", written_by: "Mrs Sharma" }]);
+      });
+    });
+
+    it("Aarav's father reads his shared cards the latest term first", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const u = await ukgA();
+        await switchOn();
+        await as(TPRI);
+        const first = await write(u.aarav, u.term1, FULL);
+        const second = await write(u.aarav, u.term2, FULL);
+        expect(await share(u.section, u.term1)).toBe(1);
+        expect(await share(u.section, u.term2)).toBe(1);
+        await as(GPAR);
+        expect((await parentReads(u.aarav)).map((r) => r.card_id)).toEqual([second, first]);
+      });
+    });
+
+    it("after last year's last day, Mrs Rao, UKG-A's Class teacher until then, still finishes, reads and shares that year's cards, and once she has left the school the admin does; the principal and the office do not, the year before last is closed to everyone, and Aarav's father reads last year's cards (the coordinator's choice, 23 December 2026, as #1649 does for report cards)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const u = await ukgA();
+        await switchOn();
+        // 2025-26, last year, and 2024-25 before it, each with a UKG-A Aarav sat in and Mrs Rao (TSEC) as its
+        // Class teacher; Aarav was at the school from 2024.
+        const session = (name: string, from: string, to: string) =>
+          insId("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, $2, $3, $4) returning id", [S1, name, from, to]);
+        const older = await session("2024-25", "2024-04-01", "2025-03-31");
+        const last = await session("2025-26", "2025-04-01", "2026-03-31");
+        const term = (ses: string, name: string, from: string, to: string) =>
+          insId("insert into session_terms (school_id, session_id, name, starts_on, ends_on) values ($1, $2, $3, $4, $5) returning id", [S1, ses, name, from, to]);
+        const olderTerm = await term(older, "Final term", "2024-10-01", "2025-03-31");
+        const firstTerm = await term(last, "Term 1", "2025-04-01", "2025-09-30");
+        const finalTerm = await term(last, "Final term", "2025-10-01", "2026-03-31");
+        const olderA = await insSection(S1, older, u.level, "A");
+        const lastA = await insSection(S1, last, u.level, "A");
+        await client.query("alter table student_admissions disable trigger student_admissions_guard");
+        await client.query("update student_admissions set admitted_on = '2024-04-01' where id = $1", [u.admission]);
+        await client.query("alter table student_admissions enable trigger student_admissions_guard");
+        // Her post on 2024-25's UKG-A was never closed, as a school's own files can leave it.
+        for (const [sec, ses, from, to, postTo] of [
+          [olderA, older, "2024-04-01", "2025-03-31", null],
+          [lastA, last, "2025-04-01", "2026-03-31", "2026-03-31"],
+        ]) {
+          await client.query(
+            "insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from, valid_to, status) values ($1, $2, $3, $4, $5, $6, $7, 'promoted')",
+            [S1, u.aarav, u.admission, sec, ses, from, to],
+          );
+          await client.query(
+            `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from, valid_to)
+             values ($1, (select id from staff where user_id = $2 and school_id = $1), 'class_teacher', $3, $4, $5)`,
+            [S1, TSEC, sec, from, postTo],
+          );
+        }
+        const cardsSeen = async (uid: string) => {
+          await as(uid);
+          return (await client.query<{ id: string }>("select id from progress_cards order by id")).rows.map((r) => r.id);
+        };
+        // Mrs Rao finishes the first term's card and starts the final term's; both stay hers to read.
+        await as(TSEC);
+        const first = await write(u.aarav, firstTerm, FULL);
+        const final = await write(u.aarav, finalTerm, AREAS);
+        const both = [first, final].sort();
+        expect(await cardsSeen(TSEC)).toEqual(both);
+        // The admin reads them open too; the principal and the office do not, and write or share none.
+        expect(await cardsSeen(ADM)).toEqual(both);
+        for (const uid of [P1, OFF]) {
+          expect(await cardsSeen(uid), uid).toEqual([]);
+          expect(await writeHint(u.aarav, finalTerm, FULL), uid).toBe("progress_card_not_class_teacher");
+          expect(await shareHint(lastA, finalTerm), uid).toBe("progress_card_not_class_teacher");
+        }
+        // The year before last is closed to Mrs Rao and the admin alike.
+        for (const uid of [TSEC, ADM]) {
+          await as(uid);
+          expect(await writeHint(u.aarav, olderTerm), uid).toBe("progress_card_not_class_teacher");
+          expect(await shareHint(olderA, olderTerm), uid).toBe("progress_card_not_class_teacher");
+        }
+        await as(TSEC);
+        expect(await share(lastA, firstTerm)).toBe(1);
+        // Mrs Rao leaves the school: she gets nothing back, not even last year's cards.
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TSEC, S1]);
+        expect(await cardsSeen(TSEC)).toEqual([]);
+        expect(await writeHint(u.aarav, finalTerm, FULL)).toBe("progress_card_not_class_teacher");
+        expect(await shareHint(lastA, finalTerm)).toBe("progress_card_not_class_teacher");
+        // So the admin finishes the final term's card and shares it, and Aarav's father reads both, the latest first.
+        await as(ADM);
+        expect(await write(u.aarav, finalTerm, FULL)).toBe(final);
+        expect(await share(lastA, finalTerm)).toBe(1);
+        await as(GPAR);
+        expect((await parentReads(u.aarav)).map((r) => [r.card_id, r.term, r.written_by])).toEqual([
+          [final, "Final term", "adm"],
+          [first, "Term 1", "tsec"],
+        ]);
       });
     });
   });

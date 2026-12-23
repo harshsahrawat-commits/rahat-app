@@ -18538,7 +18538,10 @@ export type Database = {
       progress_card_classes: { Args: { s: string }; Returns: string[] }
       progress_card_finished: { Args: { a: Json }; Returns: boolean }
       progress_card_groups: { Args: { s: string }; Returns: string[] }
-      progress_cards_i_class_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
+      // Called only inside progress_card_sections() (no grant to anyone).
+      progress_card_last_year: { Args: { p_school: string }; Returns: string }
+      progress_card_sections: { Args: Record<PropertyKey, never>; Returns: string[] }
+      progress_cards_of_my_sections: { Args: Record<PropertyKey, never>; Returns: string[] }
       publish_entry_list: { Args: { p_list_id: string; p_seen: string }; Returns: undefined }
       published_tests_i_see_whole: { Args: Record<PropertyKey, never>; Returns: string[] }
       publish_entry_scheme: { Args: { p_scheme_id: string; p_seen: string }; Returns: undefined }
@@ -20063,8 +20066,11 @@ export type Database = {
         Returns: undefined
       }
       write_progress_card: {
-        Args: { p_areas: Json; p_student: string; p_term: string }
-        Returns: string
+        Args: { p_areas: Json; p_seen: string | null; p_student: string; p_term: string }
+        Returns: {
+          card_id: string
+          saved_at: string
+        }[]
       }
       write_remark: {
         Args: { p_body: string; p_key: string; p_student: string; p_subject: string; s: string }
