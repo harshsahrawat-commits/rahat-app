@@ -20,9 +20,11 @@ import DownloadPayslip from "../../../pay/[month]/DownloadPayslip";
 // earlier ones stay on record for the accounts office (the build order's
 // reading 5).
 //
-// Only for whoever looks after salaries at this school today
-// (salariesForPage()); the person is read as one of this school's staff, so
-// an id from another school is not found. A month up to this one only.
+// Only for whoever sees salaries at this school today (salariesForPage()):
+// whoever looks after them, and whoever the admin gave "See salaries" (audit
+// F-017, b22), who is not told to tick anyone paid. The person is read as one
+// of this school's staff, so an id from another school is not found. A month
+// up to this one only.
 
 async function person(school: string, month: string, staffId: string) {
   const first = monthFromSlug(month);
@@ -30,7 +32,7 @@ async function person(school: string, month: string, staffId: string) {
   const actor = await salariesForPage(school);
   if (!actor) return null;
   const found = await readStaffMonth(actor, staffId, first);
-  return found ? { first, ...found } : null;
+  return found ? { first, records: actor.records, ...found } : null;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; month: string; staffId: string }> }): Promise<Metadata> {
@@ -45,7 +47,7 @@ export default async function SalaryPersonPage({ params }: { params: Promise<{ s
   const { school, month, staffId } = await params;
   const found = await person(school, month, staffId);
   if (!found) notFound();
-  const { first, person: p, versions } = found;
+  const { first, records, person: p, versions } = found;
   const label = monthWords(first);
   const name = p.full_name?.trim() || words.noName;
   const [inForce, ...earlier] = versions;
@@ -64,7 +66,7 @@ export default async function SalaryPersonPage({ params }: { params: Promise<{ s
       {inForce ? (
         <PayslipBody view={payslipView(inForce)} />
       ) : (
-        <p className={`mt-6 rounded-xl border border-border bg-surface p-5 text-[18px] leading-[1.5] text-text ${PROSE}`}>{words.nothingForPerson}</p>
+        <p className={`mt-6 rounded-xl border border-border bg-surface p-5 text-[18px] leading-[1.5] text-text ${PROSE}`}>{records ? words.nothingForPerson : words.nothingForPersonSeeOnly}</p>
       )}
       {earlier.length > 0 ? (
         <section aria-labelledby="earlier-records" className="mt-10">

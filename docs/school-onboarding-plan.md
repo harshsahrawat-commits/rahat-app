@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-12-22 at 52ea2d8
+verified: 2026-12-23 at 4b65d8f
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -363,7 +363,7 @@ detail) wait for them.
 | 1 | Who is your admin: the principal herself, or an employee you give the work? | F-029, 5 Dec. Admin is a separate account with its own sign-in, never a toggle on a teacher or principal. | The Rahat team creates the first admin by hand. |
 | 2 | Which positions exist: principal, vice principals, in-charges, department heads, others? | F-257, 5 Dec. Ten kinds of staff account today; the week shows what is missing. | The ten kinds. |
 | 3 | How much of the school does each vice principal or in-charge see: which Classes? | F-036, 5 Dec. The Rahat team sets her Classes in the week. | The Rahat team sets her Classes in the week. |
-| 4 | Does the principal see staff pay with names and amounts, or only the month's counts? | F-017, 5 Dec. Differs by school: owner-run schools want it, hired principals may not get it. | Counts only. Built: a place in Finance or "Look after salaries" gives the names. |
+| 4 | Does the principal see staff pay with names and amounts, or only the month's counts? | F-017, 5 Dec. Differs by school: owner-run schools want it, hired principals may not get it. | Counts only. Built: the admin gives her "See salaries" to read every payslip without recording (b22, migration `20261223070000`), or "Look after salaries" or a place in Finance to read and record. |
 | 5 | Who handles money and salary questions? At least one person, who can sign in. | Decision 19 of the capability 6 plan, 22 Nov. No school goes live without one. | Finance is switched on before go-live; no school goes live without someone. |
 | 6 | Who approves the principal's own leave, or does she take it freely? | F-056, 5 Dec. Built: the person holding Leave approver for the whole school. | Her leave is approved at once. |
 | 7 | Who arranges substitutions (the "Substitution in Charge")? | F-260, 5 Dec. An add-on job any employee can hold. | Not set until the school names someone. |
