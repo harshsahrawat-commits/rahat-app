@@ -74585,7 +74585,7 @@
     {
      "kind": "assign",
      "computed": "afterDelete",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:287",
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:326",
      "from": "screen"
     },
     {
@@ -118417,17 +118417,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:610",
+     "at": "app/parent/parent-api.ts:615",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:660",
+     "at": "app/parent/parent-api.ts:665",
      "from": "screen"
     },
     {
@@ -118820,17 +118820,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:610",
+     "at": "app/parent/parent-api.ts:615",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:660",
+     "at": "app/parent/parent-api.ts:665",
      "from": "screen"
     },
     {
@@ -119208,17 +119208,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:610",
+     "at": "app/parent/parent-api.ts:615",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:660",
+     "at": "app/parent/parent-api.ts:665",
      "from": "screen"
     },
     {
@@ -119587,17 +119587,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:610",
+     "at": "app/parent/parent-api.ts:615",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:660",
+     "at": "app/parent/parent-api.ts:665",
      "from": "screen"
     },
     {
@@ -119966,17 +119966,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:610",
+     "at": "app/parent/parent-api.ts:615",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:660",
+     "at": "app/parent/parent-api.ts:665",
      "from": "screen"
     },
     {
@@ -120345,17 +120345,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:610",
+     "at": "app/parent/parent-api.ts:615",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:660",
+     "at": "app/parent/parent-api.ts:665",
      "from": "screen"
     },
     {
@@ -120724,17 +120724,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:610",
+     "at": "app/parent/parent-api.ts:615",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:660",
+     "at": "app/parent/parent-api.ts:665",
      "from": "screen"
     },
     {
@@ -121103,17 +121103,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:610",
+     "at": "app/parent/parent-api.ts:615",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:660",
+     "at": "app/parent/parent-api.ts:665",
      "from": "screen"
     },
     {
@@ -121494,17 +121494,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:610",
+     "at": "app/parent/parent-api.ts:615",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:660",
+     "at": "app/parent/parent-api.ts:665",
      "from": "screen"
     },
     {
@@ -121867,17 +121867,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:610",
+     "at": "app/parent/parent-api.ts:615",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:660",
+     "at": "app/parent/parent-api.ts:665",
      "from": "screen"
     },
     {
@@ -122250,17 +122250,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:610",
+     "at": "app/parent/parent-api.ts:615",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:660",
+     "at": "app/parent/parent-api.ts:665",
      "from": "screen"
     },
     {
@@ -122629,17 +122629,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:610",
+     "at": "app/parent/parent-api.ts:615",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:660",
+     "at": "app/parent/parent-api.ts:665",
      "from": "screen"
     },
     {
@@ -123025,17 +123025,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:610",
+     "at": "app/parent/parent-api.ts:615",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:660",
+     "at": "app/parent/parent-api.ts:665",
      "from": "screen"
     },
     {
@@ -123418,17 +123418,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:582",
+     "at": "app/parent/parent-api.ts:587",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:610",
+     "at": "app/parent/parent-api.ts:615",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:660",
+     "at": "app/parent/parent-api.ts:665",
      "from": "screen"
     },
     {

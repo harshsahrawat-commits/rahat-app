@@ -405,6 +405,22 @@ describe("the plan for one long leave", () => {
     expect(calls).toContainEqual(expect.objectContaining({ method: "in", args: ["id", ["x1", "x2"]] }));
   });
 
+  it("counts the classes another teacher's plan gave Mrs Rao for the same weeks towards her extra periods on Monday (#1743)", async () => {
+    const hers = (id: string, group: string, period: string) => ({ ...lesson(id, "rao", group, 1, period), valid_from: "2026-12-01", valid_to: "2027-03-31" });
+    // Mr Das is on leave too, and Apply on his plan gave Mrs Rao two Monday classes.
+    const change = { kind: "group", section_id: null, staff_id: "rao", from_on: "2026-11-25", to_on: "2027-03-31", applied_by: "verma", applied_at: "2026-11-21T08:00:00+00:00", ended_on: null };
+    const others = ["g3b", "g3c"].map((id, i) => ({ ...change, id: `c-${id}`, teaching_group_id: id, lesson_ids: [`x${i + 1}`] }));
+    const a = actor({
+      ...TIMETABLE,
+      "lessons.select": once([lesson("l1", "sharma", "g3a", 1, "p1"), hers("x1", "g3b", "p2"), hers("x2", "g3c", "p3")]),
+      "teaching_groups.select": once(["g3a", "g3b", "g3c"].map((id) => ({ id, kind: "whole_section", name: null, subject_id: "english", closed_on: null }))),
+      "teaching_group_sections.select": once(["g3a", "g3b", "g3c"].map((id) => ({ teaching_group_id: id, section_id: "s3a" }))),
+      // None of them is a row of Mrs Sharma's own leave.
+      "leave_plan_changes.select": (chain) => once(arg(chain, "eq", "leave_staff_id") ? [] : others)(chain),
+    });
+    expect(await readLongLeavePlan(a, SHARMA, TODAY, [])).toMatchObject({ kind: "plan", plan: { groups: [{ groupId: "g3a", takenBy: null }] }, applied: [] });
+  });
+
   it("shows a class given back early until the day before it is hers again, and never one given back before it began", async () => {
     const change = { kind: "group", section_id: null, staff_id: "rao", from_on: "2026-12-01", to_on: "2027-03-31", applied_by: "verma", applied_at: "2026-11-21T08:00:00+00:00" };
     const a = actor({
