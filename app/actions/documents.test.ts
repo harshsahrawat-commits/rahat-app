@@ -50,6 +50,7 @@ import {
   makeDocumentFromUpload,
   makeDeckFromUpload,
   makeSheetFromUpload,
+  makeWorkspaceDocument,
   workspaceChildSearch,
   recordSlidePicture,
   recordWorkspaceUploads,
@@ -75,6 +76,7 @@ const PDF = "application/pdf";
 const BODY = { type: "doc", content: [{ type: "paragraph" }] };
 /** BODY as the editor's schema writes it, which is what is saved. */
 const SAVED = { type: "doc", content: [{ type: "paragraph", attrs: { id: null, textAlign: null } }] };
+const TOO_LARGE = { ok: false, error: words.refusals.body, reason: "body" };
 
 function setup(responses: MockResponses = {}, user: { id: string } | null = { id: USER }) {
   const supabase = createMockSupabase({ user, responses });
@@ -170,6 +172,34 @@ describe("the lock and saving", () => {
     });
     const web = { type: "doc", content: [{ type: "image", attrs: { src: "https://example.com/x.png" } }] };
     expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 2, body: web })).toEqual({ ok: false, error: words.picture });
+  });
+
+  it("refuses a document the database would count as too large once the schema has filled it in (#1590)", async () => {
+    const supabase = setup({ "rpc.save_document": { data: 2 } });
+    const body = { type: "doc", content: Array.from({ length: 25_000 }, () => ({ type: "paragraph", content: [{ type: "text", text: "a" }] })) };
+    expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 1, body })).toEqual(TOO_LARGE);
+    expect(supabase.callsFor("rpc.save_document")).toHaveLength(0);
+  });
+
+  it("says a document, a sheet or a presentation that is too large is too large, not unreadable (#1590)", async () => {
+    const supabase = setup({ "rpc.save_document": { data: 2 } });
+    const long = "a".repeat(1_100_000);
+    const paragraph = { type: "paragraph", content: [{ type: "text", text: long }] };
+    const cells = Object.fromEntries(Array.from({ length: 500 }, (_, i) => [`${"ABCDEFGHIJ"[i % 10]}${Math.floor(i / 10) + 1}`, { v: "a".repeat(5_000) }]));
+    const wordy = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "a".repeat(1_000) }] }] };
+    const box = (n: number) => ({ id: `b${n}`, kind: "text", role: "body", size: 24, x: 8, y: 34, w: 84, h: 20, text: wordy });
+    const slides = Array.from({ length: 100 }, (_, i) => ({ id: `s${i}`, layout: "title", boxes: Array.from({ length: 20 }, (_, n) => box(n)) }));
+    const bodies = [
+      { type: "doc", content: [paragraph, paragraph] },
+      { type: "sheet", version: 1, tabs: [{ id: "t1", name: "Sheet 1", rows: 50, cols: 10, cells }] },
+      { type: "slides", version: 1, theme: "school", slides },
+    ];
+    for (const body of bodies) {
+      expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 1, body })).toEqual(TOO_LARGE);
+      expect(await saveWorkspaceDocumentAsCopy("sunrise", { documentId: DOC, body })).toEqual(TOO_LARGE);
+    }
+    expect(supabase.callsFor("rpc.save_document")).toHaveLength(0);
+    expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
   });
 
   it("keeps the person's words as a copy, titled from the document they may open", async () => {
@@ -586,7 +616,7 @@ describe("a slide's charts", () => {
 
 describe("templates", () => {
   const LETTER = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Dear parents," }] }] };
-  const doc = (over: Record<string, unknown> = {}, access = "own") =>
+  const doc = (over: Record<string, unknown> = {}, access = "own", body: unknown = LETTER) =>
     setup({
       "workspace_documents.select": {
         data: {
@@ -605,7 +635,7 @@ describe("templates", () => {
         },
       },
       "rpc.document_access": { data: access },
-      "document_versions.select": { data: { body: LETTER, saved_at: "2026-11-02T08:00:00Z", saved_by: USER } },
+      "document_versions.select": { data: { body, saved_at: "2026-11-02T08:00:00Z", saved_by: USER } },
       "document_shares.select": { data: [] },
       "document_comments.select": { data: [] },
       "staff.select": { data: [] },
@@ -636,6 +666,13 @@ describe("templates", () => {
     const supabase = doc({ is_template: true, owner_id: id(9) }, "view");
     expect(await createWorkspaceDocumentFromTemplate("sunrise", { templateId: DOC })).toEqual({ ok: true, value: id(41) });
     expect(made(supabase)).toEqual([{ p_school_id: SCHOOL, p_kind: "document", p_title: "Trip letter", p_body: LETTER, p_is_template: false }]);
+  });
+
+  it("says so when a template and Rahat's words together are too large for one document (#1590)", async () => {
+    const half = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "a".repeat(1_100_000) }] }] };
+    const supabase = doc({ is_template: true, owner_id: id(9) }, "view", half);
+    expect(await makeWorkspaceDocument("sunrise", { title: "Trip letter", body: half, templateId: DOC })).toEqual(TOO_LARGE);
+    expect(made(supabase)).toEqual([]);
   });
 
   it("starts nothing from a document that is not a template", async () => {
@@ -784,6 +821,13 @@ describe("makeDocumentFromPdf: an uploaded PDF, read in the person's own browser
       expect(await makeDocumentFromPdf("sunrise", { documentId: DOC, body })).toEqual({ ok: false, error: FILE_WORDS.unreadable });
       expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
     }
+  });
+
+  it("says a PDF is too large when the database would count it so, though its JSON alone is not (#1590)", async () => {
+    const supabase = upload();
+    const body = { type: "doc", content: Array.from({ length: 20_500 }, () => ({ type: "paragraph", attrs: { id: null, textAlign: null }, content: [{ type: "text", text: "a" }] })) };
+    expect(await makeDocumentFromPdf("sunrise", { documentId: DOC, body })).toEqual({ ok: false, error: FILE_WORDS.pdfProblems.too_large });
+    expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
   });
 
   it("says a PDF is too large when its words and pictures pass what one document holds", async () => {
