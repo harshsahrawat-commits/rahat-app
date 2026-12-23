@@ -98,7 +98,13 @@ menu and reads every month, every person's month and every payslip
 paid" and no leave without pay: recording stays with "Look after salaries"
 (`pay_recorder()` asks `schools_i_pay()`), and so do salary questions
 (`reads_salary_questions_today()`, audit F-129), which go to whoever
-records. Harsh's words for F-017: "In some schools, the main people that own
+records. Each of the two ticks shows every payslip, so taking one away leaves
+the other showing them, and the Rahat bar says so (`change_ability` in
+`lib/agent/tools/setup-kinds.ts`): its card taking "Look after salaries" from
+Ms Kapoor, who sits in Finance and was also given "See salaries", says she can
+no longer record each month's salaries and still sees every payslip; asked to
+take away only "See salaries" while Finance lets her look after salaries, it
+names Finance and how to stop that instead. Harsh's words for F-017: "In some schools, the main people that own
 the school assign or hire someone to be a principal. Then it is their
 decision on whether they want the principal to be able to view the
 payments, payslips, or whatever".

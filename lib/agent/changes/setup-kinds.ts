@@ -256,6 +256,9 @@ export function abilityWhere(a: { scope: "school" | "classes" | "section"; class
 const MEDICAL_GIVES = "health.manage";
 /** Seeing children's health information, the see-only tick (lib/school/health-readers.ts). */
 const SEES_HEALTH = "health.see";
+/** What a place in Finance gives, looking after salaries, and See salaries (b22): each shows every employee's payslips. */
+const FINANCE_GIVES = "pay.manage";
+const SEES_PAY = "pay.see";
 
 export const AbilityGive = z
   .object({
@@ -289,12 +292,25 @@ export const AbilityGive = z
      * health information but records none (schools_i_record_health(), 20261221200000; #1626's third review).
      */
     managedSeenBy: Name(300).optional(),
+    /**
+     * A take-away of looking after salaries (pay.manage) from someone whom See salaries (pay.see), from their kind or an
+     * ability of their own, still lets see every employee's payslips: what gives it, which the card names and leaves as
+     * it is (part 54's review of #1582).
+     */
+    paySeenAlsoBy: Name(300).optional(),
+    /**
+     * A take-away of See salaries (pay.see) from someone whom looking after salaries (pay.manage: their kind, a place in
+     * Finance or an ability of their own) still lets see every employee's payslips: what gives that, named the same way.
+     */
+    paidAlsoBy: Name(300).optional(),
   })
   .refine((a) => (a.scope === "classes" ? a.classIds.length > 0 && a.classIds.length === a.classNames.length : a.classIds.length === 0), { message: "the Classes it applies in" })
   .refine((a) => (a.scope === "section" ? a.sectionId !== null && a.section !== null : a.sectionId === null), { message: "the Section it applies in" })
   .refine((a) => a.seenAlsoBy === undefined || (!a.given && a.through !== undefined && a.code === MEDICAL_GIVES), { message: "what else lets them see goes only with a take-away of what Medical gives" })
   .refine((a) => a.managedAlsoBy === undefined || (!a.given && a.code === SEES_HEALTH), { message: "what else lets them record goes only with a take-away of seeing health information" })
-  .refine((a) => a.managedSeenBy === undefined || (!a.given && a.code === SEES_HEALTH), { message: "what else lets them see through health.manage goes only with a take-away of seeing health information" });
+  .refine((a) => a.managedSeenBy === undefined || (!a.given && a.code === SEES_HEALTH), { message: "what else lets them see through health.manage goes only with a take-away of seeing health information" })
+  .refine((a) => a.paySeenAlsoBy === undefined || (!a.given && a.code === FINANCE_GIVES), { message: "what else lets them see salaries goes only with a take-away of looking after them" })
+  .refine((a) => a.paidAlsoBy === undefined || (!a.given && a.code === SEES_PAY), { message: "what else lets them look after salaries goes only with a take-away of seeing them" });
 export type AbilityGive = z.infer<typeof AbilityGive>;
 
 /**
@@ -305,6 +321,10 @@ export type AbilityGive = z.infer<typeof AbilityGive>;
  */
 function abilityChangeWords(a: AbilityGive): string {
   if (a.given) return `${a.person} can also ${lower(sentenceOf(a.code))} ${abilityWhere(a)}`;
+  // Either salaries tick still shows every payslip once the other is taken away, so the card never says they no longer
+  // see them (part 54's review of #1582).
+  if (a.code === FINANCE_GIVES && a.paySeenAlsoBy !== undefined) return `${a.person} can no longer record each month's salaries ${abilityWhere(a)}`;
+  if (a.code === SEES_PAY && a.paidAlsoBy !== undefined) return `${a.person} no longer has See salaries ${abilityWhere(a)}`;
   const what = a.through !== undefined && a.code === MEDICAL_GIVES ? `see or record children's health information through their place in ${a.through}` : lower(sentenceOf(a.code));
   return `${a.person} can no longer ${what} ${abilityWhere(a)}`;
 }
@@ -325,6 +345,8 @@ export const giveAbilityChange: ChangeSpec<AbilityGive> = {
     ...(a.seenAlsoBy ? [`Seeing children's health information also comes from ${a.seenAlsoBy}, and this leaves that as it is.`] : []),
     ...(a.managedAlsoBy ? [`Seeing and recording children's health information also comes from ${a.managedAlsoBy}, and this leaves that as it is: take that away too to stop it.`] : []),
     ...(a.managedSeenBy ? [`Seeing children's health information also comes from ${a.managedSeenBy} (${MEDICAL_GIVES}), and this leaves that as it is.`] : []),
+    ...(a.paySeenAlsoBy ? [`Seeing every employee's payslips also comes from ${a.paySeenAlsoBy} (${SEES_PAY}), and this leaves that as it is.`] : []),
+    ...(a.paidAlsoBy ? [`Every employee's payslips still show through ${a.paidAlsoBy}, which lets them look after salaries (${FINANCE_GIVES}), and this leaves that as it is: take that away too to stop it.`] : []),
     ABILITY_STAYS_LINE,
   ],
   fields: [{ key: "from", label: "From", kind: "date" }],
