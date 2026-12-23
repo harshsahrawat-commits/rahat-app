@@ -55438,6 +55438,36 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("check 8: a teacher who may admit children of Class VII sees no book of a child in Class III, one who may for Class III does, and an office clerk loses the Class taken away and no other", async () => {
+      await inTx(async (as) => {
+        await library(as);
+        await issue("1041", { child: s.stuPriA });
+        const LEFT = "select accession_no, title from library_leaving_books($1, $2, null)";
+        const umbrella = [{ accession_no: "1041", title: "The Blue Umbrella" }];
+        const admits = async (user: string, given: boolean, level: string) => {
+          await as(null);
+          await client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from)
+             values ($1, (select id from staff where school_id = $1 and user_id = $2), 'pupils.admit', $3, 'classes', array[$4::uuid], '2026-04-01')`,
+            [S1, user, given, level],
+          );
+          await as(user);
+        };
+        await admits(TPRI, true, s.lvl7);
+        expect(await hintFrom(LEFT, [S1, s.stuPriA])).toBe("leaving_not_allowed");
+        await admits(P1, true, s.lvl3);
+        expect((await client.query(LEFT, [S1, s.stuPriA])).rows).toEqual(umbrella);
+        await admits(OFF, false, s.lvl7);
+        expect((await client.query(LEFT, [S1, s.stuPriA])).rows).toEqual(umbrella);
+        await as(null);
+        await client.query("delete from staff_abilities where school_id = $1 and code = 'pupils.admit' and not given", [S1]);
+        await admits(OFF, false, s.lvl3);
+        expect(await hintFrom(LEFT, [S1, s.stuPriA])).toBe("leaving_not_allowed");
+        await as(ADM);
+        expect((await client.query(LEFT, [S1, s.stuPriA])).rows).toEqual(umbrella);
+      });
+    });
+
     it("check 9: only whoever keeps the library reads its books, copies, rules and loans or changes any; Accounts, a teacher, the principal, a parent and the office are refused", async () => {
       await inTx(async (as) => {
         await library(as);
