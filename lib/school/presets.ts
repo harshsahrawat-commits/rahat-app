@@ -63,9 +63,11 @@ export const PRESET_POST_TITLES: readonly PresetPostTitle[] = [
   { kind: "library_lab", key: "laboratory_technical_assistant", name: "Laboratory Technical Assistant", usualLevels: null },
   { kind: "library_lab", key: "lab_attendant", name: "Lab Attendant", usualLevels: null },
   { kind: "transport", key: "transport_in_charge", name: "Transport In-charge", usualLevels: null },
-  { kind: "transport", key: "driver", name: "Driver", usualLevels: null },
-  { kind: "transport", key: "conductor", name: "Conductor", usualLevels: null },
-  { kind: "transport", key: "bus_attendant", name: "Bus Attendant", usualLevels: null },
+  // On the school's record with no sign-in until Driver and Marshal are user
+  // types of their own (the owner, 22 December 2026; docs/transport.md).
+  { kind: "support", key: "driver", name: "Driver", usualLevels: null },
+  { kind: "support", key: "conductor", name: "Conductor", usualLevels: null },
+  { kind: "support", key: "bus_attendant", name: "Bus Attendant", usualLevels: null },
   { kind: "support", key: "multi_tasking_staff", name: "Multi-Tasking Staff (Peon)", usualLevels: null },
   { kind: "support", key: "security_guard", name: "Security Guard", usualLevels: null },
   { kind: "support", key: "night_watchman", name: "Night Watchman", usualLevels: null },

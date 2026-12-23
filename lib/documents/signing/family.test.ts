@@ -73,6 +73,8 @@ function item(over: Row = {}): Row {
     asks_file: null,
     file_given_at: null,
     done_at: null,
+    paper_at: null,
+    paper_answer: null,
     ...over,
   };
 }
@@ -207,6 +209,16 @@ describe("asking for a code", () => {
       error: f.errors.notOpen,
     });
     expect(closed.callsFor("rpc.start_signed_copy")).toEqual([]);
+    expect(mockAdminRpc).not.toHaveBeenCalled();
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("sends no code once the school recorded the family's slip signed on paper, even for a copy begun before (a80)", async () => {
+    itemRow = item({ copy_id: COPY, signatures_done: 0, paper_at: "2026-12-22T06:00:00Z", paper_answer: "consent" });
+    expect(await requestFamilyCode(parentDb() as never, { noticeId: NOTICE, studentId: STUDENT, userId: PARENT, email: "p@x.test" }, COULDNT)).toEqual({
+      ok: false,
+      error: f.errors.notOpen,
+    });
     expect(mockAdminRpc).not.toHaveBeenCalled();
     expect(mockSend).not.toHaveBeenCalled();
   });

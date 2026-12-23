@@ -318,6 +318,15 @@ describe("when a save is refused", () => {
     expect(t.last()).toMatchObject({ kind: "saved" });
   });
 
+  it("never sends a body the database counts as too large, though its JSON alone is not (#1590)", async () => {
+    const t = setUp();
+    t.setBody({ type: "doc", content: Array.from({ length: 32_000 }, () => ({ type: "paragraph", content: [{ type: "text", text: "a" }] })) });
+    t.saver.changed();
+    await vi.advanceTimersByTimeAsync(SAVE_AFTER_PAUSE_MS);
+    expect(t.save).not.toHaveBeenCalled();
+    expect(t.last()).toEqual({ kind: "refused", error: DOCUMENTS_WORDS.refusals.body });
+  });
+
   it("never sends a body larger than the database takes", async () => {
     const t = setUp();
     t.setBody({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "क".repeat(BODY_MAX_BYTES / 3 + 1) }] }] });

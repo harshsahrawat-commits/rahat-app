@@ -945,6 +945,9 @@ export const FAMILY_SIGNING_SCREEN_WORDS = {
   signing: "Signing…",
   sending: "Sending…",
   signedOn: (day: string) => `Signed on ${day}.`,
+  /** The family returned the printed form signed in ink and the school recorded it (a80). */
+  signedOnPaper: (day: string, answer: string) => `Signed on paper. The school recorded it on ${day}, with the answer "${answer}".`,
+  paperHint: "There is nothing to sign here. The photo of the slip is under Signed forms on your child's Documents.",
   downloadCopy: "Download copy",
   finishHint: "Every signature is in, but Rahat couldn't finish your signed copy. Press Finish to try again.",
   finish: "Finish",
@@ -959,7 +962,10 @@ export const FAMILY_SIGNING_SCREEN_WORDS = {
   /** The child's Documents. */
   signedHeading: "Signed forms",
   signedLine: (number: string, day: string) => `${number} · Signed ${day}`,
-  signedHint: "Forms the school asked your family to sign, with your signatures and the certificate Rahat adds.",
+  /** A slip your family signed in ink that the school recorded (a80). */
+  paperLine: (number: string, day: string) => `${number} · Signed on paper ${day}`,
+  signedHint: "Forms the school asked your family to sign: on Rahat with your signatures and the certificate Rahat adds, or on paper with a photo of the slip.",
+  downloadPhoto: "Download photo",
   answersLine: (answers: readonly string[]) => (answers.length > 1 ? `Answers: ${answers.join("; ")}` : `Answer: ${answers[0] ?? ""}`),
 } as const;
 

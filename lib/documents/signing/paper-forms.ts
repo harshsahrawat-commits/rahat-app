@@ -69,6 +69,18 @@ export function toPaperForms(rows: readonly PaperRpcRow[]): SignedCopyRow[] {
   }));
 }
 
+/**
+ * A child's forms signed on paper as the family's own page shows them: only
+ * the slip that stands for each notice, and nothing to mark. A parent who also
+ * works at the school and recorded a slip, or is its admin, is sent the older
+ * slips too (child_forms_signed_on_paper() gives them to whoever may mark one
+ * a mistake), but on the family's side every parent sees the answer that
+ * counts, as every other family does.
+ */
+export function familyPaperForms(rows: readonly PaperRpcRow[]): SignedCopyRow[] {
+  return toPaperForms(rows.filter((r) => !r.replaced).map((r) => ({ ...r, can_mark_mistake: false })));
+}
+
 /** The forms signed on Rahat and on paper together, newest first. */
 export function withPaperForms(signed: readonly SignedCopyRow[], paper: readonly SignedCopyRow[]): SignedCopyRow[] {
   return [...signed, ...paper].sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt));

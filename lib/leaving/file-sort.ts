@@ -193,18 +193,22 @@ export async function sortWorkingFile(leaverName: string, parts: readonly SortPa
     const content = await fileBlocks(leaverName, labels, file);
     // One retry at most, each cut off at two minutes: one file never holds up the rest for long.
     const client = new Anthropic({ timeout: 120_000, maxRetries: 1 });
-    const response = await client.messages.parse({
+    // create(), not parse(): a declined answer need not fit the shape, and parse()
+    // would throw on it before the stop reason could be read (#508).
+    const format = zodOutputFormat(schemaFor(labels));
+    const response = await client.messages.create({
       model: FILE_SORT_MODEL,
       // A short answer with room for the thinking before it and a few passages.
       max_tokens: 8000,
       system: SORT_SYSTEM_PROMPT,
       messages: [{ role: "user", content }],
-      output_config: { effort: FILE_SORT_EFFORT, format: zodOutputFormat(schemaFor(labels)) },
+      output_config: { effort: FILE_SORT_EFFORT, format },
     });
     const usage = { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens };
     if (response.stop_reason === "refusal") return { ...unsure("refused"), usage };
-    if (!response.parsed_output) return { ...unsure("failed"), usage };
-    return { ...checkSort(file, parts, response.parsed_output), usage };
+    const answer = response.content.find((block) => block.type === "text");
+    if (!answer) return { ...unsure("failed"), usage };
+    return { ...checkSort(file, parts, format.parse(answer.text)), usage };
   } catch (e) {
     console.error("[file-sort] sorting failed:", e instanceof Anthropic.APIError || e instanceof AnthropicError ? e.message : "unknown error");
     return unsure("failed");

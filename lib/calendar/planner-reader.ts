@@ -112,18 +112,22 @@ export async function readPlannerPages(
     // One retry at most, and each try cut off at two minutes, inside the
     // Calendar page's five minutes (its maxDuration).
     const client = new Anthropic({ timeout: 120_000, maxRetries: 1 });
-    const response = await client.messages.parse({
+    // create(), not parse(): a declined answer need not fit the shape, and parse()
+    // would throw on it before the stop reason could be read (#508).
+    const format = zodOutputFormat(ReadingSchema);
+    const response = await client.messages.create({
       model: DEFAULT_MODEL,
       // Room for a full year's entries (a typical planner has 40 to 80) and
       // the thinking before them: an answer cut short does not parse.
       max_tokens: 16000,
       system: SYSTEM_PROMPT,
       messages: [{ role: "user", content }],
-      output_config: { effort: PLANNER_EFFORT, format: zodOutputFormat(ReadingSchema) },
+      output_config: { effort: PLANNER_EFFORT, format },
     });
     if (response.stop_reason === "refusal") return { ok: false, reason: "refused" };
-    if (!response.parsed_output) return { ok: false, reason: "failed" };
-    return { ok: true, reading: response.parsed_output, model: DEFAULT_MODEL };
+    const answer = response.content.find((block) => block.type === "text");
+    if (!answer) return { ok: false, reason: "failed" };
+    return { ok: true, reading: format.parse(answer.text), model: DEFAULT_MODEL };
   } catch (e) {
     if (e instanceof Anthropic.APIError || e instanceof AnthropicError) {
       console.error("[calendar-planner] reading failed:", e.message);

@@ -51,6 +51,7 @@ import {
   ACCEPT,
   DOCUMENT_KINDS,
   DOCUMENTS_BUCKET,
+  asTaken,
   fileProblem,
   kindsFor,
   MAX_FILES,
@@ -230,7 +231,8 @@ export default function ApplyForm({
     goTo(steps[stepIndex + 1]!);
   }
 
-  function addFile(kind: DocumentKind, file: File) {
+  function addFile(kind: DocumentKind, chosen: File) {
+    const file = asTaken(chosen);
     const why = fileProblem(file);
     setFileProblems((p) => ({ ...p, [kind]: why ? copy.documents.problems[why] : undefined }));
     if (why) return;

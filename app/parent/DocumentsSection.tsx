@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { documentPdfHref, fetchDocuments, fetchTransferPackage, signedCopyHref } from "./parent-api";
+import { documentPdfHref, fetchDocuments, fetchTransferPackage, paperSlipHref, signedCopyHref } from "./parent-api";
 import { answersLine, correctionLine, documentLine, signedLine, type ChildDocuments, type SignedCopyRow } from "./documents-view";
 import type { Loaded } from "./parent-view";
 import { PARENT_COPY } from "./copy";
@@ -209,9 +209,16 @@ function SignedForms({ studentId, signed }: { studentId: string; signed: readonl
                 <p className="mt-1 text-muted text-[15px] tabular-nums">{signedLine(copy)}</p>
                 {answers ? <p className="mt-0.5 text-muted text-[15px]">{answers}</p> : null}
               </div>
-              <a href={signedCopyHref(studentId, copy.id)} className={LINK}>
-                {SIGNED.downloadCopy}
-              </a>
+              {copy.paper ? (
+                // The photo of the slip signed in ink, as the school recorded it (a80).
+                <a href={paperSlipHref(studentId, copy.id)} className={LINK}>
+                  {SIGNED.downloadPhoto}
+                </a>
+              ) : (
+                <a href={signedCopyHref(studentId, copy.id)} className={LINK}>
+                  {SIGNED.downloadCopy}
+                </a>
+              )}
             </li>
           );
         })}

@@ -87,12 +87,12 @@ describe("the sheet", () => {
 });
 
 describe("the question before Publish while the teacher keeps typing (part 55's review of #1740)", () => {
-  it("asks about 3 blank children, then 2 once Aarav's mark is typed, and closes when the last blank gets a mark", () => {
+  it("asks about 3 blank children, then 2 once Aarav's mark is typed, and stays open with none left when the last blank gets a mark (#1757)", () => {
     const asked = { action: "publish", blanks: 3, seen: 3 };
     const two = followSheet(asked, 2);
     expect(two).toEqual({ action: "publish", blanks: 2, seen: 2 });
     expect(followSheet(two, 1)).toEqual({ action: "publish", blanks: 1, seen: 1 });
-    expect(followSheet(followSheet(two, 1), 0)).toBeNull();
+    expect(followSheet(followSheet(two, 1), 0)).toEqual({ action: "publish", blanks: 0, seen: 0 });
   });
 
   it("keeps the database's number while the sheet's own count has not moved, and follows the sheet once it does", () => {
@@ -100,7 +100,7 @@ describe("the question before Publish while the teacher keeps typing (part 55's 
     const fromDatabase = { action: "publish_and_share", blanks: 2, seen: 1 };
     expect(followSheet(fromDatabase, 1)).toBe(fromDatabase);
     expect(followSheet(fromDatabase, 2)).toEqual({ action: "publish_and_share", blanks: 2, seen: 2 });
-    expect(followSheet(fromDatabase, 0)).toBeNull();
+    expect(followSheet(fromDatabase, 0)).toEqual({ action: "publish_and_share", blanks: 0, seen: 0 });
   });
 
   it("does nothing while no question is open", () => {
