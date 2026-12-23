@@ -20,9 +20,13 @@ const may = (rows: [string, string | null][]) => ({
   "rpc.notice_audiences": { data: rows.map(([audience, target_id]) => ({ audience, target_id, label: target_id ?? audience, sort_order: 0 })) },
 });
 
+/** What notice_reach() answers: how many a notice would reach today, or its refusal. */
+const reach = (count: number) => ({ "rpc.notice_reach": { data: [{ recipient_count: count, no_sign_in_count: 0 }] } });
+const refused = (hint: string) => ({ "rpc.notice_reach": { error: { message: "refused", code: "42501", hint } } });
+
 describe("whether Mrs Sharma may write her notice again", () => {
-  it("yes, while she may still write to that teaching group", async () => {
-    await expect(mayWriteAgain(actor(may([["group", "english-3a"]])), { audience: "group", targets: ["english-3a"] })).resolves.toBe(true);
+  it("yes, while the database would still send it to that teaching group", async () => {
+    await expect(mayWriteAgain(actor({ ...may([["group", "english-3a"]]), ...reach(12) }), { audience: "group", targets: ["english-3a"] })).resolves.toBe(true);
   });
 
   it("no, once the group has closed or the admin has taken the sending of notices away from her", async () => {
@@ -31,17 +35,26 @@ describe("whether Mrs Sharma may write her notice again", () => {
   });
 
   it("no, when one of the two Classes it went to is no longer hers to write to", async () => {
-    await expect(mayWriteAgain(actor(may([["classes", "iii"]])), { audience: "classes", targets: ["iii", "iv"] })).resolves.toBe(false);
+    await expect(mayWriteAgain(actor({ ...may([["classes", "iii"]]), ...reach(30) }), { audience: "classes", targets: ["iii", "iv"] })).resolves.toBe(false);
+  });
+
+  it("no, when nobody is in that audience any more", async () => {
+    await expect(mayWriteAgain(actor({ ...may([["staff_subject", "french"]]), ...reach(0) }), { audience: "staff_subject", targets: ["french"] })).resolves.toBe(false);
   });
 
   it("yes for the whole school's parents while she may still write to them, and no afterwards", async () => {
-    await expect(mayWriteAgain(actor(may([["school", null]])), { audience: "school", targets: [] })).resolves.toBe(true);
+    await expect(mayWriteAgain(actor({ ...may([["school", null]]), ...reach(400) }), { audience: "school", targets: [] })).resolves.toBe(true);
     await expect(mayWriteAgain(actor(may([["section", "3-a"]])), { audience: "school", targets: [] })).resolves.toBe(false);
   });
 
-  it("for one child's parents, yes only while that child is still within her reach", async () => {
-    const reach = { ...may([["section", "3-a"]]), "rpc.children_in_scope": { data: ["aarav"] } };
-    await expect(mayWriteAgain(actor(reach), { audience: "child", targets: ["aarav"] })).resolves.toBe(true);
-    await expect(mayWriteAgain(actor(reach), { audience: "child", targets: ["kavya"] })).resolves.toBe(false);
+  it("for one child's parents, no once the child is beyond her reach or the admission was taken back", async () => {
+    const rows = may([["section", "3-a"]]);
+    await expect(mayWriteAgain(actor({ ...rows, ...reach(1) }), { audience: "child", targets: ["aarav"] })).resolves.toBe(true);
+    await expect(mayWriteAgain(actor({ ...rows, ...refused("notice_out_of_reach") }), { audience: "child", targets: ["aarav"] })).resolves.toBe(false);
+  });
+
+  it("a read that fails is an error, not a missing button", async () => {
+    const me = actor({ ...may([["section", "3-a"]]), "rpc.notice_reach": { error: { message: "timeout", code: "57014" } } });
+    await expect(mayWriteAgain(me, { audience: "section", targets: ["3-a"] })).rejects.toThrow();
   });
 });
