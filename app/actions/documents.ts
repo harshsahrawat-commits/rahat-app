@@ -152,6 +152,8 @@ function bodyToSave(body: unknown): { ok: true; body: Json; kind: RahatKind } | 
   if (!isDocumentBody(body)) return { ok: false, error: words.body };
   const checked = checkDocumentBody(body);
   if (!checked.ok) return { ok: false, error: checked.problem === "picture" ? words.picture : words.body };
+  // Measured again: the schema fills attributes in, which makes the body larger (#1590).
+  if (!fitsBody(checked.body)) return { ok: false, error: words.body };
   return { ok: true, body: checked.body as Json, kind: "document" };
 }
 

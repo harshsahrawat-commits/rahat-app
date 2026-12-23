@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readStudentLayout } from "@/lib/adapting/student-layout-reader";
 import { readPlannerPages } from "@/lib/calendar/planner-reader";
+import { sortWorkingFile } from "@/lib/leaving/file-sort";
 import { readExampleCard } from "./example-reader";
 
 beforeEach(() => {
@@ -40,6 +41,11 @@ describe("A file Claude declines to read", () => {
 
   it("is reported as declined for a student list's layout, with what the call used", async () => {
     expect(await readStudentLayout("Name | Class")).toMatchObject({ ok: false, reason: "refused", usage: { inputTokens: 1, outputTokens: 1 } });
+  });
+
+  it("is reported as declined for a leaver's working file, with what the call used", async () => {
+    const sorted = await sortWorkingFile("Sunita Gupta", [{ key: "group:6b", label: "Hindi, 6-B" }], { kind: "text", title: "Notes", text: "Week 1" });
+    expect(sorted).toMatchObject({ unsure: "refused", usage: { inputTokens: 1, outputTokens: 1 } });
   });
 
   it("is reported as declined for a year planner", async () => {

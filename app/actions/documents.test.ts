@@ -172,6 +172,13 @@ describe("the lock and saving", () => {
     expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 2, body: web })).toEqual({ ok: false, error: words.picture });
   });
 
+  it("refuses a document the database would count as too large once the schema has filled it in (#1590)", async () => {
+    const supabase = setup({ "rpc.save_document": { data: 2 } });
+    const body = { type: "doc", content: Array.from({ length: 25_000 }, () => ({ type: "paragraph", content: [{ type: "text", text: "a" }] })) };
+    expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 1, body })).toEqual({ ok: false, error: words.body });
+    expect(supabase.callsFor("rpc.save_document")).toHaveLength(0);
+  });
+
   it("keeps the person's words as a copy, titled from the document they may open", async () => {
     const supabase = setup({ "workspace_documents.select": { data: { title: "PTM letter" } }, "rpc.create_document": { data: id(8) } });
     expect(await saveWorkspaceDocumentAsCopy("sunrise", { documentId: DOC, body: BODY })).toEqual({ ok: true, value: id(8) });
