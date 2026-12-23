@@ -247,6 +247,11 @@ function GroupCard({
     setAnnounce(message);
     heading.current?.focus();
   };
+  // Someone's time ended beside an open form: the form stays, with what is typed in it.
+  const ended = (message: string) => {
+    setAnnounce(message);
+    heading.current?.focus();
+  };
 
   return (
     <article aria-labelledby={`${g.id}-name`} className="flex h-full flex-col gap-3 rounded-md border border-border bg-surface px-5 py-4">
@@ -266,7 +271,7 @@ function GroupCard({
           <ul>
             {g.inCharge.map((p) => (
               <li key={p.id}>
-                <InChargeRow school={school} copy={copy} group={g} person={p} today={today} onDone={said} />
+                <InChargeRow school={school} copy={copy} group={g} person={p} today={today} onDone={ended} />
               </li>
             ))}
           </ul>
@@ -296,7 +301,7 @@ function GroupCard({
             <ConfirmRemove
               label={copy.close.button}
               ariaLabel={copy.close.aria(g.name)}
-              question={copy.close.question(g.name, g.children, g.inCharge.map((p) => p.name))}
+              question={copy.close.question(g.name, g.children, g.inCharge)}
               confirmLabel={copy.close.button}
               pendingLabel={copy.close.closing}
               cancelLabel={ADMIN_COPY.common.cancel}

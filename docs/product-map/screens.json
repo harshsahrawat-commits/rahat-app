@@ -9541,11 +9541,11 @@
     "On each card: a spot in the house's colour (its word is read aloud), the name, '212 children' (or '1 child', 'No children yet'), the note such as 'Fridays, last period', and 'In charge' with each person and 'since 1 April 2026', 'from 5 January 2027' or '1 April 2026 to 31 March 2027'; 'Nobody yet' when none",
     "'Add house', 'Add club' or 'Add team': Name, Colour (houses only; the first colour no other house has is offered, and 'No colour' may be chosen) and 'Note' (optional)",
     "'Add in-charge' (read aloud as 'Put someone in charge of Chess Club'): Person (staff who can sign in) and From (today unless changed), then Save; when the school has stopped using the responsibility, a line saying where to use it again instead of the form; 'Nobody on your Staff page can sign in yet.' with no staff",
-    "'End' beside each person in charge: Last day, then End",
+    "'End' beside each person in charge: Last day, then End; a form open on the card stays open, with what is typed in it",
     "'Edit': the name, colour and note, then Save",
-    "'Close' asks first: 'Close Chess Club? Its 24 children leave it today, and Mrs Sharma is no longer in charge. You can open it again later; it then starts empty.'",
+    "'Close' asks first: 'Close Chess Club? Its 24 children leave it today, and Mrs Sharma is no longer in charge. You can open it again later; it then starts empty.' Each person is named once, however many times in charge they have",
     "'Closed (1)', folded under each list: each closed one with 'closed on 22 December 2026' and 'Reopen'",
-    "Plain-words confirmations ('Udaigiri added.', 'Mrs Sharma is in charge of Chess Club.', 'Chess Club closed.') and refusals beside the field, such as 'Your school already has a house with that name.'",
+    "Plain-words confirmations ('Udaigiri added.', 'Mrs Sharma is in charge of Chess Club.', 'Chess Club closed.', 'Chess Club is open again, with no children in it and nobody in charge.') and refusals beside the field, such as 'Your school already has a house with that name.'",
     "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
    "actions": [
@@ -9559,25 +9559,25 @@
      "label": "Edit, then Save",
      "does": "Changes its name, a house's colour and its note",
      "calls": "app/actions/setup-clubs.changeStudentGroup",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:281"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:286"
     },
     {
      "label": "Add in-charge, then Save",
      "does": "Puts a member of staff in charge from a day, through the responsibility House master or mistress (a house) or Club or activity in-charge (a club or a team)",
      "calls": "app/actions/setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:403"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:408"
     },
     {
      "label": "End, then End",
      "does": "Ends a person's time in charge on their last day",
      "calls": "app/actions/setup-responsibilities.endResponsibility",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:348"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:353"
     },
     {
      "label": "Close, then Close",
      "does": "After asking, closes it today: every child leaves it and nobody is in charge of it any more; what it was is kept",
      "calls": "app/actions/setup-clubs.closeStudentGroup",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:305"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:310"
     },
     {
      "label": "Reopen",

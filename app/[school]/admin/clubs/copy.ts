@@ -13,6 +13,9 @@ import { DEFAULT_TERMS, type Terms } from "@/lib/terms";
 const andNames = (names: readonly string[]) =>
   names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 
+/** Each person's name once, however many times in charge they have here: until 31 December, and again from 5 January. */
+export const eachOnce = (inCharge: readonly { staffId: string; name: string }[]): string[] => [...new Map(inCharge.map((p) => [p.staffId, p.name] as const)).values()];
+
 export function clubsCopy(t: Terms = DEFAULT_TERMS) {
   const kinds: Record<StudentGroupKind, { heading: string; one: string; none: string; add: string; example: string }> = {
     house: { heading: "Houses", one: "house", none: "No houses yet.", add: "Add house", example: "Udaigiri" },
@@ -52,7 +55,8 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
       button: "Close",
       aria: (name: string) => `Close ${name}`,
       /** Said before anything ends: who leaves it today, and that it can come back. */
-      question: (name: string, children: number, teachers: readonly string[]) => {
+      question: (name: string, children: number, inCharge: readonly { staffId: string; name: string }[]) => {
+        const teachers = eachOnce(inCharge);
         const leave = children === 0 ? null : children === 1 ? "Its 1 child leaves it today" : `Its ${children} children leave it today`;
         const end = teachers.length === 0 ? null : `${andNames(teachers)} ${teachers.length === 1 ? "is" : "are"} no longer in charge`;
         const ends = leave && end ? `${leave}, and ${end}. ` : leave ? `${leave}. ` : end ? `${end}. ` : "";
@@ -67,7 +71,7 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
       open: "Reopen",
       openAria: (name: string) => `Reopen ${name}`,
       opening: "Opening…",
-      opened: (name: string) => `${name} is open again. Put its children and the teacher in charge back in.`,
+      opened: (name: string) => `${name} is open again, with no children in it and nobody in charge.`,
     },
     lead: {
       button: "Add in-charge",

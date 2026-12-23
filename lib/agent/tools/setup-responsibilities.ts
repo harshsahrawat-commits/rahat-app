@@ -27,6 +27,7 @@ import { readData } from "@/lib/supabase/read-guard";
 import { oneClassNamed } from "@/lib/school/presets";
 import { RESPONSIBILITY_CODE } from "@/lib/school/responsibilities";
 import { endsAfter, firstToStart, runsOnOrAfter } from "@/lib/school/still-running";
+import { STUDENT_GROUP_CALLED_MAX } from "@/lib/school/student-groups";
 import { codeFor } from "@/lib/school/validate";
 import {
   ADD_RESPONSIBILITY_TOOL,
@@ -121,6 +122,18 @@ const MOST_ROWS = 400;
 const DATE = z.iso.date().nullable();
 const PERSON = z.string().trim().min(1).max(80);
 const DUTY = z.string().trim().min(1).max(60);
+
+/**
+ * The ones that run the house, club or team asked for: its name as Rahat
+ * writes it, else that name with or without its kind, so "Chess" is the Chess
+ * Club. "Football club" is never the Football team (#1811's review).
+ */
+function running(rows: readonly DutyHeld[], asked: string): DutyHeld[] {
+  const plain = (name: string) => squash(name.trim().replace(/\s+(house|club|team)$/i, ""));
+  const named = rows.filter((h) => h.studentGroup !== null);
+  const whole = named.filter((h) => squash(h.studentGroup!) === squash(asked));
+  return whole.length > 0 ? whole : named.filter((h) => plain(h.studentGroup!) === squash(asked) || squash(h.studentGroup!) === plain(asked));
+}
 
 export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = REAL_SETUP_DUTY_READS): AnyRahatTool[] {
   async function load(asked: string | null) {
@@ -353,7 +366,7 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       subject: z.string().trim().min(1).max(60).nullable(),
       classes: z.array(z.string().trim().min(1).max(40)).max(30).nullable(),
       departments: z.array(z.string().trim().min(1).max(40)).max(20).nullable().describe("For Leave approver only: department names, or null"),
-      studentGroup: z.string().trim().min(1).max(40).nullable().optional().describe("For end only: the house, club or team they are in charge of, when they are in charge of more than one; else null"),
+      studentGroup: z.string().trim().min(1).max(STUDENT_GROUP_CALLED_MAX).nullable().optional().describe("For end only: the house, club or team they are in charge of, when they are in charge of more than one; else null"),
       on: DATE.describe("YYYY-MM-DD, or null for today"),
     }),
     async run(a) {
@@ -403,8 +416,14 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
           if (!d) return { output: { notFound: `No department called "${asked}".`, departments: r.departments.map((x) => x.name) }, line: "Which department?" };
           if (!placeDepartments.includes(d)) placeDepartments.push(d);
         }
-        // Each house, club or team in someone's charge is a row of its own, so the name picks among them.
-        const held = r.held.filter((h) => h.staffId === p.id && h.code === k.code && (!a.studentGroup || (h.studentGroup !== null && squash(h.studentGroup) === squash(a.studentGroup))));
+        // Each house, club or team in someone's charge is a row of its own, so the
+        // name picks among them; the others are what they keep (#1811's review).
+        const ofTheJob = r.held.filter((h) => h.staffId === p.id && h.code === k.code);
+        const held = a.studentGroup ? running(ofTheJob, a.studentGroup) : ofTheJob;
+        if (a.studentGroup && held.length === 0) {
+          const others = ofTheJob.filter((h) => endsAfter(h.to, day) && ofThisSession(h));
+          if (others.length > 0) return not(`${p.name} holds ${andWords(others.map(r.what))}, not for ${a.studentGroup}: ask the admin which they mean.`, "Not that one");
+        }
         // An end ends all of a row, so it must be for just what was named. A job
         // given for Classes reaches its list alone: no list is the whole school.
         const reaches = (h: DutyHeld) => (k.scope === "classes" ? (h.classIds ?? []) : h.classId ? [h.classId] : []);
@@ -430,7 +449,7 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
         // Two rows may both fit what was named, such as one for Class I and one for
         // Class I and Mathematics: the one that names nothing more is the one meant,
         // or the wider row could never be ended (#1611's review).
-        const exactly = among.filter((h) => (section || h.sectionId === null) && (subject || h.subjectId === null) && (placesNamed || (reaches(h).every((id) => id === section?.classId) && (h.departmentIds ?? []).length === 0)));
+        const exactly = among.filter((h) => (section || h.sectionId === null) && (subject || h.subjectId === null) && (a.studentGroup || h.studentGroup === null) && (placesNamed || (reaches(h).every((id) => id === section?.classId) && (h.departmentIds ?? []).length === 0)));
         const one = among.length === 1 ? among : exactly;
         if (one.length !== 1) return { output: { several: `${p.name} holds ${k.label} more than once: ask the admin which.`, held: theirs.map(r.what) }, line: "Which one?" };
         const h = one[0]!;
@@ -438,13 +457,15 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
         const what = r.what(h);
         // What else of the job goes on after that day is named on the card and in
         // the reply, so the admin never thinks the whole job is over (#1611's review).
-        const keeps = held.filter((x) => x !== h && endsAfter(x.to, day) && ofThisSession(x)).map((x) => (x.from > day ? `${r.what(x)} from ${formatDate(x.from)}` : r.what(x)));
+        const keeps = ofTheJob.filter((x) => x !== h && endsAfter(x.to, day) && ofThisSession(x)).map((x) => (x.from > day ? `${r.what(x)} from ${formatDate(x.from)}` : r.what(x)));
         const c = ResponsibilityEnd.safeParse({ assignmentId: h.id, what, person: p.name, from: h.from, on: day, until: h.to, ...(keeps.length > 0 ? { keeps } : {}) });
         if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
         const proposed = card(END_RESPONSIBILITY_TOOL, SETUP_DUTY_TITLES.end(p.name, what), c.data, true, `end ${p.name}'s time as ${what}`);
         return keeps.length > 0 ? { ...proposed, output: { ...(proposed.output as Record<string, unknown>), keeps: `${p.name} keeps ${andWords(keeps)}.` } } : proposed;
       }
 
+      // Never a card that leaves out the house, club or team the admin named.
+      if (a.studentGroup) return not(`Rahat can't put anyone in charge of ${a.studentGroup} from here yet: the admin does it on School set-up, Clubs, houses and teams.`, "On its page");
       if (k.archived) return not(`The school has stopped using ${k.label}: use it again first.`, "Not in use");
       if (!p.teachable) return not(`${p.name} can't sign in, or has left, so the Staff page can't give them a responsibility.`, "Can't be given it");
       // Only a Leave approver is given for departments (audit F-059), and only switched-on ones, as the Staff page offers them.

@@ -47,12 +47,26 @@ test("25. A school's houses, clubs and teams: Anita makes the house Udaigiri and
     await expect(card("Chess Club").getByText(`${PEOPLE.sunita.name} is in charge of Chess Club.`)).toBeVisible();
   });
 
-  await step("Finish: a team made by mistake is closed after asking, and waits under Closed", async () => {
+  await step("Finish: a team made by mistake, with Sunita in charge of it, is closed after asking, and waits under Closed; ending her time first loses nothing typed in its form", async () => {
     await section("Teams").getByRole("button", { name: "Add team" }).click();
     await section("Teams").getByRole("textbox", { name: "Name" }).fill("Footbal");
     await section("Teams").getByRole("button", { name: "Add team" }).click();
+    await card("Footbal").getByRole("button", { name: "Put someone in charge of Footbal" }).click();
+    await card("Footbal").getByRole("combobox", { name: "Person" }).selectOption({ label: PEOPLE.sunita.name });
+    await card("Footbal").getByRole("button", { name: "Save" }).click();
+    await expect(card("Footbal").getByText(`${PEOPLE.sunita.name} is in charge of Footbal.`)).toBeVisible();
+
+    await card("Footbal").getByRole("button", { name: "Edit Footbal" }).click();
+    await card("Footbal").getByRole("textbox", { name: /^Note/ }).fill("Saturdays");
+    await card("Footbal").getByRole("button", { name: `End ${PEOPLE.sunita.name}'s time in charge of Footbal` }).click();
+    await card("Footbal").getByRole("button", { name: "End", exact: true }).click();
+    await expect(card("Footbal").getByText(`${PEOPLE.sunita.name}'s last day in charge of Footbal:`)).toBeVisible();
+    await expect(card("Footbal").getByRole("textbox", { name: /^Note/ })).toHaveValue("Saturdays");
+    await card("Footbal").getByRole("button", { name: "Save" }).click();
+    await expect(card("Footbal").getByText("Footbal saved.")).toBeVisible();
+
     await card("Footbal").getByRole("button", { name: "Close Footbal" }).click();
-    await expect(card("Footbal").getByText("Close Footbal? You can open it again later; it then starts empty.")).toBeVisible();
+    await expect(card("Footbal").getByText(`Close Footbal? ${PEOPLE.sunita.name} is no longer in charge. You can open it again later; it then starts empty.`)).toBeVisible();
     await card("Footbal").getByRole("button", { name: "Close", exact: true }).click();
     await expect(section("Teams").getByText("Footbal closed.")).toBeVisible();
     await expect(card("Footbal")).toHaveCount(0);
