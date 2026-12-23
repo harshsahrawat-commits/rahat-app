@@ -50943,6 +50943,64 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    /** On the owner connection: "Admit children" given to a colleague, or taken away, for one Class only. */
+    const admitsForClass = (uid: string, level: string, given = true) =>
+      client.query(
+        `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from)
+         values ($1, (select id from staff where school_id = $1 and user_id = $2), 'pupils.admit', $4, 'classes', array[$3::uuid], '2020-04-01')`,
+        [S1, uid, level, given],
+      );
+    const holdsItSomewhere = async () => one(await client.query<{ held: boolean }>("select has_ability($1, 'pupils.admit') as held", [S1])).held;
+    const refusedZoyasRequest = async (request: string) => {
+      expect(await office()).toEqual([]);
+      expect(await office(s.stuPriA)).toEqual([]);
+      expect(await makeHint(request, null)).toBe("certificate_not_office");
+      expect(await answerHint(request, "given")).toBe("certificate_not_office");
+      expect(await answerHint(request, "declined", "Please ask again.")).toBe("certificate_not_office");
+    };
+
+    it("a teacher who admits children for Class 7 only reads, starts and answers no request of Zoya's, of Class 3", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await admitsForClass(TSEC, s.lvl7);
+        await as(GPAR);
+        const request = await ask();
+        await as(TSEC);
+        expect(await holdsItSomewhere()).toBe(true);
+        await refusedZoyasRequest(request);
+      });
+    });
+
+    it("a teacher who admits children for Class 3 only reads Zoya's request, starts it and answers it", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await admitsForClass(TSEC, s.lvl3);
+        await as(GPAR);
+        const request = await ask();
+        await as(TSEC);
+        expect((await office()).map((r) => r.id)).toEqual([request]);
+        const doc = await make(request, null);
+        expect(await office()).toMatchObject([{ id: request, document_id: doc, document_state: "making" }]);
+        await client.query(ANSWER, [request, "declined", "Please ask again."]);
+        expect(await office(s.stuPriA)).toMatchObject([{ id: request, outcome: "declined" }]);
+      });
+    });
+
+    it("someone in the office who no longer admits children for Class 3 reads, starts and answers no request of Zoya's; the admin still does", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await admitsForClass(OFF, s.lvl3, false);
+        await as(GPAR);
+        const request = await ask();
+        await as(OFF);
+        expect(await holdsItSomewhere()).toBe(true);
+        await refusedZoyasRequest(request);
+        await as(ADM);
+        expect((await office()).map((r) => r.id)).toEqual([request]);
+        await client.query(ANSWER, [request, "given", null]);
+      });
+    });
+
     it("the office gives a certificate on paper, or declines it with a reason the family reads", async () => {
       await inTx(async (as) => {
         await as(GPAR);

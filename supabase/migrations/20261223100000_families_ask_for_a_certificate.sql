@@ -44,7 +44,9 @@
 --     certificate is often wanted). One open request for the same certificate
 --     at a time, and at most ten open for a child.
 --   The office is whoever admits children (pupils.admit: the office by
---     default, and the admin), who keep the children's records; who issues
+--     default, and the admin), who keep the children's records, and only for
+--     the children they hold it for (children_in_scope()): someone who admits
+--     for Class 7 alone reads and answers no request of Class 3. Who issues
 --     the certificate stays each school's choice (20261221230000).
 --   A transfer or school leaving certificate is not asked for here: the family
 --     tells the school the child is leaving, and the leaving steps make it.
@@ -395,24 +397,24 @@ language sql stable security definer set search_path = '' as $$
   left join public.staff c on c.id = r.closed_by_staff_id and c.school_id = r.school_id
   where r.school_id = p_school
     and st.archived_at is null
-    and (select public.has_ability(p_school, 'pupils.admit'))
+    and r.student_id in (select public.children_in_scope('pupils.admit'))
     and case when p_student is null then r.closed_at is null and r.taken_back_at is null else r.student_id = p_student end
   order by r.asked_at, r.id;
 $$;
 revoke execute on function public.certificate_requests_for_office(uuid, uuid) from public, anon;
 grant execute on function public.certificate_requests_for_office(uuid, uuid) to authenticated;
 comment on function public.certificate_requests_for_office(uuid, uuid) is
-  'The office''s read of the certificates families asked for: the school''s open ones, or every one of one child, the oldest first, with where the document started for each stands and the copy that stands of an issued one, its corrections followed. A child whose admission was entered in error is left out. For whoever admits children (pupils.admit: the office, and the admin); nothing for anyone else. 20261223100000.';
+  'The office''s read of the certificates families asked for: the school''s open ones, or every one of one child, the oldest first, with where the document started for each stands and the copy that stands of an issued one, its corrections followed. A child whose admission was entered in error is left out. For whoever admits children (pupils.admit: the office, and the admin), of the children they hold it for; nothing for anyone else. 20261223100000.';
 
--- The request, for the office to act on: locked, open, and of a school where
--- the signed-in person admits children. Called only by the functions below.
+-- The request, for the office to act on: locked, open, and of a child the
+-- signed-in person admits children for. Called only by the functions below.
 create or replace function public.certificate_request_for_change(p_request uuid) returns public.certificate_requests
 language plpgsql security definer set search_path = '' as $$
 declare
   v_r public.certificate_requests%rowtype;
 begin
   select r.* into v_r from public.certificate_requests r where r.id = p_request for update;
-  if v_r.id is null or not public.has_ability(v_r.school_id, 'pupils.admit') then
+  if v_r.id is null or v_r.student_id not in (select public.children_in_scope('pupils.admit')) then
     raise exception 'only the office answers a family''s request for a certificate'
       using errcode = 'insufficient_privilege', hint = 'certificate_not_office';
   end if;
@@ -428,7 +430,7 @@ end;
 $$;
 revoke execute on function public.certificate_request_for_change(uuid) from public, anon, authenticated, service_role;
 comment on function public.certificate_request_for_change(uuid) is
-  'A certificate request, locked for the office to act on, or a refusal: not the office (certificate_not_office), or no longer open, a child entered in error included (certificate_closed). For the certificate request functions only; 20261223100000.';
+  'A certificate request, locked for the office to act on, or a refusal: not someone who admits children for this child (certificate_not_office), or no longer open, a child entered in error included (certificate_closed). For the certificate request functions only; 20261223100000.';
 
 -- Starts the document for a request in the maker's own Workspace, in one step
 -- with remembering it, so a half-done press leaves neither. p_layout empty is
