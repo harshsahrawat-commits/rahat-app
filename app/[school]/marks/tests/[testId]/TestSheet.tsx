@@ -452,6 +452,7 @@ function Row({
   const [typed, setTyped] = useState(boxText(row.mark));
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const sent = useRef(0);
   const fieldId = `mark-${row.studentId}`;
   const absent = row.mark.kind === "absent";
   const outOf = formatMarks(maxMarks);
@@ -473,18 +474,22 @@ function Row({
       next === "absent" ? { kind: "absent" } : next.trim() === "" ? { kind: "none" } : { kind: "marks", value: Number(next.trim()) };
     setError(null);
     const release = onHold(row.studentId, nextMark);
+    const mine = ++sent.current;
     startTransition(async () => {
       const result = await saveMark(slug, { testId, studentId: row.studentId, mark: next });
       const putBack = release(result.ok);
-      if (!result.ok) {
+      // A refusal of an older value says nothing about the one sent after it.
+      if (!result.ok && mine === sent.current) {
         if (putBack) setTyped(boxText(putBack));
         setError(result.error);
       }
     });
   }
 
+  // A value changed while an earlier one is still saving is sent too (#1784): saves run one after another, in the
+  // order sent, and Publish runs after them.
   function commit() {
-    if (pending || absent) return;
+    if (absent) return;
     const now = typed.trim();
     if (now === boxText(row.mark)) return;
     // Refused here first, in the same words the action uses, so a typo never shows as a mark.

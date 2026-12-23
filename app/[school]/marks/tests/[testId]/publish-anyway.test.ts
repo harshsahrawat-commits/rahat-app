@@ -163,3 +163,41 @@ describe("Publish while a mark's box holds a refused value (#1782)", () => {
     expect(releaseTest).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("A mark corrected while its first save is still going (#1784)", () => {
+  /** Types in Diya's box and presses Enter, the box keeping the keyboard. */
+  async function typeAndEnter(value: string) {
+    await act(async () => {
+      box().focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(box(), value);
+      box().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => box().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+  }
+
+  it("Tarun types 14, changes it to 15 while the 14 is saving and presses Publish: the 15 is sent, and sent before Publish", async () => {
+    saveMark.mockReturnValueOnce(new Promise(() => {}));
+    show({ kind: "none" });
+    await typeAndEnter("14");
+    await typeAndLeave("15");
+    await act(async () => button("Publish").click());
+    expect(saveMark.mock.calls.map((call) => call[1].mark)).toEqual(["14", "15"]);
+    expect(saveMark.mock.invocationCallOrder[1]).toBeLessThan(releaseTest.mock.invocationCallOrder[0]!);
+    expect(box().value).toBe("15");
+  });
+
+  it("The 14 is refused after the 15 was sent: the box keeps 15 with no refusal left under it", async () => {
+    let first!: (answer: unknown) => void;
+    let second!: (answer: unknown) => void;
+    // One server action at a time, in the order sent: the 14 is always answered first.
+    saveMark.mockReturnValueOnce(new Promise((done) => (first = done)));
+    saveMark.mockReturnValueOnce(new Promise((done) => (second = done)));
+    show({ kind: "none" });
+    await typeAndEnter("14");
+    await typeAndLeave("15");
+    await act(async () => first({ ok: false, error: "That did not save." }));
+    await act(async () => second({ ok: true }));
+    expect(box().value).toBe("15");
+    expect(page.textContent).not.toContain("That did not save.");
+  });
+});
