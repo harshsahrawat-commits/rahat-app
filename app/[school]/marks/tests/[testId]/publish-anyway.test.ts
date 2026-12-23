@@ -99,3 +99,41 @@ describe("Publish anyway while the teacher keeps typing (#1757)", () => {
     expect(page.textContent).not.toContain("1 child has no mark");
   });
 });
+
+describe("Publish while a mark's box holds a refused value (#1782)", () => {
+  const notPublished = "Not published. Diya Test's mark was not taken: correct it first.";
+
+  it("Tarun types 25 out of 20 in Diya's box and presses Publish anyway: nothing is published, and 14 then publishes", async () => {
+    show({ kind: "none" });
+    act(() => button("Publish").click());
+    await typeAndLeave("25");
+    await act(async () => button("Publish anyway").click());
+    expect(releaseTest).not.toHaveBeenCalled();
+    expect(page.textContent).toContain(notPublished);
+
+    await typeAndLeave("14");
+    expect(page.textContent).not.toContain("was not taken");
+    await act(async () => button("Publish anyway").click());
+    expect(releaseTest).toHaveBeenCalledWith("dev-school", { testId: "test-7", action: "publish", confirmedBlanks: 0 });
+  });
+
+  it("A refused 25 typed over Diya's 14: Publish does not publish the old mark behind it, and putting 14 back does", async () => {
+    show({ kind: "marks", value: 14 });
+    await typeAndLeave("25");
+    await act(async () => button("Publish").click());
+    expect(releaseTest).not.toHaveBeenCalled();
+    expect(page.textContent).toContain(notPublished);
+
+    await typeAndLeave("14");
+    await act(async () => button("Publish").click());
+    expect(releaseTest).toHaveBeenCalledTimes(1);
+  });
+
+  it("With a child still blank and a refused value in the box, Publish does not ask: it says which mark to correct", async () => {
+    show({ kind: "none" });
+    await typeAndLeave("-3");
+    await act(async () => button("Publish").click());
+    expect(page.textContent).not.toContain("Publish anyway?");
+    expect(page.textContent).toContain(notPublished);
+  });
+});

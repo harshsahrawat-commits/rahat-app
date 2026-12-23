@@ -778,6 +778,11 @@ test("37. A test before and after Publish: Tarun deletes Unit test 6, never publ
     await tarun.getByRole("button", { name: "Publish", exact: true }).click();
     const anyway = tarun.getByRole("button", { name: "Publish anyway" });
     await expect(anyway).toBeVisible();
+    // 25 is more than the test's 20: the same press must not publish without it (#1782).
+    await tarun.getByRole("textbox", { name: "Mark for Kabir Test, out of 20" }).fill("25");
+    await anyway.click();
+    await expect(tarun.getByText("Not published. Kabir Test's mark was not taken: correct it first.")).toBeVisible();
+    await expect(tarun.getByRole("button", { name: "Unpublish" })).toHaveCount(0);
     await tarun.getByRole("textbox", { name: "Mark for Kabir Test, out of 20" }).fill("9");
     await anyway.click();
     await expect(tarun.getByRole("button", { name: "Unpublish" })).toBeVisible();

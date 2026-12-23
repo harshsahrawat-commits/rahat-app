@@ -17395,31 +17395,31 @@
      "label": "A mark, or Absent",
      "does": "Saves the child's mark as the teacher leaves the box, refusing a number above the test's maximum, below 0, or with more than two decimals",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:417"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:448"
     },
     {
      "label": "Speak marks / Stop listening, and a child's name when asked which child",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; every mark for one child is saved at once, as a typed mark is, and 'undo' puts the child's earlier mark back. A name heard a letter or so off, such as 'Lalremurata' for Lalremruata, is taken only when it fits exactly one child on the sheet; a name that fits two children or none saves nothing until the teacher chooses. Where HEARD_NAMES is on (off everywhere for now), a model offers the one or two children a name that fits none may mean ('Did you mean Souvik Das?'), and only a tap on the child saves the mark. 'Roll seventeen, forty-eight' is read as roll 17, mark 48",
      "calls": "app/actions/marks.saveMark",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:138"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:147"
     },
     {
      "label": "Save note",
      "does": "Saves the teacher's own note on a mark, which only the group's teachers see",
      "calls": "app/actions/marks.saveMarkNote",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:553"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:590"
     },
     {
      "label": "Speak / Stop listening (in a note)",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page. A name of a child on the sheet heard with only a vowel or an h off is written as the school writes it when no other name is near it, with a line under Speak saying so. Where HEARD_NAMES is on (off everywhere for now), a model offers the one or two children another name in the new words may mean, and a tap writes the name the school's way",
      "calls": "POST /api/speech",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:682"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:719"
     },
     {
      "label": "Publish / Share marks / Unpublish / Stop sharing / Publish & share",
-     "does": "Takes the step, Publish after 'Publish anyway' while children have no mark (they stay blank, out of the class average; if the last blank is filled while Rahat asks, the question says no child is left without a mark and the same button reads Publish); writes every step to the test's history with who and when",
+     "does": "Takes the step, Publish after 'Publish anyway' while children have no mark (they stay blank, out of the class average; if the last blank is filled while Rahat asks, the question says no child is left without a mark and the same button reads Publish; while a box holds a value that is not a mark, nothing is published and a line names the child to correct); writes every step to the test's history with who and when",
      "calls": "app/actions/marks.releaseTest",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:244"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:267"
     },
     {
      "label": "Delete / Delete forever",
@@ -17457,7 +17457,7 @@
      "label": "Delete forever",
      "to": "/[school]/marks/groups/[groupId]",
      "when": "Once a test never published is deleted, back to its group's tests",
-     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:290"
+     "at": "app/[school]/marks/tests/[testId]/TestSheet.tsx:313"
     },
     {
      "label": "(adding a test)",

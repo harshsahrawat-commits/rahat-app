@@ -101,6 +101,15 @@ export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, 
   const editable = mine && state === "working";
   const [next, setNext] = useState<string | null>(null);
 
+  // The boxes holding a value that is not a mark (25 out of 20), by child, noted as each letter is typed: leaving
+  // the box and pressing Publish are one press, so the press must see it at once (#1782).
+  const refused = useRef(new Map<string, string>());
+  const onBox = useCallback((studentId: string, refusedFor: string | null) => {
+    if (refusedFor === null) refused.current.delete(studentId);
+    else refused.current.set(studentId, refusedFor);
+  }, []);
+  const refusedName = useCallback(() => refused.current.values().next().value ?? null, []);
+
   const update = useCallback(
     (studentId: string, change: Partial<SheetRow>) => setRows(rowsNow.current.map((r) => (r.studentId === studentId ? { ...r, ...change } : r))),
     [setRows],
@@ -168,6 +177,7 @@ export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, 
           testName={testName}
           marks={counts.marked + counts.absent}
           afterDelete={afterDelete}
+          refusedName={refusedName}
         />
       ) : null}
       {!editable && state !== "working" ? <p className="mt-4 text-muted text-[15px]">{mine ? COPY.test.frozen : COPY.test.readOnly}</p> : null}
@@ -190,6 +200,7 @@ export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, 
               editable={editable}
               onChange={update}
               onHold={hold}
+              onBox={onBox}
             />
           ))}
         </ol>
@@ -209,6 +220,7 @@ function Release({
   testName,
   marks,
   afterDelete,
+  refusedName,
 }: {
   slug: string;
   testId: string;
@@ -223,6 +235,8 @@ function Release({
   /** Marks given so far (a number or Absent), named in the question before a delete. */
   marks: number;
   afterDelete: string;
+  /** The first child whose box holds a value that is not a mark, or null. */
+  refusedName: () => string | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -234,6 +248,15 @@ function Release({
   // A refused delete shows in the box, which stays open, not under the buttons behind it.
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const R = COPY.release;
+  // A Publish that was stopped because a box holds a refused value: the line naming the child shows until it is put right.
+  const [stopped, setStopped] = useState(false);
+  const stoppedFor = stopped ? refusedName() : null;
+  function stop(action: ReleaseAction) {
+    const stops = (action === "publish" || action === "publish_and_share") && refusedName() !== null;
+    setStopped(stops);
+    if (stops) setError(null);
+    return stops;
+  }
   // The sheet's count as it stands when Publish answers, not as it stood when it was pressed (#1757).
   const missingNow = useRef(missing);
   missingNow.current = missing;
@@ -244,7 +267,7 @@ function Release({
 
   // `confirmedBlanks`: how many children with no mark the teacher agreed to publish (0 when none was asked about).
   function run(action: ReleaseAction, confirmedBlanks?: number) {
-    if (pending) return;
+    if (pending || stop(action)) return;
     setError(null);
     setAsking(null);
     setDoing(action);
@@ -266,7 +289,7 @@ function Release({
   }
   // Publish at once when every child is done; otherwise say how many are blank and ask.
   function publish(action: ReleaseAction) {
-    if (pending) return;
+    if (pending || stop(action)) return;
     if (missing > 0) {
       setError(null);
       setAsking({ action, blanks: missing, seen: missing });
@@ -381,6 +404,11 @@ function Release({
           {error}
         </p>
       ) : null}
+      {stoppedFor ? (
+        <p role="alert" className="mt-2 text-[15px] text-primary-hover">
+          {R.boxRefused(stoppedFor)}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -400,6 +428,7 @@ function Row({
   editable,
   onChange,
   onHold,
+  onBox,
 }: {
   row: SheetRow;
   /** The school, where the server can hear: Speak into the note (voice V5), and the sheet's children's names. */
@@ -413,6 +442,8 @@ function Row({
   onChange: (studentId: string, change: Partial<SheetRow>) => void;
   /** Shows a mark until its save answers; the function it returns lets go, putting the server's mark back if not saved (and returning it). */
   onHold: (studentId: string, mark: MarkValue) => (saved: boolean) => MarkValue | null;
+  /** Says whether the box now holds a value that is not a mark: the child's name if so, else null. */
+  onBox: (studentId: string, refusedFor: string | null) => void;
 }) {
   const [typed, setTyped] = useState(boxText(row.mark));
   const [pending, startTransition] = useTransition();
@@ -421,7 +452,10 @@ function Row({
   const absent = row.mark.kind === "absent";
   const outOf = formatMarks(maxMarks);
 
-  useEffect(() => setTyped(boxText(row.mark)), [row.mark]);
+  useEffect(() => {
+    setTyped(boxText(row.mark));
+    onBox(row.studentId, null);
+  }, [row.mark, row.studentId, onBox]);
 
   function save(next: string | "absent") {
     const nextMark: MarkValue =
@@ -485,7 +519,10 @@ function Row({
               placeholder={absent ? COPY.sheet.absent : ""}
               readOnly={absent}
               aria-invalid={error ? true : undefined}
-              onChange={(e) => setTyped(e.target.value)}
+              onChange={(e) => {
+                setTyped(e.target.value);
+                onBox(row.studentId, parseMark(e.target.value, maxMarks).ok ? null : row.name);
+              }}
               onBlur={commit}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {

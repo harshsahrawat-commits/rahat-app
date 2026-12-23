@@ -135,6 +135,8 @@ export const MARKS_COPY = {
     anyway: "Publish anyway",
     // The open question once the last blank is filled (#1757).
     noGaps: "No child is left without a mark.",
+    // A box holds a value that is not a mark, so Publish would go without what the teacher typed (#1782).
+    boxRefused: (child: string) => `Not published. ${child}'s mark was not taken: correct it first.`,
     back: "Back",
     // A test never published can be deleted, its marks with it (Harsh, 22 December 2026, audit F-268, pick c).
     delete: "Delete",
