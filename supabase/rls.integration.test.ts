@@ -29108,7 +29108,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("there is no co-Class teacher (#198, #1567; 20261224170000): Mr Verma, whose own school duty is called Co-class teacher of 3-A, is offered to 3-A's families only by his name, and a message already with him as Class teacher moves to 3-A's Class teacher on the next clock run", async () => {
+    it("there is no co-Class teacher (#198, #1567; 20261224170000): Mr Verma, whose own school duty is called Co-class teacher of 3-A, is offered to 3-A's families only by his name, a message already with him as Class teacher moves to 3-A's Class teacher on the next clock run, and when her post ends with nobody named it never passes to him", async () => {
       await inTx(async (as) => {
         await people();
         const rct = await staffOf(RCT);
@@ -29145,6 +29145,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await upkeep()).moved).toBe(1);
         expect(await state(held)).toMatchObject({ state: "open", kind: "staff", staff_id: rct, via: "class_teacher", name: "rct" });
         expect(Object.values(await upkeep()).every((n) => n === 0)).toBe(true);
+
+        // Mrs Rao's time as 3-A's Class teacher ends and nobody is named in her
+        // place yet: the message stays with her, and Mr Verma's own duty never
+        // makes him the one it passes to.
+        await client.query(
+          `update responsibility_assignments set valid_to = ${TODAY} - 1 where staff_id = $1 and code = 'class_teacher'`,
+          [rct],
+        );
+        expect((await upkeep()).moved).toBe(0);
+        expect(await state(held)).toMatchObject({ state: "open", kind: "staff", staff_id: rct, via: "class_teacher" });
+
+        // Once she leaves too, it goes to the office, still not to him.
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [RCT, S1]);
+        expect((await upkeep()).moved).toBe(1);
+        expect(await state(held)).toMatchObject({ state: "open", kind: "office", staff_id: null, via: "office" });
       });
     });
 
