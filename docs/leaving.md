@@ -212,7 +212,8 @@ from the day after it (the plan's Part 3, built in L6; the admin's screen,
   periods, by the long-leave plan's rules with no end date
   (`lib/leave/long-leave-plan.ts`, with `subjectOnly`): the school's
   substitution order, at most its "substitutions a day" of extra periods on
-  any one day, never the principal unless the school allows it. A period a
+  any one day, counting the classes its Apply has already handed over and
+  those a long leave's plan gave, never the principal unless the school allows it. A period a
   colleague is already booked as a substitute in, on any day from the
   handover on, is not free, as the timetable's guard counts it (one for
   her own lessons too: Apply calls it off only after moving a swap's
@@ -225,7 +226,8 @@ from the day after it (the plan's Part 3, built in L6; the admin's screen,
   (the same day first); only a lesson that has begun by the handover day
   moves, as Apply allows. A swap never moves a lesson a long leave's plan gave
   the colleague, told as the timetable upload tells it (`markTemporary()`): a
-  moved one would stay with them if the teacher came back early. Swaps follow the same order as the classes: never the
+  moved one would stay with them if the teacher came back early. Nor does it
+  move a class this plan's Apply has already handed to them. Swaps follow the same order as the classes: never the
   principal unless the school allows it, and then only when nobody else's
   swap fits, then the fewest moves, then the school's substitution order. Each Section she is Class teacher of on
   her last day gets a proposed next Class teacher, by the long-leave plan's
