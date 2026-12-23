@@ -2,7 +2,7 @@
 purpose: How Rahat keeps a school's principal, vice principal and admin up to date with the board's circulars (CBSE), and where each part is kept
 read_when: Changing the board circulars, the tick "Receive the board's circulars", or anything that reads CBSE's page
 kind: living
-verified: 2026-12-22 at 9aefec6
+verified: 2026-12-23 at 07e9da8
 ---
 # The board's circulars
 
@@ -140,9 +140,18 @@ copy, from 5 to 9 in India's morning, at most 5 a run, the oldest first, while t
   information, with no Classes; a second line of "For information: schools need do nothing"
   still makes it information.
 - **One row of `board_circular_readings`** keeps the lines, the decision, the model and every JEV
-  answer with the quote. A circular is tried on the day it was kept and the day after, in the
-  morning's four hours, so a PDF the model cannot read costs at most eight tries and is then
-  shown by its title alone.
+  answer with the quote.
+- **Only a failure of the circular's own counts against it** (#1812). The reader works in the
+  morning's four hours, at most five circulars a run, those that never failed first and then the
+  oldest. Claude refusing the circular, giving no usable answer or taking a whole minute counts,
+  and so does a reading the database refused to keep; after two mornings of those, at most eight
+  tries, it is shown by its title alone. No credit, a bad key, too many calls, Anthropic being
+  down or a copy that would not open counts for nothing: the circular waits for a later morning,
+  up to 14 days counting the day it was kept. No credit, a bad key or too many calls also ends
+  that hour's reading, since the next circular would meet the same. The tries that count are kept
+  in the run's `clock_runs` summary (`boardReading.ownFailures`, the circulars' ids); when the
+  earlier runs cannot be read, nothing is read that hour. No credit also emails the Rahat team
+  (`docs/operations.md`, "Rahat's clock").
 
 **The bank** (`lib/board-circulars/bank.ts`) holds thirty past circulars, 22 July to 17 November
 2026, marked on 28 November 2026 by a Claude reader from the PDFs (the owner may change any mark),
@@ -167,9 +176,9 @@ shows none, in its lists and its menu alike. A circular shows its newest reading
   is not the principal's.
 - **For your information**: every other circular, and one whose day has passed, for 30 days from
   the day Rahat kept it. A circular still being read (it has Rahat's copy, no reading, and was kept
-  within the reader's two days) waits for its lines, so it arrives once; one Rahat could not read,
+  the day before or today) waits for its lines, so it arrives once; one Rahat could not read by then,
   or has no copy of, arrives by its title. It counts as New from when it first appears: its
-  first reading's time (a correction does not make it New again), the day after the reading days for one never read, its finding for one with no copy.
+  first reading's time (a correction does not make it New again), the day after those two days for one not read yet, its finding for one with no copy.
 - **The Board circulars page**, `/[school]/circulars`: every circular of the year with its
   standing (Act by a day, asks to act with no date, or For information), "Source: CBSE", its
   date, its Classes, the two lines, and **Open**, which shows Rahat's own copy

@@ -22,6 +22,7 @@
 
 import Anthropic, { AnthropicError } from "@anthropic-ai/sdk";
 import { FEEDBACK_REVIEW_EFFORT, FEEDBACK_REVIEW_MODEL } from "@/lib/ai-models";
+import { noteClaudeFailure } from "@/lib/claude-credit";
 import { readReviewMessage, reviewParams, reviewRefusal, type FeedbackReview, type ReviewResult } from "./review";
 
 /** A custom_id as the Batches API takes it. */
@@ -110,6 +111,7 @@ export async function collectReview(batchId: string, customId: string, review: F
 }
 
 function logFailure(what: string, e: unknown) {
+  noteClaudeFailure(e);
   if (e instanceof Anthropic.APIError || e instanceof AnthropicError) console.error(`[feedback-review-batch] ${what}:`, e.message);
   else console.error(`[feedback-review-batch] ${what}:`, e);
 }
