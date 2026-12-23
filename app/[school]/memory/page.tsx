@@ -52,7 +52,7 @@ import MemoryFilterForm from "./MemoryFilterForm";
 // each child they wrote about, each Section, colleague and the rest, and
 // "How I like to work" (components/memory/my-memory.ts, memoryCards). A
 // child's card leads to the child's page; any other card opens its whole
-// list here (?about=), where Correct, No longer true, Done and Delete work
+// list here (?about=), where Correct, Mark outdated, Done and Delete work
 // as on a child's page. Words to find (?q=) show what holds them as one
 // list: looked for by meaning in Supermemory, and "Related" under a note
 // finds the notes like it (pull request 8); with no key, or Supermemory

@@ -52,6 +52,12 @@ export type Permission = {
    * whole school's.
    */
   wholeSchool?: true;
+  /**
+   * Held only by a kind that reaches every child, never by one that reaches
+   * only the children in the person's care: the database refuses it there
+   * (staff_kinds_fees_whole_school, staff_kinds_transport_whole_school).
+   */
+  everyChild?: true;
 };
 
 export const PERMISSIONS = [
@@ -68,7 +74,6 @@ export const PERMISSIONS = [
     code: "pupils.place",
     sentence: "Put children into {Sections} and move them between {Sections}.",
     byReach: true,
-    notBuilt: "No screen moves children yet.",
   },
   // Since audit F-046 (8 December 2026) the tick opens no register to mark:
   // its Class teacher takes it, a teacher named for the day, the admin, or
@@ -138,6 +143,17 @@ export const PERMISSIONS = [
     sentence: "Issue relieving letters to staff who leave.",
     wholeSchool: true,
   },
+  // Seeing salaries without recording them (docs/pay.md; audit F-017, Harsh,
+  // 5 December 2026: whether the principal sees names and amounts is each
+  // school's choice): whoever holds it reads every employee's payslips and
+  // each month's list on Salaries, and records nothing. No kind holds it by
+  // default; the admin gives it, for the whole school only (migration
+  // 20261223070000, staff_abilities_pay_see_whole_school).
+  {
+    code: "pay.see",
+    sentence: "See salaries: every employee's payslips, without recording them.",
+    wholeSchool: true,
+  },
   // Salaries (docs/pay.md; the owner, 15 November 2026): whoever holds it
   // reads every employee's payslips and records each month, from a sheet or
   // by ticking people paid; everyone else reads only their own. Held by the
@@ -169,10 +185,16 @@ export const PERMISSIONS = [
     code: "fees.manage",
     sentence: "Keep fee schedules, charges and payments.",
     wholeSchool: true,
+    everyChild: true,
   },
+  // Transport (20261223090000; docs/transport.md): the school's buses and
+  // which child boards which. The school's, as fees are, so with the same two
+  // limits; its pages are still to come.
   {
     code: "transport.manage",
     sentence: "Keep routes, vehicles and which children ride which service.",
+    wholeSchool: true,
+    everyChild: true,
     notBuilt: "Not in Rahat yet.",
   },
   { code: "library.manage", sentence: "Keep the library's books and loans.", notBuilt: "Not in Rahat yet." },
@@ -204,6 +226,12 @@ export function isPermissionCode(code: string): code is PermissionCode {
 export function isWholeSchoolOnly(code: string): boolean {
   const p = BY_CODE.get(code);
   return p !== undefined && "wholeSchool" in p;
+}
+
+/** Whether only a kind that reaches every child may hold this code (Permission.everyChild). */
+export function needsEveryChild(code: string): boolean {
+  const p = BY_CODE.get(code);
+  return p !== undefined && "everyChild" in p;
 }
 
 /** The codes only the Admin kind may hold. */
@@ -369,7 +397,7 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
     key: "transport",
     role: "custom",
     name: "Transport",
-    description: "Transport in-charge, drivers and conductors: finds any child and, when built, keeps routes and who rides them.",
+    description: "Transport in-charge: finds any child, and keeps the buses, their routes and stops, and who rides them.",
     codes: ["transport.manage"],
     reach: "school",
   },
@@ -377,7 +405,7 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
     key: "support",
     role: "custom",
     name: "Support, no access",
-    description: "Housekeeping, security, estate and other staff who never use Rahat: on the school's record only.",
+    description: "Drivers, conductors, bus attendants, housekeeping, security, estate and other staff who never use Rahat: on the school's record only.",
     codes: [],
     reach: "school",
     noSignIn: true,

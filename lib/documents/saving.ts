@@ -14,12 +14,12 @@
  * (the owner's answer 4a, 2 November 2026); the page then offers Edit again.
  *
  * It holds no React and no editor: the page hands it the body, the save and
- * the lock as functions (app/actions/documents.ts), so the tests run it with
- * a fake clock.
+ * the lock as functions (useDocumentSaving.ts), so the tests run it with a
+ * fake clock.
  */
 
 import type { DocumentsRefusal } from "./operations";
-import { BODY_MAX_BYTES, LOCK_RENEW_SECONDS } from "./rules";
+import { BODY_MAX_BYTES, LOCK_RENEW_SECONDS, storedBytes } from "./rules";
 import { DOCUMENTS_WORDS } from "./words";
 
 /** Save this long after the last change. */
@@ -60,8 +60,6 @@ export type SaverHooks = {
 
 const GONE: ReadonlySet<DocumentsRefusal | undefined> = new Set(["not_found", "deleted", "no_access", "not_staff", "kind"]);
 
-const bytes = (body: unknown) => new TextEncoder().encode(JSON.stringify(body) ?? "").length;
-
 export class DocumentSaver {
   private versionNo: number;
   private savedAt: Date | null;
@@ -75,6 +73,7 @@ export class DocumentSaver {
   private renewer: ReturnType<typeof setInterval> | null = null;
   private line: Promise<unknown> = Promise.resolve();
   private leaving: Promise<void> | null = null;
+  private renewing: Promise<void> = Promise.resolve();
   private current: SavingState;
 
   constructor(
@@ -144,7 +143,12 @@ export class DocumentSaver {
     this.renewer = setInterval(() => void this.renewLock(), LOCK_RENEW_SECONDS * 1000);
   }
 
-  async renewLock(): Promise<void> {
+  renewLock(): Promise<void> {
+    this.renewing = this.renewOnce();
+    return this.renewing;
+  }
+
+  private async renewOnce(): Promise<void> {
     if (this.closed || this.stopped) return;
     if (Date.now() - this.lastTypedAt >= IDLE_LET_GO_MS) return this.letGo();
     let answer: Answer<string>;
@@ -171,8 +175,15 @@ export class DocumentSaver {
 
   private async leaveOnce(): Promise<void> {
     if (this.closed) return;
+    // No more renewals from a page being left.
+    if (this.renewer) clearInterval(this.renewer);
+    this.renewer = null;
+    // A save already on its way goes first: letting go must not overtake it, and if it fails its words are sent again.
+    await this.line;
     if (this.dirty && !this.stopped) await this.saveNow();
     this.close();
+    // Nor may a renewal still on its way take the document back after it is let go.
+    await this.renewing;
     if (!this.stopped) await this.hooks.unlock?.().catch(() => undefined);
   }
 
@@ -196,7 +207,7 @@ export class DocumentSaver {
     if (this.closed || this.stopped) return false;
     if (!this.dirty && name === null) return true;
     const body = this.hooks.body();
-    if (bytes(body) > BODY_MAX_BYTES) {
+    if (storedBytes(body) > BODY_MAX_BYTES) {
       this.set({ kind: "refused", error: DOCUMENTS_WORDS.refusals.body });
       return false;
     }

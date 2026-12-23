@@ -66,6 +66,12 @@ export type ChangeSpec<P extends Record<string, unknown> = Record<string, unknow
    * it too.
    */
   ready?(p: P): string | null;
+  /**
+   * For a change that deletes: what the box before Approve names
+   * (components/app/ConfirmDelete.tsx), or null when this version deletes
+   * nothing. Every "remove_" change has it (lib/delete-confirm-lint.test.ts).
+   */
+  deletes?(p: P): { what: string; note?: string; verb?: "remove" } | null;
 };
 
 /** A change of any proposal, as the list of them holds it. */

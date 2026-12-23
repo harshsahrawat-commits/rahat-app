@@ -135,6 +135,11 @@ export type AskInput = {
   place?: string | null;
   /** The browser's own key for this question, so a retried request starts one run, not two. */
   requestKey: string;
+  /**
+   * True when the person typed every word of this question; a name in it is then spelled as they meant. Absent or
+   * false when any of it was spoken, or the screen cannot tell: the speech service chose the spelling (#1550).
+   */
+  typed?: boolean;
   tools?: readonly AnyRahatTool[];
   signal?: AbortSignal;
   /**
@@ -432,6 +437,8 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   // What the person has said in this chat, for a tool that may take only
   // what they named: the register card (#631).
   const heard = [...history.filter((m) => m.author === "person").map((m) => m.body), words].join("\n");
+  // Each of those messages with whether they typed it, and Rahat's last words, which a "yes" may answer (the review of #1636).
+  const said = [...history.filter((m) => m.author === "person").map((m) => ({ words: m.body, typed: m.typed === true })), { words, typed: input.typed === true }];
   let outcome: RunOutcome = "failed";
   let reason: string | null = "loop_error";
   let text = "";
@@ -491,7 +498,8 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
 
   try {
     try {
-      await records.addMessage(owner, { chatId, runId, author: "person", body: words, parts: [], at: startedAt });
+      // Whether they typed it goes with their words, so a name in it is judged as typed when a later question puts that child on a card (the review of #1636).
+      await records.addMessage(owner, { chatId, runId, author: "person", body: words, parts: input.typed === true ? [{ type: "typed" }] : [], at: startedAt });
       yield { type: "start", chatId, runId };
       const today = todayInIndia(startedAt);
       // Read beside the briefing. A failed read leaves only the note out:
@@ -543,6 +551,9 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
         abortSignal: input.signal,
         onStep: keepStep,
         heard,
+        typed: input.typed === true ? words : null,
+        said,
+        rahatAsked: lastRahat || null,
         stepStop: STEP_STOP,
       })) {
         while (cards.length > 0) yield { type: "card", card: cards.shift()! };
