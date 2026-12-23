@@ -87579,25 +87579,19 @@
     {
      "kind": "push",
      "computed": "back",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:162",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:159",
      "from": "screen"
     },
     {
      "kind": "push",
      "computed": "boxHref(slug, target, back)",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:176",
-     "from": "screen"
-    },
-    {
-     "kind": "push",
-     "computed": "boxHref(slug, target, back)",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:209",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:173",
      "from": "screen"
     },
     {
      "kind": "assign",
      "computed": "back",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:165",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:162",
      "from": "screen"
     },
     {
@@ -88386,17 +88380,17 @@
    "actions": [
     {
      "action": "remarks.deleteRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:50",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:55",
      "from": "screen"
     },
     {
      "action": "remarks.openRemarksAbout",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:50",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:55",
      "from": "screen"
     },
     {
      "action": "remarks.saveRemark",
-     "at": "app/[school]/remarks/RemarkWriter.tsx:50",
+     "at": "app/[school]/remarks/RemarkWriter.tsx:55",
      "from": "screen"
     },
     {

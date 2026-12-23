@@ -38,9 +38,13 @@
  * load would empty it for every child (wordsWaiting, #1637). And the save key
  * of a new remark waits with its words (keptKey), so a Save whose answer was
  * lost on the way back, saved again from the words the box brought back,
- * finds the remark already written instead of writing it twice; if she
- * changed the words in between, they go to that remark's box, to be saved
- * there with Change (carryToSaved, #1638).
+ * finds the remark already written instead of writing it twice (#1638). The
+ * key stays with the box while it is open, emptied or not, so words cut and
+ * pasted back still find that remark. If her words differ from the saved
+ * remark's by then, Rahat can't tell whether she typed on, pasted in another
+ * remark or improved that one with Change since, so nothing is carried into
+ * it: the words stay in the new box with a key of their own, and she chooses
+ * (keepAsNew, part 56's review of #1763).
  */
 
 export type DraftBox = {
@@ -56,12 +60,9 @@ export type DraftBox = {
 /**
  * seen: when the newest page that showed this box open was drawn (the server's
  * clock, in milliseconds). key: a new remark's save key, kept with its words
- * (#1638). note: why the words are in this box, said once when it opens.
+ * (#1638).
  */
-export type Drafts = Map<string, { box: DraftBox; words: string; seen: number; key?: string; note?: DraftNote }>;
-
-/** The words came from a new remark's box whose remark Rahat had already saved without them (#1638). */
-export type DraftNote = "savedBefore";
+export type Drafts = Map<string, { box: DraftBox; words: string; seen: number; key?: string }>;
 
 /** Words that had to leave their box, kept to be shown to her until she presses Done or leaves the child's page (#1647). */
 export type LetGo = Map<string, { box: DraftBox; words: string }>;
@@ -118,29 +119,20 @@ export function keptKey(drafts: Drafts | null, box: DraftBox): string | null {
   return drafts?.get(draftKey(box))?.key ?? null;
 }
 
-/** Why the words waiting in this box are there, said once when it opens; null for words she simply left there. */
-export function draftNote(drafts: Drafts | null, box: DraftBox): DraftNote | null {
-  return drafts?.get(draftKey(box))?.note ?? null;
-}
-
 /**
- * Save on a new remark whose key Rahat already knows, with words changed since
- * that remark was written (#1638): Rahat keeps the remark as written and drops
- * the new words. They leave the new box, its key with them, and wait in the
- * box of the remark already saved, to be saved there with Change. Answers that
- * box, or null when other words already wait there: those are never written
- * over, and nothing moves.
+ * Save on a new remark answered "already saved" (#1638): its key had written a
+ * remark from her earlier words, and these differ. She may have typed on,
+ * pasted in a different remark, or improved that remark with Change since;
+ * Rahat can't tell which, so it writes nothing and nothing is carried into
+ * that remark's box, where it could replace the remark or her improvements
+ * (part 56's review of #1763). The words stay in the new box with a fresh key,
+ * so Save again keeps them as a new remark, or she copies them in with Change.
+ * Answers the new key.
  */
-export function carryToSaved(drafts: Drafts | null, from: DraftBox, remarkId: string, words: string): DraftBox | null {
-  const to: DraftBox = { ...from, remarkId };
-  if (!drafts) return to;
-  // Other words already waiting in that remark's own box are never written over: nothing moves, and the box she is in says why.
-  const waiting = drafts.get(draftKey(to));
-  if (waiting && waiting.words !== words) return null;
-  const seen = drafts.get(draftKey(from))?.seen ?? 0;
-  drafts.delete(draftKey(from));
-  drafts.set(draftKey(to), { box: to, words, seen, note: "savedBefore" });
-  return to;
+export function keepAsNew(drafts: Drafts | null, box: DraftBox, words: string, fresh: () => string): string {
+  const key = fresh();
+  keepDraft(drafts, box, words, "", 0, key);
+  return key;
 }
 
 /**
@@ -149,14 +141,6 @@ export function carryToSaved(drafts: Drafts | null, from: DraftBox, remarkId: st
  * them, as a full page load would not (#1637). Another teacher's words, left
  * in the same tab, never hold her to it.
  */
-/**
- * The save key of a new remark's box as she edits it (#1638): once its words are emptied, the box starts a new remark with a
- * key of its own, so a different remark typed after is never taken for the one an earlier Save, whose answer was lost, wrote.
- */
-export function keyAfterEdit(key: string, before: string, after: string, fresh: () => string): string {
-  return before.trim() !== "" && after.trim() === "" ? fresh() : key;
-}
-
 export function wordsWaiting(drafts: Drafts | null, staffId: string): boolean {
   if (!drafts) return false;
   for (const { box } of drafts.values()) if (box.staffId === staffId) return true;

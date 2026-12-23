@@ -30,8 +30,13 @@
  *
  * A new remark's save key waits with its words (draft.ts, keptKey), so a Save
  * whose answer was lost, sent again from the words the box brought back,
- * finds the remark already written instead of writing it twice; changed words
- * go to that remark's box, to be saved there with Change (#1638).
+ * finds the remark already written instead of writing it twice (#1638); the
+ * box keeps its key while it is open, emptied or not, so words cut and pasted
+ * back are those words still. Words that differ from the remark written by
+ * then stay in this box with a key of their own, and a line says she can save
+ * them as a new remark or copy them into that one with Change: nothing is
+ * carried into its box, where they could replace it or the improvements she
+ * made with Change since (keepAsNew, part 56's review of #1763).
  *
  * A remark never says where a child stands in the class (#96): Save names the
  * words to reword before anything is sent, and the server checks again.
@@ -45,7 +50,7 @@
  * waits for words still being written down.
  */
 
-import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteRemark, openRemarksAbout, saveRemark } from "@/app/actions/remarks";
 import { PrimaryButton, SecondaryButton } from "@/app/[school]/admin/ui/buttons";
@@ -58,12 +63,10 @@ import { useRedrawNudge } from "@/app/[school]/admin/ui/useRedrawNudge";
 import {
   afterSave,
   boxHref,
-  carryToSaved,
   clearLetGo,
-  draftNote,
   forgetClosed,
+  keepAsNew,
   keepDraft,
-  keyAfterEdit,
   keptKey,
   letGoWords,
   readDraft,
@@ -108,11 +111,11 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
   const saved = remark?.body ?? "";
   // The page keys this box by subject and remark, so these stay as they are for its life.
   const [box] = useState<DraftBox>(() => ({ staffId, studentId, subjectId, remarkId }));
-  // The screen's own key for a new remark, so a repeated Save writes one: the key kept with words the box brings back (#1638), else a fresh one; a fresh one once it is saved and the box starts again.
+  // The screen's own key for a new remark, so a repeated Save writes one: the key kept with words the box brings back (#1638), else a fresh one; a fresh one once it is saved and the box starts again, or once Rahat answers that it wrote a remark from other words (keepAsNew).
   const [key, setKey] = useState(() => keptKey(remarkDrafts(), box) ?? crypto.randomUUID());
   const [start] = useState(() => {
     const waiting = readDraft(remarkDrafts(), box, saved);
-    return { body: waiting ?? saved, restored: waiting !== null, note: waiting !== null ? draftNote(remarkDrafts(), box) : null };
+    return { body: waiting ?? saved, restored: waiting !== null };
   });
   const [body, setBody] = useState(start.body);
   // When the page that opened this box was drawn: her words here were seen open then.
@@ -132,12 +135,6 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
     setLetGo(letGoWords(remarkLetGo(), staffId, studentId));
   }, [staffId, studentId, open]);
   useEffect(() => keepDraft(remarkDrafts(), box, body, saved, seen, box.remarkId === null ? key : undefined), [box, body, saved, seen, key]);
-  // Emptied, by typing or by voice, a new remark's box starts a new remark, with a save key of its own (#1638).
-  const before = useRef(body);
-  useEffect(() => {
-    if (box.remarkId === null) setKey((now) => keyAfterEdit(now, before.current, body, () => crypto.randomUUID()));
-    before.current = body;
-  }, [box, body]);
 
   /** The words she is being shown as she presses Save or Delete: anything else Rahat's answer takes out of a box she has yet to see. */
   function shown(): string[] {
@@ -198,15 +195,12 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
     startTransition(async () => {
       const result = await saveRemark(slug, { key, studentId, subjectId, remarkId, body });
       if (!result.ok && "savedAs" in result) {
-        // The remark was written by a Save whose answer was lost, without these words: they go to its box, to be saved there with Change (#1638).
+        // A Save whose answer was lost wrote the remark from other words (#1638). Rahat can't tell an edit of them from a
+        // different remark, so nothing goes into it: these words stay here with a key of their own, and the line says she
+        // can save them as a new remark or copy them into that one (part 56's review of #1763).
         setAnswered(true);
-        const target = carryToSaved(remarkDrafts(), box, result.savedAs, body);
-        // Other words of hers already wait in that remark's box: nothing is written over, her words stay here, and the line says why.
-        if (!target) {
-          setError(result.error);
-          return;
-        }
-        startTransition(() => router.push(boxHref(slug, target, back)));
+        setKey(keepAsNew(remarkDrafts(), box, body, () => crypto.randomUUID()));
+        setError(result.error);
         return;
       }
       if (!result.ok) {
@@ -287,7 +281,7 @@ export default function RemarkWriter({ slug, staffId, studentId, subjectId, labe
         className="min-h-[18rem] resize-y text-[18px]"
       />
       <p className="-mt-2 text-[15px] text-muted tabular-nums">{COPY.characters(body.length)}</p>
-      {start.restored && body !== saved ? <p className="text-[15px] leading-[1.5] text-text">{start.note === "savedBefore" ? COPY.savedBefore : COPY.restored}</p> : null}
+      {start.restored && body !== saved ? <p className="text-[15px] leading-[1.5] text-text">{COPY.restored}</p> : null}
       {savedHere && body === "" ? (
         <p role="status" className="text-[15px] leading-[1.5] text-text">
           {COPY.savedHere}

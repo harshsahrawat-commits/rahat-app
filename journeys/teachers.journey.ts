@@ -503,6 +503,9 @@ test("36. Several dated remarks through the term: Tarun writes two remarks about
   const later = "Aarav is ready for carrying in two-digit sums.";
   const waitingAboutAarav = "Aarav helps his partner when she gets stuck.";
   const aboutDiya = "Diya draws neat diagrams for her word problems.";
+  const lostOnce = "Aarav adds tens and ones without counters now.";
+  const lostAgain = "Aarav reads word problems twice before he starts.";
+  const improved = "Aarav reads each word problem twice and underlines the question.";
   // What Rahat says over unsaved words their remark no longer takes (#1647).
   const notKept = /so they are not in it\. Copy them if you still need them\./;
 
@@ -618,7 +621,7 @@ test("36. Several dated remarks through the term: Tarun writes two remarks about
   });
 
   // Issue #1647: Save had kept no note of a change whose remark was shared from another computer meanwhile.
-  await step("Finish: while Tarun changes a remark and writes another, 4-A's remarks are shared from another tab; Save keeps the new one and stays on Aarav's page to show him the change that could not go in, until he presses Done", async () => {
+  await step("Step 10: while Tarun changes a remark and writes another, 4-A's remarks are shared from another tab; Save keeps the new one and stays on Aarav's page to show him the change that could not go in, until he presses Done", async () => {
     const box = tarun.getByLabel("Your Mathematics remark about Aarav");
     const mine = tarun.getByRole("region", { name: "Not shared yet", exact: true });
     await mine.getByRole("listitem").filter({ hasText: unsaved }).getByRole("link", { name: "Change" }).click();
@@ -645,6 +648,71 @@ test("36. Several dated remarks through the term: Tarun writes two remarks about
     await tarun.getByRole("button", { name: "Done" }).click();
     await expect(tarun.getByText(notKept)).toHaveCount(0);
     await expect(tarun.getByText(laterEdit, { exact: true })).toHaveCount(0);
+  });
+
+  // Issue #1638: the answer to a Save can be lost on the way back after Rahat has written the remark. The next Save,
+  // reaching Rahat and written but its answer dropped before the page hears it, as on a connection that breaks.
+  const remarkPage = /\/remarks\/children\//;
+  async function loseNextSaveAnswer() {
+    let lost = false;
+    await tarun.route(remarkPage, async (route) => {
+      const request = route.request();
+      if (!lost && request.method() === "POST" && request.headers()["next-action"]) {
+        lost = true;
+        await route.fetch();
+        await route.abort("connectionreset");
+        return;
+      }
+      await route.continue();
+    });
+  }
+  const box = tarun.getByLabel("Your Mathematics remark about Aarav");
+  const mine = tarun.getByRole("region", { name: "Not shared yet", exact: true });
+  const openAarav = () => aaravRow().getByRole("link", { name: /^(Write|Add): Aarav Test$/ }).click();
+  // Part 56's review of #1763: an emptied box had taken a key of its own, so words cut and pasted back were written twice.
+  await step("Step 11: Tarun saves a new remark and the answer is lost on the way back; Try again brings his words back, he cuts them and pastes them back, saves, and the remark is written once", async () => {
+    await box.fill(lostOnce);
+    await loseNextSaveAnswer();
+    await tarun.getByRole("button", { name: "Save" }).click();
+    await tarun.getByRole("button", { name: "Try again" }).click();
+    await tarun.unroute(remarkPage);
+    await expect(box).toHaveValue(lostOnce);
+    await expect(mine.getByRole("listitem").filter({ hasText: lostOnce })).toHaveCount(1);
+    await box.fill("");
+    await box.fill(lostOnce);
+    await tarun.getByRole("button", { name: "Save" }).click();
+    await openAarav();
+    await expect(box).toHaveValue("");
+    await expect(mine.getByRole("listitem").filter({ hasText: lostOnce })).toHaveCount(1);
+  });
+  // Part 56's review of #1763: Save carried words it found changed into the remark's box, so they could go over his improvements.
+  await step("Finish: the answer to his next Save is lost too, and he improves that remark with Change; back in the new box his first words still wait, and Save leaves the improved remark as it is: Rahat says the earlier Save wrote it, and Save again keeps the words as a new remark", async () => {
+    await box.fill(lostAgain);
+    await loseNextSaveAnswer();
+    await tarun.getByRole("button", { name: "Save" }).click();
+    await tarun.getByRole("button", { name: "Try again" }).click();
+    await tarun.unroute(remarkPage);
+    await expect(box).toHaveValue(lostAgain);
+    await mine.getByRole("listitem").filter({ hasText: lostAgain }).getByRole("link", { name: "Change" }).click();
+    // The remark's own box is open once New remark shows; the new box holds the same words, so they alone don't say so.
+    await expect(mine.getByRole("link", { name: "New remark" })).toBeVisible();
+    await expect(box).toHaveValue(lostAgain);
+    await box.fill(improved);
+    await tarun.getByRole("button", { name: "Save" }).click();
+    // Save leads to the box where his words still wait: the new box, with the words of the Save whose answer was lost.
+    await expect(mine.getByRole("link", { name: "New remark" })).toHaveCount(0);
+    await expect(mine.getByRole("listitem").filter({ hasText: improved })).toHaveCount(1);
+    await expect(tarun.getByText("Your unsaved words are back in the box. Save to keep them.")).toBeVisible();
+    await expect(box).toHaveValue(lostAgain);
+    await tarun.getByRole("button", { name: "Save" }).click();
+    await expect(tarun.getByText(/^Your earlier Save already wrote this remark, so these words weren't saved\./)).toBeVisible();
+    await expect(box).toHaveValue(lostAgain);
+    await expect(mine.getByRole("listitem").filter({ hasText: improved })).toHaveCount(1);
+    await expect(mine.getByRole("listitem").filter({ hasText: lostAgain })).toHaveCount(0);
+    await tarun.getByRole("button", { name: "Save" }).click();
+    await openAarav();
+    await expect(mine.getByRole("listitem").filter({ hasText: improved })).toHaveCount(1);
+    await expect(mine.getByRole("listitem").filter({ hasText: lostAgain })).toHaveCount(1);
   });
 });
 

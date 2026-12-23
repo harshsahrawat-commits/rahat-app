@@ -2,15 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   afterSave,
   boxHref,
-  carryToSaved,
   clearLetGo,
-  draftNote,
   dropDraft,
   forgetClosed,
   hasDraft,
+  keepAsNew,
   keepDraft,
   keptKey,
-  keyAfterEdit,
   letGoWords,
   readDraft,
   setAsideForDelete,
@@ -336,43 +334,39 @@ describe("Mrs Sharma saves again after the answer to her Save was lost (#1638)",
     expect(keptKey(drafts, { ...newEnglish, staffId: RAO })).toBeNull();
   });
 
-  it("Rahat had saved her first words as the remark of 17 December, and she changed them since: the changed words leave the new box, with its key, and wait in that remark's box, which says why", () => {
-    const drafts: Drafts = new Map();
-    keepDraft(drafts, newEnglish, FOUR_LINES, "", BEFORE_MEETING, "key-1");
-    const seventeenth = carryToSaved(drafts, newEnglish, "remark-17-dec", FOUR_LINES);
-    expect(seventeenth).toEqual({ staffId: SHARMA, studentId: AARAV, subjectId: ENGLISH, remarkId: "remark-17-dec" });
-    if (seventeenth === null) throw new Error("her words were carried nowhere");
-    expect(hasDraft(drafts, newEnglish)).toBe(false);
-    expect(keptKey(drafts, newEnglish)).toBeNull();
-    expect(readDraft(drafts, seventeenth, "Aarav reads aloud")).toBe(FOUR_LINES);
-    expect(draftNote(drafts, seventeenth)).toBe("savedBefore");
-    expect(draftNote(drafts, tenDecember)).toBeNull();
-    expect(boxHref("sunrise", seventeenth, "/sunrise/remarks")).toBe(`/sunrise/remarks/children/${AARAV}?subject=${ENGLISH}&remark=remark-17-dec&back=%2Fsunrise%2Fremarks`);
-  });
-
-  it("other changes of hers already wait in the remark of 17 December's own box: nothing is written over, her new words stay where they are, and the same words move as before", () => {
+  // Part 56's review of #1763: changed words were carried into the saved remark's box, so the box could write her old words
+  // over the remark she had improved with Change since, or replace it with a different remark she had pasted in.
+  it("Rahat had saved her first words as the remark of 17 December, and she has since pasted a different remark into the new box: it stays in the new box with a key of its own, so Save again keeps it as a second remark, and nothing goes into the remark of 17 December's box", () => {
     const drafts: Drafts = new Map();
     const seventeenthBox = { ...newEnglish, remarkId: "remark-17-dec" };
-    keepDraft(drafts, seventeenthBox, "Aarav reads aloud with care.", "Aarav reads aloud", BEFORE_MEETING);
-    keepDraft(drafts, newEnglish, FOUR_LINES, "", BEFORE_MEETING, "key-1");
-    expect(carryToSaved(drafts, newEnglish, "remark-17-dec", FOUR_LINES)).toBeNull();
-    expect(readDraft(drafts, seventeenthBox, "Aarav reads aloud")).toBe("Aarav reads aloud with care.");
-    expect(draftNote(drafts, seventeenthBox)).toBeNull();
-    expect(readDraft(drafts, newEnglish, "")).toBe(FOUR_LINES);
-    expect(keptKey(drafts, newEnglish)).toBe("key-1");
-    // The very words that wait there are no loss: they move as before.
-    keepDraft(drafts, seventeenthBox, FOUR_LINES, "Aarav reads aloud", BEFORE_MEETING);
-    expect(carryToSaved(drafts, newEnglish, "remark-17-dec", FOUR_LINES)).toEqual(seventeenthBox);
-    expect(hasDraft(drafts, newEnglish)).toBe(false);
+    const pasted = "Aarav asks good questions in the science corner.";
+    keepDraft(drafts, newEnglish, pasted, "", AFTER_MEETING, "key-1");
+    expect(keepAsNew(drafts, newEnglish, pasted, () => "key-2")).toBe("key-2");
+    expect(readDraft(drafts, newEnglish, "")).toBe(pasted);
+    expect(keptKey(drafts, newEnglish)).toBe("key-2");
+    expect(hasDraft(drafts, seventeenthBox)).toBe(false);
+    expect(drafts.get(`${SHARMA}:${AARAV}:${ENGLISH}:new`)?.seen).toBe(AFTER_MEETING);
   });
 
-  it("she empties the new box and writes a different remark: it gets a key of its own, so it is never taken for the remark the lost Save wrote; typing on keeps the key", () => {
-    let made = 1;
-    const fresh = () => `key-${++made}`;
-    expect(keyAfterEdit("key-1", FOUR_LINES, "", fresh)).toBe("key-2");
-    expect(keyAfterEdit("key-1", FOUR_LINES, "   ", fresh)).toBe("key-3");
-    expect(keyAfterEdit("key-1", "Aarav reads", "Aarav reads aloud", fresh)).toBe("key-1");
-    expect(keyAfterEdit("key-1", "", "A", fresh)).toBe("key-1");
-    expect(keyAfterEdit("key-1", "", "", fresh)).toBe("key-1");
+  it("she improved the remark of 17 December with Change after the lost Save, and her first words still wait in the new box: they stay there with a key of their own, never as her last changes to that remark, and words waiting in its own box are left as they are", () => {
+    const drafts: Drafts = new Map();
+    const seventeenthBox = { ...newEnglish, remarkId: "remark-17-dec" };
+    keepDraft(drafts, seventeenthBox, "Aarav reads aloud with care, and now with expression.", "Aarav reads aloud with care.", BEFORE_MEETING);
+    keepDraft(drafts, newEnglish, "Aarav reads aloud", "", BEFORE_MEETING, "key-1");
+    expect(keepAsNew(drafts, newEnglish, "Aarav reads aloud", () => "key-2")).toBe("key-2");
+    expect(readDraft(drafts, newEnglish, "")).toBe("Aarav reads aloud");
+    expect(keptKey(drafts, newEnglish)).toBe("key-2");
+    expect(readDraft(drafts, seventeenthBox, "Aarav reads aloud with care.")).toBe("Aarav reads aloud with care, and now with expression.");
+    expect(keptKey(drafts, seventeenthBox)).toBeNull();
+  });
+
+  it("she cuts her words from the new box and pastes them back: the box keeps the key the lost Save sent, so Rahat finds that remark rather than writing it twice", () => {
+    const drafts: Drafts = new Map();
+    keepDraft(drafts, newEnglish, FOUR_LINES, "", BEFORE_MEETING, "key-1");
+    // Cut: a blank box keeps nothing in the page's memory, but the open box still holds its key and sends it with the words pasted back.
+    keepDraft(drafts, newEnglish, "", "", BEFORE_MEETING, "key-1");
+    expect(hasDraft(drafts, newEnglish)).toBe(false);
+    keepDraft(drafts, newEnglish, FOUR_LINES, "", BEFORE_MEETING, "key-1");
+    expect(keptKey(drafts, newEnglish)).toBe("key-1");
   });
 });

@@ -33,8 +33,9 @@ export type RemarkResult = { ok: true } | { ok: false; error: string };
 
 /**
  * savedAs: a Save sent again with the key of a remark already written, with
- * changed words (#1638). Rahat kept the remark as it was written; the box
- * takes the new words to it, to be saved there with Change.
+ * other words (#1638). Rahat kept the remark as it was written and saved
+ * nothing; the box keeps the words for her to save as a new remark or copy
+ * into that one (part 56's review of #1763).
  */
 export type SaveRemarkResult = RemarkResult | { ok: false; error: string; savedAs: string };
 
@@ -96,7 +97,7 @@ export type RemarkInput = {
  * whose answer was lost on the way back (#1638), and write_remark() then
  * answers the remark it wrote that time without saving anything. So the
  * words it holds are read back: the same words are saved; others are not,
- * and the answer names the remark (savedAs) so the box takes them to it.
+ * and the answer says so and names the remark (savedAs).
  */
 export async function saveRemark(slug: string, input: RemarkInput): Promise<SaveRemarkResult> {
   const g = await gate(slug);
