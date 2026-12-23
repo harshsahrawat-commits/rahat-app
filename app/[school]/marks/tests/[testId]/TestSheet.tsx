@@ -104,9 +104,13 @@ export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, 
   // The boxes holding a value that is not a mark (25 out of 20), by child, noted as each letter is typed: leaving
   // the box and pressing Publish are one press, so the press must see it at once (#1782).
   const refused = useRef(new Map<string, string>());
+  // Draws the sheet again when a box starts or stops holding such a value, so the line naming it follows.
+  const [, setRefusals] = useState(0);
   const onBox = useCallback((studentId: string, refusedFor: string | null) => {
+    if ((refused.current.get(studentId) ?? null) === refusedFor) return;
     if (refusedFor === null) refused.current.delete(studentId);
     else refused.current.set(studentId, refusedFor);
+    setRefusals((n) => n + 1);
   }, []);
   const refusedName = useCallback(() => refused.current.values().next().value ?? null, []);
 
@@ -452,10 +456,17 @@ function Row({
   const absent = row.mark.kind === "absent";
   const outOf = formatMarks(maxMarks);
 
+  // Only when the saved mark itself changes: every save draws the sheet again with new rows, and that must not wipe
+  // what the teacher is typing, or has been refused, in another child's box (#1782).
+  const saved = `${row.mark.kind} ${boxText(row.mark)}`;
+  const markNow = useRef(row.mark);
+  markNow.current = row.mark;
   useEffect(() => {
-    setTyped(boxText(row.mark));
+    setTyped(boxText(markNow.current));
     onBox(row.studentId, null);
-  }, [row.mark, row.studentId, onBox]);
+  }, [saved, row.studentId, onBox]);
+  // A child who leaves the sheet takes the refused value with them.
+  useEffect(() => () => onBox(row.studentId, null), [row.studentId, onBox]);
 
   function save(next: string | "absent") {
     const nextMark: MarkValue =

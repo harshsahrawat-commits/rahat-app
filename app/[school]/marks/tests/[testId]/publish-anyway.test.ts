@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 const child = (studentId: string, name: string, mark: MarkValue) => ({ studentId, name, rollNo: null, mark, note: null, blank: false });
-function show(diya: MarkValue) {
+function show(diya: MarkValue, withDiya = true) {
   act(() =>
     root.render(
       createElement(TestSheet, {
@@ -49,7 +49,7 @@ function show(diya: MarkValue) {
         everPublished: false,
         testName: "Unit test 7",
         afterDelete: "/dev-school/marks",
-        rows: [child("aarav", "Aarav Test", { kind: "marks", value: 12 }), child("diya", "Diya Test", diya)],
+        rows: [child("aarav", "Aarav Test", { kind: "marks", value: 12 }), ...(withDiya ? [child("diya", "Diya Test", { ...diya })] : [])],
       }),
     ),
   );
@@ -135,5 +135,31 @@ describe("Publish while a mark's box holds a refused value (#1782)", () => {
     await act(async () => button("Publish").click());
     expect(page.textContent).not.toContain("Publish anyway?");
     expect(page.textContent).toContain(notPublished);
+  });
+
+  it("Another child's save refreshes the sheet while Diya's box holds 25: the 25 stays, and nothing is published without it", async () => {
+    show({ kind: "none" });
+    act(() => button("Publish").click());
+    await typeAndLeave("25");
+    show({ kind: "none" });
+    expect(box().value).toBe("25");
+    await act(async () => button("Publish anyway").click());
+    expect(releaseTest).not.toHaveBeenCalled();
+  });
+
+  it("Tarun puts Diya's saved 14 back after a refused 25: the line about her mark goes at once", async () => {
+    show({ kind: "marks", value: 14 });
+    await typeAndLeave("25");
+    await act(async () => button("Publish").click());
+    await typeAndLeave("14");
+    expect(page.textContent).not.toContain("was not taken");
+  });
+
+  it("A child with a refused value who leaves the sheet no longer holds up Publish", async () => {
+    show({ kind: "none" });
+    await typeAndLeave("25");
+    show({ kind: "none" }, false);
+    await act(async () => button("Publish").click());
+    expect(releaseTest).toHaveBeenCalledTimes(1);
   });
 });
