@@ -61581,6 +61581,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Aarav, captain of Udaigiri, left the school yesterday: Kabir, captain of the Chess Club since last month, and Meera, named captain of the Football team this morning, stay captains (#1791)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await as(null);
+        const kabir = await placeSince(w.chess, s.stuSec, 30);
+        const aarav = await placeSince(w.udaigiri, s.stuPriA, 30);
+        for (const member of [kabir, aarav]) await client.query(`insert into student_group_posts (school_id, member_id, post, valid_from) values ($1, $2, 'captain', ${TODAY} - 30)`, [S1, member]);
+        const meera = await placeSince(w.football, s.stuPriB, 30);
+        await as(ADM);
+        await client.query(POST, [meera, "captain"]);
+        await lastDay(as, s.stuPriA, await day(-1));
+        await as(null);
+        const posts = async (member: string) => (await client.query("select valid_from::text, valid_to::text from student_group_posts where member_id = $1", [member])).rows;
+        expect(await posts(aarav)).toEqual([{ valid_from: await day(-30), valid_to: await day(-1) }]);
+        expect(await posts(kabir)).toEqual([{ valid_from: await day(-30), valid_to: null }]);
+        expect(await posts(meera)).toEqual([{ valid_from: await day(0), valid_to: null }]);
+      });
+    });
+
     it("the admin saves Mrs Sharma's last day at the very moment another admin closes her Chess Club: neither save stops the other, and her time in charge has ended (#1791)", async () => {
       // Committed for real, on two connections, then removed: one transaction
       // (inTx) cannot hold a row against itself. A teacher and a club of their own.
@@ -61795,6 +61814,48 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("with 'Send notices to parents' taken away from Mrs Sharma for 3-A alone, she can't write to the Chess Club while Aarav sits in 3-A, and can from the day he moves to 3-B", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from) values ($1, $2, 'notices.send', false, 'section', $3, ${TODAY} - 1)`,
+            [S1, await staffOf(TPRI), s.secPriA],
+          );
+          await as(TPRI);
+          expect(await offered()).toEqual([]);
+          expect(await sendHint(w.chess)).toBe("notice_out_of_reach");
+          await as(ADM);
+          await client.query("select move_student($1, $2, $3)", [s.enrPriA, s.secPriB, await day(0)]);
+          await as(TPRI);
+          expect(await offered()).toEqual(["Chess Club"]);
+          const sent = await send(w.chess);
+          await as(null);
+          expect(await reached(sent.notice_id)).toEqual([s.stuPriA, s.stuSec].sort());
+        });
+      });
+
+      it("the counsellor, whose kind of account never sends notices to parents, can't write to the Football team even when put in charge of it; given 'Send notices to parents' for Class III, they can", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await place(w.football, s.stuPriA, -3, null);
+          await putInCharge(CNS, "club_in_charge", w.football);
+          await as(CNS);
+          expect((await client.query("select id from student_groups_i_lead() as id")).rows).toEqual([{ id: w.football }]);
+          expect(await offered()).toEqual([]);
+          expect(await sendHint(w.football)).toBe("notice_out_of_reach");
+          await as(null);
+          await client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from) values ($1, $2, 'notices.send', true, 'classes', $3::uuid[], ${TODAY})`,
+            [S1, await staffOf(CNS), [s.lvl3]],
+          );
+          await as(CNS);
+          expect(await offered()).toEqual(["Football"]);
+          const sent = await send(w.football);
+          await as(null);
+          expect(await reached(sent.notice_id)).toEqual([s.stuPriA]);
+        });
+      });
+
       it("a Football club beside the Football team: each is offered with its kind, and the families of the team read 'Parents of Football (team)'; with the club closed, the team is Football again", async () => {
         await inTx(async (as) => {
           const w = await world(as);
@@ -61928,6 +61989,35 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await waiting(CNS)).toEqual([]);
           await as(TSEC);
           expect(await hintFrom("select remind_notice($1)", [sent.notice_id])).toBe("no error");
+        });
+      });
+
+      it("Mrs Sharma has left, and Mr Rao takes the Chess Club over only next month: until that day he doesn't hold her notice nor read which families still have it to do, and from that day he does", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await as(TPRI);
+          const sent = await send(w.chess, "2099-01-10");
+          await as(null);
+          await client.query(`update responsibility_assignments set valid_to = ${TODAY} - 2 where student_group_id = $1`, [w.chess]);
+          await client.query(`update staff set left_on = ${TODAY} - 2 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+          const next = await insId("insert into responsibility_assignments (school_id, staff_id, code, student_group_id, valid_from) values ($1, $2, 'club_in_charge', $3, $4) returning id", [
+            S1,
+            await staffOf(TSEC),
+            w.chess,
+            await day(30),
+          ]);
+          const seenByMrRao = async () => {
+            await as(TSEC);
+            return {
+              held: one(await client.query<{ held: boolean }>("select notice_held_by_me($1) as held", [sent.notice_id])).held,
+              waiting: (await client.query<{ student_id: string }>("select student_id from notice_waiting_families($1)", [sent.notice_id])).rows.map((r) => r.student_id).sort(),
+            };
+          };
+          expect(await seenByMrRao()).toEqual({ held: false, waiting: [] });
+          // His first day comes.
+          await as(null);
+          await client.query("update responsibility_assignments set valid_from = $2 where id = $1", [next, await day(0)]);
+          expect(await seenByMrRao()).toEqual({ held: true, waiting: [s.stuPriA, s.stuSec].sort() });
         });
       });
     });
