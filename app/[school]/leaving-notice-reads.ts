@@ -4,7 +4,8 @@
  * admin's Save settled lately, which the principal is told about, and the
  * families' notices waiting for the office to record. The admin and the
  * principal read every staff notice of the school, and whoever records a
- * child leaving reads every family's (migration 20261130120000); the callers
+ * child leaving reads the family's of each child they admit (migrations
+ * 20261130120000 and 20261226090000); the callers
  * ask only for those people. A family's notice is listed only while the child
  * is admitted. And the day-after cards about a member of staff whose last day
  * has passed (readLeaverCards()).
@@ -76,7 +77,7 @@ export async function readSettledStaffNotices(reader: Reader, since: string): Pr
 }
 
 /**
- * Every family's open notice that their child is leaving, the soonest last
+ * The families' open notices that their child is leaving, the soonest last
  * day first, with the child's name, for whoever records a child leaving
  * (child_leaving_notices_staff_read; the office's item, lib/leaving/family-notice.ts).
  */
