@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { setupDutyRuntimes, type SetupDutyActions } from "../changes/setup-responsibilities-run";
 import type { ServerSupabase, StaffToolContext, StaffWho } from "./context";
 import type { SetupClass, SetupSession } from "./setup";
@@ -502,6 +503,9 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
     const robotics = await run(asAdmin(clubs), "change_responsibility", { ...end, studentGroup: "Robotics Club" });
     expect(robotics.card).toBeUndefined();
     expect(robotics.output).toEqual({ notProposed: "Sunita Teacher Test holds Club or activity in-charge (Chess Club) and Club or activity in-charge (Nature Club), not for Robotics Club: ask the admin which they mean." });
+    // Also when what she holds ends by that day: she still holds it today.
+    const ending = reads({ kinds, held: vi.fn(async () => [at(86, 62, "club_in_charge", { studentGroup: "Chess Club", to: "2026-12-31" })]) });
+    expect((await run(asAdmin(ending), "change_responsibility", { ...end, studentGroup: "Robotics Club", on: "2026-12-31" })).output).toMatchObject({ notProposed: expect.stringContaining("holds Club or activity in-charge (Chess Club), not for Robotics Club") });
     // Tarun, who runs none, holds none.
     expect((await run(asAdmin(clubs), "change_responsibility", { ...end, person: "Tarun", studentGroup: "Chess Club" })).output).toMatchObject({ notProposed: expect.stringContaining("does not hold") });
   });
@@ -545,6 +549,12 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
     const give = await run(asAdmin(reads({ kinds })), "change_responsibility", { ...DUTY, do: "give", responsibility: "Club or activity in-charge", person: "Tarun", studentGroup: "Chess Club" });
     expect(give.card).toBeUndefined();
     expect(give.output).toMatchObject({ notProposed: expect.stringContaining("Clubs, houses and teams") });
+    // Before anything else is asked, such as which responsibility it is.
+    expect((await run(asAdmin(reads({ kinds })), "change_responsibility", { ...DUTY, do: "give", person: "Tarun", studentGroup: "Chess Club" })).output).toEqual(give.output);
+    // So the model must name the club on a give too: left out, the card would put nobody in charge of it.
+    const asks = named(asAdmin(reads({ kinds })), "change_responsibility");
+    expect(asks.description).toContain("When the admin names a house, a club or a team, put its name in studentGroup, for give as for end");
+    expect(z.toJSONSchema(asks.input)).toMatchObject({ properties: { studentGroup: { description: expect.stringMatching(/^The house, club or team the admin named, for give and for end/) } } });
   });
 
   it("keeps the school's list: adds a new one, removes one nobody held, stops and uses again", async () => {

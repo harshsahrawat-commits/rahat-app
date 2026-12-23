@@ -354,6 +354,7 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
     description: [
       "Proposes, as a card, one of the Staff page's steps on the school's responsibilities other than Class teacher: give gives a member of staff one from a day; end ends the one they hold on their last day, all of it, so name its Classes, departments, Section or subject only when the admin did.",
       "Where it applies: leave approver is given for Classes (classes, or className for one) and switched-on departments, such as Finance or the Office; in charge of a part of the school, substitution in charge, timetable in charge and Section allotment are given for Classes; none named means the whole school, so never leave out a Class or department the admin named. Head of department and subject coordinator take a subject; Rahat's others take no Class, Section or subject; the school's own may take one Class, a Section or a subject.",
+      "When the admin names a house, a club or a team, put its name in studentGroup, for give as for end: this tool ends someone's time in charge of one, and for a give it says which page does it.",
       "responsibility is its name on the school's list. on is the first day for give and the last day for end, YYYY-MM-DD; null for today. Neither can be undone from the card. It changes nothing until the admin presses Approve. Only for the school's admin.",
     ].join(" "),
     input: z.object({
@@ -366,12 +367,14 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       subject: z.string().trim().min(1).max(60).nullable(),
       classes: z.array(z.string().trim().min(1).max(40)).max(30).nullable(),
       departments: z.array(z.string().trim().min(1).max(40)).max(20).nullable().describe("For Leave approver only: department names, or null"),
-      studentGroup: z.string().trim().min(1).max(STUDENT_GROUP_CALLED_MAX).nullable().optional().describe("For end only: the house, club or team they are in charge of, when they are in charge of more than one; else null"),
+      studentGroup: z.string().trim().min(1).max(STUDENT_GROUP_CALLED_MAX).nullable().optional().describe("The house, club or team the admin named, for give and for end, as they said it; else null"),
       on: DATE.describe("YYYY-MM-DD, or null for today"),
     }),
     async run(a) {
       const no = notTheAdmin(ctx);
       if (no) return no;
+      // Never a card that leaves out the house, club or team the admin named.
+      if (a.do === "give" && a.studentGroup) return not(`Rahat can't put anyone in charge of ${a.studentGroup} from here yet: the admin does it on School set-up, Clubs, houses and teams.`, "On its page");
       const r = await load(a.session);
       if ("output" in r) return r;
       const k = kindOf(r, a.responsibility);
@@ -421,7 +424,7 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
         const ofTheJob = r.held.filter((h) => h.staffId === p.id && h.code === k.code);
         const held = a.studentGroup ? running(ofTheJob, a.studentGroup) : ofTheJob;
         if (a.studentGroup && held.length === 0) {
-          const others = ofTheJob.filter((h) => endsAfter(h.to, day) && ofThisSession(h));
+          const others = ofTheJob.filter((h) => runsOnOrAfter(h.to, ctx.today) && ofThisSession(h));
           if (others.length > 0) return not(`${p.name} holds ${andWords(others.map(r.what))}, not for ${a.studentGroup}: ask the admin which they mean.`, "Not that one");
         }
         // An end ends all of a row, so it must be for just what was named. A job
@@ -464,8 +467,6 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
         return keeps.length > 0 ? { ...proposed, output: { ...(proposed.output as Record<string, unknown>), keeps: `${p.name} keeps ${andWords(keeps)}.` } } : proposed;
       }
 
-      // Never a card that leaves out the house, club or team the admin named.
-      if (a.studentGroup) return not(`Rahat can't put anyone in charge of ${a.studentGroup} from here yet: the admin does it on School set-up, Clubs, houses and teams.`, "On its page");
       if (k.archived) return not(`The school has stopped using ${k.label}: use it again first.`, "Not in use");
       if (!p.teachable) return not(`${p.name} can't sign in, or has left, so the Staff page can't give them a responsibility.`, "Can't be given it");
       // Only a Leave approver is given for departments (audit F-059), and only switched-on ones, as the Staff page offers them.

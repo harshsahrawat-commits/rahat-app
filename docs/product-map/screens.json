@@ -9553,13 +9553,13 @@
      "label": "Add house / Add club / Add team",
      "does": "Makes a house, a club or a team; a second running one of its kind with the same name is refused",
      "calls": "app/actions/setup-clubs.addStudentGroup",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:150"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:151"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes its name, a house's colour and its note",
      "calls": "app/actions/setup-clubs.changeStudentGroup",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:286"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:287"
     },
     {
      "label": "Add in-charge, then Save",
@@ -9571,19 +9571,19 @@
      "label": "End, then End",
      "does": "Ends a person's time in charge on their last day",
      "calls": "app/actions/setup-responsibilities.endResponsibility",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:353"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:354"
     },
     {
      "label": "Close, then Close",
      "does": "After asking, closes it today: every child leaves it and nobody is in charge of it any more; what it was is kept",
      "calls": "app/actions/setup-clubs.closeStudentGroup",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:310"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:311"
     },
     {
      "label": "Reopen",
      "does": "Opens a closed one again, empty",
      "calls": "app/actions/setup-clubs.reopenStudentGroup",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:198"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:199"
     }
    ],
    "leadsTo": [

@@ -38,6 +38,7 @@ import { FormMessage, SelectField, TextField, WIDTH } from "../ui/fields";
 import Parts from "../ui/Parts";
 import { useSetupAction } from "../ui/useSetupAction";
 import { clubsCopy, type ClubsCopy } from "./copy";
+import { whoCanLead } from "./in-charge";
 import type { ClubsPage, InChargeView, StudentGroupView } from "./read";
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
@@ -375,9 +376,8 @@ function InChargeForm({
   onClose: (message: string | null) => void;
 }) {
   const words = copy.lead;
-  // Whoever is in charge with no last day has nothing to be given again.
-  const offered = staff.filter((s) => !g.inCharge.some((p) => p.staffId === s.id && p.to === null));
-  const [staffId, setStaffId] = useState(offered[0]?.id ?? "");
+  const [picked, setPicked] = useState<string | null>(null);
+  const { offered, staffId } = whoCanLead(staff, g.inCharge, picked);
   const [from, setFrom] = useState(() => todayInIndia());
   const [field, setField] = useState<SetupField | null>(null);
   const idBase = useId();
@@ -422,7 +422,7 @@ function InChargeForm({
         label={words.person}
         value={staffId}
         onChange={(e) => {
-          if (!action.pending) setStaffId(e.target.value);
+          if (!action.pending) setPicked(e.target.value);
         }}
         autoFocus
         error={field === "staff" ? action.error : null}
