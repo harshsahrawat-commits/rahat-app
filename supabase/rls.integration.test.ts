@@ -27,7 +27,6 @@ import { afterAll, afterEach, aroundEach, beforeAll, describe, expect, it } from
 import { testLimit } from "@/lib/test-time";
 import { findPatterns, type PatternDay } from "@/lib/memory/patterns";
 import { endAtTheDatabase, sharedConnection } from "@/lib/test-utils/shared-connection";
-import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import { normalizeAdmissionNo } from "../lib/admission-no";
 import { bookedFor } from "../lib/leave/long-leave-plan";
 import { REAL_SETUP_KIND_READS } from "../lib/agent/tools/setup-kinds";
