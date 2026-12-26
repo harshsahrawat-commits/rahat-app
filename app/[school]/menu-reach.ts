@@ -22,6 +22,7 @@ import type { createClient } from "@/lib/supabase/server";
 import { seesClasses as classesFor } from "./classes/read";
 import { entersTimetableAt } from "./admin/timetable/access";
 import { arrangesCoverAt } from "./cover/read";
+import { setsHomeworkAt } from "./homework/read";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -40,7 +41,7 @@ export async function readMenuReach(
   // Classes, every Class's live view with its Sections' report cards inside,
   // is the principal's and the admin's (Harsh, 3 November 2026).
   const seesClasses = classesFor(role);
-  const [read, audiences, classTeacher, marking, seeing, setting, teaching, paying, keeping, transporting, arranging, timetabling, boards, school] = await Promise.all([
+  const [read, audiences, classTeacher, marking, seeing, setsHomework, teaching, paying, keeping, transporting, arranging, timetabling, boards, school] = await Promise.all([
     // Admissions (docs/admissions.md) are set up by the admin and whoever
     // holds "admit children"; remarks need "Write remarks about children".
     codes ? Promise.resolve(null) : supabase.rpc("my_codes", { s: schoolId }),
@@ -62,10 +63,11 @@ export async function readMenuReach(
       .limit(1),
     supabase.rpc("groups_i_mark"),
     supabase.rpc("groups_i_see_published"),
-    // Homework, for whoever sets it today: the teachers of a class, and the
-    // substitute taking its lesson today. The database's own answer,
-    // groups_i_set_homework(), which the page and set_homework() ask too.
-    supabase.rpc("groups_i_set_homework"),
+    // Homework, for whoever sets it for a class of this school today: its
+    // teachers, and the substitute taking its lesson today. The database's own
+    // answer, groups_i_set_homework(), which the page and set_homework() ask
+    // too, answers for every school of theirs, so it is asked of this school's.
+    setsHomeworkAt(supabase, schoolId).catch(() => false),
     // Remarks, with its picker, for whoever holds "Write remarks about
     // children" and is a Class teacher or teaches a group today, the lists
     // the picker shows (the owner, 30 October 2026).
@@ -116,7 +118,6 @@ export async function readMenuReach(
   const keepsMarks = !marking.error && (marking.data ?? []).length > 0;
   const seesResults = !seeing.error && (seeing.data ?? []).length > 0;
   const usesMarks = keepsMarks || (seesResults && !seesClasses);
-  const setsHomework = !setting.error && (setting.data ?? []).length > 0;
   const writesRemarks = Boolean(held?.includes("remarks.write")) && (isClassTeacher || (!teaching.error && (teaching.data ?? []).length > 0));
   const looksAfterSalaries = !paying.error && (paying.data ?? []).includes(schoolId);
   const keepsFees = !keeping.error && (keeping.data ?? []).includes(schoolId);

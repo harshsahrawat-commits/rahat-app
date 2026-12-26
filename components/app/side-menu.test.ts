@@ -226,7 +226,7 @@ describe("what the staff menu holds", () => {
     expect(menu).toMatch(/\{setsHomework \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/homework`\}[^>]*label=\{MENU_COPY\.homework\}/);
     expect(menu.indexOf("/homework`")).toBeGreaterThan(menu.indexOf("/marks`"));
     expect(menu.indexOf("/homework`")).toBeLessThan(menu.indexOf("/remarks`"));
-    expect(reach).toMatch(/supabase\.rpc\("groups_i_set_homework"\)/);
+    expect(reach).toMatch(/setsHomeworkAt\(supabase, schoolId\)/);
     expect(layouts[0]).toMatch(/setsHomework=\{setsHomework\}/);
     expect(MENU_COPY.homework).toBe("Homework");
     expect(currentPlace("/dev/homework", "dev")).toBe("homework");

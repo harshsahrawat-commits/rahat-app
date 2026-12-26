@@ -19,6 +19,7 @@ import { HOMEWORK_PAST_DAYS } from "@/lib/homework/rules";
 import { isAdminRole } from "@/lib/roles";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
+import { inPieces } from "../cover/read";
 import { describeGroups, type MarkGroup } from "../marks/read";
 
 /** A class to set homework for: "Hindi, 4-A", with the days it can be due on; no days once its year is over. */
@@ -83,6 +84,21 @@ async function withDays(
 export async function readHomeworkClasses(actor: StaffActor, calendars: readonly DatedCalendar[], today: string): Promise<HomeworkClass[]> {
   const ids = readData(await actor.supabase.rpc("groups_i_set_homework")) ?? [];
   return withDays(actor, await describeGroups(actor, ids), calendars, today);
+}
+
+/**
+ * Whether the person sets homework for some class of this school today, for
+ * the side menu, which asks on every page and needs no list.
+ * groups_i_set_homework() answers for every school the person works at, so it
+ * is asked of this school's classes; one found here answers.
+ */
+export async function setsHomeworkAt(supabase: StaffActor["supabase"], schoolId: string): Promise<boolean> {
+  const anywhere = readData(await supabase.rpc("groups_i_set_homework")) ?? [];
+  if (anywhere.length === 0) return false;
+  const found = await Promise.all(
+    inPieces(anywhere).map(async (ids) => readData(await supabase.from("teaching_groups").select("id").eq("school_id", schoolId).in("id", ids).limit(1)) ?? []),
+  );
+  return found.some((rows) => rows.length > 0);
 }
 
 /** What those classes have been set, from 30 days back onwards: by due day, and within a day in the classes' order. */

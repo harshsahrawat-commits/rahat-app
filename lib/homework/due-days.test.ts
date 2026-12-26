@@ -53,6 +53,8 @@ describe("The due day of homework", () => {
   it("nor today, a day gone by, or a day after the year ends", () => {
     expect(dueDayProblem(class4, MONDAY)).toEqual({ why: "early" });
     expect(dueDayProblem(class4, "2026-12-30")).toEqual({ why: "early" });
+    // The year's last day itself, Wednesday 31 March, will do.
+    expect(dueDayProblem(class4, "2027-03-31")).toBeNull();
     expect(dueDayProblem(class4, "2027-04-01")).toEqual({ why: "after_year", last: "2027-03-31" });
   });
 

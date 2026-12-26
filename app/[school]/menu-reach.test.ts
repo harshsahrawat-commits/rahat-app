@@ -109,12 +109,25 @@ describe("the side menu's places", () => {
   });
 
   it("gives Homework to whoever sets it for a class today, as the database answers it: a teacher or that day's substitute, never the principal who teaches none", async () => {
-    const teacher = read({ "rpc.notice_audiences": NONE, "rpc.groups_i_set_homework": { data: ["hindi-4-a"], error: null } }, { role: "teacher" });
+    const hindi = { data: ["hindi-4-a"], error: null };
+    const teacher = read({ "rpc.notice_audiences": NONE, "rpc.groups_i_set_homework": hindi, "teaching_groups.select": SOME }, { role: "teacher" });
     expect(await teacher.reach).toMatchObject({ setsHomework: true });
     const principal = read({ "rpc.notice_audiences": NONE, "rpc.groups_i_set_homework": NONE }, { role: "principal" });
     expect(await principal.reach).toMatchObject({ setsHomework: false });
     const failed = read({ "rpc.notice_audiences": NONE, "rpc.groups_i_set_homework": { data: null, error: { message: "timeout" } } }, { role: "teacher" });
     expect(await failed.reach).toMatchObject({ setsHomework: false });
+    const halfRead = read({ "rpc.notice_audiences": NONE, "rpc.groups_i_set_homework": hindi, "teaching_groups.select": FAILED }, { role: "teacher" });
+    expect(await halfRead.reach).toMatchObject({ setsHomework: false });
+  });
+
+  it("gives no Homework row at Sunrise to Mr Das (office at Sunrise), who teaches a class only at another school of his", async () => {
+    const his = { data: ["maths-6-a-elsewhere"], error: null };
+    const das = read({ "rpc.notice_audiences": NONE, "rpc.groups_i_set_homework": his, "teaching_groups.select": NONE }, { role: "office" });
+    expect(await das.reach).toMatchObject({ setsHomework: false });
+    // Asked of this school's classes among his.
+    const asked = das.db.callsFor("teaching_groups").map((c) => [c.method, ...c.args]);
+    expect(asked).toContainEqual(["eq", "school_id", "school-dev"]);
+    expect(asked).toContainEqual(["in", "id", ["maths-6-a-elsewhere"]]);
   });
 
   it("gives Fees to whoever keeps fees at this school with Rahat's fees on, as the database answers it, and to nobody for another school", async () => {

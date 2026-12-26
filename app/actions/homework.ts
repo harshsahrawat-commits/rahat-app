@@ -106,7 +106,9 @@ export type ChangeHomeworkInput = {
  * Every teacher of the class, its substitute today and the admin can change
  * it, and the form sends both the words and the day. So a piece somebody
  * changed since the page opened is refused: a corrected page number must not
- * quietly take back the new day a colleague gave it.
+ * quietly take back the new day a colleague gave it. The look and the change
+ * are two requests, so two saves in the same moment can still pass each
+ * other; closing that needs the database to look (#1860).
  */
 export async function changeHomework(slug: string, input: ChangeHomeworkInput): Promise<HomeworkResult> {
   const g = await gate(slug);
@@ -116,7 +118,7 @@ export async function changeHomework(slug: string, input: ChangeHomeworkInput): 
   if (!checked.ok) return checked;
   const now = await g.actor.supabase
     .from("homework")
-    .select("changed_at")
+    .select("changed_at, body, due_on")
     .eq("school_id", g.actor.schoolId)
     .eq("id", input.homeworkId)
     .maybeSingle();
@@ -125,7 +127,13 @@ export async function changeHomework(slug: string, input: ChangeHomeworkInput): 
     return { ok: false, error: words.tryAgain };
   }
   // A piece the person can't read, or one deleted meanwhile, is the database's to refuse.
-  if (now.data && now.data.changed_at !== input.changedAt) return { ok: false, error: words.changed };
+  if (now.data && now.data.changed_at !== input.changedAt) {
+    // It says what is sent already: their own Save went through and only its answer was lost, so this one is done too.
+    const saved = now.data.body === checked.body && now.data.due_on === checked.dueOn;
+    if (!saved) return { ok: false, error: words.changed };
+    revalidatePath("/[school]", "layout");
+    return { ok: true };
+  }
   const { error } = await g.actor.supabase.rpc("change_homework", {
     p_homework: input.homeworkId,
     p_body: checked.body,

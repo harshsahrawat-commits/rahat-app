@@ -124,6 +124,21 @@ describe("Changing and deleting homework", () => {
     expect(await changeHomework("sunrise", { ...hers, changedAt: "2027-01-05T09:10:00.123456+00:00" })).toEqual({ ok: true });
   });
 
+  it("Mrs Rao's own Save went through but its answer was lost: pressing Save again is done, not refused as somebody else's change", async () => {
+    // Her first Save moved the time on; the piece already says her words, for her day.
+    const saved = { changed_at: "2027-01-05T09:10:00.123456+00:00", body: "Write page 21 again", due_on: "2027-01-07" };
+    const hers = { homeworkId: PIECE, changedAt: null, body: "  Write page 21 again\n", dueOn: "2027-01-07" };
+    const supabase = setup({ "homework.select": { data: saved }, "rpc.change_homework": { data: false } });
+    expect(await changeHomework("sunrise", hers)).toEqual({ ok: true });
+    // The page she goes back to is read afresh, as after any save.
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+    // The same words for another day, or other words for the same day, are a colleague's change, and stay.
+    const refused = { ok: false, error: "This homework has changed since you opened it. Reload the page." };
+    expect(await changeHomework("sunrise", { ...hers, dueOn: "2027-01-08" })).toEqual(refused);
+    expect(await changeHomework("sunrise", { ...hers, body: "Write page 12 again" })).toEqual(refused);
+    expect(supabase.callsFor("rpc.change_homework")).toHaveLength(0);
+  });
+
   it("when what it says now can't be read, nothing is written and she hears \"Couldn't reach Rahat\"", async () => {
     const supabase = setup({ "homework.select": { error: { message: "timeout" } }, "rpc.change_homework": { data: true } });
     expect(await changeHomework("sunrise", { homeworkId: PIECE, changedAt: null, body: "x", dueOn: "2027-01-07" })).toEqual({

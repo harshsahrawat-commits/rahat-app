@@ -41753,6 +41753,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("school_open_on() and class_open_on() answer as lib/calendar/days.ts does, for the school as a whole and for each Class", async () => {
+      // The year as seeded, so that 31 March, its last day, and the days after it are among those compared.
+      keepYear();
       await inTx(async () => {
         const FROM = "2026-04-01";
         const TO = "2027-04-30";
