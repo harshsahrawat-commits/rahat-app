@@ -90,7 +90,9 @@ const KEYS_PER_READ = 50;
  * gated by is_guardian_of() (migration 20261223100000);
  * each child's homework from `parent_child_homework()`, gated by
  * is_guardian_of() (migration 20261223110000), one item for each piece still
- * to be done; each child's visits to the medical room from
+ * to be done, which one the family handed in through Rahat is not
+ * (`parent_child_handed_in()`, migration 20261224180000); each child's
+ * visits to the medical room from
  * `family_medical_visits()`, gated by is_guardian_of() (migration
  * 20261223200000); the clubs the family is asked to choose and the
  * club the child got, from `parent_club_choices()` and `parent_club_places()`
@@ -146,7 +148,7 @@ export async function GET(req: Request) {
   const schoolsKept = [...new Set(keeping.map((c) => c.schoolId))];
   // Every school they asked something at, one whose only child of theirs was taken off the record included.
   let familySchools: string[] = [];
-  const [registers, sent, shared, remarked, calendars, told, changed, substituted, issued, invited, conversations, noted, onLeave, unpaid, confirmations, asked, collected, rides, certified, set, medical, clubsAsked, clubsGiven, released] = await Promise.all([
+  const [registers, sent, shared, remarked, calendars, told, changed, substituted, issued, invited, conversations, noted, onLeave, unpaid, confirmations, asked, collected, rides, certified, set, medical, clubsAsked, clubsGiven, released, handedIn] = await Promise.all([
     Promise.all(children.map((c) => supabase.rpc("parent_child_attendance", { stu: c.id }))),
     supabase.rpc("parent_notices"),
     Promise.all(children.map((c) => supabase.rpc("parent_child_results", { stu: c.id }))),
@@ -205,8 +207,9 @@ export async function GET(req: Request) {
     Promise.all(children.map((c) => supabase.rpc("parent_club_places", { stu: c.id }))),
     // The new updates in Rahat at each school a child is still at, for everyone or for the families (F-285).
     Promise.all(schoolsKept.map((s) => supabase.rpc("my_rahat_updates", { p_school: s, p_side: "parent" }))),
+    Promise.all(children.map((c) => supabase.rpc("parent_child_handed_in", { stu: c.id }))),
   ]);
-  const broken = [...registers, sent, ...shared, ...remarked, ...calendars, ...told, ...changed, ...substituted, ...issued, invited, conversations, noted, ...onLeave, unpaid, ...confirmations, ...asked, collected, ...rides, ...certified, ...set, ...medical, ...clubsAsked, ...clubsGiven, ...released].find((r) => r.error);
+  const broken = [...registers, sent, ...shared, ...remarked, ...calendars, ...told, ...changed, ...substituted, ...issued, invited, conversations, noted, ...onLeave, unpaid, ...confirmations, ...asked, collected, ...rides, ...certified, ...set, ...medical, ...clubsAsked, ...clubsGiven, ...released, ...handedIn].find((r) => r.error);
   if (broken) return failed(session.user.id, broken.error);
 
   const marks = new Map<string, ChildMark[]>(
@@ -226,7 +229,7 @@ export async function GET(req: Request) {
   const certificates = new Map<string, FamilyCertificateRequest[]>(children.map((c, i) => [c.id, toFamilyCertificateRequests(certified[i]!.data ?? [])]));
   const toldOf = new Map<string, ToldToFamily[]>(children.map((c) => [c.id, noted.data.filter((t) => t.studentId === c.id)]));
   const leaves = new Map<string, ChildLeave[]>(children.map((c, i) => [c.id, (onLeave[i]!.data ?? []).map(parentLeave)]));
-  const homework = new Map<string, HomeworkRow[]>(children.map((c, i) => [c.id, toChildHomework(set[i]!.data ?? [], today).homework]));
+  const homework = new Map<string, HomeworkRow[]>(children.map((c, i) => [c.id, toChildHomework(set[i]!.data ?? [], handedIn[i]!.data ?? [], today).homework]));
   const visits = new Map<string, FamilyVisit[]>(children.map((c, i) => [c.id, toFamilyVisits(medical[i]!.data ?? [])]));
   const feeClaims: NotReceivedClaim[] = (unpaid.data ?? []).map((r) => ({
     id: r.id,

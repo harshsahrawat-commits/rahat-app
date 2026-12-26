@@ -16,11 +16,13 @@ vi.mock("@/app/actions/homework", () => ({ setHomework: vi.fn(), changeHomework,
 import HomeworkChildren from "./HomeworkChildren";
 import HomeworkForm from "./HomeworkForm";
 import OneAtATime from "./OneAtATime";
+import type { HomeworkChild } from "./read";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const DEV = { id: "dev", name: "Dev Nair", rollNo: "4", notDone: false };
-const RIYA = { id: "riya", name: "Riya Sharma", rollNo: "9", notDone: false };
+const DEV = { id: "dev", name: "Dev Nair", rollNo: "4", notDone: false, handedIn: null };
+const RIYA = { id: "riya", name: "Riya Sharma", rollNo: "9", notDone: false, handedIn: null };
+const PHOTO = { at: "2027-01-07T04:30:00Z", changedAt: null, files: [{ id: "g1", name: "Page 12.jpg" }] };
 const NO_REACH = "Couldn't reach Rahat just now. Try again.";
 
 /** The taps sent, in order, each answered by hand; `fail` is an answer that never came back. */
@@ -33,7 +35,7 @@ let drawnAt = Date.UTC(2027, 0, 7, 9);
 const days = { first: "2027-01-08", yearAhead: false, last: "2027-03-31", closed: {} };
 const SHEET = { fileId: "f-1", name: "Page 12.pdf" };
 /** The page as the server drew it at a moment: the form on the left, the children on the right. */
-const draw = (at: number, children = [DEV, RIYA], id = "h-1") =>
+const draw = (at: number, children: readonly HomeworkChild[] = [DEV, RIYA], id = "h-1", mayMark = true) =>
   act(async () =>
     root.render(
       createElement(
@@ -45,12 +47,13 @@ const draw = (at: number, children = [DEV, RIYA], id = "h-1") =>
           mode: "change",
           of: { id: "g-hindi-4a", label: "Hindi, 4-A", days },
           piece: { id, body: "Write page 12 again", dueOn: "2027-01-07", changedAt: null, files: [SHEET] },
+          handedIn: 0,
         }),
-        createElement(HomeworkChildren, { slug: "sunrise", homeworkId: id, childrenOfIt: children, drawnAt: at }),
+        createElement(HomeworkChildren, { slug: "sunrise", homeworkId: id, childrenOfIt: children, drawnAt: at, mayMark }),
       ),
     ),
   );
-async function open(at: number, children?: (typeof DEV)[], id?: string) {
+async function open(at: number, children?: readonly HomeworkChild[], id?: string) {
   page = document.createElement("div");
   document.body.append(page);
   root = createRoot(page);
@@ -281,6 +284,27 @@ describe("Marking a child Not done", () => {
     await tap(DEV);
     expect(taps()).toEqual([["dev", true], ["dev", true]]);
     await answers(1);
+  });
+
+  it("Riya's mother hands in a photo, which takes her mark off, while Mrs Rao marks Dev: once the page is read again Riya's box is clear beside her photo, and Dev's keeps the tap still on its way", async () => {
+    await tap(RIYA);
+    await answers(0);
+    await tap(DEV);
+    await draw((drawnAt += 60_000), [DEV, { ...RIYA, handedIn: PHOTO }]);
+    expect([box(DEV).checked, box(RIYA).checked]).toEqual([true, false]);
+    expect(page.textContent).toContain("Page 12.jpg");
+    await answers(1);
+    expect([box(DEV).checked, box(RIYA).checked]).toEqual([true, false]);
+    // One tap marks her again, when the photo is of the wrong page.
+    await tap(RIYA);
+    expect(taps()).toEqual([["riya", true], ["dev", true], ["riya", true]]);
+    await answers(2);
+  });
+
+  it("before the due day a child who handed in early is listed with the photo, and nobody can be marked", async () => {
+    await draw((drawnAt += 60_000), [{ ...RIYA, handedIn: PHOTO }], "h-1", false);
+    expect(page.textContent).toContain("Page 12.jpg");
+    expect(page.querySelector('input[type="checkbox"]')).toBeNull();
   });
 
   it("the reason beside a child goes as soon as she taps that child again", async () => {

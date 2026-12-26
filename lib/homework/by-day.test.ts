@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueDayHeading, homeworkByDay, setLine, type HomeworkItem } from "./by-day";
+import { dueDayHeading, handedInLine, homeworkByDay, type HomeworkItem, setLine } from "./by-day";
 
 const TODAY = "2027-01-05"; // a Tuesday
 
@@ -55,5 +55,13 @@ describe("who set it and when", () => {
 
   it("says you to the teacher who set it", () => {
     expect(setLine({ setBy: null, setAt: "2027-01-04T05:00:00Z", changedAt: null })).toBe("Set by you on 4 January");
+  });
+});
+
+describe("what a family handed in", () => {
+  it("says the day in India, and the day other files were put in their place", () => {
+    // 9 pm on Wednesday 6 January in India.
+    expect(handedInLine({ at: "2027-01-06T15:30:00Z", changedAt: null })).toBe("Handed in on 6 January");
+    expect(handedInLine({ at: "2027-01-06T15:30:00Z", changedAt: "2027-01-07T02:00:00Z" })).toBe("Handed in on 6 January · Changed on 7 January");
   });
 });
