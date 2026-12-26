@@ -100,6 +100,23 @@ describe("the printed Bus list", () => {
     expect(["2027-01-10", "2027-01-11", "2027-01-15", "2027-01-16"].map(on)).toEqual([[AARAV, DIYA], [DIYA, AARAV], [DIYA, AARAV], [AARAV, DIYA]]);
   });
 
+  it("puts the metro's children first from 11 to 15 January for the two stops of the way home alone, when the bus reaches the market only at 2:55 pm", () => {
+    const market: Stop = {
+      ...rohini.stops[0]!,
+      times: {
+        to_school: never,
+        to_home: {
+          now: { from: "2026-07-01", to: "2027-01-10", value: "14:35" },
+          next: [{ from: "2027-01-11", to: "2027-01-15", value: "14:55" }, { from: "2027-01-16", to: null, value: "14:35" }],
+        },
+      },
+    };
+    const metro: Stop = { ...rohini.stops[1]!, times: { to_school: never, to_home: always("14:45") } };
+    const places = [place(AARAV, "market", "to_home", "2026-07-01"), place(DIYA, "metro", "to_home", "2026-07-01")];
+    const on = (day: string) => ridersOn(places, [market, metro], names, day).map((r) => r.id);
+    expect(["2027-01-10", "2027-01-11", "2027-01-15", "2027-01-16"].map(on)).toEqual([[AARAV, DIYA], [DIYA, AARAV], [DIYA, AARAV], [AARAV, DIYA]]);
+  });
+
   it("puts a stop with no time on the way to school that day after the ones the bus is at", () => {
     const market: Stop = { ...rohini.stops[0]!, times: { to_school: { now: { from: "2026-07-01", to: "2027-01-10", value: "07:05" }, next: [{ from: "2027-01-11", to: null, value: null }] }, to_home: always("14:35") } };
     const places = [place(AARAV, "market", "to_home", "2026-07-01"), place(DIYA, "metro", "to_school", "2026-07-01")];
