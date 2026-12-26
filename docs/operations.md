@@ -1,5 +1,5 @@
 ---
-purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the five document buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac and the repository public by day)
+purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the six file buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac and the repository public by day)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
 verified: 2026-12-26 at 0ebb44ad
@@ -157,7 +157,7 @@ For a real recovery, after "Restore to new project" (same region, Mumbai). Each 
 
 ## Wiping test-era data
 
-`scripts/wipe-school-data.mjs` clears one project of everything a school put there (#8): every stored file in the five Storage buckets (`BUCKETS` in `scripts/wipe-school-data-lib.mjs`: `documents`, `admission-documents`, `school-guides`, `workspace-files` and `board-circulars`, #248), every row in every `public` table except the global `vocab` rows and the product's own tables (`PRODUCT_TABLES` in `scripts/wipe-school-data-lib.mjs`: the library of modules, `rahat_modules`, and the words of the page that asks parents for consent, `family_consent_words`, which only migrations fill), and every sign-in account. The schema, the migration history, the buckets and their policies stay. The script refuses a project where one of the five is missing, or where a bucket it does not know exists, since its check afterwards would not look there; a test fails `npm test` when a migration creates a bucket `BUCKETS` does not name.
+`scripts/wipe-school-data.mjs` clears one project of everything a school put there (#8): every stored file in the six Storage buckets (`BUCKETS` in `scripts/wipe-school-data-lib.mjs`: `documents`, `admission-documents`, `school-guides`, `workspace-files`, `board-circulars`, #248, and `feedback-pictures`), every row in every `public` table except the global `vocab` rows and the product's own tables (`PRODUCT_TABLES` in `scripts/wipe-school-data-lib.mjs`: the library of modules, `rahat_modules`, and the words of the page that asks parents for consent, `family_consent_words`, which only migrations fill), and every sign-in account. The schema, the migration history, the buckets and their policies stay. The script refuses a project where one of the six is missing, or where a bucket it does not know exists, since its check afterwards would not look there; a test fails `npm test` when a migration creates a bucket `BUCKETS` does not name.
 
 **It ran once on production**, on 30 September 2026 at about 20:10 India time, at commit `e8a220d`, with the owner's approval, after architecture step 4b and before step 5a. It copied the 27 stored files (13,314,184 bytes) to `~/rahat-wipe-blobs` and removed them, emptied the 35 `public` tables, put the 22 global `vocab` rows back with the same fingerprint, and deleted the 5 sign-in accounts; its own check and an independent read-only check both passed. The report and both checks are on #8. Before that it was rehearsed on the local stack (PR #180) and on the restore-drill project (#7). Any further run is a new production write with its own approval.
 
@@ -213,7 +213,7 @@ Type `WIPE LOCAL` when asked; the script's "Verified" line and exit code 0 are t
 7. **Check again over the read-only connection** (`production-explorer`), as on 30 September:
    - every `public` table has 0 rows except `rahat_modules` and `family_consent_words`, which keep the rows they had, and `vocab`, which has the same number of global rows and the same md5 as the report in step 4, computed exactly as the script does, with the session time zone UTC (Supabase's default): `select count(*)::int as rows, md5(coalesce(string_agg(to_jsonb(v)::text, '|' order by id), '')) as fingerprint from public.vocab v where school_id is null;`
    - `auth.users`, `auth.identities`, `auth.sessions`, `auth.refresh_tokens` and `auth.one_time_tokens` are 0;
-   - `storage.objects` is 0 for each of the five buckets, and each is still there with `public = false`;
+   - `storage.objects` is 0 for each of the six buckets, and each is still there with `public = false`;
    - `supabase_migrations.schema_migrations` has the same count and newest version as the report;
    - the triggers `events_no_delete` and `schools_seed_staff_kinds` are present and enabled, and `events_id_seq` is restarted;
    - `GET /api/health` still answers 200.
@@ -358,6 +358,27 @@ Read-only check of hosted, over the read-only connection:
 ```sql
 select id, public, file_size_limit, allowed_mime_types from storage.buckets where id = 'board-circulars';
 select count(*) from storage.objects where bucket_id = 'board-circulars';
+```
+
+## The feedback pictures bucket
+
+**What it is.** One private Storage bucket, `feedback-pictures`, holding the picture of the screen that goes with a piece of feedback to the Rahat team (Harsh, 22 December 2026; `docs/adapting-plan.md`, section 5.8, row F1b), at `{school_id}/{feedback_id}/{random}.jpg`, with its fingerprint, size and last day in `feedback_pictures`. A picture can show children's names.
+
+**Where it is defined.** Created by a migration (`20261225050000_feedback_carries_a_picture.sql`), like `admission-documents`: private, 2 MB a file, JPEG only.
+
+**Who reads and writes it.** It has no policy on `storage.objects`: nobody signed in reads, lists or writes it directly. Rahat's server stores a picture with the secret key and `record_feedback_picture()` puts it on the piece its own sender sent within the hour. `feedback_pictures_to_open()` says who opens one: the Rahat team, and the sender while they are still on the school's staff, or a parent of a child still there; nobody else at the school, the admin and the principal included, and nobody after its last day.
+
+**How long.** The app says how many days, with each picture, and the database saves the last day on its row, so a change of the number touches only pictures sent after it. From the day after, `claim_old_feedback_pictures()` hands the picture to Rahat's clock, which removes its bytes through the Storage API and confirms with `feedback_pictures_erased()`; the row stays with the fingerprint, and the words stay. `unrecorded_feedback_pictures()` lists bytes no row names, a day after they arrived.
+
+**Backups.** A database backup brings back the bucket's entry and the `feedback_pictures` rows, not the pictures (#7). They are left out of the second copy of uploaded files on purpose (`NOT_COPIED` in `lib/file-copy/buckets.ts`), because nothing is deleted there.
+
+**Undoing the migration.** Its reverse drops the rows and functions, not the bucket: Storage's own tables refuse a delete made in SQL. The same day, empty the bucket and remove it through the Storage API with the secret key, since nothing would erase the pictures after their last day any more.
+
+Read-only check of hosted, over the read-only connection:
+
+```sql
+select id, public, file_size_limit, allowed_mime_types from storage.buckets where id = 'feedback-pictures';
+select count(*) from storage.objects where bucket_id = 'feedback-pictures';
 ```
 
 ## Hosted settings read in the dashboard

@@ -7696,6 +7696,53 @@ export type Database = {
           },
         ]
       }
+      feedback_pictures: {
+        Row: {
+          created_at: string
+          erase_tries: number
+          erased_at: string | null
+          erasing_since: string | null
+          feedback_id: string
+          last_day: string
+          school_id: string
+          sha256: string
+          size_bytes: number
+          storage_path: string
+        }
+        Insert: {
+          created_at?: string
+          erase_tries?: number
+          erased_at?: string | null
+          erasing_since?: string | null
+          feedback_id: string
+          last_day: string
+          school_id: string
+          sha256: string
+          size_bytes: number
+          storage_path: string
+        }
+        Update: {
+          created_at?: string
+          erase_tries?: number
+          erased_at?: string | null
+          erasing_since?: string | null
+          feedback_id?: string
+          last_day?: string
+          school_id?: string
+          sha256?: string
+          size_bytes?: number
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_pictures_feedback_id_school_id_fkey"
+            columns: ["feedback_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "feedback_to_rahat"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       feedback_reviews: {
         Row: {
           batch_id: string | null
@@ -18223,6 +18270,13 @@ export type Database = {
           title: string
         }[]
       }
+      claim_old_feedback_pictures: {
+        Args: { p_limit?: number }
+        Returns: {
+          feedback_id: string
+          storage_path: string
+        }[]
+      }
       claim_request: {
         Args: { p_request_id: string }
         Returns: {
@@ -18941,6 +18995,17 @@ export type Database = {
           paid: number
           student_id: string
           waiting: number
+        }[]
+      }
+      // Called only inside record_feedback_picture() (no grant to anyone).
+      feedback_picture_last_day: { Args: { p_days: number; p_sent_at: string }; Returns: string }
+      feedback_pictures_erased: { Args: { p_pieces: string[] }; Returns: number }
+      feedback_pictures_to_open: {
+        Args: { p_pieces: string[] }
+        Returns: {
+          feedback_id: string
+          last_day: string
+          storage_path: string
         }[]
       }
       feedback_piece_view: { Args: { p_piece: string }; Returns: Json }
@@ -21600,6 +21665,10 @@ export type Database = {
         Args: { p_application_id: string; p_kinds: string[] }
         Returns: number
       }
+      record_feedback_picture: {
+        Args: { p_days: number; p_feedback: string; p_path: string; p_sha256: string; p_writer: string }
+        Returns: boolean
+      }
       record_note_checks: {
         Args: { p_application: string; p_student: string; s: string }
         Returns: undefined
@@ -22997,6 +23066,7 @@ export type Database = {
       transport_on: { Args: { s: string }; Returns: boolean }
       unlock_document: { Args: { p_document: string }; Returns: undefined }
       unpin_page: { Args: { p_pin: string }; Returns: undefined }
+      unrecorded_feedback_pictures: { Args: { p_limit?: number }; Returns: string[] }
       unshare_document: { Args: { p_document: string; p_user: string }; Returns: undefined }
       verify_document: {
         Args: { p_code: string }
