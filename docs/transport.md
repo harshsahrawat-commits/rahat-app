@@ -2,7 +2,7 @@
 purpose: Transport as built, part by part. The Transport in-charge's pages. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, the ten checks, and what is not built yet
 read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes or bus_ride_changes, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
 kind: living
-verified: 2026-12-26 at 23e61ea
+verified: 2026-12-26 at 896665f
 ---
 # Transport
 
@@ -125,7 +125,9 @@ the log, and the families it reaches read it.
   started, left and comes back on the same record has no bus until given one;
   for one who has not started yet the turn moves with the joining day, also
   past the old last day (#1801, `20261223120000`). A turn that
-  would be over before a later joining day has no day still to come
+  would be over before a later joining day has no day still to come, but one
+  that ends before the day the person was already due back belongs to the stay
+  before it, and stands when that day moves
   (`staff_joining_day_moves_bus()`, and `set_bus_crew()` when the bus is given
   to somebody else before that day comes). A place or a turn that goes for good
   this way is in the log under whoever saved the change, and a joining day taken

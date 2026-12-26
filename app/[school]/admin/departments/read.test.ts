@@ -3,6 +3,7 @@
 // not use Rahat's transport yet (transport_on()), Finance's and Medical's never.
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
+import { departmentsCopy } from "./copy";
 import { readDepartmentsPage } from "./read";
 
 const DEPARTMENTS = [
@@ -55,5 +56,13 @@ describe("what a place in a department lets a person see, on the Departments pag
 
   it("shows its error when Rahat cannot read whether the school uses transport, never a department that looks to give nothing", async () => {
     await expect(page({ "rpc.transport_on": { data: null, error: { message: "down" } } })).rejects.toThrow();
+  });
+
+  it("says, once the admin ticks or unticks bus lists for Mr Dev, what he sees now, or what he will see once the school uses Rahat's transport", () => {
+    const { accessOn, accessOff } = departmentsCopy().member;
+    expect(accessOn("Mr Dev", "Buses", "transport.manage", false)).toBe("Mr Dev sees bus lists through Buses again.");
+    expect(accessOn("Mr Dev", "Buses", "transport.manage", true)).toBe("Mr Dev will see bus lists through Buses once the school uses Rahat's transport.");
+    expect(accessOff("Mr Dev", "Buses", "transport.manage", false)).toBe("Mr Dev no longer sees bus lists through Buses. They still get its work.");
+    expect(accessOff("Mr Dev", "Buses", "transport.manage", true)).toBe("Mr Dev won't see bus lists through Buses once the school uses Rahat's transport. They still get its work.");
   });
 });

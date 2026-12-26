@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance, Medical or Transport carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "Not received" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-26 at 23e61ea
+verified: 2026-12-26 at 896665f
 ---
 # Departments
 
@@ -277,8 +277,10 @@ Each switched-on department's card says what being in it lets a person read
 (#932, since D4): "Everyone in Finance reads the messages sent to Finance.
 The admin reads them too.", and on the Office's card "Everyone in the Office
 reads the messages sent to the office, families' messages included."
-Finance's and Medical's cards add what being in them lets a person see, and
-each member's row there has the box that unticks it for them (D5, below).
+Finance's, Medical's and Transport's cards add what being in them lets a
+person see (Transport's while the school uses Rahat's transport, and before
+that what it will let them see), and each member's row there has the box that
+unticks it for them (D5, below).
 
 ### The heads-up when one is down to one person
 

@@ -272,7 +272,10 @@ comment on function public.bus_jobs_left_by(uuid, uuid, date) is
 -- staff_joining_day_moves_bus() of 20261223090000 took anyone whose new
 -- joining day is after the old last day for someone who left and comes back.
 -- Only someone who had started can come back: when both days of a person who
--- has not started yet move later in one save, the turn moves with them.
+-- has not started yet move later in one save, the turn moves with them. And
+-- when the day someone comes back moves again before their old last day, that
+-- function took the days they still work off the bus: a turn that ends before
+-- the joining day being changed belongs to the stay before it, and stands.
 create or replace function public.staff_joining_day_moves_bus() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -289,6 +292,7 @@ begin
       join public.buses b on b.id = c.bus_id and b.school_id = c.school_id and b.removed_at is null
      where c.staff_id = new.id and c.school_id = new.school_id and (c.valid_to is null or c.valid_to >= v_from)
        and (v_returns or c.valid_to < new.joined_on)
+       and (old.joined_on is null or c.valid_to is null or c.valid_to >= old.joined_on)
      order by c.valid_from
   loop
     delete from public.bus_crew c where c.id = v_turn.id and c.valid_from >= v_from;
@@ -303,4 +307,4 @@ end;
 $$;
 revoke execute on function public.staff_joining_day_moves_bus() from public, anon, authenticated, service_role;
 comment on function public.staff_joining_day_moves_bus() is
-  'Trigger only: a driver or marshal who had started, left and returns has no turn on a bus until one is given; for one who has not started yet the turn moves with the joining day; a turn that ends before a joining day moved later has no day still to come (docs/transport.md).';
+  'Trigger only: a driver or marshal who had started, left and returns has no turn on a bus until one is given; for one who has not started yet the turn moves with the joining day; a turn that ends before a joining day moved later has no day still to come, unless it ends before the old joining day too, and so belongs to an earlier stay (docs/transport.md).';

@@ -249,7 +249,16 @@ describe("change_department_member", () => {
     const untick = await tool("change_department_member", true, reads({ ...PAGE, departments: [OFFICE, transport] })).run(asked, undefined);
     expect(untick.card).toMatchObject({ title: "Neha Kapoor no longer sees bus lists through Transport", proposal: { code: "transport.manage", carries: false } });
     const before = await tool("change_department_member", true, reads({ ...PAGE, departments: [OFFICE, { ...transport, accessWaits: true }] })).run(asked, undefined);
-    expect(before.card).toMatchObject({ title: "Neha Kapoor no longer sees bus lists through Transport" });
+    expect(before.card).toMatchObject({ title: "Neha Kapoor won't see bus lists through Transport once the school uses Rahat's transport", proposal: { accessWaits: true, carries: false } });
+  });
+
+  it("ticks bus lists again for Neha Kapoor before the school uses Rahat's transport as something she will see, and says so when it is ticked already", async () => {
+    const transport = (carriesAccess: boolean) =>
+      department({ id: uid(15), name: "Transport", builtInKey: "transport", access: "transport.manage", accessWaits: true, members: [{ ...KAPOOR, carriesAccess }] });
+    const asked = member({ do: "tick_access", department: "Transport", person: "Kapoor" });
+    const tick = (ticked: boolean) => tool("change_department_member", true, reads({ ...PAGE, departments: [OFFICE, transport(ticked)] })).run(asked, undefined);
+    expect((await tick(false)).card).toMatchObject({ title: "Neha Kapoor will see bus lists through Transport once the school uses Rahat's transport", proposal: { accessWaits: true, carries: true } });
+    expect((await tick(true)).output).toEqual({ notProposed: "Neha Kapoor's place in Transport is ticked already: they will see bus lists once the school uses Rahat's transport." });
   });
 });
 

@@ -79,7 +79,12 @@ export type PersonAbility = {
 };
 
 /** One person's place in a department that can carry access, with the department's name as the school has it. */
-export type DepartmentPlace = AccessPlace & { staffId: string; department: string };
+export type DepartmentPlace = AccessPlace & {
+  staffId: string;
+  department: string;
+  /** What it gives starts only once the school uses Rahat's transport, as the Departments page's read says it. */
+  accessWaits: boolean;
+};
 
 export type SetupKindReads = Pick<SetupReads, "sessions" | "classes"> &
   Pick<SetupTeachingReads, "sections"> & {
@@ -88,7 +93,7 @@ export type SetupKindReads = Pick<SetupReads, "sessions" | "classes"> &
     people(ctx: StaffToolContext): Promise<KindPerson[]>;
     /** Every ability at the school, ended or not, newest first. */
     abilities(ctx: StaffToolContext): Promise<PersonAbility[]>;
-    /** Every place, ended or not, in a department that carries access (Finance, Medical). */
+    /** Every place, ended or not, in a department that carries access (Finance, Medical, Transport). */
     departmentPlaces(ctx: StaffToolContext): Promise<DepartmentPlace[]>;
   };
 
@@ -131,11 +136,13 @@ export const REAL_SETUP_KIND_READS: SetupKindReads = {
     }));
   },
   async departmentPlaces(ctx) {
-    const [departments, members, staff] = await Promise.all([
+    const [departments, members, staff, transport] = await Promise.all([
       ctx.db.from("departments").select("id, name, built_in_key, is_on").eq("school_id", ctx.schoolId),
       ctx.db.from("department_members").select("staff_id, department_id, valid_from, valid_to, carries_access").eq("school_id", ctx.schoolId),
       ctx.db.from("staff").select("id, joined_on, left_on").eq("school_id", ctx.schoolId),
+      ctx.db.rpc("transport_on", { s: ctx.schoolId }),
     ]);
+    const usesTransport = readData(transport) === true;
     const carrying = new Map((readData(departments) ?? []).filter((d) => departmentAccess(d.built_in_key) !== null).map((d) => [d.id, d] as const));
     const days = new Map((readData(staff) ?? []).map((p) => [p.id, p] as const));
     return (readData(members) ?? []).flatMap((m) => {
@@ -153,6 +160,7 @@ export const REAL_SETUP_KIND_READS: SetupKindReads = {
           to: m.valid_to,
           joinedOn: person?.joined_on ?? null,
           leftOn: person?.left_on ?? null,
+          accessWaits: departmentAccess(d.built_in_key) === "transport.manage" && !usesTransport,
         },
       ];
     });
@@ -262,7 +270,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
     name: "kinds_of_account",
     does: "read",
     description:
-      "The school's kinds of account, as the Staff page holds them: for each, what a person of that kind does, what it lets them do in Rahat, whose records that reaches (every child, or only the children in their care), how many people are on it, and whether it is retired or one of Rahat's defaults changed from Rahat's ticks; and the catalogue of what a kind can be allowed to do, by code. With kind, that kind and who is on it. With person, their kind, their own abilities (given beyond their kind, or taken away from it), now and earlier, and what a place in Finance or Medical gives them today. Only for the school's admin.",
+      "The school's kinds of account, as the Staff page holds them: for each, what a person of that kind does, what it lets them do in Rahat, whose records that reaches (every child, or only the children in their care), how many people are on it, and whether it is retired or one of Rahat's defaults changed from Rahat's ticks; and the catalogue of what a kind can be allowed to do, by code. With kind, that kind and who is on it. With person, their kind, their own abilities (given beyond their kind, or taken away from it), now and earlier, and what a place in Finance, Medical or Transport gives them today. Only for the school's admin.",
     input: z.object({
       kind: KIND.nullable().describe('A kind\'s name ("Teacher", "Office"), or null'),
       person: PERSON.nullable().describe("A person's name, or null"),
@@ -290,7 +298,13 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
           const code = departmentAccess(d.key);
           if (d.staffId !== p.id || code === null || !placeGives(d, code, ctx.today)) continue;
           const taken = theirs.some((x) => x.code === code && !x.given && x.scope === "school" && x.from <= ctx.today && inForce(x));
-          through.add(taken ? `${d.department} would let them ${THROUGH[code].may}, but that was taken away on their Staff page` : `${THROUGH[code].does} through ${d.department}`);
+          through.add(
+            taken
+              ? `${d.department} would let them ${THROUGH[code].may}, but that was taken away on their Staff page`
+              : d.accessWaits
+                ? `Will ${THROUGH[code].may} through ${d.department} once the school uses Rahat's transport, which it does not yet`
+                : `${THROUGH[code].does} through ${d.department}`,
+          );
         }
         return {
           output: {

@@ -131,10 +131,15 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       noAccess: (department: string, code: DepartmentAccessCode) => `no ${ACCESS_THING[code]} through ${department}`,
       /** In the row's facts, when the Staff page took the same access away from them, which wins over the department. */
       accessTaken: (code: DepartmentAccessCode) => `${ACCESS_THING[code]} taken away on their Staff page`,
-      accessOn: (name: string, department: string, code: DepartmentAccessCode) =>
-        `${name} sees ${ACCESS_THING[code]} through ${department} again.`,
-      accessOff: (name: string, department: string, code: DepartmentAccessCode) =>
-        `${name} no longer sees ${ACCESS_THING[code]} through ${department}. They still get its work.`,
+      /** Once the box is ticked or unticked; before the school uses Rahat's transport, what they will see from then. */
+      accessOn: (name: string, department: string, code: DepartmentAccessCode, waits: boolean) =>
+        waits
+          ? `${name} will see ${ACCESS_THING[code]} through ${department} once the school uses Rahat's transport.`
+          : `${name} sees ${ACCESS_THING[code]} through ${department} again.`,
+      accessOff: (name: string, department: string, code: DepartmentAccessCode, waits: boolean) =>
+        waits
+          ? `${name} won't see ${ACCESS_THING[code]} through ${department} once the school uses Rahat's transport. They still get its work.`
+          : `${name} no longer sees ${ACCESS_THING[code]} through ${department}. They still get its work.`,
     },
 
     add: {

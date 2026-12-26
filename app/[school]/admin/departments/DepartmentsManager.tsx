@@ -328,7 +328,7 @@ function MemberRow({
               const carries = !m.carriesAccess;
               setAskedAccess(carries);
               access.run(() => setDepartmentAccess(school, m.id, carries), {
-                onDone: () => onDone((carries ? words.accessOn : words.accessOff)(m.name, d.name, code)),
+                onDone: () => onDone((carries ? words.accessOn : words.accessOff)(m.name, d.name, code, d.accessWaits)),
               });
             }}
           />

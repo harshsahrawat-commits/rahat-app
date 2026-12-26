@@ -60759,10 +60759,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(KHAN);
         const four = await bus4();
         const seven = await bus7();
-        // Ramesh drives Bus 4 up to day 59, with Suresh in his place from day 30 to day 34, and Bus 7 from day 60. Suresh has Bus 4 from day 70.
+        // Ramesh drives Bus 4 up to day 59, with Suresh in his place from day 30 to day 34, and Bus 7 from day 60. Suresh has Bus 4 from day 61, so on day 60, the day after Ramesh's last turn, nobody does.
         await client.query(CREW_FOR, [four.bus, "driver", p.ramesh, day(-30), day(59), null]);
         await client.query(CREW_FOR, [four.bus, "driver", p.suresh, day(30), day(34), "Ramesh is away"]);
-        await client.query(CREW, [four.bus, "driver", p.suresh, day(70)]);
+        await client.query(CREW, [four.bus, "driver", p.suresh, day(61)]);
         await client.query(CREW, [seven.bus, "driver", p.ramesh, day(60)]);
         await client.query(CREW, [four.bus, "marshal", p.kavita, day(-30)]);
         const left = async (typed: string | null, who = p.ramesh) =>
@@ -60955,6 +60955,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query(CREW, [b.bus, "marshal", p.lata, day(0)]);
         await works(day(32), day(51));
         expect(await crewOf()).toEqual([{ ...hers, from: day(0), to: day(20) }]);
+      });
+    });
+
+    it("Lata (marshal), who works until day 20 and whose return is saved already, keeps Bus 4 until day 20 when the day she comes back moves, by a few days or past her new last day", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        const p = await busPeople();
+        const works = async (from: string, to: string | null) => {
+          await as(null);
+          await client.query("update staff set joined_on = $2, left_on = $3 where id = $1", [p.lata, from, to]);
+          await as(KHAN);
+        };
+        await works(day(-100), day(20));
+        const b = await bus4();
+        await client.query(CREW, [b.bus, "marshal", p.lata, day(-30)]);
+        const untilDay20 = { bus: "Bus 4", job: "marshal", who: "Lata", from: day(-30), to: day(20) };
+        expect(await crewOf()).toEqual([untilDay20]);
+        // Her return, back the day after until day 51, leaves the days she still works as they are.
+        await works(day(21), day(51));
+        expect(await crewOf()).toEqual([untilDay20]);
+        for (const [back, last] of [[40, 51], [60, 70], [60, null]] as const) {
+          await client.query("savepoint saved");
+          await works(day(back), last === null ? null : day(last));
+          expect(await crewOf(), `back on day ${back}, last day ${last}`).toEqual([untilDay20]);
+          await client.query("rollback to savepoint saved");
+        }
+        // Bus 4 given to her again for the first day of the stay to come goes when that stay begins later; the days up to day 20 still stand.
+        await client.query(CREW_FOR, [b.bus, "marshal", p.lata, day(21), day(21), null]);
+        expect(await crewOf()).toEqual([untilDay20, { ...untilDay20, from: day(21), to: day(21) }]);
+        await works(day(40), day(51));
+        expect(await crewOf()).toEqual([untilDay20]);
       });
     });
 

@@ -5,6 +5,7 @@ import { SETUP_WORDS } from "./setup-run";
 import {
   addDepartmentChange,
   addDepartmentMemberChange,
+  departmentAccessChange,
   departmentHeadChange,
   endDepartmentMemberChange,
   giveDepartmentJobChange,
@@ -235,6 +236,20 @@ describe("Approve on a department card", () => {
     expect(switchDepartmentOnChange.lines({ departmentId: FINANCE, name: "Transport", office: false, finance: false, ...waits })).toContain(
       `Once the school uses Rahat's transport, ${will} a person look after the school's buses and see every child's stop, unless you untick it for them.`,
     );
+  });
+
+  it("says, when Neha Kapoor's box for bus lists is ticked or unticked before the school uses Rahat's transport, what she will see from then, never that she sees it now", async () => {
+    const TICK: AccessSet = { ...ACCESS, department: "Transport", code: "transport.manage", carries: true };
+    const LETS = "look after the school's buses and see every child's stop.";
+    expect(departmentAccessChange.lines(TICK)).toEqual(["Neha Kapoor sees bus lists through Transport again", `Being in Transport lets them ${LETS}`]);
+    const waiting: AccessSet = { ...TICK, accessWaits: true };
+    expect(departmentAccessChange.lines(waiting)).toEqual([
+      "Neha Kapoor will see bus lists through Transport once the school uses Rahat's transport",
+      `From then, being in Transport lets them ${LETS}`,
+    ]);
+    expect(departmentAccessChange.lines({ ...waiting, carries: false })[0]).toBe("Neha Kapoor won't see bus lists through Transport once the school uses Rahat's transport");
+    const rt = setupDepartmentRuntimes(actions(), now({ place: vi.fn(async () => placeNow({ carriesAccess: false })) })).set_department_access!;
+    expect(await rt.carryOut(waiting, CTX)).toMatchObject({ ok: true, summary: "Neha Kapoor will see bus lists through Transport once the school uses Rahat's transport" });
   });
 
   it("unticks access with Undo that ticks it back, unless it was ticked again since", async () => {

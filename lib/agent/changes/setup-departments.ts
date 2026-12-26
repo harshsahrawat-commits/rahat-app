@@ -343,8 +343,17 @@ export const AccessSet = z.object({
   person: Person,
   code: z.enum(DEPARTMENT_ACCESS_CODES),
   carries: z.boolean(),
+  /** That access starts only once the school uses Rahat's transport. */
+  accessWaits: z.boolean().optional(),
 });
 export type AccessSet = z.infer<typeof AccessSet>;
+
+/** Whether the person sees what the department lets them see, now that their box is ticked or unticked: from today, or from the day the school uses Rahat's transport. */
+const seesThrough = (a: Pick<AccessSet, "person" | "department" | "code" | "carries" | "accessWaits">) => {
+  const it = `${ACCESS_THING[a.code]} through ${a.department}`;
+  if (a.accessWaits) return `${a.person} ${a.carries ? "will" : "won't"} see ${it} once the school uses Rahat's transport`;
+  return a.carries ? `${a.person} sees ${it} again` : `${a.person} no longer sees ${it}`;
+};
 
 export const departmentAccessChange: ChangeSpec<AccessSet> = {
   tool: DEPARTMENT_ACCESS_TOOL,
@@ -352,9 +361,9 @@ export const departmentAccessChange: ChangeSpec<AccessSet> = {
   schema: AccessSet,
   lines: (a) =>
     a.carries
-      ? [`${a.person} sees ${ACCESS_THING[a.code]} through ${a.department} again`, `Being in ${a.department} lets them ${ACCESS_LETS[a.code]}.`]
+      ? [seesThrough(a), `${a.accessWaits ? "From then, being" : "Being"} in ${a.department} lets them ${ACCESS_LETS[a.code]}.`]
       : [
-          `${a.person} no longer sees ${ACCESS_THING[a.code]} through ${a.department}`,
+          seesThrough(a),
           "They still get its work. What their kind of account allows, and what the Staff page gives them, stays as it is.",
         ],
   fields: [],
@@ -453,8 +462,7 @@ export const SETUP_DEPARTMENT_TITLES = {
   endMember: (person: string, department: string) => `End ${person}'s place in ${department}`,
   removeMember: (person: string, department: string) => `Remove ${person} from ${department}`,
   head: (person: string, department: string, make: boolean) => (make ? `Make ${person} head of ${department}` : `${person} is no longer head of ${department}`),
-  access: (person: string, department: string, code: DepartmentAccessCode, carries: boolean) =>
-    carries ? `${person} sees ${ACCESS_THING[code]} through ${department} again` : `${person} no longer sees ${ACCESS_THING[code]} through ${department}`,
+  access: seesThrough,
   addJob: (job: string, department: string) => `Add ${job} to ${department}'s named jobs`,
   renameJob: (before: string, job: string) => `Rename ${before} to ${job}`,
   retireJob: (job: string) => `Stop using ${job}`,
@@ -471,7 +479,7 @@ export const SETUP_DEPARTMENT_SUMMARIES = {
   endMember: (m: MemberEnd) => cap(`Ended ${m.person}'s place in ${m.department} on ${formatDate(m.on)}`),
   removeMember: (m: MemberRemove) => cap(`Removed ${m.person} from ${m.department}`),
   head: (h: HeadSet) => cap(h.make ? `Made ${h.person} head of ${h.department} from ${formatDate(h.from)}` : `${h.person} is no longer head of ${h.department}`),
-  access: (a: AccessSet) => cap(a.carries ? `${a.person} sees ${ACCESS_THING[a.code]} through ${a.department} again` : `${a.person} no longer sees ${ACCESS_THING[a.code]} through ${a.department}`),
+  access: (a: AccessSet) => cap(seesThrough(a)),
   addJob: (j: JobAdd) => cap(`Added ${j.name} to ${j.department}'s named jobs`),
   renameJob: (j: JobRename) => cap(`Renamed ${j.before} in ${j.department} to ${j.name}`),
   retireJob: (j: JobRetire) => cap(`Stopped using ${j.name} in ${j.department}`),

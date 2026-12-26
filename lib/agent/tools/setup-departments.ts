@@ -548,10 +548,11 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
       // untick_access or tick_access
       if (d.access === null) return not(E.noAccess, "No access to untick");
       const carries = a.do === "tick_access";
+      if (m.carriesAccess === carries && carries && d.accessWaits) return not(`${m.name}'s place in ${d.name} is ticked already: they will see ${ACCESS_THING[d.access]} once the school uses Rahat's transport.`, "Already so");
       if (m.carriesAccess === carries) return not(carries ? `${m.name}'s place in ${d.name} lets them see ${ACCESS_THING[d.access]} already.` : `${m.name}'s place in ${d.name} doesn't let them see ${ACCESS_THING[d.access]} already.`, "Already so");
-      const c = AccessSet.safeParse({ memberId: m.id, department: d.name, person: m.name, code: d.access, carries });
+      const c = AccessSet.safeParse({ memberId: m.id, department: d.name, person: m.name, code: d.access, carries, ...(d.accessWaits ? { accessWaits: true } : {}) });
       if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
-      const title = SETUP_DEPARTMENT_TITLES.access(m.name, d.name, d.access, carries);
+      const title = SETUP_DEPARTMENT_TITLES.access(c.data);
       const proposed = card(DEPARTMENT_ACCESS_TOOL, title, c.data, false, `${carries ? "tick" : "untick"} ${m.name}'s ${ACCESS_THING[d.access]} in ${d.name}`);
       // Ticking it back does not undo the Staff page: a right taken away there still wins.
       return carries && m.accessTaken
