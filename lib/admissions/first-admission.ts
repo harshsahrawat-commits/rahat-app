@@ -13,29 +13,37 @@
  * An admission the office entered in error is left out. The Class is the one
  * that admission was into, and none when it names none: never a guess.
  *
- * Rahat vouches only for an admission it saw itself: one made on or after
- * the school's first day in Rahat (madeInRahat). An older one came from the
- * school's old list, or was typed in after the fact: when the list says
- * nothing of the Class a child was admitted into, its import writes the Class
- * the child is in now (lib/adapting/student-list.ts), and for a row with no
- * admission day the Rahat team names a stand-in day. So the Class of such an
- * admission is never printed, and its day is printed with a note to check it
- * against the school's admission register (the coordinator's option A,
- * 26 December 2026). Rahat cannot tell the two from the admission row alone
- * (issue #1895 asks the import to mark what it filled in), so the line is the
- * day the school came to Rahat.
+ * Rahat holds back only what it filled in itself (#1895, option B, which the
+ * coordinator chose on 26 December 2026, in place of holding back every
+ * admission older than the school's first day in Rahat). The list import
+ * marks an admission's day when the Rahat team named it for a row that gave
+ * none (admitted_on_filled_in), and its Class when the list said nothing of
+ * the Class the child was admitted into, so the import wrote the one they are
+ * in now (class_level_filled_in; lib/adapting/student-list.ts). A marked day
+ * is printed with a note to check it against the school's admission register
+ * (dayToCheck), and a marked Class is not printed (joinedClassId). What the
+ * school's own records gave, the list's words or the office's, prints as it
+ * stands, however old. The office corrects a first admission from the
+ * admission register with correct_first_admission() (migration
+ * 20261227140000), which clears both marks.
  *
  * The rows are read through the caller's own sign-in, so someone who may not
  * read the child's admissions gets no first admission at all.
  */
 
-import { dayInIndia } from "@/lib/attendance-rules/section";
+export type AdmissionStart = {
+  admitted_on: string;
+  class_level_id: string | null;
+  entered_in_error_at: string | null;
+  /** Rahat filled the day in: the Rahat team named it for a list row that gave none. */
+  admitted_on_filled_in: boolean;
+  /** Rahat filled the Class in: the list said nothing of the Class the child joined. */
+  class_level_filled_in: boolean;
+};
 
-export type AdmissionStart = { admitted_on: string; class_level_id: string | null; entered_in_error_at: string | null };
+export type FirstAdmission = { admittedOn: string; classLevelId: string | null; dayFilledIn: boolean; classFilledIn: boolean };
 
-export type FirstAdmission = { admittedOn: string; classLevelId: string | null };
-
-/** The earliest admission not entered in error, with the Class it was into; null when there is none. */
+/** The earliest admission not entered in error, with the Class it was into and what Rahat filled in; null when there is none. */
 export function firstAdmission(rows: readonly AdmissionStart[]): FirstAdmission | null {
   let first: AdmissionStart | null = null;
   for (const row of rows) {
@@ -43,23 +51,22 @@ export function firstAdmission(rows: readonly AdmissionStart[]): FirstAdmission 
     // Two admissions on one day: the one that names its Class.
     if (!first || row.admitted_on < first.admitted_on || (row.admitted_on === first.admitted_on && first.class_level_id === null)) first = row;
   }
-  return first ? { admittedOn: first.admitted_on, classLevelId: first.class_level_id ?? null } : null;
+  return first
+    ? {
+        admittedOn: first.admitted_on,
+        classLevelId: first.class_level_id ?? null,
+        dayFilledIn: first.admitted_on_filled_in === true,
+        classFilledIn: first.class_level_filled_in === true,
+      }
+    : null;
 }
 
-/** The school's first day in Rahat: the day in India its record was made. Null when it was not read. */
-export function rahatStartOf(createdAt: string | null | undefined): string | null {
-  return createdAt ? dayInIndia(createdAt) : null;
+/** The Class of the first admission, unless Rahat filled it in; null otherwise, never a guess. */
+export function joinedClassId(first: FirstAdmission | null): string | null {
+  return first && first.classLevelId && !first.classFilledIn ? first.classLevelId : null;
 }
 
-/**
- * Whether Rahat saw this admission itself: made on or after the school's first
- * day in Rahat. Without that day, Rahat vouches for nothing.
- */
-export function madeInRahat(first: FirstAdmission, rahatStart: string | null): boolean {
-  return rahatStart !== null && first.admittedOn >= rahatStart;
-}
-
-/** The Class of the first admission, only when Rahat saw that admission; null otherwise, never a guess. */
-export function joinedClassId(first: FirstAdmission | null, rahatStart: string | null): string | null {
-  return first && first.classLevelId && madeInRahat(first, rahatStart) ? first.classLevelId : null;
+/** Whether the first admission's day is one Rahat filled in, to be checked against the admission register. */
+export function dayToCheck(first: FirstAdmission | null): boolean {
+  return first?.dayFilledIn === true;
 }

@@ -84,7 +84,7 @@ import { todayInIndia } from "../lib/attendance/register";
 import { MOVE_DAYS_AHEAD, moveDays } from "../lib/school/section-move";
 import { placesHaveHistory } from "../lib/admissions/entered-in-error";
 import { recordedLeaving, type AdmissionLeaving } from "../lib/admissions/leaving";
-import { firstAdmission, joinedClassId, madeInRahat, rahatStartOf, type AdmissionStart } from "../lib/admissions/first-admission";
+import { dayToCheck, firstAdmission, joinedClassId, type AdmissionStart } from "../lib/admissions/first-admission";
 import { markTemporary, weighAgainstWeek, type UploadLesson } from "../lib/timetable/upload";
 import { groupIsMine } from "../lib/timetable/holder";
 import { groupsTaughtOn, type TaughtRow } from "../lib/school/new-in-my-classes";
@@ -22027,43 +22027,259 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a certificate's date of admission is the first admission's own day, with its Class only for one made since the school came to Rahat on 15 July 2026: Ishaan, on the old list since 4 April 2019, has none, Meera, admitted on 12 August 2026, has Class III, printed as 3 (#1873)", async () => {
+    it("a certificate's date of admission is the first admission's own day with its Class, and only what Rahat filled in is held back: Ishaan, admitted by the office on 4 April 2019 into Class III, prints both; Kabir, from a list that gave no Class, prints his day alone; Aarav, whose day the Rahat team named, has it checked (#1873, #1895)", async () => {
       await inTx(async (as) => {
         await as(null);
-        // The school came to Rahat at 10 AM on 15 July 2026, India's time.
-        await client.query("update schools set created_at = '2026-07-15T04:30:00+00:00' where id = $1", [S1]);
-        const ishaan = await insId("insert into students (school_id, full_name) values ($1, 'Ishaan, on the old list') returning id", [S1]);
-        const meera = await insId("insert into students (school_id, full_name) values ($1, 'Meera, admitted in Rahat') returning id", [S1]);
-        // The office admits each as the admission form says, by the function the screens use; Ishaan's place starts with the session.
+        const ishaan = await insId("insert into students (school_id, full_name) values ($1, 'Ishaan, typed by the office') returning id", [S1]);
+        const kabir = await insId("insert into students (school_id, full_name) values ($1, 'Kabir, from a list with no Class joined') returning id", [S1]);
+        const aarav = await insId("insert into students (school_id, full_name) values ($1, 'Aarav, from a row with no day') returning id", [S1]);
+        // The office admits each as the screens do; Ishaan's place starts with the session.
         await as(ADM);
         await client.query("select public.admit_student($1, null, '2019-04-04', $2, '9')", [ishaan, s.secPriA]);
-        await client.query("select public.admit_student($1, null, '2026-08-12', $2, '10')", [meera, s.secPriA]);
+        await client.query("select public.admit_student($1, null, '2019-04-10', $2, '10')", [kabir, s.secPriA]);
+        await client.query("select public.admit_student($1, null, '2026-04-01', $2, '11')", [aarav, s.secPriA]);
         const place = one(await client.query<{ valid_from: string }>("select valid_from::text from enrollments where student_id = $1", [ishaan]));
         expect(place.valid_from).toBe("2026-04-01");
-        // What a certificate reads, through each reader's own sign-in (lib/documents/card-records.ts): the school's
-        // first day as the app's reads give it, the child's admissions, and the Class only for an admission Rahat saw.
+        // What the list import marks on the two it loaded (lib/adapting/student-list.ts): the loader writes as the owner.
+        await as(null);
+        await client.query("update student_admissions set class_level_filled_in = true where student_id = $1", [kabir]);
+        await client.query("update student_admissions set admitted_on_filled_in = true, class_level_filled_in = true where student_id = $1", [aarav]);
+        // What a certificate reads, through each reader's own sign-in (lib/documents/card-records.ts).
         const readAs = async (who: string, child: string) => {
           await as(who);
-          const school = (await client.query<{ created_at: string }>("select to_json(created_at) #>> '{}' as created_at from schools where id = $1", [S1])).rows[0];
-          const rahatStart = rahatStartOf(school?.created_at);
           const rows = (
             await client.query<AdmissionStart>(
-              "select admitted_on::text, class_level_id, entered_in_error_at::text from student_admissions where school_id = $1 and student_id = $2",
+              `select admitted_on::text, class_level_id, entered_in_error_at::text, admitted_on_filled_in, class_level_filled_in
+                 from student_admissions where school_id = $1 and student_id = $2`,
               [S1, child],
             )
           ).rows;
           const first = firstAdmission(rows);
-          const id = joinedClassId(first, rahatStart);
+          const id = joinedClassId(first);
           const level = id ? (await client.query<{ short_name: string }>("select short_name from class_levels where school_id = $1 and id = $2", [S1, id])).rows[0] : undefined;
-          return { rahatStart, day: first?.admittedOn ?? null, inRahat: first ? madeInRahat(first, rahatStart) : null, klass: level?.short_name ?? null };
+          return { day: first?.admittedOn ?? null, check: dayToCheck(first), klass: level?.short_name ?? null };
         };
-        // The admin, and the teacher of their Section, read the day the school came to Rahat, each first day, and Meera's Class III, as "3".
+        // The admin, and the teacher of their Section, read each first day, and Class III, as "3", only where nobody filled it in.
         for (const who of [ADM, TPRI]) {
-          expect(await readAs(who, ishaan), who).toEqual({ rahatStart: "2026-07-15", day: "2019-04-04", inRahat: false, klass: null });
-          expect(await readAs(who, meera), who).toEqual({ rahatStart: "2026-07-15", day: "2026-08-12", inRahat: true, klass: "3" });
+          expect(await readAs(who, ishaan), who).toEqual({ day: "2019-04-04", check: false, klass: "3" });
+          expect(await readAs(who, kabir), who).toEqual({ day: "2019-04-10", check: false, klass: null });
+          expect(await readAs(who, aarav), who).toEqual({ day: "2026-04-01", check: true, klass: null });
         }
         // A teacher who teaches no Class of theirs reads no admission, so no date at all, and never a guess.
-        expect(await readAs(TSEC, meera)).toEqual({ rahatStart: "2026-07-15", day: null, inRahat: null, klass: null });
+        expect(await readAs(TSEC, ishaan)).toEqual({ day: null, check: false, klass: null });
+      });
+    });
+
+    describe("the office corrects a child's first admission from the admission register (#1895)", () => {
+      const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+      /** Inside inTx, on the owner connection: a child loaded from the school's list into 3-A, as the import marks them. */
+      const loaded = async (as: (uid: string | null) => Promise<void>, name: string, day: string, marks: { day: boolean; klass: boolean }) => {
+        await as(null);
+        const id = await insId("insert into students (school_id, full_name) values ($1, $2) returning id", [S1, name]);
+        await as(ADM);
+        await client.query("select public.admit_student($1, null, $2, $3, null)", [id, day, s.secPriA]);
+        await as(null);
+        await client.query("update student_admissions set admitted_on_filled_in = $2, class_level_filled_in = $3 where student_id = $1", [id, marks.day, marks.klass]);
+        return id;
+      };
+      const admissionOf = async (child: string) =>
+        one(
+          await client.query<{ admitted_on: string; class_level_id: string; day_filled: boolean; class_filled: boolean }>(
+            `select admitted_on::text, class_level_id, admitted_on_filled_in as day_filled, class_level_filled_in as class_filled
+               from student_admissions where student_id = $1`,
+            [child],
+          ),
+        );
+      const correct = (child: string, was: string, day: string, klass: string | null, why: string) =>
+        attempt("select public.correct_first_admission($1, $2, $3, $4, $5)", [child, was, day, klass, why]);
+
+      it("Mrs Sharma (office) corrects Aarav, loaded with the stand-in day 1 April 2026 and the Class he is in now, to 4 April 2019, Class I: his certificate then prints both with no note, and the history keeps the old day and Class with her name, the day and her reason", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const classI = await insClassLevel(S1, "Class I", "1", 1);
+          const aarav = await loaded(as, "Aarav, from a row with no day", "2026-04-01", { day: true, klass: true });
+          await as(OFF);
+          const answer = one(
+            await client.query<{ r: Record<string, string> }>("select public.correct_first_admission($1, '2026-04-01', '2019-04-04', $2, '  Admission register,   page 12 ') as r", [
+              aarav,
+              classI,
+            ]),
+          ).r;
+          expect(answer).toEqual({ admitted_on: "2019-04-04", class_level_id: classI, was_admitted_on: "2026-04-01", was_class_level_id: s.lvl3 });
+          // Nothing Rahat filled in is left, so a certificate prints the corrected day and Class as they stand.
+          expect(await admissionOf(aarav)).toEqual({ admitted_on: "2019-04-04", class_level_id: classI, day_filled: false, class_filled: false });
+          const rows = (
+            await client.query<AdmissionStart>(
+              "select admitted_on::text, class_level_id, entered_in_error_at::text, admitted_on_filled_in, class_level_filled_in from student_admissions where student_id = $1",
+              [aarav],
+            )
+          ).rows;
+          expect([joinedClassId(firstAdmission(rows)), dayToCheck(firstAdmission(rows))]).toEqual([classI, false]);
+          // Both values stay written down, with who, when and why; the office reads them back.
+          const line = one(
+            await client.query<Record<string, unknown>>(
+              `select c.admitted_on::text, c.class_level_id, c.was_admitted_on::text, c.was_class_level_id, c.was_admitted_on_filled_in,
+                      c.was_class_level_filled_in, c.why, st.user_id as by, c.recorded_at = now() as now
+                 from first_admission_corrections c left join staff st on st.id = c.recorded_by where c.student_id = $1`,
+              [aarav],
+            ),
+          );
+          expect(line).toEqual({
+            admitted_on: "2019-04-04",
+            class_level_id: classI,
+            was_admitted_on: "2026-04-01",
+            was_class_level_id: s.lvl3,
+            was_admitted_on_filled_in: true,
+            was_class_level_filled_in: true,
+            why: "Admission register, page 12",
+            by: OFF,
+            now: true,
+          });
+          // The ledger keeps it too, and the child's place in 3-A has not moved.
+          await as(null);
+          expect(
+            one(await client.query<{ n: number }>("select count(*)::int as n from events where entity_id = $1 and action = 'student.first_admission_corrected'", [aarav])).n,
+          ).toBe(1);
+          expect(one(await client.query<{ valid_from: string }>("select valid_from::text from enrollments where student_id = $1", [aarav])).valid_from).toBe("2026-04-01");
+        });
+      });
+
+      it("the office confirms a day and Class Rahat filled in, unchanged, and both marks go; the same day and Class with nothing filled in is refused as no correction", async () => {
+        await inTx(async (as) => {
+          const kabir = await loaded(as, "Kabir, from a list with no Class joined", "2019-04-10", { day: false, klass: true });
+          await as(OFF);
+          expect(await correct(kabir, "2019-04-10", "2019-04-10", s.lvl3, "Admission register, page 3")).toBeNull();
+          expect(await admissionOf(kabir)).toEqual({ admitted_on: "2019-04-10", class_level_id: s.lvl3, day_filled: false, class_filled: false });
+          expect((await correct(kabir, "2019-04-10", "2019-04-10", s.lvl3, "Once more"))?.hint).toBe("admission_same");
+        });
+      });
+
+      it("a teacher of Aarav's Section cannot correct his first admission, and the admin can", async () => {
+        await inTx(async (as) => {
+          const aarav = await loaded(as, "Aarav, from a row with no day", "2026-04-01", { day: true, klass: true });
+          await as(TPRI);
+          const teacher = await correct(aarav, "2026-04-01", "2019-04-04", s.lvl3, "Admission register");
+          expect([teacher?.code, teacher?.hint]).toEqual(["42501", "admission_not_allowed"]);
+          await as(ADM);
+          expect(await correct(aarav, "2026-04-01", "2019-04-04", s.lvl3, "Admission register")).toBeNull();
+        });
+      });
+
+      it("a day after Aarav's first place in 3-A began on 1 April 2026, after today or before he was born is refused, and so are a page read before someone else's correction, an empty reason and another school's Class", async () => {
+        await inTx(async (as) => {
+          const aarav = await loaded(as, "Aarav, from a row with no day", "2026-04-01", { day: true, klass: true });
+          await as(null);
+          await client.query("update students set date_of_birth = '2015-06-01' where id = $1", [aarav]);
+          const tomorrow = one(await client.query<{ d: string }>(`select (${TODAY} + 1)::text as d`)).d;
+          await as(OFF);
+          expect((await correct(aarav, "2026-04-01", "2026-04-02", s.lvl3, "Register"))?.hint).toBe("admission_after_first_place");
+          expect((await correct(aarav, "2026-04-01", tomorrow, s.lvl3, "Register"))?.hint).toBe("admission_after_today");
+          expect((await correct(aarav, "2026-04-01", "2015-05-31", s.lvl3, "Register"))?.hint).toBe("admission_before_birth");
+          expect((await correct(aarav, "2019-04-04", "2019-04-04", s.lvl3, "Register"))?.hint).toBe("admission_changed");
+          expect((await correct(aarav, "2026-04-01", "2019-04-04", s.lvl3, "   "))?.hint).toBe("admission_needs_reason");
+          expect((await correct(aarav, "2026-04-01", "2019-04-04", s.lvlS2, "Register"))?.hint).toBe("admission_class_needed");
+          // Nothing was saved by any of them.
+          expect(await admissionOf(aarav)).toEqual({ admitted_on: "2026-04-01", class_level_id: s.lvl3, day_filled: true, class_filled: true });
+          expect(one(await client.query<{ n: number }>("select count(*)::int as n from first_admission_corrections where student_id = $1", [aarav])).n).toBe(0);
+        });
+      });
+
+      it("a day after the child left is refused, and a day after today is refused for a child with no place", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const zoya = await insId("insert into students (school_id, full_name) values ($1, 'Zoya, admitted and left without a place') returning id", [S1]);
+          await client.query("insert into student_admissions (school_id, student_id, admitted_on, class_level_id, left_on, leaving_reason) values ($1, $2, '2019-04-04', $3, '2020-03-31', 'Moved away')", [
+            S1,
+            zoya,
+            s.lvl3,
+          ]);
+          const tomorrow = one(await client.query<{ d: string }>(`select (${TODAY} + 1)::text as d`)).d;
+          await as(OFF);
+          expect((await correct(zoya, "2019-04-04", "2020-04-01", s.lvl3, "Register"))?.hint).toBe("admission_after_leaving");
+          await as(null);
+          const meera = await insId("insert into students (school_id, full_name) values ($1, 'Meera, admitted with no place yet') returning id", [S1]);
+          await client.query("insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, '2019-04-04', $3)", [S1, meera, s.lvl3]);
+          await as(OFF);
+          expect((await correct(meera, "2019-04-04", tomorrow, s.lvl3, "Register"))?.hint).toBe("admission_after_today");
+        });
+      });
+
+      it("a person's own write moves no first day and sets or clears nothing Rahat filled in, even the office's", async () => {
+        await inTx(async (as) => {
+          const aarav = await loaded(as, "Aarav, from a row with no day", "2026-04-01", { day: true, klass: true });
+          await as(OFF);
+          expect((await attempt("update student_admissions set admitted_on = '2019-04-04' where student_id = $1", [aarav]))?.hint).toBe("admission_is_dated");
+          expect((await attempt("update student_admissions set class_level_filled_in = false where student_id = $1", [aarav]))?.hint).toBe("admission_filled_in_is_rahats");
+          expect((await attempt("update student_admissions set admitted_on_filled_in = false where student_id = $1", [aarav]))?.hint).toBe("admission_filled_in_is_rahats");
+          await as(null);
+          const ravi = await insId("insert into students (school_id, full_name) values ($1, 'Ravi, typed in by hand') returning id", [S1]);
+          await as(OFF);
+          expect(
+            (await attempt("insert into student_admissions (school_id, student_id, admitted_on, class_level_id, class_level_filled_in) values ($1, $2, '2019-04-04', $3, true)", [S1, ravi, s.lvl3]))
+              ?.hint,
+          ).toBe("admission_filled_in_is_rahats");
+          // Writing the history directly is refused too: only correct_first_admission() writes it.
+          expect(
+            (
+              await attempt(
+                `insert into first_admission_corrections (school_id, student_id, admission_id, admitted_on, class_level_id, was_admitted_on,
+                   was_admitted_on_filled_in, was_class_level_filled_in, why)
+                 select school_id, student_id, id, '2019-04-04', class_level_id, admitted_on, true, true, 'x' from student_admissions where student_id = $1`,
+                [aarav],
+              )
+            )?.code,
+          ).toBe("42501");
+          expect(await admissionOf(aarav)).toEqual({ admitted_on: "2026-04-01", class_level_id: s.lvl3, day_filled: true, class_filled: true });
+        });
+      });
+
+      it("the office, the principal and the admin read a correction of Aarav's first admission; a teacher of his Section, and the other school's principal, read none", async () => {
+        await inTx(async (as) => {
+          const aarav = await loaded(as, "Aarav, from a row with no day", "2026-04-01", { day: true, klass: true });
+          await as(OFF);
+          expect(await correct(aarav, "2026-04-01", "2019-04-04", s.lvl3, "Admission register, page 12")).toBeNull();
+          const seen = async (who: string) => {
+            await as(who);
+            return one(await client.query<{ n: number }>("select count(*)::int as n from first_admission_corrections where student_id = $1", [aarav])).n;
+          };
+          expect({ office: await seen(OFF), principal: await seen(P1), admin: await seen(ADM), teacher: await seen(TPRI), other: await seen(P2) }).toEqual({
+            office: 1,
+            principal: 1,
+            admin: 1,
+            teacher: 0,
+            other: 0,
+          });
+        });
+      });
+
+      it("an admission already loaded from a school's list before the school came to Rahat on 15 July 2026 keeps its notes, and one the office typed prints as it stands (the migration's own statement)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await client.query("update schools set created_at = '2026-07-15T04:30:00+00:00' where id = $1", [S1]);
+          const fromList = await loaded(as, "Diya, loaded from the old list", "2021-04-05", { day: false, klass: false });
+          const typed = await loaded(as, "Rohan, typed by the office", "2021-04-05", { day: false, klass: false });
+          const lateList = await loaded(as, "Meera, loaded from a list after the school came", "2026-08-12", { day: false, klass: false });
+          await as(null);
+          for (const child of [fromList, lateList]) {
+            await client.query(
+              "insert into import_records (school_id, source, kind, source_id, rahat_id) select school_id, 'old-list', 'admissions', student_id::text, id from student_admissions where student_id = $1",
+              [child],
+            );
+          }
+          const sql = readFileSync("supabase/migrations/20261227140000_a_first_admission_can_be_corrected.sql", "utf8");
+          const backfill = /-- the rule of #1873 held back\. One the office typed prints as it stands\.\n(update public\.student_admissions a[\s\S]*?\);\n)/.exec(sql)?.[1];
+          expect(backfill).toBeTruthy();
+          await client.query(backfill!);
+          const marks = async (child: string) => {
+            const a = await admissionOf(child);
+            return [a.day_filled, a.class_filled];
+          };
+          expect({ fromList: await marks(fromList), typed: await marks(typed), lateList: await marks(lateList) }).toEqual({
+            fromList: [true, true],
+            typed: [false, false],
+            lateList: [false, false],
+          });
+        });
       });
     });
 

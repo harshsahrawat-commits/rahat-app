@@ -25,7 +25,7 @@
  */
 
 import { ADMISSION_COLUMNS, cardRecordsOf, groupsOfTerm, testsOfTerm, type AdmissionRow } from "./card-records";
-import { firstAdmission, joinedClassId, rahatStartOf } from "@/lib/admissions/first-admission";
+import { firstAdmission, joinedClassId } from "@/lib/admissions/first-admission";
 import type { CardRecords } from "./fill";
 import { bandsFor, readSchoolGrades } from "./grade-bands";
 import { stageForLevel } from "./hpc";
@@ -92,8 +92,7 @@ export async function readSectionCards(
       .eq("section_id", sectionId)
       .lte("valid_from", today)
       .or(`valid_to.is.null,valid_to.gte.${today}`),
-    // Its name, and when it came to Rahat: an admission older than that came from its old list (#1873).
-    db.from("schools").select("name, created_at").eq("id", schoolId).maybeSingle(),
+    db.from("schools").select("name").eq("id", schoolId).maybeSingle(),
     db
       .from("staff")
       .select("full_name, staff_designations!inner(built_in_key)")
@@ -114,7 +113,6 @@ export async function readSectionCards(
   };
   const schoolRow = readData(schoolRead);
   const schoolName = schoolRow?.name ?? null;
-  const rahatStart = rahatStartOf(schoolRow?.created_at);
   const principal = (readData(principalRead) ?? [])[0]?.full_name ?? null;
   // Every card here prints the Section's stage's card (card-layout.ts), so its grades too.
   const bands = bandsFor(grades, stageForLevel(section.standardLevel));
@@ -225,8 +223,8 @@ export async function readSectionCards(
   };
   const admissionsOf = byChild<AdmissionRow & { student_id: string }>(admissions);
 
-  // The Classes the children's first real admissions were into, for the date of admission: only those Rahat saw (#1873).
-  const joinedClassIds = [...new Set(ids.map((id) => joinedClassId(firstAdmission(admissionsOf(id)), rahatStart)).filter((id): id is string => !!id))];
+  // The Classes the children's first real admissions were into, for the date of admission: only those Rahat did not fill in (#1873, #1895).
+  const joinedClassIds = [...new Set(ids.map((id) => joinedClassId(firstAdmission(admissionsOf(id)))).filter((id): id is string => !!id))];
   const [sectionsRead, teachersRead, classNamesRead] = await Promise.all([
     db.from("sections").select("id, name, class_levels(name, short_name)").eq("school_id", schoolId).in("id", sectionIds),
     db
@@ -302,7 +300,7 @@ export async function readSectionCards(
       name: c.name,
       rollNo: c.rollNo,
       // A Section's cards are read and issued as they are, with nobody there to check a day against the admission
-      // register, so the notes a certificate's draft carries for an old-list admission stay off them (#1873).
+      // register, so the notes a certificate's draft carries beside what Rahat filled in stay off them (#1873, #1895).
       records: {
         ...cardRecordsOf({
           term,
@@ -312,7 +310,6 @@ export async function readSectionCards(
           details: detailsOf.get(c.studentId) ?? null,
           admissions: admissionsOf(c.studentId),
           classNames,
-          rahatStart,
           rollNo: held.roll_no,
           section: at ? { name: at.name, classLevel: at.class_levels as { name: string; short_name: string } | null } : null,
           classTeacher: teacherOf.get(held.section_id)?.name ?? null,
