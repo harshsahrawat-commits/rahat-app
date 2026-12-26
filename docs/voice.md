@@ -2,7 +2,7 @@
 purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the spoken register and "Speak the register", speaking into the bar and into a box, the question about a name Rahat could not place and its test, the spoken request bank, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, the spoken register or Speak the register, the bar's microphone, a box spoken into (a remark, a notice, a mark's note), who a misheard name is taken for, or the voice trial
 kind: living
-verified: 2026-12-26 at 5aedc26
+verified: 2026-12-26 at f21423a
 ---
 # Rahat's voice
 
@@ -412,18 +412,20 @@ before its meet makes it a place and no event ("At National School Meet Kumar is
 it stays a name. A word Rahat does not know costs the offer there, never a wrong name; it is then added to
 `MORE_COMMON_WORDS`, with its sentence in `everyday-sentences.test.ts`.
 
-**What the model is given** (`lib/speech/meant.ts`): her work on that page ("the Class teacher of 3-A", never her
-name), the page ("entering marks for Unit Test 2, 3-A Mathematics"), the names of the children there as a numbered
-list, which of them have no mark yet, and the words: in a box the sentences the doubtful words stand in, on a sheet
-the name alone. Every number in those sentences, in figures or English words, "full marks", "a dozen", "XII marks" and
-a grade letter ("an A", "two A's", "a c", "an a", "a plus", "from b to a plus", "secured a in Maths", "got a today",
-"gave Rohaan a plus", "got a last term", "straight a grades", "A in Maths" at the start, and not "a plus point" or "a
-last chance") go as "…" (`withoutMarks`), so
-"Rohaan got 36 in the test." is sent as "Rohaan got … in the test." and "Nine out of ten for Rohaan." as "… out of …
-for Rohaan."; her other words about the child go as she said them, a place in class ("came first") and a number in
-Hindi words among them. Never a recording, one of Rahat's ids, a mark or the teacher's name. **It answers with numbers
-of that list only,** so it can name nobody else and write no words of its own; a number that is not on the list, or
-three children for one word, counts as nobody (`readMeant`).
+**What the model is given** (`lib/speech/meant.ts`): her work on that page ("the Class teacher of 3-A", never her name),
+the page ("entering marks for Unit Test 2, 3-A Mathematics"), the names of the children there as a numbered list, which
+of them have no mark yet, and the words: in a box the sentences the doubtful words stand in, on a sheet the name alone.
+Every number in those sentences, in figures or English words, "full marks", "a dozen", "XII marks", "two A's" and every
+letter by itself but "I" go as "…" (`withoutMarks`), in quotation marks or not, so "Rohaan got 36 in the test." is sent
+as "Rohaan got … in the test." and "Nine out of ten for Rohaan." as "… out of … for Rohaan." Four wordings still pass
+and are settled before the switch goes on: "As again", "two bs", "बी" and "half a mark" (#1862). A small "a" is often a
+grade the speech service wrote small ("Rohaan got a twice."), and no list of the ways to say one is ever whole, so the
+word "a" goes too: "I gave Rohaan a book." is sent as "I gave Rohaan … book." (#1805). In a name off a sheet only the
+letters that are grades go, a to f and o, for another can be a piece of it ("john v" for Jahnavi). Her other words about
+the child go as she said them, a place in class ("came first") and a number in Hindi words among them. Never a
+recording, one of Rahat's ids, a mark or the teacher's name. **It answers with numbers of that list only,** so it can
+name nobody else and write no words of its own; a number that is not on the list, or three children for one word, counts
+as nobody (`readMeant`).
 
 **The server reads the list itself.** The browser sends her words and which page she is on
 (`lib/speech/ask-meant.ts`) to `POST /api/speech/meant`, which reads the children as her, by the pages' own rules
