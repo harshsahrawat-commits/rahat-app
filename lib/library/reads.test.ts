@@ -141,6 +141,10 @@ describe("the Loan rules page and what the last save says", () => {
       "library_late_fee_rules.select": { data: null },
     });
     expect([...(await readRules(actor)).rules]).toEqual([["every", { days: 14, books: 3, renewals: 1 }]]);
+    // Someone who keeps two schools' libraries reads this school's alone.
+    for (const table of ["class_levels", "library_rules", "library_late_fee_rules"]) {
+      expect(actor.supabase.callsFor(table).map((c) => [c.method, ...c.args]), table).toContainEqual(["eq", "school_id", id(1)]);
+    }
   });
 
   it("a book back 8 days late says what it cost", async () => {
