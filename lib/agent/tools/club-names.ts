@@ -26,20 +26,23 @@ const kindsSaid = (asked: string) => new Set(tokens(asked).flatMap((w) => (Objec
 /**
  * The house, club or team a person names: by its name whatever the case or
  * spacing, with "the", "house", "club" or "team" said or not; a house also by
- * its colour. A name said whole comes before a part of one, and one that runs
- * before one that has closed. Several when more than one fits, none when
- * nothing does. "The Football club" is never the Football team: when only
- * another kind fits, that comes back in a list, to be asked about.
+ * its colour. A name said whole comes before a part of one, then one of
+ * `before` (the ones a person runs, when their time in one is to end), and one
+ * that runs before one that has closed. Several when more than one fits, none
+ * when nothing does. "Chess" may be the team Chess or the Chess Club, so both
+ * come back. "The Football club" is never the Football team: when only another
+ * kind fits, that comes back in a list, to be asked about.
  */
-export function groupNamed<T extends Named>(all: readonly T[], asked: string): T | T[] {
+export function groupNamed<T extends Named>(all: readonly T[], asked: string, before: readonly (readonly T[])[] = []): T | T[] {
   const words = tokens(asked).filter((w) => w !== "the");
   const kinds = kindsSaid(asked);
   const bare = words.filter((w) => !Object.hasOwn(KIND_WORDS, w));
   const nameOf = (g: T) => tokens(g.name).filter((w) => !Object.hasOwn(KIND_WORDS, w));
   const saidInFull = (g: T) => squash(g.name) === squash(asked) || tokens(g.name).filter((w) => w !== "the").join(" ") === words.join(" ");
-  const whole = [saidInFull, (g: T) => bare.length > 0 && nameOf(g).join(" ") === bare.join(" ")];
+  const saidPlainly = (g: T) => bare.length > 0 && nameOf(g).join(" ") === bare.join(" ");
+  const whole = [saidInFull, saidPlainly];
   const part = [(g: T) => bare.length > 0 && bare.every((w) => nameOf(g).includes(w)), (g: T) => bare.length === 1 && g.kind === "house" && g.colour === bare[0]];
-  const pools = [all.filter((g) => g.closedOn === null), all.filter((g) => g.closedOn !== null)];
+  const pools = [...before, all.filter((g) => g.closedOn === null), all.filter((g) => g.closedOn !== null)];
   const first = (ofKind: boolean): T[] => {
     for (const ways of [whole, part]) {
       for (const pool of pools) {
@@ -48,7 +51,9 @@ export function groupNamed<T extends Named>(all: readonly T[], asked: string): T
           const same = fits.filter((g) => kinds.has(g.kind));
           // A name said in full may hold a kind's word itself: a club called "Team Builders".
           const best = same.length > 0 || (ofKind && kinds.size > 0 && way !== saidInFull) ? same : fits;
-          if (best.length > 0) return best;
+          // "Chess", with no kind said, is as much the Chess Club as the team Chess.
+          const alike = way === saidInFull && kinds.size === 0 ? pool.filter((g) => saidPlainly(g) && best.every((b) => b.kind !== g.kind)) : [];
+          if (best.length > 0) return [...best, ...alike];
         }
       }
     }
@@ -61,9 +66,9 @@ export function groupNamed<T extends Named>(all: readonly T[], asked: string): T
 /** "Football (team)": a club and a team may share a name. */
 export const withKind = (g: { kind: StudentGroupKind; name: string }) => `${g.name} (${g.kind})`;
 
-/** One house, club or team by the name asked, or what to hand back instead. */
-export function pickGroup<T extends Named>(all: readonly T[], asked: string): T | ToolOutcome {
-  const found = groupNamed(all, asked);
+/** One house, club or team by the name asked, or what to hand back instead; `before` as in groupNamed(). */
+export function pickGroup<T extends Named>(all: readonly T[], asked: string, before: readonly (readonly T[])[] = []): T | ToolOutcome {
+  const found = groupNamed(all, asked, before);
   if (!Array.isArray(found)) return found;
   const kinds = [...kindsSaid(asked)];
   if (found.length > 0 && kinds.length > 0 && !found.some((g) => kinds.includes(g.kind))) {

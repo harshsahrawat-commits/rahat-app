@@ -20,7 +20,7 @@
  */
 
 import { z } from "zod";
-import { CLOSED_COMES_BACK, closingEnds, clubsCopy } from "@/app/[school]/admin/clubs/copy";
+import { closedComesBack, closingEnds, clubsCopy } from "@/app/[school]/admin/clubs/copy";
 import { formatDate } from "@/lib/dates";
 import { HOUSE_POINTS_MAX, HOUSE_POINTS_REASON_MAX, pointsInWords, typedPoints } from "@/lib/school/house-points";
 import { HOUSE_COLOURS, STUDENT_GROUP_CALLED_MAX, STUDENT_GROUP_KINDS, STUDENT_GROUP_NAME_MAX, STUDENT_GROUP_NOTE_MAX, type HouseColour, type StudentGroupKind } from "@/lib/school/student-groups";
@@ -131,10 +131,14 @@ export const closeStudentGroupChange: ChangeSpec<GroupClose> = {
   schema: GroupClose,
   lines: (g) => {
     const ends = closingEnds(g.children, g.inCharge);
-    return [`Close ${calledOf(g)}`, ...(ends ? [ends] : []), CLOSED_COMES_BACK];
+    return [`Close ${calledOf(g)}`, ...(ends ? [ends] : []), closedComesBack(g.children)];
   },
   fields: [],
 };
+
+/** Approve refused because children joined or left it since the card was made: how many it has now. Nothing closed. */
+export const childrenMovedOn = (g: GroupClose, now: number) =>
+  `${calledOf(g)} has ${now === 0 ? "no children" : now === 1 ? "1 child" : `${now} children`} now, not ${g.children}, so Rahat hasn't closed it. Ask Rahat again to close it as it stands now.`;
 
 export const GroupReopen = z.object({ schoolId: Id, groupId: Id, kind: Kind, name: Name, called: Called, closedOn: Day });
 export type GroupReopen = z.infer<typeof GroupReopen>;

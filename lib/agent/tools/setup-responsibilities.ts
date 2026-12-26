@@ -375,18 +375,16 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       if ("output" in r) return r;
       const p = personOf(r, a.person);
       if ("output" in p) return p;
+      const day = a.on ?? ctx.today;
       // Which house, club or team, before which responsibility: its kind says that.
       let group: DutyGroup | null = null;
       if (a.studentGroup) {
         const every = await reads.studentGroups(ctx);
-        let g = pickGroup(every, a.studentGroup);
+        // To end her time, the ones she runs come first, then those she ran:
         // "Football", in a school with a club and a team of that name, is the one
-        // she runs when her time in it is to end (#1811's review).
-        if (a.do === "end" && "output" in g) {
-          const runs = every.filter((x) => r.held.some((h) => h.staffId === p.id && h.studentGroupId === x.id && runsOnOrAfter(h.to, ctx.today)));
-          const hers = pickGroup(runs, a.studentGroup);
-          if (!("output" in hers)) g = hers;
-        }
+        // of hers, whoever runs the other (#1811's and #1963's reviews).
+        const hers = (is: (h: DutyHeld) => boolean) => every.filter((x) => r.held.some((h) => h.staffId === p.id && h.studentGroupId === x.id && is(h)));
+        const g = pickGroup(every, a.studentGroup, a.do === "end" ? [hers((h) => endsAfter(h.to, day)), hers(() => true)] : []);
         if ("output" in g) return g;
         // The same job runs a club and a team, so the card says which when they share a name.
         group = { ...g, name: studentGroupCalled(every, g) };
@@ -395,7 +393,6 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       const k = runsIt && !a.responsibility ? runsIt : kindOf(r, a.responsibility);
       if ("output" in k) return k;
       if (group && runsIt && k.code !== runsIt.code) return not(`Whoever is in charge of ${group.name} holds ${runsIt.label}, not ${k.label}: ask the admin which they mean.`, "Another responsibility");
-      const day = a.on ?? ctx.today;
       // A job held in a Section belongs to that Section's session, and nothing ends
       // it when the session does: one of another session's Sections is not held now (#1611's review).
       const ofThisSession = (h: DutyHeld) => h.sectionId === null || r.label.has(h.sectionId);

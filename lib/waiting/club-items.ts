@@ -6,9 +6,10 @@
  * "Waiting for you" holds "Choose Aarav's clubs" from the moment the school
  * asks until the family answers or the last day is over, and the bell counts
  * it all that time. Nothing to clear: answering takes it away, and a chosen
- * club that closes brings it back. Once the admin has given the places, "For
- * your information" says which club the child got and which choice it was, or
- * that there was no place, for 30 days or until the parent clears it.
+ * club that is no longer on offer (closed, or not for the child's Class any
+ * more) brings it back. Once the admin has given the places, "For your
+ * information" says which club the child got and which choice it was, or that
+ * there was no place, for 30 days or until the parent clears it.
  *
  * Pure: no Supabase, no React.
  */
@@ -29,13 +30,16 @@ export const CLUB_ITEM_COPY = {
   /** By how many choices the family gives; one club alone needs no order. */
   asks: ["", "Say if your child joins it", "A first and a second choice", "A first, a second and a third choice"],
   isNew: (names: string) => `New: ${names}`,
-  closed: "A club you chose has closed. Choose again.",
+  /** Closed, or not for the child's Class any more: the database asks again for both, and says not which. */
+  goneFromOffer: "A club you chose is no longer on offer. Choose again.",
   chooseAction: "Choose clubs",
   isIn: (child: string, club: string) => `${child} is in ${club}`,
   which: ["Your first choice", "Your second choice", "Your third choice"],
   bySchool: "The school chose it",
   noPlace: (child: string) => `There was no place for ${child} in the clubs you chose`,
   openAction: "Open clubs",
+  /** Where there was no place, the child's page may have no part about clubs at all. */
+  openPage: (first: string) => `${first}'s page`,
 } as const;
 
 const COPY = CLUB_ITEM_COPY;
@@ -51,7 +55,7 @@ export function clubChoiceWaiting(child: { id: string; fullName: string }, round
   if (!round || (round.answer && !round.askAgain)) return [];
   const fresh = round.clubs.filter((c) => c.isNew).map((c) => c.name);
   const size = howManyChoices(round);
-  const detail = round.askAgain ? COPY.closed : [size === 1 && fresh.length > 0 ? null : COPY.asks[size], fresh.length > 0 ? COPY.isNew(andList(fresh)) : null].filter(Boolean).join(" · ");
+  const detail = round.askAgain ? COPY.goneFromOffer : [size === 1 && fresh.length > 0 ? null : COPY.asks[size], fresh.length > 0 ? COPY.isNew(andList(fresh)) : null].filter(Boolean).join(" · ");
   return [
     {
       key: clubChoiceKey(round.id, child.id),
@@ -79,7 +83,7 @@ export function clubPlaceItems(child: { id: string; fullName: string }, places: 
       what: p.name === null ? COPY.noPlace(child.fullName) : COPY.isIn(child.fullName, p.name),
       detail: p.name === null ? null : [p.choice === null ? COPY.bySchool : COPY.which[p.choice - 1], p.note].filter(Boolean).join(" · "),
       arrivedAt: p.placed_at,
-      href: `/parent/children/${encodeURIComponent(child.id)}#groups`,
-      action: COPY.openAction,
+      href: `/parent/children/${encodeURIComponent(child.id)}${p.name === null ? "" : "#groups"}`,
+      action: p.name === null ? COPY.openPage(firstNameOf(child.fullName) || child.fullName) : COPY.openAction,
     }));
 }

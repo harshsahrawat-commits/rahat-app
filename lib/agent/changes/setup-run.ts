@@ -198,13 +198,15 @@ export function runtime<P>(
   carry: (p: P, ctx: ChangeContext) => Promise<{ done: Result; before: JsonObject | null; after: (id: string | undefined) => JsonObject | Promise<JsonObject> }>,
   summary: (p: P) => string,
   undo: ChangeRuntime["undo"],
-  stands: (p: P, ctx: ChangeContext) => Promise<boolean> = async () => true,
+  /** Whether what the card showed still stands; words of its own when it does not and they can say what changed. */
+  stands: (p: P, ctx: ChangeContext) => Promise<boolean | { words: string }> = async () => true,
 ): ChangeRuntime {
   return {
     async carryOut(final, ctx) {
       const parsed = schema.safeParse(final);
       if (!parsed.success) return { ok: false, reason: "not_valid", words: notValid };
-      if (!(await stands(parsed.data, ctx))) return { ok: false, reason: "changed_since", words: SETUP_WORDS.changedSince };
+      const still = await stands(parsed.data, ctx);
+      if (still !== true) return { ok: false, reason: "changed_since", words: still === false ? SETUP_WORDS.changedSince : still.words };
       const { done, before, after } = await carry(parsed.data, ctx);
       if (!done.ok) return refusedBy(done);
       const kept = await after(done.id);

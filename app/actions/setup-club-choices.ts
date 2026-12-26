@@ -19,8 +19,7 @@ import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { todayInIndia } from "@/lib/attendance/register";
 import { recordEvent } from "@/lib/events";
 import type { AdminActor } from "@/lib/school/admin-action";
-import { checkClubDetails, CLUB_PLACES_BY, type ClubDetailsTyped } from "@/lib/school/club-choices";
-import { dayInWords } from "@/lib/school/dates";
+import { checkClubDetails, CLUB_PLACES_BY, isLastDay, type ClubDetailsTyped } from "@/lib/school/club-choices";
 import { isUuid } from "@/lib/school/sessions";
 import { setupErrorKind } from "@/lib/school/setup-errors";
 import type { SetupResult } from "@/lib/school/setup-result";
@@ -110,15 +109,12 @@ export async function saveClubDetails(slug: string, clubId: string, input: ClubD
 
 // ─── asking the families ────────────────────────────────────────────────────
 
-/** Today in India or a later day; the database asks the same (club_round_day). */
-const isLastDay = (day: unknown): day is string => typeof day === "string" && dayInWords(day) !== null && day >= todayInIndia();
-
 /** Asks every family to choose among these clubs until the end of the last day, and settles how full clubs give their places. One round at a time (club_round_running), so a second press asks nobody twice. */
 export async function askClubChoices(slug: string, input: { clubs?: unknown; lastDay?: unknown; placesBy?: unknown; takeTurns?: unknown }): Promise<SetupResult> {
   const clubs = Array.isArray(input?.clubs) ? [...new Set(input.clubs.map(String))] : [];
   if (clubs.length === 0) return { ok: false, error: E.noClub, field: "clubs" };
   if (!clubs.every((c) => isUuid(c))) return { ok: false, error: E.roundClubs };
-  if (!isLastDay(input.lastDay)) return { ok: false, error: E.lastDay, field: "lastDay" };
+  if (!isLastDay(input.lastDay, todayInIndia())) return { ok: false, error: E.lastDay, field: "lastDay" };
   const wanted = input.placesBy ?? CLUB_PLACES_BY[0];
   const placesBy = CLUB_PLACES_BY.find((w) => w === wanted);
   if (!placesBy) return { ok: false, error: E.placesBy, field: "placesBy" };
@@ -141,7 +137,7 @@ export async function askClubChoices(slug: string, input: { clubs?: unknown; las
 /** Another last day for the families, also after the first one is over, until the draw is made or the places are given. */
 export async function moveClubRound(slug: string, roundId: string, lastDay: string): Promise<SetupResult> {
   if (!isUuid(roundId ?? "")) return { ok: false, error: E.gone };
-  if (!isLastDay(lastDay)) return { ok: false, error: E.lastDay, field: "lastDay" };
+  if (!isLastDay(lastDay, todayInIndia())) return { ok: false, error: E.lastDay, field: "lastDay" };
   const gate = await gateAdmin(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;

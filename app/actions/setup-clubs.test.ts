@@ -340,10 +340,29 @@ describe("the houses' points", () => {
     expect(supabase.callsFor("rpc.give_house_points")).toHaveLength(0);
   });
 
-  it("points changed after a save whose answer was lost: says the first save was kept and this one was not, and shows it in the list", async () => {
-    answer({ code: "23514", message: "no", hint: "house_points_saved" });
-    expect(await giveHousePoints("sunrise", quiz)).toEqual({ ok: false, error: E.pointsSaved });
-    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  describe("points changed after a save whose answer was lost", () => {
+    const changed = (kept: object) =>
+      setup({ "rpc.give_house_points": { data: null, error: { code: "23514", message: "no", hint: "house_points_saved" } }, "house_points.select": kept });
+
+    it("says the first save was kept and this one was not, names the house whose points are kept, so its box is emptied, and shows them in the list", async () => {
+      const supabase = changed({ data: [{ group_id: UDAIGIRI }] });
+      expect(await giveHousePoints("sunrise", quiz)).toEqual({ ok: false, error: E.pointsSaved, kept: [UDAIGIRI] });
+      expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+      // This school's, of this very save, and those that still count.
+      const asked = supabase.callsFor("house_points");
+      expect(asked.filter((c) => c.method === "eq").map((c) => c.args)).toEqual([["school_id", SCHOOL], ["request_key", id(8)]]);
+      expect(asked.filter((c) => c.method === "is").map((c) => c.args)).toEqual([["taken_back_at", null]]);
+    });
+
+    it("with everything the first save gave taken back since, says so and names no house, so the boxes stay as they are", async () => {
+      changed({ data: [] });
+      expect(await giveHousePoints("sunrise", quiz)).toEqual({ ok: false, error: E.pointsTakenBack, kept: [] });
+    });
+
+    it("when Rahat can't read what was kept, it says that it couldn't reach the school's records, and names nothing", async () => {
+      changed({ error: { message: "down" } });
+      expect(await giveHousePoints("sunrise", quiz)).toEqual({ ok: false, error: COULDNT_REACH });
+    });
   });
 
   it("says why the database refused: a closed house, a day out of reach, a line too long, points taken back already, and anything else as something to try again", async () => {

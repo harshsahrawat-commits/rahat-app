@@ -15,8 +15,9 @@
  *   gives them once.
  * - A card is carried out only on what it showed: a change on a name, colour
  *   or note someone changed since, a close whose children or teachers in
- *   charge are no longer those the card named, or points for a house renamed
- *   or closed since, is refused.
+ *   charge are no longer those the card named (the card then says how many
+ *   children there are now), or points for a house renamed or closed since,
+ *   is refused.
  *
  * The actions and the reads are handed in, so the tests run without a database.
  */
@@ -30,6 +31,7 @@ import type { ServerSupabase } from "../tools/context";
 import type { ChangeRuntime } from "./carry-out";
 import {
   ADD_STUDENT_GROUP_TOOL,
+  childrenMovedOn,
   CLOSE_STUDENT_GROUP_TOOL,
   EDIT_STUDENT_GROUP_TOOL,
   GIVE_HOUSE_POINTS_TOOL,
@@ -73,7 +75,7 @@ const REAL: SetupClubActions = {
   takeBackHousePoints: async (...a) => (await clubs()).takeBackHousePoints(...a),
 };
 
-const REAL_NOW: SetupClubNow = {
+export const REAL_SETUP_CLUB_NOW: SetupClubNow = {
   groups: async (db, schoolId) => (await readClubsPage(db, schoolId, todayInIndia())).groups,
   async counting(db, schoolId, key) {
     const rows = readData(await db.from("house_points").select("id").eq("school_id", schoolId).eq("request_key", key).is("taken_back_at", null).order("id"));
@@ -86,7 +88,7 @@ const noUndo: ChangeRuntime["undo"] = async () => ({ ok: false, words: "This can
 
 const details = (g: GroupDetails): GroupDetails => ({ name: g.name, colour: g.colour, note: g.note });
 
-export function setupClubRuntimes(actions: SetupClubActions = REAL, now: SetupClubNow = REAL_NOW): Record<string, ChangeRuntime> {
+export function setupClubRuntimes(actions: SetupClubActions = REAL, now: SetupClubNow = REAL_SETUP_CLUB_NOW): Record<string, ChangeRuntime> {
   const group = async (db: ServerSupabase, schoolId: string, id: string) => (await now.groups(db, schoolId)).find((g) => g.id === id) ?? null;
 
   return {
@@ -141,7 +143,9 @@ export function setupClubRuntimes(actions: SetupClubActions = REAL, now: SetupCl
       // The same name, children and teachers in charge as the card said would leave it, so Approve never ends a place it didn't count.
       async (g, ctx) => {
         const found = await group(ctx.db, g.schoolId, g.groupId);
-        return found !== null && found.closedOn === null && found.name === g.name && found.children === g.children && same(eachOnce(found.inCharge).sort(), [...g.inCharge].sort());
+        if (found === null || found.closedOn !== null || found.name !== g.name) return false;
+        if (found.children !== g.children) return { words: childrenMovedOn(g, found.children) };
+        return same(eachOnce(found.inCharge).sort(), [...g.inCharge].sort());
       },
     ),
 

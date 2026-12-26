@@ -553,6 +553,39 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
     expect(club.output).toMatchObject({ notProposed: expect.stringContaining("not for Football club") });
   });
 
+  it("ends the Chess Club for Sunita although Tarun runs a team called Chess, and the Football team although Tarun runs the Football club", async () => {
+    const kinds = vi.fn(async () => CLUB_KINDS);
+    const team = (id: number, name: string, kind: "club" | "team" = "team"): DutyGroup => ({ id: uid(id), kind, name, colour: null, closedOn: null });
+    const studentGroups = vi.fn(async () => [team(111, "Chess"), team(110, "Football", "club"), team(112, "Chess Club Juniors", "club"), ...GROUPS]);
+    const runs = (n: number, staff: number, groupId: number, name: string, over: Partial<DutyHeld> = {}) => at(n, staff, "club_in_charge", { studentGroupId: uid(groupId), studentGroup: name, ...over });
+    const end = (studentGroup: string, held: DutyHeld[], on: string | null = null) => run(asAdmin(reads({ kinds, studentGroups, held: vi.fn(async () => held) })), "change_responsibility", { ...DUTY, do: "end", person: "Sunita", studentGroup, on });
+    const tarun = [runs(91, 61, 111, "Chess"), runs(92, 61, 110, "Football club")];
+
+    expect((await end("Chess", [...tarun, runs(86, 62, 102, "Chess Club")])).card).toMatchObject({ proposal: { assignmentId: uid(86), what: "Club or activity in-charge (Chess Club)" } });
+    expect((await end("Football", [...tarun, runs(86, 62, 104, "Football team")])).card).toMatchObject({ proposal: { assignmentId: uid(86), what: "Club or activity in-charge (Football team)" } });
+    // She ran the team until September and runs the club now: today it is the club,
+    // and for a day in September, when both would change, Rahat asks.
+    const both = [runs(86, 62, 102, "Chess Club"), runs(87, 62, 111, "Chess", { to: "2026-09-30" })];
+    expect((await end("Chess", both)).card).toMatchObject({ proposal: { assignmentId: uid(86) } });
+    expect((await end("Chess", both, "2026-09-15")).output).toMatchObject({ called: ["Chess (team)", "Chess Club (club)"] });
+    // The one she ran is the one meant, not Tarun's, once she runs neither.
+    expect((await end("Chess", [runs(91, 61, 102, "Chess Club"), runs(87, 62, 111, "Chess", { to: "2026-09-30" })])).output).toEqual({ notProposed: "Sunita Teacher Test does not hold Club or activity in-charge for Chess now." });
+    // Hers only holds the name of somebody else's: that one is not taken for it.
+    const juniors = await end("Chess Club", [runs(91, 61, 102, "Chess Club"), runs(86, 62, 112, "Chess Club Juniors")]);
+    expect(juniors.card).toBeUndefined();
+    expect(juniors.output).toMatchObject({ notProposed: expect.stringContaining("holds Club or activity in-charge (Chess Club Juniors), not for Chess Club") });
+  });
+
+  it("moves Sunita's past last day in the Drama Club that closed earlier, although a new Drama Club runs now", async () => {
+    const drama = (id: number, closedOn: string | null): DutyGroup => ({ id: uid(id), kind: "club", name: "Drama Club", colour: null, closedOn });
+    const held = vi.fn(async () => [at(86, 62, "club_in_charge", { studentGroupId: uid(113), studentGroup: "Drama Club", to: "2026-09-30" })]);
+    const c = asAdmin(reads({ kinds: vi.fn(async () => CLUB_KINDS), held, studentGroups: vi.fn(async () => [drama(114, null), drama(113, "2026-10-01")]) }));
+    const end = { ...DUTY, do: "end", person: "Sunita", studentGroup: "Drama Club" };
+    expect((await run(c, "change_responsibility", { ...end, on: "2026-09-15" })).card).toMatchObject({ proposal: { assignmentId: uid(86), on: "2026-09-15", until: "2026-09-30" } });
+    // With no day it is today, and she runs neither now.
+    expect((await run(c, "change_responsibility", end)).output).toEqual({ notProposed: "Sunita Teacher Test does not hold Club or activity in-charge for Drama Club now." });
+  });
+
   it("ends the one with no club when Sunita holds it with none and for the Chess Club too, and says she keeps the Chess Club", async () => {
     const kinds = vi.fn(async () => [...KINDS, { code: "club_in_charge", label: "Club or activity in-charge", builtIn: false, preset: true, archived: false, scope: "none" } satisfies DutyKind]);
     const held = vi.fn(async () => [at(86, 62, "club_in_charge"), at(87, 62, "club_in_charge", { studentGroupId: uid(102), studentGroup: "Chess Club" })]);
@@ -620,6 +653,16 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
     expect((await give([football], "Football team")).card).toMatchObject({ title: "Sunita Teacher Test holds Club or activity in-charge (Football team)" });
     // The longest name takes its kind as well.
     expect((await give([{ ...football, name: long }, { ...football, id: uid(111), kind: "house", name: long }], `the ${long} club`)).card).toMatchObject({ proposal: { studentGroup: `${long} club` } });
+    // Said with no kind, Rahat asks: also when one is called Chess and the other
+    // Chess Club, and when she runs one of the two already.
+    const runsTeam = asAdmin(reads({ kinds: vi.fn(async () => CLUB_KINDS), held: vi.fn(async () => [at(86, 62, "club_in_charge", { studentGroupId: uid(104), studentGroup: "Football team" })]), studentGroups: vi.fn(async () => [...GROUPS, football]) }));
+    for (const [asked, called] of [
+      [await run(runsTeam, "change_responsibility", { ...DUTY, person: "Sunita", studentGroup: "Football" }), ["Football (team)", "Football (club)"]],
+      [await give([{ ...football, id: uid(111), kind: "team", name: "Chess" }], "Chess"), ["Chess (team)", "Chess Club (club)"]],
+    ] as const) {
+      expect(asked.card).toBeUndefined();
+      expect(asked.output).toMatchObject({ whichOne: expect.stringContaining("Ask which they mean"), called });
+    }
     const none = await give([], "the Football club");
     expect(none.card).toBeUndefined();
     expect(none.output).toMatchObject({ whichOne: 'No club is called "the Football club". Ask whether this is the one they mean.', called: ["Football (team)"] });

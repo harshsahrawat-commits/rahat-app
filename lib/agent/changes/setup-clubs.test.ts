@@ -1,5 +1,7 @@
 // Tests the admin's cards for houses, clubs and teams: what each says before Approve, that it carries out only what it showed, and what Undo puts back.
 import { describe, expect, it, vi } from "vitest";
+import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+import { tableRows } from "@/lib/test-utils/table-rows";
 import { changeRuntime } from "./carry-out";
 import { changeSpec, draftFrom, editedVersion, fieldsOf } from "./index";
 import {
@@ -13,7 +15,7 @@ import {
   type GroupClose,
   type GroupEdit,
 } from "./setup-clubs";
-import { setupClubRuntimes, type SetupClubActions, type SetupClubNow } from "./setup-clubs-run";
+import { REAL_SETUP_CLUB_NOW, setupClubRuntimes, type SetupClubActions, type SetupClubNow } from "./setup-clubs-run";
 import { SETUP_WORDS } from "./setup-run";
 
 vi.mock("server-only", () => ({}));
@@ -91,9 +93,12 @@ describe("the admin's cards for houses, clubs and teams", () => {
     expect(addStudentGroupChange.schema.safeParse({ ...shivalik, kind: "club" }).success).toBe(false);
   });
 
-  it("names on the Close card who leaves the Chess Club today and who is no longer in charge", () => {
-    expect(closeStudentGroupChange.lines(CLOSE)).toEqual(["Close Chess Club", "Its 2 children leave it today, and Sunita Teacher is no longer in charge.", "You can open it again later; it then starts empty."]);
-    expect(closeStudentGroupChange.lines({ ...CLOSE, children: 0, inCharge: [] })).toEqual(["Close Chess Club", "You can open it again later; it then starts empty."]);
+  it("names on the Close card the Chess Club, how many children leave it today, who is no longer in charge, and that the children don't come back by themselves", () => {
+    const lines = (over: Partial<GroupClose>) => closeStudentGroupChange.lines({ ...CLOSE, ...over });
+    // Approve closes it with no second box, so the card also says they don't come back by themselves (the coordinator, 26 December 2026).
+    expect(lines({})).toEqual(["Close Chess Club", "Its 2 children leave it today, and Sunita Teacher is no longer in charge.", "You can open it again later, but it then starts empty: its children don't come back by themselves."]);
+    expect(lines({ children: 1 }).slice(1)).toEqual(["Its 1 child leaves it today, and Sunita Teacher is no longer in charge.", "You can open it again later, but it then starts empty: the child doesn't come back by themselves."]);
+    expect(lines({ children: 0, inCharge: [] })).toEqual(["Close Chess Club", "You can open it again later; it then starts empty."]);
     expect(reopenStudentGroupChange.lines(REOPEN)[1]).toBe("It closed on 30 Nov 2026. It starts empty: put its children and the teacher in charge back in.");
   });
 
@@ -145,9 +150,28 @@ describe("carrying out and undoing a house, club or team's card", () => {
     expect(act.changeStudentGroup).not.toHaveBeenCalled();
   });
 
-  it("closes the Chess Club only while the same children and teachers would leave it", async () => {
+  it("closes nothing when a child joined or left the Chess Club after the card was made, and says on the card how many it has now", async () => {
     const act = actions();
-    for (const g of [chess({ children: 3 }), chess({ inCharge: [] }), chess({ inCharge: [inCharge("Neha Kapoor")] }), chess({ name: "Chess" }), chess({ closedOn: "2026-12-22" })]) {
+    const said = async (children: number) => {
+      const done = await setupClubRuntimes(act, now([chess({ children })])).close_student_group!.carryOut(CLOSE, CTX);
+      expect(done).toMatchObject({ ok: false, reason: "changed_since" });
+      return (done as { words: string }).words;
+    };
+    expect(await said(3)).toBe("Chess Club has 3 children now, not 2, so Rahat hasn't closed it. Ask Rahat again to close it as it stands now.");
+    expect(await said(1)).toBe("Chess Club has 1 child now, not 2, so Rahat hasn't closed it. Ask Rahat again to close it as it stands now.");
+    expect(await said(0)).toBe("Chess Club has no children now, not 2, so Rahat hasn't closed it. Ask Rahat again to close it as it stands now.");
+    expect(act.closeStudentGroup).not.toHaveBeenCalled();
+    // Closed or renamed meanwhile, it is not told as a new number.
+    const football = { ...CLOSE, kind: "team" as const, name: "Football", called: "Football team" };
+    const team = (over: Partial<Group>) => now([chess({ kind: "team", name: "Football", children: 5, ...over })]);
+    expect(await setupClubRuntimes(act, team({})).close_student_group!.carryOut(football, CTX)).toMatchObject({ words: expect.stringMatching(/^Football team has 5 children now, not 2,/) });
+    expect(await setupClubRuntimes(act, team({ closedOn: "2026-12-22" })).close_student_group!.carryOut(football, CTX)).toEqual(CHANGED);
+    expect(await setupClubRuntimes(act, team({ name: "Hockey" })).close_student_group!.carryOut(football, CTX)).toEqual(CHANGED);
+  });
+
+  it("closes the Chess Club only while the same teachers would be out of charge, under the same name and still open", async () => {
+    const act = actions();
+    for (const g of [chess({ inCharge: [] }), chess({ inCharge: [inCharge("Neha Kapoor")] }), chess({ name: "Chess" }), chess({ closedOn: "2026-12-22" })]) {
       expect(await setupClubRuntimes(act, now([g])).close_student_group!.carryOut(CLOSE, CTX)).toEqual(CHANGED);
     }
     expect(act.closeStudentGroup).not.toHaveBeenCalled();
@@ -221,5 +245,24 @@ describe("the card that gives the houses points", () => {
     expect(vi.mocked(act.takeBackHousePoints).mock.calls).toEqual([["dev-school", uid(501)], ["dev-school", uid(502)]]);
     expect(giveHousePointsChange.undone).toBe("Taken back. These points no longer count: they stay under Points given, marked as taken back.");
     expect(await setupClubRuntimes(act, now(undefined, [])).give_house_points!.undo(undoOf(done), CTX)).toEqual({ ok: true, outcome: "changed_since" });
+  });
+
+  it("reads for Undo only this card's points that still count, never another card's, another school's or one already taken back", async () => {
+    const act = actions();
+    const entry = (n: number, over: Record<string, unknown> = {}) => ({ id: uid(n), school_id: SCHOOL, request_key: CTX.cardId, taken_back_at: null, ...over });
+    // This morning's quiz gave Udaigiri and Nilgiri points, and Shivalik's were taken back on the page since; yesterday's card gave some too.
+    const rows = [
+      entry(503),
+      entry(501),
+      entry(502, { taken_back_at: "2026-12-22T09:00:00Z" }),
+      entry(504, { request_key: uid(899) }),
+      entry(505, { school_id: uid(2) }),
+    ];
+    const db = createMockSupabase({ responses: { "house_points.select": tableRows(rows) } });
+    const ctx = { ...CTX, db: db as never };
+    expect(await REAL_SETUP_CLUB_NOW.counting(ctx.db, SCHOOL, CTX.cardId)).toEqual([uid(501), uid(503)]);
+    const give = setupClubRuntimes(act, { ...now(), counting: REAL_SETUP_CLUB_NOW.counting }).give_house_points!;
+    expect(await give.undo(undoOf(await give.carryOut(POINTS, ctx)), ctx)).toEqual({ ok: true, outcome: "undone" });
+    expect(vi.mocked(act.takeBackHousePoints).mock.calls.map(([, id]) => id)).toEqual([uid(501), uid(503)]);
   });
 });
