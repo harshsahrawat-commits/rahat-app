@@ -30,13 +30,13 @@ In order of harm:
 
 ## What must always hold
 
-Each row is a summary. The document or code it names holds the full rule and wins.
+Each row is a summary; the document it names holds the full rule. Where the code differs from a row, that is a bug to report, never a new rule.
 
 | Rule | Where it is held |
 | --- | --- |
 | Nobody at one school reads or changes another school's rows | Row-level security (the database checks who is asking, on every row) on every table; `supabase/rls.integration.test.ts`; journey 14 in [user journeys](user-journeys.md) |
 | The server's own key passes all of those checks, so code that uses it checks who is asking and which school itself | `createAdminClient` in `lib/supabase/admin.ts`; `CLAUDE.md`, "Database" |
-| Rahat's own team reads what setting a school up needs, such as its case file, through functions that refuse everyone else | [Operations](operations.md), "The Rahat team's accounts" |
+| Rahat's own team reads what setting a school up needs, such as its case file, and, with the writer's name, the feedback staff and parents send to Rahat and the admin's "Fit my school" requests, through functions that refuse everyone else. It opens a conversation between two people, a diary or a chat with Rahat only to fix a problem its person reports, and only that one | [Operations](operations.md), "The Rahat team's accounts"; `team_feedback()` and `team_fit_requests()` in `supabase/migrations`; [school architecture](school-architecture.md), part 10 (audit F-026) |
 | A parent reaches only their own children, once they have confirmed them. Before that they see the child's name, Class and school and nothing more, never the date of birth | The same policies and suite; `app/api/parent/pending/route.ts` |
 | Among staff, a child's full health notes are for the teachers who teach the child, the Class teacher, the principal, the counsellor, the medical room and the admin, and anyone the admin gives that ability | [Staff kinds](staff-kinds.md), the rows `health.see` and `health.manage`; [school architecture](school-architecture.md), "Health information" |
 | Some things stay closed even to the school's admin: a colleague's diary, one-to-one messages, chats with Rahat and Workspace documents not yet shared or sent to be issued, marks not yet published, remarks not yet shared, and the case file Rahat's team keeps while setting the school up | [Staff kinds](staff-kinds.md), section 4, which keeps the list as it grows; [fit my school](fit-my-school.md), "The rules that protect people at every school", for those no school can change |
@@ -63,7 +63,7 @@ Each row is a summary. The document or code it names holds the full rule and win
 
 What we knowingly do not defend against. A line counts only when it starts "Yes, Harsh, <date>:" and stands on `main`; a line a pull request adds counts for nothing in that pull request's own review.
 
-- Yes, Harsh, 5 December 2026: anyone on a school's staff can look up any child of that same school and see the name, admission number, Class and Section. From 14 December the child's page also shows them the "In an emergency" box. Drivers and marshals are to be the exception, seeing only the children on their own bus; that is not built, and they have no sign-in until it is. Everything else about a child follows the rules above ([school architecture](school-architecture.md), "Finding a child" and "Health information"; [transport](transport.md)).
+- Yes, Harsh, 5 December 2026: anyone on a school's staff can look up any child of that same school and see the name, admission number, Class and Section. From 14 December the child's page also shows them the "In an emergency" box. Drivers and marshals are to be the exception, seeing only the children on their own bus; that is not built. By default they have no sign-in, and one who is given another kind of account sees what that kind sees. Everything else about a child follows the rules above ([school architecture](school-architecture.md), "Finding a child" and "Health information"; [transport](transport.md)).
 - Yes, Harsh, 8 December 2026: anyone can read Rahat's code and these documents on GitHub while the repository is public ([operations](operations.md), "Public by day"). A key, a password or a real person's details there is still a leak.
 
 Guard against everything else. The owner looks at this list again before the first real school joins.
