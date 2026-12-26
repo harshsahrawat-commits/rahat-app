@@ -3,7 +3,8 @@
 /**
  * Homework (the owner, 22 December 2026): a teacher sets it for one or more
  * of the classes they teach, in their own words, with the day it is due, and
- * changes or deletes it later.
+ * changes or deletes it later. Every family of the class reads it on their
+ * child's page.
  *
  * The database holds every rule (migration 20261223110000): whose class it
  * is, the length, the due day, and that nothing is written for some of the

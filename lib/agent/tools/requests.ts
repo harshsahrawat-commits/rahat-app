@@ -170,9 +170,9 @@ export type Picked = { kind: "one"; person: RequestPerson } | { kind: "several";
  * Finance that); "the office"; a child's parents; a colleague by any of
  * their names ("Mr Verma", "Tarun"), or a department by words of its name;
  * or a colleague by their role ("Class teacher", "Aarav's Hindi teacher"),
- * with the child's own name left out of the match. Several fit: the Class
- * teacher before a co-Class teacher, else all of them, for Rahat to ask
- * which.
+ * with the child's own name left out of the match. Several fit: all of
+ * them, for Rahat to ask which (there is no co-Class teacher to put after
+ * the Class teacher, #198).
  */
 export function pickPerson(people: readonly RequestPerson[], asked: string, childName: string | null): Picked {
   // A department's whole name first, so a school's "Accounts office" is that department and not the office.
@@ -203,8 +203,6 @@ export function pickPerson(people: readonly RequestPerson[], asked: string, chil
   });
   if (fits.length === 1) return { kind: "one", person: fits[0]! };
   if (fits.length === 0) return { kind: "none" };
-  const main = fits.filter((p) => p.via === "class_teacher" && !p.label?.startsWith("Co-"));
-  if (main.length === 1 && fits.every((p) => p.via === "class_teacher")) return { kind: "one", person: main[0]! };
   return { kind: "several", people: fits };
 }
 

@@ -266,7 +266,7 @@ function GroupCard({
         </h3>
         <p className="shrink-0 text-[15px] text-muted">{copy.card.children(g.children)}</p>
       </header>
-      {g.note ? <p className="text-[15px] leading-[1.5] text-muted">{g.note}</p> : null}
+      {g.note ? <p className="text-[15px] leading-[1.5] text-muted [overflow-wrap:anywhere]">{g.note}</p> : null}
       <div>
         <h4 className="text-[15px] text-muted">{copy.card.inCharge}</h4>
         {g.inCharge.length === 0 ? (
@@ -555,6 +555,7 @@ function DetailsForm({
           id={`${idBase}-note`}
           label={copy.fields.note}
           optional={copy.fields.optional}
+          hint={copy.fields.noteHint}
           placeholder={kind === "house" ? undefined : copy.fields.noteExample}
           value={note}
           onChange={(e) => setNote(e.target.value)}

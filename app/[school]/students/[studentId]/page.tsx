@@ -20,6 +20,9 @@ import ChildMarks from "../../marks/ChildMarks";
 import { readChildResults } from "../../marks/results";
 import ChildRemarks from "../../remarks/ChildRemarks";
 import { readChildRemarks } from "../../remarks/read";
+import HomeworkList from "@/components/homework/HomeworkList";
+import { HOMEWORK_COPY } from "../../homework/copy";
+import { readChildHomework } from "../../homework/read";
 import CertificateRequests from "./CertificateRequests";
 import ChildDocuments from "./ChildDocuments";
 import TeacherToldNote from "../TeacherToldNote";
@@ -50,6 +53,8 @@ import { istDayOf } from "@/lib/admissions/status-view";
 import { readLeaving, transferCertificateFormats } from "@/lib/admissions/leaving";
 import { keepsFeesAt } from "@/lib/fees/reads";
 import EnteredInError from "./EnteredInError";
+import ChildGroups from "./ChildGroups";
+import { readChildGroups } from "./groups-read";
 import ChildLeaves from "./ChildLeaves";
 import ChildEarlyCollection from "./ChildEarlyCollection";
 import { readChildCollect } from "@/lib/early-collection/read";
@@ -66,6 +71,8 @@ import FamilyConfirmation from "./FamilyConfirmation";
 import { checkLabel, confirmationLine, toChecks, toConfirmation } from "@/lib/parent/confirmation";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
+import { readLeaverOwed } from "@/lib/fees/reads";
+import { leaverOwedDay } from "@/lib/fees/owed";
 import { readCardTerms } from "@/lib/documents/card-records";
 import { transferClockState, udiseWaitingFor, type PackageRow } from "@/lib/leaving/transfer-package";
 import { daysOver, familyReadsUntil } from "@/lib/leaving/leaver-days";
@@ -85,9 +92,10 @@ export const metadata = { title: "Student — Rahat" };
  * the admin and whoever admits children read them, and whoever admits children
  * types and corrects them (ChildIds.tsx; the families-own-details plan, P6).
  *
- * Every member of staff finds any child: their name, admission number, and
- * Class and Section today. The rest is shown by what reaches this child for
- * the person, as the database answers it: the personal details (date of
+ * Every member of staff finds any child: their name, admission number,
+ * Class and Section today, and house, clubs and teams (ChildGroups.tsx). The
+ * rest is shown by what reaches this child for the person, as the database
+ * answers it: the personal details (date of
  * birth) and the family (the parents' names, and the parents' and guardians'
  * phone numbers and emails) through child_record and child_family_contacts,
  * which give each part only to whoever the rule reaches with
@@ -109,6 +117,11 @@ export const metadata = { title: "Student — Rahat" };
  * teachers, the principal, office and counsellor. The part is left out when
  * there is nothing the person may see, so it never says "none" to someone
  * who simply cannot see them.
+ *
+ * Homework: what the child's teachers set, as his family reads it, for whoever
+ * may read that class's homework (child_homework(); the owner, 22 December
+ * 2026), with "Change" for a teacher of the class and the admin. Left out when
+ * there is none, as Marks is.
  *
  * Remarks: the remarks about the child the person may read (the table rule
  * on remarks: the writer's own and, for the child's Class teacher, every one
@@ -240,7 +253,7 @@ export default async function StudentRecordPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [settings, codes, record, place, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild, keepsFees, childCollect, bus] = await Promise.all([
+  const [settings, codes, record, place, homework, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild, keepsFees, childCollect, bus, groups] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     codesForChild(actor, studentId),
     supabase.rpc("child_record", { p_student: studentId }),
@@ -254,6 +267,7 @@ export default async function StudentRecordPage({
       .order("valid_from", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    readChildHomework(actor, studentId),
     readChildResults(actor, studentId),
     readChildRemarks(actor, studentId),
     readChildDocuments(supabase, { schoolId, studentId, userId: user?.id ?? "" }),
@@ -275,6 +289,8 @@ export default async function StudentRecordPage({
     readChildCollect(supabase, { schoolId, studentId }).then(readData),
     // The child's bus, for whoever may read it, at a school that uses transport (docs/transport.md, part 3).
     readChildBus(supabase, { schoolId, studentId, today }).then(readData),
+    // The house, clubs and teams the child is in today, which every member of staff reads.
+    readChildGroups(supabase, schoolId, studentId, today),
   ]);
   const placeNow = readData(place);
   // One row for a member of staff of the child's school (the page found the child, so they are).
@@ -411,6 +427,9 @@ export default async function StudentRecordPage({
   const comingSection = comingPlace?.sections?.class_levels
     ? sectionLabel({ name: comingPlace.sections.class_levels.name, shortName: comingPlace.sections.class_levels.short_name }, comingPlace.sections.name)
     : null;
+  // What the family still owes up to the last day, recorded or told, for whoever keeps fees and sees the Leaving part (audit F-021, item d55).
+  const leaverDay = leaverOwedDay({ takenBack: Boolean(takenBack), leftOn: leaving?.leftOn ?? null, toldLastDay: familyNotice?.last_day ?? null });
+  const leaverOwed = leaverDay ? await readLeaverOwed(actor, studentId, leaverDay) : null;
   const mayMakeTc = Boolean(leaving?.leftOn) && !takenBack && (admitsChild || issued.kinds.includes("certificate"));
   // The certificates his family asked for (the office plan's A3), for the office and the admin.
   const certificateRequests = canChange ? await readCertificateRequests(actor, studentId) : [];
@@ -651,6 +670,7 @@ export default async function StudentRecordPage({
               canChange={admitsChild && !takenBack}
             />
           ) : null}
+          <ChildGroups school={school} groups={groups} terms={terms} />
           {keepsFees ? (
             <div>
               <dt className="text-muted text-[15px]">{FEES_LINK_COPY.label}</dt>
@@ -819,6 +839,19 @@ export default async function StudentRecordPage({
           />
         ) : null}
 
+        {homework.length > 0 ? (
+          <section aria-label={HOMEWORK_COPY.child.heading} className="mt-10">
+            <h2 className={H2}>{HOMEWORK_COPY.child.heading}</h2>
+            <HomeworkList
+              items={homework}
+              today={today}
+              none={HOMEWORK_COPY.child.none}
+              open={(p) => (p.mayChange ? `/${school}/homework/${p.id}?child=${studentId}` : null)}
+              wide
+            />
+          </section>
+        ) : null}
+
         {results.length > 0 ? <ChildMarks school={school} results={results} /> : null}
 
         <ChildRemarks school={school} studentId={studentId} remarks={remarks} writes={codes.includes("remarks.write")} />
@@ -868,6 +901,7 @@ export default async function StudentRecordPage({
                 : null
             }
             noticeDays={settings.familyNoticeDays}
+            owed={leaverOwed}
             familyDays={settings.familyLeaverAccessDays}
             tc={mayMakeTc ? { formats: tcFormats, terms: tcTerms.terms, firstTerm: tcTerms.first } : null}
             today={today}

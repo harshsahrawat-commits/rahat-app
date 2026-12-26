@@ -30,9 +30,26 @@ export type CardRecords = {
   values: Record<string, FilledValue>;
   /** The child's items for each list, each item its records by key (subjects.name, subjects.marks...). */
   lists: Record<FieldList, Record<string, FilledValue>[]>;
+  /**
+   * Words for whoever prepares the document, on its draft only (#1873): in an
+   * empty place, why Rahat has no record, said in place of "No record yet";
+   * beside a record, what to check before issuing. Each is one of FILL_WORDS,
+   * so the editor greys it and Issue leaves it off the page it prints
+   * (draftWordsOff). A report card issued from its Section's cards
+   * (blankLines) prints neither.
+   */
+  whyEmpty?: Record<string, string>;
+  checkBeside?: Record<string, string>;
 };
 
-export const FILL_WORDS = { none: "No record yet", onIssue: "Given when issued" } as const;
+export const FILL_WORDS = {
+  none: "No record yet",
+  onIssue: "Given when issued",
+  // A child admitted before the school came to Rahat, from its old list (#1873; the coordinator's option A,
+  // 26 December 2026): the Class they joined is the office's to fill in, and the day theirs to check.
+  beforeRahat: "Admitted before Rahat: fill in from the admission register",
+  fromOldList: "(from the school's old list: check it against the admission register before issuing)",
+} as const;
 
 /**
  * What an empty place prints as on an issued report card: a line to fill in
@@ -82,11 +99,23 @@ function valueFor(chip: Node, key: string, records: CardRecords, item: Item | nu
   if (ON_ISSUE.has(key)) {
     return o.keepOnIssue ? { ...chip, attrs: { ...chip.attrs, label: ON_ISSUE_CHIP_LABELS[key] } } : words(FILL_WORDS.onIssue, true, own);
   }
-  const value = fieldList(key) ? (item ? item[key] : null) : records.values[key];
+  const list = fieldList(key);
+  const value = list ? (item ? item[key] : null) : records.values[key];
   if (value === null || value === undefined || value.trim() === "") {
-    return o.blankLines ? words(o.inCell ? CELL_LINE : BLANK_LINE, false, own) : words(FILL_WORDS.none, true, own);
+    if (o.blankLines) return words(o.inCell ? CELL_LINE : BLANK_LINE, false, own);
+    return words((list ? undefined : records.whyEmpty?.[key]) ?? FILL_WORDS.none, true, own);
   }
   return words(value, false, own);
+}
+
+/** The words a chip becomes, and after a record the draft's note on what to check about it (#1873). */
+function fieldNodes(chip: Node, key: string, records: CardRecords, item: Item | null, o: FillOptions): Node[] {
+  const value = valueFor(chip, key, records, item, o);
+  const check = o.blankLines || ON_ISSUE.has(key) || fieldList(key) ? undefined : records.checkBeside?.[key];
+  const present = records.values[key];
+  if (!check || present === null || present === undefined || present.trim() === "") return [value];
+  const own = Array.isArray(chip.marks) ? (chip.marks as Mark[]) : [];
+  return [value, words(` ${check}`, true, own)];
 }
 
 /** Whether a filled node holds nothing but blank lines and spaces. */
@@ -116,7 +145,8 @@ function fill(node: Node, records: CardRecords, item: Item | null, o: FillOption
         continue;
       }
     }
-    content.push(fill(child, records, item, o));
+    if (child.type === "field" && typeof child.attrs?.key === "string") content.push(...fieldNodes(child, child.attrs.key, records, item, o));
+    else content.push(fill(child, records, item, o));
   }
   return { ...node, content };
 }
@@ -152,6 +182,44 @@ function issueWords(node: Node, issue: OnIssue): Node {
  */
 export function fillOnIssue<T>(body: T, issue: OnIssue): T {
   return issueWords(body as Node, issue) as T;
+}
+
+/**
+ * The draft's words for whoever prepares it, and what each becomes on the
+ * page Issue prints (#1873): the note beside a day from the school's old list
+ * goes, with the space before it, and the reason a place is empty becomes a
+ * line to write on, as an issued report card prints one: the shorter one in a
+ * table's cell, where a long line would break into a stack. Only in italics,
+ * as the filled page sets them, so the same words a school typed as its own
+ * stay.
+ */
+const draftOnly = (line: string): ReadonlyArray<readonly [string, string]> => [
+  [` ${FILL_WORDS.fromOldList}`, ""],
+  [FILL_WORDS.fromOldList, ""],
+  [FILL_WORDS.beforeRahat, line],
+];
+
+function offTheDraft(node: Node, inCell: boolean): Node | null {
+  if (node.type === "text" && typeof node.text === "string") {
+    const marks = Array.isArray(node.marks) ? (node.marks as Mark[]) : [];
+    if (!marks.some((m) => m.type === "italic")) return node;
+    const line = inCell ? CELL_LINE : BLANK_LINE;
+    let text = node.text;
+    for (const [said, printed] of draftOnly(line)) text = text.replaceAll(said, printed);
+    if (text === node.text) return node;
+    if (text === "") return null;
+    // A line on its own prints as a line, not in the italics its reason was in.
+    const kept = text === line ? marks.filter((m) => m.type !== "italic") : marks;
+    return kept.length > 0 ? { ...node, text, marks: kept } : { type: "text", text };
+  }
+  if (!Array.isArray(node.content)) return node;
+  const cell = inCell || node.type === "tableCell" || node.type === "tableHeader";
+  return { ...node, content: (node.content as Node[]).map((n) => offTheDraft(n, cell)).filter((n): n is Node => n !== null) };
+}
+
+/** A Workspace document's page without the draft's own words, for the page Issue prints. The draft is left as it was. */
+export function draftWordsOff<T>(body: T): T {
+  return (offTheDraft(body as Node, false) ?? body) as T;
 }
 
 /** A list's name, when a child has none of its items (no learning areas recorded). */

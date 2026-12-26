@@ -146,8 +146,8 @@ export const staffForPage = cache(async (slug: string): Promise<StaffActor | nul
  * The codes the person holds by their own place in the school, leaving out
  * those they hold only as the admin: what they are asked to do, for
  * "Waiting for you". The admin may do the office's work but is not asked to
- * (#1025, #1051), so the admin's are read (my_own_codes); anyone else's are their
- * codes. A failed read throws.
+ * (#1025, #1051), so the admin's are read (my_own_codes), with "admit children"
+ * while nobody else in the Office can act (#1826); others' are their codes. A failed read throws.
  */
 export async function ownCodes(actor: StaffActor): Promise<readonly string[]> {
   if (!isAdminRole(actor.role)) return actor.codes;

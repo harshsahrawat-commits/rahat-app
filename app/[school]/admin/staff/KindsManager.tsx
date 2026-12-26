@@ -21,6 +21,11 @@
  * and approves. Every change goes through app/actions/setup-kinds.ts, which
  * the database checks again.
  *
+ * Each kind can have its own notice period, the days' notice someone on it
+ * gives before their last day; an empty box is the school's notice from
+ * School set-up (Harsh, 5 December 2026, audit F-153). The card says so when
+ * a kind has its own.
+ *
  * Keyboard and screen readers (see ui/buttons.tsx): opening an edit form
  * focuses its first field, and saving or cancelling returns to Edit. A
  * proposal moves the focus to the first tick box. Retiring or restoring a
@@ -38,6 +43,7 @@ import {
   updateKind,
 } from "@/app/actions/setup-kinds";
 import { PERMISSIONS, defaultKind, permissionSentence, type KindReach } from "@/lib/permissions/catalogue";
+import { isBusKind } from "@/lib/school/bus-kinds";
 import type { SetupField } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
 import { ConfirmRemove, PrimaryButton, SecondaryButton, TextButton } from "../ui/buttons";
@@ -62,10 +68,12 @@ export type KindView = {
   version: number;
   /** How many people are on it, including those who have left. */
   holders: number;
+  /** Days' notice people on it give; null for the school's number (audit F-153). */
+  noticeDays: number | null;
 };
 
-type KindField = Extract<SetupField, "name" | "description" | "codes">;
-const KIND_FIELDS: readonly SetupField[] = ["name", "description", "codes"];
+type KindField = Extract<SetupField, "name" | "description" | "codes" | "noticeDays">;
+const KIND_FIELDS: readonly SetupField[] = ["name", "description", "codes", "noticeDays"];
 
 function kindField(field: SetupField | undefined): KindField | null {
   return field && KIND_FIELDS.includes(field) ? (field as KindField) : null;
@@ -221,6 +229,11 @@ function CodeChecklist({
   );
 }
 
+/** What a kind that takes no ticks does in Rahat, in a line; null for a kind that takes them. */
+function noTicksLine(copy: StaffCopy, kind: KindView): string | null {
+  return isBusKind(kind.builtInKey) ? copy.kinds.ownBusLine : kind.noSignIn ? copy.kinds.nothing : null;
+}
+
 /** What a kind can do, on its card, with whose records that reaches. */
 function TickedList({ copy, kind }: { copy: StaffCopy; kind: KindView }) {
   const ticked = PERMISSIONS.filter((p) => kind.codes.includes(p.code));
@@ -228,7 +241,7 @@ function TickedList({ copy, kind }: { copy: StaffCopy; kind: KindView }) {
     <>
       <h4 className={`mt-3 ${H4}`}>{copy.kinds.ticked}</h4>
       {ticked.length === 0 ? (
-        <p className="mt-1 text-[15px] leading-[1.5] text-muted">{kind.noSignIn ? copy.kinds.nothing : copy.kinds.noneTicked}</p>
+        <p className="mt-1 text-[15px] leading-[1.5] text-muted">{noTicksLine(copy, kind) ?? copy.kinds.noneTicked}</p>
       ) : (
         <>
           <ul className="mt-1 flex flex-col gap-1.5">
@@ -506,7 +519,8 @@ function KindCard({
   const marks = [
     kind.builtInKey !== null ? copy.kinds.builtIn : null,
     changed ? copy.kinds.changedFromDefault : null,
-    kind.noSignIn ? copy.kinds.noSignIn : null,
+    isBusKind(kind.builtInKey) ? copy.kinds.ownBus : kind.noSignIn ? copy.kinds.noSignIn : null,
+    kind.noticeDays !== null ? copy.kinds.noticeMark(kind.noticeDays) : null,
     kind.retired ? copy.kinds.retired : null,
     copy.kinds.version(kind.version),
     copy.kinds.holders(kind.holders),
@@ -647,10 +661,12 @@ function KindEditForm({
   const [description, setDescription] = useState(kind.description);
   const [codes, setCodes] = useState<Set<string>>(() => new Set(kind.codes));
   const [reach, setReach] = useState<KindReach>(kind.reach);
+  const [noticeDays, setNoticeDays] = useState(kind.noticeDays === null ? "" : String(kind.noticeDays));
   const [field, setField] = useState<KindField | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLFieldSetElement>(null);
+  const noticeRef = useRef<HTMLInputElement>(null);
   const action = useSetupAction();
   const idBase = useId();
 
@@ -670,6 +686,7 @@ function KindEditForm({
           description,
           codes: kind.noSignIn ? [] : [...codes],
           reach,
+          noticeDays,
         });
         if (!result.ok) {
           const at = kindField(result.field);
@@ -677,6 +694,7 @@ function KindEditForm({
           if (at === "name") setTimeout(() => nameRef.current?.focus(), 0);
           if (at === "description") setTimeout(() => descriptionRef.current?.focus(), 0);
           if (at === "codes") setTimeout(() => listRef.current?.querySelector("input")?.focus(), 0);
+          if (at === "noticeDays") setTimeout(() => noticeRef.current?.focus(), 0);
         }
         return result;
       },
@@ -709,7 +727,7 @@ function KindEditForm({
         width="w-full"
       />
       {kind.noSignIn ? (
-        <p className="text-[15px] leading-[1.5] text-muted">{copy.kinds.nothing}</p>
+        <p className="text-[15px] leading-[1.5] text-muted">{noTicksLine(copy, kind)}</p>
       ) : (
         <CodeChecklist
           copy={copy}
@@ -731,6 +749,21 @@ function KindEditForm({
       {kind.noSignIn ? null : (
         <ReachChoice copy={copy} name={`${idBase}-reach`} value={reach} readOnly={action.pending} onChange={setReach} />
       )}
+      <TextField
+        ref={noticeRef}
+        id={`${idBase}-notice`}
+        label={copy.kinds.noticeLabel}
+        hint={copy.kinds.noticeHint}
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        value={noticeDays}
+        onChange={(e) => setNoticeDays(e.target.value)}
+        readOnly={action.pending}
+        error={field === "noticeDays" ? action.error : null}
+        suffix={copy.kinds.noticeSuffix}
+        width={WIDTH.number}
+      />
       <div className="flex flex-wrap items-center gap-3">
         <PrimaryButton type="submit" busy={action.pending}>
           {action.pending ? copy.kinds.saving : copy.kinds.save}

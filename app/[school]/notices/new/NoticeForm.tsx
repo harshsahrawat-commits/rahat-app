@@ -6,8 +6,9 @@
  *
  * WHO IT IS FOR comes first: a kind of audience the person may write to
  * (parents of the whole school, of some Classes, of a Section, of a teaching
- * group, one child's parents; all staff, the teachers of some Classes or of a
- * subject), then which ones. As the choice changes, Rahat counts who it
+ * group, of a house, club or team, one child's parents; all staff, the
+ * teachers of some Classes or of a subject), then which ones. Opened from the
+ * page of a house, club or team (`toGroup`), that one is already chosen. As the choice changes, Rahat counts who it
  * reaches today (GET /api/notices/reach) and says so beside the form, with
  * how many of those children have no parent on Rahat yet. One child is found
  * by name or admission number (GET /api/notices/children), among the children
@@ -118,6 +119,7 @@ export default function NoticeForm({
   terms,
   today,
   draft,
+  toGroup = null,
   rahatReads,
   forms = [],
   templates = [],
@@ -132,6 +134,8 @@ export default function NoticeForm({
   terms: Terms;
   today: string;
   draft: NoticeDraft | null;
+  /** The house, club or team whose page it was opened from, one the person may write to. */
+  toGroup?: string | null;
   /** JEV decides the level when the notice is sent (a JEV key is set), so the level shown here can change. */
   rahatReads: boolean;
   /** The school's issued documents a notice to parents may carry, newest first. */
@@ -152,10 +156,16 @@ export default function NoticeForm({
   const [requestKey] = useState(() => crypto.randomUUID());
 
   // A corrected notice keeps its audience only while the person may still write to it.
-  const startKind = draft ? kinds.find((k) => k.audience === draft.audience) : kinds.length === 1 ? kinds[0] : undefined;
+  const startKind = draft
+    ? kinds.find((k) => k.audience === draft.audience)
+    : toGroup
+      ? kinds.find((k) => k.audience === "student_group")
+      : kinds.length === 1
+        ? kinds[0]
+        : undefined;
   const [audience, setAudience] = useState<NoticeAudience | "">(startKind?.audience ?? "");
   const [targets, setTargets] = useState<string[]>(() =>
-    startKind && draft ? draft.targets.filter((t) => startKind.options.some((o) => o.id === t)) : [],
+    startKind ? (draft?.targets ?? (toGroup ? [toGroup] : [])).filter((t) => startKind.options.some((o) => o.id === t)) : [],
   );
   const [child, setChild] = useState<Child | null>(startKind?.audience === "child" ? (draft?.child ?? null) : null);
   const [title, setTitle] = useState(draft?.title ?? "");
@@ -308,7 +318,7 @@ export default function NoticeForm({
 
   const level = levelFromSender({ senderUrgent: urgent, dueOn: dueOn || null, asksReply: false });
   // The Classes the notice reaches, as the re-check of a sent notice reads them: chosen Classes, or the Section's Class;
-  // anything else (the whole school, staff, a group, a child) asks the school's own calendar.
+  // anything else (the whole school, staff, a teaching group, a house, club or team, a child) asks the school's own calendar.
   const reachedClasses = audience === "classes" ? chosen : audience === "section" && classOfSection[chosen[0] ?? ""] ? [classOfSection[chosen[0]!]!] : null;
   const closedNote = dueClosedNote(dueOn, closed, reachedClasses, closedUntil, copy.form.dueClosed);
   const errorFor = (f: SendNoticeField) => (field === f ? error : null);
@@ -368,9 +378,9 @@ export default function NoticeForm({
           {kind && targetsFor(kind.audience) === "one" && kind.audience !== "child" ? (
             <SelectField
               id="notice-targets"
-              label={copy.which[kind.audience as "section" | "group" | "staff_subject" | "staff_department"]}
+              label={copy.which[kind.audience as "section" | "group" | "student_group" | "staff_subject" | "staff_department"]}
               hint={
-                kind.audience === "group" || kind.audience === "staff_subject" || kind.audience === "staff_department"
+                kind.audience === "group" || kind.audience === "student_group" || kind.audience === "staff_subject" || kind.audience === "staff_department"
                   ? copy.whichHint[kind.audience]
                   : undefined
               }

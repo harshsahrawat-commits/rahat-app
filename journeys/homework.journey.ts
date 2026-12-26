@@ -1,14 +1,16 @@
 // The user journey of homework (docs/user-journeys.md, journey 30): a teacher
-// sets it, corrects it and deletes it. What it expects comes from
-// docs/homework.md, never from what the code happens to do.
+// sets it, the family has a notification for each piece and
+// clears them, reads the homework on the child's page, and what the teacher
+// corrects or deletes shows there too. What it expects
+// comes from docs/homework.md, never from what the code happens to do.
 import type { Page } from "@playwright/test";
-import { SCHOOL, expect, nextSchoolDay, spoken, step, test, walks } from "./kit";
+import { PEOPLE, SCHOOL, expect, nextSchoolDay, spoken, step, test, walks } from "./kit";
 
 /** One piece in a list, by its words: the innermost row that holds them. */
 const piece = (page: Page, words: string) => page.getByRole("listitem").filter({ hasText: words }).last();
 
-test("30. Tarun sets 4-A's Mathematics homework, corrects its page number, and deletes it once Rahat has asked", async ({ cast }) => {
-  walks("/[school]/homework", "/[school]/homework/[homeworkId]");
+test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework, Pooja clears its notifications and reads it on Aarav's page, and what Tarun changes or deletes shows there too", async ({ cast }) => {
+  walks("/[school]/homework", "/[school]/homework/[homeworkId]", "/parent/children/[studentId]", "/[school]/your-class");
   const first = "Learn the 7 times table, then do page 12.";
   const corrected = "Learn the 7 times table, then do page 21.";
   const second = "Bring a ruler and a pencil.";
@@ -43,26 +45,56 @@ test("30. Tarun sets 4-A's Mathematics homework, corrects its page number, and d
     }
   });
 
-  await step("Step 3: it stands under its day, as set by him", async () => {
-    await expect(tarun.getByRole("heading", { name: new RegExp(`${spoken(due)}$`) })).toBeVisible();
-    await expect(piece(tarun, first).getByText(/^Set by you on /)).toBeVisible();
+  // Pooja (parent; mother of Aarav in 4-A): a child has no sign-in of his own, so his family reads it.
+  const pooja = await cast.as("pooja");
+  const homework = pooja.getByRole("region", { name: "Homework" });
+  const waiting = pooja.getByRole("region", { name: "Waiting for you" });
+  await step("Step 3: Pooja has one notification for each piece; she clears the first alone, then the other two with Clear all", async () => {
+    await pooja.goto("/parent");
+    for (const words of [first, second, third]) await expect(waiting.getByText(words)).toBeVisible();
+    await waiting.getByRole("listitem").filter({ hasText: first }).getByRole("button", { name: /^Clear: Mathematics homework for / }).click();
+    await expect(waiting.getByText(first)).toHaveCount(0);
+    await expect(waiting.getByText(second)).toBeVisible();
+    await expect(waiting.getByText(third)).toBeVisible();
+    const all = waiting.getByRole("button", { name: "Clear all: Waiting for you" });
+    await expect(all).toHaveText("Clear all");
+    await all.click();
+    await expect(waiting.getByText(second)).toHaveCount(0);
+    await expect(waiting.getByText(third)).toHaveCount(0);
+    // They stay away, and the homework itself stays on Aarav's page.
+    await pooja.reload();
+    for (const words of [first, second, third]) await expect(homework.getByText(words)).toBeVisible();
+    for (const words of [first, second, third]) await expect(waiting.getByText(words)).toHaveCount(0);
   });
-  await step("Step 4: Tarun corrects the page number, and the piece says it was changed", async () => {
+  await step("Step 4: Pooja reads it under Homework on Aarav's page, with its day and Tarun's name", async () => {
+    await expect(homework.getByText(first)).toBeVisible();
+    await expect(homework.getByRole("heading", { name: new RegExp(`${spoken(due)}$`) })).toBeVisible();
+    await expect(piece(pooja, first).getByText(new RegExp(`^Set by ${PEOPLE.tarun.name} on `))).toBeVisible();
+  });
+  await step("Step 5: Tarun corrects the page number, and Pooja reads the new words, marked as changed", async () => {
     await piece(tarun, first).getByRole("link", { name: /^Open Mathematics, 4-A homework due / }).click();
     await tarun.getByRole("textbox", { name: "Homework" }).fill(corrected);
     await tarun.getByRole("button", { name: "Save", exact: true }).click();
     await expect(tarun.getByRole("listitem").getByText(corrected)).toBeVisible();
-    await expect(piece(tarun, corrected).getByText(/ · Changed on /)).toBeVisible();
-    await expect(tarun.getByRole("listitem").getByText(first)).toHaveCount(0);
+    await pooja.reload();
+    await expect(homework.getByText(corrected)).toBeVisible();
+    await expect(homework.getByText(/ · Changed on /)).toBeVisible();
+    await expect(homework.getByText(first)).toHaveCount(0);
   });
-  await step("Finish: Tarun deletes it once Rahat has asked, and it leaves the list", async () => {
+  await step("Step 6: Tarun, 4-A's Class teacher, sees it in Your Class too", async () => {
+    await tarun.goto(`${SCHOOL}/your-class`);
+    await expect(tarun.getByRole("region", { name: "Homework" }).getByText(corrected)).toBeVisible();
+  });
+  await step("Finish: Tarun deletes it once Rahat has asked, and it leaves Aarav's page", async () => {
+    await tarun.goto(`${SCHOOL}/homework`);
     await piece(tarun, corrected).getByRole("link", { name: /^Open Mathematics, 4-A homework due / }).click();
     await tarun.getByRole("button", { name: "Delete this homework" }).click();
     const box = tarun.getByRole("dialog", { name: "You are about to delete the homework for Mathematics, 4-A." });
     await expect(box.getByText("Do you still want to delete it?")).toBeVisible();
     await box.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(tarun.getByRole("heading", { level: 1, name: "Homework", exact: true })).toBeVisible();
-    await expect(tarun.getByRole("listitem").getByText(second)).toBeVisible();
-    await expect(tarun.getByRole("listitem").getByText(corrected)).toHaveCount(0);
+    await pooja.reload();
+    await expect(homework.getByText(second)).toBeVisible();
+    await expect(homework.getByText(corrected)).toHaveCount(0);
   });
 });

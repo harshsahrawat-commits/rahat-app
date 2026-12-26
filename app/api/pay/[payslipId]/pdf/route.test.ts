@@ -57,11 +57,18 @@ type Answer = { data: unknown; error: unknown };
  * asked for. The read of payslips asked for a later version (by "gt") answers
  * as "later": no correction unless a test gives one.
  */
-function client(answers: { payslips?: Answer; later?: Answer; staff?: Answer; schools?: Answer; leaving?: Answer }) {
+function client(answers: { payslips?: Answer; later?: Answer; staff?: Answer; schools?: Answer; leaving?: Answer; names?: Answer }) {
   const asked: { table: string; filters: [string, unknown][] }[] = [];
+  const rpcs: { fn: string; args: unknown }[] = [];
   return {
     asked,
-    rpc: async (fn: string) => (fn === "my_leaving_days" ? (answers.leaving ?? { data: [], error: null }) : { data: null, error: null }),
+    rpcs,
+    rpc: async (fn: string, args?: unknown) => {
+      rpcs.push({ fn, args });
+      if (fn === "my_leaving_days") return answers.leaving ?? { data: [], error: null };
+      if (fn === "pay_names_in_month") return answers.names ?? { data: [], error: null };
+      return { data: null, error: null };
+    },
     from(table: "payslips" | "staff" | "schools") {
       const entry = { table, filters: [] as [string, unknown][] };
       asked.push(entry);
@@ -171,6 +178,19 @@ describe("GET /api/pay/<id>/pdf", () => {
     expect(html).toContain("Payslip for October 2026");
     expect(html).toContain("₹42,000");
     expect(html).not.toContain("Not the payslip in force");
+  });
+
+  it("prints Anita Rao's name on her own October payslip after the admin account she looked after was handed on to Kavita Rao, whose name the staff row now carries", async () => {
+    const supabase = signedIn({
+      ...OK,
+      staff: { data: { full_name: "Kavita Rao" }, error: null },
+      names: { data: [{ staff_id: STAFF, name: "Anita Rao" }], error: null },
+    });
+    const res = await get(SLIP);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Disposition")).toContain("Payslip, October 2026, Anita Rao.pdf");
+    expect(mockPrintPdf.mock.calls[0]![0] as string).not.toContain("Kavita Rao");
+    expect(supabase.rpcs).toContainEqual({ fn: "pay_names_in_month", args: { p_school: SCHOOL, p_month: "2026-10-01" } });
   });
 
   it("prints a version a later correction replaced with a note naming the day of the correction, in India", async () => {

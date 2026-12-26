@@ -25,9 +25,10 @@ import {
   signOutEverywhere,
   updateStaffMember,
 } from "@/app/actions/setup-staff";
+import { isBusKind } from "@/lib/school/bus-kinds";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import { leavingEnds, leavingGivesBack } from "@/lib/school/still-running";
-import { NOTICE_WORDS, noticeShortWords, typedDayShortWords } from "@/lib/leaving/notice";
+import { NOTICE_WORDS, noticeDaysFor, noticeShortWords, previewKindNote, typedDayShortWords } from "@/lib/leaving/notice";
 import { confirmLeavingNotice } from "@/app/actions/leaving-notice";
 import type { SetupField } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
@@ -44,8 +45,10 @@ import { focusAfterDelete } from "@/components/app/focus-after-delete";
 export type StaffView = {
   id: string;
   name: string;
-  /** Whether they have a Rahat sign-in; a kind with no sign-in never does. */
+  /** Whether they have a Rahat sign-in, a driver's or marshal's to their own bus included; any other kind with no sign-in never does. */
   signIn: boolean;
+  /** The address a driver or a marshal signs in to their own bus with; null for anyone who holds no such sign-in. */
+  busEmail: string | null;
   kindId: string | null;
   kindName: string | null;
   designationId: string | null;
@@ -67,7 +70,8 @@ export type StaffNoticeView = { id: string; lastDay: string; note: string | null
  * The school's notice period for staff and today in India, for the words
  * beside a last day that comes with less notice (lib/leaving/notice.ts).
  */
-export type NoticeRule = { days: number; today: string };
+/** The school's staff notice days, a kind's own where it has one (audit F-153), and today. */
+export type NoticeRule = { days: number; byKind?: Readonly<Record<string, number>>; today: string };
 
 /** A kind as the add and edit forms offer it (kept in ./options, which the Add person page reads). */
 export type { KindOption } from "./options";
@@ -317,7 +321,7 @@ export function StaffRow({
             leftOnToSave={confirmDay}
             onDone={(saved, back) => {
               closeEdit();
-              // What a later or cleared last day gave back, said with the save (#921).
+              // What the save did to a driver's or marshal's sign-in, and what a later or cleared last day gave back (#921).
               onSaid(back ? `${copy.list.saved(saved)} ${back}` : copy.list.saved(saved));
             }}
             onCancel={closeEdit}
@@ -402,12 +406,17 @@ function StaffEditForm({
   const [designationId, setDesignationId] = useState(person.designationId ?? "");
   const [joinedOn, setJoinedOn] = useState(person.joinedOn ?? "");
   const [leftOn, setLeftOn] = useState(leftOnToSave ?? person.leftOn ?? "");
+  // The address as the box opened: sent only once the admin changes it, so an old one is never put back over the one
+  // a driver or a marshal has meanwhile changed themselves.
+  const [emailAtOpen] = useState(person.busEmail ?? "");
+  const [email, setEmail] = useState(emailAtOpen);
   const [field, setField] = useState<StaffField | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const kindRef = useRef<HTMLSelectElement>(null);
   const designationRef = useRef<HTMLSelectElement>(null);
   const joinedRef = useRef<HTMLInputElement>(null);
   const leftRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
   const action = useSetupAction();
   const idBase = useId();
 
@@ -420,8 +429,12 @@ function StaffEditForm({
   // designation no longer used.
   const offeredKinds = kinds.filter((k) => k.active || k.id === person.kindId);
   const offeredDesignations = designations.filter((d) => !d.archived || d.id === person.designationId);
+  // A driver's or a marshal's own sign-in is given and taken away here. Someone who signs in to the school's
+  // pages has no such box: the save refuses them either kind, in words.
+  const asksEmail = isBusKind(kinds.find((k) => k.id === kindId)?.builtInKey) && (person.busEmail !== null || !person.signIn);
   const refs: FieldRefs = {
     name: nameRef,
+    email: emailRef,
     kind: kindRef,
     designation: designationRef,
     joinedOn: joinedRef,
@@ -441,6 +454,7 @@ function StaffEditForm({
           designationId: designationId || null,
           joinedOn: joinedOn || null,
           leftOn: leftOn || null,
+          ...(asksEmail && email !== emailAtOpen ? { email } : {}),
         });
         if (!result.ok) {
           const at = staffField(result.field);
@@ -449,14 +463,20 @@ function StaffEditForm({
         }
         return result;
       },
-      { onDone: (result) => onDone(typed, result.backWords) },
+      {
+        onDone: (result) => {
+          const signIn = result.signIn ? copy.list.busSignIn(result.signIn, result.emailed ?? false) : null;
+          onDone(typed, [signIn, result.backWords].filter(Boolean).join(" ") || null);
+        },
+      },
     );
   }
 
   const errorFor = (at: StaffField) => (field === at ? action.error : null);
   // A last day typed now, counted from the notice they gave or, with none, from today (check 8, Mr Khan):
   // said beside the day, never a refusal (the owner's question 4).
-  const short = typedDayShortWords({ typed: leftOn, saved: person.leftOn, givenOn: person.notice?.givenOn ?? null, today: noticeRule.today, days: noticeRule.days });
+  // Counted from the kind chosen in the form, which is the one the day will be saved with.
+  const short = typedDayShortWords({ typed: leftOn, saved: person.leftOn, givenOn: person.notice?.givenOn ?? null, today: noticeRule.today, days: noticeDaysFor(noticeRule, kindId || null) });
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
@@ -492,6 +512,23 @@ function StaffEditForm({
             </option>
           ))}
         </SelectField>
+        {asksEmail ? (
+          <TextField
+            ref={emailRef}
+            id={`${idBase}-email`}
+            type="email"
+            inputMode="email"
+            label={copy.fields.email}
+            optional={copy.fields.optional}
+            hint={person.busEmail === null ? copy.fields.busEmailHint : copy.fields.busEmailHeldHint}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            readOnly={action.pending}
+            autoComplete="off"
+            error={errorFor("email")}
+            width={WIDTH.wide}
+          />
+        ) : null}
       </div>
       <div className="flex flex-wrap items-start gap-x-4 gap-y-4">
         <SelectField
@@ -556,7 +593,8 @@ function StaffEditForm({
         />
       </div>
       {/* The list before Save: what the typed last day would leave, and where each goes (L7b). */}
-      <LeavingPreview school={school} staffId={person.id} day={leftOn} savedDay={person.leftOn} />
+      {/* The list reads the kind still saved; a kind changed in the same edit is said beside it (#1575 review). */}
+      <LeavingPreview school={school} staffId={person.id} day={leftOn} savedDay={person.leftOn} kindNote={previewKindNote(noticeRule, person.kindId, kindId || null)} />
       <div className="flex flex-wrap items-center gap-3">
         <PrimaryButton type="submit" busy={action.pending}>
           {action.pending ? copy.list.saving : copy.list.save}
@@ -593,7 +631,7 @@ function NoticeBanner({
   error: string | null;
   onConfirm: () => void;
 }) {
-  const short = noticeShortWords({ lastDay: notice.lastDay, from: notice.givenOn, noticeDays: noticeRule.days });
+  const short = noticeShortWords({ lastDay: notice.lastDay, from: notice.givenOn, noticeDays: noticeDaysFor(noticeRule, person.kindId) });
   return (
     <div className="mt-3 flex max-w-[60rem] flex-col gap-2 rounded-md border border-edge bg-bg p-4">
       <p className="text-[16px] font-medium leading-[1.5] text-text">

@@ -5,7 +5,8 @@
  * else, also someone who may read it, and for a piece already deleted, the
  * page doesn't exist.
  *
- * A save or a delete leads to the Homework page.
+ * A save or a delete leads to the Homework page, or, for an admin who sets
+ * none, back to the child's page they came from (?child=).
  *
  * The school comes from the address (#34); a failed read reaches the
  * "couldn't load" screen (#75).
@@ -36,12 +37,20 @@ export async function generateMetadata({ params }: { params: Promise<{ school: s
   return { title: found ? COPY.one.tabTitle(found.of.label) : "Page not found — Rahat" };
 }
 
-export default async function OneHomeworkPage({ params }: { params: Promise<{ school: string; homeworkId: string }> }) {
+export default async function OneHomeworkPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ school: string; homeworkId: string }>;
+  searchParams: Promise<{ child?: string | string[] }>;
+}) {
   const { school, homeworkId } = await params;
   const found = await toChange(school, homeworkId);
   if (!found) notFound();
   const { piece, of } = found;
-  const back = `/${school}/homework`;
+  const { child } = await searchParams;
+  const fromChild = typeof child === "string" && isUuid(child);
+  const back = fromChild ? `/${school}/students/${child}` : `/${school}/homework`;
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
@@ -50,7 +59,7 @@ export default async function OneHomeworkPage({ params }: { params: Promise<{ sc
         className="inline-flex items-center min-h-[44px] text-muted text-[15px] hover:text-text underline underline-offset-4 decoration-muted/40"
       >
         <span aria-hidden="true">←&nbsp;</span>
-        {COPY.one.back}
+        {fromChild ? COPY.one.backToChild : COPY.one.back}
       </a>
       <h1 className="mt-2 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{COPY.one.heading(of.label)}</h1>
       <div className="mt-6 max-w-[56rem]">

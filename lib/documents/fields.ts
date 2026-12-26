@@ -7,7 +7,8 @@
  * added for them (today's date, the school's name, each parent's name, the
  * Class alone, the day the child joined) serve report cards too, as do the
  * two a transfer certificate needs (the day the child left and the reason,
- * #749). The admin
+ * #749) and the Class the child was first admitted into, beside the day of
+ * that admission (#1873). The admin
  * puts them on the page with "Put a record here" while changing a layout;
  * the label is what the chip shows until it is filled.
  *
@@ -49,7 +50,9 @@ export const FIELDS: readonly FieldDef[] = [
   { key: "child.father", label: "Father's name", group: "child" },
   { key: "child.mother", label: "Mother's name", group: "child" },
   { key: "child.class", label: "Class", group: "child" },
+  // The child's first real admission, and the Class it was into, as CBSE's "Date of first admission in the school with Class" asks (#1873).
   { key: "child.joined", label: "Joined the school", group: "child" },
+  { key: "child.joined_class", label: "Class joined", group: "child" },
   // For a transfer certificate: the last day and the reason the office recorded when the child left (#749).
   { key: "child.left_on", label: "Left the school", group: "child" },
   { key: "child.leaving_reason", label: "Reason for leaving", group: "child" },
@@ -124,6 +127,53 @@ export function rowRepeats(row: unknown): FieldList | null {
 /** Every key a body names, once each, in page order. */
 export function fieldsIn(body: unknown): string[] {
   return [...new Set(chipsIn((body ?? {}) as Json, []))];
+}
+
+/** Every piece of plain text a body holds, in page order, joined by spaces. */
+function textIn(node: { type?: unknown; text?: unknown; content?: unknown }, out: string[]): string[] {
+  if (node.type === "text" && typeof node.text === "string") out.push(node.text);
+  if (Array.isArray(node.content)) for (const child of node.content) textIn(child as typeof node, out);
+  return out;
+}
+
+/** The words asksAboutDues() looks for: "dues", "arrears", or "fee" near a word about paying or owing. */
+const DUES = (() => {
+  const fee = String.raw`\bfees?\b`;
+  const money = String.raw`\b(?:paid|unpaid|pay|payable|payments?|due|owed|owing|pending|outstanding|balance|cleared|clear|remitted|remit)\b`;
+  const gap = String.raw`(?:\s+(?!concessions?\b)\S+){0,3}?\s+`;
+  return new RegExp(String.raw`\bdues\b|\barrears?\b|${fee}${gap}${money}|${money}${gap}${fee}`, "i");
+})();
+
+/**
+ * A body's words as asksAboutDues() reads them, two ways: "fee(s)" and "fee/s"
+ * become "fees" in both; then either every mark becomes a space ("School
+ * fees: paid up to", "Fees/charges paid"), or only a mark at the edge of a
+ * word does, so that "school's", "up-to-date" and "2026-27" stay one word and
+ * do not use up the words allowed between "fees" and "paid".
+ */
+function duesWords(text: string): string[] {
+  const words = text.replace(/\bfee\s*(?:\(\s*s\s*\)|\/\s*s\b)/gi, "fees");
+  return [
+    words.replace(/[^\p{L}\p{N}\s]+/gu, " "),
+    words.replace(/(?<![\p{L}\p{N}])[^\p{L}\p{N}\s]+|[^\p{L}\p{N}\s]+(?![\p{L}\p{N}])/gu, " "),
+  ];
+}
+
+/**
+ * Whether a school's document asks about fees owed or paid, as the
+ * CBSE-shaped transfer certificate's "Month up to which the pupil has paid
+ * school dues" does; a fee concession alone is not asked about here. The
+ * page then says beside Make certificate never to write what the family
+ * still owes on it: the Madras High Court forbids fee arrears on a transfer
+ * certificate (W.A. 3075 of 2021, 19 July 2024; audit F-021, item d55).
+ * "Fee" and a word about paying or owing may stand up to three words apart,
+ * in either order and whatever marks stand between them ("fees have been
+ * paid", "paid tuition fees", "Fee(s) paid up to", "School fees: paid",
+ * "Unpaid fees, if any"), a word with a mark inside it counting once ("paid
+ * the school's tuition fees"), unless a word between them is "concession".
+ */
+export function asksAboutDues(body: unknown): boolean {
+  return duesWords(textIn((body ?? {}) as Json & { text?: unknown }, []).join(" ")).some((words) => DUES.test(words));
 }
 
 /** Every key a body names that Rahat does not know, for a layout to be refused or marked. */

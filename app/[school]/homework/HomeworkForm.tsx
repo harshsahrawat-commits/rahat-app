@@ -180,6 +180,7 @@ export default function HomeworkForm(props: Props) {
         after={dueOn && !dueError ? dayNamed(dueOn) : undefined}
         onChange={(e) => setPicked(e.target.value)}
       />
+      {props.mode === "change" ? <p className="text-[15px] leading-[1.5] text-muted">{ONE.keep}</p> : null}
       <div className="flex flex-wrap items-center gap-4">
         <PrimaryButton type="submit" busy={busy}>
           {props.mode === "set" ? (busy ? COPY.setting : COPY.set) : busy ? COPY.saving : COPY.save}
@@ -189,7 +190,7 @@ export default function HomeworkForm(props: Props) {
             label={ONE.remove}
             ariaLabel={ONE.removeAria}
             what={ONE.removeWhat(props.of.label)}
-            note={ONE.removeNote}
+            note={ONE.removeNote(props.of.label)}
             pending={busy}
             error={deleteError}
             onConfirm={() => run(() => deleteHomework(slug, props.piece.id), setDeleteError)}

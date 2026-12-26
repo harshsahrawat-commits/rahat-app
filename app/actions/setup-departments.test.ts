@@ -340,10 +340,15 @@ describe("who is in a department", () => {
   });
 
   it("unticks and ticks again the access a place in Finance carries, records it, and does nothing twice (D5)", async () => {
-    // A department that carries no access (HR, the Office) has nothing to untick.
+    // A department that carries no access (HR) has nothing to untick.
     const hr = setup({ "department_members.select": member({ department_id: HR }) });
     expect(await setDepartmentAccess("sunrise", MEMBER, false)).toEqual({ ok: false, error: E.noAccess });
     expect(callsOf(hr, "department_members", "update")).toEqual([]);
+
+    // Everyone in the Office admits children, so it has nothing to untick either (Harsh, 26 December 2026).
+    const office = setup({ "department_members.select": member({ department_id: OFFICE }) });
+    expect(await setDepartmentAccess("sunrise", MEMBER, false)).toEqual({ ok: false, error: E.officeNoTick("Office") });
+    expect(callsOf(office, "department_members", "update")).toEqual([]);
 
     const unticked = setup({ "department_members.select": member(), "department_members.update": { data: { id: MEMBER } } });
     expect(await setDepartmentAccess("sunrise", MEMBER, false)).toEqual({ ok: true });

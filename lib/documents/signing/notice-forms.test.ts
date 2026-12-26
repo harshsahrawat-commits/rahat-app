@@ -50,6 +50,7 @@ describe("checkCarry", () => {
 
   it("takes a document to read or to sign once or twice, on a notice to families", () => {
     expect(checkCarry({ issueId: ISSUE.toUpperCase(), familiesSign: 2 }, toFamilies)).toEqual({ ok: true, carry: { issueId: ISSUE, familiesSign: 2, asksFile: null } });
+    expect(checkCarry({ issueId: ISSUE, familiesSign: 1 }, { audience: "student_group", dueOn: "2026-11-20" })).toMatchObject({ ok: true });
     expect(checkCarry({ issueId: ISSUE, familiesSign: null }, { audience: "school", dueOn: null })).toEqual({ ok: true, carry: { issueId: ISSUE, familiesSign: null, asksFile: null } });
   });
 

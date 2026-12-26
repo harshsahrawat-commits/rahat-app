@@ -6,7 +6,8 @@
  *
  *   - ABSENT TODAY is Urgent, at the top of "Waiting for you" and in the bell,
  *     on the day: "Riya Sharma was marked absent today." with "Marked at
- *     9:10 am in 4-A's register." Its one button, Clear, clears it.
+ *     9:10 am in 4-A's register." Its one button, Clear, clears it;
+ *     Clear all leaves it (./clear-all.ts).
  *   - FROM THE NEXT DAY the absence is under "For your information" for 30
  *     days, cleared by the parent or not. A day marked absent later than the
  *     day itself (a register changed within its seven days) goes straight
@@ -116,7 +117,7 @@ export function absenceDayOf(key: string): string | null {
   return match ? match[1]! : null;
 }
 
-/** Today's absence as an Urgent waiting item, cleared with Clear; none when the child is not marked absent today. */
+/** Today's absence as an Urgent waiting item, cleared on its own, never by Clear all; none when the child is not marked absent today. */
 export function absenceWaiting(child: Child, marks: readonly ChildMark[], today: string): WaitingItem[] {
   const mark = marks.find((m) => m.day === today && m.status === "absent");
   if (!mark) return [];

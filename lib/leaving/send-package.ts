@@ -8,17 +8,17 @@
  *
  * What goes is the cover page and exactly the documents it lists: the
  * newest cover page transfer_package() names (migration 20261202180000), and
- * the documents transfer_cover_data() lists for it now (the TC and character
- * certificate of this stay, his report cards and this leaving's progress
- * record, each as shown to his family: transfer_cover_parts()), found among
+ * the documents transfer_cover_data() lists for it now (the TC of this stay,
+ * his report cards and this leaving's progress record, each as shown to his
+ * family: transfer_cover_parts(); a character certificate is given
+ * separately, audit F-097), found among
  * his printed issues by their numbers. So the email never carries a document
  * the family has not been shown (a report card held back for the
  * parent-teacher meeting, a correction not yet released), and agrees with
  * the cover page it carries; compared with the database on a real one in
  * supabase/rls.integration.test.ts. The order is the family's download's
  * (familyPackage() in ./transfer-package.ts): the cover page first, then the
- * transfer certificate, the other certificates, the report cards and the
- * progress record.
+ * transfer certificate, the report cards and the progress record.
  *
  * Pure: no Supabase, no React. The action is app/actions/transfer-package.ts;
  * the office's part of the child's page is

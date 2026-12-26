@@ -64,9 +64,10 @@ export async function GET(req: Request) {
     });
   }
 
-  const [{ data: display, error: displayError }, { data: staffRows, error: staffError }, guardians] = await Promise.all([
+  const [{ data: display, error: displayError }, { data: staffRows, error: staffError }, { data: onBus, error: busError }, guardians] = await Promise.all([
     session.supabase.rpc("parent_children_display"),
     session.supabase.from("staff").select("id").eq("user_id", session.user.id).limit(1),
+    session.supabase.rpc("my_bus_schools"),
     session.supabase
       .from("guardians")
       .select("full_name")
@@ -75,7 +76,7 @@ export async function GET(req: Request) {
       .order("id", { ascending: true })
       .limit(5),
   ]);
-  if (displayError || staffError) return failed(session.user.id, displayError ?? staffError);
+  if (displayError || staffError || busError) return failed(session.user.id, displayError ?? staffError ?? busError);
   if (guardians.error) console.error("[parent/children] name read failed:", guardians.error);
   const name = (guardians.data ?? []).map((g) => g.full_name?.trim()).find((n) => n) || undefined;
 
@@ -91,7 +92,8 @@ export async function GET(req: Request) {
       },
     ]),
   );
-  const staff = (staffRows ?? []).length > 0;
+  // A driver or a marshal is staff too, by a sign-in kept apart from the others' (docs/transport.md).
+  const staff = (staffRows ?? []).length > 0 || (onBus ?? []).some((s) => !s.has_left);
   if (labels.size === 0) return json({ ok: true, staff, name, children: [] });
 
   const { data, error } = await session.supabase

@@ -1,7 +1,7 @@
 /**
  * The reads behind Homework (the owner, 22 December 2026): the classes the
  * signed-in person sets homework for, what is due in them, and one piece to
- * change.
+ * change; and the same homework as a child's page and Your Class show it.
  *
  * Who sees what is the database's answer: groups_i_set_homework() names the
  * classes (those the person teaches, and one whose lesson they take today as
@@ -16,6 +16,7 @@ import { addDays, type DatedCalendar } from "@/lib/calendar/days";
 import type { HomeworkItem } from "@/lib/homework/by-day";
 import { dueDays, type DueDays } from "@/lib/homework/due-days";
 import { HOMEWORK_PAST_DAYS } from "@/lib/homework/rules";
+import { idBatches } from "@/lib/requests/read";
 import { isAdminRole } from "@/lib/roles";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -127,6 +128,55 @@ export async function readHomework(
       (a, b) =>
         a.dueOn.localeCompare(b.dueOn) || (place.get(a.groupId) ?? 0) - (place.get(b.groupId) ?? 0) || a.setAt.localeCompare(b.setAt),
     );
+}
+
+/** Everything the teachers of one Section set for it, for its Class teacher in Your Class: every class that draws on the Section. */
+export async function readSectionHomework(actor: StaffActor, sectionId: string, today: string): Promise<HomeworkPiece[]> {
+  const links =
+    readData(
+      await actor.supabase
+        .from("teaching_group_sections")
+        .select("teaching_group_id")
+        .eq("school_id", actor.schoolId)
+        .eq("section_id", sectionId),
+    ) ?? [];
+  // A class closed since keeps its homework, so it is named too.
+  return readHomework(actor, await describeGroups(actor, links.map((l) => l.teaching_group_id), { closedToo: true }), today);
+}
+
+/**
+ * One child's homework, as his family reads it, for his page on the staff
+ * side: only of the classes whose homework the person may read
+ * (child_homework()), and whether the person may change each piece, as
+ * change_homework() asks again.
+ */
+export async function readChildHomework(actor: StaffActor, studentId: string): Promise<(HomeworkItem & { mayChange: boolean })[]> {
+  const rows = readData(await actor.supabase.rpc("child_homework", { stu: studentId })) ?? [];
+  if (rows.length === 0) return [];
+  const [own, mine] = await Promise.all([
+    // In batches: a read names every id in its address, and an address of about 205 ids is refused.
+    Promise.all(
+      idBatches(rows.map((r) => r.homework_id)).map((ids) =>
+        actor.supabase.from("homework").select("id, teaching_group_id, set_by").eq("school_id", actor.schoolId).in("id", ids).then(readData),
+      ),
+    ),
+    actor.supabase.rpc("groups_i_set_homework").then(readData),
+  ]);
+  const of = new Map(own.flatMap((batch) => batch ?? []).map((h) => [h.id, h] as const));
+  return rows.map((r) => {
+    const h = of.get(r.homework_id);
+    return {
+      id: r.homework_id,
+      title: r.subject,
+      body: r.body,
+      dueOn: r.due_on,
+      setBy: h?.set_by === actor.staffId ? null : (r.set_by_name ?? SOMEONE),
+      setAt: r.set_at,
+      changedAt: r.changed_at,
+      notDoneAt: r.not_done_at,
+      mayChange: isAdminRole(actor.role) || (h !== undefined && (mine ?? []).includes(h.teaching_group_id)),
+    };
+  });
 }
 
 /**

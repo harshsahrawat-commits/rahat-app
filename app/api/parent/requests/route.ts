@@ -1,7 +1,7 @@
 import { createRateLimiter } from "@/lib/rate-limit";
 import { todayInIndia } from "@/lib/attendance/register";
 import { checkRequest, isId, refusalFor, REQUEST_WORDS, sendArgs } from "@/lib/requests/compose";
-import { familyMe, familyQuietLine, parentJson as json, readBody, readFamily } from "@/lib/requests/family";
+import { childToWriteAbout, familyMe, familyQuietLine, parentJson as json, readBody, readFamily } from "@/lib/requests/family";
 import { readRequests } from "@/lib/requests/read";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 import { readData } from "@/lib/supabase/read-guard";
@@ -76,7 +76,7 @@ export async function POST(req: Request) {
 
   const family = await readFamily(session.supabase);
   if (!family.ok) return failed(sends, session.user.id, family.error, "send");
-  const child = family.children.find((c) => c.id.toLowerCase() === checked.request.aboutStudentId?.toLowerCase());
+  const child = childToWriteAbout(family.children, checked.request.aboutStudentId);
   if (!child) return json({ ok: false, error: words.notParent, field: "about" }, 404);
 
   const { data, error } = await session.supabase.rpc("send_request", sendArgs(child.schoolId, requestKey, "parent", checked.request));
