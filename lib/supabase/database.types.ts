@@ -8099,16 +8099,22 @@ export type Database = {
       leaver_details_asked: {
         Row: {
           asked_on: string
+          due_on: string
+          last_day: string
           school_id: string
           student_id: string
         }
         Insert: {
           asked_on: string
+          due_on: string
+          last_day: string
           school_id: string
           student_id: string
         }
         Update: {
           asked_on?: string
+          due_on?: string
+          last_day?: string
           school_id?: string
           student_id?: string
         }
@@ -16497,26 +16503,32 @@ export type Database = {
         Returns: {
           admission_no: string | null
           ask_again_on: string | null
+          certificate_on: string | null
           decided_at: string | null
           decided_by_name: string | null
           due_on: string
           goes: Json
+          goes_after: string | null
           keep_reason: string | null
           last_day: string
-          late_from: string
+          left_reason: string | null
+          left_typed_by: string | null
+          left_typed_on: string | null
           section: string | null
           status: string
           student_id: string
           student_name: string
         }[]
       }
-      leaver_details_late_schools: {
-        Args: Record<PropertyKey, never>
+      // Called only inside the leavers' list (no grant to anyone). Kept by
+      // hand as nullable, as leaver_details_due above.
+      leaver_details_last_day: {
+        Args: { s: string; stu: string }
         Returns: {
-          children: number
-          late_from: string
-          name: string
-          school_id: string
+          certificate_on: string | null
+          left_reason: string | null
+          left_typed_by: string | null
+          left_typed_on: string | null
         }[]
       }
       // Called only inside the leavers' list (no grant to anyone).
@@ -16531,21 +16543,22 @@ export type Database = {
           decided_at: string | null
           decided_by_name: string | null
           due_on: string
+          goes_after: string | null
           keep_reason: string | null
           last_day: string
-          late_from: string
           section: string | null
           status: string
           student_id: string
           student_name: string
         }[]
       }
+      // Kept by hand as nullable: no day when only kept children are asked about.
       leaver_details_waiting: {
         Args: { p_school: string }
         Returns: {
           children: number
-          late_from: string
-          reads_as: string
+          goes_after: string | null
+          kept_asked_again: number
         }[]
       }
       leaver_excerpt_body: { Args: { p_passage: string }; Returns: Json }

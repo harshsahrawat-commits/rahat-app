@@ -86,7 +86,8 @@ export const NOTHING_NEW_AFTER: Readonly<Record<string, string>> = {
   child_pattern_checks: "Rahat's own nightly look at notes that are read",
   child_patterns: "Rahat's own patterns, drawn from notes that are read",
   habit_visits: "someone opening his page writes nothing about him, and the visit goes after 90 days",
-  leaver_details_asked: "the clock's own row, which goes once the admin has answered",
+  events: "each line repeats a change to a record of its own, whose day counts",
+  leaver_details_asked: "the clock's own row, which goes once he is kept or his details have gone",
   students: "his Aadhaar number is taken when he is admitted",
 };
 

@@ -12,13 +12,13 @@ drop index public.verification_tasks_student_idx;
 drop index public.workspace_documents_student_idx;
 
 drop function public.note_leaver_details_asked(date);
-drop function public.leaver_details_late_schools();
 drop function public.leaver_details_waiting(uuid);
 drop function public.leaver_details_due(uuid);
 drop function public.take_back_leaver_details(uuid);
 drop function public.keep_leaver_details(uuid, text);
 drop function public.confirm_leaver_details(uuid, jsonb);
 drop function public.leaver_details_counts(uuid, uuid);
+drop function public.leaver_details_last_day(uuid, uuid);
 drop function public.leaver_details_on(uuid, date, uuid[]);
 drop function public.child_details_due_on(uuid, uuid);
 drop function public.child_details_last_written(uuid, uuid);

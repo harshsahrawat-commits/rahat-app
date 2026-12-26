@@ -2,15 +2,16 @@
 purpose: What Rahat keeps about a child after he has left the school and what goes, the time each school sets for it, the admin's list of children who are due with Confirm and Keep, and the line every table that holds something about a child has in "Stays or goes"
 read_when: Adding a table that holds something about a child or his family (npm test fails until its line is here), changing the leaver_details_months setting, leaver_details_decisions, leaver_details_asked, child_details_due_on(), child_details_last_written(), child_details_kept_months() or the leaver_details functions, or building the deletion (#1715)
 kind: living
-verified: 2026-12-22 at 27d644e
+verified: 2026-12-26 at 27d644e
 ---
 # A leaver's details
 
 Aarav Mehta (student, 3-A) leaves Sunrise School on 31 March 2027. The school
 keeps what proves what he did there, and lets go of what it only needed while
-he was there: a year after his last day the admin, Mrs Kapoor, is asked to
-confirm that his health details, the notes about him, his family's messages
-and his daily attendance are deleted.
+he was there: a year after his last day his health details, the notes about
+him, his family's messages and his daily attendance are deleted. A week before
+that, the admin, Mrs Kapoor, is asked to confirm it, or to keep them with a
+reason.
 
 What happens on his last day itself, and the days his family can still read
 his pages, are in [leaving](leaving.md).
@@ -29,8 +30,19 @@ The owner, 22 December 2026 (option A):
   documents, and fee receipts.
 - **Go:** the rest, meaning health details, staff notes, messages with the
   family and daily attendance, after a time each school sets when it joins.
-- **The admin confirms.** Rahat first shows the admin what is due to be
-  deleted, and nothing goes until the admin confirms.
+- **The date is certain, with a confirmation a week before** (the owner, 26
+  December 2026, in place of waiting for the admin however long it takes). The
+  admin is asked seven days before a child's details go. When nobody answers
+  they go on that date all the same; Keep, with a reason, holds them.
+- **The history of changes goes the same way** (the owner, 26 December 2026,
+  question 2): the old details of his that the append-only history holds are
+  deleted with the records they came from, a third exception to that history,
+  only for this.
+- **Rahat's team holds a locked copy of what was deleted for 90 days** (the
+  owner, 26 December 2026), so that a mistake can be undone. Only the team
+  opens it, each opening is recorded with its reason, and after 90 days it is
+  deleted too. Parents are told so on the page where they agree to what Rahat
+  keeps.
 
 One year as the time a school has until it chooses is Rahat's own suggestion,
 as are the lines marked "our reading" below; the owner can change either.
@@ -53,14 +65,17 @@ answers a parent who has not agreed yet.
 
 ## The day a child is due
 
-`child_details_due_on()` gives the latest of three days, in India:
+`child_details_due_on()` gives the later of two days, in India:
 
 1. his last day and the school's months (31 March 2028 for Aarav);
-2. seven days after his family stops reading his pages;
-3. twelve months after the last thing written about him
+2. twelve months after the last thing written about him
    (`child_details_last_written()`), so nothing written after he left goes
    inside its own year. His father answers a notice on 20 June 2027, so
    Aarav's day becomes 20 June 2028.
+
+His family has stopped reading his pages long before either: a school chooses
+at most 365 days for that, and no school keeps details for less than 12
+months.
 
 What counts as written: every word, answer and value someone gives, from the
 day they give it. That includes a question declined with words, an invitation
@@ -70,7 +85,7 @@ that writes nothing does not count, and neither does anything Rahat does by
 itself: opening an old document, passing a teacher's files on when she leaves,
 marking a reminder done, sharing, taking back or closing. Otherwise a weekly
 reminder about Aarav would keep his health details for as long as someone
-pressed Done, and Mrs Kapoor's Confirm would stop counting each time. A new
+pressed Done, and Mrs Kapoor would be asked again each time. A new
 title on an old document does not count either, because Rahat keeps no day for
 it.
 
@@ -82,7 +97,8 @@ that hangs from one that goes, as a comment hangs from its document
 after he left" writes one row of each kind and sees the day move, so a new
 table is added there too.
 
-The details are kept through that day. A child who is at the school has no
+The details are kept through that day, and for seven whole days after the
+admin was asked (below). A child who is at the school has no
 such day: one who comes back leaves the list. So does one the office admitted
 by mistake, and a child nobody gave a last day is never on it, because Rahat
 cannot tell that he has left. When the office corrects his last day, or the
@@ -91,47 +107,61 @@ school changes its months, the day moves with it.
 ## The admin's list
 
 `leaver_details_due()` gives the school's admin, and nobody else, every child
-due within 30 days or already due: his name, last Section, last day, the day
-he is due, and how many of each kind would go (`health`, `staff_notes`,
-`messages`, `attendance_days`), never the words. The number of messages is
-those with his family; what staff wrote to each other about him, and the lines
-in their own diaries, are not counted yet and join the numbers with the
-deletion's own migration. Each child is one of three:
+due within seven days or already due: his name, last Section and last day, the
+day through which his details are kept (`goes_after`), and how many of each
+kind go then (`health`, `staff_notes`, `messages`, `attendance_days`), never
+the words. The number of messages is those with his family; what staff wrote to
+each other about him, and the lines in their own diaries, are not counted yet
+and join the numbers with the deletion's own migration. Each child is one of
+three:
 
 - **waiting** for the admin;
-- **confirmed**: `confirm_leaver_details()` takes every child ticked, or none.
-  The press carries the last day and the due day the admin's page showed for
-  each child, and is refused when a child has left the list, his days have
-  changed since the page was opened, or another admin has kept him: that Keep
-  is taken back first. A Confirm counts only for those days: when either
-  changes later, Rahat asks again.
+- **confirmed**: `confirm_leaver_details()` records that the admin has looked;
+  the date does not move. It takes every child ticked, or none. The press
+  carries the last day and the due day the admin's page showed for each child,
+  and is refused when a child has left the list, his days have changed since
+  the page was opened, or he is kept. A Confirm counts only for those days:
+  when either changes later, Rahat asks again.
 - **kept**: `keep_leaver_details()` needs a reason ("Court case") and holds
-  for 90 days, after which Rahat asks again and shows the reason he was kept
-  for.
+  his details until the admin takes it back (`take_back_leaver_details()`),
+  also for a child already confirmed. After 90 days, and every 90 days after
+  she keeps him again, Rahat asks whether it is still needed; no answer never
+  ends a Keep (our reading).
 
-`take_back_leaver_details()` takes back either. Every decision stays in
-`leaver_details_decisions` with who made it and when, and how it ended. A
-principal, a teacher, the office and a parent can neither confirm nor keep;
-the database refuses them.
+Every decision stays in `leaver_details_decisions` with who made it and when,
+and how it ended. A principal, a teacher, the office and a parent can neither
+confirm nor keep; the database refuses them.
 
-## When the admin does nothing
+## A week before, and when nobody answers
 
-Nothing goes. The admin always has 30 days to answer before anyone else hears:
-a child counts as late from his due day, or from 30 days after the admin was
-first asked when that is later. That second day matters when a child is
-already past his day the first time Rahat asks, because the school shortened
-its time, his last day was entered late, or a Keep ran out. Rahat's clock
-notes each hour who waits (`note_leaver_details_asked()`, one row a child in
-`leaver_details_asked`) and forgets it once the admin has answered; nothing
-calls it until the reminders are on the screens.
+His details go in the night after `goes_after`: his due day, or seven days
+after the admin was first asked about these days of his when that is later. So
+Mrs Kapoor is asked about Aarav on 24 March 2028 and they are kept through 31
+March. Rahat's clock notes each hour who is on the list
+(`note_leaver_details_asked()`, one row a child in `leaver_details_asked`), and
+the seven days start again when his last day, or the day he is due, changes.
+They start afresh too for a child already past his day the first time Rahat
+asks, because the school shortened its time, his last day was entered late or a
+Keep was taken back. Nothing calls that clock yet; the deletion will need its
+row, so a clock that stopped can never let a child's details go unasked.
 
-- The admin: `leaver_details_waiting()` gives the number of children waiting,
-  from 30 days before the first is due.
-- The principal: the same number, with no names, from the day a child is late.
-- Rahat's team: `leaver_details_late_schools()` gives the schools that are 30
-  days late or more, as a name and a number, so the team can call.
+`leaver_details_waiting()` gives the admin's home page the number of children
+waiting, the first date, and how many kept children Rahat asks about again.
+Nobody else is told: the date comes by itself, so there is no late admin to
+chase.
 
-Whether anything more should happen waits for the owner (#1715).
+Because no answer lets the details go, what stands between a mistake and a
+deletion is:
+
+1. a last day before a day of his attendance is refused when it is typed
+   (`enrollments_guard()`);
+2. nothing goes within twelve months of the last thing written about him;
+3. a full week from the day the admin is asked, started again by any change;
+4. the list shows the reason he left, who typed his last day and when, and the
+   day of the transfer certificate printed for that stay, or that he has none
+   (`leaver_details_last_day()`);
+5. Keep, at any moment until the date;
+6. the locked copy, for 90 days after.
 
 ## The check on the list below
 
@@ -142,7 +172,7 @@ whether it stays or goes in the same pull request, and nothing about a child
 is kept only because nobody thought of it. In the second column:
 
 - **stays**: kept with the child's name;
-- **goes**: deleted once the admin confirms;
+- **goes**: deleted after the date, unless the admin keeps the child;
 - **part**: some of each row stays; the line says which;
 - **waits**: the owner has not said yet, and the last column names the issue.
 
@@ -173,7 +203,7 @@ emailed or downloaded, and papers sent to his new school.
 | early_collection_people | goes | Who was allowed to collect him early. | our reading |
 | early_collections | goes | Each time he was collected early, and by whom. | our reading |
 | enrollments | stays | The Class and Section he was in each year. | our reading |
-| events | waits | The history of changes, which nothing may alter: his old details are written in it. | #1715, question 2 |
+| events | part | The history of changes: a line goes when the record it repeats goes, and stays when that stays. One new line says what was deleted, and when. | the owner, 26 December 2026 |
 | family_confirm_asks | goes | The times the school asked his family to check his details. | our reading |
 | family_confirmations | goes | The times his family said his details were right. | our reading |
 | family_detail_changes | goes | Every earlier value of a detail his family changed. | our reading |
@@ -189,7 +219,7 @@ emailed or downloaded, and papers sent to his new school.
 | identity_claims | part | The numbers that stand (APAAR ID, PEN, board registration) stay; earlier values and where each came from go. | our reading |
 | import_records | stays | Which Rahat record an imported child became, so a second import does not add him again. It holds no detail of his. | our reading |
 | issued_documents | stays | The transfer certificate, report cards and every other issued document. | the owner, 22 December 2026 |
-| leaver_details_asked | goes | Since which day the admin has been asked about him; it goes by itself once the admin has answered. | our reading |
+| leaver_details_asked | goes | Since which day the admin has been asked about him; it goes by itself once he is kept or his details have gone. | our reading |
 | leaver_details_decisions | stays | Who confirmed or kept, and when: how the school shows it did what it promised. | our reading |
 | marks | stays | His marks in every test. | the owner, 22 December 2026 |
 | meeting_cant_come | goes | His family's "I can't come" to a meeting. | with messages |

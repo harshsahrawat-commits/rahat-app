@@ -51,8 +51,8 @@
  * A leaver's details (migration 20261225150000; the owner, 22 December 2026):
  * how many months after a child's last day the school keeps his health
  * details, the staff's notes, the family's messages and his daily attendance
- * before they come up for deletion (12 to 120, 12 by default). Nothing goes
- * until the admin confirms (docs/leaving.md, "A leaver's details").
+ * before they are deleted (12 to 120, 12 by default). The admin is asked a week
+ * before, and a Keep holds a child's (docs/leavers-details.md).
  *
  * Pure: no Supabase, no React, so the pages, the actions and the tests share it.
  */
