@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { holdsNoNumber } from "@/lib/admissions/child-ids";
 
 // Who opens Board registration (the plan's check 8), and that no page names
 // it to someone it would turn away. vitest here cannot render a page, so this
@@ -33,8 +34,10 @@ describe("Mr Verma (teacher; Class teacher of 9-B) cannot open Board registratio
 });
 
 describe("Mrs Iyer adds a missing APAAR ID (check 7)", () => {
-  it("an empty box is refused in the browser and never sent, because the child's record reads an empty number as taking his number off, one a colleague may just have added", () => {
-    expect(src("Fixes.tsx")).toMatch(/if \(typed\.trim\(\) === ""\) \{\s*refuse\(W\.errors\.format\.apaar\);\s*return;\s*\}\s*void save\(\(\) => saveChildId\(/);
+  it("a box with no number in it, empty or only '-', is refused in the browser and never sent, because the child's record reads it as taking his number off, one a colleague may just have added", () => {
+    for (const box of ["", " ", "-", " - ", "--", "\u2013", "none"]) expect(holdsNoNumber(box), box).toBe(true);
+    for (const box of ["345678901234", "3456 7890 1234", "3456-7890-1234", "34"]) expect(holdsNoNumber(box), box).toBe(false);
+    expect(src("Fixes.tsx")).toMatch(/if \(holdsNoNumber\(typed\)\) \{\s*refuse\(W\.errors\.format\.apaar\);\s*return;\s*\}\s*void save\(\(\) => saveChildId\(/);
   });
 });
 

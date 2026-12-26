@@ -129,6 +129,72 @@ describe("what the office checks for a child on Board registration", () => {
     expect(words(child({ mother_name: "Late Kumari" }))).toEqual([`Mother's name: Begins with "Late". The board asks for the name alone.`]);
   });
 
+  it("each way a school's register fills the name's cell has its right answer: no name in it, words round a name, initials after a title", () => {
+    const only = (cell: string) => `Says only "${cell}". The board asks for the name.`;
+    const alone = (round: string) => `${round}. The board asks for the name alone.`;
+    const initials = (letters: string) => `Has initials, "${letters}". The board asks for full names.`;
+    // [whose name, the cell, what the page says of it; null for nothing]. A cell with no name in it is the board's to ask for, as a missing one is.
+    const table: ["father_name" | "mother_name" | "name", string, string | null][] = [
+      // No name: nothing kept, or only words and a day.
+      ...["NA", "N/A", "N.A.", "Nil", "Not available", "Not applicable", "Unknown", "Shri NA", "Late - NA", "(Late) 2019", "(Expired) 2021", "Swargiya 2019", "स्व. 2019", "Late", "Late 2019", "Sw", "Expired on 3 May 2021", "Died 12.3.2021", "Expired in 2021", "No more", "Passed away (2020)", "Late Shri 2019", "Expired 2021 May", "Mr. MS"].map(
+        (cell): ["father_name", string, string] => ["father_name", cell, only(cell)],
+      ),
+      ["mother_name", "NA", only("NA")],
+      ["mother_name", "(Late) 2019", only("(Late) 2019")],
+      ["name", "Nil", only("Nil")],
+      // A name, with words that say the parent has died before it or after it.
+      ["father_name", "Expired Suresh Nair 2021", alone('Begins with "Expired" and ends with "2021"')],
+      ["father_name", "Deceased Ramesh Kumar (2019)", alone('Begins with "Deceased" and ends with "(2019)"')],
+      ["father_name", "Died 2021 Suresh Nair", alone('Begins with "Died 2021"')],
+      ["father_name", "Died 12.3.2021 Suresh Nair", alone('Begins with "Died 12.3.2021"')],
+      ["father_name", "Expired Suresh Nair", alone('Begins with "Expired"')],
+      ["father_name", "Late (Suresh Nair)", alone('Begins with "Late"')],
+      ["father_name", "Suresh Nair Expired 2021", alone('Ends with "Expired 2021"')],
+      ["father_name", "Suresh Nair Late 2019", alone('Ends with "Late 2019"')],
+      ["father_name", "Suresh Nair died in 2021", alone('Ends with "died in 2021"')],
+      ["father_name", "Suresh Nair-Late", alone('Ends with "Late"')],
+      ["father_name", "Suresh Nair (Swargiya)", alone('Ends with "(Swargiya)"')],
+      ["mother_name", "Kumari (Late)", alone('Ends with "(Late)"')],
+      ["mother_name", "Kumari - Late", alone('Ends with "Late"')],
+      ["mother_name", "Smt. Kumari (Late)", alone('Begins with "Smt" and ends with "(Late)"')],
+      ["mother_name", "Late June Nair", alone('Begins with "Late"')],
+      ["mother_name", "Smt. June", alone('Begins with "Smt"')],
+      ["mother_name", "Smt. June 2019", alone('Begins with "Smt" and ends with "2019"')],
+      ["mother_name", "June 2019", alone('Ends with "2019"')],
+      ["name", "Rohan Nair 2", alone('Ends with "2"')],
+      ["father_name", "Shri Suresh More", alone('Begins with "Shri"')],
+      // One title before a name; two or three capitals after it are the name's own initials, and so are a title's letters that cannot be this parent's.
+      ["father_name", "Mr. MS Nair", `${alone('Begins with "Mr"')} ${initials("MS")}`],
+      ["father_name", "Shri KM Nair", `${alone('Begins with "Shri"')} ${initials("KM")}`],
+      ["father_name", "Dr MR Nair", `${alone('Begins with "Dr"')} ${initials("MR")}`],
+      ["father_name", "MR KM NAIR", `${alone('Begins with "MR"')} ${initials("KM")}`],
+      ["father_name", "Late Shri KM Nair", `${alone('Begins with "Late Shri"')} ${initials("KM")}`],
+      ["father_name", "MS Nair", initials("MS")],
+      ["mother_name", "MR Latha", initials("MR")],
+      ["mother_name", "SH Latha", initials("SH")],
+      ["mother_name", "Mrs KM Latha", `${alone('Begins with "Mrs"')} ${initials("KM")}`],
+      ["mother_name", "MRS KM LATHA NAIR", `${alone('Begins with "MRS"')} ${initials("KM")}`],
+      ["mother_name", "DR KM NAIR", `${alone('Begins with "DR"')} ${initials("KM")}`],
+      ["mother_name", "Dr KM Latha Nair", `${alone('Begins with "Dr"')} ${initials("KM")}`],
+      // Two titles are two when they can be: "Dr Mrs", also in a list all in capitals.
+      ["mother_name", "Dr. Smt. Lata Nair", alone('Begins with "Dr Smt"')],
+      ["mother_name", "Dr. (Mrs.) Lata Nair", alone('Begins with "Dr (Mrs)"')],
+      ["mother_name", "DR MRS LATA", alone('Begins with "DR MRS"')],
+      ["father_name", "SHRI DR SURESH NAIR", alone('Begins with "SHRI DR"')],
+      ["father_name", "PROF DR SURESH NAIR", alone('Begins with "PROF DR"')],
+      ["father_name", "LATE SH SURESH NAIR", alone('Begins with "LATE SH"')],
+      ["name", "Sh. Rohan Nair", alone('Begins with "Sh"')],
+      // Names, and nothing to say.
+      ...["Suresh More", "Anita Late", "Lateef Om", "Naga SRI Lakshmi", "Nilesh Nair", "Lt. Suresh Nair", "Er-Rashid Khan", "Suresh Nair"].map((cell): ["father_name", string, null] => ["father_name", cell, null]),
+      ["mother_name", "Kumari", null],
+      ["mother_name", "June Nair", null],
+      ["mother_name", "Swa Nair", null],
+      ["mother_name", "Shri Devi", null],
+    ];
+    const said = table.map(([whose, cell]) => [whose, cell, linesFor(child({ [whose]: cell })).map((l) => l.text).join(" | ") || null]);
+    expect(said).toEqual(table);
+  });
+
   it("a title before a name is shown, but not a name that only begins like one", () => {
     const titles = (father_name: string) => words(child({ father_name }));
     expect(titles("Mr. Suresh Nair")).toEqual(["Father's name: Begins with \"Mr\". The board asks for the name alone."]);

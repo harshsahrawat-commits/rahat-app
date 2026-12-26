@@ -624,9 +624,6 @@ const DIED_AFTER = new RegExp(`[-\u2013\u2014,]\\s*(?:${DIED})(?![\\p{L}\\p{M}])
 /** "Expired" or "Deceased" as the last word, which no name is: "Ramesh Kumar Expired". "Late" alone at the end may be a surname, and stays. */
 const DIED_LAST = /\s(expired|deceased)\.?$/i;
 
-/** The word and a day, with no name: "Expired in 2021", "Late 2019". */
-const DIED_AND_WHEN = new RegExp(`^(?:${DIED})(?![\\p{L}\\p{M}])[^\\p{N}]*\\p{N}`, "iu");
-
 /**
  * A parent's cell that says the parent has died, as a school's register
  * writes it: "Late Shri Anil Jain", "Sh. Late Anil Jain", "(Late) Anil
@@ -644,33 +641,108 @@ function saysLate(words: string): boolean {
 /** A name as a cell writes it: what stands before it ("Late Shri"), the name alone, and the words after it that say the parent has died ("(Late)"). */
 export type NameParts = { before: string; name: string; after: string };
 
+const ALL_TITLES = new Set<string>(NAME_TITLES);
+/** Titles that stand beside another: "Dr Mrs", "Prof Dr". Two others never do, so "MR KM NAIR" is one title and initials. */
+const PROFESSIONS = new Set(["dr", "prof", "er", "adv"]);
+const LATE_WORDS = new Set(LATE.split("|").map((w) => w.replace("\\.", ".")));
+const DIED_WORDS = new Set(DIED.split("|"));
+/** The words of a day beside its numbers: "in 2021", "on 3rd May 2021". A run of them with no number is no day: "June" is a name. */
+const DAY_WORDS = new Set(
+  "in on since the of year dated january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec".split(" "),
+);
+/** What a cell keeps in place of a name, beside isBlank()'s own "NA", "Nil" and "Not available". */
+const NOT_KNOWN = /^(not applicable|not known|unknown|nill|null)$/;
+const CAPITALS = /^\p{Lu}{2,3}$/u;
+
 /**
- * Tells a name from what a register writes round it, by the rules above: the
- * given titles and "Late" before it, "(Late)", "- Late" or "Expired" after it.
- * A cell with nothing but such words ("Late", "(Expired in 2021)", "Shri
- * (Late)") has no name, and all of it is the `after`. "Kumari" alone is a name.
+ * Tells a name from what a register writes round it, word by word: the given
+ * titles, "Late" or "Expired" and its day before the name; "(Late)", "- Late"
+ * or "Expired 2021" after it, and a number. A cell with nothing but such words ("Late",
+ * "(Expired in 2021)", "Shri (Late)"), or that says there is none ("NA"), has
+ * no name, and all of it is the `after`. "Kumari" alone is a name.
+ *
+ * Two or three capitals after a title are the name's initials ("Mr. MS Nair"),
+ * unless both can be titles and a whole name follows ("DR MS LATA NAIR").
+ * `initials` are the titles this person never has, which in capitals are
+ * always initials: a father is no "MS".
+ *
  * Board registration reads names with it, since the board takes the name
  * alone; each caller says which titles are no part of its names.
  */
-export function namePartsWith(titles: readonly string[]): (words: string) => NameParts {
-  const title = `(?:${titles.join("|")})(?![\\p{L}\\p{M}\\p{N}'\u2019-])[.\\s]*`;
-  const late = `[([]?\\s*(?:${LATE})(?![\\p{L}\\p{M}\\p{N}])[.\\s]*[)\\]]?[.\\s]*`;
-  const lt = `lt\\.?\\s+(?=(?:${TITLE})(?![\\p{L}\\p{M}]))`;
-  const first = new RegExp(`^(?:${title}|${late}|${lt})+(?=.*\\p{L})`, "iu");
-  const onlyWordsBefore = new RegExp(`^(?:(?!kumari)${title}|${late})+$`, "iu");
-  const noName = (t: string) => !/\p{L}/u.test(t) || ONLY_LATE.test(wordsKey(t)) || onlyWordsBefore.test(t) || DIED_AND_WHEN.test(t);
-  return (words) => {
-    // A dot ends a short form whether or not a space follows it: "Sw.Suresh Nair".
-    const t = tidy(words.replace(/\.(?=\S)/g, ". "));
-    const before = first.exec(t)?.[0] ?? "";
-    const rest = t.slice(before.length);
-    const died = DIED_IN_BRACKETS.exec(rest) ?? DIED_AFTER.exec(rest) ?? DIED_LAST.exec(rest);
-    const name = died ? rest.slice(0, died.index) : rest;
-    if (noName(name)) return { before: "", name: "", after: t };
-    if (!died) return { before: before.trim(), name, after: "" };
-    return { before: before.trim(), name: name.trim(), after: died[0].replace(/^[-\u2013\u2014,\s]+/, "").trim() };
+export function namePartsWith(titles: readonly string[], initials: readonly string[] = []): (words: string) => NameParts {
+  const own = new Set(titles);
+  const never = new Set(initials);
+  return (cell) => {
+    const t = tidy(cell);
+    const words = [...t.matchAll(/[\p{L}\p{M}\p{N}]+/gu)].map((m) => ({ text: m[0], key: m[0].toLowerCase(), at: m.index, end: m.index + m[0].length }));
+    const allCapitals = !/\p{Ll}/u.test(t);
+    const key = (i: number) => words[i]?.key ?? "";
+    const isNumber = (i: number) => /^\p{N}/u.test(key(i));
+    /** How many words at i say that the parent has died: 2 for "passed away". */
+    const died = (i: number): number => {
+      if (DIED_WORDS.has(`${key(i)} ${key(i + 1)}`)) return 2;
+      if (DIED_WORDS.has(key(i)) || LATE_WORDS.has(key(i)) || (t[words[i]!.end] === "." && LATE_WORDS.has(`${key(i)}.`))) return 1;
+      // "Lt." is "Late" before a title, and a short form with nothing after it is no name.
+      return key(i) === "lt" ? Number(ALL_TITLES.has(key(i + 1))) : Number(i === words.length - 1 && /^(sw|स्व)$/.test(key(i)));
+    };
+    /** Where the day that starts at i ends: i itself when none does. */
+    const dayFrom = (i: number): number => {
+      let end = i;
+      let j = i;
+      for (; j < words.length && (isNumber(j) || DAY_WORDS.has(key(j))); j += 1) if (isNumber(j)) end = j + 1;
+      return end > i && j === words.length ? j : end;
+    };
+    /** Where the day that ends the cell starts: the cell's end when none does. */
+    const lastDay = (from: number): number => {
+      let i = words.length;
+      while (i > from && (isNumber(i - 1) || DAY_WORDS.has(key(i - 1)))) i -= 1;
+      return dayFrom(i) === words.length ? i : words.length;
+    };
+    const isTitle = (i: number, before: string | null): boolean => {
+      const w = words[i]!;
+      if (!own.has(w.key) || /^['\u2019-]\p{L}/u.test(t.slice(w.end))) return false;
+      const after = words.length - i - 1;
+      if (!CAPITALS.test(w.text) || after === 0) return true;
+      if (never.has(w.key)) return false;
+      if (before === null || w.key === "smt" || w.key === "mrs") return true;
+      return allCapitals && after > 1 && (PROFESSIONS.has(before) || PROFESSIONS.has(w.key));
+    };
+
+    let first = 0;
+    let title: string | null = null;
+    while (first < words.length) {
+      const said = died(first);
+      if (said > 0) first = dayFrom(first + said);
+      else if (isTitle(first, title)) {
+        title = key(first);
+        first += 1;
+      } else break;
+    }
+
+    // Nothing but such words: only "Kumari" may still be the name.
+    if (first === words.length) {
+      const kumari = words.findLast((w) => w.key === "kumari");
+      if (!kumari) return { before: "", name: "", after: t };
+      return { before: roundOnly(t.slice(0, kumari.at)), name: kumari.text, after: roundOnly(t.slice(kumari.end)) };
+    }
+
+    // After the name: a word that says so behind a bracket, a dash or a comma, whatever follows it; or one that ends the cell, with its day.
+    let last = words.findIndex((w, i) => i > first && died(i) > 0 && /[([,\u2013\u2014-]\s*$/.test(t.slice(0, w.at)));
+    if (last < 0) {
+      const day = lastDay(first + 1);
+      const said = [day - 2, day - 1].find((i) => i > first && died(i) === day - i);
+      // "Late" alone at the end may be a surname ("Anita Late"); a year or a number after a name is no part of it.
+      last = said !== undefined && (key(said) !== "late" || day < words.length) ? said : day;
+    }
+    const nameEnd = words[last - 1]!.end;
+    const name = t.slice(words[first]!.at, nameEnd);
+    if (!/\p{L}/u.test(name) || isBlank(wordsKey(name)) || NOT_KNOWN.test(wordsKey(name))) return { before: "", name: "", after: t };
+    return { before: roundOnly(t.slice(0, words[first]!.at)), name, after: last < words.length ? roundOnly(t.slice(nameEnd)) : "" };
   };
 }
+
+/** The words before or after a name, without the dashes, commas and open bracket that part them from it. */
+const roundOnly = (words: string) => words.replace(/^[\s.,:\u2013\u2014-]+/, "").replace(/[\s,:([\u2013\u2014-]+$/, "");
 
 /** One Class of a list is the same Class however it is written: "8", "VIII" and "Class 8th"; "KG-1" and "LKG". */
 function identityOf(hit: ClassHit): string {

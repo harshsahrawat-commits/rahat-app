@@ -98,6 +98,7 @@ import { DEFAULT_TERMS } from "../lib/terms";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { housesOn } from "../lib/school/house-places";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
+import { holdsNoNumber } from "../lib/admissions/child-ids";
 import { checkStaffNotice } from "../lib/leaving/notice";
 import { beforeLastDay } from "../lib/leaving/before-last-day";
 import { classTeachersForPlan, handoverDay, noticeItems, noticePlan } from "../lib/leaving/notice-plan";
@@ -35665,6 +35666,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(
               (await client.query<{ p: Record<string, unknown> }>("select payload as p from events where school_id = $1 and entity_id = $2 and action = 'child_id.set' order by created_at, id", [S1, s.stuPriA])).rows.map((r) => r.p),
             ).toEqual(expect.arrayContaining([{ kind: "apaar", removed: true }]));
+          });
+        });
+
+        it("Board registration refuses every box that would take Aarav's APAAR ID off, '-' among them, one Mrs Iyer may just have added; a number however it is grouped goes through (#1941)", async () => {
+          await inTx(async (as) => {
+            await as(OFF);
+            for (const box of ["", " ", "-", "- -", "\t-\n", "--"]) {
+              expect(await setId("apaar", "123456789012")).toBe("added");
+              expect([box, await setId("apaar", box), holdsNoNumber(box)]).toEqual([box, "removed", true]);
+            }
+            for (const box of ["1234 5678 9012", "1234-5678-9012", " 123456789012"]) {
+              expect([box, await setId("apaar", box), holdsNoNumber(box)]).toEqual([box, "added", false]);
+              expect(await setId("apaar", "")).toBe("removed");
+            }
+            // What the database refuses as no number, the page refuses in the same words.
+            for (const box of ["\u2013", "none"]) expect([box, await setHint("apaar", box), holdsNoNumber(box)]).toEqual([box, "child_id_format", true]);
           });
         });
 

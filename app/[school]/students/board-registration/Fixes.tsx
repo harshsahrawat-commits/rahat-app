@@ -17,7 +17,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { saveChildId } from "@/app/actions/child-ids";
 import { askFamilyToCheck } from "@/app/actions/family-confirm";
-import { CHILD_ID_WORDS as W } from "@/lib/admissions/child-ids";
+import { CHILD_ID_WORDS as W, holdsNoNumber } from "@/lib/admissions/child-ids";
 import { NOTE_LONGEST } from "@/lib/parent/confirmation";
 import { PrimaryButton, SecondaryButton, TextButton } from "../../admin/ui/buttons";
 import { FormMessage, TextAreaField, TextField, WIDTH } from "../../admin/ui/fields";
@@ -162,8 +162,8 @@ export function AddApaarId({ school, studentId, offered, label, finishFirst }: C
       className={FORM}
       onSubmit={(e) => {
         e.preventDefault();
-        // The record reads an empty number as "take it off", and a colleague may have added one since this page loaded.
-        if (typed.trim() === "") {
+        // The record reads no number, or only a dash, as "take it off", and a colleague may have added one since this page loaded.
+        if (holdsNoNumber(typed)) {
           refuse(W.errors.format.apaar);
           return;
         }

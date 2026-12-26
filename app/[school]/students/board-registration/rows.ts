@@ -77,36 +77,41 @@ const blank = (value: string | null) => value === null || value.trim() === "";
 /** A name as two writings of it are compared: capitals, dots and spaces apart. */
 const plain = (name: string) => name.normalize("NFC").toLocaleLowerCase("en-IN").replace(/[.\s]+/g, " ").trim();
 
-const TITLES = new Set<string>(NAME_TITLES);
-/** A man's titles. Before a child's or a mother's name they are part of it: "Sri Lakshmi", "Shri Devi". */
-const MENS_TITLES = new Set(["shriman", "shri", "sri", "sh", "श्री"]);
-/** A father's name, and a child's or a mother's, apart from the titles before it and the words that say the parent has died. */
-const fathersName = namePartsWith(NAME_TITLES);
-const otherName = namePartsWith(NAME_TITLES.filter((t) => !MENS_TITLES.has(t)));
+/** Titles that are part of a child's or a mother's own name: "Sri Lakshmi", "Shri Devi". */
+const IN_A_NAME = new Set(["shriman", "shri", "sri", "श्री"]);
+const HER_TITLES = NAME_TITLES.filter((t) => !IN_A_NAME.has(t));
+/** Each name apart from the titles before it and the words that say the parent has died. A father is no "MS" and a mother no "MR": in capitals those are initials. */
+const NAME_OF = {
+  full_name: namePartsWith(HER_TITLES),
+  father_name: namePartsWith(NAME_TITLES, ["ms", "km", "smt", "mrs"]),
+  mother_name: namePartsWith(HER_TITLES, ["mr", "sh"]),
+};
 
 /**
- * Whether a word of a name is initials: one letter, or two or three in capitals ("KP Singh", "Suresh RK"). Where the
- * whole name is in capitals only letters that no name could be are ("KP SINGH"; "OM RAO" and "RAM LAL" are names), and a
- * last word of three letters that can be a name is a surname in capitals ("Rohan DAS"). A title is one only as the first
- * word ("SRI Lakshmi"): after a name its letters are initials ("Suresh KM", "Sreejith MR").
+ * Whether a word of a name is initials: one letter, or two or three in capitals ("KP Singh", "Suresh RK", "MS Nair" after
+ * his title). Where the whole name is in capitals only letters that no name could be are ("KP SINGH"; "OM RAO" and
+ * "RAM LAL" are names), and a last word of three letters that can be a name is a surname in capitals ("Rohan DAS").
  */
-function isInitials(word: string, allCapitals: boolean, first: boolean, last: boolean): boolean {
+function isInitials(word: string, allCapitals: boolean, last: boolean): boolean {
   if (/^\p{L}$/u.test(word)) return true;
-  if (!/^\p{Lu}{2,3}$/u.test(word) || (first && TITLES.has(word.toLowerCase()))) return false;
+  if (!/^\p{Lu}{2,3}$/u.test(word) || word === "SRI") return false;
   const canBeAName = /[AEIOUY]/.test(word);
   return !canBeAName || !(allCapitals || (last && word.length === 3));
 }
 
+/** "Late Shri", as the page quotes "Late. Shri."; the dots of a day ("Died 12.3.2021") stay. */
+const withoutDots = (words: string) => words.replace(/\.(?!\p{N})/gu, " ").replace(/\s+/g, " ").replace(/ (?=[)\]])/g, "").trim();
+
 /** What a name has that the board does not take: words round it, or initials in it. Null when it has neither. */
-function notFull(field: AskField, written: string): string | null {
-  const { before, name, after } = (field === "father_name" ? fathersName : otherName)(written);
+function notFull(field: keyof typeof NAME_OF, written: string): string | null {
+  const { before, name, after } = NAME_OF[field](written);
   if (name === "") return `Says only "${after}". The board asks for the name.`;
   const said: string[] = [];
-  const round = [before && `begins with "${before.replace(/[.\s]+/g, " ").trim()}"`, after && `ends with "${after}"`].filter(Boolean).join(" and ");
+  const round = [before && `begins with "${withoutDots(before)}"`, after && `ends with "${after}"`].filter(Boolean).join(" and ");
   if (round) said.push(`${round.charAt(0).toUpperCase()}${round.slice(1)}. The board asks for the name alone.`);
   const words = name.split(/[.,()\s]+/).filter((w) => w !== "");
   const allCapitals = !/\p{Ll}/u.test(name);
-  const initials = words.length > 1 ? words.filter((w, i) => isInitials(w, allCapitals, i === 0, i === words.length - 1)) : [];
+  const initials = words.length > 1 ? words.filter((w, i) => isInitials(w, allCapitals, i === words.length - 1)) : [];
   if (initials.length > 0) {
     const quoted = initials.map((w) => `"${w}"`).join(" and ");
     said.push(`Has ${initials.join("").length === 1 ? "an initial" : "initials"}, ${quoted}. The board asks for full names.`);
