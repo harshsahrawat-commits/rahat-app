@@ -36,7 +36,7 @@
 -- because that app reads check_violation on a staff save as "a person cannot
 -- leave before they joined": it says "try again" instead, and only a joining
 -- day moved ahead past an open paper can meet it. The pull request after
--- this one puts it into words under Joining day on the Staff page.
+-- this one puts it into words under Joined on, on the Staff page.
 --
 -- A paper sent in the very same instant as the save is not seen by this
 -- check, since sending locks nothing on staff; its sender can still withdraw
