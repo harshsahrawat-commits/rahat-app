@@ -63,8 +63,9 @@
 --      server then tells both addresses and removes the diary's copies,
 --      writing a line for each step (admin_hand_on_finished()); Rahat's
 --      clock finishes a step nobody did (admin_hand_ons_to_finish()). An
---      account whose sign-in opens another account too (staff elsewhere, or
---      a family's) is not handed on, so nothing else passes with it.
+--      account whose sign-in opens another account too (staff elsewhere, a
+--      driver's or marshal's bus sign-in in staff.bus_user_id anywhere, or a
+--      family's) is not handed on, so nothing else passes with it.
 --      admin_hand_on_offered() asks its first three refusals as a question,
 --      for the person's page.
 --   §4 staff_role_write_guard(): the hand-over may change only the name,
@@ -396,7 +397,11 @@ begin
     raise exception 'the principal or another admin hands on an admin account, never its holder'
       using errcode = 'insufficient_privilege', hint = 'admin_hand_on_own';
   end if;
-  if exists (select 1 from public.staff st where st.user_id = v_target.user_id and st.id <> v_target.id)
+  -- A driver's or marshal's sign-in is kept in staff.bus_user_id
+  -- (20261223130000), so the other account may be either column: Anita,
+  -- School One's admin and School Two's bus marshal, would hand Kavita that
+  -- school's bus and its children (part 68's reading of #1571 with #1875).
+  if exists (select 1 from public.staff st where v_target.user_id in (st.user_id, st.bus_user_id) and st.id <> v_target.id)
      or exists (select 1 from public.guardians g where g.user_id = v_target.user_id) then
     raise exception 'this sign-in opens another account too, so it is not handed on'
       using errcode = 'check_violation', hint = 'admin_hand_on_shared';

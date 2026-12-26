@@ -68662,10 +68662,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 4: a sign-in that also opens another account is never handed on: Anita's sign-in opening a place at School Two, or Mrs Iyer's admin sign-in that is also a mother's at the school", async () => {
+    it("check 4: a sign-in that also opens another account is never handed on: Anita's sign-in opening a place at School Two, Anita's sign-in that is also School Two's bus marshal's, or Mrs Iyer's admin sign-in that is also a mother's at the school", async () => {
       await inTx(async (as) => {
         const adm = await staffOf(ADM);
         await client.query("insert into staff (school_id, user_id, role, full_name) values ($1, $2, 'teacher', 'Anita at School Two')", [S2, ADM]);
+        await as(P1);
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", KAVITA])).toBe("admin_hand_on_shared");
+      });
+      // A driver's or marshal's sign-in is kept in staff.bus_user_id (#1875), not
+      // staff.user_id: Anita, School One's admin, is also the marshal on a bus at
+      // School Two. Handed on, Kavita's sign-in would open that school's bus and
+      // its children (part 68's reading of the fourth group, 26 December 2026).
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await client.query(
+          "insert into staff (school_id, bus_user_id, kind_id, full_name) select $1, $2, k.id, 'Anita, marshal at School Two' from staff_kinds k where k.school_id = $1 and k.built_in_key = 'marshal'",
+          [S2, ADM],
+        );
+        const placed = await client.query("select user_id, bus_user_id from staff where school_id = $1 and full_name = 'Anita, marshal at School Two'", [S2]);
+        expect(placed.rows).toEqual([{ user_id: null, bus_user_id: ADM }]);
         await as(P1);
         expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", KAVITA])).toBe("admin_hand_on_shared");
       });
