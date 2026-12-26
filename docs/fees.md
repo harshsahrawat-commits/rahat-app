@@ -2,7 +2,7 @@
 purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, the yearly fee certificate for income tax, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
 read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments, Payments to confirm, Fees not paid or the principal's fees tile, fee_child_months() or fee_school_months(), the fee certificate for income tax (fee_tax_certificates, fees_make_tax_certificate(), which heads count), the tick fees.manage, the parent fee endpoints, or any fees screen
 kind: living
-verified: 2026-12-22 at e1f0637
+verified: 2026-12-22 at 4db6dd3
 ---
 # Fees
 
@@ -335,6 +335,22 @@ gave.
 Who reads a printed one: whoever may see the child's fees, as a receipt. The
 principal and the Class teacher make none. Once a child has left more than 90
 days ago the family's side is closed, and whoever keeps fees makes it.
+
+## Part 10: last year's unpaid fees after the school moves on (20261225110000)
+
+On 1 April 2027 NextGen makes 2027-28 its current session. Kabir's family
+still owes ₹4,000 for March 2027. That month stays in sight and can be paid
+like any other, marked with its year, and never counts in 2027-28's totals
+(issue #1606).
+
+| Piece | What it does |
+|---|---|
+| `fees_child_earlier_sessions(s, stu)` | The sessions before the current one that have a fee plan and in which the child held a place (not one entered in error), oldest first. For whoever may see the child's fees (`fee_child_readable()`), so a family sees them while its window is open and nobody while fees are off; a family cannot read the sessions table itself. A child who joined this year has none. |
+| `fees_earlier_sessions(s)` | The school's sessions before the current one that have a fee plan, oldest first, for whoever keeps fees and the principal (with fees on): the school-wide pages ask it, so no screen works out which years count again. |
+| Already true | `fee_child_months()`, `fees_record_payment()` and `fees_claim_payment()` take any session with a fee plan, and a receipt prints the session it pays ("Session 2026-27"). Its number follows the series of the year it is given (NGPS/FR/2027-28/0007), as every receipt's does. |
+
+Not built yet: the screens that ask for it (a child's earlier years on Accounts'
+pages and on the family's Fees page).
 
 ## Not built yet
 

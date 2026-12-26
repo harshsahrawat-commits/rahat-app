@@ -18374,6 +18374,22 @@ export type Database = {
           number: string
         }[]
       }
+      fees_earlier_sessions: {
+        Args: { s: string }
+        Returns: {
+          name: string
+          session_id: string
+          starts_on: string
+        }[]
+      }
+      fees_child_earlier_sessions: {
+        Args: { s: string; stu: string }
+        Returns: {
+          name: string
+          session_id: string
+          starts_on: string
+        }[]
+      }
       fees_child_session: {
         Args: { s: string; stu: string }
         Returns: {
