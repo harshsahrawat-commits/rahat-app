@@ -1026,8 +1026,8 @@ admin, can also switch it off for the whole school, and back on, from the
 "Rahat to families" tile on Home (audit F-044, Harsh's answer (a) of 5
 December 2026; migration `20261222080000`); while it is off, every note waits
 for its writer's tap. The switch does not stop Rahat asking a family to check
-their child's details before an official form (migration `20261225040000`),
-which tells them nothing about the child.
+their child's details before an official form (migration `20261225040000`) or
+a certificate (`20261225060000`), which tells them nothing about the child.
 
 It was built in four pull requests (section 9) and is described as built in
 [memory](memory.md), section 8, beside the notes it reads: the seven yes-or-no
