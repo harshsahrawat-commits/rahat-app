@@ -247,6 +247,7 @@ describe("the pages Quick links can name", () => {
     // Your bus is the driver's and the marshal's, who have no side menu; a teacher put on a bus has it only for those
     // days (Harsh, 22 December 2026).
     // One piece of homework is changed or deleted and done with; Homework, which pins, lists them all.
+    // Next year's Sections are arranged for a few weeks before a new school year, and are reached from Home and from Classes.
     expect(unpinnable).toEqual([
       "/",
       "/[...rest]",
@@ -265,6 +266,8 @@ describe("the pages Quick links can name", () => {
       "/homework/[homeworkId]",
       "/leave/plan",
       "/messages/[requestId]",
+      "/next-year",
+      "/next-year/[classId]",
       "/pay/[month]",
       "/salaries/[month]",
       "/salaries/[month]/[staffId]",

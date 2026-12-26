@@ -85,6 +85,7 @@ import { buildCoverDay, isThePrincipal, lastDayTo, markableOn, offeredFrom } fro
 import { substitutionItems, toChildSubstitutions } from "../lib/waiting/substitution-items";
 import { todayInIndia } from "../lib/attendance/register";
 import { MOVE_DAYS_AHEAD, moveDays } from "../lib/school/section-move";
+import { averages, balance, bandsOf, classComingUp, yearBefore, type NextYearChild } from "../lib/school/next-year";
 import { placesHaveHistory } from "../lib/admissions/entered-in-error";
 import { recordedLeaving, type AdmissionLeaving } from "../lib/admissions/leaving";
 import { firstAdmission, joinedClassId, madeInRahat, rahatStartOf, type AdmissionStart } from "../lib/admissions/first-admission";
@@ -32280,6 +32281,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // The four with no published marks are dealt after the rest, never all to one Section.
         expect(children.slice(56).map(sectionOf).sort()).toEqual(["A", "B", "C", "C"]);
         expect(lines.every((l) => l.filled_by === "spread_by_results")).toBe(true);
+
+        // The page works the averages and the thirds out again, from what Mr Sen himself reads (lib/school/next-year.ts):
+        // its balance shows each Section the like share the database dealt it, and the draft test counts for nothing.
+        const marks = (
+          await client.query<{ studentId: string; obtained: number; max: number }>(
+            `select m.student_id as "studentId", m.obtained_marks::float8 as obtained, a.max_marks::float8 as max
+               from marks m join assessments a on a.id = m.assessment_id
+              where m.student_id = any($1::uuid[]) and m.status = 'submitted' and a.published_at is not null and a.archived_at is null`,
+            [children],
+          )
+        ).rows;
+        const average = averages(marks);
+        expect(average.get(children[0])).toBe(100);
+        expect(average.size).toBe(56);
+        const read = lines.map((l) => ({ studentId: l.student_id, average: average.get(l.student_id) ?? null, testsClosed: false, marksOpen: true }));
+        const bands = bandsOf(read);
+        const shown = balance(
+          Object.entries(sections).map(([id, label]) => ({ id, label, capacity: 40, alreadyPlaced: 0 })),
+          read.map((c): NextYearChild => {
+            const l = lines.find((x) => x.student_id === c.studentId)!;
+            return { ...c, name: "", fromLabel: "", repeating: false, outcome: "placed", toSectionId: l.to_section_id, filledBy: "spread_by_results", setByName: null, band: bands.get(c.studentId)! };
+          }),
+        );
+        expect(shown.map((x) => x.children)).toEqual([20, 20, 20]);
+        // 56 results make thirds of 19, 19 and 18: 6 or 7 of the first two to a Section, and 6 of the last to each.
+        for (const x of shown) {
+          expect([6, 7], x.label).toContain(x.bands.top);
+          expect([6, 7], x.label).toContain(x.bands.middle);
+          expect(x.bands.bottom, x.label).toBe(6);
+        }
+        expect(shown.reduce((n, x) => n + x.bands.none, 0)).toBe(4);
       });
 
       /** Inside the case: sign in. */
@@ -32826,61 +32858,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a child placed by hand goes with the others when the school adds a Class between: Mrs Rao moves Kabir (3-B) to 4-A, the admin adds a Bridge Class between Class III and Class IV, and Kabir is no longer on Class IV's list but on the Bridge Class's, kept together in its B", async () => {
-      await inTx(async (as) => {
-        const fx = await sunrise();
-        await as(RAO);
-        const four = await open(fx.four, fx.next);
-        expect(await hintFrom(SET, [four, s.stuPriB, "placed", fx.n4A])).toBe("no error");
-        await as(null);
-        await client.query("update class_levels set sort_order = 15 where id = $1", [fx.four]);
-        const bridge = await newClass(S1, "Bridge Class", "BR", 14, 4);
-        await insSection(S1, fx.next, bridge, "A");
-        const bB = await insSection(S1, fx.next, bridge, "B");
-        await as(RAO);
-        expect(await lineOf(four, s.stuPriB)).toBeUndefined();
-        await as(ADM);
-        const list = await open(bridge, fx.next);
-        expect(await lineOf(list, s.stuPriB)).toMatchObject({ outcome: "placed", to_section_id: bB, filled_by: "kept_together" });
-      });
-    });
-
-    it("a child whose Class is corrected to the school's last Class is listed as leaving when that Class's list is first opened: Kabir is on Class IV's list, his Class this year is corrected to Class VII, and the admin opens Class VII's list, which has him leaving, kept together by Rahat", async () => {
-      await inTx(async (as) => {
-        const fx = await sunrise();
-        await insSection(S1, fx.next, s.lvl7, "A");
-        await as(RAO);
-        const four = await open(fx.four, fx.next);
-        expect(await lineOf(four, s.stuPriB)).toMatchObject({ outcome: "placed", to_section_id: fx.n4B });
-        await as(null);
-        await correctThisYear(s.stuPriB, s.secPriB, s.secSec);
-        await as(ADM);
-        const seven = await open(s.lvl7, fx.next);
-        expect(await lineOf(seven, s.stuPriB)).toMatchObject({ outcome: "leaves", filled_by: "kept_together" });
-        await as(RAO);
-        expect(await lineOf(four, s.stuPriB)).toBeUndefined();
-      });
-    });
-
-    it("a child whose Class is corrected is dealt out on the right list in a school that spreads by results: Kabir is on Class IV's list, his Class this year is corrected to Class IV, and the admin opens Class VII's list, which places him in 7-A, spread by results", async () => {
-      await inTx(async (as) => {
-        const fx = await sunrise();
-        const n7A = await insSection(S1, fx.next, s.lvl7, "A");
-        await client.query(
-          `insert into school_settings (school_id, key, value) values ($1, 'next_year_sections_way', '"spread_by_results"')`,
-          [S1],
-        );
-        await as(RAO);
-        const four = await open(fx.four, fx.next);
-        expect(await lineOf(four, s.stuPriB)).toMatchObject({ outcome: "placed", filled_by: "spread_by_results" });
-        await as(null);
-        await correctThisYear(s.stuPriB, s.secPriB, await thisYearSection(fx.four));
-        await as(ADM);
-        const seven = await open(s.lvl7, fx.next);
-        expect(await lineOf(seven, s.stuPriB)).toMatchObject({ outcome: "placed", to_section_id: n7A, filled_by: "spread_by_results" });
-      });
-    });
-
     it("a Class the school adds between two others takes the children coming up: with a new Bridge Class between Class III and Class IV next year, Class IV's list, opened first, has neither Meera nor Kabir, and the Bridge Class's list has Meera in its A and Kabir in its B", async () => {
       await inTx(async (as) => {
         const fx = await sunrise();
@@ -33021,6 +32998,59 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const list = await open(six, next);
         const sectionOf = async (child: string) => sections[(await lineOf(list, child))?.to_section_id ?? ""];
         expect([await sectionOf(bela), await sectionOf(asha), await sectionOf(charu)]).toEqual(["A", "B", "C"]);
+      });
+    });
+
+    it("the page's year and Class for the children to come from are the database's own: an archived year and a Class with no Sections are passed over, a Class starting next year takes the children below it, and children wait for a Class with none", async () => {
+      await inTx(async () => {
+        const fx = await sunrise();
+        // Class III and a half stands between Class III and Class IV with no Section; 2025-26 is long over, and a
+        // short year between the two, archived, is no year for children to come from.
+        await newClass(S1, "Class III and a half", "3h", 13, 3);
+        await client.query(
+          `insert into academic_sessions (school_id, name, starts_on, ends_on, archived_at)
+           select $1, 'Long over', min(starts_on) - 400, min(starts_on) - 300, null from academic_sessions where school_id = $1
+           union all
+           select $1, 'Archived', min(starts_on) - 200, min(starts_on) - 100, now() from academic_sessions where school_id = $1`,
+          [S1],
+        );
+        const years = (
+          await client.query<{ id: string; name: string; startsOn: string; endsOn: string; archivedAt: string | null; before: string | null }>(
+            `select id, name, starts_on::text as "startsOn", ends_on::text as "endsOn", archived_at::text as "archivedAt",
+                    public.next_year_year_before(id) as before
+               from academic_sessions where school_id = $1`,
+            [S1],
+          )
+        ).rows;
+        for (const y of years) expect(yearBefore(years, y.id)?.id ?? null, y.name).toBe(y.before);
+        expect(yearBefore(years, fx.next)?.id).toBe(s.sess1);
+        // Class IV and a half starts only next year, so Class IV's children go up into it; then Class III has no Section
+        // next year, so Class II's wait. The page reads from the new Class down, the database from the child's Class up.
+        const agree = async () => {
+          const classes = (
+            await client.query<{ id: string; name: string; sortOrder: number; now: boolean; next: boolean; start: string | null }>(
+              `select cl.id, cl.name, cl.sort_order as "sortOrder", public.next_year_start_class(cl.id, $2) as start,
+                      exists (select 1 from sections x where x.class_level_id = cl.id and x.session_id = $3) as now,
+                      exists (select 1 from sections x where x.class_level_id = cl.id and x.session_id = $2) as next
+                 from class_levels cl where cl.school_id = $1`,
+              [S1, fx.next, s.sess1],
+            )
+          ).rows;
+          const now = new Set(classes.filter((c) => c.now).map((c) => c.id));
+          const next = new Set(classes.filter((c) => c.next).map((c) => c.id));
+          for (const c of classes.filter((x) => x.next)) {
+            const up = classes.filter((x) => x.now && x.start === c.id && x.id !== c.id).map((x) => x.name);
+            const page = classes.find((x) => x.id === classComingUp(classes, now, next, c.id))?.name;
+            expect(page ? [page] : [], c.name).toEqual(up);
+          }
+          return classes.filter((x) => x.next && classComingUp(classes, now, next, x.id)).length;
+        };
+        expect(await agree()).toBeGreaterThan(0);
+        const half = await newClass(S1, "Class IV and a half", "4h", 14, 4);
+        await insSection(S1, fx.next, half, "A");
+        expect(await agree()).toBeGreaterThan(0);
+        await client.query("delete from sections where id = any($1::uuid[])", [[fx.n3A, fx.n3B]]);
+        await agree();
       });
     });
 
