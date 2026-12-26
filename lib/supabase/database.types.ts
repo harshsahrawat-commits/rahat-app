@@ -2227,6 +2227,7 @@ export type Database = {
           id: string
           position: number
           put_back: string | null
+          put_back_why: string | null
           row_key: NonNullable<Json>
           school_id: string
           summary: string
@@ -2242,6 +2243,7 @@ export type Database = {
           id?: string
           position: number
           put_back?: string | null
+          put_back_why?: string | null
           row_key: NonNullable<Json>
           school_id: string
           summary: string
@@ -2257,6 +2259,7 @@ export type Database = {
           id?: string
           position?: number
           put_back?: string | null
+          put_back_why?: string | null
           row_key?: NonNullable<Json>
           school_id?: string
           summary?: string
@@ -19913,6 +19916,28 @@ export type Database = {
       }
       i_admit_child: { Args: { p_student: string }; Returns: boolean }
       in_my_time: { Args: { p_at: string; s: string }; Returns: boolean }
+      incoming_children_i_see_published: { Args: Record<PropertyKey, never>; Returns: string[] }
+      // The published marks, tests and blanks of the children coming up to a
+      // list of next year the signed-in person arranges; status and marks are
+      // null for a blank ("No mark yet"). Postgres records no nullability for
+      // a RETURNS TABLE column, so those three and term_id are kept by hand.
+      incoming_published_marks_i_see: {
+        Args: { p_students?: string[] }
+        Returns: {
+          conducted_on: string
+          mark_id: string | null
+          max_marks: number
+          obtained_marks: number | null
+          session_id: string
+          status: string | null
+          student_id: string
+          subject_id: string
+          teaching_group_id: string
+          term_id: string | null
+          test_id: string
+          test_name: string
+        }[]
+      }
       is_admin: { Args: { s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
@@ -20031,6 +20056,10 @@ export type Database = {
       leave_without_pay_days: {
         Args: { p_month: string; p_school: string }
         Returns: { days: number; staff_id: string }[]
+      }
+      leave_session_year: {
+        Args: { p_day: string; p_school: string }
+        Returns: Record<string, unknown>
       }
       leave_session_year_end: { Args: { p_school: string; p_starts: string }; Returns: string }
       leave_session_year_start: { Args: { p_day: string; p_school: string }; Returns: string }
@@ -20978,6 +21007,16 @@ export type Database = {
           admission_id: string
           class_level_id: string
           place_id: string
+          section_id: string
+          student_id: string
+        }[]
+      }
+      // Called only by incoming_children_i_see_published() (no grant to anyone).
+      next_year_incoming_children: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          class_level_id: string
+          school_id: string
           section_id: string
           student_id: string
         }[]
@@ -22961,6 +23000,7 @@ export type Database = {
         }[]
       }
       staff_away_until: { Args: { p_day: string; p_staff: string; s: string }; Returns: string | null }
+      staff_has_joined: { Args: { s: string }; Returns: boolean }
       // Kept by hand as nullable: as parent_meetings, and only the organiser
       // is given whom they invited and who can't come.
       staff_i_approve_leave: { Args: Record<PropertyKey, never>; Returns: string[] }

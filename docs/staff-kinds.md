@@ -163,7 +163,11 @@ every child.
 **Responsibilities bring what they need.** The examination in-charge sees every published
 mark; a head of department or subject coordinator sees the published marks of their
 subject's groups; a Class teacher sees the published marks of their Section's children in
-every subject; Section allotment, for its Classes, brings `pupils.place`.
+every subject; Section allotment, for its Classes, brings `pupils.place`, and, until the first
+day carries out a list of next year for one of them, the published marks of the children
+coming up to it, with each test and its date, and nothing else of theirs: no table's rule
+opens, so neither the marking teacher's private note nor Rahat's lines about the marks nor
+who published a test (`incoming_published_marks_i_see()`, migration `20261227170000`).
 
 **A person's abilities.** The admin can give one person a code beyond their kind, or take one
 away, for the whole school, some Classes or one Section, from a date (`staff_abilities`).
@@ -283,7 +287,10 @@ The database enforces the ticks (migration `20261003180000_access_rule_in_force.
   December 2026). A child who has left the school counts in the last Section they sat in. "No
   mark yet" and the number Publish asks about leave such a child out, so neither says whether
   they have a mark; another teacher of the group enters it, or the test goes out with a gap.
-  Sharing with parents needs
+  Whoever holds Section allotment for a Class reads the published marks of the children
+  coming up to its list of next year, with each test's name and date, through
+  `incoming_published_marks_i_see()` only, never the test's or the mark's row. Sharing with
+  parents needs
   publishing first (`share_needs_publish`), and unpublishing withdraws the share; a parent sees
   shared marks through `parent_child_results(child)`, with the class average and when a
   correction reached them (migration `20261030120000`, which also keeps every Publish,
@@ -399,7 +406,9 @@ left-on date: `my_staffing()`, `my_abilities(code)` and `my_responsibilities()` 
 the others); `sections_in_scope(code)` and `children_in_scope(code)`, the sets the table rules
 ask for; `has_ability(school, code)`; `my_codes`, `codes_for_child`, `codes_for_section`;
 `groups_i_teach()`, `groups_i_mark()`, `tests_i_mark()`, `groups_i_see_published()`,
-`published_tests_i_see_whole()`, `tests_published()`, `schools_i_admin()`. `assessments`
+`published_tests_i_see_whole()`, `tests_published()`, `schools_i_admin()`; for Next year's
+Sections page alone, `incoming_children_i_see_published()` and
+`incoming_published_marks_i_see()`, which no table rule asks. `assessments`
 gained `published_at`/`published_by` and `shared_with_parents_at`/`shared_by`, stamped from
 the signed-in person by `assessments_guard`; `marks_published_guard` keeps a published test's
 marks. The attendance, test and mark guards now run for anyone who holds the ability, not only
@@ -410,6 +419,52 @@ school's own row, its staff list, its lists and the ledger ask `is_school_staff`
 leaver reads only their own staff row; `is_member` itself is unchanged, and no rule asks it
 alone any more. The page that tells them their time there has ended finds the school through
 `my_schools()`. The tenant-isolation suite proves the rule ("the access rule in force (#64)").
+
+**The joining day opens the children (#1580, migration
+`20261225020000_staff_read_children_from_their_joining_day.sql`).** A member of staff the admin
+adds with a joining day still ahead (`staff.joined_on`) reads no child, in any table, until that
+day (Harsh, 22 December 2026, answer (a): every kind of staff). Before it they still sign in and
+see their own details, letters and payslips (`my_staff_ids()` asks only who they are and their
+last day), the school, its staff list, the school calendar and the timetable (`is_school_staff()`
+is unchanged and still opens the school's frame). `my_staffing()` counts a person from their
+joining day, so every kind, tick, responsibility and teaching that reads through it waits too,
+as do `has_role()`, `schools_i_principal()` and `fees_class_teacher_today()`. The rules that
+let any member of staff read every child (`students`, `enrollments`, the patterns Rahat notices
+and their tellings, the emergency box `child_emergency_card()`, a note's lines through
+`child_note_line_note()`, the children in a house, club or team and their captains
+(`student_group_members`, `student_group_posts`, `student_group_children()`), and a move to
+another Section planned for a later day (`section_move_plans`)) ask `staff_has_joined(school)`
+in place of `is_school_staff`, and a working document made for a child (`student_id` set) opens
+to them only from that day (`document_access()`); one about nothing in particular opens as
+before. How many children each house, club or team holds (`student_group_sizes()`,
+`houses_by_section()`) stays open, since a count names no child. The admin account is the one
+exception: it reads every child from the day it is added, because it sets the school up before
+anyone's first day; only a child's fees, bus place and library loans still wait for its joining
+day, because the keepers' checks (`schools_i_keep_fees()`, `schools_i_keep_transport()`,
+`schools_i_keep_library()`) count everyone from it (#1925). The suite proves it ("a member of
+staff added before their joining day (#1580)"), and one of its tests fails when a read rule on a
+table that holds a child asks nothing but `is_school_staff(school_id)`. A rule that adds other
+conditions to it, or a function, is not caught by that test, so a new one that names a child
+asks `staff_has_joined()` itself. The steps where Rahat picks the next person to hand work on to
+(the next holder of a signing place or a notice, the Class teacher told of a pattern, the teacher
+named on an attendance register) count a person from their joining day too (`20261226010000`, #1616).
+So do the steps where work waits on one person, so that nothing waits on someone who can open
+nothing yet: a person is chosen to sign, and signs, only from their joining day
+(`signing_staff_today()`), and a signing of a child's document already waiting on them opens to
+them, or shows in their Waiting list, only from then (`signing_reaches_me()`,
+`signings_waiting_for_me()`, `signings_passed_for_me()`); a Leave approver, or the principal when nobody holds
+it, decides a colleague's leave only from their joining day (`leave_approvers()`,
+`leave_approvers_without()`); and a Substitution in Charge arranges a Class's substitutions only
+from theirs, the principal arranging them until then (`sections_i_arrange()`,
+`sections_i_am_reminded_of()`), and the admin is reminded of a Class's substitutions that nobody
+who has joined arranges. The admin account counts from the day it is set up here too. Who is told
+of a leaver's lessons (`cover_arrangers_on()`) still counts a Substitution in Charge or a
+principal who has not joined, until #1760. A signing's sender whose joining day the school moves
+ahead counts until then like one who has left, in the relieving-letter checks
+(`staff_letter_being_written()`): their letter being signed stops no other letter about that
+person, and completing it is refused if another was issued first. A signing already waiting on
+someone whose joining day the school then moves ahead waits for that day, with nobody told: both
+cases are issue #1980.
 
 **The tidy-up (`20261003230000_access_rule_tidy_up.sql`).** Column grants on `students` (all
 but `date_of_birth`, `father_name` and `mother_name`) and `class_roster` without them; table
