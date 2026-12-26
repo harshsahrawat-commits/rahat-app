@@ -684,7 +684,8 @@ principal approves all leave"):
   to the principal where none holds it; one whose holding, or time at the school, ends
   before that day is not named at all (`approverHoldings()`, as `leave_approvers()`
   decides, #1580). The School set-up home's count ("1 Leave approver") asks the same rule
-  (`countLeaveApproversToday()`).
+  and counts each person once, so Sunita holding it for Class I and again for Class IV is
+  one Leave approver (`countLeaveApproversToday()`).
 - **The leave year:** the year holding today, from `leave_year_of()`: its
   academic session, the month it begins in, or a short year; then any change
   waiting for the next leave year, and the short year it makes; then whether

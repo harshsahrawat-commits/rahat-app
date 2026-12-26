@@ -85619,6 +85619,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
     },
