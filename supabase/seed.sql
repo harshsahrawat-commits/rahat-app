@@ -507,6 +507,15 @@ begin
    where id = asm_clear;
   update public.assessments set published_at = now(), published_by = teacher2_staff_id where id = asm_8a;
 
+  -- Homework whose day has gone by (docs/homework.md): the last weekday or
+  -- Saturday before today, so its teacher can already mark who did not do it.
+  -- It is over, so no family has it as a notification.
+  insert into public.homework (school_id, teaching_group_id, session_id, body, due_on, set_by, request_key, created_at)
+  select dev_school_id, maths_4a_group, g.session_id, 'Do sums 1 to 10 on page 8.',
+         greatest(current_date - case when extract(isodow from current_date - 1) = 7 then 2 else 1 end, session_start),
+         teacher_staff_id, gen_random_uuid(), now() - interval '4 days'
+    from public.teaching_groups g where g.id = maths_4a_group;
+
   insert into public.student_health (school_id, student_id, blood_group, conditions, allergies, notes)
   values (dev_school_id, stu_1, 'B+', 'Mild asthma', 'Peanuts', 'Inhaler in the school bag.');
 
