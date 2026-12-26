@@ -11,7 +11,7 @@ const ctxFor = (who: StaffWho): StaffToolContext => ({ db: {} as ServerSupabase,
 
 const KINDS: SetupKind[] = [
   { id: uid(31), name: "Teacher", status: "active", noSignIn: false },
-  { id: uid(32), name: "Driver", status: "active", noSignIn: true },
+  { id: uid(32), name: "Support", status: "active", noSignIn: true },
   { id: uid(33), name: "Office", status: "active", noSignIn: false },
   { id: uid(34), name: "Old kind", status: "retired", noSignIn: false },
 ];
@@ -55,9 +55,9 @@ describe("Rahat's School set-up for staff and post titles", () => {
     expect(out.output).toEqual({
       staff: [
         { name: "Tarun Teacher Test", kind: "Teacher", postTitle: "PGT", joined: "1 Apr 2023" },
-        { name: "Mohan Lal", kind: "Driver", postTitle: "none", noSignIn: true },
+        { name: "Mohan Lal", kind: "Support", postTitle: "none", noSignIn: true },
       ],
-      kindsOfAccount: ["Teacher", "Driver (no sign-in)", "Office"],
+      kindsOfAccount: ["Teacher", "Support (no sign-in)", "Office"],
       postTitles: ["PGT", "Librarian", "Clerk (no longer used)"],
     });
     expect((await run(asAdmin(), "school_staff", { person: "tarun teacher test" })).output).toMatchObject({ name: "Tarun Teacher Test", email: "teacher@dev-school.test" });
@@ -72,9 +72,18 @@ describe("Rahat's School set-up for staff and post titles", () => {
       cannotUndo: true,
       proposal: { name: "Ravi Kumar", email: "ravi@school.test", kindId: uid(31), noSignIn: false, designationId: uid(41), designation: "PGT", joinedOn: "2026-11-01" },
     });
-    // A driver on record has no sign-in, and can be taken away again.
-    const driver = await run(asAdmin(), "change_staff", { ...ASK, name: "Raju", kind: "Driver", email: "raju@school.test" });
-    expect(driver.card).toMatchObject({ cannotUndo: false, proposal: { email: null, noSignIn: true } });
+    // A guard on record has no sign-in, and can be taken away again.
+    const guard = await run(asAdmin(), "change_staff", { ...ASK, name: "Raju", kind: "Support", email: "raju@school.test" });
+    expect(guard.card).toMatchObject({ cannotUndo: false, proposal: { email: null, noSignIn: true } });
+  });
+
+  it("adds Ramesh (driver) with his email, which opens his own bus only, or without one until the school has it", async () => {
+    const withDriver = reads({ kinds: vi.fn(async () => [...KINDS, { id: uid(35), name: "Driver", status: "active", noSignIn: true, ownBus: true as const }]) });
+    const add = (email: string | null) => run(asAdmin(withDriver), "change_staff", { ...ASK, name: "Ramesh Test", kind: "driver", email });
+    expect((await add("Ramesh@School.test")).card).toMatchObject({ cannotUndo: true, proposal: { email: "ramesh@school.test", noSignIn: false, ownBus: true } });
+    expect((await add(null)).card).toMatchObject({ cannotUndo: false, proposal: { email: null, noSignIn: true, ownBus: true } });
+    expect((await add("ramesh at school")).line).toBe("Email not right");
+    expect((await run(asAdmin(withDriver), "school_staff", { person: null })).output).toMatchObject({ kindsOfAccount: expect.arrayContaining(["Driver (signs in to their own bus only)"]) });
   });
 
   it("asks or refuses before a card when the person can't be added", async () => {
@@ -87,6 +96,18 @@ describe("Rahat's School set-up for staff and post titles", () => {
     expect((await add({ kind: "Office", postTitle: "PGT" })).line).toBe("Title of another kind");
     expect((await add({ kind: "Office", postTitle: "Clerk" })).line).toBe("Title not used");
     expect((await add({ postTitle: "Librarian" })).card?.proposal).toMatchObject({ designation: "Librarian" });
+  });
+
+  it("moves a driver who signs in to no kind that would end it: that is done on the person's page; one with no sign-in yet, or a driver made a marshal, gets a card", async () => {
+    const kinds = vi.fn(async () => [...KINDS, { id: uid(35), name: "Driver", status: "active" as const, noSignIn: true, ownBus: true as const }, { id: uid(36), name: "Marshal", status: "active" as const, noSignIn: true, ownBus: true as const }]);
+    const ramesh = (hasSignIn: boolean) => reads({ kinds, staff: vi.fn(async () => [{ ...(await reads().staff(null as never))[1]!, id: uid(59), name: "Ramesh Kumar", kindId: uid(35), hasSignIn }]) });
+    const to = (hasSignIn: boolean, kind: string) => run(asAdmin(ramesh(hasSignIn)), "change_staff", { ...ASK, do: "edit", person: "Ramesh Kumar", kind });
+    const refused = await to(true, "Support");
+    expect(refused.line).toBe("Sign-in differs");
+    expect(refused.card).toBeUndefined();
+    expect(refused.output).toMatchObject({ notProposed: expect.stringContaining("change Ramesh Kumar's kind on their page") });
+    expect((await to(false, "Support")).card).toMatchObject({ proposal: { kind: "Support" } });
+    expect((await to(true, "Marshal")).card).toMatchObject({ proposal: { kind: "Marshal" } });
   });
 
   it("proposes a change to a person, from how they are now", async () => {
@@ -105,7 +126,7 @@ describe("Rahat's School set-up for staff and post titles", () => {
     });
     // A PGT title doesn't go with the Office kind; a sign-in kind doesn't swap with one without.
     expect((await run(asAdmin(), "change_staff", { ...ASK, do: "edit", person: "Tarun Teacher Test", kind: "Office" })).line).toBe("Title of another kind");
-    expect((await run(asAdmin(), "change_staff", { ...ASK, do: "edit", person: "Tarun Teacher Test", kind: "Driver" })).line).toBe("Sign-in differs");
+    expect((await run(asAdmin(), "change_staff", { ...ASK, do: "edit", person: "Tarun Teacher Test", kind: "Support" })).line).toBe("Sign-in differs");
     expect((await run(asAdmin(), "change_staff", { ...ASK, do: "edit", person: "Tarun Teacher Test", kind: "Office", postTitle: "none" })).card).toMatchObject({ proposal: { kind: "Office", designationId: null } });
     expect((await run(asAdmin(), "change_staff", { ...ASK, do: "edit", person: "Tarun Teacher Test", leftOn: "2020-01-01" })).line).toBe("Nothing to change");
     // "none" clears a day; null leaves it as it is.

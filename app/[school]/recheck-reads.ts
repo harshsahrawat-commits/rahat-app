@@ -148,9 +148,10 @@ export async function readDatedRecheckCards(actor: StaffActor, today: string, ca
 /**
  * The audiences asked about by the school's own calendar: every family, and
  * staff, the teachers of a Class included, since a day closed for a Class's
- * children is still a working day for its teachers.
+ * children is still a working day for its teachers. A house, a club or a team
+ * draws its children from many Classes, and who is in it changes.
  */
-const WHOLE_SCHOOL: ReadonlySet<NoticeAudience> = new Set(["school", "staff", "staff_classes", "staff_subject", "staff_department"]);
+const WHOLE_SCHOOL: ReadonlySet<NoticeAudience> = new Set(["school", "student_group", "staff", "staff_classes", "staff_subject", "staff_department"]);
 
 /**
  * The notices the person sent, by their account or their staff record (a
