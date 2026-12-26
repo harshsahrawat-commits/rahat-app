@@ -34,6 +34,7 @@ import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from
 import { dueDayProblem, dueDays } from "../lib/homework/due-days";
 import { LATE_FEE_LIMITS, lateFeeFrom } from "../lib/library/late-fee";
 import { RULE_BOXES, RULE_LIMITS, ruleFrom } from "../lib/library/rules";
+import { foundInLibrary, type CopyRow, type Kept } from "../lib/library/sheet";
 import { atLimit, canBeGiven, needsAllow } from "../lib/library/may-give";
 import { notDoneOpen } from "../lib/homework/rules";
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, nameStillCounts, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
@@ -80460,6 +80461,32 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
         expect((await client.query("select 1 from library_copies where accession_no = '9005'")).rowCount).toBe(0);
         for (const mrp of [0, 100000.01]) expect((await attempt("update library_books set mrp = $1 where title = 'Malgudi Days'", [mrp]))?.code, String(mrp)).toBe("23514");
+      });
+    });
+
+    it("the titles Upload sheet says will take an MRP are the ones the database gives one", async () => {
+      await inTx(async (as) => {
+        await lostLibrary(as);
+        const ADD = "select * from library_add_books($1, $2::jsonb)";
+        const row = (accession_no: string, title: string, author: string | null, mrp: number | null): CopyRow => ({ accession_no, title, author, publisher: null, isbn: null, subject: null, shelf: null, mrp, reference: false });
+        await client.query(ADD, [S1, JSON.stringify([row("9001", "Malgudi Days", "R. K. Narayan", 175), row("9002", "Swami and Friends", "R. K. Narayan", null), row("9003", "Atlas", null, null), row("9004", "Nirmala", "Premchand", null), row("9005", "Gaban", "Premchand", null)])]);
+        const library = async () => (await client.query<{ id: string; title: string; author: string | null; isbn: string | null; mrp: string | null }>("select id, title, author, isbn, mrp from library_books")).rows;
+        const before = await library();
+        const numbered = (await client.query<{ no: string; book_id: string }>("select accession_no as no, book_id from library_copies where accession_no is not null")).rows;
+        const kept: Kept = { books: new Map(before.map((b) => [b.id, { ...b, mrp: b.mrp === null ? null : Number(b.mrp) }])), numbers: new Map(numbered.map((c) => [c.no.toLowerCase(), c.book_id])), unnumbered: [] };
+        const sheet = [
+          row("9001", "Malgudi Days", "R. K. Narayan", 300), // has an MRP already
+          row("9002", "swami and friends", "R. K. Narayan", 120), // takes it
+          row("9103", "Atlas", null, 90), // a new copy of a title with none: takes it
+          row("9004", "Godaan", "Premchand", 80), // a number that is another title's
+          row("9105", "Gaban", "Someone else", 70), // the same title by another author: a new title
+        ];
+        const said = foundInLibrary(sheet, kept);
+        await client.query(ADD, [S1, JSON.stringify(sheet)]);
+        const had = new Map(before.map((b) => [b.id, b.mrp]));
+        const given = new Set((await library()).filter((b) => had.get(b.id) === null && b.mrp !== null).map((b) => b.title));
+        expect([...given].sort()).toEqual(["Atlas", "Swami and Friends"]);
+        expect(said).toEqual({ already: 3, priced: given.size, unnumbered: 0 });
       });
     });
 

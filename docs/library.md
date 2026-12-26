@@ -136,7 +136,7 @@ still borrow while no book is out; with one out, part 5.
 | Piece | What it does |
 |---|---|
 | Books (`app/[school]/library/books/page.tsx`) | Finds a title by its words, its author or a copy's number, 50 at a time. The title opened is corrected there, and so is each copy's number and whether it is for reference. A copy given before it had a number shows so, and takes its number there. |
-| Add book, Add copies | By hand, through `library_add_books()`, which the sheet will use too: a number already in the library stays as it is. When one is refused, everything typed comes back with the reason, as it does when a title or a copy is corrected; only a list of numbers too long for the page's address (3,000 letters) has to be pasted again, and the refusal says so. |
+| Add book, Add copies | By hand, through `library_add_books()`, which the sheet uses too: a number already in the library stays as it is. When one is refused, everything typed comes back with the reason, as it does when a title or a copy is corrected; only a list of numbers too long for the page's address (3,000 letters) has to be pasted again, and the refusal says so. |
 | One way of writing a title | `libraryWords()` (`lib/library/words-kept.ts`) writes a book's words one way however they came in, so a Hindi title typed with ज़ as one character or as two is one title. |
 | Withdraw, Restore, Lost, Found | `library_mark_copy()`. No book and no copy is ever deleted, so who had it is kept; a copy that is out is taken back on the Library page first. |
 
@@ -182,9 +182,31 @@ each on its own line.
 A later migration that writes `fee_months_of()` again must keep both of the
 Library's heads in it.
 
+## Part 8: Upload sheet
+
+On Books, whoever keeps the library chooses the sheet the library already
+keeps, Excel or CSV, one row for each copy. Check says what each column was
+read as, which can be changed, how many copies are new, how many titles take an
+MRP they did not have, and which rows must be fixed, by their number in the
+sheet (`lib/library/sheet.ts`). Nothing is saved until no row is left to fix;
+Save then adds every copy or none (`app/actions/library-sheet.ts`,
+`library_add_books()`), reading the file again by the same rules.
+
+| In the sheet | What Rahat does |
+|---|---|
+| Its size | At most 10,000 rows and 2 MB, so that the save ends well within the 8 seconds a signed-in person's call may last; one too long to read to its end is refused. Only a workbook's first tab is read, and Check says how many others were not. |
+| MRP | Read from a column headed MRP or Printed price, never by itself from "Price" or "Cost", which may be what the school paid after a discount; the Library can choose that column. "₹199", "Rs. 199/-" and "1,250.50" are read; empty, a dash or 0 is no MRP; anything else is a row to fix. |
+| The same sheet again, with prices | Adds no copy, gives an MRP to each title that had none, and changes no MRP the library has. |
+| A number Excel has cut short (9.78813E+12) | A row to fix, because the copy's real number is no longer in the sheet. |
+| Words of question marks (?????) | A row to fix: Excel's plain CSV writes one for each Hindi letter. Rahat asks for the Excel file or a CSV UTF-8. |
+| The headings repeated on a later page | Skipped. |
+| A copy given before the sheet was uploaded | Takes its number from the sheet when it can be no other copy, and its title the sheet's MRP. Check says how many copies this may be, and Save how many it was. |
+
+The file itself is never stored, and no AI model reads it.
+
 ## Not built yet
 
-- Uploading the library's own sheet, and what a family and a Class teacher see.
+- What a family and a Class teacher see.
 - The photo that fills in a book's title and author.
 - Telling the family of a book given, with its return date and the late fee,
   then when it is late, and once more a week later (the owner, 22 December 2026).

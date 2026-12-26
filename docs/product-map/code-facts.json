@@ -84621,7 +84621,7 @@
      "kind": "link",
      "written": "/${school}/library",
      "pattern": "/*/library",
-     "at": "app/[school]/library/books/page.tsx:106",
+     "at": "app/[school]/library/books/page.tsx:107",
      "from": "screen",
      "targets": [
       "/[school]/library"
@@ -84631,7 +84631,7 @@
      "kind": "link",
      "written": "/${school}/library?${new URLSearchParams({ copy: c.id })}",
      "pattern": "/*/library",
-     "at": "app/[school]/library/books/page.tsx:202",
+     "at": "app/[school]/library/books/page.tsx:203",
      "from": "screen",
      "targets": [
       "/[school]/library"
@@ -85177,12 +85177,12 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/library/books/page.tsx:74",
+     "at": "app/[school]/library/books/page.tsx:75",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/library/books/page.tsx:145",
+     "at": "app/[school]/library/books/page.tsx:146",
      "from": "screen"
     },
     {
@@ -85497,6 +85497,21 @@
     }
    ],
    "actions": [
+    {
+     "action": "library-sheet.checkLibrarySheet",
+     "at": "app/[school]/library/books/UploadBooks.tsx:16",
+     "from": "screen"
+    },
+    {
+     "action": "library-sheet.saveLibrarySheet",
+     "at": "app/[school]/library/books/UploadBooks.tsx:16",
+     "from": "screen"
+    },
+    {
+     "action": "library-sheet.SheetCheck",
+     "at": "app/[school]/library/books/UploadBooks.tsx:16",
+     "from": "screen"
+    },
     {
      "action": "library-books.addBook",
      "at": "app/[school]/library/books/page.tsx:4",

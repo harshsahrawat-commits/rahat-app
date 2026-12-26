@@ -11,11 +11,12 @@ import { libraryForPage, readFoundCharge } from "@/lib/library/reads";
 import { LIBRARY_WORDS } from "@/lib/library/words";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { isUuid } from "@/lib/school/sessions";
+import UploadBooks from "./UploadBooks";
 
 // Books (docs/library.md, part 5): every title the library holds, found by
 // title, author or a copy's number; one title's details and copies, corrected
-// in place; and a book added by hand. Giving and taking back is the Library
-// page's. What is open lives in the address (?q=, ?from=, ?book=). Only for
+// in place; a book added by hand; and the library's own sheet uploaded (part 8).
+// Giving is the Library page's. What is open lives in the address. Only for
 // whoever keeps the library, and the admin (libraryForPage()).
 export const metadata: Metadata = { title: W.title };
 
@@ -240,6 +241,7 @@ export default async function BooksPage({ params, searchParams }: { params: Prom
               <Button type="submit">{W.addButton}</Button>
             </SaveForm>
           </details>
+          <UploadBooks slug={school} />
         </div>
       </div>
     </div>
