@@ -149,6 +149,40 @@ describe("familyCalendarDays", () => {
     ]);
   });
 
+  it("reads a holiday such as the Diwali break, and an event such as Sports day, exactly as when the school gives no times: one item for both children, its dates, no time", () => {
+    const times = { from: "09:00", per_slot: 15, minutes: 60 };
+    const sports: CalendarDay = { ...diwali, id: "day-sports", kind: "event", name: "Sports day", startsOn: "2026-11-12", endsOn: "2026-11-12" };
+    const kids = (ptmOf: (roll: string | null) => { rollNo: string | null; times: typeof times } | undefined) => ({
+      ...family(undefined, []),
+      children: [
+        { id: AARAV, fullName: "Aarav Sharma", places: [{ ...place("second_fourth_off", [diwali, sports, ptm]), ptm: ptmOf("16") }] },
+        { id: RIYA, fullName: "Riya Sharma", places: [{ ...place("all", [diwali, sports, ptm]), ptm: ptmOf(null) }] },
+      ],
+    });
+    const withTimes = familyCalendarDays(shownRange("week", "2026-11-10"), kids((rollNo) => ({ rollNo, times })));
+    const without = familyCalendarDays(shownRange("week", "2026-11-10"), kids(() => undefined));
+    for (const d of [diwali, sports]) expect(on(withTimes, d.startsOn).allDay, d.name).toEqual(on(without, d.startsOn).allDay);
+    expect(on(withTimes, diwali.startsOn).allDay.map((e) => [e.what, e.whose])).toEqual([["Diwali break", "For Aarav Sharma and Riya Sharma"]]);
+    expect(on(withTimes, sports.startsOn).allDay.map((e) => [e.what, e.whose])).toEqual([["Sports day", "For Aarav Sharma and Riya Sharma"]]);
+  });
+
+  it("names each child's own PTM in the month, so a family of two can tell the items apart: 10 am PTM, Aarav Sharma and PTM, Riya Sharma; a family of one reads 10 am PTM", () => {
+    const times = { from: "09:00", per_slot: 15, minutes: 60 };
+    const two = familyCalendarDays(shownRange("month", "2026-11-12"), {
+      ...family(undefined, []),
+      children: [
+        { id: AARAV, fullName: "Aarav Sharma", places: [{ ...place("second_fourth_off", [ptm]), ptm: { rollNo: "16", times } }] },
+        { id: RIYA, fullName: "Riya Sharma", places: [{ ...place("all", [ptm]), ptm: { rollNo: null, times } }] },
+      ],
+    });
+    expect(on(two, "2026-11-13").allDay.map(familyShortWords)).toEqual(["10 am PTM, Aarav Sharma", "PTM, Riya Sharma"]);
+    const one = familyCalendarDays(shownRange("month", "2026-11-12"), {
+      ...family(undefined, []),
+      children: [{ id: AARAV, fullName: "Aarav Sharma", places: [{ ...place("second_fourth_off", [ptm]), ptm: { rollNo: "16", times } }] }],
+    });
+    expect(on(one, "2026-11-13").allDay.map(familyShortWords)).toEqual(["10 am PTM"]);
+  });
+
   it("leaves a notice off once a parent pressed Done", () => {
     const done = familyCalendarDays(shownRange("week", "2026-11-12"), family(undefined, [{ ...notice, doneAt: "2026-11-11T05:00:00Z" }]));
     expect(on(done, "2026-11-13").allDay.map((e) => e.kind)).toEqual(["school"]);

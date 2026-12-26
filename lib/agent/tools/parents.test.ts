@@ -534,6 +534,17 @@ describe("family_calendar", () => {
     });
   });
 
+  it("gives no time to a holiday such as the Diwali break, only to the PTM, when the school gives times by roll number", async () => {
+    const times = { from: "09:00", per_slot: 15, minutes: 60 };
+    const r = reads({ places: vi.fn(async () => [{ ...place([diwali, ptm]), ptm: { rollNo: "16", times } }]) });
+    const out = await run(tool("family_calendar", r, context([AARAV])), { from: "2026-11-08", to: "2026-11-15" });
+    const entries = (out.output as { entries: { name: string; times?: string[] }[] }).entries;
+    expect(entries.map((e) => [e.name, e.times])).toEqual([
+      ["Diwali break", undefined],
+      ["PTM", ["Aarav Mehta: 10 am to 11 am (roll numbers 16 to 30)"]],
+    ]);
+  });
+
   it("reads each place's roll number and the school's times with the child's calendar", async () => {
     const db = createMockSupabase({
       responses: {

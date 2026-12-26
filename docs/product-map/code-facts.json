@@ -128586,7 +128586,7 @@
      "kind": "link",
      "written": "/${school}/students/${a.studentId}#leave",
      "pattern": "/*/students/*",
-     "at": "app/[school]/your-class/page.tsx:204",
+     "at": "app/[school]/your-class/page.tsx:192",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -128597,7 +128597,7 @@
      "kind": "link",
      "written": "/${school}/students/${c.studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/your-class/page.tsx:229",
+     "at": "app/[school]/your-class/page.tsx:217",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -128608,7 +128608,7 @@
      "kind": "link",
      "written": "/${school}/remarks/sections/${chosen.id}",
      "pattern": "/*/remarks/sections/*",
-     "at": "app/[school]/your-class/page.tsx:258",
+     "at": "app/[school]/your-class/page.tsx:246",
      "from": "screen",
      "targets": [
       "/[school]/remarks/sections/[sectionId]"
@@ -128618,7 +128618,7 @@
      "kind": "link",
      "written": "/${school}/your-class/report-cards${sections.length > 1 ?",
      "pattern": "/*/your-class/report-cards${sections.length > 1 ",
-     "at": "app/[school]/your-class/page.tsx:270",
+     "at": "app/[school]/your-class/page.tsx:258",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -128628,7 +128628,7 @@
      "kind": "link",
      "written": "/${school}/students/${c.studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/your-class/page.tsx:296",
+     "at": "app/[school]/your-class/page.tsx:284",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -128639,7 +128639,7 @@
      "kind": "link",
      "written": "/${school}/students/${c.studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/your-class/page.tsx:372",
+     "at": "app/[school]/your-class/page.tsx:360",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -128651,7 +128651,7 @@
      "written": "/${school}/sections/${chosen.id}/attendance",
      "via": "register",
      "pattern": "/*/sections/*/attendance",
-     "at": "app/[school]/your-class/page.tsx:214",
+     "at": "app/[school]/your-class/page.tsx:202",
      "from": "screen",
      "targets": [
       "/[school]/sections/[sectionId]/attendance"

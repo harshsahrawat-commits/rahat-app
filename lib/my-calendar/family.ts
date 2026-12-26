@@ -97,7 +97,13 @@ type Base = {
 };
 
 export type FamilyEntry =
-  | (Base & { kind: "school"; detail: string; closed: boolean })
+  | (Base & {
+      kind: "school";
+      detail: string;
+      closed: boolean;
+      /** The month's words when they aren't `what`: a child's own PTM, so two children's items differ. */
+      short?: string;
+    })
   | (Base & { kind: "deadline"; detail: string | null; href: string; action: string; urgent: boolean })
   | (Base & {
       kind: "meeting";
@@ -178,7 +184,8 @@ function schoolOn(day: string, facts: FamilyCalendarFacts): { closed: boolean; e
       if (d.kind === "ptm" && place.ptm) {
         // Each child's own time, counted by the roll number of the Section the child is in that day.
         const slot = ptmSlot(place.ptm.rollNo, place.ptm.times);
-        add(`school:${d.id}:${day}:${child.id}`, { kind: "school", label: KIND_LABEL[d.kind], what: d.name, detail: slot ? PTM_WORDS.slot(slot) : PTM_WORDS.noTime, closed: false }, child.fullName);
+        const short = W.short.ptm(slot ? clockWords(slot.from) : null, d.name, facts.children.length > 1 ? child.fullName : null);
+        add(`school:${d.id}:${day}:${child.id}`, { kind: "school", label: KIND_LABEL[d.kind], what: d.name, detail: slot ? PTM_WORDS.slot(slot) : PTM_WORDS.noTime, closed: false, short }, child.fullName);
         continue;
       }
       add(`school:${d.id}:${day}`, { kind: "school", label: KIND_LABEL[d.kind], what: d.name, detail: dates, closed: false }, child.fullName);
@@ -304,7 +311,7 @@ export function familyShortWords(e: FamilyEntry): string {
     case "deadline":
       return e.urgent ? W.short.urgent(e.what) : W.short.due(e.what);
     case "school":
-      return e.closed ? W.short.closed(e.what) : e.what;
+      return e.closed ? W.short.closed(e.what) : (e.short ?? e.what);
   }
 }
 
