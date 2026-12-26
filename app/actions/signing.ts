@@ -27,7 +27,7 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { getClientIp } from "@/lib/client-ip";
 import { issueDocument, type SigningCompletes } from "@/lib/documents/issuing";
 import { recordUpload } from "@/lib/documents/operations";
-import { uploadPath, WORKSPACE_BUCKET } from "@/lib/documents/rules";
+import { arrivingPath, uploadPath, WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { isSignaturePhotoType, SIGNATURE_PHOTO_MAX_BYTES, signaturePhotoProblem } from "@/lib/documents/signing/photo";
 import { requestSigningCode, signDocument, tapToComplete, withdrawSigning } from "@/lib/documents/signing/signing";
 import {
@@ -42,6 +42,7 @@ import { emailLetterNote } from "@/lib/leaving/after-days";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
+import { arrivedFile } from "@/lib/documents/arrived-file";
 
 type Failure = { ok: false; error: string };
 
@@ -230,9 +231,9 @@ export async function signaturePhotoLink(
   try {
     const fileId = randomUUID();
     const path = uploadPath(g.actor.schoolId, g.user.id, fileId, input.type as "image/png" | "image/jpeg");
-    const signed = await createAdminClient().storage.from(WORKSPACE_BUCKET).createSignedUploadUrl(path);
+    const signed = await createAdminClient().storage.from(WORKSPACE_BUCKET).createSignedUploadUrl(arrivingPath(path));
     if (signed.error || !signed.data) throw signed.error ?? new Error("no upload link");
-    return { ok: true, fileId, path, token: signed.data.token };
+    return { ok: true, fileId, path: arrivingPath(path), token: signed.data.token };
   } catch (error) {
     console.error("[signing] couldn't make a signature photo link:", error);
     return { ok: false, error: photoWords.errors.failed };
@@ -252,18 +253,11 @@ export async function saveSignaturePhoto(slug: string, input: { fileId: string; 
   if (!g.ok) return g;
   const fileId = input.fileId.toLowerCase();
   const type = input.type;
-  let bytes: Uint8Array;
-  try {
-    const got = await createAdminClient().storage.from(WORKSPACE_BUCKET).download(uploadPath(g.actor.schoolId, g.user.id, fileId, type));
-    if (got.error || !got.data) throw got.error ?? new Error("nothing there");
-    bytes = new Uint8Array(await got.data.arrayBuffer());
-  } catch (error) {
-    console.error("[signing] the signature photo did not arrive:", error);
-    return { ok: false, error: photoWords.errors.failed };
+  const arrived = await arrivedFile(uploadPath(g.actor.schoolId, g.user.id, fileId, type), type, { maxBytes: SIGNATURE_PHOTO_MAX_BYTES });
+  if (!arrived.ok) {
+    return { ok: false, error: photoWords.errors[arrived.why === "notThat" ? "notAPhoto" : arrived.why] };
   }
-  if (bytes.length > SIGNATURE_PHOTO_MAX_BYTES) return { ok: false, error: photoWords.errors.size };
-  if (!looksLikePhoto(bytes, type)) return { ok: false, error: photoWords.errors.notAPhoto };
-  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const sha256 = createHash("sha256").update(arrived.bytes).digest("hex");
   const recorded = await recordUpload(g.actor.supabase, {
     schoolId: g.actor.schoolId,
     fileId,

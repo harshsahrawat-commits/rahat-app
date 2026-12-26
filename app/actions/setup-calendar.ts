@@ -55,6 +55,8 @@ import { FILE_TYPES, GUIDE_BUCKET, pagesProblem } from "@/lib/school/welcome-gui
 import { readSchoolSettings } from "@/lib/settings/read";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEFAULT_TERMS, termsFor } from "@/lib/terms";
+import { arrivedFolder } from "@/lib/documents/arrived-file";
+import { arrivingPath } from "@/lib/documents/rules";
 
 export type CalendarWeekInput = { sessionId: string; classLevelId: string | null; saturdays: string };
 
@@ -276,9 +278,9 @@ export async function plannerUploadLinks(
     const links = await Promise.all(
       files.map(async (f, i) => {
         const path = plannerPath(actor.schoolId, input.sessionId, fileId, i + 1, f.type as keyof typeof FILE_TYPES);
-        const signed = await admin.storage.from(GUIDE_BUCKET).createSignedUploadUrl(path);
+        const signed = await admin.storage.from(GUIDE_BUCKET).createSignedUploadUrl(arrivingPath(path));
         if (signed.error || !signed.data) throw signed.error ?? new Error("no upload link");
-        return { n: i + 1, path, token: signed.data.token };
+        return { n: i + 1, path: arrivingPath(path), token: signed.data.token };
       }),
     );
     return { ok: true, fileId, links };
@@ -305,6 +307,10 @@ export async function readPlanner(slug: string, input: { sessionId: string; file
   const { actor } = gate;
   const words = await wordsFor(actor);
 
+  // Pages just sent lose the place they were taken before they are recorded
+  // (#1916); pages already kept are not waiting, and are read as they are.
+  const clean = await arrivedFolder(GUIDE_BUCKET, `${actor.schoolId}/calendars/${input.sessionId}`, `${input.fileId}-`);
+  if (!clean.ok) return { ok: false, error: clean.why === "notThat" ? words.errors.fileGone : words.errors.readFailed };
   const recorded = await actor.supabase.rpc("record_calendar_file", { p_session: input.sessionId, p_file: input.fileId });
   if (recorded.error) return refusal(recorded.error, words, "planner record");
   revalidatePath("/[school]", "layout");

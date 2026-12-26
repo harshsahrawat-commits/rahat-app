@@ -16,8 +16,9 @@ export const isFamilyFileType = (type: unknown): type is FamilyFileType =>
   typeof type === "string" && Object.prototype.hasOwnProperty.call(FAMILY_FILE_TYPES, type);
 
 /** Why a file can't be sent, before anything is sent: its type, or its size. */
-export function familyFileProblem(type: unknown, size: unknown): "type" | "size" | null {
+export function familyFileProblem(type: unknown, size: unknown): "type" | "size" | "empty" | null {
   if (!isFamilyFileType(type)) return "type";
+  if (size === 0) return "empty";
   if (typeof size !== "number" || !Number.isFinite(size) || size < 1 || size > FAMILY_FILE_MAX_BYTES) return "size";
   return null;
 }

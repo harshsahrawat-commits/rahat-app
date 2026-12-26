@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import type { DocumentKind } from "@/lib/admissions/documents";
+import { DOCUMENTS_BUCKET, type DocumentKind } from "@/lib/admissions/documents";
 import { getClientIp } from "@/lib/client-ip";
+import { arrivedFolder } from "@/lib/documents/arrived-file";
 import { isJsonRequest } from "@/lib/json-request";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { SLUG_PATTERN } from "@/lib/school/reserved-slugs";
@@ -55,7 +56,19 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
   if (!perAddress.check(ip).ok) return answer({ ok: false, error: "rate_limited" }, 429);
 
   try {
-    const { data, error } = await createAdminClient().rpc("record_application_documents", {
+    const admin = createAdminClient();
+    // What came up is made clean and put in the application's folder before
+    // the database records it (#1916). The folder is named for two hours after
+    // the form, which is as long as the upload links work; after that only
+    // what is already there is recorded.
+    const target = await admin.rpc("admission_upload_target", { p_slug: school, p_reference: body.reference });
+    if (target.error) throw target.error;
+    const ids = target.data as { school_id: string; application_id: string } | null;
+    if (ids) {
+      const clean = await arrivedFolder(DOCUMENTS_BUCKET, `${ids.school_id}/${ids.application_id}`, "", { dropUnreadable: true });
+      if (!clean.ok) throw new Error(clean.why);
+    }
+    const { data, error } = await admin.rpc("record_application_documents", {
       p_slug: school,
       p_reference: body.reference,
     });

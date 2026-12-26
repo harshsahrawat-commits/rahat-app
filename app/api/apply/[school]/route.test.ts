@@ -205,8 +205,8 @@ describe("POST /api/apply/<school>", () => {
       ok: true,
       uploadsFailed: false,
       uploads: [
-        { kind: "photo", n: 1, path: "school-1/app-1/photo-1.jpg", token: "token-for-school-1/app-1/photo-1.jpg" },
-        { kind: "birth_certificate", n: 1, path: "school-1/app-1/birth_certificate-1.pdf", token: "token-for-school-1/app-1/birth_certificate-1.pdf" },
+        { kind: "photo", n: 1, path: "arriving/school-1/app-1/photo-1.jpg", token: "token-for-arriving/school-1/app-1/photo-1.jpg" },
+        { kind: "birth_certificate", n: 1, path: "arriving/school-1/app-1/birth_certificate-1.pdf", token: "token-for-arriving/school-1/app-1/birth_certificate-1.pdf" },
       ],
     });
     expect(rpc).toHaveBeenCalledWith("admission_upload_target", { p_slug: "sunrise", p_reference: "ADM-7F3A-91C2" });
@@ -249,7 +249,7 @@ describe("POST /api/apply/<school>", () => {
       wire();
       const proof = { kind: "address_proof", n: 1, type: "application/pdf", size: 5000 };
       const ok = await post({ application: entryApplication(), documents: [proof] });
-      expect(await ok.json()).toMatchObject({ ok: true, uploads: [{ kind: "address_proof", n: 1, path: "school-1/app-1/address_proof-1.pdf" }] });
+      expect(await ok.json()).toMatchObject({ ok: true, uploads: [{ kind: "address_proof", n: 1, path: "arriving/school-1/app-1/address_proof-1.pdf" }] });
       // No alumni claim, so no alumni proof; and no proofs at all without an entry part.
       expect((await post({ application: entryApplication(), documents: [{ ...proof, kind: "alumni_proof" }] })).status).toBe(400);
       expect((await post({ application: application(), documents: [proof] })).status).toBe(400);

@@ -57,25 +57,7 @@ import {
   type DocumentsResult,
   type RahatKind,
 } from "@/lib/documents/operations";
-import {
-  BODY_MAX_BYTES, storedBytes,
-  COMMENT_MAX,
-  FILE_LINK_SECONDS,
-  TITLE_MAX,
-  VERSION_NAME_MAX,
-  WORKSPACE_BUCKET,
-  cleanAnchor,
-  cleanFileName,
-  cleanText,
-  isDocumentBody,
-  isShareAccess,
-  isUploadType,
-  titleFromFileName,
-  uploadPath,
-  uploadProblem,
-  type ShareAccess,
-  type UploadType,
-} from "@/lib/documents/rules";
+import { arrivingPath, BODY_MAX_BYTES, storedBytes, COMMENT_MAX, FILE_LINK_SECONDS, TITLE_MAX, VERSION_NAME_MAX, WORKSPACE_BUCKET, cleanAnchor, cleanFileName, cleanText, isDocumentBody, isShareAccess, isUploadType, titleFromFileName, UPLOAD_MAX_BYTES, uploadPath, uploadProblem, type ShareAccess, type UploadType } from "@/lib/documents/rules";
 import { DOCUMENTS_WORDS, FILE_WORDS, WORKSPACE_WORDS } from "@/lib/documents/words";
 import { listVersions, readDocument, readVersion, type DocumentFile, type VersionEntry } from "@/lib/documents/reads";
 import { checkDocumentBody } from "@/lib/documents/editor/schema";
@@ -99,6 +81,7 @@ import { checkDeck, type Deck } from "@/lib/slides/model";
 import { emptyDeck } from "@/lib/slides/edit";
 import { deckFromPowerPoint, withPictures, type DeckImportReport } from "@/lib/slides/import";
 import { slidePictureFile } from "@/lib/slides/import-pictures";
+import { arrivedFile } from "@/lib/documents/arrived-file";
 
 const words = DOCUMENTS_WORDS;
 
@@ -972,9 +955,9 @@ export async function workspaceUploadLinks(
       files.map(async (f) => {
         const fileId = randomUUID();
         const path = uploadPath(g.actor.schoolId, userId, fileId, f.type as UploadType);
-        const signed = await admin.storage.from(WORKSPACE_BUCKET).createSignedUploadUrl(path);
+        const signed = await admin.storage.from(WORKSPACE_BUCKET).createSignedUploadUrl(arrivingPath(path));
         if (signed.error || !signed.data) throw signed.error ?? new Error("no upload link");
-        return { fileId, path, token: signed.data.token };
+        return { fileId, path: arrivingPath(path), token: signed.data.token };
       }),
     );
     return { ok: true, value: links };
@@ -1021,14 +1004,12 @@ export async function recordWorkspaceUploads(
   for (const f of files) {
     const name = cleanFileName(f.name);
     const path = uploadPath(g.actor.schoolId, userId, f.fileId, f.type as UploadType);
-    const got = await admin.storage.from(WORKSPACE_BUCKET).download(path);
-    if (got.error || !got.data) {
-      failures.push({ fileId: f.fileId, error: words.uploadArrived });
+    const arrived = await arrivedFile(path, f.type, { maxBytes: UPLOAD_MAX_BYTES, anyFile: true });
+    if (!arrived.ok) {
+      failures.push({ fileId: f.fileId, error: arrived.why === "size" ? words.upload.size : arrived.why === "notThat" ? words.photoUnreadable : words.uploadArrived });
       continue;
     }
-    const sha256 = createHash("sha256")
-      .update(Buffer.from(await got.data.arrayBuffer()))
-      .digest("hex");
+    const sha256 = createHash("sha256").update(arrived.bytes).digest("hex");
     const recorded = await recordUpload(g.actor.supabase, { schoolId: g.actor.schoolId, fileId: f.fileId, originalName: name, sha256 });
     if (!recorded.ok) {
       failures.push({ fileId: f.fileId, error: words.refusals[recorded.refusal] });
@@ -1072,11 +1053,9 @@ export async function recordSlidePicture(
     return { ok: false, error: words.unavailable };
   }
   const path = uploadPath(g.actor.schoolId, userId, input.fileId, input.type as UploadType);
-  const got = await admin.storage.from(WORKSPACE_BUCKET).download(path);
-  if (got.error || !got.data) return { ok: false, error: words.uploadArrived };
-  const sha256 = createHash("sha256")
-    .update(Buffer.from(await got.data.arrayBuffer()))
-    .digest("hex");
+  const arrived = await arrivedFile(path, input.type, { maxBytes: UPLOAD_MAX_BYTES, anyFile: true });
+  if (!arrived.ok) return { ok: false, error: arrived.why === "size" ? words.upload.size : arrived.why === "notThat" ? words.photoUnreadable : words.uploadArrived };
+  const sha256 = createHash("sha256").update(arrived.bytes).digest("hex");
   const recorded = await recordUpload(g.actor.supabase, { schoolId: g.actor.schoolId, fileId: input.fileId, originalName: cleanFileName(input.name), sha256 });
   if (!recorded.ok) return failed(recorded.refusal);
   const signed = await admin.storage.from(WORKSPACE_BUCKET).createSignedUrl(path, FILE_LINK_SECONDS);

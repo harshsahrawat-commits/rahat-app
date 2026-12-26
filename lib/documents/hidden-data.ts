@@ -11,15 +11,26 @@
  * among the same notes. A part this file does not know is left out.
  *
  * The parts are those of the JPEG standard (ITU-T T.81, annex B), the JFIF
- * and Exif headers, and the PNG standard (W3C, third edition).
+ * and Exif headers, the PNG standard (W3C, third edition) and the WebP
+ * container (developers.google.com/speed/webp/docs/riff_container).
  */
 
 import { crc32 } from "node:zlib";
 import type { FamilyFileType } from "./signing/family-file-rules";
 
+export type CleanedType = FamilyFileType | "image/webp";
+
+/** The kind of photo a file's first bytes say it is, whatever it is called; null for anything else. */
+export function photoKind(bytes: Uint8Array): "image/jpeg" | "image/png" | "image/webp" | null {
+  if (begins(bytes, "\xff\xd8\xff")) return "image/jpeg";
+  if (begins(bytes, "\x89PNG\r\n\x1a\n")) return "image/png";
+  return begins(bytes, "RIFF") && begins(bytes.subarray(8), "WEBP") ? "image/webp" : null;
+}
+
 /** The file as it may be passed on, or null when a photo cannot be read as one. A PDF is left as it is. */
-export function withoutHiddenData(bytes: Uint8Array, type: FamilyFileType): Uint8Array | null {
+export function withoutHiddenData(bytes: Uint8Array, type: CleanedType): Uint8Array | null {
   if (type === "application/pdf") return bytes;
+  if (type === "image/webp") return cleanWebp(bytes);
   return type === "image/jpeg" ? cleanJpeg(bytes) : cleanPng(bytes);
 }
 
@@ -122,4 +133,49 @@ function cleanPng(b: Uint8Array): Uint8Array | null {
     i = end;
   }
   return null;
+}
+
+/** The parts of a WebP that draw the picture and say its colours and size. */
+const DRAWS_WEBP = new Set(["VP8 ", "VP8L", "VP8X", "ALPH", "ANIM", "ANMF", "ICCP"]);
+
+function cleanWebp(b: Uint8Array): Uint8Array | null {
+  if (b.length < 12) return null;
+  const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const all = 8 + view.getUint32(4, true);
+  if (all > b.length) return null;
+  const kept: Buffer[] = [];
+  let drawn = false;
+  let turned = false;
+  // A part is its name, its length, its data and a spare byte after an odd length.
+  for (let i = 12; i + 8 <= all; ) {
+    const size = view.getUint32(i + 4, true);
+    const end = i + 8 + size + (size % 2);
+    if (i + 8 + size > all) return null;
+    const name = Buffer.from(b.subarray(i, i + 4)).toString("latin1");
+    if (DRAWS_WEBP.has(name)) kept.push(Buffer.from(b.subarray(i, Math.min(end, all))));
+    else if (name === "EXIF" && !turned) {
+      const notes = b.subarray(i + 8, i + 8 + size);
+      const way = wayUp(begins(notes, "Exif\0\0") ? notes.subarray(6) : notes);
+      if (way !== 1) {
+        const data = onlyWayUp(way);
+        const head = Buffer.alloc(8);
+        head.write("EXIF", "latin1");
+        head.writeUInt32LE(data.length, 4);
+        kept.push(head, data);
+        turned = true;
+      }
+    }
+    if (name === "VP8 " || name === "VP8L" || name === "ANMF") drawn = true;
+    i = end;
+  }
+  if (!drawn) return null;
+  // The first part of a WebP with extras says which it has: no longer XMP, and Exif only if it was kept.
+  const first = kept[0]!;
+  if (first.toString("latin1", 0, 4) === "VP8X" && first.length >= 9) first[8] = first[8]! & ~(turned ? 0x04 : 0x0c);
+  const body = Buffer.concat(kept);
+  const head = Buffer.alloc(12);
+  head.write("RIFF", "latin1");
+  head.writeUInt32LE(body.length + 4, 4);
+  head.write("WEBP", 8, "latin1");
+  return new Uint8Array(Buffer.concat([head, body]));
 }

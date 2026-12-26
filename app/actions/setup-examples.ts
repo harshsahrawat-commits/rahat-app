@@ -68,13 +68,14 @@ import { storeLogo } from "@/lib/documents/logo-store";
 import type { LetterheadPreset } from "@/lib/documents/look";
 import { readWord } from "@/lib/documents/reading/word";
 import { documentName, isSchoolDocumentKind } from "@/lib/documents/school-documents";
-import { cleanFileName, WORKSPACE_BUCKET } from "@/lib/documents/rules";
+import { arrivingPath, cleanFileName, WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { recordEvent } from "@/lib/events";
 import { createRateLimiter } from "@/lib/rate-limit";
 import type { AdminActor } from "@/lib/school/admin-action";
 import type { SetupResult } from "@/lib/school/setup-result";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/database.types";
+import { arrivedFile } from "@/lib/documents/arrived-file";
 
 const words = documentsCopy().cards.example;
 
@@ -113,9 +114,9 @@ export async function exampleUploadLink(slug: string, input: { type: string; siz
   const fileId = randomUUID();
   const path = examplePath(a.actor.schoolId, fileId, file.type as ExampleType);
   try {
-    const signed = await createAdminClient().storage.from(WORKSPACE_BUCKET).createSignedUploadUrl(path);
+    const signed = await createAdminClient().storage.from(WORKSPACE_BUCKET).createSignedUploadUrl(arrivingPath(path));
     if (signed.error || !signed.data) throw signed.error ?? new Error("no upload link");
-    return { ok: true, fileId, path, token: signed.data.token };
+    return { ok: true, fileId, path: arrivingPath(path), token: signed.data.token };
   } catch (error) {
     console.error("[setup-examples] couldn't make the upload link:", error);
     return { ok: false, error: words.errors.uploadStart };
@@ -139,18 +140,17 @@ async function arrived(
   file: { fileId: string; type: ExampleType; name: unknown; fallback: string; errors: ArrivalErrors },
 ): Promise<{ ok: true; bytes: Buffer } | Refusal> {
   const path = examplePath(actor.schoolId, file.fileId, file.type);
-  let bytes: Buffer;
+  const got = await arrivedFile(path, file.type, { maxBytes: EXAMPLE_MAX_BYTES, anyFile: true });
+  if (!got.ok) return { ok: false, error: file.errors[got.why === "failed" ? "gone" : got.why === "size" ? "size" : "notThatKind"] };
+  const bytes = Buffer.from(got.bytes);
+  if (bytes.byteLength === 0) return { ok: false, error: file.errors.size };
+  if (!bytesAreType(bytes, file.type)) return { ok: false, error: file.errors.notThatKind };
   let storage: ReturnType<typeof createAdminClient>;
   try {
     storage = createAdminClient();
-    const got = await storage.storage.from(WORKSPACE_BUCKET).download(path);
-    if (got.error || !got.data) return { ok: false, error: file.errors.gone };
-    bytes = Buffer.from(await got.data.arrayBuffer());
   } catch (error) {
-    return failed("fetching the example", error);
+    return failed("recording the example", error);
   }
-  if (bytes.byteLength === 0 || bytes.byteLength > EXAMPLE_MAX_BYTES) return { ok: false, error: file.errors.size };
-  if (!bytesAreType(bytes, file.type)) return { ok: false, error: file.errors.notThatKind };
   const recorded = await storage.rpc("record_server_file", {
     p_school_id: actor.schoolId,
     p_file_id: file.fileId,

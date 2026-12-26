@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { hasPlace, placedPhoto } from "@/lib/test-utils/placed-photo";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
@@ -23,7 +24,7 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * suite.
  */
 
-const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, admin, mockSigned, mockDownload, mockUpload, mockLink, mockRead, mockReadDocument, mockReadWord, mockReadLetterhead } = vi.hoisted(() => ({
+const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, admin, mockSigned, mockDownload, mockUpload, mockKeep, mockLink, mockRead, mockReadDocument, mockReadWord, mockReadLetterhead } = vi.hoisted(() => ({
   mockGateAdmin: vi.fn(),
   mockRevalidatePath: vi.fn(),
   mockRecordEvent: vi.fn(),
@@ -31,6 +32,7 @@ const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, admin, mockSigned, m
   mockSigned: vi.fn(),
   mockDownload: vi.fn(),
   mockUpload: vi.fn(),
+  mockKeep: vi.fn(),
   mockLink: vi.fn(),
   mockRead: vi.fn(),
   mockReadDocument: vi.fn(),
@@ -80,14 +82,20 @@ function setup(responses: MockResponses = {}) {
 
 function adminWith(responses: MockResponses = {}) {
   const db = createMockSupabase({ responses });
+  // What the shared step keeps at its own address after it came up is `mockKeep`'s; `mockUpload` sees what Rahat itself files.
+  const cameUp = new Set<string>();
   admin.current = {
     from: db.from,
     rpc: db.rpc,
     storage: {
       from: (bucket: string) => ({
         createSignedUploadUrl: (path: string) => mockSigned(bucket, path),
-        download: (path: string) => mockDownload(bucket, path),
-        upload: (path: string, bytes: Buffer, options: unknown) => mockUpload(bucket, path, bytes, options),
+        download: (path: string) => {
+          if (path.startsWith("arriving/")) cameUp.add(path.slice("arriving/".length));
+          return mockDownload(bucket, path);
+        },
+        upload: (path: string, bytes: Buffer, options: unknown) => (cameUp.has(path) ? mockKeep : mockUpload)(bucket, path, bytes, options),
+        remove: async () => ({ data: [], error: null }),
         createSignedUrl: (path: string, seconds: number) => mockLink(bucket, path, seconds),
       }),
     },
@@ -107,6 +115,7 @@ beforeEach(() => {
   mockRead.mockResolvedValue(READ_OK);
   mockReadDocument.mockResolvedValue({ ...READ_OK, reading: { ...READING, is_card: undefined, is_document: true } });
   mockUpload.mockResolvedValue({ data: {}, error: null });
+  mockKeep.mockResolvedValue({ data: {}, error: null });
 });
 
 describe("exampleUploadLink", () => {
@@ -116,7 +125,7 @@ describe("exampleUploadLink", () => {
     const link = await exampleUploadLink("sunrise", { type: "application/pdf", size: 120_000 });
     expect(link).toMatchObject({ ok: true });
     if (!link.ok) return;
-    expect(link.path).toBe(`${SCHOOL}/examples/${link.fileId}.pdf`);
+    expect(link.path).toBe(`arriving/${SCHOOL}/examples/${link.fileId}.pdf`);
     expect(link.token).toBe(`t:${link.path}`);
     expect(mockSigned).toHaveBeenCalledWith("workspace-files", link.path);
 
@@ -146,7 +155,7 @@ describe("readSchoolCard", () => {
     const a = adminWith();
     expect(await readSchoolCard("sunrise", card())).toEqual({ ok: true, layoutId: NEW, placed: 1, unplaced: 1 });
 
-    expect(mockDownload).toHaveBeenCalledWith("workspace-files", `${SCHOOL}/examples/${FILE}.pdf`);
+    expect(mockDownload).toHaveBeenCalledWith("workspace-files", `arriving/${SCHOOL}/examples/${FILE}.pdf`);
     expect(rpc(a, "record_server_file")).toEqual([
       {
         p_school_id: SCHOOL,
@@ -187,10 +196,21 @@ describe("readSchoolCard", () => {
     expect(mockRevalidatePath).toHaveBeenCalledWith("/sunrise/admin", "layout");
   });
 
+  it("keeps a photo of the school's card without the place it was taken, and reads that one (#1916)", async () => {
+    setup({ ...LAYOUTS, "rpc.save_layout_draft": { data: NEW } });
+    adminWith();
+    const photo = await placedPhoto();
+    mockDownload.mockResolvedValueOnce({ data: new Blob([photo]), error: null });
+    expect(await readSchoolCard("sunrise", card({ type: "image/jpeg", name: "photo.jpg", fileId: "33333333-0000-4000-8000-000000000004" }))).toMatchObject({ ok: true });
+    const kept = mockKeep.mock.calls[0]![2] as Uint8Array;
+    expect(await hasPlace(kept)).toBe(false);
+    expect((mockRead.mock.calls[0]![0] as { data: Buffer }).data).toEqual(Buffer.from(kept));
+  });
+
   it("reads a photo as a picture, and a Word file as its words without its pictures", async () => {
     setup({ ...LAYOUTS, "rpc.save_layout_draft": { data: NEW } });
     adminWith();
-    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xda, 0, 2, 1, 2, 0xff, 0xd9]);
     mockDownload.mockResolvedValueOnce({ data: new Blob([new Uint8Array(jpeg)]), error: null });
     expect(await readSchoolCard("sunrise", card({ type: "image/jpeg", name: "photo.jpg", fileId: "33333333-0000-4000-8000-000000000002" }))).toMatchObject({ ok: true });
     expect(mockRead.mock.calls[0]![0]).toEqual({ kind: "image", data: jpeg });
@@ -225,7 +245,7 @@ describe("readSchoolCard", () => {
   it("refuses a card that did not arrive, is too large, or is not the kind it claims, reading nothing", async () => {
     setup();
     const a = adminWith();
-    mockDownload.mockResolvedValueOnce({ data: null, error: { message: "Object not found" } });
+    mockDownload.mockResolvedValueOnce({ data: null, error: { message: "Object not found" } }).mockResolvedValueOnce({ data: null, error: { message: "Object not found" } });
     expect(await readSchoolCard("sunrise", card())).toEqual({ ok: false, error: "The upload didn't arrive. Choose the card and try again." });
     mockDownload.mockResolvedValueOnce({ data: new Blob([new Uint8Array(Buffer.from("<html>not a pdf"))]), error: null });
     expect(await readSchoolCard("sunrise", card())).toEqual({ ok: false, error: "That file isn't the kind its name says. Save it again and upload it once more." });
@@ -360,7 +380,7 @@ describe("readSchoolDocument", () => {
       ok: false,
       error: "That doesn't look like a school document. Upload a certificate, a letter, a circular or a form your school uses.",
     });
-    mockDownload.mockResolvedValueOnce({ data: null, error: { message: "Object not found" } });
+    mockDownload.mockResolvedValueOnce({ data: null, error: { message: "Object not found" } }).mockResolvedValueOnce({ data: null, error: { message: "Object not found" } });
     expect(await readSchoolDocument("sunrise", doc())).toEqual({ ok: false, error: "The upload didn't arrive. Choose the document and try again." });
     expect(rpc(s, "save_layout_draft")).toEqual([]);
   });
@@ -435,7 +455,7 @@ describe("readSchoolLetterhead", () => {
     });
     if (!found.ok) return;
 
-    expect(mockDownload).toHaveBeenCalledWith("workspace-files", `${SCHOOL}/examples/${FILE}.jpg`);
+    expect(mockDownload).toHaveBeenCalledWith("workspace-files", `arriving/${SCHOOL}/examples/${FILE}.jpg`);
     const [picture] = mockReadLetterhead.mock.calls[0]!;
     expect(picture).toMatchObject({ width: 1400, height: 1980 });
 
@@ -508,7 +528,7 @@ describe("readSchoolLetterhead", () => {
   it("refuses a page that did not arrive or is not the kind it claims, reading nothing", async () => {
     setup();
     adminWith();
-    mockDownload.mockResolvedValueOnce({ data: null, error: { message: "Object not found" } });
+    mockDownload.mockResolvedValueOnce({ data: null, error: { message: "Object not found" } }).mockResolvedValueOnce({ data: null, error: { message: "Object not found" } });
     expect(await readSchoolLetterhead("sunrise", page())).toEqual({ ok: false, error: "The upload didn't arrive. Choose the page and try again." });
     expect(await readSchoolLetterhead("sunrise", page({ type: "image/png" }))).toEqual({
       ok: false,

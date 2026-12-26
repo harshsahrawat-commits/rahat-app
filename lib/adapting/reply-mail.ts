@@ -27,6 +27,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { caseBytesAreType, caseFilePath } from "./case-entry";
 import { readReply } from "./reply-reader";
 import { UPLOAD_MAX_BYTES, cleanFileName, isUploadType } from "@/lib/documents/rules";
+import { photoKind, withoutHiddenData } from "@/lib/documents/hidden-data";
 
 /** How far a signed call's moment may be from now, as Svix's own libraries allow. */
 export const SIGNATURE_TOLERANCE_S = 5 * 60;
@@ -188,9 +189,12 @@ export async function receiveReply(event: unknown, domain: string, deps: ReplyDe
       filesLeft++;
       continue;
     }
-    const bytes = await deps.download(a.download_url);
-    if (bytes === null) return { kept: "retry", where: "downloading an attachment" };
-    if (bytes.byteLength === 0 || bytes.byteLength > UPLOAD_MAX_BYTES || !caseBytesAreType(bytes, type)) {
+    const sent = await deps.download(a.download_url);
+    if (sent === null) return { kept: "retry", where: "downloading an attachment" };
+    // A photo loses the place it was taken before it is kept (#1916).
+    const kind = photoKind(sent);
+    const bytes = kind ? withoutHiddenData(sent, kind) : sent;
+    if (!bytes || bytes.byteLength === 0 || sent.byteLength > UPLOAD_MAX_BYTES || !caseBytesAreType(bytes, type)) {
       filesLeft++;
       continue;
     }

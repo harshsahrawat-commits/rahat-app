@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { hasPlace, placedPhoto } from "@/lib/test-utils/placed-photo";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
 
@@ -76,16 +77,20 @@ function setup(answers: Record<string, Answer> = {}, opts: { user?: { id: string
   return supabase;
 }
 
+/** Taking out what came up, once it is kept or refused, is the shared step's own and not the case's: `remove` sees only the case's folder. */
+const keptOnly = (remove: (paths: string[]) => unknown) => async (paths: string[]) => (paths[0]!.startsWith("arriving/") ? { data: [], error: null } : remove(paths));
+
 /** The secret-key client: storage, and nothing else. */
 function admin(over: { download?: unknown; link?: unknown; remove?: unknown } = {}) {
   const createSignedUploadUrl = vi.fn(async (path: string) => over.link ?? { data: { token: `token-for-${path}` }, error: null });
   const download = vi.fn(async () => over.download ?? { data: new Blob([PDF]), error: null });
   const remove = vi.fn(async () => over.remove ?? { data: [], error: null });
+  const upload = vi.fn(async (_path: string, _bytes: Uint8Array, _options: unknown) => ({ data: {}, error: null }));
   const bucket = vi.fn();
   const rpc = vi.fn();
   const from = vi.fn();
-  mockAdmin.mockReturnValue({ storage: { from: (name: string) => (bucket(name), { createSignedUploadUrl, download, remove }) }, rpc, from });
-  return { createSignedUploadUrl, download, remove, bucket, rpc, from };
+  mockAdmin.mockReturnValue({ storage: { from: (name: string) => (bucket(name), { createSignedUploadUrl, download, remove: keptOnly(remove), upload }) }, rpc, from });
+  return { createSignedUploadUrl, download, remove, upload, bucket, rpc, from };
 }
 
 /** What was asked of one of the team's functions about one table, in order. */
@@ -310,8 +315,8 @@ describe("caseUploadLinks", () => {
     if (!made.ok) return;
     expect(a.bucket).toHaveBeenCalledWith(WORKSPACE_BUCKET);
     expect(made.value).toHaveLength(2);
-    expect(made.value[0]!.path).toBe(`${SCHOOL}/case/${CASE}/${made.value[0]!.fileId}.pdf`);
-    expect(made.value[1]!.path).toBe(`${SCHOOL}/case/${CASE}/${made.value[1]!.fileId}.jpg`);
+    expect(made.value[0]!.path).toBe(`arriving/${SCHOOL}/case/${CASE}/${made.value[0]!.fileId}.pdf`);
+    expect(made.value[1]!.path).toBe(`arriving/${SCHOOL}/case/${CASE}/${made.value[1]!.fileId}.jpg`);
     expect(made.value[0]!.token).toBe(`token-for-${made.value[0]!.path}`);
     expect(made.value[0]!.fileId).not.toBe(made.value[1]!.fileId);
   });
@@ -361,7 +366,7 @@ describe("recordCaseUploads", () => {
     expect(await recordCaseUploads("sunrise", one)).toEqual({ ok: true, value: { added: [FILE], failed: [] } });
 
     const path = `${SCHOOL}/case/${CASE}/${FILE}.pdf`;
-    expect(a.download).toHaveBeenCalledWith(path);
+    expect(a.download).toHaveBeenCalledWith(`arriving/${path}`);
     // The secret key fetches the bytes and nothing else: the case's rows are the member's, through the team's functions.
     expect(a.rpc).not.toHaveBeenCalled();
     expect(a.from).not.toHaveBeenCalled();
@@ -387,11 +392,21 @@ describe("recordCaseUploads", () => {
 
   it("keeps a picture as a photo, and names who gave it when they are on the list", async () => {
     const supabase = setup({ "case_rows:case_people": { data: [{ id: PERSON, removed_at: null }] } });
-    admin({ download: { data: new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])]), error: null } });
+    admin({ download: { data: new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0, 2, 1, 2, 0xff, 0xd9])]), error: null } });
     const given = { files: [{ fileId: FILE, type: "image/jpeg", name: "IMG_2041.jpg" }], from: PERSON, day: EARLIER };
     expect(await recordCaseUploads("sunrise", given)).toEqual({ ok: true, value: { added: [FILE], failed: [] } });
     expect((added(supabase, "case_sources") as object[])[0]).toMatchObject({ kind: "photo", via: "document", person_id: PERSON, title: "IMG_2041" });
-    expect((added(supabase, "case_files") as object[])[0]).toMatchObject({ storage_path: `${SCHOOL}/case/${CASE}/${FILE}.jpg`, content_type: "image/jpeg", size_bytes: 7 });
+    expect((added(supabase, "case_files") as object[])[0]).toMatchObject({ storage_path: `${SCHOOL}/case/${CASE}/${FILE}.jpg`, content_type: "image/jpeg", size_bytes: 10 });
+  });
+
+  it("keeps a photo of a paper without the place it was taken, before the team or Rahat opens it (#1916)", async () => {
+    const supabase = setup();
+    const photo = await placedPhoto();
+    const a = admin({ download: { data: new Blob([photo]), error: null } });
+    expect(await recordCaseUploads("sunrise", { ...one, files: [{ fileId: FILE, type: "image/jpeg", name: "page.jpg" }] })).toEqual({ ok: true, value: { added: [FILE], failed: [] } });
+    const kept = a.upload.mock.calls[0]![1];
+    expect(await hasPlace(kept)).toBe(false);
+    expect((added(supabase, "case_files") as object[])[0]).toMatchObject({ size_bytes: kept.length });
   });
 
   it("keeps a file once however often it is asked, in one go or on a second try", async () => {
@@ -496,7 +511,7 @@ describe("recordCaseUploads", () => {
 });
 
 describe("recordCaseUploads, photos kept as one document", () => {
-  const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+  const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0, 2, 1, 2, 0xff, 0xd9]);
   const P1 = id(61);
   const P2 = id(62);
   const P3 = id(63);
@@ -524,7 +539,7 @@ describe("recordCaseUploads, photos kept as one document", () => {
     const supabase = setup();
     const download = vi.fn(async (path: string) => (path.includes(P2) ? { data: null, error: { message: "not found" } } : { data: new Blob([JPEG]), error: null }));
     const remove = vi.fn(async () => ({ data: [], error: null }));
-    mockAdmin.mockReturnValue({ storage: { from: () => ({ download, remove }) } });
+    mockAdmin.mockReturnValue({ storage: { from: () => ({ download, remove: keptOnly(remove), upload: async () => ({ error: null }) }) } });
     expect(await recordCaseUploads("sunrise", pages)).toEqual({
       ok: true,
       value: {

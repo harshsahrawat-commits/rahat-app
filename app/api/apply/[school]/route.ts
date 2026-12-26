@@ -1,3 +1,4 @@
+import { arrivingPath } from "@/lib/documents/rules";
 import { NextResponse, type NextRequest } from "next/server";
 import { accessCodeHash, newAccessCode } from "@/lib/admissions/access-code";
 import { checkApplication, type WaitReason } from "@/lib/admissions/application";
@@ -224,9 +225,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
       uploads = await Promise.all(
         documents.map(async (doc) => {
           const path = documentPath(ids.school_id, ids.application_id, doc);
-          const signed = await admin.storage.from(DOCUMENTS_BUCKET).createSignedUploadUrl(path);
+          const signed = await admin.storage.from(DOCUMENTS_BUCKET).createSignedUploadUrl(arrivingPath(path));
           if (signed.error || !signed.data) throw signed.error ?? new Error("no upload link");
-          return { kind: doc.kind, n: doc.n, path, token: signed.data.token };
+          return { kind: doc.kind, n: doc.n, path: arrivingPath(path), token: signed.data.token };
         }),
       );
     } catch (err) {
