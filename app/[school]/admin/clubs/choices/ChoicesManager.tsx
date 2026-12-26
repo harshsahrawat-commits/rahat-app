@@ -13,7 +13,7 @@
 
 import { useId, useRef, useState } from "react";
 import { saveClubDetails } from "@/app/actions/setup-club-choices";
-import { classesInShort, CLUB_LINE_MAX, isReadyForFamilies } from "@/lib/school/club-choices";
+import { classesInShort, isReadyForFamilies } from "@/lib/school/club-choices";
 import type { SetupField } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
 import { ADMIN_COPY } from "../../copy";
@@ -145,7 +145,8 @@ function ClubForm({
     if (!action.pending) onClose(null);
   };
   const errorFor = (at: SetupField) => (field === at ? action.error : null);
-  const line = { rows: 3, maxLength: CLUB_LINE_MAX, readOnly: action.pending, width: "w-full" };
+  // No limit on the box itself, which would cut the end off a pasted line without a word: Save says it is too long.
+  const line = { rows: 3, readOnly: action.pending, width: "w-full" };
 
   return (
     <form

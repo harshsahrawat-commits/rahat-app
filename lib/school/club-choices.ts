@@ -3,8 +3,8 @@
  * (docs/school-architecture.md, "Families choose the clubs"; migration
  * 20261223230000): a line on what it is, one on what children learn there,
  * how many places it has and the Classes it is for. The database decides all
- * of it again in save_club_details(); the test beside this file holds the two
- * together.
+ * of it again in save_club_details(), and supabase/rls.integration.test.ts
+ * holds the two together.
  */
 
 import { dayInWords } from "./dates";
@@ -28,6 +28,9 @@ export type ClubDetails = {
 
 export type ClubDetailsTyped = { about?: unknown; learns?: unknown; places?: unknown; everyClass?: unknown; classes?: unknown };
 
+/** Counted as the database counts, where an emoji is one character. */
+const tooLong = (line: string | null) => line !== null && [...line].length > CLUB_LINE_MAX;
+
 /** What the admin typed, tidied and checked as the database will check it. */
 export function checkClubDetails(
   input: ClubDetailsTyped | null | undefined,
@@ -35,8 +38,8 @@ export function checkClubDetails(
   const about = cleanName(input?.about) || null;
   const learns = cleanName(input?.learns) || null;
   const typed = cleanName(input?.places);
-  if (about && about.length > CLUB_LINE_MAX) return { ok: false, wrong: "about" };
-  if (learns && learns.length > CLUB_LINE_MAX) return { ok: false, wrong: "learns" };
+  if (tooLong(about)) return { ok: false, wrong: "about" };
+  if (tooLong(learns)) return { ok: false, wrong: "learns" };
   const places = typed === "" ? null : /^\d{1,6}$/.test(typed) ? Number(typed) : 0;
   if (places !== null && (places < 1 || places > CLUB_PLACES_MAX)) return { ok: false, wrong: "places" };
   const classes = input?.everyClass !== true && Array.isArray(input?.classes) ? [...new Set(input.classes.map(String))] : [];
