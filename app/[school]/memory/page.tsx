@@ -27,6 +27,7 @@ import {
   type OwnRecordRow,
 } from "@/components/memory/my-memory";
 import { SKILLS_PAGE_COPY as SKILLS_COPY } from "@/lib/agent/skills-page";
+import { ruleIsOut } from "@/lib/agent/skills-read";
 import { todayInIndia } from "@/lib/attendance/register";
 import { listMyMemory, memoryCopy, searchOwnMemory } from "@/lib/memory/operations";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
@@ -116,7 +117,7 @@ export default async function MyMemoryPage({
       .eq("source", "rahat")
       .is("replaced_at", null),
     // The skills the person's sign-in reads (rahat_skills_read), for the way into "Your skills".
-    supabase.from("rahat_skills").select("scope, status").eq("school_id", schoolId).eq("side", "staff").in("status", ["active", "waiting"]),
+    supabase.from("rahat_skills").select("scope, status, rulebook_id, school_rulebook(removed_at)").eq("school_id", schoolId).eq("side", "staff").in("status", ["active", "waiting"]),
   ]);
   const terms = termsFor(settings);
 
@@ -171,7 +172,7 @@ export default async function MyMemoryPage({
   const { items: kept, way } = searchItems(mode === "search" ? searchPool(items, ways) : cardItems, filter, hits);
   const isAdmin = isAdminRole(actor.role);
   const skills = readData(skillRows) ?? [];
-  const skillsInUse = skills.filter((k) => k.status === "active").length;
+  const skillsInUse = skills.filter((k) => k.status === "active" && !ruleIsOut(k)).length;
   const skillsToAnswer = isAdmin ? skills.filter((k) => k.scope === "school" && k.status === "waiting").length : 0;
   const filtered = filter.words !== "" || filter.about !== "" || filter.closed;
   // The heading of the one card whose whole list shows; null when the person holds nothing on it.

@@ -333,6 +333,83 @@ describe("who each rule is for (audit F-045)", () => {
   });
 });
 
+describe("a procedure with its steps (Harsh, 28 November 2026)", () => {
+  const LATE_BUS = "Ring the driver\nIf the bus is more than 15 minutes late: ring each parent\nTell the front desk\nNote it in the bus book";
+  const bus = finding({ id: "f-bus", sentence: "A late bus is told to the parents.", procedureName: "Late bus", procedureSteps: LATE_BUS });
+  const steps = ["Ring the driver", "If the bus is more than 15 minutes late: ring each parent", "Tell the front desk", "Note it in the bus book"];
+
+  it("puts Late bus in the plan with its four steps, numbered under its own name, after the rules that are one line", () => {
+    const { plan, ready, rulebook } = makePlan(input({ findings: [bus, ...FINDINGS] }));
+    expect(ready).toBe(true);
+    expect(plan.procedures).toEqual([
+      { text: "A late bus is told to the parents.", whoSays: null, procedure: { name: "Late bus", steps } },
+      { text: "The leave form is not used.", whoSays: "Two Class teachers say" },
+    ]);
+    expect(planText(plan)).toContain(
+      [
+        "## How this school does things",
+        "",
+        "- The leave form is not used (two Class teachers say so).",
+        "",
+        "### Late bus",
+        "",
+        "A late bus is told to the parents.",
+        "",
+        "1. Ring the driver",
+        "2. If the bus is more than 15 minutes late: ring each parent",
+        "3. Tell the front desk",
+        "4. Note it in the bus book",
+        "",
+      ].join("\n"),
+    );
+    expect(rulebook).toContainEqual({ place: "procedure", words: "A late bus is told to the parents.", forKind: null, forCode: null, procedure: { name: "Late bus", steps } });
+  });
+
+  it("leaves a rule with no steps the one line it was, in the plan and in the rulebook", () => {
+    const { plan, rulebook } = makePlan(input({ findings: [finding({ id: "f-form", sentence: "The leave form is not used.", procedureName: null, procedureSteps: null })] , contradictions: [] }));
+    expect(plan.procedures).toEqual([{ text: "The leave form is not used.", whoSays: null }]);
+    expect(rulebook).toEqual([{ place: "procedure", words: "The leave form is not used.", forKind: null, forCode: null }]);
+    expect(Object.keys(plan.procedures[0]!).sort()).toEqual(["text", "whoSays"]);
+    expect(Object.keys(rulebook[0]!).sort()).toEqual(["forCode", "forKind", "place", "words"]);
+  });
+
+  it("keeps the plan from the heads while two procedures have one name, whatever its capitals", () => {
+    const again = finding({ id: "f-bus2", sentence: "The bus desk rings the driver.", procedureName: "late-bus", procedureSteps: "Ring the driver" });
+    const { ready, missing } = makePlan(input({ findings: [...FINDINGS, bus, again] }));
+    expect(ready).toBe(false);
+    expect(missing).toEqual(['Two procedures are called "late-bus": give one of them another name.']);
+  });
+
+  it("keeps Late bus and its steps when another interview turns out to say the same rule and now speaks for both", () => {
+    const first = finding({ id: "f-first", sentence: "Parents hear of a late bus.", procedureName: null, procedureSteps: null });
+    const { plan, ready, rulebook } = makePlan(input({ findings: [first, { ...bus, sameAs: "f-first" }, ...FINDINGS] }));
+    expect(ready).toBe(true);
+    expect(plan.procedures).toContainEqual({ text: "Parents hear of a late bus.", whoSays: null, procedure: { name: "Late bus", steps } });
+    expect(rulebook).toContainEqual({ place: "procedure", words: "Parents hear of a late bus.", forKind: null, forCode: null, procedure: { name: "Late bus", steps } });
+    // The one that speaks for the group is read first when it has steps of its own.
+    const own = { ...first, procedureName: "Bus is late", procedureSteps: "Ring the office" };
+    expect(makePlan(input({ findings: [{ ...bus, sameAs: "f-first" }, own, ...FINDINGS] })).plan.procedures[0]!.procedure).toEqual({ name: "Bus is late", steps: ["Ring the office"] });
+  });
+
+  it("keeps the plan from the heads while one rule for the same people has two procedures, and not when each is for other people", () => {
+    const again = { ...bus, id: "f-bus2", sentence: "A late bus is told  to the parents.", procedureName: "Bus breaks down", procedureSteps: "Ring the driver" };
+    const { ready, missing } = makePlan(input({ findings: [...FINDINGS, bus, again] }));
+    expect(ready).toBe(false);
+    expect(missing).toEqual(['Two procedures are written for one rule, "A late bus is told to the parents.": keep the steps under one of them.']);
+    const whoFor = { kinds: [{ id: "k-office", name: "Office" }], responsibilities: [] };
+    expect(makePlan(input({ findings: [...FINDINGS, bus, { ...again, forKind: "k-office" }], whoFor })).missing).toEqual([]);
+    expect(makePlan(input({ findings: [...FINDINGS, bus, { ...again, procedureName: null, procedureSteps: null }] })).missing).toEqual([]);
+  });
+
+  it("lists a step or a name that holds a chosen person's name for the owner to read first", () => {
+    const named = { ...bus, procedureName: "Mrs Kapoor's late bus", procedureSteps: "Ring the driver\nMr Karan Mehta rings each parent" };
+    expect(makePlan(input({ findings: [...FINDINGS, named] })).namesToCheck).toEqual([
+      { text: "Mrs Kapoor's late bus", name: "Mrs Kapoor" },
+      { text: "Mr Karan Mehta rings each parent", name: "Mr Karan Mehta" },
+    ]);
+  });
+});
+
 describe("the list of who a rule can be for, as the database answers it", () => {
   it("keeps each kind with an id and a name and each responsibility with a code and a name, and nothing else", () => {
     expect(

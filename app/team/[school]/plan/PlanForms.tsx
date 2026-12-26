@@ -5,20 +5,20 @@
  * pull request A11): making the next version with his lines on Finance and
  * on who will be able to see what, his check of the newest version, the
  * heads' go-ahead, his answer on each thing Rahat does not do yet, and the
- * heads' choice where the school said two things, and who each rule is for
- * (audit F-045). Every action makes the
- * plan from the case on the server (app/actions/case-plan.ts); the screen
+ * heads' choice where the school said two things, who each rule is for
+ * (audit F-045), and the name and steps of a rule that is a procedure
+ * (Harsh, 28 November 2026). Every action makes the plan from the case on the server (app/actions/case-plan.ts); the screen
  * sends only what the owner typed or chose.
  */
 
 import { useState } from "react";
-import { answerCaseGap, checkCasePlan, chooseCaseAccount, makeCasePlan, markCaseGapLibrary, markCaseRuleFor, recordCasePlanGoAhead, type PlanField } from "@/app/actions/case-plan";
+import { answerCaseGap, checkCasePlan, chooseCaseAccount, makeCasePlan, markCaseGapLibrary, markCaseRuleFor, recordCasePlanGoAhead, saveCaseProcedure, type PlanField } from "@/app/actions/case-plan";
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage, SelectField, TextAreaField, TextField } from "@/app/[school]/admin/ui/fields";
 import type { LibraryMark, OwnerAnswer } from "@/lib/adapting/plan";
 import { useCaseAction } from "../useCaseAction";
 import { GO_AHEAD_FROM_CHARS, LIBRARY_FOUND_CHARS, PLAN_COPY } from "./plan-copy";
-import type { ChoiceView, GapView, RuleFor, RuleView, VersionView } from "./plan-view";
+import type { ChoiceView, GapView, ProcedureView, RuleFor, RuleView, VersionView } from "./plan-view";
 
 const w = PLAN_COPY;
 
@@ -350,6 +350,92 @@ export function RulesFor({ slug, rules, choices }: { slug: string; rules: readon
     <ul className="mt-4 space-y-3">
       {rules.map((r) => (
         <RuleForPick key={r.id} slug={slug} rule={r} choices={choices} />
+      ))}
+    </ul>
+  );
+}
+
+/** One rule's name and steps: read as kept, and typed again when the team opens them. */
+function ProcedureSteps({ slug, rule }: { slug: string; rule: ProcedureView }) {
+  const [typed, setTyped] = useState<{ name: string; steps: string } | null>(null);
+  const { pending, at, rest, run, clear } = useCaseAction<PlanField>();
+  const p = w.procedures;
+  const close = () => {
+    setTyped(null);
+    clear();
+  };
+  return (
+    <li className="rounded-md border border-border p-4">
+      <p className="text-[16px] leading-[1.5] text-text">{rule.sentence}</p>
+      {typed === null ? (
+        <>
+          {rule.name !== null ? (
+            <div className="mt-3">
+              <p className="text-[16px] font-semibold leading-[1.5] text-text">{rule.name}</p>
+              <ol className="mt-1 list-decimal space-y-1 pl-6 text-[16px] leading-[1.5] text-text">
+                {rule.steps.map((step, i) => (
+                  <li key={i}>{step}</li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
+          <TextButton type="button" className="mt-2" onClick={() => setTyped({ name: rule.name ?? "", steps: rule.steps.join("\n") })}>
+            {rule.name === null ? p.add : p.change}
+          </TextButton>
+        </>
+      ) : (
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (pending) return;
+            run(() => saveCaseProcedure(slug, { findingId: rule.id, ...typed }), { onDone: () => setTyped(null) });
+          }}
+          className="mt-3 grid gap-y-4"
+        >
+          <TextField
+            id={`procedure-name-${rule.id}`}
+            label={p.name}
+            hint={p.nameHint}
+            value={typed.name}
+            onChange={(e) => setTyped({ ...typed, name: e.target.value })}
+            error={at("name")}
+            readOnly={pending}
+            autoComplete="off"
+            width="w-full"
+          />
+          <TextAreaField
+            id={`procedure-steps-${rule.id}`}
+            label={p.steps}
+            hint={rule.name === null ? p.stepsHint : `${p.stepsHint} ${p.emptyHint}`}
+            rows={6}
+            value={typed.steps}
+            onChange={(e) => setTyped({ ...typed, steps: e.target.value })}
+            error={at("steps")}
+            readOnly={pending}
+            width="w-full"
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <PrimaryButton type="submit" busy={pending}>
+              {pending ? p.saving : p.save}
+            </PrimaryButton>
+            <TextButton type="button" busy={pending} onClick={close}>
+              {p.cancel}
+            </TextButton>
+          </div>
+          <FormMessage error={rest} />
+        </form>
+      )}
+    </li>
+  );
+}
+
+export function ProceduresWithSteps({ slug, rules }: { slug: string; rules: readonly ProcedureView[] }) {
+  if (rules.length === 0) return <p className="mt-3 text-[15px] leading-[1.5] text-muted">{w.procedures.none}</p>;
+  return (
+    <ul className="mt-4 space-y-3">
+      {rules.map((r) => (
+        <ProcedureSteps key={r.id} slug={slug} rule={r} />
       ))}
     </ul>
   );

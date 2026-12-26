@@ -9,7 +9,9 @@
  * columns. The run itself is the socket's, as for a question the person
  * typed (staffAsker and ask), so it reads and proposes exactly as they may;
  * a task's skill is read under their sign-in too (skills-read.ts,
- * readSkillInUse), and the socket hands the run its version in use.
+ * readSkillInUse), and the socket hands the run its version in use. Whether
+ * a skill they can't use now only waits for its line of School rules is the
+ * service role's to say (readSkillsWaiting).
  * Rahat's clock uses the same deps while the person is away (./away-deps.ts,
  * with awayAsker): the run is then kept as started "while_away".
  */
@@ -18,7 +20,7 @@ import { readData } from "@/lib/supabase/read-guard";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type { DueDeps, DueMode, DueTask } from "./due";
 import { readScheduleRules } from "./scheduled-read";
-import { readSkillInUse } from "./skills-read";
+import { readSkillInUse, readSkillsWaiting } from "./skills-read";
 import { ask, type Asker, type SocketDeps } from "./socket";
 import type { AnyRahatTool } from "./tools";
 import type { ServerSupabase } from "./tools/context";
@@ -60,6 +62,7 @@ export function realDueDeps(who: { db: ServerSupabase; asker: Asker; deps: Socke
     },
     rules: () => readScheduleRules(db, asker.schoolId),
     skillInUse: async (skillId) => (await readSkillInUse(db, asker.schoolId, skillId)) !== null,
+    skillWaits: async (skillId) => (await readSkillsWaiting(await service(), asker.schoolId, [skillId])).has(skillId),
     async claim(taskId, was, next, stop) {
       const admin = await service();
       const moved = await admin

@@ -43,9 +43,10 @@ const input = (over: Partial<PlanInput> = {}): PlanInput => ({
   ...over,
 });
 
-/** The words of a page or a document, without markup, list markers or headings' hashes. */
+/** The words of a page or a document, without markup, list markers or headings' hashes; the drawing says the steps again, so it is read on its own. */
 const words = (s: string) =>
   s
+    .replace(/<figure.*?<\/figure>/gs, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/&#39;/g, "'")
     .replace(/&amp;/g, "&")
@@ -66,6 +67,42 @@ describe("the plan as the PDF the school keeps", () => {
     expect(html).toContain("(one Class teacher says so)");
     expect(html).toContain("Where the school said two things");
     expect(planTitle(plan, 3)).toBe("Version 3 of the plan for Green Valley School");
+  });
+
+  /** Late bus with its four steps, the second a question. */
+  const LATE_BUS = {
+    id: "f8",
+    sourceId: "doc",
+    sentence: "A late bus is told to the parents.",
+    outcome: "written_down" as const,
+    place: null,
+    gapWhy: null,
+    ownerAnswer: null,
+    libraryMark: null,
+    sameAs: null,
+    procedureName: "Late bus",
+    procedureSteps: "Ring the driver\nIf the bus is more than 15 minutes late: ring each parent\nTell the front desk\nNote it in the bus book",
+  };
+
+  it("draws Late bus as a flow diagram with its four steps numbered in words beside it, the If step as a question with Yes and No", () => {
+    const { plan } = makePlan(input({ findings: [...input().findings, LATE_BUS] }));
+    const html = planHtml(plan, 1);
+    expect(words(html)).toEqual(words(planText(plan).replace("Made on 1 December 2026.", "Version 1, made on 1 December 2026.")));
+    const drawing = /<figure.*?<\/figure>/s.exec(html)![0];
+    expect(drawing.replace(/<[^>]+>/g, "|").split(/\s*\|[\s|]*/).filter(Boolean)).toEqual(
+      ["1", "Ring the driver", "2", "The bus is more than 15 minutes late?", "No", "Yes", "Ring each parent", "3", "Tell the front desk", "4", "Note it in the bus book", "Done"],
+    );
+    expect(drawing).toContain('aria-label="Late bus as a flow diagram; its steps are written beside it."');
+    // Beside the drawing, in the same row: the steps.
+    expect(html).toMatch(/<div class="procedure"><figure.*<\/figure><ol><li><b>1\.<\/b> <span>Ring the driver<\/span><\/li>/s);
+  });
+
+  it("escapes a procedure's name and steps in the drawing and beside it", () => {
+    const { plan } = makePlan(input({ findings: [{ ...LATE_BUS, procedureName: 'Late "bus"', procedureSteps: "If <b>late</b>: ring <i>home</i>" }], contradictions: [] }));
+    const html = planHtml(plan, 1);
+    expect(html).not.toMatch(/<b>late|<i>home/i);
+    expect(html).toContain("&lt;b&gt;late&lt;/b&gt;: ring &lt;i&gt;home&lt;/i&gt;");
+    expect(html).toContain('aria-label="Late &quot;bus&quot; as a flow diagram');
   });
 
   it("escapes every word the school gave, and fetches nothing from outside the page", async () => {
@@ -101,6 +138,16 @@ describe("the plan as the PDF the school keeps", () => {
     if (hasPdftotext) {
       const read = execFileSync("pdftotext", ["-layout", "-", "-"], { input: Buffer.from(pdf) }).toString("utf8");
       expect(words(read)).toEqual(words(planHtml(plan, 2)));
+    }
+  });
+
+  it.skipIf(!canPrint)("prints Late bus on one page, the drawing and its steps", { timeout: testLimit(60_000) }, async () => {
+    const { plan } = makePlan(input({ findings: [LATE_BUS], contradictions: [] }));
+    const pdf = await printPdf(await printablePlan(plan, 1));
+    if (hasPdftotext) {
+      const pages = execFileSync("pdftotext", ["-raw", "-", "-"], { input: Buffer.from(pdf) }).toString("utf8").split("\f");
+      const its = pages.find((p) => p.includes("Late bus"))!.replace(/\s+/g, " ");
+      for (const said of ["1 Ring the driver", "The bus is more than 15 minutes late?", "Done", "4. Note it in the bus book"]) expect(its).toContain(said);
     }
   });
 });

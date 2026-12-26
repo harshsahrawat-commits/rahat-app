@@ -8,8 +8,11 @@
  *   and Edit steps, Older versions and Stop using it. A skill the person
  *   has on a schedule says when ("On a schedule: every Friday at 3 pm"), here
  *   and under From the school.
- * - From the school: the school's skills in use, read by all its staff; the
- *   admin alone changes or stops them (rahat_skill_to_change).
+ * - From the school: the school's skills in use, read by all its staff, or,
+ *   for one that came with a line of School rules, by whoever that line is
+ *   for; the admin alone changes or stops them (rahat_skill_to_change). One
+ *   whose line is taken out shows to the admin alone, and says that nobody
+ *   can use it for now.
  * - Waiting for your answer: for the admin, the school's skills a member of
  *   staff proposed, with Approve and Decline.
  * - Waiting for the admin: for whoever proposed one, while it waits.
@@ -34,6 +37,10 @@ export type PageSkill = {
   proposedBy: string | null;
   decidedAt: string | null;
   decidedBy: string | null;
+  /** Kept with a line of School rules when the school's plan was applied: for whoever that line is for. */
+  fromRules?: boolean;
+  /** That line is taken out of School rules: only the admin still finds the skill, and nobody uses it. */
+  ruleOut?: boolean;
 };
 
 export type PageVersion = { id: string; skillId: string; n: number; steps: string; writtenAt: string };
@@ -61,6 +68,10 @@ export type SkillCard = {
   older: { n: number; line: string; steps: string[] }[];
   /** Edit, Older versions and Stop using it: the owner's own, or the school's for the admin. */
   mayChange: boolean;
+  /** Set when it belongs to a line of School rules. */
+  fromRules?: true;
+  /** Set while that line is taken out, so nobody can use it. */
+  ruleOut?: true;
 };
 
 export type SkillsPageModel = {
@@ -80,7 +91,7 @@ export const SKILLS_PAGE_COPY = {
   none: 'You have no skills yet. After Rahat has done something for you in the Rahat bar, say "keep this as a skill" and give it a name, or describe the steps and ask Rahat to keep them.',
   yours: "Yours",
   school: "From the school",
-  schoolHint: "Every member of staff can use these. The school's admin changes them.",
+  schoolHint: "The school keeps these for you to use. Only the school's admin changes them.",
   toAnswer: "Waiting for your answer",
   toAnswerHint: "A member of staff asked for these to be the school's skills. Once you approve one, every member of staff can use it.",
   proposed: "Waiting for the admin",
@@ -102,12 +113,17 @@ export const SKILLS_PAGE_COPY = {
 
   stop: "Stop using it",
   stopLabel: (name: string) => `Stop using ${name}`,
-  stopQuestion: (name: string, school: boolean, scheduled = false) =>
+  stopQuestion: (name: string, school: boolean, scheduled = false, fromRules = false, ruleOut = false) =>
     `${
-      school
+      school && ruleOut
+        ? `Stop "${name}" for good? It won't come back with its rule. A stopped skill can't be started again; you can keep a new one.`
+        : school && fromRules
+        ? `Stop "${name}" for everyone its line in School rules is for? The line stays. A stopped skill can't be started again; you can keep a new one.`
+        : school
         ? `Stop "${name}" for every member of staff? A stopped skill can't be started again; you can keep a new one.`
         : `Stop using "${name}"? A stopped skill can't be started again; you can keep a new one.`
     }${school || scheduled ? " A scheduled task that follows it won't run again." : ""}`,
+  ruleOut: "Its rule is taken out of School rules, so nobody can use it for now. It comes back with the rule.",
   onSchedule: (when: string) => `On a schedule: ${when.charAt(0).toLowerCase()}${when.slice(1)}`,
   stopConfirm: "Stop using it",
   stopping: "Stopping…",
@@ -189,7 +205,7 @@ export function skillsPage(
       line = `${by ? `Proposed by ${by}` : "Proposed"} on ${dayWords(s.createdAt, today)}. ${written ?? "Version 1"}`;
     } else {
       const by = who(s.decidedBy);
-      line = `${by ? `Approved by ${by}` : "For all staff"} on ${dayWords(s.decidedAt ?? s.createdAt, today)}. ${written ?? "Version 1"}. ${usedLine(uses, today)}`;
+      line = `${s.fromRules ? "From School rules" : by ? `Approved by ${by}` : "For all staff"} on ${dayWords(s.decidedAt ?? s.createdAt, today)}. ${written ?? "Version 1"}. ${usedLine(uses, today)}`;
     }
     const card: SkillCard = {
       skillId: s.id,
@@ -207,6 +223,8 @@ export function skillsPage(
         .filter((v) => v.n !== current.n)
         .map((v) => ({ n: v.n, line: `Version ${v.n}, written on ${dayWords(v.writtenAt, today)}`, steps: stepList(v.steps) })),
       mayChange: s.scope === "personal" || input.admin,
+      ...(s.fromRules ? { fromRules: true as const } : {}),
+      ...(s.ruleOut ? { ruleOut: true as const } : {}),
     };
     if (s.scope === "personal") model.yours.push(card);
     else if (s.status === "active") model.school.push(card);

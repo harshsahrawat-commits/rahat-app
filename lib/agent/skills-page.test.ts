@@ -78,6 +78,35 @@ describe("Your skills", () => {
     expect(skillsPage({ ...input, names: new Map(), admin: false }, NOW).school[0].line).toMatch(/^For all staff on 20 October\. Version 1\./);
   });
 
+  it("says a skill that came from School rules is from there, on the day, and who stopping it touches", () => {
+    // Harsh, 28 November 2026: a procedure with steps becomes a school skill; it is for whoever its line in School rules is for.
+    const cash = skill("cash", "Cash counting", { scope: "school", decidedAt: "2026-11-03T06:00:00Z", fromRules: true });
+    const versions = [version("cash", 1, "Count the notes\nWrite the total in the cash book", "2026-11-03T06:00:00Z"), ...VERSIONS];
+    const page = skillsPage({ skills: [cash, PTM], versions, uses: [], names: NAMES, me: BOSE, admin: true }, NOW);
+    expect(page.school.map((c) => [c.name, c.line, c.fromRules ?? false])).toEqual([
+      ["Cash counting", "From School rules on 3 November. Version 1. Not used yet", true],
+      ["PTM slips", "Approved by Ms Anita Bose on 20 October. Version 1. Not used yet", false],
+    ]);
+    expect(SKILLS_PAGE_COPY.stopQuestion("Cash counting", true, false, true)).toBe(
+      `Stop "Cash counting" for everyone its line in School rules is for? The line stays. A stopped skill can't be started again; you can keep a new one. A scheduled task that follows it won't run again.`,
+    );
+    expect(SKILLS_PAGE_COPY.schoolHint).not.toContain("Every member of staff");
+  });
+
+  it("tells the admin when a skill's rule is taken out of School rules, so nobody uses it for now, and lets her stop it for good", () => {
+    const cash = skill("cash", "Cash counting", { scope: "school", decidedAt: "2026-11-03T06:00:00Z", fromRules: true, ruleOut: true });
+    const versions = [version("cash", 1, "Count the notes\nWrite the total in the cash book", "2026-11-03T06:00:00Z"), ...VERSIONS];
+    const page = skillsPage({ skills: [cash, PTM], versions, uses: [], names: NAMES, me: BOSE, admin: true }, NOW);
+    expect(page.school.map((c) => [c.name, c.ruleOut ?? false, c.mayChange])).toEqual([
+      ["Cash counting", true, true],
+      ["PTM slips", false, true],
+    ]);
+    expect(SKILLS_PAGE_COPY.ruleOut).toBe("Its rule is taken out of School rules, so nobody can use it for now. It comes back with the rule.");
+    expect(SKILLS_PAGE_COPY.stopQuestion("Cash counting", true, false, true, true)).toBe(
+      `Stop "Cash counting" for good? It won't come back with its rule. A stopped skill can't be started again; you can keep a new one. A scheduled task that follows it won't run again.`,
+    );
+  });
+
   it("puts a waiting school skill before the admin to answer, and before whoever proposed it to wait", () => {
     const input = { skills: [WAITING], versions: VERSIONS, uses: [], names: NAMES };
     const admin = skillsPage({ ...input, me: BOSE, admin: true }, NOW);

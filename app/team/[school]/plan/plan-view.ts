@@ -15,11 +15,12 @@
  * inside makePlan(), from the roles of the people chosen, never here.
  */
 
-import { groupLeads, LIBRARY_MARKS, makePlan, OWNER_ANSWERS, type LibraryMark, type OwnerAnswer, type PlanCheck, type PlanInput, type WeekTwoPlan, type WhoFor } from "@/lib/adapting/plan";
+import { groupLeads, holdersOfSteps, LIBRARY_MARKS, makePlan, OWNER_ANSWERS, type LibraryMark, type OwnerAnswer, type PlanCheck, type PlanInput, type WeekTwoPlan, type WhoFor } from "@/lib/adapting/plan";
 import { OUTCOMES, PLACES, type Outcome } from "@/lib/adapting/night";
 import { todayInIndia } from "@/lib/attendance/register";
 import { keptProposal } from "@/lib/adapting/case-reading";
 import type { Proposal } from "@/lib/adapting/proposals";
+import { stepList } from "@/lib/agent/skills";
 import { SCHOOL_DOCUMENT_KIND_NAMES } from "@/lib/documents/school-documents";
 import type { ProposalRead } from "../reading-view";
 import { GO_AHEAD_FROM_CHARS, PLAN_COPY } from "./plan-copy";
@@ -65,6 +66,9 @@ type FindingRow = {
   /** Who the rulebook line made from it is for (audit F-045); left out by a case read before the columns came. */
   for_kind?: string | null;
   for_code?: string | null;
+  /** A written-down rule that is a procedure: its short name, and its steps one a line. */
+  procedure_name?: string | null;
+  procedure_steps?: string | null;
 };
 type ContradictionRow = { id: string; what: string; chosen_finding_id: string | null; chosen_at: string | null };
 type LinkRow = { contradiction_id: string; finding_id: string };
@@ -195,6 +199,8 @@ export function planInputFrom(c: PlanCase, madeOn: string, lines: { finance: rea
       sameAs: f.same_as !== null && findingIds.has(f.same_as) ? f.same_as : null,
       forKind: f.for_kind ?? null,
       forCode: f.for_code ?? null,
+      procedureName: f.procedure_name ?? null,
+      procedureSteps: f.procedure_steps ?? null,
     })),
     contradictions: c.contradictions.map((x) => ({
       id: x.id,
@@ -220,14 +226,19 @@ export function planBody(check: PlanCheck): SavedPlan {
 }
 
 const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
+const procedure = (v: unknown): boolean => {
+  const p = v as { name?: unknown; steps?: unknown } | null;
+  return typeof p === "object" && p !== null && typeof p.name === "string" && strings(p.steps) && p.steps.length > 0;
+};
 const line = (v: unknown): boolean => {
-  const l = v as { text?: unknown; whoSays?: unknown; forWho?: unknown } | null;
+  const l = v as { text?: unknown; whoSays?: unknown; forWho?: unknown; procedure?: unknown } | null;
   return (
     typeof l === "object" &&
     l !== null &&
     typeof l.text === "string" &&
     (l.whoSays === null || typeof l.whoSays === "string") &&
-    (l.forWho === undefined || typeof l.forWho === "string")
+    (l.forWho === undefined || typeof l.forWho === "string") &&
+    (l.procedure === undefined || procedure(l.procedure))
   );
 };
 const lines = (v: unknown): boolean => Array.isArray(v) && v.every(line);
@@ -420,13 +431,49 @@ export const ruleForOf = (f: { for_kind?: string | null; for_code?: string | nul
  * accounts of an open choice too, since either may become the rule. In the
  * case's order.
  */
-export function rulesView(c: Pick<PlanCase, "people" | "sources" | "findings" | "contradictions" | "links">): RuleView[] {
+export function rulesView(c: RuleCase): RuleView[] {
+  return ruleFindings(c).map((f) => ({ id: f.id, sentence: f.sentence, forWho: ruleForOf(f) }));
+}
+
+type RuleCase = Pick<PlanCase, "people" | "sources" | "findings" | "contradictions" | "links">;
+
+function ruleFindings(c: RuleCase): FindingRow[] {
   const { findings, lead, turnedDown } = choiceState(c);
   return findings
     .filter((f) => lead(f.id) === f.id && !turnedDown.has(f.id))
     .filter((f) => (f.outcome === "fits" && isPlanPlace(f.place)) || f.outcome === "written_down")
-    .filter((f) => f.sentence.trim() !== "")
-    .map((f) => ({ id: f.id, sentence: f.sentence, forWho: ruleForOf(f) }));
+    .filter((f) => f.sentence.trim() !== "");
+}
+
+/** A rule in the school's own words, with its short name and steps once the team wrote them: a procedure. */
+export type ProcedureView = { id: string; sentence: string; name: string | null; steps: string[] };
+
+/**
+ * The rules that can be a procedure with steps (Harsh, 28 November 2026): of
+ * the rules above, those written down as how the school does things. One that
+ * fits a place of Rahat's own is set up there, so it has no steps to follow.
+ */
+export function proceduresView(c: RuleCase): ProcedureView[] {
+  return ruleFindings(c)
+    .filter((f) => f.outcome === "written_down")
+    .map((f) => {
+      const held = stepsHeld(c, f.id)[0];
+      return { id: f.id, sentence: f.sentence, name: held?.procedureName ?? null, steps: stepList(held?.procedureSteps ?? "") };
+    });
+}
+
+/** The findings that hold the steps of the rule this finding speaks for, by id, the plan's own first (lib/adapting/plan.ts); none while it has no steps. */
+export function procedureHolders(c: RuleCase, leadId: string): string[] {
+  return stepsHeld(c, leadId).map((f) => f.id);
+}
+
+function stepsHeld(c: RuleCase, leadId: string) {
+  const { findings, lead } = choiceState(c);
+  const group = findings.filter((f) => lead(f.id) === leadId);
+  return holdersOfSteps(
+    leadId,
+    group.map((f) => ({ id: f.id, outcome: f.outcome, procedureName: f.procedure_name, procedureSteps: f.procedure_steps })),
+  );
 }
 
 /** What a rule can be for, for the team's choice: everyone first, then the school's kinds, then the responsibilities, each by name. */

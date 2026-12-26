@@ -5,6 +5,7 @@
  */
 
 import type { LibraryMark, OwnerAnswer } from "@/lib/adapting/plan";
+import { SKILL_MAX_STEPS, SKILL_NAME_MAX, SKILL_STEP_MAX } from "@/lib/agent/skills";
 
 export const PLAN_COPY = {
   title: "The week-two plan",
@@ -107,6 +108,21 @@ export const PLAN_COPY = {
     label: "For",
     everyone: "Everyone",
   },
+  procedures: {
+    title: "Procedures with steps",
+    lead: "When a rule is something staff do step by step, give it a short name and its steps, as the school said them. The plan draws it as a flow diagram with the steps beside it, and applying the plan makes it a school skill.",
+    none: "Nothing in the case is written down as how the school does things yet.",
+    name: "Name",
+    nameHint: 'Short, as staff will ask for it: "Late bus".',
+    steps: "Steps",
+    stepsHint: 'One step a line, in order. Write a choice as "If the bus is more than 15 minutes late: ring each parent", and it is drawn as a question.',
+    emptyHint: "Empty both boxes and save to make it a rule without steps.",
+    add: "Add steps",
+    change: "Edit steps",
+    save: "Save",
+    saving: "Saving…",
+    cancel: "Cancel",
+  },
   refusals: {
     gone: "That is no longer in this case file. Reload the page.",
     struck: "That finding was struck out. Reload the page.",
@@ -114,6 +130,9 @@ export const PLAN_COPY = {
     notAccount: "That is not one of the things the school said here.",
     notRule: "That finding does not become a rule. Reload the page.",
     whoFor: "Choose who the rule is for from the list. Reload the page.",
+    notProcedure: "That finding is not written down as how the school does things. Reload the page.",
+    procedureName: `Give the procedure a name of at most ${SKILL_NAME_MAX} characters.`,
+    steps: `Write one step a line: at most ${SKILL_MAX_STEPS} steps, each under ${SKILL_STEP_MAX} characters.`,
     finance: "Write at most 20 names, each under 200 characters.",
     access: "Write at most 60 lines, each under 400 characters.",
     from: "Say who gave the go-ahead, in under 300 characters.",
