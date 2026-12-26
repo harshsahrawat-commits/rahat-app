@@ -31,6 +31,10 @@
  * Rahat's 2, and removes the row), whether it suggests the principal, and
  * whom it puts first among the free.
  *
+ * The times families come to a parent-teacher meeting by roll number (audit
+ * F-286) are one more, saved as one row of three numbers; all three boxes
+ * empty removes it, so families are given no time.
+ *
  * The school's details (its name, board and UDISE code) are not settings:
  * they are columns of the school's own row in `schools`, written as the admin
  * (the row's update policy admits the admin, migration 20260627120001:148).
@@ -42,6 +46,7 @@ import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { settingsCopy, type SettingsCopy } from "@/app/[school]/admin/settings/copy";
 import { checkSchoolDetails, type DetailsCheck, type DetailsInput } from "@/app/[school]/admin/settings/details";
 import { classRenames, renameProblem, type ClassRename } from "@/app/[school]/admin/settings/rename";
+import { lastRollWithTime } from "@/lib/calendar/ptm-times";
 import { recordEvent } from "@/lib/events";
 import type { AdminActor } from "@/lib/school/admin-action";
 import { setupErrorKind } from "@/lib/school/setup-errors";
@@ -50,9 +55,11 @@ import { readSchoolSettings } from "@/lib/settings/read";
 import {
   DEFAULT_SETTINGS,
   EARLY_COLLECTION,
+  parsePtmTimesInput,
   parseSettingInput,
   type ClassWord,
   type EarlyCollection,
+  type PtmTimes,
   type SchoolSettings,
   type SettingInput,
   type SettingKey,
@@ -117,7 +124,7 @@ function settingRefusal(error: DbError, key: SettingKey): Refusal {
 async function writeSetting(
   actor: AdminActor,
   key: SettingKey,
-  value: string | number,
+  value: string | number | PtmTimes,
 ): Promise<{ ok: true; id: string } | Refusal> {
   const { data, error } = await actor.supabase
     .from("school_settings")
@@ -135,7 +142,7 @@ async function recordSetting(
   id: string | null,
   action: "school_setting.updated" | "school_setting.removed",
   key: SettingKey,
-  value: string | number | null,
+  value: string | number | PtmTimes | null,
 ) {
   await recordEvent(actor.supabase, {
     schoolId: actor.schoolId,
@@ -317,7 +324,8 @@ async function clearSetting(
     | "leaver_access_days"
     | "family_leaver_access_days"
     | "long_leave_plan_days"
-    | "early_collection",
+    | "early_collection"
+    | "ptm_times",
 ): Promise<SetupResult> {
   const { data, error } = await actor.supabase
     .from("school_settings")
@@ -578,6 +586,47 @@ export async function saveNoticePeriod(
     if (!saved.ok) return saved;
     await recordSetting(actor, saved.id, "school_setting.updated", key, parsed.value);
   }
+  revalidatePath("/[school]", "layout");
+  return { ok: true };
+}
+
+/**
+ * Parent-teacher meeting times by roll number (audit F-286): when the first
+ * slot starts, how many roll numbers a slot holds and how long it lasts,
+ * saved together as one row (lib/calendar/ptm-times.ts works out each
+ * child's slot). All three boxes empty removes the row, so families are
+ * given no time.
+ */
+export async function savePtmTimes(slug: string, input: { from: string; perSlot: string; minutes: string }): Promise<SetupResult> {
+  const words = copy.ptmTimes.errors;
+  const parsed = parsePtmTimesInput({ from: String(input?.from ?? ""), perSlot: String(input?.perSlot ?? ""), minutes: String(input?.minutes ?? "") });
+  if (!parsed.ok) {
+    const error =
+      parsed.field === "from"
+        ? parsed.reason === "missing"
+          ? words.fromMissing
+          : words.notATime
+        : parsed.reason === "missing"
+          ? parsed.field === "perSlot"
+            ? words.perSlotMissing
+            : words.minutesMissing
+          : parsed.reason === "out_of_range"
+            ? parsed.field === "perSlot"
+              ? words.perSlotOutOfRange
+              : words.minutesOutOfRange
+            : words.notWholeNumber;
+    return { ok: false, error, field: parsed.field };
+  }
+  // Times where not even the first slot ends before midnight give no family a time (#1891).
+  if (parsed.value !== null && lastRollWithTime(parsed.value) === 0) return { ok: false, error: words.noSlotBeforeMidnight, field: "from" };
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  if (parsed.value === null) return clearSetting(actor, "ptm_times");
+  const saved = await writeSetting(actor, "ptm_times", parsed.value);
+  if (!saved.ok) return saved;
+  await recordSetting(actor, saved.id, "school_setting.updated", "ptm_times", parsed.value);
   revalidatePath("/[school]", "layout");
   return { ok: true };
 }

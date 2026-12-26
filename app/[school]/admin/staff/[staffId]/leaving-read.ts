@@ -48,7 +48,7 @@ async function departmentNames(supabase: ServerSupabase, schoolId: string, ids: 
 }
 
 /** Section names ("3-A") by id. */
-async function sectionNames(supabase: ServerSupabase, schoolId: string, ids: readonly string[]): Promise<Map<string, string>> {
+export async function sectionNames(supabase: ServerSupabase, schoolId: string, ids: readonly string[]): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
   const [sections, classes] = await Promise.all([
     readData(await supabase.from("sections").select("id, name, class_level_id").eq("school_id", schoolId).in("id", [...ids])) ?? [],

@@ -72,6 +72,8 @@ export const TRIGGER_HINTS = [
   "ability_class_unknown",
   "ability_moves",
   "ability_is_dated",
+  // 20261226190000: an ability for a Section of a year the school has moved on from (#1741).
+  "ability_session_over",
   "staff_email_not_sign_in",
   // 20261003230000: one Class teacher per Section at a time, and a post title
   // held only by someone on its kind (#64).
