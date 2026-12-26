@@ -40,12 +40,12 @@ child's place.
 | 4 | Bus 4 has 48 seats and 48 children on its route to school. The 49th is refused, and Bus 4 cannot be set to 40 seats while 48 ride. If one of the 48 leaves the bus on 15 January, the 49th can start on the 16th. | Part 1 |
 | 5 | Aarav's last day at the school is 20 February, so his place ends that day, and one that was to begin later goes. Ramesh's (driver) last day ends his place on Bus 4 the same way. | Part 1 |
 | 6 | Aarav's place is read by his family, Mr Khan, the admin, the principal, his Class teacher Mrs Sharma (teacher; Class teacher of 6-B), and Kavita (marshal of Bus 4) if she signs in, on the days he rides her bus. The Class teacher of 4-A, another family, a marshal of another bus and another school do not read it. | Part 1 |
-| 7 | Aarav's mother sees his bus, his stop and the two times in her app, and nobody else's child, stop or phone number. | Part 1 reads it; her app shows it later |
+| 7 | Aarav's mother sees his bus, his stop and the two times in her app, and nobody else's child, stop or phone number. | Parts 1 and 3 |
 | 8 | On a morning when Bus 4 is late, Mr Khan sends one notice, and it reaches the families whose children ride Bus 4 that day and nobody on Bus 7. | Not yet |
 | 9 | Putting Aarav on a bus, moving him or taking him off changes nothing in his fees. | Part 1 |
 | 10 | A school that does not use Transport in Rahat sees it nowhere. | Part 1 |
 | 11 | The road to Sector 21 is dug up, so from Monday 11 to Friday 15 January the stop "Sector 21 market" is at 6:55 in place of 7:05. On Saturday 16 January it is 7:05 again and Mr Khan changes nothing. | Part 1 |
-| 12 | Aarav's mother, Mrs Sharma, the principal and Mr Khan read that change once, with the reason, the days, and the time before and after. A family whose bus, stop and time stay the same hears nothing. | Part 1 reads it; the screens show it later |
+| 12 | Aarav's mother, Mrs Sharma, the principal and Mr Khan read that change once, with the reason, the days, and the time before and after. A family whose bus, stop and time stay the same hears nothing. | Parts 1 and 3 |
 | 13 | The log shows who made each change, when and why, from which day until which, what it was and what it became. Nobody can change a line of it. | Part 1 |
 
 ## Part 1: buses, and which child boards where (20261223090000)
@@ -151,7 +151,10 @@ only, and a kind that reaches only its own children cannot hold it.
 |---|---|
 | Transport (`/transport`) | Sees every bus, Bus 4 before Bus 10, with its number plate, its seats, who drives it today, who its marshal is, up to which day when that ends, and who has either job next. A bus with nobody on a job today says so in red. Below them, every route with the bus that runs it today, the bus planned after it, and how many stops it has. Adds a bus, or a route with its bus. |
 | One bus (`/transport/buses/[busId]`) | Changes its name, number plate and seats, removes it, and names its driver and marshal: from a day, until a day or for good, with an optional reason. Suresh (driver) drives Bus 4 from 11 to 15 January while Ramesh (driver) is away, and Ramesh has it again on the 16th by itself. The routes the bus runs are listed there, each with every stretch of days it does. |
-| One route (`/transport/routes/[routeId]`) | Changes its name, removes it with its stops, and says which bus runs it: Bus 9 from 11 to 15 January while Bus 4 is in the workshop, and Bus 4 again on the 16th by itself. Adds a stop with its pick-up time, its drop time or both, and changes them for good or for some days. Every change to come is written beside what stands today, and the days nothing holds are said ("No bus from 16 January"). |
+| One route (`/transport/routes/[routeId]`) | Changes its name, removes it with its stops, and says which bus runs it: Bus 9 from 11 to 15 January while Bus 4 is in the workshop, and Bus 4 again on the 16th by itself. Adds a stop with its pick-up time, its drop time or both, and changes them for good or for some days. Every change to come is written beside what stands today, and the days nothing holds are said ("No bus from 16 January"). Below are the seats left on the way to school and on the way home, and every child who rides the route in the order the bus meets them; ticked children move to another stop or route together, all or none, each only on the journeys they ride this route. |
+| Children (`/transport/children`) | Finds a child by name or admission number, with the Students page's own search, and sees the stop, the time, the route and the bus that take them to school and home today. |
+| One child (`/transport/children/[studentId]`) | Sees which bus takes Aarav (6-B) to school and home, today and as planned, in the words his family reads (`child_bus()`). Gives him a stop for one journey or both, or takes him off, from a day, until a day or for good, with an optional reason the family reads. |
+| Bus list (`/transport/routes/[routeId]/list`) | Prints the list the driver and the marshal keep on the bus, for the day a phone or Rahat fails on the road: one route on one day, today or to come, with its bus, number plate, driver and marshal, and each child in the order the bus meets them with their Section, the stop and time of each journey, blood group and the family's main contact. Conditions, allergies and medicines are not on paper; they stay in the child's "In an emergency" box. |
 | Changes (`/transport/changes`) | Reads the log (`bus_changes`), newest first, fifty lines a page: who changed what, when, why, for which days, what it was and what it became. What one person saved in one step stands together. Opened from a bus or a route it holds only that one's changes, without the children's own moves. |
 
 - **Who opens them:** whoever `schools_i_keep_transport()` names, the admin
@@ -184,18 +187,63 @@ only, and a kind that reaches only its own children cannot hold it.
 - **A planned change is read from the same dated rows the family is told
   from.** `ahead()` puts them in order for the pages, and one test on a real
   database compares it with `child_bus()` day by day.
+- **Moving many children never adds a ride.** A ticked child moves only on the
+  journeys they ride this route (`placesToMove()`), and a way home on another
+  route stays. When a ticked child rides a chosen journey here on only some of
+  the days, because they are to join or leave, or rides neither, nobody is moved
+  and that child is changed on their own page.
+- **The seats left are counted for each day to come,** from the bus that runs
+  the route that day and the children who ride it (`seatsLeft()`). The database
+  alone gives or refuses a seat, and one test on a real database tries a child
+  on each day and compares the two.
+- **Nothing on these pages changes a fee.**
 - **The person is chosen from the staff list,** those with a bus title first,
   each with the bus they are on. The admin's account is left out, because it is
   nobody's driver (the owner, 3 October 2026).
 
+## Part 3: the bus on the child's own pages
+
+| Page | Who | What it says |
+|---|---|---|
+| The family's page of the child (`/parent/children/[studentId]`, from `GET /api/parent/children/[studentId]/bus`) | Aarav's (6-B) family | "School bus": Bus 4, Sector 21 market at 7:05 am to school, and 2:35 pm to home, and each change to come with its days. |
+| The staff's child page (`/students/[studentId]`) | Mr Khan (Transport in-charge), the admin, the principal and Mrs Sharma (teacher; Class teacher of 6-B) | The same words, under "In an emergency". |
+
+- **One read and one drawing.** `readChildBus()` asks `transport_on()` and then
+  `child_bus()`, and `ChildRides` draws the answer there and on the Transport
+  page of the child, so the school and the family never read two versions.
+- **Nothing is said when there is nothing to show:** at a school that does not
+  use transport, to a person who may not read this child's bus, and for a child
+  who rides none today or on a day to come. A child taken off the bus is said
+  to be "Not on a bus" for the 30 days the news of it stands, because "See bus"
+  on that news opens this part. A read that fails says so.
+
+### When a bus, a stop or a time changes
+
+| Who | Where | What they read |
+|---|---|---|
+| Aarav's (6-B) family | "For your information" on their pages and the bell (`GET /api/parent/waiting`) | "Change to Aarav Sharma's school bus": "To school, 11 January 2027 to 15 January 2027: Bus 4, Sector 21 market at 6:55 am instead of 7:05 am", and the reason. |
+| Mr Khan (Transport in-charge), the admin, the principal and Mrs Sharma (teacher; Class teacher of 6-B) | "For your information" on their home page and the bell | The same words for one child. A day of several is one item, "School bus changes for 40 children", that opens the day's list. |
+| The same staff | Bus changes (`/bus-changes?on=2027-01-08`) | Every change saved that day, each once with the children it is true of. |
+
+- **The database decides who hears of what** (`bus_rides_changed()`), and keeps
+  a line only when the bus, the stop or the time is different, so nobody else
+  is told. An item stays 30 days or until the person clears it.
+- **One day is one item for the school,** so the principal is not shown forty
+  items when a stop's time moves (`staffBusItems()`). Its key carries the last
+  save, so a day already cleared comes back when more is changed on it.
+- **A member of staff whose own child rides reads that child's news in the
+  family's app only** (`asStaff()`; one test on a real database compares it
+  with what the database answers).
+- **It is an item in Rahat, not a phone message:** Rahat reaches families only
+  inside the app today.
+
 ## Not built yet
 
-Transport in the side menu; the children on a bus with the seats left and the
-printed Bus list; the bus in the family's app and on the child's page; the late-bus notice to one bus's families; a
-family asking for a stop. Until those pages come, the list shown before a
-member of staff's last day is saved does not say that a bus is left without
-its driver or marshal. After those: Driver and Marshal as user types with a
-page of their own, the boarding record, handing a small child over at the
-stop, and late and early messages. A new school's present buses, drivers and
+Transport in the side menu; the late-bus notice to one bus's families; a
+family asking for a stop.
+Until those pages come, the list shown before a member of staff's last day is
+saved does not say that a bus is left without its driver or marshal. After
+those: Driver and Marshal as user types with a page of their own, the boarding
+record, handing a small child over at the stop, and late and early messages. A new school's present buses, drivers and
 routes loaded from its own sheet, and the best routes Rahat works out, which
 write through the functions above. Left for later: the bus's live position.

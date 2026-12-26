@@ -240,6 +240,7 @@ export async function readGivenBack(
   // Named as the page's Teaching list names them.
   const teaching = new Map(mine.teaching.map((t) => [t.id, `${t.groupName ? `${t.subject} (${t.groupName})` : t.subject}, ${t.sections}`] as const));
   const duties = new Map(mine.duties.map((d) => [d.id, d.where ? `${d.label}, ${d.where}` : d.label] as const));
+  const ofClosedGroup = new Set(mine.duties.flatMap((d) => (d.groupClosedOn ? [d.id] : [])));
   const deptOf = new Map(places.map((p) => [p.id, p.departments?.built_in_key === "office" ? "the Office" : (p.departments?.name ?? "a department")] as const));
   const departmentById = new Map(removedDepartments.map((d) => [d.id, d.built_in_key === "office" ? "the Office" : d.name] as const));
   for (const [place, department] of removedPlaces) {
@@ -253,7 +254,7 @@ export async function readGivenBack(
       return [{ label: `their place in ${dept}`, change, headStaysEnded: r.head_stays_ended, dept }];
     }
     const label = r.kind === "teaching" ? teaching.get(r.row_id) : duties.get(r.row_id);
-    return [{ label: label ?? (r.kind === "teaching" ? "a class they teach" : "a responsibility"), change, headStaysEnded: false }];
+    return [{ label: label ?? (r.kind === "teaching" ? "a class they teach" : "a responsibility"), change, headStaysEnded: false, ...(r.kind === "responsibility" && ofClosedGroup.has(r.row_id) ? { groupClosed: true as const } : {}) }];
   });
 }
 

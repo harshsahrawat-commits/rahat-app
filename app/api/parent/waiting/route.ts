@@ -23,6 +23,7 @@ import { readToldToFamily, type ToldToFamily } from "@/lib/memory/tellings";
 import { parentLeave } from "@/lib/children-leave/rows";
 import type { ChildLeave } from "@/lib/children-leave/leave";
 import { toChecks, toConfirmation, type Confirmation, type DetailCheck } from "@/lib/parent/confirmation";
+import { toRideChanges } from "@/lib/transport/ride-changes";
 
 export const runtime = "nodejs";
 
@@ -128,7 +129,7 @@ export async function GET(req: Request) {
   // Only the days the lists can hold: today and the 30 days of "For your information".
   const first = addDays(today, -(INFO_DAYS - 1));
   const keeping = children.filter((c) => atSchool.has(c.id));
-  const [registers, sent, shared, remarked, calendars, told, changed, substituted, issued, invited, conversations, noted, onLeave, unpaid, confirmations, asked, collected, certified] = await Promise.all([
+  const [registers, sent, shared, remarked, calendars, told, changed, substituted, issued, invited, conversations, noted, onLeave, unpaid, confirmations, asked, collected, rides, certified] = await Promise.all([
     Promise.all(children.map((c) => supabase.rpc("parent_child_attendance", { stu: c.id }))),
     supabase.rpc("parent_notices"),
     Promise.all(children.map((c) => supabase.rpc("parent_child_results", { stu: c.id }))),
@@ -168,9 +169,16 @@ export async function GET(req: Request) {
       .gte("collected_on", first)
       .order("collected_at", { ascending: false })
       .limit(200),
+    Promise.all(
+      schools.map((school) =>
+        supabase
+          .rpc("bus_rides_changed", { p_school: school, p_since: `${first}T00:00:00+05:30` })
+          .in("student_id", children.filter((c) => c.schoolId === school).map((c) => c.id)),
+      ),
+    ),
     Promise.all(children.map((c) => supabase.rpc("parent_child_certificate_requests", { stu: c.id }))),
   ]);
-  const broken = [...registers, sent, ...shared, ...remarked, ...calendars, ...told, ...changed, ...substituted, ...issued, invited, conversations, noted, ...onLeave, unpaid, ...confirmations, ...asked, collected, ...certified].find((r) => r.error);
+  const broken = [...registers, sent, ...shared, ...remarked, ...calendars, ...told, ...changed, ...substituted, ...issued, invited, conversations, noted, ...onLeave, unpaid, ...confirmations, ...asked, collected, ...rides, ...certified].find((r) => r.error);
   if (broken) return failed(session.user.id, broken.error);
 
   const marks = new Map<string, ChildMark[]>(
@@ -203,6 +211,7 @@ export async function GET(req: Request) {
   );
 
   const collections = toFamilyCollections(collected.data ?? []);
+  const busChanges = rides.flatMap((r) => toRideChanges(r.data ?? []));
 
   // One notice for the family, however many of the children it reached, named in the children's order.
   const notices = familyNotices(sent.data ?? [], new Map(children.map((c) => [c.id, c.fullName])));
@@ -225,7 +234,7 @@ export async function GET(req: Request) {
   // What the parent cleared, among these items only: cleared_items keeps
   // every clear for ever, and row-level security shows each person their own.
   const cleared = new Set<string>();
-  const keys = possibleKeys(children, marks, today, notices, results, remarks, calendar.news, changes, documents, meetings, conversations.data, toldOf, substitutions, feeClaims, collections, certificates);
+  const keys = possibleKeys(children, marks, today, notices, results, remarks, calendar.news, changes, documents, meetings, conversations.data, toldOf, substitutions, feeClaims, collections, busChanges, certificates);
   for (const school of schools) {
     const own = keys.filter((k) => k.schoolId === school).map((k) => k.key);
     for (let i = 0; i < own.length; i += KEYS_PER_READ) {
@@ -241,7 +250,7 @@ export async function GET(req: Request) {
 
   return json({
     ok: true,
-    ...familyLists(children, marks, cleared, today, notices, results, remarks, calendar, changes, documents, meetings, conversations.data, toldOf, leaves, now, substitutions, feeClaims, details, collections, certificates),
+    ...familyLists(children, marks, cleared, today, notices, results, remarks, calendar, changes, documents, meetings, conversations.data, toldOf, leaves, now, substitutions, feeClaims, details, collections, busChanges, certificates),
   });
 }
 

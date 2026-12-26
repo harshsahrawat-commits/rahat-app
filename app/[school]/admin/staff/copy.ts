@@ -557,6 +557,7 @@ export function staffCopy(t: Terms) {
       classesUnknown: `Choose ${t.Classes} from your school, each once.`,
       givenForClasses: `This responsibility is given for ${t.Classes} or for the whole school, not for a ${t.Section} or a subject.`,
       departmentsUnknown: "Only a Leave approver holds departments. Choose switched-on departments of your school, each once.",
+      groupGone: "That house, club or team is closed or no longer there. Reload the page.",
       tooMuchAtOnce: "That is more than Rahat records at once. Add the rest on their page.",
       sectionHasClassTeacher: (name: string) =>
         `This ${t.Section} already has a Class teacher${name ? `, ${name}` : ""}. A ${t.Section} has one at a time: use Replace on the Class teachers list.`,

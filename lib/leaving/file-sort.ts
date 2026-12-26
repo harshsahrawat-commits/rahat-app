@@ -30,6 +30,7 @@ import Anthropic, { AnthropicError } from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import sharp from "sharp";
 import { z } from "zod";
+import { noteClaudeFailure } from "@/lib/claude-credit";
 import { FILE_SORT_EFFORT, FILE_SORT_MODEL } from "@/lib/ai-models";
 import { PHOTO_LONG_EDGE } from "@/lib/calendar/planner-reader";
 
@@ -210,6 +211,7 @@ export async function sortWorkingFile(leaverName: string, parts: readonly SortPa
     if (!answer) return { ...unsure("failed"), usage };
     return { ...checkSort(file, parts, format.parse(answer.text)), usage };
   } catch (e) {
+    noteClaudeFailure(e);
     console.error("[file-sort] sorting failed:", e instanceof Anthropic.APIError || e instanceof AnthropicError ? e.message : "unknown error");
     return unsure("failed");
   }

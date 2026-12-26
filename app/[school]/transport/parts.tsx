@@ -1,10 +1,14 @@
-import { BUS_NAME_MAX, PLACE_NAME_MAX, PLATE_MAX, REASON_MAX, SEATS_MAX } from "@/lib/transport/form";
+import { BUS_NAME_MAX, NO_CHANGE, PLACE_NAME_MAX, PLATE_MAX, REASON_MAX, SEATS_MAX, TRIPS } from "@/lib/transport/form";
+import { clockInWords } from "@/lib/timetable/times";
+import { stopsForTrip, type RouteWithStops } from "@/lib/transport/riders";
+import { firstOf } from "@/lib/transport/view";
 import { TRANSPORT_WORDS as words, transportError } from "@/lib/transport/words";
 
 // What the Transport pages share (docs/transport.md, part 2): how a save went,
 // a bus's name, number plate and seats, the same whether it is added or
-// changed, a route's or a stop's name, which bus runs a route, and the days
-// and the reason of a change for some days or for good.
+// changed, a route's or a stop's name, which bus runs a route, the stops a
+// child boards and gets off at, the box that finds a child, and the days and
+// the reason of a change for some days or for good.
 // The looks are the Fee plan page's (app/[school]/fees/plan/page.tsx).
 
 export const BOX =
@@ -93,6 +97,49 @@ export function BusChoice({ buses, none }: { buses: readonly { id: string; name:
         ))}
       </select>
     </label>
+  );
+}
+
+/** The stop a child boards at on the way to school, and the one they get off at on the way home; either is left as it is. */
+export function StopChoices({ routes }: { routes: readonly RouteWithStops[] }) {
+  return (
+    <div className="flex flex-wrap gap-4">
+      {TRIPS.map((trip) => (
+        <label key={trip} className="flex min-w-0 flex-col gap-1">
+          <span className={LABEL}>{words.way[trip]}</span>
+          <select name={trip} defaultValue={NO_CHANGE} className={`${BOX} w-80 max-w-full`}>
+            <option value={NO_CHANGE}>{words.noChange}</option>
+            {stopsForTrip(routes, trip).map(({ route, stops }) => (
+              <optgroup key={route.id} label={route.name}>
+                {stops.map((stop) => (
+                  <option key={stop.id} value={stop.id}>
+                    {stop.name}, {clockInWords(firstOf(stop.times[trip])!)}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/** Finds a child by name or admission number, on the Children page. */
+export function FindChild({ school, q }: { school: string; q?: string }) {
+  return (
+    <form action={`/${school}/transport/children`} className="flex flex-wrap items-end gap-3">
+      <label className="flex min-w-0 flex-col gap-1">
+        <span className={LABEL}>{words.findChild}</span>
+        <input name="q" type="search" required defaultValue={q} maxLength={80} aria-describedby="find-child" className={`${BOX} w-80 max-w-full`} />
+      </label>
+      <button type="submit" className={BUTTON}>
+        {words.find}
+      </button>
+      <p id="find-child" className={`basis-full ${HINT}`}>
+        {words.findHint}
+      </p>
+    </form>
   );
 }
 

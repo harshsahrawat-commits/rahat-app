@@ -1150,6 +1150,26 @@ describe("Make certificate, for a certificate a family asked for", () => {
     expect(supabase.callsFor("events")[0]!.args[0]).toMatchObject({ payload: { from_school_document: LAYOUT, student_id: STUDENT, certificate_request: REQUEST } });
   });
 
+  // Part 60's second review of #1822: she has no records of her own until she has a place in a Section.
+  it("makes Anaya's sports certificate from the school's records when she is admitted but not yet placed in a Section, and refuses one that names her", async () => {
+    mockRecords.child.mockResolvedValueOnce(null);
+    mockRecords.school.mockResolvedValueOnce({ values: { "card.today": "7 December 2026" }, lists: { subjects: [], assessments: [], areas: [] } });
+    const page = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Awarded to ____ on " }, { type: "field", attrs: { key: "card.today", label: "" } }] }] };
+    let supabase = office({
+      "rpc.certificate_requests_for_office": { data: [{ ...REQUESTS.data[0]!, child_name: "Anaya Rao", certificate: "Sports certificate" }] },
+      "document_layouts.select": {
+        data: { id: LAYOUT, name: "Sports certificate", status: "active", source: "example", made_at: "2026-11-03T08:00:00Z", activated_at: "2026-11-03T08:10:00Z", retired_at: null, kind: "certificate", body: page, example_file_id: id(63), unplaced: [] },
+      },
+    });
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: LAYOUT })).toEqual({ ok: true, value: id(41) });
+    expect(made(supabase)[0]).toMatchObject({ p_title: "Sports certificate, Anaya Rao" });
+    expect(JSON.stringify(made(supabase)[0]!.p_body)).toContain("Awarded to ____ on 7 December 2026");
+    mockRecords.child.mockResolvedValueOnce(null);
+    supabase = office();
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: LAYOUT })).toMatchObject({ ok: false, error: words.format.noPlace });
+    expect(made(supabase)).toEqual([]);
+  });
+
   it("starts a blank page named after the certificate and the child when the school has none by that name", async () => {
     const supabase = office();
     expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: null, insteadOf: id(40) })).toEqual({ ok: true, value: id(41) });

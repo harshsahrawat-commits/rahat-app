@@ -16,6 +16,7 @@ const nothing = vi.hoisted(() => () => ({ default: () => null }));
 vi.mock("./DetailsSection", nothing);
 vi.mock("./AskTheSchool", nothing);
 vi.mock("./AttendanceSection", nothing);
+vi.mock("./BusSection", nothing);
 vi.mock("./LeaveSection", nothing);
 vi.mock("./EarlyCollectionSection", nothing);
 vi.mock("./DocumentsSection", nothing);

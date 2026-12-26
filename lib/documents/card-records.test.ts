@@ -371,6 +371,20 @@ describe("readCardTerms", () => {
     expect(await readCardTerms(db as unknown as Db, SCHOOL, "2026-11-15", "zoya")).toEqual({ terms: [{ id: "term-1", name: "Term 1", marks: true }], first: "term-1" });
   });
 
+  it("offers Zoya, who joined on 15 November in Term 2 and left in February, Terms 2 and 3 and not the one before she joined", async () => {
+    const db = createMockSupabase({
+      responses: {
+        "schools.select": { data: { current_session_id: "sess-1" } },
+        "enrollments.select": { data: [{ session_id: "sess-1", valid_from: "2026-11-15", valid_to: "2027-02-12" }] },
+        "session_terms.select": { data: TERMS },
+        "assessments.select": { count: 0 },
+      },
+    });
+    const got = await readCardTerms(db as unknown as Db, SCHOOL, "2027-03-01", "zoya");
+    expect(got.terms.map((t) => t.name)).toEqual(["Term 2", "Term 3"]);
+    expect(got.first).toBe("term-3");
+  });
+
   it("falls back to the latest term begun, then the first, and gives none without a current session", async () => {
     expect((await readCardTerms(terms({}), SCHOOL, "2026-11-03")).first).toBe("term-2");
     expect((await readCardTerms(terms({}), SCHOOL, "2026-03-01")).first).toBe("term-1");
