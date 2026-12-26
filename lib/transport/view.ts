@@ -9,6 +9,7 @@
  */
 
 import { addDays } from "@/lib/calendar/days";
+import { PRESET_POST_TITLES } from "@/lib/school/presets";
 import type { CrewJob, Trip } from "./form";
 
 /** One turn on a bus as bus_crew_of() answers it: from a day, until a day or open. */
@@ -39,14 +40,14 @@ export type BusStaff = {
   id: string;
   name: string;
   post: string | null;
-  /** Holds one of the school's bus titles (Driver, Conductor, Bus Attendant). */
+  /** Holds one of the school's bus titles (Driver, Conductor, Bus Attendant, Marshal). */
   busTitle: boolean;
   /** The bus they are on today or from a coming day, when there is one. */
   onBus: string | null;
 };
 
-/** The keys Rahat gives the bus titles it ships (lib/school/presets.ts), whatever a school renames them. */
-export const BUS_TITLES: readonly string[] = ["driver", "conductor", "bus_attendant"];
+/** The keys Rahat gives the bus titles it ships, a driver's and a marshal's, whatever a school renames them. */
+export const BUS_TITLES: readonly string[] = PRESET_POST_TITLES.filter((d) => d.kind === "driver" || d.kind === "marshal").map((d) => d.key);
 
 export type StaffSource = {
   id: string;
