@@ -2,7 +2,7 @@
 purpose: The Library as built, part by part. The school's books and copies, the school's own loan rules, who has which book until when, who sees it, the owner's decision, and what is not built yet
 read_when: Changing library_books, library_copies, library_rules or library_loans, giving, renewing or taking back a book, the library module, the tick library.manage, or what a last day does to a library book
 kind: living
-verified: 2026-12-26 at 8659dfc4
+verified: 2026-12-26 at 62c64c89
 ---
 # The Library
 
@@ -116,14 +116,40 @@ money only for the current one), the Library marks what is left of it paid. `lib
 reason and refuses one that is settled, partly paid, or that the family says it
 has paid (`waiting`, until Accounts confirms). `library_child_late_fees()` is
 read by the same people as the child's books. A child who owes a late fee may
-still borrow: Rahat shows it and refuses nothing.
+still borrow while no book is out; with one out, part 5.
+
+| On the screens | What it does |
+|---|---|
+| Loan rules, Late fee | None, Each day with At most, or Each book. Saved with the loan rules in one Save; books already out keep the late fee they were given on. |
+| Library, a child's card | What the child owes in late fees beside the books they have, what each late book comes to so far, and before Give what a late book would cost. Each late fee still owed has Waive, with its reason, and Paid, with one step to confirm; a fee paid with the school fees shows no Paid, and one partly paid or waiting for Accounts no Waive. |
+| Fee plan | The Library's head is left out of the page (`readFeePlan()`): it has no amounts to type. |
+
+## Part 4: loan rules, and the lists before a last day
+
+| Piece | What it does |
+|---|---|
+| Loan rules (`app/[school]/library/rules/page.tsx`) | A row for Staff, one for Children in every Class, and one for each Class: Days, Books and Renewals. One Save keeps every row, and a mistake in any row saves none. A Class left empty follows the row for every Class. Rahat fills in none: with no row there is no limit, and the return date is set by hand. |
+| The lists before a last day | The office typing a child's last day, and the admin typing a member of staff's, see each library book the person still has, with its number and the day it will be due once that day is saved (`lib/library/leaving.ts`, asking `library_leaving_books()`). Like the rest of the list it warns and stops nothing ([leaving](leaving.md)). |
+
+## Part 5: a late fee and a book out (20261227070000)
+
+A child who has a book out and a late fee to pay gets no other book unless the
+librarian makes an exception (the owner, 26 December 2026). Aarav (Class 6-B)
+owes ₹7 for a book he brought back late and still has another: Give is refused
+with the reason, and the page that opens shows Allow beside that same book. Mrs
+Joshi (Librarian) presses it, and the book on his card says "Allowed by Mrs
+Joshi". Meera, who brought every book back and still owes, may borrow.
+
+| Piece | What it does |
+|---|---|
+| `library_late_fee_unpaid()` | A late fee still asked for, or one running now on a late book still out. One waived, paid, or that the family says it has paid (`waiting`) holds nothing up. Staff pay none, so none is asked of them. |
+| `library_issue()`, `library_give_by_title()`, `library_give_new_copy()` | Refuse such a child with a book out (`library_late_fee`) unless `p_allow` is true. The number of books the school allows comes first: Allow never goes past it. |
+| `library_loans.allowed_by` | Who allowed it; empty when nothing stood against the child, even if `p_allow` was sent. |
+| Library, a child's card | Says before Give that another book needs the librarian's word (`needsAllow()`, compared with the database in the tenant-isolation suite). Allow is a form of its own with nothing to type, so Enter after a scanned number never presses it. |
 
 ## Not built yet
 
-- Pages for the books, the sheet and the loan rules, and the line in the list
-  before a last day.
-- The late fee's screens: the school's own amount on Loan rules, a late fee on the
-  child looked up, Waive and Paid, and its line for the family.
+- Pages for the books and the sheet, and what a family and a Class teacher see.
 - The photo that fills in a book's title and author.
 - Telling the family of a book given, with its return date and the late fee,
   then when it is late, and once more a week later (the owner, 22 December 2026).
