@@ -97,10 +97,14 @@ export const PARENT_COPY = {
     confirmHintChecks: (labels: string[]) =>
       `Check ${labels.join(", ")} and change what is wrong first. When every detail below is right, confirm them.`,
     checksHeading: "To check",
+    /** What the official forms ask of every child and the family has not given: "Still empty: Gender, Category". */
+    stillEmpty: (labels: string[]) => `Still empty: ${labels.join(", ")}`,
     confirmNow: "Confirm",
     askedFor: "Needed for: ",
     intro: "These are yours to keep right. A change applies when you save it, and the school sees it at once.",
     introAfterLastDay: "You can read these details. They can't be changed after the last day.",
+    // child_record() gives a child's gender and category to these alone (20261225070000).
+    categoryHint: "Boards and the government ask for gender and category. Only you, the school's admin and the staff who admit children see both.",
     address: "Address",
     addressHint: "The family's address: the same on all your children's pages.",
     parents: "Parents",

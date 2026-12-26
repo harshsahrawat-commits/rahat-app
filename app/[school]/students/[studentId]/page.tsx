@@ -63,7 +63,7 @@ import { EMERGENCY_COPY, emergencyRows, ERROR_COPY, FAMILY_DETAILS_COPY, familyC
 import MoveSection from "./MoveSection";
 import PlannedMove from "./PlannedMove";
 import { calledOffReason, readSectionMove } from "@/lib/school/section-move";
-import { aadhaarShown } from "@/lib/parent/details";
+import { aadhaarShown, FIELD_LABELS, valueShown } from "@/lib/parent/details";
 import { seesFullHealth } from "@/lib/school/health-readers";
 import ChildHealth from "./ChildHealth";
 import { confirmationBox } from "../confirmation";
@@ -91,6 +91,8 @@ export const metadata = { title: "Student — Rahat" };
  * admin sees it. And the child's APAAR ID and PEN, beside the admission number:
  * the admin and whoever admits children read them, and whoever admits children
  * types and corrects them (ChildIds.tsx; the families-own-details plan, P6).
+ * The same people read the child's gender and category, which the family gives
+ * and changes (20261225070000).
  *
  * Every member of staff finds any child: their name, admission number,
  * Class and Section today, and house, clubs and teams (ChildGroups.tsx). The
@@ -298,15 +300,19 @@ export default async function StudentRecordPage({
   const sees = {
     details: details?.sees_details === true,
     family: details?.sees_family === true,
+    // His gender and category: the admin and whoever admits children, nobody because they read his date of birth (20261225070000).
+    genderAndCategory: details?.sees_gender_and_category === true,
     health: seesFullHealth(isAdmin, codes),
   };
+  const readsPersonal = sees.details || sees.genderAndCategory;
+  const readsChanges = readsPersonal || sees.family;
   const contacts = sees.family
     ? (readData(await supabase.rpc("child_family_contacts", { p_student: studentId })) ?? [])
     : [];
   // What the family changed in these details, newest first (audit F-010): child_detail_changes() gives each line only
-  // to whoever reads that detail, so a person who reads neither part is not asked.
+  // to whoever reads that detail, so a person who reads no part is not asked.
   const familyChanges =
-    sees.details || sees.family ? familyChangeLines(readData(await supabase.rpc("child_detail_changes", { p_student: studentId })) ?? [], contacts, today) : [];
+    readsChanges ? familyChangeLines(readData(await supabase.rpc("child_detail_changes", { p_student: studentId })) ?? [], contacts, today) : [];
   // The "In an emergency" box: every member of staff of the school reads it
   // (child_emergency_card(), Harsh, 14 December 2026), the full Health part
   // below stays with those who care for the child.
@@ -736,13 +742,23 @@ export default async function StudentRecordPage({
           </div>
         ) : null}
 
-        {sees.details ? (
+        {readsPersonal ? (
           <Panel
             heading={FAMILY_DETAILS_COPY.personal}
             rows={[
-              { label: FAMILY_DETAILS_COPY.dateOfBirth, value: details?.date_of_birth ? formatDate(details.date_of_birth) : null },
-              { label: FAMILY_DETAILS_COPY.aadhaar, value: details?.aadhaar ? aadhaarShown(details.aadhaar) : null, numbers: true },
-              { label: FAMILY_DETAILS_COPY.address, value: details?.address ?? null },
+              ...(sees.details ? [{ label: FAMILY_DETAILS_COPY.dateOfBirth, value: details?.date_of_birth ? formatDate(details.date_of_birth) : null }] : []),
+              ...(sees.genderAndCategory
+                ? [
+                    { label: FIELD_LABELS.gender, value: details?.gender ? valueShown("gender", details.gender) : null },
+                    { label: FIELD_LABELS.social_category, value: details?.social_category ? valueShown("social_category", details.social_category) : null },
+                  ]
+                : []),
+              ...(sees.details
+                ? [
+                    { label: FAMILY_DETAILS_COPY.aadhaar, value: details?.aadhaar ? aadhaarShown(details.aadhaar) : null, numbers: true as const },
+                    { label: FAMILY_DETAILS_COPY.address, value: details?.address ?? null },
+                  ]
+                : []),
             ]}
           />
         ) : null}
@@ -779,7 +795,7 @@ export default async function StudentRecordPage({
             </div>
           </>
         ) : null}
-        {sees.details || sees.family ? (
+        {readsChanges ? (
           <section aria-labelledby="family-changes-heading" className="mt-10">
             <h2 id="family-changes-heading" className={H2}>
               {FAMILY_DETAILS_COPY.changes}

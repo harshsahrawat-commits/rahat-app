@@ -51,7 +51,7 @@ describe("the Confirmation box on the family's page", () => {
     return renderToStaticMarkup(
       createElement(Details, {
         details: {
-          fullName: "Arjun Test", dateOfBirth: null, fatherName: null, motherName: null, aadhaar: null, address: null,
+          fullName: "Arjun Test", dateOfBirth: null, fatherName: null, motherName: null, aadhaar: null, gender: "boy", socialCategory: null, address: null,
           parents: [pooja], emergencyContacts: [], changes: [],
           health: { blood_group: null, conditions: null, allergies: null, medicines: null },
         },
@@ -71,6 +71,7 @@ describe("the Confirmation box on the family's page", () => {
     expect(html).toContain("Unconfirmed");
     expect(html).toContain("Mrs Gupta asked you to check: Address");
     expect(buttons(html)).toContain("Confirm");
+    expect(html).toContain("Still empty: Birth date, Category");
   });
 
   it("after Arjun's last day, 31 March, it is gone: she could not confirm, so nothing says she should", () => {
@@ -78,5 +79,6 @@ describe("the Confirmation box on the family's page", () => {
     expect(html).toContain("Arjun Test");
     expect(html).not.toContain("Unconfirmed");
     expect(html).not.toContain("asked you to check");
+    expect(html).not.toContain("Still empty");
   });
 });

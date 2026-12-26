@@ -10,7 +10,8 @@
  * the page keeps the old value, who changed it and when. The database decides
  * every rule (family_change_detail() and family_set_emergency_contact(),
  * migration 20261222110000; family_change_health(), 20261222130000, for the
- * child's standing health facts, which the medical room keeps too); this file
+ * child's standing health facts, which the medical room keeps too;
+ * 20261225070000 for his gender and category, which official forms ask for); this file
  * only shapes what it answers and puts its refusals into words.
  *
  * A parent's contact email has its own endpoint (details/email), because a
@@ -21,6 +22,7 @@
  * column never widens what a family is sent.
  */
 
+import { categoryShown, genderShown } from "@/lib/admissions/gender-category";
 import { formatDate } from "@/lib/dates";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -32,7 +34,7 @@ type HealthRow = Fns["family_child_health"]["Returns"][number];
 type EmergencyRow = Pick<Database["public"]["Tables"]["student_emergency_contacts"]["Row"], "position" | "full_name" | "relation" | "phone">;
 
 /** The child's own details the family changes. */
-export const CHILD_FIELDS = ["full_name", "date_of_birth", "father_name", "mother_name", "aadhaar", "address"] as const;
+export const CHILD_FIELDS = ["full_name", "date_of_birth", "gender", "social_category", "father_name", "mother_name", "aadhaar", "address"] as const;
 /** A parent's details the family changes, each naming the parent. */
 export const PARENT_FIELDS = ["parent_name", "parent_phone", "parent_pan", "parent_blood_group"] as const;
 
@@ -106,6 +108,9 @@ export type DetailChange = {
 export type ChildDetails = {
   fullName: string;
   dateOfBirth: string | null;
+  /** One of GENDERS and one of CATEGORIES (lib/admissions/gender-category.ts), or null until the family picks it. */
+  gender: string | null;
+  socialCategory: string | null;
   fatherName: string | null;
   motherName: string | null;
   aadhaar: string | null;
@@ -149,6 +154,8 @@ export function toChildDetails(
   return {
     fullName,
     dateOfBirth: record?.date_of_birth ?? null,
+    gender: record?.gender ?? null,
+    socialCategory: record?.social_category ?? null,
     fatherName: record?.father_name ?? null,
     motherName: record?.mother_name ?? null,
     aadhaar: record?.aadhaar ?? null,
@@ -194,6 +201,8 @@ export function toChildDetails(
 export const FIELD_LABELS: Record<ChildField, string> = {
   full_name: "Full name",
   date_of_birth: "Birth date",
+  gender: "Gender",
+  social_category: "Category",
   father_name: "Father's name",
   mother_name: "Mother's name",
   aadhaar: "Aadhaar",
@@ -232,11 +241,23 @@ export function aadhaarShown(digits: string): string {
   return /^[0-9]{12}$/.test(digits) ? digits.replace(/(\d{4})(?=\d)/g, "$1 ") : digits;
 }
 
-/** A value as the page shows it: a date of birth as a date, an Aadhaar number in groups. */
+/** A value as the page shows it: a date of birth as a date, a gender or a category in words, an Aadhaar number in groups. */
 export function valueShown(field: string, value: string): string {
   if (field === "date_of_birth") return formatDate(value);
+  if (field === "gender") return genderShown(value);
+  if (field === "social_category") return categoryShown(value);
   if (field === "aadhaar") return aadhaarShown(value);
   return value;
+}
+
+/**
+ * What the official forms ask of every child and the family has not given
+ * yet, named before it confirms the details. Not a parent's name or an
+ * Aadhaar number: not every family has one to give.
+ */
+export function stillEmpty(details: Pick<ChildDetails, "dateOfBirth" | "gender" | "socialCategory">): string[] {
+  const asked = { date_of_birth: details.dateOfBirth, gender: details.gender, social_category: details.socialCategory };
+  return (Object.keys(asked) as (keyof typeof asked)[]).filter((field) => !asked[field]).map((field) => FIELD_LABELS[field]);
 }
 
 /**
@@ -285,6 +306,8 @@ export const DETAIL_REFUSALS: Record<string, string> = {
   father_name: "A name is at most 80 letters.",
   mother_name: "A name is at most 80 letters.",
   date_of_birth: "Pick a real day, not after today.",
+  gender: "Pick a gender from the list.",
+  social_category: "Pick a category from the list.",
   aadhaar: "An Aadhaar number has 12 digits.",
   address: "An address is at most 300 letters.",
   parent_name: "Write the name, up to 80 letters.",

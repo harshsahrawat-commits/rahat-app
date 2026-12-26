@@ -46,3 +46,14 @@ describe("Mrs Iyer puts one child after another right, down a list of 40", () =>
     expect(src("Fixes.tsx")).toMatch(/window\.history\.replaceState\(null, "", window\.location\.pathname \+ window\.location\.search\);\s*window\.location\.reload\(\);/);
   });
 });
+
+describe("Mrs Iyer reads each child's gender and category (Harsh, 22 December 2026)", () => {
+  const page = src("page.tsx");
+
+  it("in the words his family picked, with what is empty named, and no line says Rahat does not keep them", () => {
+    expect(page).toMatch(/\(\["gender", "social_category"\] as const\)\.map\(\(field\) =>/);
+    expect(page).toMatch(/valueShown\(field, c\[field\]\)/);
+    expect(page).not.toMatch(/notKept/);
+    expect(src("copy.ts")).not.toMatch(/does not keep/);
+  });
+});

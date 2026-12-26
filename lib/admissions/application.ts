@@ -28,6 +28,7 @@ import {
   type PublicEntryScheme,
   type SentEntry,
 } from "./entry-claims";
+import { GENDERS, type Gender } from "./gender-category";
 import { ageInMonths } from "./settings";
 
 // ─── what the page is given (admission_public_page) ─────────────────────────
@@ -77,8 +78,7 @@ export type PublicPage = {
 export const RELATIONS = ["father", "mother", "guardian"] as const;
 export type Relation = (typeof RELATIONS)[number];
 
-export const GENDERS = ["girl", "boy", "transgender"] as const;
-export type Gender = (typeof GENDERS)[number];
+export { GENDERS, type Gender };
 
 /** The boards a parent picks from; "Other" lets them type one. */
 export const BOARDS = ["CBSE", "ICSE / ISC", "State board", "IB", "Cambridge (IGCSE)", "NIOS", "Other"] as const;

@@ -198,6 +198,21 @@ describe("Changes by the family on a child's page, for the staff who read those 
     ]);
   });
 
+  it("names his gender and category in the words the family picked", () => {
+    const lines = familyChangeLines(
+      [
+        { ...row, id: "c6", field: "gender", old_value: null, new_value: "boy" },
+        { ...row, id: "c7", field: "social_category", old_value: "general", new_value: "obc" },
+      ],
+      parents,
+      "2026-12-21",
+    );
+    expect(lines.map((l) => [l.what, l.was])).toEqual([
+      ["Gender: Boy", null],
+      ["Category: OBC", "Was: General"],
+    ]);
+  });
+
   it("names the parent whose phone changed, an emergency contact by its number, and a detail taken away", () => {
     const lines = familyChangeLines(
       [

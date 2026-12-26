@@ -39,6 +39,7 @@ describe("a child's details confirmation, in words (the families plan, P5)", () 
     expect(checkLabel("parent_phone")).toBe("A parent's phone");
     expect(checkLabel("parent_pan")).toBe("A parent's PAN");
     expect(checkLabel("emergency_contact")).toBe("Emergency contact");
+    expect(checkLabel("social_category")).toBe("Category");
     expect(toChecks([{ id: "k", field: "blood_group", note: null, asked_by_name: "X", asked_at: "2027-01-03T05:00:00Z" }])).toEqual([]);
   });
 });

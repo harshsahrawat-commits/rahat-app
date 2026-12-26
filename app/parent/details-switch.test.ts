@@ -25,7 +25,7 @@ const SUNITA = { id: "g-sunita", name: "Sunita Kumar", relation: "mother", phone
 const RAJESH = { id: "g-rajesh", name: "Rajesh Kumar", relation: "father", phone: null, pan: null, bloodGroup: null, speaksFor: true, you: false, contactEmail: null };
 
 const details: ChildDetails = {
-  fullName: "Aarav Kumar", dateOfBirth: null, fatherName: null, motherName: null, aadhaar: null, address: "12 Civil Lines, Jaipur",
+  fullName: "Aarav Kumar", dateOfBirth: null, gender: null, socialCategory: null, fatherName: null, motherName: null, aadhaar: null, address: "12 Civil Lines, Jaipur",
   parents: [SUNITA, RAJESH],
   emergencyContacts: [],
   health: { blood_group: null, conditions: null, allergies: null, medicines: null },

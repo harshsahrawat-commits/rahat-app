@@ -39,6 +39,9 @@ const responses = (over: MockResponses = {}): MockResponses => ({
         mother_name: "Sunita Mehta",
         aadhaar: "234567890123",
         address: "14 Civil Lines,\nJaipur 302006",
+        sees_gender_and_category: true,
+        gender: "boy",
+        social_category: "obc",
       },
     ],
   },
@@ -109,6 +112,8 @@ describe("GET /api/parent/children/[studentId]/details", () => {
       fatherName: "Rajesh Mehta",
       motherName: "Sunita Mehta",
       aadhaar: "234567890123",
+      gender: "boy",
+      socialCategory: "obc",
       address: "14 Civil Lines,\nJaipur 302006",
       emergencyContacts: [
         { position: 1, name: "Ramesh Mehta", relation: "uncle", phone: "9811111111" },
@@ -230,6 +235,16 @@ describe("POST /api/parent/children/[studentId]/details", () => {
       "abcde1234f",
       null,
     ]);
+  });
+
+  it("Sunita picks Kabir's category, and a value that is on no list comes back in words", async () => {
+    const { supabase } = signedIn();
+    expect((await POST(post({ kind: "detail", field: "social_category", value: "obc", who: SUNITA }), at())).status).toBe(200);
+    expect(supabase.callsFor("rpc.family_change_detail")[0]?.args[0]).toEqual({ p_student: KABIR, p_field: "social_category", p_value: "obc", p_who: SUNITA });
+    signedIn({ "rpc.family_change_detail": { error: { code: "22023", message: "a gender is one of girl, boy or transgender", hint: "gender" } } });
+    const res = await POST(post({ kind: "detail", field: "gender", value: "lad", who: SUNITA }), at());
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ ok: false, error: "Pick a gender from the list.", field: "gender" });
   });
 
   it("Aarav's mother records his asthma and takes an allergy away: each is saved in her name (audit F-002 b)", async () => {

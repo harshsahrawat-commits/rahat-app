@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type Compo
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { ChoiceGroup, FormMessage, SelectField, TextAreaField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import { DELETE_WORDS } from "@/components/app/delete-words";
+import { CATEGORIES, CATEGORY_WORDS, GENDERS, GENDER_WORDS } from "@/lib/admissions/gender-category";
 import {
   BLOOD_GROUPS,
   DETAIL_REFUSALS,
@@ -13,6 +14,7 @@ import {
   aadhaarShown,
   changeLabel,
   parentLabel,
+  stillEmpty,
   updatedBy,
   valueShown,
   type ChildDetails,
@@ -219,7 +221,7 @@ export function Details({
   const speaker = speakers.find((p) => p.id === who) ?? (speakers.length === 1 ? speakers[0] : null);
   const form = { speakers, speaker, onCancel: () => setEditing(null) };
 
-  const childRow = (field: ChildField, value: string | null, kind: FieldKind = "text") => {
+  const childRow = (field: ChildField, value: string | null, kind: FieldKind = "text", hint?: string) => {
     const key = `child:${field}`;
     return (
       <Row
@@ -227,6 +229,7 @@ export function Details({
         id={key}
         label={FIELD_LABELS[field]}
         value={value ? valueShown(field, value) : MISSING_VALUE}
+        hint={hint}
         mayChange={mayChange}
         editing={editing === key}
         onChange={() => setEditing(key)}
@@ -290,6 +293,7 @@ export function Details({
         <ConfirmBox
           confirmation={confirmation}
           checks={checks}
+          empty={stillEmpty(details)}
           editing={editing === "confirm"}
           onOpen={() => setEditing("confirm")}
           form={form}
@@ -300,6 +304,8 @@ export function Details({
       <dl className="mt-5 flex flex-col gap-5">
         {childRow("full_name", details.fullName)}
         {childRow("date_of_birth", details.dateOfBirth, "date")}
+        {childRow("gender", details.gender, "gender")}
+        {childRow("social_category", details.socialCategory, "category", W.categoryHint)}
         {childRow("father_name", details.fatherName)}
         {childRow("mother_name", details.motherName)}
         {childRow("aadhaar", details.aadhaar)}
@@ -411,11 +417,12 @@ function OpenButton(props: Omit<ComponentProps<typeof TextButton>, "type" | "bus
 
 type FormContext = { speakers: FamilyParent[]; speaker: FamilyParent | null; onCancel: () => void };
 
-/** One detail: its label, its value, and "Change", which opens its form in place. */
+/** One detail: its label, its value, and "Change", which opens its form in place; a hint stands under it. */
 function Row({
   id,
   label,
   value,
+  hint,
   mayChange,
   editing,
   onChange,
@@ -424,6 +431,7 @@ function Row({
   id: string;
   label: string;
   value: string;
+  hint?: string;
   mayChange: boolean;
   editing: boolean;
   onChange: () => void;
@@ -447,6 +455,7 @@ function Row({
           ) : null}
         </dd>
       )}
+      {hint ? <dd className="mt-1 max-w-[60ch] text-muted text-[15px] leading-[1.5]">{hint}</dd> : null}
     </div>
   );
 }
@@ -454,7 +463,14 @@ function Row({
 /** Refusals about the change as a whole rather than one value: shown under the form, never under a field. */
 const FORM_LEVEL = new Set(["who", "guardian", "field", "position"]);
 
-type FieldKind = "text" | "date" | "long" | "blood";
+/** The details picked from a list, never typed: what the database keeps, and the words the family picks. */
+const PICKS = {
+  blood: BLOOD_GROUPS.map((group) => ({ value: group, words: group })),
+  gender: GENDERS.map((gender) => ({ value: gender, words: GENDER_WORDS[gender] })),
+  category: CATEGORIES.map((category) => ({ value: category, words: CATEGORY_WORDS[category] })),
+} as const;
+
+type FieldKind = "text" | "date" | "long" | keyof typeof PICKS;
 
 /** The form of one detail: the value, "Who is this?" on the visit's first change, Save and Cancel. */
 function DetailForm({
@@ -486,25 +502,25 @@ function DetailForm({
         // The detail's name is already over the form, so the field's own label is for screen readers only.
         const common = { id: fieldId, label: <span className="sr-only">{label}</span>, error: error(), readOnly: busy, value };
         if (kind === "long") return <TextAreaField {...common} rows={3} maxLength={longest} width={WIDTH.wide} onChange={(e) => setValue(e.target.value)} />;
-        if (kind === "blood")
+        if (kind === "text" || kind === "date")
           return (
-            <SelectField {...common} width={WIDTH.short} disabled={busy} onChange={(e) => setValue(e.target.value)}>
-              <option value="">{MISSING_VALUE}</option>
-              {BLOOD_GROUPS.map((group) => (
-                <option key={group} value={group}>
-                  {group}
-                </option>
-              ))}
-            </SelectField>
+            <TextField
+              {...common}
+              type={kind}
+              max={kind === "date" ? max : undefined}
+              width={kind === "date" ? WIDTH.date : WIDTH.name}
+              onChange={(e) => setValue(e.target.value)}
+            />
           );
         return (
-          <TextField
-            {...common}
-            type={kind === "date" ? "date" : "text"}
-            max={kind === "date" ? max : undefined}
-            width={kind === "date" ? WIDTH.date : WIDTH.name}
-            onChange={(e) => setValue(e.target.value)}
-          />
+          <SelectField {...common} width={WIDTH.short} disabled={busy} onChange={(e) => setValue(e.target.value)}>
+            <option value="">{MISSING_VALUE}</option>
+            {PICKS[kind].map((pick) => (
+              <option key={pick.value} value={pick.value}>
+                {pick.words}
+              </option>
+            ))}
+          </SelectField>
         );
       }}
     </SaveForm>
@@ -520,6 +536,7 @@ function DetailForm({
 function ConfirmBox({
   confirmation,
   checks,
+  empty,
   editing,
   onOpen,
   form,
@@ -527,6 +544,8 @@ function ConfirmBox({
 }: {
   confirmation: Confirmation;
   checks: DetailCheck[];
+  /** What the family has not given yet, by its label: named while a confirmation is due, and it stops nobody. */
+  empty: string[];
   editing: boolean;
   onOpen: () => void;
   form: FormContext;
@@ -556,6 +575,7 @@ function ConfirmBox({
           ))}
         </ul>
       ) : null}
+      {due && empty.length > 0 ? <p className="mt-3 text-text text-[15px] leading-[1.5]">{W.stillEmpty(empty)}</p> : null}
       {due ? (
         editing ? (
           <div className="mt-3">

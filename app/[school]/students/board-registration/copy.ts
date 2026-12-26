@@ -17,7 +17,7 @@ export function boardCopy(t: Terms) {
   return {
     back: "Students",
     title: BOARD_REGISTRATION,
-    intro: `The details CBSE registers of each child in ${t.Classes} 9 to 12. A name or a birth date is the family's to change, so ask the family. An APAAR ID is yours to add.`,
+    intro: `The details CBSE registers of each child in ${t.Classes} 9 to 12. These are the family's to change, so ask the family. Only an APAAR ID is yours to add.`,
     /**
      * The first and last day Rahat asks, whether they are next session's, and today, as YYYY-MM-DD. It never says that
      * the families were asked: a school that set CBSE as its board in September, or began on Rahat then, is asked for
@@ -29,7 +29,6 @@ export function boardCopy(t: Terms) {
         : today < days.from
         ? `Rahat asks these families to check the details on ${dayWords(days.from)}. A family that confirmed them in the 30 days before is not asked.`
         : `Rahat asks these families to check the details from ${dayWords(days.from)}, and until ${dayWords(days.until)} a child who joins is asked too. A family that confirmed them in the 30 days before is not asked.`,
-    notKept: "CBSE also asks for each child's gender and category. Rahat does not keep those yet.",
     askAll: "Ask families",
     otherBoard: "This page is for schools with the CBSE board.",
     none: `No children in ${t.Classes} 9 to 12 to show this session.`,
@@ -43,12 +42,14 @@ export function boardCopy(t: Terms) {
     fold: "Fold",
     foldLabel: (label: string) => `Fold ${label}`,
 
-    head: { child: "Child", parents: "Parents", confirmation: "Confirmation", toCheck: "To check" },
+    head: { child: "Child", genderCategory: "Gender, category", parents: "Parents", confirmation: "Confirmation", toCheck: "To check" },
     father: "Father",
     mother: "Mother",
     openRecord: (name: string) => `Open ${name}'s record`,
     adm: (no: string) => `Adm ${no}`,
     empty: "Empty",
+    /** One of the two in the "Gender, category" column, named because either may be the empty one. */
+    noDetail: (label: string) => `${label} empty`,
     notShown: "Not shown to you",
     leaves: (day: string) => `Leaves on ${dayWords(day)}, so not registered`,
     asked: (day: string) => `Asked on ${dayWords(day)}`,

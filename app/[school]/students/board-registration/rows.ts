@@ -4,17 +4,19 @@
  * put each right, and the counts of a Section (Harsh, 22 December 2026; the
  * plan's checks 2 and 7).
  *
- * The office types only the APAAR ID (audit F-006 a). A name or a birth date
- * is the family's to change, so for those the office can only ask the family
- * (audit F-004). CBSE asks for full names, with no initials and no title
- * (its circular of 11 September 2025); "Late" round a parent's name is told as
- * a school's own list is read (lib/adapting/student-list.ts). What only looks wrong (an initial, a
+ * The office types only the APAAR ID (audit F-006 a). A name, a birth date,
+ * the gender and the category are the family's to change, so for those the
+ * office can only ask the family (audit F-004). CBSE asks for full names, with
+ * no initials and no title (its circular of 11 September 2025); "Late" round a
+ * parent's name is told as a school's own list is read
+ * (lib/adapting/student-list.ts). What only looks wrong (an initial, a
  * name unlike the form's) stops being something to check once the family has
  * confirmed the details: they have looked, and a child may have no more name
- * than that. A missing birth date or APAAR ID is missing whoever confirmed.
+ * than that. A missing birth date, gender, category or APAAR ID is missing
+ * whoever confirmed.
  *
  * The database decides which children the person sees and which details they
- * may read (board_registration(), migration 20261225040000). Pure: no
+ * may read (board_registration(), migrations 20261225040000 and 20261225070000). Pure: no
  * Supabase, no React.
  */
 
@@ -26,7 +28,7 @@ import { indianDay } from "@/lib/pay/payslip";
 import { sectionLabel } from "@/lib/school/labels";
 
 /** The details of the page the office can ask a family to check. */
-export type AskField = "full_name" | "date_of_birth" | "father_name" | "mother_name";
+export type AskField = "full_name" | "date_of_birth" | "gender" | "social_category" | "father_name" | "mother_name";
 
 /** One child, as board_registration() gives them. */
 export type BoardChildRow = {
@@ -39,6 +41,9 @@ export type BoardChildRow = {
   sees_family: boolean;
   father_name: string | null;
   mother_name: string | null;
+  /** As kept (lib/admissions/gender-category.ts), null until the family gives it; whoever admits children reads both. */
+  gender: string | null;
+  social_category: string | null;
   apaar_id: string | null;
   /** What the family wrote on the admission form, for a child who came by it. */
   form: { name: string; date_of_birth: string | null; apaar_id: string | null; apaar_declined: boolean } | null;
@@ -71,6 +76,7 @@ export type BoardCounts = { children: number; confirmed: number; toCheck: number
 export type BoardSection = { id: string; label: string; children: BoardChildRow[]; counts: BoardCounts };
 
 const MISSING = "Missing.";
+const PLEASE_ADD = "Please add it: the board needs it.";
 const says = (value: string) => `The admission form says ${value}.`;
 const blank = (value: string | null) => value === null || value.trim() === "";
 
@@ -143,7 +149,7 @@ export function linesFor(c: BoardChildRow): BoardLine[] {
     const onForm = c.form?.date_of_birth ?? null;
     if (c.date_of_birth === null) {
       const help = onForm ? ` ${says(formatDate(onForm))}` : "";
-      ask("date_of_birth", MISSING + help, `Please add it: the board needs it.${help}`);
+      ask("date_of_birth", MISSING + help, PLEASE_ADD + help);
     } else if (onForm !== null && onForm !== c.date_of_birth) {
       const other = says(formatDate(onForm));
       if (confirmed) know("date_of_birth", other);
@@ -151,9 +157,13 @@ export function linesFor(c: BoardChildRow): BoardLine[] {
     }
   }
 
+  for (const field of ["gender", "social_category"] as const) {
+    if (blank(c[field])) ask(field, MISSING, PLEASE_ADD);
+  }
+
   if (c.sees_family && !confirmed) {
     for (const [field, name] of [["father_name", c.father_name], ["mother_name", c.mother_name]] as const) {
-      if (blank(name)) ask(field, MISSING, "Please add it: the board needs it.");
+      if (blank(name)) ask(field, MISSING, PLEASE_ADD);
       else {
         const wrong = notFull(field, name!);
         if (wrong) ask(field, wrong, lower(wrong));

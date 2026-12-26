@@ -16,6 +16,8 @@ const child = (over: Partial<BoardChildRow> = {}): BoardChildRow => ({
   sees_family: true,
   father_name: "Suresh Nair",
   mother_name: "Meera Nair",
+  gender: "boy",
+  social_category: "general",
   apaar_id: "123456789012",
   form: null,
   asked: {},
@@ -48,6 +50,18 @@ describe("what the office checks for a child on Board registration", () => {
       text: "Missing. The admission form says 14 May 2013.",
       note: "Please add it: the board needs it. The admission form says 14 May 2013.",
     });
+  });
+
+  it("Mrs Iyer finds Tara's gender and category missing, and can only ask her family for them, whether or not they have confirmed", () => {
+    const asks = [
+      { kind: "ask", field: "gender", label: "Gender", text: "Missing.", note: "Please add it: the board needs it.", askedAt: null },
+      { kind: "ask", field: "social_category", label: "Category", text: "Missing.", note: "Please add it: the board needs it.", askedAt: null },
+    ];
+    expect(linesFor(child({ gender: null, social_category: null }))).toEqual(asks);
+    expect(linesFor(child({ gender: null, social_category: null, ...CONFIRMED }))).toEqual(asks);
+    // One given and the other asked for already: Mrs Iyer reads when, and does not ask twice.
+    expect(linesFor(child({ social_category: null, asked: { social_category: "2027-09-06T05:00:00+00:00" } }))).toEqual([{ ...asks[1], askedAt: "2027-09-06T05:00:00+00:00" }]);
+    expect(linesFor(child())).toEqual([]);
   });
 
   it("Mrs Iyer finds Dev has no APAAR ID, and types it herself; the number on his admission form is offered", () => {

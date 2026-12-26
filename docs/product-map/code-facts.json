@@ -123118,7 +123118,7 @@
      "kind": "link",
      "written": "/${school}/fees/children/${studentId}",
      "pattern": "/*/fees/children/*",
-     "at": "app/[school]/students/[studentId]/page.tsx:678",
+     "at": "app/[school]/students/[studentId]/page.tsx:684",
      "from": "screen",
      "targets": [
       "/[school]/fees/children/[studentId]"
@@ -123696,27 +123696,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:235",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
      "at": "app/[school]/students/[studentId]/page.tsx:237",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:249",
+     "at": "app/[school]/students/[studentId]/page.tsx:239",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/students/[studentId]/page.tsx:251",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:236",
+     "at": "app/[school]/students/[studentId]/page.tsx:238",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:251",
+     "at": "app/[school]/students/[studentId]/page.tsx:253",
      "from": "screen"
     },
     {
@@ -125317,7 +125317,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "app/[school]/students/board-registration/page.tsx:210",
+     "at": "app/[school]/students/board-registration/page.tsx:218",
      "from": "screen",
      "targets": [
       "/[school]/students"
@@ -125327,7 +125327,7 @@
      "kind": "link",
      "written": "/${school}/students#${CONFIRM_ANCHOR}",
      "pattern": "/*/students",
-     "at": "app/[school]/students/board-registration/page.tsx:226",
+     "at": "app/[school]/students/board-registration/page.tsx:234",
      "from": "screen",
      "targets": [
       "/[school]/students"
@@ -125862,12 +125862,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/students/board-registration/page.tsx:190",
+     "at": "app/[school]/students/board-registration/page.tsx:198",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/board-registration/page.tsx:189",
+     "at": "app/[school]/students/board-registration/page.tsx:197",
      "from": "screen"
     },
     {

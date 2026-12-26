@@ -12,7 +12,7 @@ import type { BoardChildRow } from "./rows";
 const SCHOOL = "school-dev";
 const rohan: BoardChildRow = {
   id: "rohan", name: "Rohan Nair", admission_no: "2021/0142", sees_details: true, date_of_birth: "2013-05-14", sees_family: true, father_name: "Suresh Nair", mother_name: "Meera Nair",
-  apaar_id: null, form: null, asked: {}, leaves_on: null, on_rahat: true, needed_since: "2027-08-31T18:37:00+00:00", confirmed_at: null, confirmed_by_name: null, confirmed_by_relation: null,
+  gender: "boy", social_category: "obc", apaar_id: null, form: null, asked: {}, leaves_on: null, on_rahat: true, needed_since: "2027-08-31T18:37:00+00:00", confirmed_at: null, confirmed_by_name: null, confirmed_by_relation: null,
 };
 const row = (section_id: string, standard_level: number) => ({ section_id, standard_level, asks_from: "2027-09-01", asks_until: "2027-10-31", children: [rohan] });
 const section = (id: string, name: string, short: string, sort: number) => ({ id, name, class_levels: { name: `Class ${short}`, short_name: short, sort_order: sort } });
