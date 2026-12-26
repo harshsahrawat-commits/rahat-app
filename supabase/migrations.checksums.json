@@ -289,9 +289,9 @@
     "20261223200000_the_medical_room_writes_each_visit.sql": "sha256:c0a34ba1c01499e36b7738d9441bb34bec8b6efc3619de86ecd7571ada441999",
     "20261224030000_each_child_who_gets_on_and_off_the_bus.sql": "sha256:c284ee0cddbfb353464570b1c33c227f17fe3bf564925f52aa10ee3f172823b8",
     "20261224040000_a_bus_is_late_early_stopped_or_needs_help.sql": "sha256:d626762137149617866b948d18993c9aa2074039ad28f6ec2ff2e65c4824b500",
+    "20261224080000_progress_card_for_the_youngest_classes.sql": "sha256:1f102c33424e7c9ac02cfb35334dc1eaa893a89a9585778ab8cf6a99fd5d12b0",
     "20261226080000_a_save_from_an_older_tab_gets_its_answer.sql": "sha256:ad19dde3803a8a5452c452f5f6ceab5b36402508259fc9691d4f0e81681c26f4",
     "20261226100000_a_leave_approver_counts_every_class_handed_over.sql": "sha256:688d3d5beb1f970c019730375e1daf5a90c1ee46ec3871469b48b32c069a7af8",
-    "20261226110000_own_familys_certificate_request_left_to_others.sql": "sha256:bb3b2262e8e688c1d90168753ed4e75b7b78d77066538da95e9f0af264bcea7e",
-    "20261224080000_progress_card_for_the_youngest_classes.sql": "sha256:7e10aebd90871a562e5029304884b2cfed4e176a9bb78b85b80ab1fe440a8e8e"
+    "20261226110000_own_familys_certificate_request_left_to_others.sql": "sha256:bb3b2262e8e688c1d90168753ed4e75b7b78d77066538da95e9f0af264bcea7e"
   }
 }
