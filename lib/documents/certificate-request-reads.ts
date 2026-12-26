@@ -3,6 +3,12 @@
  * (certificate_requests_for_office(), migration 20261223100000, which answers
  * whoever admits children and nobody else). A failed read throws (readData).
  *
+ * Someone in the office who is also a parent never reads their own family's
+ * request here: they asked on the parent side, and the admin or a colleague
+ * answers it, as with their family's questions (#934, #1595). Every list, the
+ * child's page and the actions read through this one function, so it holds
+ * for all of them; the database's own functions still allow it (#1825).
+ *
  * Server-only.
  */
 
@@ -12,10 +18,12 @@ import type { OfficeCertificateRequest, RequestDocumentState } from "./certifica
 
 type Reader = Pick<StaffActor, "supabase" | "schoolId">;
 
-/** The school's open requests, the oldest first; or every one of a child's, open and closed. */
+/** The school's open requests, the oldest first; or every one of a child's, open and closed; without those about the person's own children. */
 export async function readCertificateRequests(reader: Reader, studentId: string | null = null): Promise<OfficeCertificateRequest[]> {
   const rows = readData(await reader.supabase.rpc("certificate_requests_for_office", { p_school: reader.schoolId, p_student: studentId })) ?? [];
-  return rows.map((r) => ({
+  if (rows.length === 0) return [];
+  const own = new Set((readData(await reader.supabase.rpc("parent_children_display")) ?? []).map((c) => c.student_id));
+  return rows.filter((r) => !own.has(r.student_id)).map((r) => ({
     id: r.id,
     studentId: r.student_id,
     childName: r.child_name,
