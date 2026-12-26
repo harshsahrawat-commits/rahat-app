@@ -440,7 +440,7 @@ describe("updateStaffMember", () => {
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 
-  it("says which open paper stops a joining day moving ahead, who can sign it and who can withdraw it, under Joining day (the database's rule, #1980, 20261227190000)", async () => {
+  it("says which open paper stops a joining day moving ahead, who can sign it and who can withdraw it, under Joined on (the database's rule, #1980, 20261227190000)", async () => {
     const refused = { code: "P0001", hint: "joining_day_signing_open", message: "a joining day moves ahead only once no open paper waits on that person" };
     const later = { ...edit, joinedOn: "2027-01-05" };
     // Mr Mehta (office clerk) still signs Aarav Kumar's transfer certificate, which Mrs Kapoor (principal) sent.

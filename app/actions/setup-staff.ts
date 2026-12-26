@@ -138,7 +138,7 @@ function staffRefusal(
     case "joining_day_signing_open":
       // A joining day moved ahead while the person still signs, or sent, an
       // open paper (#1980, 20261227190000): the words name the paper and who
-      // can finish or withdraw it, under Joining day.
+      // can finish or withdraw it, under Joined on.
       return { ok: false, error: copy.errors.joiningDaySigningOpen(openPaperOf(error)), field: "joinedOn" };
     case "staff_left_before_joined":
     case "invalid":
