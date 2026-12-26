@@ -80464,29 +80464,40 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("the titles Upload sheet says will take an MRP are the ones the database gives one", async () => {
+    it("what Upload sheet says it will do is what the database does: the numbers already there, the titles that take an MRP, and Gora, given before it had a number", async () => {
       await inTx(async (as) => {
         await lostLibrary(as);
         const ADD = "select * from library_add_books($1, $2::jsonb)";
         const row = (accession_no: string, title: string, author: string | null, mrp: number | null): CopyRow => ({ accession_no, title, author, publisher: null, isbn: null, subject: null, shelf: null, mrp, reference: false });
         await client.query(ADD, [S1, JSON.stringify([row("9001", "Malgudi Days", "R. K. Narayan", 175), row("9002", "Swami and Friends", "R. K. Narayan", null), row("9003", "Atlas", null, null), row("9004", "Nirmala", "Premchand", null), row("9005", "Gaban", "Premchand", null)])]);
+        await giveNew("Gora", null, null, { child: s.stuPriA }, null); // no number and no author
         const library = async () => (await client.query<{ id: string; title: string; author: string | null; isbn: string | null; mrp: string | null }>("select id, title, author, isbn, mrp from library_books")).rows;
         const before = await library();
-        const numbered = (await client.query<{ no: string; book_id: string }>("select accession_no as no, book_id from library_copies where accession_no is not null")).rows;
-        const kept: Kept = { books: new Map(before.map((b) => [b.id, { ...b, mrp: b.mrp === null ? null : Number(b.mrp) }])), numbers: new Map(numbered.map((c) => [c.no.toLowerCase(), c.book_id])), unnumbered: [] };
+        const copies = async () => (await client.query<{ id: string; no: string | null; book_id: string }>("select id, accession_no as no, book_id from library_copies")).rows;
+        const had = await copies();
+        const without = had.filter((c) => c.no === null);
+        const kept: Kept = { books: new Map(before.map((b) => [b.id, { ...b, mrp: b.mrp === null ? null : Number(b.mrp) }])), numbers: new Map(had.flatMap((c) => (c.no === null ? [] : [[c.no.toLowerCase(), c.book_id] as const]))), unnumbered: without.map((c) => c.book_id) };
         const sheet = [
           row("9001", "Malgudi Days", "R. K. Narayan", 300), // has an MRP already
           row("9002", "swami and friends", "R. K. Narayan", 120), // takes it
           row("9103", "Atlas", null, 90), // a new copy of a title with none: takes it
           row("9004", "Godaan", "Premchand", 80), // a number that is another title's
           row("9105", "Gaban", "Someone else", 70), // the same title by another author: a new title
+          row("9106", "Gora", "Rabindranath Tagore", 150), // the copy with no number, and its MRP
         ];
         const said = foundInLibrary(sheet, kept);
-        await client.query(ADD, [S1, JSON.stringify(sheet)]);
-        const had = new Map(before.map((b) => [b.id, b.mrp]));
-        const given = new Set((await library()).filter((b) => had.get(b.id) === null && b.mrp !== null).map((b) => b.title));
-        expect([...given].sort()).toEqual(["Atlas", "Swami and Friends"]);
-        expect(said).toEqual({ already: 3, priced: given.size, unnumbered: 0 });
+        const did = one(await client.query<{ copies_added: number; copies_already: number }>(ADD, [S1, JSON.stringify(sheet)]));
+        const mrps = new Map(before.map((b) => [b.id, b.mrp]));
+        const given = (await library()).filter((b) => mrps.get(b.id) === null && b.mrp !== null).map((b) => b.title);
+        expect(given.sort()).toEqual(["Atlas", "Gora", "Swami and Friends"]);
+        const now = new Map((await copies()).map((c) => [c.id, c.no]));
+        const numbered = without.filter((c) => now.get(c.id) !== null);
+        expect(numbered.map((c) => now.get(c.id))).toEqual(["9106"]);
+        // Gora's MRP is said with the copies that have no number, not among the titles counted.
+        expect(said).toEqual({ already: 3, priced: given.length - numbered.length, unnumbered: numbered.length, others: [{ at: 3, number: "9004", title: "Godaan", has: "Nirmala" }] });
+        // "Numbers now on a book given before it had one", as Save works it out.
+        expect(did.copies_already - said.already).toBe(numbered.length);
+        expect((await library()).filter((b) => b.title === "Godaan" && b.mrp !== null)).toEqual([]);
       });
     });
 

@@ -187,20 +187,25 @@ Library's heads in it.
 On Books, whoever keeps the library chooses the sheet the library already
 keeps, Excel or CSV, one row for each copy. Check says what each column was
 read as, which can be changed, how many copies are new, how many titles take an
-MRP they did not have, and which rows must be fixed, by their number in the
-sheet (`lib/library/sheet.ts`). Nothing is saved until no row is left to fix;
+MRP they did not have, which rows have the number of another title in the
+library, and which rows must be fixed, by their number in the sheet
+(`lib/library/sheet.ts`). Nothing is saved until no row is left to fix;
 Save then adds every copy or none (`app/actions/library-sheet.ts`,
 `library_add_books()`), reading the file again by the same rules.
 
 | In the sheet | What Rahat does |
 |---|---|
-| Its size | At most 10,000 rows and 2 MB, so that the save ends well within the 8 seconds a signed-in person's call may last; one too long to read to its end is refused. Only a workbook's first tab is read, and Check says how many others were not. |
+| Its size | At most 10,000 rows and 2 MB, so that the save ends well within the 8 seconds a signed-in person's call may last; one too long to read to its end is refused. Only a workbook's first tab is read, and Check says how many others were not, also when that tab has no headings or no copy. |
+| The columns | Read from their headings. A clear heading wins over a loose one wherever it stands: "Accession No." over "Book ID", "Book No.", "Barcode" or "Copy No.", "Title" over "Name". |
 | MRP | Read from a column headed MRP or Printed price, never by itself from "Price" or "Cost", which may be what the school paid after a discount; the Library can choose that column. "₹199", "Rs. 199/-" and "1,250.50" are read; empty, a dash or 0 is no MRP; anything else is a row to fix. |
 | The same sheet again, with prices | Adds no copy, gives an MRP to each title that had none, and changes no MRP the library has. |
 | A number Excel has cut short (9.78813E+12) | A row to fix, because the copy's real number is no longer in the sheet. |
-| Words of question marks (?????) | A row to fix: Excel's plain CSV writes one for each Hindi letter. Rahat asks for the Excel file or a CSV UTF-8. |
+| Words of question marks (?????), or a letter shown as � | A row to fix: Excel's plain CSV writes a question mark for each Hindi letter. Rahat asks for the Excel file or a CSV UTF-8. |
+| An Excel error (#N/A, #REF!) or ###### | A row to fix, because the words themselves are not in the sheet. |
+| A dash alone | An empty cell, in every column. |
+| A number the library has under another title | The library's book stays as it is and the row's is not added; Check names the row, the number and both titles, and the rest can still be saved. |
 | The headings repeated on a later page | Skipped. |
-| A copy given before the sheet was uploaded | Takes its number from the sheet when it can be no other copy, and its title the sheet's MRP. Check says how many copies this may be, and Save how many it was. |
+| A copy given before the sheet was uploaded | Takes its number from the sheet when it can be no other copy, and its title, when it has no MRP, the sheet's. Check says how many copies this may be, apart from the titles it counts as taking an MRP, and Save how many it was. |
 
 The file itself is never stored, and no AI model reads it.
 

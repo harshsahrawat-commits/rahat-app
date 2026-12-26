@@ -28,6 +28,17 @@ describe("the headings of a library's sheet", () => {
     expect(readColumns(["Acc No", "Title", "Name of the book"], chosen).map((c) => c.role)).toEqual(chosen);
   });
 
+  it("a heading that says accession is the accession number wherever it stands, and a Title wins over a Name", () => {
+    const roles = (...headings: string[]) => readColumns(headings, null).map((c) => c.role);
+    expect(roles("Book ID", "Accession No.", "Title")).toEqual(["skip", "number", "title"]);
+    expect(roles("S.No.", "Book No.", "Copy No.", "Acc. No.", "Name", "Book Title")).toEqual(["skip", "skip", "skip", "number", "skip", "title"]);
+    expect(roles("Accession No.", "Barcode", "Title")).toEqual(["number", "skip", "title"]);
+    // With no accession column, the book's own number is all there is.
+    expect(roles("Book No.", "Barcode", "Name")).toEqual(["number", "skip", "title"]);
+    const headings = ["Book ID", "Accession No.", "Title"];
+    expect(readRows([headings, ["1", "1041", "Atlas"], ["2", "1042", "Atlas"]], 0, readColumns(headings, null)).copies.map((c) => c.accession_no)).toEqual(["1041", "1042"]);
+  });
+
   it("an empty heading is no column, and a choice made for another sheet is not used", () => {
     expect(readColumns(["Acc No", " ", "Title"], ["skip", "skip", "skip"]).map((c) => [c.index, c.role])).toEqual([
       [0, "number"],
@@ -51,6 +62,7 @@ describe("the rows of a library's sheet", () => {
   it("one row is one copy, with its words in one line and an empty cell as nothing", () => {
     expect(read(row("1", " 1041 ", "The Blue\n Umbrella", "Ruskin Bond", "", "", "Fiction", "B2", "150", ""))).toEqual({
       copies: [{ accession_no: "1041", title: "The Blue Umbrella", author: "Ruskin Bond", publisher: null, isbn: null, subject: "Fiction", shelf: "B2", mrp: null, reference: false }],
+      copyRows: [2],
       problems: [],
     });
   });
@@ -118,6 +130,26 @@ describe("the rows of a library's sheet", () => {
     expect(copies.map((c) => c.accession_no)).toEqual(["4", "5", "6", "7"]);
     expect(problems.map((p) => p.row)).toEqual([2, 3, 4]);
     expect(rowWords(problems[0]!)).toBe('Title shows as ?????: its letters were lost when the sheet was saved. Upload the Excel file itself (.xlsx), or save it again as "CSV UTF-8".');
+  });
+
+  it("a dash is an empty cell in every column, never an author or an ISBN", () => {
+    const { copies, problems } = read(row("1", "1050", "Atlas", "-", "–", "-", "--", "—", "", "-"), row("2", "-", "Atlas"), row("3", "1052", "-"));
+    expect(copies).toEqual([{ accession_no: "1050", title: "Atlas", author: null, publisher: null, isbn: null, subject: null, shelf: null, mrp: null, reference: false }]);
+    expect(problems.map((p) => [p.row, rowWords(p)])).toEqual([
+      [3, "This copy has no accession number."],
+      [4, "This copy has no title."],
+    ]);
+  });
+
+  it("an Excel error or a letter already lost is a row to fix, never kept as a book's words", () => {
+    const { copies, problems } = read(row("", "1", "Atlas", "#N/A"), row("", "2", "Atlas", "", "#REF!"), row("", "########", "Atlas"), row("", "4", "गो\ufffdान"), row("", "5", "#Girlboss"), row("", "6", "Atlas", "", "", "", "", "#4"));
+    expect(copies.map((c) => c.accession_no)).toEqual(["5", "6"]);
+    expect(problems.map((p) => [p.row, rowWords(p)])).toEqual([
+      [2, "Author shows as #N/A, which Excel writes when it has nothing right to show. Type the right words in that cell."],
+      [3, "Publisher shows as #REF!, which Excel writes when it has nothing right to show. Type the right words in that cell."],
+      [4, "Accession number shows as ########, which Excel writes when it has nothing right to show. Type the right words in that cell."],
+      [5, 'Title shows as गो\ufffdान: its letters were lost when the sheet was saved. Upload the Excel file itself (.xlsx), or save it again as "CSV UTF-8".'],
+    ]);
   });
 
   it("a title of 200 letters is kept whole and one of 201 is refused, as the database has it", () => {

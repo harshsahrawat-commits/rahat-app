@@ -8,7 +8,8 @@
  * The file stays in the browser between the check and the save, and the save
  * reads it again on the server (app/actions/library-sheet.ts). Its bytes are
  * copied each time: Chrome will not send a chosen file that changed on disk
- * after it was chosen, so then the file is chosen again.
+ * after it was chosen, so then the file is chosen again; the box is emptied as
+ * it is opened, because it says nothing when the same file is chosen twice.
  */
 
 import { useRouter } from "next/navigation";
@@ -20,6 +21,23 @@ import { SHEET_WORDS as W } from "@/lib/library/sheet-words";
 
 type Checked = Extract<SheetCheck, { ok: true }>;
 type Refused = { ok: false; error: string };
+
+/** Rows of the sheet with what is said of each, and how many more there are. */
+function SheetRows({ rows, more }: { rows: { row: number; words: string }[]; more: number }) {
+  return (
+    <>
+      <ul className="mt-2 divide-y divide-border rounded-md border border-border bg-bg">
+        {rows.map((r, i) => (
+          <li key={`${r.row}-${i}`} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-3 px-4 py-2 text-[15px]">
+            <span className="font-medium text-text">{W.row(r.row)}</span>
+            <span className="text-text">{r.words}</span>
+          </li>
+        ))}
+      </ul>
+      {more > 0 ? <p className="mt-2 text-[15px] text-muted">{W.moreProblems(more)}</p> : null}
+    </>
+  );
+}
 
 export default function UploadBooks({ slug }: { slug: string }) {
   const id = useId();
@@ -36,6 +54,13 @@ export default function UploadBooks({ slug }: { slug: string }) {
     setRoles(null);
     setFile(null);
     if (fileRef.current) fileRef.current.value = "";
+  }
+
+  function choose(chosen: File | null) {
+    setFile(chosen);
+    setChecked(null);
+    setRoles(null);
+    setSaid(null);
   }
 
   /** Sends the chosen file and the columns to an action; a refusal in words when it cannot. */
@@ -111,12 +136,11 @@ export default function UploadBooks({ slug }: { slug: string }) {
               type="file"
               accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
               disabled={busy !== null}
-              onChange={(e) => {
-                setFile(e.target.files?.[0] ?? null);
-                setChecked(null);
-                setRoles(null);
-                setSaid(null);
+              onClick={(e) => {
+                e.currentTarget.value = "";
+                choose(null);
               }}
+              onChange={(e) => choose(e.target.files?.[0] ?? null)}
               className="block w-full max-w-[28rem] text-[15px] text-text file:mr-3 file:rounded-md file:border file:border-edge file:bg-bg file:px-3 file:py-1.5 file:text-[15px] file:text-text"
             />
           </label>
@@ -178,21 +202,23 @@ export default function UploadBooks({ slug }: { slug: string }) {
               </div>
             ) : null}
 
+            {checked.others.length > 0 ? (
+              <section aria-labelledby={`${id}-others`}>
+                <h3 id={`${id}-others`} className="text-[18px] font-semibold text-text">
+                  {W.othersTitle(checked.others.length + checked.moreOthers)}
+                </h3>
+                <p className="mt-1 text-[15px] text-muted">{W.othersHint}</p>
+                <SheetRows rows={checked.others} more={checked.moreOthers} />
+              </section>
+            ) : null}
+
             {checked.wrongRows > 0 ? (
               <section aria-labelledby={`${id}-problems`}>
                 <h3 id={`${id}-problems`} className="text-[18px] font-semibold text-error">
                   {W.problemsTitle(checked.wrongRows)}
                 </h3>
                 <p className="mt-1 text-[15px] text-muted">{W.problemsHint}</p>
-                <ul className="mt-2 divide-y divide-border rounded-md border border-border bg-bg">
-                  {checked.problems.map((p, i) => (
-                    <li key={`${p.row}-${i}`} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-3 px-4 py-2 text-[15px]">
-                      <span className="font-medium text-text">{W.row(p.row)}</span>
-                      <span className="text-text">{p.words}</span>
-                    </li>
-                  ))}
-                </ul>
-                {checked.moreRows > 0 ? <p className="mt-2 text-[15px] text-muted">{W.moreProblems(checked.moreRows)}</p> : null}
+                <SheetRows rows={checked.problems} more={checked.moreRows} />
               </section>
             ) : null}
           </div>

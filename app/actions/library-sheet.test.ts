@@ -92,6 +92,39 @@ describe("Upload sheet on Books", () => {
     expect(await checkLibrarySheet("nextgen", sheet(GOOD))).toMatchObject({ ok: true, tabs: null });
   });
 
+  it("a workbook whose first tab is an index, or empty under its headings, is refused saying the other tabs were not read", async () => {
+    setup();
+    const upload = async (first: string[][]) => {
+      const book = new ExcelJS.Workbook();
+      book.addWorksheet("Index").addRows(first);
+      for (const name of ["Fiction", "Science"]) book.addWorksheet(name).addRows([["Acc. No.", "Title"], [`${name}-1`, "Book"]]);
+      const f = new FormData();
+      f.set("file", new File([new Uint8Array((await book.xlsx.writeBuffer()) as ArrayBuffer)], "library.xlsx"));
+      return checkLibrarySheet("nextgen", f);
+    };
+    const others = "Only the first tab, Index, is read. 2 other tabs are not: save each as a file of its own and upload those too.";
+    expect(await upload([["Fiction, page 1"], ["Science, page 2"]])).toEqual({ ok: false, error: `${W.errors.noHeadings} ${others}` });
+    expect(await upload([["Acc. No.", "Title"]])).toEqual({ ok: false, error: `${W.errors.nothing} ${others}` });
+  });
+
+  it("Godaan typed under 1041, which is The Blue Umbrella in the library, is named by its row and never passed off as added", async () => {
+    setup({
+      "library_books.select": firstPage([{ id: "umbrella", title: "The Blue Umbrella", author: "Ruskin Bond", isbn: null, mrp: 199 }]),
+      "library_copies.select": firstPage(["1041", "1042"].map((accession_no) => ({ accession_no, book_id: "umbrella", standing: "shelf" }))),
+    });
+    const lines = ["Accession No,Title,Author", "1042,the blue umbrella,Ruskin Bond", "", "1041,Godaan,Premchand"];
+    expect(await checkLibrarySheet("nextgen", sheet(lines))).toMatchObject({
+      ok: true,
+      ready: 0,
+      already: 2,
+      wrongRows: 0,
+      others: [{ row: 4, words: "1041 is The Blue Umbrella in the library, so Godaan is not added under it." }],
+      moreOthers: 0,
+    });
+    const many = ["Accession No,Title", ...Array.from({ length: 2 }, (_, i) => `${1041 + i},Godaan`)];
+    expect(await checkLibrarySheet("nextgen", sheet(many))).toMatchObject({ others: [{ row: 2 }, { row: 3 }] });
+  });
+
   it("check 1: the same sheet again has nothing to add, and says so", async () => {
     setup({
       "library_books.select": firstPage([{ id: "atlas", title: "Atlas", author: null, isbn: null, mrp: 199 }]),
@@ -110,7 +143,7 @@ describe("Upload sheet on Books", () => {
     });
     const lines = ["Accession No,Title,Author,MRP", "G-12,Godaan,Premchand,150"];
     expect(await checkLibrarySheet("nextgen", sheet(lines))).toMatchObject({ ok: true, ready: 1, already: 0, unnumbered: 1 });
-    expect(W.unnumbered(1)).toBe("1 copy given before it had a number has a title in this sheet: where Rahat can tell it is the same copy, Save puts the sheet's number on it instead of adding another.");
+    expect(W.unnumbered(1)).toBe("1 copy given before it had a number has a title in this sheet: where Rahat can tell it is the same copy, Save puts the sheet's number on it, and its MRP on a title that has none, instead of adding another.");
     expect(await saveLibrarySheet("nextgen", sheet(lines))).toEqual({ ok: true, books: 0, copies: 0, already: 0, numbered: 1, priced: 1 });
   });
 

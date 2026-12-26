@@ -35,7 +35,7 @@ import { columnWords, rowWords, SHEET_WORDS } from "@/lib/library/sheet-words";
 import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
 
 const E = SHEET_WORDS.errors;
-/** The rows to fix that the page lists; it counts the rest. */
+/** The rows to fix, and those with another title's number, that the page lists; it counts the rest. */
 const PROBLEMS_SHOWN = 100;
 
 type Refusal = { ok: false; error: string };
@@ -53,6 +53,9 @@ export type SheetCheck =
       priced: number;
       /** Copies with no number that a new line of the sheet may be. */
       unnumbered: number;
+      /** Rows whose number is another title's in the library, and how many more there are. */
+      others: { row: number; words: string }[];
+      moreOthers: number;
       problems: { row: number; words: string }[];
       /** How many rows are wrong, and how many of them are not listed. */
       wrongRows: number;
@@ -83,24 +86,26 @@ function chosenRoles(value: FormDataEntryValue | null): Role[] | null {
   return null;
 }
 
-async function readSheet(form: FormData): Promise<(Omit<Extract<SheetCheck, { ok: true }>, "ready" | "already" | "priced" | "unnumbered"> & { copies: CopyRow[] }) | Refusal> {
+async function readSheet(form: FormData): Promise<(Omit<Extract<SheetCheck, { ok: true }>, "ready" | "already" | "priced" | "unnumbered" | "others" | "moreOthers"> & { copies: CopyRow[]; copyRows: number[] }) | Refusal> {
   // A few rows more than a sheet may have, for its headings and any title above them.
   const file = await sheetFile(form.get("file"), { bytes: SHEET_MAX_BYTES, rows: SHEET_MAX_ROWS + 20, columns: SHEET_MAX_COLUMNS });
   if (!file.ok) return { ok: false, error: E[file.problem] };
   if (file.cut) return { ok: false, error: E.cut };
+  const tabs = file.otherSheets > 0 ? SHEET_WORDS.tabs(file.sheet, file.otherSheets) : null;
+  // The books may be in a tab that was not read.
+  const nothingIn = (error: string): Refusal => ({ ok: false, error: tabs ? `${error} ${tabs}` : error });
   const headings = findHeadings(file.rows);
-  if (headings === null) return { ok: false, error: E.noHeadings };
+  if (headings === null) return nothingIn(E.noHeadings);
   const columns = readColumns(file.rows[headings]!, chosenRoles(form.get("roles")));
   const said = columns.map(({ heading, role }) => ({ heading, role }));
-  const tabs = file.otherSheets > 0 ? SHEET_WORDS.tabs(file.sheet, file.otherSheets) : null;
   const wrong = columnProblem(columns);
-  if (wrong) return { ok: true, columns: said, columnError: columnWords(wrong), tabs, problems: [], wrongRows: 0, moreRows: 0, copies: [] };
+  if (wrong) return { ok: true, columns: said, columnError: columnWords(wrong), tabs, problems: [], wrongRows: 0, moreRows: 0, copies: [], copyRows: [] };
   const read = readRows(file.rows, headings, columns);
   const rowsOf = (problems: typeof read.problems) => new Set(problems.map((p) => p.row)).size;
   const listed = read.problems.slice(0, PROBLEMS_SHOWN);
   const wrongRows = rowsOf(read.problems);
   if (read.copies.length + wrongRows > SHEET_MAX_ROWS) return { ok: false, error: E.tooMany };
-  if (read.copies.length + wrongRows === 0) return { ok: false, error: E.nothing };
+  if (read.copies.length + wrongRows === 0) return nothingIn(E.nothing);
   return {
     ok: true,
     columns: said,
@@ -110,6 +115,7 @@ async function readSheet(form: FormData): Promise<(Omit<Extract<SheetCheck, { ok
     wrongRows,
     moreRows: wrongRows - rowsOf(listed),
     copies: read.copies,
+    copyRows: read.copyRows,
   };
 }
 
@@ -147,7 +153,7 @@ export async function checkLibrarySheet(slug: string, form: FormData): Promise<S
   if (!gated.ok) return gated;
   const read = await readSheet(form);
   if (!read.ok) return read;
-  const { copies, ...said } = read;
+  const { copies, copyRows, ...said } = read;
   let kept: Kept;
   try {
     kept = await libraryKept(gated.actor);
@@ -155,8 +161,16 @@ export async function checkLibrarySheet(slug: string, form: FormData): Promise<S
     console.error("[library-sheet] reading what the library has failed:", error);
     return { ok: false, error: E.couldnt };
   }
-  const { already, priced, unnumbered } = foundInLibrary(copies, kept);
-  return { ...said, ready: copies.length - already, already, priced, unnumbered };
+  const { already, priced, unnumbered, others } = foundInLibrary(copies, kept);
+  return {
+    ...said,
+    ready: copies.length - already,
+    already,
+    priced,
+    unnumbered,
+    others: others.slice(0, PROBLEMS_SHOWN).map((o) => ({ row: copyRows[o.at]!, words: SHEET_WORDS.other(o.number, o.title, o.has) })),
+    moreOthers: Math.max(0, others.length - PROBLEMS_SHOWN),
+  };
 }
 
 /** Reads the sheet again and adds every copy, or nothing while any row is wrong. */
