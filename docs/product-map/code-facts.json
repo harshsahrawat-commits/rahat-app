@@ -1789,6 +1789,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "layout"
     },
@@ -2793,6 +2798,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     },
     {
@@ -3813,6 +3823,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -4843,6 +4858,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -5929,6 +5949,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -6984,6 +7009,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -8064,6 +8094,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -9086,6 +9121,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -10134,6 +10174,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -11233,6 +11278,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -11998,6 +12048,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -13139,6 +13194,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -14559,6 +14619,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -14685,7 +14750,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/admin/leave/page.tsx:118",
+     "at": "app/[school]/admin/leave/page.tsx:127",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -15277,6 +15342,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -16550,6 +16620,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
     },
@@ -17680,6 +17755,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -18717,6 +18797,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -19868,6 +19953,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -20981,6 +21071,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -22101,6 +22196,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -23179,6 +23279,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -24252,6 +24357,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -25351,6 +25461,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -26461,6 +26576,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -27563,6 +27683,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -28685,6 +28810,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -29728,6 +29858,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -30797,6 +30932,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -31871,6 +32011,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -32963,6 +33108,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -34020,6 +34170,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "layout"
     },
@@ -35018,6 +35173,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -36067,6 +36227,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -37119,6 +37284,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -38088,6 +38258,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -39050,6 +39225,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -40000,6 +40180,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -40969,6 +41154,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -41981,6 +42171,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -42714,6 +42909,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -43960,6 +44160,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -44905,6 +45110,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -45876,6 +46086,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -46875,6 +47090,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -47839,6 +48059,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -48814,6 +49039,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -49751,6 +49981,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
     },
@@ -50563,6 +50798,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -51765,6 +52005,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -52735,6 +52980,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -53671,6 +53921,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -54629,6 +54884,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -55565,6 +55825,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -56524,6 +56789,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -57481,6 +57751,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -58437,6 +58712,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -59400,6 +59680,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -60341,6 +60626,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -61294,6 +61584,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -62249,6 +62544,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -63041,6 +63341,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -64235,6 +64540,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -65191,6 +65501,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -66149,6 +66464,11 @@
     {
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -67135,6 +67455,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -68133,6 +68458,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -69110,6 +69440,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -70060,6 +70395,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -71018,6 +71358,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -71706,6 +72051,11 @@
     {
      "gate": "staffForPage",
      "at": "lib/fees/reads.ts:39",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -72712,6 +73062,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
     },
@@ -73699,6 +74054,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
     },
@@ -74634,6 +74994,11 @@
     {
      "gate": "staffForPage",
      "at": "lib/fees/reads.ts:39",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -75640,6 +76005,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
     },
@@ -76579,6 +76949,11 @@
     {
      "gate": "staffForPage",
      "at": "lib/fees/reads.ts:39",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -77530,6 +77905,11 @@
     {
      "gate": "staffForPage",
      "at": "lib/fees/reads.ts:39",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -78571,6 +78951,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -79819,6 +80204,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -80761,6 +81151,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -81730,6 +82125,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -82690,6 +83090,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -83672,6 +84077,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -84624,6 +85034,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -85332,6 +85747,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/habits/adapts.ts:14",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -86575,6 +86995,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -87518,6 +87943,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -88264,6 +88694,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -89187,6 +89622,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -90187,6 +90627,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/memory/page.tsx:172",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -91264,6 +91709,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -92402,6 +92852,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -93872,6 +94327,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -94848,6 +95308,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -95620,6 +96085,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -96606,6 +97076,11 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -97860,6 +98335,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -98982,6 +99462,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
     },
@@ -100058,6 +100543,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -101030,6 +101520,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -101696,6 +102191,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -102671,6 +103171,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -103671,6 +104176,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
     },
@@ -104622,6 +105132,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -105583,6 +106098,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
     },
@@ -106535,6 +107055,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -107757,6 +108282,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -108707,6 +109237,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -109659,6 +110194,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -110665,6 +111205,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -111640,6 +112185,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -112321,6 +112871,11 @@
     {
      "gate": "staffForPage",
      "at": "app/[school]/signing/[signingId]/page.tsx:34",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -113593,6 +114148,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -114533,6 +115093,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -115481,6 +116046,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -116158,6 +116728,11 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -117339,6 +117914,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -118777,6 +119357,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -118902,7 +119487,7 @@
      "kind": "link",
      "written": "/${school}/students/admit",
      "pattern": "/*/students/admit",
-     "at": "app/[school]/students/page.tsx:167",
+     "at": "app/[school]/students/page.tsx:182",
      "from": "screen",
      "targets": [
       "/[school]/students/admit"
@@ -118911,7 +119496,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "app/[school]/students/page.tsx:99",
+     "at": "app/[school]/students/page.tsx:104",
      "from": "screen"
     },
     {
@@ -119439,17 +120024,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/students/page.tsx:120",
+     "at": "app/[school]/students/page.tsx:125",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/page.tsx:119",
+     "at": "app/[school]/students/page.tsx:124",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
      "at": "lib/habits/adapts.ts:14",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -120730,6 +121320,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -121742,6 +122337,11 @@
      "gate": "destinationFor",
      "at": "lib/redirects.ts:161",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -122725,6 +123325,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -123698,6 +124303,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -124640,6 +125250,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -125285,6 +125900,11 @@
     {
      "gate": "staffForPage",
      "at": "lib/fees/reads.ts:39",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -126589,6 +127209,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -127534,6 +128159,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "layout"
     }
    ],
@@ -128533,6 +129163,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -129504,6 +130139,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -130253,32 +130893,32 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:72",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:74",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:78",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:86",
-     "from": "screen"
-    },
-    {
-     "gate": "staffForPage",
      "at": "app/[school]/workspace/[documentId]/page.tsx:73",
      "from": "screen"
     },
     {
+     "gate": "notFound",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:75",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:79",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:87",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:74",
+     "from": "screen"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/workspace/[documentId]/page.tsx:147",
+     "at": "app/[school]/workspace/[documentId]/page.tsx:152",
      "from": "screen"
     },
     {
@@ -130289,6 +130929,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -131485,6 +132130,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -132777,6 +133427,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -133549,6 +134204,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -134506,6 +135166,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
@@ -135742,6 +136407,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "layout"
     },
@@ -136726,6 +137396,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -137677,6 +138352,11 @@
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "layout"
     }
    ],
    "actions": [
@@ -138266,6 +138946,11 @@
    "gates": [
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/classes/attendance-rules-read.ts:55",
      "from": "layout"
     },
@@ -138724,6 +139409,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
     },
@@ -139071,6 +139761,11 @@
     }
    ],
    "gates": [
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
     {
      "gate": "isAdminRole",
      "at": "app/[school]/classes/attendance-rules-read.ts:55",
@@ -139457,6 +140152,11 @@
    "gates": [
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/classes/attendance-rules-read.ts:55",
      "from": "layout"
     },
@@ -139839,6 +140539,11 @@
     }
    ],
    "gates": [
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
     {
      "gate": "isAdminRole",
      "at": "app/[school]/classes/attendance-rules-read.ts:55",
@@ -140225,6 +140930,11 @@
    "gates": [
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/classes/attendance-rules-read.ts:55",
      "from": "layout"
     },
@@ -140609,6 +141319,11 @@
    "gates": [
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/classes/attendance-rules-read.ts:55",
      "from": "layout"
     },
@@ -140991,6 +141706,11 @@
     }
    ],
    "gates": [
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
     {
      "gate": "isAdminRole",
      "at": "app/[school]/classes/attendance-rules-read.ts:55",
@@ -141389,6 +142109,11 @@
    "gates": [
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/classes/attendance-rules-read.ts:55",
      "from": "layout"
     },
@@ -141765,6 +142490,11 @@
     }
    ],
    "gates": [
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
     {
      "gate": "isAdminRole",
      "at": "app/[school]/classes/attendance-rules-read.ts:55",
@@ -142155,6 +142885,11 @@
    "gates": [
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/classes/attendance-rules-read.ts:55",
      "from": "layout"
     },
@@ -142539,6 +143274,11 @@
    "gates": [
     {
      "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/classes/attendance-rules-read.ts:55",
      "from": "layout"
     },
@@ -142918,6 +143658,11 @@
     }
    ],
    "gates": [
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
+     "from": "screen"
+    },
     {
      "gate": "isAdminRole",
      "at": "app/[school]/classes/attendance-rules-read.ts:55",
@@ -143339,6 +144084,11 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/joined.ts:25",
      "from": "screen"
     },
     {
