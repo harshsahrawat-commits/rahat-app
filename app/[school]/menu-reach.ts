@@ -3,8 +3,8 @@
  * (components/app/SideMenu.tsx): Your Class, Classes, Marks, Remarks,
  * Notices, Substitution, Timetable, Admissions, Salaries and School set-up appear only to
  * those who use them. Board circulars has no row yet (it is reached from
- * the items and the principal's home), but its place says who may pin it
- * and whom Rahat's bar may open it for.
+ * the items and the principal's home), nor has Transport, but their places say
+ * who may pin them and whom Rahat's bar may open them for.
  * The layout draws the menu and the Quick links from it, and Rahat's bar
  * opens only a page the person's own menu would lead to (lib/agent/pages.ts),
  * so the two never disagree.
@@ -39,7 +39,7 @@ export async function readMenuReach(
   // Classes, every Class's live view with its Sections' report cards inside,
   // is the principal's and the admin's (Harsh, 3 November 2026).
   const seesClasses = classesFor(role);
-  const [read, audiences, classTeacher, marking, seeing, teaching, paying, keeping, arranging, timetabling, boards, school] = await Promise.all([
+  const [read, audiences, classTeacher, marking, seeing, teaching, paying, keeping, transporting, arranging, timetabling, boards, school] = await Promise.all([
     // Admissions (docs/admissions.md) are set up by the admin and whoever
     // holds "admit children"; remarks need "Write remarks about children".
     codes ? Promise.resolve(null) : supabase.rpc("my_codes", { s: schoolId }),
@@ -75,6 +75,10 @@ export async function readMenuReach(
     // schools_i_keep_fees(), which the fee tables' write rules keep
     // (docs/fees.md; the owner, 21 December 2026).
     supabase.rpc("schools_i_keep_fees"),
+    // Transport, the school's buses, for whoever keeps transport and the admin
+    // while the school uses it in Rahat: the database's own answer, which the
+    // Transport pages ask too (docs/transport.md; the owner, 22 December 2026).
+    supabase.rpc("schools_i_keep_transport"),
     // Cover, who is away and who covers, for whoever arranges cover for some
     // Section of this school today: the Substitution in Charge of some Classes,
     // the principal for any Class without one, or the admin for every Section
@@ -109,8 +113,9 @@ export async function readMenuReach(
   const writesRemarks = Boolean(held?.includes("remarks.write")) && (isClassTeacher || (!teaching.error && (teaching.data ?? []).length > 0));
   const looksAfterSalaries = !paying.error && (paying.data ?? []).includes(schoolId);
   const keepsFees = !keeping.error && (keeping.data ?? []).includes(schoolId);
+  const keepsTransport = !transporting.error && (transporting.data ?? []).includes(schoolId);
   // boards_i_follow() answers for all the person's schools, so this school's own tick and board are asked too.
   const followsBoard =
     Boolean(held?.includes("circulars.receive")) && !boards.error && (boards.data ?? []).length > 0 && !school.error && isCbse(school.data?.board);
-  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, writesRemarks, writesNotices, looksAfterSalaries, keepsFees, arrangesCover: arranging, entersTimetable: timetabling, followsBoard };
+  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, writesRemarks, writesNotices, looksAfterSalaries, keepsFees, keepsTransport, arrangesCover: arranging, entersTimetable: timetabling, followsBoard };
 }
