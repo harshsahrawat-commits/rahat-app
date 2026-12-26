@@ -70,6 +70,7 @@ const SETTING_PLACES: Record<SettingKey, string> = {
   early_collection: "who may collect a child early at reception: only the parents, or also the people on a list that the family keeps or that the office keeps; off until the school names who may",
   private_visits_from_age: "from which age, 10 to 18, a child may keep a visit to the medical room from the family; unless the school allows it, the family is told of every visit",
   progress_card_up_to: "the highest Class that keeps a progress card in place of tests, once the Rahat team switches the card on: UKG unless the school takes Class 1 or Class 2 too",
+  ptm_times: "the times families come to a parent-teacher meeting by their child's roll number: when the first slot starts, how many roll numbers each slot holds and how many minutes it lasts",
 };
 
 /**

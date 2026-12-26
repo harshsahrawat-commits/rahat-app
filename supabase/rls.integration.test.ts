@@ -2531,6 +2531,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         12.5,
         // The progress card's reach: up to Class 2, never Class 3 (20261224080000).
         3,
+        // Parent-teacher meeting times and their edges (20261224175000).
+        { from: "09:00", per_slot: 15, minutes: 60 },
+        { from: "23:59", per_slot: 100, minutes: 240 },
+        { from: "00:00", per_slot: 1, minutes: 5 },
+        { from: "09:00", per_slot: 0, minutes: 60 },
+        { from: "09:00", per_slot: 101, minutes: 60 },
+        { from: "09:00", per_slot: 15.5, minutes: 60 },
+        { from: "09:00", per_slot: 15, minutes: 7.5 },
+        { from: "09:00", per_slot: "15", minutes: 60 },
+        { from: "09:00", per_slot: 15, minutes: 4 },
+        { from: "09:00", per_slot: 15, minutes: 241 },
+        { from: "9:00", per_slot: 15, minutes: 60 },
+        { from: 9, per_slot: 15, minutes: 60 },
+        { from: "09:00", per_slot: 15 },
+        { from: "09:00", per_slot: 15, minutes: 60, note: "x" },
       ];
       for (const key of [...SETTING_KEYS, "colour"]) {
         for (const value of candidates) {
@@ -78264,6 +78279,118 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
          and p.prosrc ~* 'errcode\\s*(=|:=)\\s*''(serialization_failure|40001)''|raise\\s+(exception\\s+)?(serialization_failure|sqlstate\\s+''40001'')'
        order by 1`);
     expect(r.rows.map((f) => f.fn)).toEqual([]);
+  });
+
+  describe("Families come to a parent-teacher meeting at a time by their child's roll number (audit F-286, later item b6; 20261224175000)", () => {
+    const READ = "select place_from::text, roll_no, ptm_times from parent_child_ptm_times($1)";
+    const NINE = { from: "09:00", per_slot: 15, minutes: 60 };
+    const setTimes = (school: string, value: unknown) =>
+      client.query(
+        `insert into school_settings (school_id, key, value) values ($1, 'ptm_times', $2::jsonb)
+         on conflict (school_id, key) do update set value = excluded.value`,
+        [school, JSON.stringify(value)],
+      );
+
+    it("Sunita, a parent of a child in 3-A with roll number 16, reads that roll number and the 9 am, 15 roll numbers an hour her school set", async () => {
+      await inTx(async (as) => {
+        await client.query("update enrollments set roll_no = '16' where id = $1", [s.enrPriA]);
+        await setTimes(S1, NINE);
+        await as(GPAR);
+        expect((await client.query(READ, [s.stuPriA])).rows).toEqual([{ place_from: "2026-04-01", roll_no: "16", ptm_times: NINE }]);
+      });
+    });
+
+    it("Sunita's daughter, roll number 16 in 3-A, moves to 3-B from 1 June as roll number 20: each of her rows has a place of her family calendar with the same three dates, so each place reads its own roll number", async () => {
+      await inTx(async (as) => {
+        await client.query("update enrollments set roll_no = '16' where id = $1", [s.enrPriA]);
+        await setTimes(S1, NINE);
+        await giveAbility(OFF, "pupils.place");
+        await as(OFF);
+        await client.query("select public.move_student($1, $2, '2026-06-01')", [s.enrPriA, s.secPriB]);
+        await as(null);
+        await client.query("update enrollments set roll_no = '20' where student_id = $1 and section_id = $2", [s.stuPriA, s.secPriB]);
+        await as(GPAR);
+        // The key lib/calendar/parent.ts childPlaces() matches the two reads by.
+        const KEY = "place_from::text || ' ' || coalesce(place_to::text, '') || ' ' || session_starts::text";
+        const times = (await client.query<{ key: string; roll_no: string }>(`select ${KEY} as key, roll_no from parent_child_ptm_times($1) order by place_from`, [s.stuPriA])).rows;
+        const places = (await client.query<{ key: string }>(`select distinct ${KEY} as key from parent_child_calendar($1) where kind = 'place'`, [s.stuPriA])).rows.map((r) => r.key);
+        expect(times).toEqual([
+          { key: "2026-04-01 2026-05-31 2026-04-01", roll_no: "16" },
+          { key: "2026-06-01  2026-04-01", roll_no: "20" },
+        ]);
+        expect(times.map((t) => t.key).sort()).toEqual([...places].sort());
+      });
+    });
+
+    it("a family with a child at each of two schools reads each school's own times: school 2 set 10 am, so that child has them, and the child at school 1, which set none, reads nothing", async () => {
+      await inTx(async (as) => {
+        const TEN = { from: "10:00", per_slot: 10, minutes: 30 };
+        await client.query("delete from school_settings where school_id = $1 and key = 'ptm_times'", [S1]);
+        await setTimes(S2, TEN);
+        await as(GPAR2);
+        expect((await client.query(READ, [s.stuPriB])).rowCount).toBe(0);
+        expect((await client.query<{ ptm_times: unknown }>(READ, [s.stuS2])).rows.map((r) => r.ptm_times)).toEqual([TEN]);
+      });
+    });
+
+    it("an archived child reads nothing, though the school set times", async () => {
+      await inTx(async (as) => {
+        await setTimes(S1, NINE);
+        await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+        await as(GPAR);
+        expect((await client.query(READ, [s.stuPriA])).rowCount).toBe(0);
+      });
+    });
+
+    it("a school that set no times gives no rows, so the meeting day reads as it did", async () => {
+      await inTx(async (as) => {
+        await client.query("update enrollments set roll_no = '16' where id = $1", [s.enrPriA]);
+        await client.query("delete from school_settings where school_id = $1 and key = 'ptm_times'", [S1]);
+        await as(GPAR);
+        expect((await client.query(READ, [s.stuPriA])).rowCount).toBe(0);
+      });
+    });
+
+    it("only the child's confirmed parent reads it: another family's child, an unconfirmed link and the school's staff read nothing, and a parent still reads no setting itself", async () => {
+      await inTx(async (as) => {
+        await setTimes(S1, NINE);
+        await as(GPAR);
+        expect((await client.query(READ, [s.stuPriB])).rowCount).toBe(0);
+        expect((await client.query("select key from school_settings where school_id = $1", [S1])).rows).toEqual([]);
+        await as(GPAR3);
+        expect((await client.query(READ, [s.stuSec])).rowCount).toBe(0);
+        for (const uid of [ADM, P1, TPRI, OFF, P2]) {
+          await as(uid);
+          expect((await client.query(READ, [s.stuPriA])).rowCount, uid).toBe(0);
+        }
+      });
+    });
+
+    it("only the admin sets the times, as a start time, 1 to 100 roll numbers and 5 to 240 minutes; a teacher or the principal cannot", async () => {
+      await inTx(async (as) => {
+        const SAVE = `insert into school_settings (school_id, key, value) values ($1, 'ptm_times', $2::jsonb)
+                      on conflict (school_id, key) do update set value = excluded.value`;
+        await as(ADM);
+        expect(await attempt(SAVE, [S1, JSON.stringify(NINE)])).toBeNull();
+        expect((await attempt(SAVE, [S1, JSON.stringify({ from: "09:00", per_slot: 0, minutes: 60 })]))?.message).toMatch(/school_settings_value_check/i);
+        expect((await attempt(SAVE, [S1, JSON.stringify({ from: "9 am", per_slot: 15, minutes: 60 })]))?.message).toMatch(/school_settings_value_check/i);
+        expect((await attempt(SAVE, [S1, JSON.stringify({ from: "09:00", per_slot: 15, minutes: 7.5 })]))?.message).toMatch(/school_settings_value_check/i);
+        for (const uid of [TPRI, P1]) {
+          await as(uid);
+          expect((await attempt(SAVE, [S1, JSON.stringify({ from: "10:00", per_slot: 10, minutes: 30 })]))?.message, uid).toMatch(/row-level security/i);
+        }
+        await as(null);
+        expect(one(await client.query("select value from school_settings where school_id = $1 and key = 'ptm_times'", [S1])).value).toEqual(NINE);
+      });
+    });
+
+    it("the family's read is for signed-in people only", async () => {
+      const can = async (role: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'public.parent_child_ptm_times(uuid)', 'execute') as ok", [role])).ok;
+      expect(await can("authenticated")).toBe(true);
+      expect(await can("anon")).toBe(false);
+      expect(await can("service_role")).toBe(false);
+    });
   });
 
   describe("The Library: the school's books, who has which one until when, and who sees it (the owner, 22 December 2026; 20261223210000)", () => {
