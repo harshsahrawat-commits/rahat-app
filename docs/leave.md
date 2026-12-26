@@ -187,12 +187,21 @@ only by `set_leave_staff_days()`.
 The leave year is each school's own choice (Harsh, 5 Dec 2026, audit F-278;
 migration 20261209183000). `leave_year_rules` holds the admin's choices, each
 from a day: the month leave years begin in (1 to 12), or none for the academic
-sessions. A school with no row keeps the old count: the academic session a day
-falls in, or April to March when it falls in none (`leave_session_year_start()`,
-`leave_session_year_end()`). `leave_year_start()` and `leave_year_end()` take
+sessions. A school with no row counts by its academic sessions: a leave year
+runs from a session's first day to the day before the next one's, so a break
+belongs to the year before it; a year no session is dated for yet begins on the
+same day of the year, and only a school with no session at all counts April to
+March (`leave_session_year_start()`, `leave_session_year_end()`; 20261225160000,
+Harsh, 22 December 2026). `leave_year_start()` and `leave_year_end()` take
 the rule in force on a day, and a year never runs past the day the next rule
 begins. Every member of staff reads the rules; only `set_leave_year()` writes
 them, for the admin alone (`leave_not_yours`), recording `leave_year.set`.
+A month still waiting follows a session recorded or re-dated afterwards that
+leaves less than six months between the start of the sessions' own year and the
+waiting day: the change then holds from that year's first day, one short year,
+and the days saved stay with the leave year that holds the day that waited (the
+trigger `leave_year_change_follows_session`). A year that had already begun when
+the change was made is never moved, and renaming a session moves nothing.
 
 - **Before any leave is counted** (no leave, other than withdrawn,
   declined or cancelled, ending on or after the current year's start or the
@@ -708,9 +717,7 @@ principal approves all leave"):
   Below, the people with their own days this leave year (emptying both
   boxes keeps the row, so it no longer counts them). When the database does
   not take the leave year the page sent, the save says so in its own words
-  and not that the person is gone: between two sessions, at a school whose
-  last session still holds that 1 April, nobody's days can be saved until
-  the next session begins (#875).
+  and not that the person is gone.
 - **Words made in the browser:** the page hands its three interactive parts
   the school's words for Class and Section (`terms`), and each makes its own
   copy with `leaveSetupCopy(terms)`, as the other School set-up pages do. The
