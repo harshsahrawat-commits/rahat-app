@@ -188,7 +188,7 @@ test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework wit
     await expect(card.getByText("Saved.")).toBeVisible();
   });
   let handedIn = "";
-  await step("Step 12: Pooja photographs Aarav's page and hands it in, and Aarav's page says the day", async () => {
+  await step("Step 12: Pooja photographs Aarav's page and hands it in, Aarav's page says the day, and with Change she adds the second page", async () => {
     await pooja.reload();
     await handInThird.click();
     await expect(homework.getByText(/Handing it in on paper in class is fine too\.$/)).toBeVisible();
@@ -197,6 +197,13 @@ test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework wit
     await homework.getByRole("button", { name: "Hand in", exact: true }).click();
     const done = piece(pooja, third);
     await expect(done.getByText(/^Handed in on /)).toBeVisible();
+    // She forgot the second page: Change keeps the photo that is there and adds it.
+    await done.getByRole("button", { name: /^Change what you handed in: Mathematics homework due / }).click();
+    await expect(homework.getByRole("button", { name: /^Remove Graph\./ })).toBeVisible();
+    await homework.getByLabel("Add a photo or PDF").setInputFiles({ name: "Second page.png", mimeType: "image/png", buffer: PHOTO });
+    await expect(homework.getByRole("button", { name: /^Remove Second page\./ })).toBeVisible();
+    await homework.getByRole("button", { name: "Hand in", exact: true }).click();
+    await expect(done.getByRole("link", { name: /^Second page\./ })).toBeVisible();
     handedIn = (await done.getByRole("link", { name: /^Graph\./ }).getAttribute("href")) ?? "";
     expect((await pooja.request.get(handedIn)).status()).toBe(200);
     // The other pieces are not called missing.

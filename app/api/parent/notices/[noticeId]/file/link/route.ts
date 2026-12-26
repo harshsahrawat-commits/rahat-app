@@ -13,8 +13,9 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 10 });
  * size }. A one-time link to upload the file a notice asks the family for, for
  * one of their children (the signing tail's S6; docs/documents.md, section
  * 4, "A file families upload"): a photo (JPEG or PNG) or a PDF of up to 10 MB, sent straight to
- * the parent's own folder with it, then given with POST ../file. The parent's
- * own read decides whether the notice asks it of them
+ * where files come up (arriving/) with it, then given with POST ../file, which
+ * checks it and keeps it in the parent's own folder. The parent's own read
+ * decides whether the notice asks it of them
  * (lib/documents/signing/family-files.ts).
  */
 export async function POST(req: Request, { params }: { params: Promise<{ noticeId: string }> }) {

@@ -33,6 +33,6 @@ export const HAND_IN_WORDS = {
     notHere: "That homework isn't on your child's page now.",
     onPaper: "This homework can't be handed in through Rahat now. Hand it in on paper.",
     files: "One of the files is no longer there. Remove it, then add it again.",
-    moved: "What is handed in was changed on another phone while you had this open. The list now holds that and what you added. Check it, then press Hand in again.",
+    moved: "What is handed in has changed since you opened this. The list now holds that and what you added. Check it, then press Hand in again.",
   },
 } as const;

@@ -4,9 +4,10 @@
  * "Hand in", under a piece of homework on the family's page of the child,
  * where the school takes finished homework online too (Harsh, 22 December
  * 2026; docs/homework.md). It opens in place: the family adds up to five
- * photos or PDFs, each sent as it is chosen, straight to the parent's own
- * upload folder, and "Hand in" gives them to the teacher together. Once
- * handed in the button reads "Change", which puts other files in their place.
+ * photos or PDFs, each sent as it is chosen, straight to where files come up,
+ * then checked and kept in the parent's own upload folder by the server, and
+ * "Hand in" gives them to the teacher together. Once handed in the button
+ * reads "Change", which puts other files in their place.
  *
  * Nothing here says a piece is missing: a child may hand it in on paper, and
  * the note under the photos says so.

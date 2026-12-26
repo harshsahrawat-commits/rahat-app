@@ -13,6 +13,8 @@ type File1 = { fileId: string; name: string };
 const rahat = vi.hoisted(() => ({
   /** A photo on its way waits for this one. */
   wait: null as Promise<void> | null,
+  /** Whether only the next one waits for it. */
+  once: false,
   /** Each list handed in, with what the page said was there. */
   sent: [] as { files: string[]; shown: string[] }[],
   answers: [] as ({ ok: true; value: null } | { ok: false; error: string; moved?: true })[],
@@ -22,7 +24,9 @@ vi.mock("./parent-api", () => ({
   UNREACHABLE: "Couldn't reach Rahat.",
   askHandInLink: async () => ({ ok: true, value: { fileId: "unnamed", url: "https://store.test/up" } }),
   sendFileBytes: async () => {
-    await rahat.wait;
+    const wait = rahat.wait;
+    if (rahat.once) rahat.wait = null;
+    await wait;
     return { ok: true, value: null };
   },
   keepHandInFile: async (_s: string, _h: string, file: { name: string }) => ({ ok: true, value: { fileId: `id of ${file.name}`, name: file.name } }),
@@ -46,6 +50,7 @@ let root: ReturnType<typeof createRoot>;
 let now: readonly File1[] | null;
 beforeEach(() => {
   rahat.wait = null;
+  rahat.once = false;
   rahat.sent = [];
   rahat.answers = [];
   page = document.createElement("div");
@@ -148,6 +153,35 @@ describe("Handing homework in", () => {
     now = [{ fileId: "new", name: "Page 14.jpg" }];
     await press("Hand in");
     expect(listed()).toEqual(["Page 14.jpg", "Page 12.jpg"]);
+  });
+
+  it("she picks six photos at once: she is told five is the most, and none goes up", async () => {
+    await open([]);
+    await add("a.jpg", "b.jpg", "c.jpg", "d.jpg", "e.jpg", "f.jpg");
+    expect(said()).toBe(WORDS.tooMany);
+    expect(listed()).toEqual([]);
+  });
+
+  it("the connection drops while the first of two pages goes up: it is named, and the second still goes", async () => {
+    await open([]);
+    rahat.wait = Promise.reject(new TypeError("Failed to fetch"));
+    rahat.wait.catch(() => {});
+    rahat.once = true;
+    await add("Page 12.jpg", "Page 13.jpg");
+    expect(said()).toBe("Page 12.jpg: Couldn't reach Rahat.");
+    expect(listed()).toEqual(["Page 13.jpg"]);
+  });
+
+  it("once it is handed in, or she presses Cancel, the keyboard goes back to the button that opened the form", async () => {
+    await open([]);
+    await press("Cancel");
+    expect(document.activeElement?.textContent).toBe("Hand in");
+    await press("Hand in");
+    await add("Page 12.jpg");
+    rahat.answers = [{ ok: true, value: null }];
+    now = [HIS];
+    await press("Hand in");
+    expect(document.activeElement?.textContent).toBe("Hand in");
   });
 
   it("when the two lists come to more than five, she takes one off before anything is sent", async () => {

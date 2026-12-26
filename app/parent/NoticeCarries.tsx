@@ -22,9 +22,10 @@
  *
  * THE UPLOAD CARD (S6): where the notice names a file the school asks for,
  * a card for each child it reached says what to send, takes a photo (JPEG or
- * PNG) or a PDF of up to 10 MB straight to the parent's own folder through a
+ * PNG) or a PDF of up to 10 MB straight to where files come up through a
  * one-time upload address (a plain PUT, so the page holds no Supabase client),
- * and gives it to the notice; then it says when, offers the
+ * and gives it to the notice, when the server checks it and keeps it in the
+ * parent's own folder; then it says when, offers the
  * upload back, and takes a different one, the newest counting.
  *
  * Everything goes through the parent endpoints (./parent-api.ts), like every

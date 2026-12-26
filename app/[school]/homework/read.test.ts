@@ -64,6 +64,18 @@ describe("a child's homework on the staff side", () => {
     expect(supabase.callsFor("rpc.child_handed_in").map((c) => c.args[0])).toEqual([{ stu: "aarav" }]);
   });
 
+  it("on 7 January Aarav's mother put another photo in place of the first: his page and the piece's own page tell Mrs Rao when", async () => {
+    const changed = { handed_in_at: "2027-01-06T14:00:00Z", changed_at: "2027-01-07T02:00:00Z", files: [{ id: "g2", file: "u2", name: "Page 12 again.jpg", type: "image/jpeg" }] };
+    const { actor } = as("teacher", "staff-rao", [HINDI], {
+      "rpc.child_handed_in": { data: [{ homework_id: "h1", ...changed }] },
+      "rpc.homework_class": { data: [{ student_id: "s-aarav", full_name: "Aarav Mehta", roll_no: "1", not_done_at: null }] },
+      "rpc.homework_class_handed_in": { data: [{ student_id: "s-aarav", ...changed }] },
+    });
+    const shown = { at: "2027-01-06T14:00:00Z", changedAt: "2027-01-07T02:00:00Z", files: [{ id: "g2", name: "Page 12 again.jpg" }] };
+    expect((await readChildHomework(actor, "aarav"))[0]!.handedIn).toEqual(shown);
+    expect((await readHomeworkChildren(actor, "h1"))[0]!.handedIn).toEqual(shown);
+  });
+
   it("lets the principal read and change nothing", async () => {
     const read = await readChildHomework(as("principal", "staff-principal", []).actor, "aarav");
     expect(read.map((p) => p.mayChange)).toEqual([false, false]);

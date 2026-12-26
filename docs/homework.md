@@ -183,8 +183,8 @@ A family's photo or PDF of finished work takes the same two steps
 `lib/documents/signing/family-files.ts`): `POST …/hand-in/files/link`, then
 `…/hand-in/files`, which takes the place it was taken out of a photo as for a
 worksheet, and `…/hand-in` gives the whole list to the teacher. A photo is made
-smaller in the browser first, unless the browser cannot redraw it
-(`app/parent/hand-in-photo.ts`). It is measured by its shorter side, so several
+smaller in the browser first, and goes as it is when the browser cannot redraw
+it or it would come out no smaller (`app/parent/hand-in-photo.ts`). It is measured by its shorter side, so several
 pages joined into one long picture stay readable. It opens through
 `/api/homework/handed-in/[fileId]` for staff and
 `/api/parent/children/[studentId]/homework/handed-in/[fileId]` for the family,

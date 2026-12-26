@@ -12,8 +12,9 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
  * POST /api/parent/children/[studentId]/homework/[homeworkId]/hand-in/files/link
  * — body { type, size }: a one-time address the parent's browser or phone
  * sends one photo (JPEG or PNG) or PDF of up to 10 MB to with a plain PUT,
- * straight into the parent's own upload folder. Given only while the piece is
- * on the child's page and the school takes homework online too.
+ * straight to where files come up (arriving/); POST hand-in/files then checks
+ * it and keeps it in the parent's own upload folder. Given only while the piece
+ * is on the child's page and the school takes homework online too.
  */
 export async function POST(req: Request, ctx: HandInParams) {
   const r = await handInRequest(req, ctx, limiter);
