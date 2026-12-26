@@ -329,8 +329,15 @@ function holdsWithInitial(text: string, name: string): boolean {
   const canBegin = (at: number) => {
     const before = text.slice(0, at);
     if (/(^|[,;!?(&\n])\s*$/.test(before)) return true;
-    // A dot or colon ends a sentence only with a space after it, and not after an initial ("S. R. Karthik", "4.A").
-    if (/[.:]\s+$/.test(before)) return !/(^|[\s.])\p{L}[.:]\s+$/u.test(before);
+    // A colon ends a list's heading only with a space after it, and not after an initial ("4:A").
+    if (/:\s+$/.test(before)) return !/(^|[\s.])\p{L}:\s+$/u.test(before);
+    // A full stop may only shorten a name ("Md. A Rahman", "S. R. Karthik"), and no list of short forms is
+    // complete: it ends a sentence only after a word of an attendance sentence, a number or a numbered Section.
+    if (/\.\s+$/.test(before)) {
+      if (/\p{N}([-‐‑–—]?\p{L})?\.\s+$/u.test(before)) return true;
+      const last = /(\p{L}+)\.\s+$/u.exec(before)?.[1]?.toLowerCase() ?? "";
+      return BEFORE_A_NAME.has(last) || AFTER_A_NAME.has(last);
+    }
     // A dash with a space beside it lists names, but before a leading initial it may be a Section's ("UKG - A Kumar").
     if (/(\s[-‐‑–—]|[-‐‑–—]\s)\s*$/.test(before)) return !initial(parts[0]!);
     // A numbered Section before a child's own name ("Mark 4-A Kavya A absent").

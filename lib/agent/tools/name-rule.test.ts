@@ -1470,3 +1470,29 @@ describe("The marks around a whole name with an initial (#1563, the second revie
     expect(says("Kavya A, Sharma absent", roster("Kavya A Sharma", "Kavya B Sharma"))).toBe(false);
   });
 });
+
+describe("A full stop after a short form of a name ends no sentence (#1563, the third review of #1810)", () => {
+  const roster = (...names: string[]) => names.map((name, i) => kid(90 + i, name, String(70 + i)));
+  const says = (words: string, children: RosterChild[], typed: string | null = words) => saidBy(words, children[0]!.name, children[0]!, children, typed);
+
+  it("\"Mark Md. A Rahman absent\" asks, and so does any other shortened name before a full stop", () => {
+    for (const [shortened, child] of [["Md", "A Rahman"], ["Mohd", "Rafi A"], ["Mhd", "Rafi A"], ["Mohmd", "Rafi A"], ["Kr", "A Singh"], ["Ku", "A Singh"], ["Smt", "A Devi"], ["Sk", "A Ali"], ["Sd", "A Ali"]] as const) {
+      const two = roster(child, `${shortened} ${child}`);
+      const words = `Mark ${shortened}. ${child} absent`;
+      expect(says(words, two), words).toBe(false);
+      expect(says(words, two, null), `spoken: ${words}`).toBe(false);
+    }
+  });
+
+  it("a full stop after a word of an attendance sentence, a number or a numbered Section still ends one", () => {
+    const two = roster("Kavya A", "Kavya B");
+    for (const words of ["Mark everyone present. Kavya A is absent", "Roll 7. Kavya A absent", "Mark everyone present in 4-A. Kavya A is absent"]) expect(says(words, two), words).toBe(true);
+  });
+
+  it("a hyphen joined to the name, and three initials, keep a longer name from counting as a shorter one", () => {
+    expect(says("Kavya A-Sharma absent", roster("Kavya A", "Kavya A Sharma"))).toBe(false);
+    expect(says("Anne-Kavya A absent", roster("Kavya A", "Anne Kavya A"))).toBe(false);
+    expect(says("Mark K.S. R Karthik absent", roster("R Karthik", "K S R Karthik"))).toBe(false);
+    expect(says("Mark K.S: R Karthik absent", roster("R Karthik", "K S R Karthik"))).toBe(false);
+  });
+});
