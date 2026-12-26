@@ -224,6 +224,8 @@ const SHORT = {
   "/[school]/staff/[staffId]": "A staff member's page",
   "/[school]/admin/clubs": "Clubs, houses and teams",
   "/[school]/admin/clubs/houses": "Give houses",
+  "/[school]/admin/clubs/points": "House points",
+  "/[school]/admin/clubs/choices": "Club choices",
   "/[school]/clubs/[studentGroupId]": "A house, club or team",
   "/[school]/clubs/[studentGroupId]/children": "Choose children",
 };

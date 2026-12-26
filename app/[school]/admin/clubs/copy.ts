@@ -6,6 +6,8 @@
  * (../copy.test.ts).
  */
 
+import { CLUB_LINE_MAX, CLUB_PLACES_MAX } from "@/lib/school/club-choices";
+import { HOUSE_POINTS_MAX, HOUSE_POINTS_REASON_MAX } from "@/lib/school/house-points";
 import type { StudentGroupKind } from "@/lib/school/student-groups";
 import { STUDENT_GROUP_NAME_MAX, STUDENT_GROUP_NOTE_MAX } from "@/lib/school/student-groups";
 import { DEFAULT_TERMS, type Terms } from "@/lib/terms";
@@ -126,6 +128,61 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
       noSectionsLink: `Add your ${t.Classes} and ${t.Sections}`,
       noChildren: (section: string) => `No children in ${section} yet.`,
     },
+    points: {
+      /** The link beside Houses, and the page it opens. */
+      title: "House points",
+      intro: "What each house earned this year. You and the principal see every house: whoever is in charge of a house, its children and their families see that house's total alone.",
+      totals: (session: string) => `Points in ${session}`,
+      add: "Add points",
+      hint: "Fill in only the houses that earned some. To take points off, write a minus first, like -5.",
+      reason: "What for",
+      reasonExample: "Inter-house quiz",
+      day: "Day",
+      saving: "Saving…",
+      /** `given`: "Udaigiri +20", each house. */
+      saved: (given: readonly string[]) => `Saved: ${andNames(given)}.`,
+      nothing: "Write the points of at least one house.",
+      wrong: `A whole number up to ${HOUSE_POINTS_MAX}, or a minus for points off.`,
+      given: "Points given",
+      none: "No points yet this year.",
+      closed: "closed",
+      takeBack: {
+        button: "Take back",
+        aria: (house: string, points: string, day: string) => `Take back ${house} ${points} of ${day}`,
+        question: (house: string, points: string) => `Take back ${house} ${points}? It no longer counts. It stays in this list, marked as taken back.`,
+        taking: "Taking back…",
+        taken: (house: string, points: string) => `${house} ${points} taken back.`,
+        on: (day: string) => `Taken back on ${day}`,
+      },
+      showAll: "Show all",
+      noHouses: "Your school has no houses yet.",
+      noHousesLink: "Add your houses first",
+      noSession: "Your school has no session running yet.",
+      noSessionLink: "Set up the session",
+      notStarted: (session: string, day: string) => `${session} begins on ${day}. You can add points from that day.`,
+    },
+    choices: {
+      /** The link beside Clubs, and the page it opens. */
+      title: "Club choices",
+      intro: "What families read about each club before they choose one for their child: what it is, and what children learn there.",
+      heading: "What families read",
+      ready: (ready: number, all: number) => (ready === all ? "Every club has both lines." : `${ready} of ${all} clubs have both lines.`),
+      columns: { club: "Club", about: "About", learns: "Learning", places: "Places", classes: t.Classes },
+      notWritten: "Not written yet",
+      places: (n: number | null) => (n === null ? "No limit on places" : n === 1 ? "1 place" : `${n} places`),
+      everyClass: `Every ${t.Class}`,
+      noClass: `No ${t.Class}`,
+      aboutHint: "What the club is.",
+      aboutExample: "Learn to play chess and enter the school's tournament",
+      learnsHint: "What a child learns there.",
+      learnsExample: "Openings, endgames and thinking ahead",
+      placesHint: "How many children it has room for. Leave it empty for no limit.",
+      edit: "Edit",
+      editAria: (name: string) => `Edit what families read about ${name}`,
+      saved: (name: string) => `${name} saved.`,
+      noClubs: "Your school has no clubs yet.",
+      noClubsLink: "Add your clubs first",
+    },
     errors: {
       nameMissing: "Give it a name.",
       nameTooLong: `Keep the name to ${STUDENT_GROUP_NAME_MAX} characters.`,
@@ -136,6 +193,15 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
       closed: "That is closed. Reload the page.",
       houseClosed: "One of these houses is closed now. Reload the page.",
       childLeft: "One of these children has left the school. Reload the page.",
+      pointsDay: "Choose a day of this session, up to today.",
+      pointsReason: `Keep it to ${HOUSE_POINTS_REASON_MAX} characters.`,
+      pointsSaved: "Your last save was kept, as Points given shows, and this one was not. Save again to add these too.",
+      line: `Keep it to ${CLUB_LINE_MAX} characters.`,
+      places: `A whole number from 1 to ${CLUB_PLACES_MAX}, or nothing for no limit.`,
+      noClass: `Tick at least one ${t.Class}, or “Every ${t.Class}”.`,
+      linesKept: "Families are choosing clubs now, so About and Learning can change but not be empty.",
+      detailsBad: `One of these ${t.Classes} is no longer there. Reload the page.`,
+      pointsGone: "These points are taken back already. Reload the page.",
     },
   };
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import ColourSpot from "@/app/[school]/admin/clubs/ColourSpot";
 import { andList } from "@/app/[school]/admin/subjects/copy";
 import type { FamilyGroup } from "@/lib/parent/groups";
+import { totalInWords } from "@/lib/school/house-points";
 import { PARENT_COPY } from "./copy";
 import { fetchGroups } from "./parent-api";
 import type { Loaded } from "./parent-view";
@@ -13,7 +14,8 @@ const COPY = PARENT_COPY.groups;
 /**
  * The house, the clubs and the teams a child is in, on their page
  * (docs/school-architecture.md, "Houses, clubs and teams"): one card each,
- * with the school's line about it, the child's post and who is in charge.
+ * with the school's line about it, the child's post and who is in charge, and
+ * the house's own points this year.
  * The school decides who is in which. A child who is in none has no such
  * part on the page, since many schools keep no houses; a read that failed
  * says so.
@@ -52,6 +54,8 @@ export default function GroupsSection({ studentId, childName }: { studentId: str
                   {g.name}
                 </h3>
                 {g.post ? <p className="mt-2 text-text text-[18px] leading-[1.5]">{COPY.post[g.post](childName)}</p> : null}
+                {/* A house nobody has given points yet says nothing: many schools keep none. */}
+                {g.points ? <p className="mt-2 text-text text-[18px] leading-[1.5]">{COPY.points(totalInWords(g.points))}</p> : null}
                 {g.note ? <p className="mt-2 text-text text-[18px] leading-[1.5] [overflow-wrap:anywhere]">{g.note}</p> : null}
                 {g.inCharge.length > 0 ? <p className="mt-2 text-muted text-[15px]">{COPY.inCharge(andList(g.inCharge))}</p> : null}
               </article>
