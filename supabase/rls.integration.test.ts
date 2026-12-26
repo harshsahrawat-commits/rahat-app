@@ -65817,6 +65817,49 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Mr Rao, whose own time in charge of the Chess Club ends on Mrs Sharma's last day, does not have it after her: nobody does", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          const [sharma, rao] = [await staffOf(TPRI), await staffOf(TSEC)];
+          const last = await day(3);
+          const raoRow = await inChargeFrom(rao, "club_in_charge", w.chess, "2026-04-01", last);
+          expect((await listed(sharma, last)).get(w.chess)).toEqual([]);
+          // One day longer, and it is his the day after.
+          await as(null);
+          await client.query("update responsibility_assignments set valid_to = $2 where id = $1", [raoRow, await day(4)]);
+          await as(ADM);
+          expect((await listed(sharma, last)).get(w.chess)).toEqual([rao]);
+        });
+      });
+
+      it("the Chess Club taken off Mrs Sharma from an earlier day, after her last day was saved, is not hers again when a later last day is typed", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          const sharma = await staffOf(TPRI);
+          const later = await day(10);
+          await client.query("update staff set left_on = $2 where id = $1", [sharma, await day(3)]);
+          expect((await listed(sharma, later)).has(w.chess)).toBe(true);
+          const ended = await client.query("update responsibility_assignments set valid_to = $3 where staff_id = $1 and student_group_id = $2", [sharma, w.chess, await day(1)]);
+          expect(ended.rowCount).toBe(1);
+          expect((await listed(sharma, later)).has(w.chess)).toBe(false);
+          // What the list said is what the later day leaves once it is saved.
+          await client.query("update staff set left_on = $2 where id = $1", [sharma, later]);
+          expect((await listed(sharma, null)).has(w.chess)).toBe(false);
+        });
+      });
+
+      it("the Chess Club, closed today, is not on the list when Mrs Sharma's last day, saved as three days ago, is typed later", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          const sharma = await staffOf(TPRI);
+          const later = await day(10);
+          await client.query("update staff set left_on = $2 where id = $1", [sharma, await day(-3)]);
+          expect((await listed(sharma, later)).has(w.chess)).toBe(true);
+          await client.query("update student_groups set closed_on = current_date where id = $1", [w.chess]);
+          expect((await listed(sharma, later)).has(w.chess)).toBe(false);
+        });
+      });
+
       it("the day after her last day the Chess Club still points at Mrs Sharma and is on the admin's card, until someone is in charge of it or it closes; Udaigiri, which Mr Rao has, never does, nor the Chess Club again once someone has had it", async () => {
         await inTx(async (as) => {
           const w = await world(as);
