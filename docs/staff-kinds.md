@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-26 at 83409489
+verified: 2026-12-26 at 72b3507d
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -447,12 +447,14 @@ from theirs, the principal arranging them until then (`sections_i_arrange()`,
 `sections_i_am_reminded_of()`), and the admin is reminded of a Class's substitutions that nobody
 who has joined arranges. The admin account counts from the day it is set up here too. Who is told
 of a leaver's lessons (`cover_arrangers_on()`) still counts a Substitution in Charge or a
-principal who has not joined, until #1760. A signing's sender whose joining day the school moves
-ahead counts until then like one who has left, in the relieving-letter checks
+principal who has not joined, until #1760. A signing's sender whose joining day was moved ahead
+counts until then like one who has left, in the relieving-letter checks
 (`staff_letter_being_written()`): their letter being signed stops no other letter about that
-person, and completing it is refused if another was issued first. A signing already waiting on
-someone whose joining day the school then moves ahead waits for that day, with nobody told: both
-cases are issue #1980.
+person, and completing it is refused if another was issued first; and a signing already waiting on
+someone whose joining day was moved ahead waits for that day. Since #1980 the school cannot make
+that move while such a paper is open: the Staff page refuses the save and names the paper
+(`joining_day_waits_for_open_papers()`, migration 20261227190000), unless its sender has left
+(#2035).
 
 **The tidy-up (`20261003230000_access_rule_tidy_up.sql`).** Column grants on `students` (all
 but `date_of_birth`, `father_name` and `mother_name`) and `class_roster` without them; table

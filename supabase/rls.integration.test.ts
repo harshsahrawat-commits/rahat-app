@@ -18509,10 +18509,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query(`update staff set joined_on = ${TODAY} where user_id = $1`, [NTE]);
         await as(P1);
         const signing = one(await client.query<{ id: string }>(SEND, [issue, signer(NTE)])).id;
-        // The school then moves his joining day five days on: the certificate
-        // still waits on him, and opens to him only from that day.
+        // The school cannot now move his joining day five days on while the
+        // certificate waits on him (#1980, 20261227190000). One moved before that
+        // rule still leaves it waiting on him, opening to him only from that day,
+        // so the move is written past the rule, as the Rahat team would.
         await as(null);
-        await client.query(`update staff set joined_on = ${TODAY} + 5 where user_id = $1`, [NTE]);
+        const later = `update staff set joined_on = ${TODAY} + 5 where user_id = $1`;
+        expect(await hintFrom(later, [NTE])).toBe("joining_day_signing_open");
+        await client.query("alter table staff disable trigger joining_day_waits_for_open_papers");
+        await client.query(later, [NTE]);
+        await client.query("alter table staff enable trigger joining_day_waits_for_open_papers");
         const opens = async () => {
           await as(NTE);
           const row = one(
@@ -37405,7 +37411,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
        * Aarav's TC (s.stuPriA, 3-A) waits for Mrs Sharma (TPRI), Class teacher of 3-A, then the office.
        * Her last day was the day before yesterday; Mr Rao (TSEC) is 3-A's Class teacher from the day after it.
        */
-      const setUp = async (as: (uid: string | null) => Promise<void>, o: { next?: boolean; role?: string; principal?: boolean; letter?: boolean } = {}) => {
+      const setUp = async (as: (uid: string | null) => Promise<void>, o: { next?: boolean; role?: string; principal?: boolean; letter?: boolean; sender?: string } = {}) => {
         await as(null);
         await prefix();
         const sharma = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [TPRI, S1])).id;
@@ -37417,7 +37423,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, '2026-04-01')",
           [S1, sharma, s.secPriA],
         );
-        await as(P1);
+        await as(o.sender ?? P1);
         // A letter names no child; Mrs Sharma's place on it then passes to the admin.
         const issue = await startIssue(o.letter ? { kind: "letter", student: null, title: "Letter to the district" } : {});
         const signing = one(
@@ -37505,8 +37511,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await as(null);
             return rows;
           };
-          const joins = (uid: string, days: number) =>
-            client.query(`update staff set joined_on = ${TODAYD} + $2::int where user_id = $1 and school_id = $3`, [uid, days, S1]);
+          // The school cannot now move a joining day ahead while the TC is open
+          // (#1980, 20261227190000); what is read here is a day moved before that
+          // rule, so each move ahead is checked refused, then written past the rule.
+          const joins = async (uid: string, days: number) => {
+            const sql = `update staff set joined_on = ${TODAYD} + $2::int where user_id = $1 and school_id = $3`;
+            if (days > 0) {
+              expect(await hintFrom(sql, [uid, days, S1])).toBe("joining_day_signing_open");
+              await client.query("alter table staff disable trigger joining_day_waits_for_open_papers");
+            }
+            await client.query(sql, [uid, days, S1]);
+            await client.query("alter table staff enable trigger joining_day_waits_for_open_papers");
+          };
           expect(await listed(P1, "signings_passed_for_me")).toEqual(["passed"]);
           await joins(P1, 5);
           expect(await listed(P1, "signings_passed_for_me")).toEqual([]);
@@ -37555,8 +37571,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await as(null);
             return r;
           };
-          const joins = (uid: string, days: number) =>
-            client.query(`update staff set joined_on = ${TODAYD} + $2::int where user_id = $1 and school_id = $3`, [uid, days, S1]);
+          // The school cannot now move a joining day ahead while the TC is open
+          // (#1980, 20261227190000); what is read here is a day moved before that
+          // rule, so each move ahead is checked refused, then written past the rule.
+          const joins = async (uid: string, days: number) => {
+            const sql = `update staff set joined_on = ${TODAYD} + $2::int where user_id = $1 and school_id = $3`;
+            if (days > 0) {
+              expect(await hintFrom(sql, [uid, days, S1])).toBe("joining_day_signing_open");
+              await client.query("alter table staff disable trigger joining_day_waits_for_open_papers");
+            }
+            await client.query(sql, [uid, days, S1]);
+            await client.query("alter table staff enable trigger joining_day_waits_for_open_papers");
+          };
           await joins(P1, 5);
           expect(await listed(P1, "signings_passed_for_me")).toEqual(["passed"]);
           expect(await opens(P1)).toBe(true);
@@ -37655,7 +37681,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
       it("Mrs Sharma was the principal and the school's other principal joins in five days: until then the admin signs in her place (#1616)", async () => {
         await inTx(async (as) => {
-          const w = await setUp(as, { role: "Principal", principal: true });
+          // The admin sends the TC: the other principal's joining day cannot move ahead while a paper he sent is open (#1980).
+          const w = await setUp(as, { role: "Principal", principal: true, sender: ADM });
           await client.query(`update staff set joined_on = ${TODAYD} + 5 where role = 'principal' and school_id = $1 and id <> $2`, [S1, w.sharma]);
           await asServer();
           expect(await make(P1, w.first)).toBe("signing_turn");
@@ -37701,6 +37728,165 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await client.query("select 1 from document_signatures where signer_id = $1", [w.first])).rowCount).toBe(0);
           expect((await client.query("select 1 from document_signings where id = $1", [w.signing])).rowCount).toBe(0);
           expect((await client.query("select 1 from signing_page($1)", [w.signing])).rowCount).toBe(0);
+        });
+      });
+    });
+
+    describe("a joining day moves ahead only once no open paper waits on that person (#1980, 20261227190000)", () => {
+      const TODAYD = "(now() at time zone 'Asia/Kolkata')::date";
+      const MOVE = `update staff set joined_on = ${TODAYD} + $2::int where id = $1`;
+      /**
+       * Aarav Kumar's transfer certificate (s.stuPriA), sent by Mrs Kapoor (P1, principal), waits for Mrs Sharma (TPRI) as
+       * Class teacher, then for Mr Rao (TSEC) or whoever `second` names. Both have been at work all along.
+       */
+      const setUp = async (as: (uid: string | null) => Promise<void>, o: { second?: string; sender?: string } = {}) => {
+        await as(null);
+        await prefix();
+        await client.query("update staff set full_name = 'Mrs Kapoor' where user_id = $1 and school_id = $2", [P1, S1]);
+        await client.query("update staff set full_name = 'Mrs Sharma' where user_id = $1 and school_id = $2", [TPRI, S1]);
+        await client.query("update staff set full_name = 'Mr Rao' where user_id = $1 and school_id = $2", [TSEC, S1]);
+        await client.query("update students set full_name = 'Aarav Kumar' where id = $1", [s.stuPriA]);
+        const staffOf = async (uid: string) =>
+          one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [uid, S1])).id;
+        await as(o.sender ?? P1);
+        const issue = await startIssue();
+        const signing = one(
+          await client.query<{ id: string }>(SEND_SIGN, [
+            issue.id,
+            JSON.stringify([
+              { user_id: TPRI, role: "Class teacher" },
+              { user_id: o.second ?? TSEC, role: "Checked by" },
+            ]),
+            "issuer_taps",
+            true,
+          ]),
+        ).id;
+        await asServer();
+        await client.query("select signing_printed($1, $2, '[]'::jsonb)", [signing, await serverFile("issued")]);
+        await as(null);
+        const places = (await client.query<{ id: string }>("select id from document_signers where signing_id = $1 order by position", [signing])).rows.map(
+          (r) => r.id,
+        );
+        return { signing, places, kapoor: await staffOf(P1), sharma: await staffOf(TPRI), rao: await staffOf(TSEC), admin: await staffOf(ADM) };
+      };
+      /** The admin moves a joining day `days` from today on the Staff page: the refusal's hint and detail, or nulls. */
+      const move = async (as: (uid: string | null) => Promise<void>, staffId: string, days: number) => {
+        await as(ADM);
+        const err = (await attempt(MOVE, [staffId, days])) as (PgError & { detail?: string }) | null;
+        await as(null);
+        return { hint: err ? (err.hint ?? "no hint") : "no error", detail: err?.detail ? JSON.parse(err.detail) : null };
+      };
+      const joinedOn = async (staffId: string) =>
+        one(await client.query<{ d: string | null }>("select joined_on::text as d from staff where id = $1", [staffId])).d;
+
+      it("Aarav Kumar's transfer certificate, which Mrs Kapoor sent, still waits for Mr Rao's signature: the admin cannot move Mr Rao's joining day five days ahead, and the refusal names the certificate, Aarav, Mrs Kapoor and Mr Rao", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          expect(await move(as, w.rao, 5)).toEqual({
+            hint: "joining_day_signing_open",
+            detail: { person: "Mr Rao", title: "Transfer certificate", about: "Aarav Kumar", sender: "Mrs Kapoor", sent: false },
+          });
+          expect(await joinedOn(w.rao)).toBeNull();
+          // Mrs Sharma signs first, so the same holds before Mr Rao's turn has come and after.
+          expect((await move(as, w.sharma, 1)).hint).toBe("joining_day_signing_open");
+        });
+      });
+
+      it("Mrs Kapoor sent the certificate and it is still open: her own joining day cannot move ahead either, so no second paper can be made in its place while it is being signed", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          expect(await move(as, w.kapoor, 3)).toEqual({
+            hint: "joining_day_signing_open",
+            detail: { person: "Mrs Kapoor", title: "Transfer certificate", about: "Aarav Kumar", sender: "Mrs Kapoor", sent: true },
+          });
+          expect(await joinedOn(w.kapoor)).toBeNull();
+        });
+      });
+
+      it("once Mr Rao has signed his place, or Mrs Kapoor withdraws the certificate, the admin moves Mr Rao's joining day ahead", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await asServer();
+          await client.query(RECORD, [await codeFor(TPRI, w.places[0], null), "Meena Sharma", "I sign this transfer certificate.", null, null, await serverFile()]);
+          await client.query(RECORD, [await codeFor(TSEC, w.places[1], null), "Arjun Rao", "I sign this transfer certificate.", null, null, await serverFile()]);
+          await as(null);
+          expect((await move(as, w.rao, 5)).hint).toBe("no error");
+          expect(await joinedOn(w.rao)).toBe(one(await client.query<{ d: string }>(`select (${TODAYD} + 5)::text as d`)).d);
+          // Mrs Sharma has signed hers too; Mrs Kapoor still has the certificate to complete, so hers stays.
+          expect((await move(as, w.sharma, 5)).hint).toBe("no error");
+          expect((await move(as, w.kapoor, 5)).hint).toBe("joining_day_signing_open");
+        });
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(P1);
+          expect(await hintFrom("select withdraw_signing($1)", [w.signing])).toBe("no error");
+          expect((await move(as, w.rao, 5)).hint).toBe("no error");
+          expect((await move(as, w.kapoor, 5)).hint).toBe("no error");
+        });
+        // Once both have signed and Mrs Kapoor completes the certificate, her own joining day moves ahead too.
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await asServer();
+          await client.query(RECORD, [await codeFor(TPRI, w.places[0], null), "Meena Sharma", "I sign this transfer certificate.", null, null, await serverFile()]);
+          await client.query(RECORD, [await codeFor(TSEC, w.places[1], null), "Arjun Rao", "I sign this transfer certificate.", null, null, await serverFile()]);
+          await as(P1);
+          expect(await hintFrom("select tap_to_complete($1)", [w.signing])).toBe("no error");
+          await as(null);
+          expect((await move(as, w.kapoor, 5)).hint).toBe("joining_day_signing_open");
+          await asServer();
+          expect(await hintFrom("select complete_signing($1, $2)", [w.signing, await serverFile()])).toBe("no error");
+          await as(null);
+          expect((await move(as, w.kapoor, 5)).hint).toBe("no error");
+        });
+      });
+
+      it("a paper whose sender has left never stops the move: Mrs Kapoor's last day was yesterday, nobody at work can withdraw her certificate, and Mr Rao's joining day moves ahead", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await client.query(`update staff set left_on = ${TODAYD} - 1 where id = $1`, [w.kapoor]);
+          expect((await move(as, w.rao, 5)).hint).toBe("no error");
+        });
+        // On her last day she is still at work, and can still withdraw it.
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await client.query(`update staff set left_on = ${TODAYD} where id = $1`, [w.kapoor]);
+          expect((await move(as, w.rao, 5)).hint).toBe("joining_day_signing_open");
+        });
+      });
+
+      it("a joining day moved earlier or to today is never stopped, nor is the admin account's, which is never asked for (#1580)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, { second: ADM });
+          expect((await move(as, w.rao, 0)).hint).toBe("no error");
+          expect((await move(as, w.rao, -30)).hint).toBe("no error");
+          expect((await move(as, w.sharma, 0)).hint).toBe("no error");
+          expect((await move(as, w.sharma, -2)).hint).toBe("no error");
+          expect((await move(as, w.admin, 5)).hint).toBe("no error");
+          // The day after today is ahead: Mrs Sharma's place is still open.
+          expect((await move(as, w.sharma, 1)).hint).toBe("joining_day_signing_open");
+        });
+      });
+
+      it("a joining day already ahead may move further ahead: Mr Rao, who starts in three days, can start in ten instead, since the certificate already waits for his first day either way", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          // Mr Rao's first day put three days ahead before this rule was there, as the Rahat team would write it.
+          await client.query("set local session_replication_role = replica");
+          await client.query(`update staff set joined_on = ${TODAYD} + 3 where id = $1`, [w.rao]);
+          await client.query("set local session_replication_role = origin");
+          expect((await move(as, w.rao, 10)).hint).toBe("no error");
+          expect(await joinedOn(w.rao)).toBe(one(await client.query<{ d: string }>(`select (${TODAYD} + 10)::text as d`)).d);
+        });
+      });
+
+      it("a paper open at one school never stops a joining day at another: Mr Rao also teaches at a second school, and his first day there moves ahead while Aarav's certificate waits for him at the first", async () => {
+        await inTx(async (as) => {
+          await setUp(as);
+          const there = one(
+            await client.query<{ id: string }>("insert into staff (school_id, user_id, role, full_name) values ($1, $2, 'teacher', 'Mr Rao') returning id", [S2, TSEC]),
+          ).id;
+          expect(await attempt(MOVE, [there, 5])).toBeNull();
+          expect(await joinedOn(there)).toBe(one(await client.query<{ d: string }>(`select (${TODAYD} + 5)::text as d`)).d);
         });
       });
     });
