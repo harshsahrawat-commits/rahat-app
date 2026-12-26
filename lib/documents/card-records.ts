@@ -17,8 +17,8 @@
  * - The card: the session, the term, the Section's Class teacher during the
  *   term, and the principal.
  * - The child: name, admission number, Class and Section (and the Class
- *   alone), roll number, date of birth, the day they joined the school (their
- *   first place), the parents or guardians the school confirmed (else the
+ *   alone), roll number, date of birth, the day they joined the school and the
+ *   Class they joined (their first real admission, #1873), the parents or guardians the school confirmed (else the
  *   father's and mother's names on the admission), and each parent by name
  *   (the admission's, else the confirmed parent of that relation).
  * - Today's date and the school's name, for a certificate or a letter.
@@ -179,12 +179,14 @@ function leavingValues(rows: readonly AdmissionLeaving[]): Record<"child.left_on
 /**
  * The date of admission and the Class it was into, from the child's first
  * real admission (#1873), in words as a certificate prints them, and the
- * draft's words beside them. `rahatStart` is the school's first day in Rahat:
+ * draft's words beside them. The Class is its short name ("6"), as "Class"
+ * (child.class) prints it, because a certificate prints the word itself
+ * ("with Class ____"). `rahatStart` is the school's first day in Rahat:
  * an admission from before it came from the school's old list, so its Class
  * is left empty with the reason, and its day carries a note to check it
  * against the admission register (the coordinator's option A, 26 December
- * 2026; first-admission.ts). `classNames` holds the school's Classes by id,
- * as read for that admission; a Class it does not hold, or an admission that
+ * 2026; first-admission.ts). `classNames` holds the school's Classes' short
+ * names by id, as read for that admission; a Class it does not hold, or an admission that
  * names none, leaves the Class empty. Both empty for someone who may not read
  * the child's admissions.
  */
@@ -204,12 +206,12 @@ export function joinedValues(
   return { values, whyEmpty: { "child.joined_class": FILL_WORDS.beforeRahat }, checkBeside: { "child.joined": FILL_WORDS.fromOldList } };
 }
 
-/** The school's Class of a child's first real admission, by its id, when Rahat saw that admission and it names one (#1873). */
+/** The short name of the school's Class of a child's first real admission, by its id, when Rahat saw that admission and it names one (#1873). */
 async function readJoinedClass(db: Db, schoolId: string, rows: readonly AdmissionStart[], rahatStart: string | null): Promise<Map<string, string>> {
   const id = joinedClassId(firstAdmission(rows), rahatStart);
   if (!id) return new Map();
-  const level = readData(await db.from("class_levels").select("name").eq("school_id", schoolId).eq("id", id).maybeSingle());
-  return level ? new Map([[id, level.name]]) : new Map();
+  const level = readData(await db.from("class_levels").select("short_name").eq("school_id", schoolId).eq("id", id).maybeSingle());
+  return level ? new Map([[id, level.short_name]]) : new Map();
 }
 
 /**

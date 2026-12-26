@@ -170,7 +170,7 @@ describe("reading one of the school's other documents", () => {
     expect(prompt).toContain('"studying in Class" is child.class');
     expect(prompt).toContain('"Date of admission" is child.joined');
     // CBSE's "Date of first admission in the school with Class" is the first admission's day and its Class (#1873).
-    expect(prompt).toContain('"Date of first admission in the school with Class" is child.joined followed by child.joined_class');
+    expect(prompt).toContain('"Date of first admission in the school with Class" is child.joined, then the printed words ", Class ", then child.joined_class');
     expect(prompt).toContain('"Class to which admitted" or "Class at admission" is child.joined_class');
     // A transfer certificate's leaving lines are records once the office has recorded the leaving (#749), no longer places left empty.
     expect(prompt).toContain('"Date on which the pupil\'s name was struck off the rolls", "Date of leaving" or "Date the pupil left the school" is child.left_on');

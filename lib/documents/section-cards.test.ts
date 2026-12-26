@@ -89,7 +89,7 @@ function responses(overrides: MockResponses = {}): MockResponses {
     },
     // Aarav was admitted on 1 April 2019, from the school's old list: the date of admission his card prints, with no Class (#1873); Diya's admission is not read here.
     "student_admissions.select": { data: [{ student_id: AARAV, admitted_on: "2019-04-01", class_level_id: "cl-1", left_on: null, leaving_reason: null, entered_in_error_at: null }] },
-    "class_levels.select": { data: [{ id: "cl-1", name: "Class 1" }] },
+    "class_levels.select": { data: [{ id: "cl-1", short_name: "1" }] },
     "remarks.select": {
       data: [
         { student_id: AARAV, subject_id: null, body: "Aarav asks good questions.", written_at: "2026-09-20T10:00:00+00:00" },
@@ -185,10 +185,10 @@ describe("readSectionCards", () => {
       // An admission entered in error is never the first.
       { student_id: AARAV, admitted_on: "2017-06-01", class_level_id: "cl-1", left_on: null, leaving_reason: null, entered_in_error_at: "2017-06-02T10:00:00+05:30" },
     ];
-    const classLevels = [{ id: "cl-6", name: "Class 6" }];
+    const classLevels = [{ id: "cl-6", short_name: "6" }];
     const db = createMockSupabase({ responses: responses({ "student_admissions.select": { data: admissions }, "class_levels.select": { data: classLevels } }) });
     const [diya, aarav] = (await read(db))!.children;
-    expect(diya!.records!.values).toMatchObject({ "child.joined": "12 August 2026", "child.joined_class": "Class 6" });
+    expect(diya!.records!.values).toMatchObject({ "child.joined": "12 August 2026", "child.joined_class": "6" });
     expect(aarav!.records!.values).toMatchObject({ "child.joined": "2 April 2018", "child.joined_class": null });
     // A Section's cards carry none of a certificate draft's notes for the office, his or hers.
     for (const child of [aarav, diya]) expect([child!.records!.whyEmpty, child!.records!.checkBeside]).toEqual([undefined, undefined]);
@@ -238,5 +238,11 @@ describe("readSectionCards", () => {
 
   it("throws when a read fails, so an error is never shown as an empty card", async () => {
     await expect(read(createMockSupabase({ responses: responses({ "marks.select": { error: { message: "boom" } } }) }))).rejects.toThrow();
+  });
+
+  it("throws when the Class Diya joined in Rahat cannot be read, so her card never prints a blank line for a Class Rahat has (#1873)", async () => {
+    const admissions = [{ student_id: DIYA, admitted_on: "2026-08-12", class_level_id: "cl-6", left_on: null, leaving_reason: null, entered_in_error_at: null }];
+    const failed = { data: null, error: { code: "42501", message: "permission denied" } };
+    await expect(read(createMockSupabase({ responses: responses({ "student_admissions.select": { data: admissions }, "class_levels.select": failed }) }))).rejects.toThrow();
   });
 });

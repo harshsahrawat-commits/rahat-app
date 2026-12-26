@@ -292,8 +292,8 @@ describe("words for whoever prepares a certificate, on its draft only (#1873)", 
   });
 
   it("Meera's draft, whose admission Rahat saw, has no note and her Class, and an empty place with no reason still says No record yet", () => {
-    const meera: CardRecords = { values: { "child.joined": "12 August 2026", "child.joined_class": "Class 6" }, lists: { subjects: [], assessments: [], areas: [] } };
-    expect(documentText(fillLayout(page, meera, { keepOnIssue: true }))).toBe("Date of admission: 12 August 2026, Class Class 6");
+    const meera: CardRecords = { values: { "child.joined": "12 August 2026", "child.joined_class": "6" }, lists: { subjects: [], assessments: [], areas: [] } };
+    expect(documentText(fillLayout(page, meera, { keepOnIssue: true }))).toBe("Date of admission: 12 August 2026, Class 6");
     const noClass: CardRecords = { ...meera, values: { ...meera.values, "child.joined_class": null } };
     expect(documentText(fillLayout(page, noClass, { keepOnIssue: true }))).toBe(`Date of admission: 12 August 2026, Class ${FILL_WORDS.none}`);
   });
@@ -304,8 +304,8 @@ describe("words for whoever prepares a certificate, on its draft only (#1873)", 
   });
 
   it("a record that is there is never replaced by the reason it might have been empty", () => {
-    const filled: CardRecords = { ...ISHAAN, values: { "child.joined": "4 April 2019", "child.joined_class": "Class 1" } };
-    expect(documentText(fillLayout(page, filled, { keepOnIssue: true }))).toBe(`Date of admission: 4 April 2019 ${FILL_WORDS.fromOldList}, Class Class 1`);
+    const filled: CardRecords = { ...ISHAAN, values: { "child.joined": "4 April 2019", "child.joined_class": "1" } };
+    expect(documentText(fillLayout(page, filled, { keepOnIssue: true }))).toBe(`Date of admission: 4 April 2019 ${FILL_WORDS.fromOldList}, Class 1`);
   });
 
   it("the Class's place still counts as an empty place, with the reason or without", () => {

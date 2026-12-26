@@ -237,9 +237,10 @@ export async function readSectionCards(
       .in("section_id", sectionIds)
       .lte("valid_from", term.ends_on)
       .or(`valid_to.is.null,valid_to.gte.${term.starts_on}`),
-    joinedClassIds.length > 0 ? db.from("class_levels").select("id, name").eq("school_id", schoolId).in("id", joinedClassIds) : null,
+    joinedClassIds.length > 0 ? db.from("class_levels").select("id, short_name").eq("school_id", schoolId).in("id", joinedClassIds) : null,
   ]);
-  const classNames = new Map((classNamesRead ? (readData(classNamesRead) ?? []) : []).map((c) => [c.id, c.name] as const));
+  // Short names, as "Class" prints them: the certificate prints the word itself.
+  const classNames = new Map((classNamesRead ? (readData(classNamesRead) ?? []) : []).map((c) => [c.id, c.short_name] as const));
   const sectionOf = new Map((readData(sectionsRead) ?? []).map((s) => [s.id, s] as const));
   const teacherOf = new Map<string, { valid_from: string; name: string | null }>();
   for (const t of readData(teachersRead) ?? []) {

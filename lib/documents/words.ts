@@ -180,7 +180,7 @@ export const WORKSPACE_WORDS = {
     heading: (name: string) => `${name}: for which child?`,
     headingTerm: (name: string) => `${name}: for which child and term?`,
     intro:
-      "Rahat fills in the child's details you can already see, and the school's own. Anything Rahat doesn't keep, or you can't see, says No record yet, for you to fill in. The document opens in My documents.",
+      "Rahat fills in the child's details you can already see, and the school's own. Anything Rahat doesn't keep, or you can't see, says No record yet, or why it is empty, for you to fill in. The document opens in My documents.",
     child: "Child",
     childHint: "Type part of a name, or an admission number.",
     searching: "Looking…",

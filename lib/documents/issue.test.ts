@@ -128,6 +128,20 @@ describe("the page Issue prints", () => {
     ]);
   });
 
+  it("prints the shorter line too where the Class joined sits in a table's heading cell", () => {
+    const heading = (content: unknown[]) => ({ type: "tableHeader", content: [{ type: "paragraph", content }] });
+    const row = {
+      type: "tableRow",
+      content: [
+        heading([{ type: "text", text: "Class at admission" }]),
+        heading([{ type: "text", text: FILL_WORDS.beforeRahat, marks: [{ type: "italic" }] }]),
+      ],
+    };
+    const body = { type: "doc", content: [{ type: "letterhead" }, { type: "table", content: [row] }] };
+    const printed = issuedBody(body, ISSUE) as { content: { content: { content: { content: { content: unknown[] }[] }[] }[] }[] };
+    expect(printed.content[1].content[0].content[1].content[0].content).toEqual([{ type: "text", text: CELL_LINE }]);
+  });
+
   it("keeps the same words where the school typed them in plain text, as its own", () => {
     const body = { type: "doc", content: [{ type: "letterhead" }, para(`Note: ${FILL_WORDS.fromOldList}`)] };
     expect(issuedBody(body, ISSUE).content).toEqual(body.content);
