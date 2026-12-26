@@ -187,7 +187,7 @@ describe("what the family is sent", () => {
       school_id: "sunrise", school_name: "Sunrise Public School", student_id: "kabir", student_name: "Kabir Mehta",
       people: [{ id: "g-sunita", name: "Sunita Mehta", relation: "mother", phone: "98" }, { name: "no id" }],
       contact: { name: "Mrs Iyer", phone: null, email: null, staff_id: "x" },
-      needs_answer: false, agreed: true, answered_at: "2027-05-14T05:00:00Z", answered_by_name: "Sunita Mehta", answered_by_relation: "mother",
+      needs_answer: false, agreed: true, answered_at: "2027-05-14T05:00:00Z", answered_by_name: "Sunita Mehta", answered_by_relation: "mother", signed_on: null,
       date_of_birth: "2017-01-01",
     };
     expect(toConsentChildren([row])).toEqual([

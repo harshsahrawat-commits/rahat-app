@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 44288352
+verified: 2026-12-26 at 6209647d
 ---
 
 # How Rahat understands a school
@@ -2311,8 +2311,9 @@ The owner's decisions:
   all families, a Class or a Section (`app/[school]/students/confirmation.ts`).
   Since migration `20261225030000` the database also records each parent's
   answer on whether the school may keep the child's record in Rahat, asked at
-  the first sign-in (the owner, 22 December 2026; `docs/parents-consent.md`).
-  No words are in force yet, so nobody is asked.
+  the first sign-in or, for a parent who never signs in, given on a paper form
+  the office uploads (`20261225080000`; the owner, 22 December 2026;
+  `docs/parents-consent.md`). No words are in force yet, so nobody is asked.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the
   class average stays hidden until at least five marks have been entered for
   the test; a teacher can un-share a test (a remark, once shared, cannot be),

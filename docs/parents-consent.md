@@ -1,8 +1,8 @@
 ---
 purpose: How a parent is asked, at first sign-in, whether the school may keep their child's record in Rahat. What the law asks of that page, the owner's decisions, how each answer is recorded, and what is not built yet
-read_when: Changing family_consent_words, family_consent_contacts or family_consent_answers, consent_words(), parent_consents(), answer_consent(), child_consents(), families_consent() or set_family_consent_contact(), the consent page's words or its screens, or adding anything new Rahat keeps about a child or a family
+read_when: Changing family_consent_words, family_consent_contacts or family_consent_answers, consent_words(), parent_consents(), answer_consent(), child_consents(), families_consent(), set_family_consent_contact(), family_consent_papers, consent_paper_form(), record_consent_paper() or mark_consent_paper_mistake(), the consent page's words or its screens, or adding anything new Rahat keeps about a child or a family
 kind: living
-verified: 2026-12-26 at 44288352
+verified: 2026-12-26 at 6209647d
 ---
 # Parents' consent
 
@@ -30,9 +30,13 @@ own sign-in, is asked on his own first day.
   simple: this page's words are not on it, and every parent is asked at first
   sign-in whatever that form said.
 
-Asked again only when what is kept, why, or who sees it changes, never for a
-corrected wording or a new language: the project's own reading of the law, not
-put to the owner as a question.
+Two readings of the project's own, not put to the owner as questions:
+
+- A parent is asked again only when what is kept, why, or who sees it changes,
+  never for a corrected wording or a new language.
+- A parent who signed on paper is still asked at their first sign-in, because
+  the owner's words are "the first time any parent signs in", and what they
+  answer there counts from then on.
 
 ## What the law asks
 
@@ -80,18 +84,43 @@ Migration `20261225030000`. Three tables nobody signed in writes directly:
   are kept), and a yes without "I am 18 or older". Two presses at the same
   moment write one line, and a name the office corrects during a press waits
   until its line is written.
-- **Which answer stands** (`family_consent_standing()`). An answer is replaced
-  by a later one from the same sign-in, whoever gave it (a father and a mother
-  who share one sign-in give one answer), or from the same parent on any other
-  sign-in. One nobody has replaced counts while its sign-in is the child's
+- **Which answer stands** (`family_consent_standing()`, `20261225080000`). An
+  answer given on Rahat is replaced by a later one from the same sign-in,
+  whoever gave it (a father and a mother who share one sign-in give one answer),
+  also when the office has changed that sign-in's email since (`sign_in_of` keeps
+  whose sign-in it was), or from the same parent on any other sign-in, and by that
+  parent's signed form of a later day. A form is replaced by a later form of the same parent, or by
+  an answer they gave on Rahat that day or after. The day counts, not when the
+  office got to it: a form signed on 14 May and uploaded on 20 May is older than
+  an answer given on Rahat on 16 May. On the same day the answer given on Rahat
+  stands, whenever the form was uploaded: a form says no hour, and the parent
+  can change their own answer on Rahat at once.
+  An answer on Rahat nobody has replaced counts while its sign-in is the child's
   confirmed parent and still speaks for the parent who gave it
   (`family_consent_speaks_for()`): a father who answered on the mother's sign-in
-  and then gets his own is asked again there, and so is she on hers. Every
-  answer stays on the record, and a replaced one never counts again: when his
-  later no had replaced her yes, or he said no on his own sign-in and the office
-  then gives the sign-in back to her, she is asked again, not taken to have
-  agreed. A yes is taken back, and a no changed, through the same
-  `answer_consent()`.
+  and then gets his own is asked again there, and so is she on hers. Everything
+  stays on the record, and what was replaced never counts again: when his later
+  no had replaced her yes, or he said no on his own sign-in and the office then
+  gives the sign-in back to her, she is asked again, not taken to have agreed.
+  A yes is taken back, and a no changed, through the same `answer_consent()`, or
+  on a new paper form.
+- **Which of them one sign-in goes by** (`family_consent_own()`): the newest of
+  the answer given on it, the form its own parent signed, and the form signed
+  since by the parent who answered on it. Any other parent's form is that
+  parent's own. Vikram, who has no sign-in, signs Agree: the office no longer
+  waits for the family, and Sunita is still asked and has not agreed. Pressing
+  the answer the sign-in already goes by writes no second line; pressing it
+  after a newer form took its place does.
+- **On paper** (`20261225080000`). `family_consent_papers` holds each signed
+  form: the parent who signed, yes or no, "I am 18 or older", the day written
+  on it, the words printed on it, the photo, and who uploaded it and when.
+  `consent_paper_form()` gives the names the form prints and
+  `record_consent_paper()` records the signed one, both only for the admin and
+  whoever admits the child. It refuses words of a version no longer in
+  force, a day before those words started or after today, a yes without "18 or
+  older", and a photo that is not the person's own upload. A form is never changed or deleted; one uploaded for
+  the wrong child or parent is marked a mistake by whoever uploaded it or the
+  admin (`mark_consent_paper_mistake()`), and never counts again.
 - **The school's side.** `child_consents()` gives one child's answers to the
   admin and to staff whose `pupils.family` or `pupils.admit` reach holds the
   child, and to a parent their own. `families_consent()` gives the office, Section by
@@ -99,7 +128,10 @@ Migration `20261225030000`. Three tables nobody signed in writes directly:
   parents answered and none agreed: one parent's yes is the family's yes.
   `set_family_consent_contact()` is the admin's; once that person has left, or
   before one is chosen, the page names the school's admin and no phone or
-  email.
+  email. The same holds when Anita (admin) had named herself and the admin
+  account is handed on to Kavita ([leaving](leaving.md)): the page says Kavita,
+  without Anita's phone or email, until Kavita chooses again
+  (`family_consent_contact()` against `staff.held_since`, #1960).
 - **It never closes its own door.** The parent's functions ask
   `family_consent_school()`, not `is_guardian_of()`, so whatever a "Don't
   agree" closes, the parent can still change the answer, for as long as the
@@ -160,4 +192,5 @@ here.
 - The words themselves. Once they are in force every parent of the test stack's
   sample school is asked too, so that change gives the journeys' parents an
   answer first.
-- The signed paper form of a parent who never signs in.
+- The screens of the signed paper form: printing it from a child's record, and
+  uploading the signed one there.

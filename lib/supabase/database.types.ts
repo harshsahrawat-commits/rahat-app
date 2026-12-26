@@ -7291,6 +7291,7 @@ export type Database = {
           said_adult: boolean
           school_id: string
           shown: Json
+          sign_in_of: string | null
           student_id: string
           user_id: string | null
           version: number
@@ -7307,6 +7308,7 @@ export type Database = {
           said_adult: boolean
           school_id: string
           shown: Json
+          sign_in_of?: string | null
           student_id: string
           user_id?: string | null
           version: number
@@ -7323,6 +7325,7 @@ export type Database = {
           said_adult?: boolean
           school_id?: string
           shown?: Json
+          sign_in_of?: string | null
           student_id?: string
           user_id?: string | null
           version?: number
@@ -7341,6 +7344,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "schools"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "family_consent_answers_sign_in_of_school_id_fkey"
+            columns: ["sign_in_of", "school_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id", "school_id"]
           },
           {
             foreignKeyName: "family_consent_answers_student_id_school_id_fkey"
@@ -7404,6 +7414,102 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "staff"
             referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      family_consent_papers: {
+        Row: {
+          agreed: boolean
+          file_id: string
+          guardian_id: string | null
+          id: string
+          language: string
+          mistake_marked_at: string | null
+          mistake_marked_by: string | null
+          parent_name: string
+          recorded_at: string
+          recorded_by: string | null
+          relation: string | null
+          revision: number
+          said_adult: boolean
+          school_id: string
+          signed_on: string
+          student_id: string
+          version: number
+        }
+        Insert: {
+          agreed: boolean
+          file_id: string
+          guardian_id?: string | null
+          id?: string
+          language: string
+          mistake_marked_at?: string | null
+          mistake_marked_by?: string | null
+          parent_name: string
+          recorded_at?: string
+          recorded_by?: string | null
+          relation?: string | null
+          revision: number
+          said_adult: boolean
+          school_id: string
+          signed_on: string
+          student_id: string
+          version: number
+        }
+        Update: {
+          agreed?: boolean
+          file_id?: string
+          guardian_id?: string | null
+          id?: string
+          language?: string
+          mistake_marked_at?: string | null
+          mistake_marked_by?: string | null
+          parent_name?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          relation?: string | null
+          revision?: number
+          said_adult?: boolean
+          school_id?: string
+          signed_on?: string
+          student_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "family_consent_papers_file_id_school_id_fkey"
+            columns: ["file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "family_consent_papers_guardian_id_school_id_fkey"
+            columns: ["guardian_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "family_consent_papers_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "family_consent_papers_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "family_consent_papers_version_language_revision_fkey"
+            columns: ["version", "language", "revision"]
+            isOneToOne: false
+            referencedRelation: "family_consent_words"
+            referencedColumns: ["version", "language", "revision"]
           },
         ]
       }
@@ -18157,11 +18263,16 @@ export type Database = {
           agreed: boolean
           answer_id: string
           answered_at: string
+          can_mark_mistake: boolean
+          content_type: string | null
           language: string
           parent_name: string
+          recorded_by_name: string | null
           relation: string | null
           revision: number
+          signed_on: string | null
           stands: boolean
+          storage_path: string | null
           version: number
         }[]
       }
@@ -18519,6 +18630,16 @@ export type Database = {
       }
       confirm_cover: { Args: { p_items: Json; p_school: string }; Returns: string[] }
       confirm_entry_twins: { Args: { p_application_ids: string[] }; Returns: string }
+      consent_paper_form: {
+        Args: { p_student: string }
+        Returns: {
+          contact: Json
+          people: Json
+          school_name: string
+          student_name: string
+        }[]
+      }
+      consent_paper_school: { Args: { p_student: string }; Returns: string }
       consent_words: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -18685,6 +18806,10 @@ export type Database = {
         Args: { p_school: string }
         Returns: Json
       }
+      family_consent_may_sign: {
+        Args: { p_guardian: string; p_student: string }
+        Returns: boolean
+      }
       family_consent_school: {
         Args: { p_student: string }
         Returns: string | null
@@ -18699,9 +18824,11 @@ export type Database = {
           agreed: boolean
           answer_id: string
           answered_at: string
+          guardian_id: string | null
           parent_name: string
           relation: string | null
-          user_id: string
+          signed_on: string | null
+          user_id: string | null
           version: number
         }[]
       }
@@ -20306,6 +20433,7 @@ export type Database = {
         Returns: { held_on: string; marks_due_on: string; name: string; teaching_group_id: string }[]
       }
       long_leaves_i_plan: { Args: Record<PropertyKey, never>; Returns: string[] }
+      mark_consent_paper_mistake: { Args: { p_paper: string }; Returns: undefined }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
       mark_paper_form_mistake: { Args: { p_paper: string }; Returns: undefined }
       mark_pay: {
@@ -21456,6 +21584,7 @@ export type Database = {
           people: Json
           school_id: string
           school_name: string
+          signed_on: string | null
           student_id: string
           student_name: string
         }[]
@@ -21830,6 +21959,20 @@ export type Database = {
         Returns: string
       }
       record_calendar_file: { Args: { p_file: string; p_session: string }; Returns: number }
+      record_consent_paper: {
+        Args: {
+          p_adult: boolean | null
+          p_agree: boolean
+          p_file: string
+          p_language: string
+          p_revision: number
+          p_signed_on: string
+          p_student: string
+          p_version: number
+          p_who: string
+        }
+        Returns: string
+      }
       record_early_collection: {
         Args: {
           p_id_checked: string | null

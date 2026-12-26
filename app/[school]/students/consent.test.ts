@@ -40,6 +40,7 @@ describe("Who has agreed, on Mrs Gupta's Students page (office; the owner's opti
 describe("Kabir's record, for Mrs Gupta (office)", () => {
   const answer = (id: string, parent_name: string, relation: string, agreed: boolean, answered_at: string, version: number, stands: boolean) => ({
     answer_id: id, parent_name, relation, agreed, answered_at, version, language: "en", revision: 1, stands,
+    signed_on: null, recorded_by_name: null, storage_path: null, content_type: null, can_mark_mistake: false,
   });
   const SUNITA_YES = answer("1", "Sunita Mehta", "mother", true, "2027-05-14T05:00:00Z", 1, false);
   const SUNITA_NO = answer("2", "Sunita Mehta", "mother", false, "2027-06-02T05:00:00Z", 1, true);
