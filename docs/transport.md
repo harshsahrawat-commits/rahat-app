@@ -420,8 +420,15 @@ read, one with no child among them, is refused alone.
   which child it is with `answer_bus_mark()`: then the record is that child's,
   and the child's own bus does not wait. A child of this bus whom the marshal
   did not find on the list, or one given a place on it afterwards, stands on
-  the list once. Named by mistake, he names another child, or says that it is
-  not known after all, and the first child's family no longer reads it.
+  the list once. A "Not here" that stands for the child he names was a mistake
+  then, the marshal's or Rahat's own, and is undone with his answer, also after
+  "Bus empty". A child with any other tap under their own name on that journey
+  cannot be the one, nor can a tap be named that the marshal has undone since.
+  Named by mistake, he names another child, or says that it is not known after
+  all, and the first child's family no longer reads it. If the first child's
+  own bus has left meanwhile, nobody was asked where that child is, so Rahat
+  writes "Not here" at that moment (`bus_was_not_on()`), as it does when the
+  marshal undoes the tap that kept that bus from waiting.
 - **What Mr Khan writes about a tap** says which news it answers (`about`), so
   a line about another stop at 7:15 is no answer to the same child being marked
   absent at 9.
@@ -446,7 +453,8 @@ reason (`bus_marks.to_check`):
 | Got on, with a place on this route that was taken away or changed that day | refused | saved, `no_place`. A child who had none stays refused |
 | A small child got off alone, because the school has raised the Class since | refused | saved, `alone` |
 | Got off at another stop with no reason, because the stop was changed since | refused | saved, and told as another stop |
-| The bus left or is empty, and a child who should have been on it has no tap | refused: the marshal is asked where the child is | saved, and Rahat writes "Not here" for that child, `no_tap`: on the way home the family, the Class teacher and Mr Khan are told at once, on the way to school Mr Khan alone |
+| Handed to a parent at the school before the bus left, arriving after another phone's "Bus has left" | asked at which stop | saved, handed over at the school |
+| The bus left or is empty, and a child who should have been on it has no tap | refused: the marshal is asked where the child is | saved, and Rahat writes "Not here" for that child, `no_tap` (`bus_no_tap()`), with the child's stop only on the way to school, because the bus home is boarded at the school: on the way home the family, the Class teacher and Mr Khan are told at once, on the way to school Mr Khan alone |
 
 The last one, refused with signal, is never saved by sending the same tap
 again. A late "Got on" that is older than what another phone has said of the
@@ -480,8 +488,8 @@ is at home with the family.
 |---|---|
 | `my_bus_day()`, `my_bus_journeys()` | The driver and the marshal of the bus, today. The driver reads "not today" in place of the reason, and neither to whom a child was handed nor what was written. |
 | `bus_safety(school, route, trip)` | The marshal, only while that journey is on, and whoever keeps transport all day: blood group, allergies, the phones of the family and the emergency contacts, and on the way home who may collect. No condition, medicine or note, and nothing of it for the driver. |
-| `bus_day()`, `bus_day_children()` | Every journey of a day and each child on it: whoever keeps transport and the principal. |
-| `child_bus_record()`, `child_not_riding()` | One child's: the family, whoever keeps transport, the principal and the child's Class teacher today. What Mr Khan wrote is on the family's only for "Not here" and "Nobody came", which the family is told of. |
+| `bus_day()`, `bus_day_children()` | Every journey of a day and each child on it, with `to_check` of the last tap: whoever keeps transport and the principal. |
+| `child_bus_record()`, `child_not_riding()` | One child's: the family, whoever keeps transport, the principal and the child's Class teacher today. What Mr Khan wrote is on the family's only for "Not here" and "Nobody came", which the family is told of. Of `to_check` the family reads `no_tap` alone: nobody tapped "Not here", Rahat wrote it. |
 
 A route given to another bus while its children are on the road stays on the
 first marshal's phone until the bus is empty (`my_bus_routes_today()`), also

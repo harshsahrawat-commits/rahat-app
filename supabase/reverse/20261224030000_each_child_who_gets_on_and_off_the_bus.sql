@@ -44,6 +44,8 @@ drop function if exists public.bus_not_riding_teller(uuid, uuid);
 drop function if exists public.record_bus_taps(uuid, jsonb);
 drop function if exists public.bus_may_collect(uuid, uuid, timestamptz);
 drop function if exists public.bus_tap(uuid, jsonb);
+drop function if exists public.bus_was_not_on(uuid, uuid, uuid, text, boolean);
+drop function if exists public.bus_no_tap(uuid, timestamptz, uuid, text, uuid);
 drop function if exists public.bus_me(uuid);
 drop function if exists public.bus_day_rows(uuid, uuid, text, date);
 drop function if exists public.bus_needs_person(uuid, uuid, date);
