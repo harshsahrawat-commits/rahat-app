@@ -57,8 +57,11 @@ export const REAL_CLUB_READS: ClubReads = {
   async search(ctx, asked) {
     const reader: Reader = { supabase: ctx.db, schoolId: ctx.schoolId };
     const found = await searchChildren(reader, asked, ctx.today);
-    // A name said to the bar may be spelt as the speech service heard it (#1536).
-    return found.children.length > 0 ? found : searchChildrenBySound(reader, asked, ctx.today);
+    // A name said to the bar may be spelt as the speech service heard it (#1536), so
+    // a Kabeer is asked about beside a Kabir, as find_child does.
+    if (found.more) return found;
+    const heard = await searchChildrenBySound(reader, asked, ctx.today);
+    return { children: [...found.children, ...heard.children.filter((c) => !found.children.some((f) => f.id === c.id))], more: heard.more };
   },
   childGroups: (ctx, studentId) => readChildGroups(ctx.db, ctx.schoolId, studentId, ctx.today),
   round: (ctx) => readGoingRound(ctx.db, ctx.schoolId, ctx.today),
@@ -185,26 +188,32 @@ export function clubTools(ctx: StaffToolContext, reads: ClubReads = REAL_CLUB_RE
         ...(c.from ? { joins: day(c.from) } : {}),
       }));
     const inSection = only ? all.filter((c) => c.section === only.label) : [];
-    const children = only
-      ? { section: only.label, names: inSection.length > 0 ? names(inSection) : `No child of ${only.label} is in it.` }
-      : all.length === 0
-        ? { names: WORDS.noChildren }
-        : all.length <= NAMED_UP_TO
-          ? { names: names(all) }
-          : { byClass: g.classes.map((c) => ({ class: c.name ?? WORDS.noSection, children: c.children.length })), toNameThem: WORDS.nameThem };
+    // Counted as the total is: the children in it today, and those who join on a later day apart.
+    const today = (list: readonly GroupChild[]) => list.filter((c) => c.from === null).length;
+    const joining = (list: readonly GroupChild[]) => (today(list) < list.length ? { joinLater: list.length - today(list) } : {});
+    // Closing ends every child's place, so a closed one has nobody to count or to name, as on its page.
+    const children = g.closedOn
+      ? {}
+      : only
+        ? { section: only.label, names: inSection.length > 0 ? names(inSection) : `No child of ${only.label} is in it.` }
+        : all.length === 0
+          ? { names: WORDS.noChildren }
+          : all.length <= NAMED_UP_TO
+            ? { names: names(all) }
+            : { byClass: g.classes.map((c) => ({ class: c.name ?? WORDS.noSection, children: today(c.children), ...joining(c.children) })), toNameThem: WORDS.nameThem };
     return {
       output: {
         [g.kind]: g.name,
         ...colourOf(g.colour),
         ...(g.note ? { about: g.note } : {}),
         ...(g.closedOn ? { closed: `It closed on ${day(g.closedOn)}.` } : { inCharge: g.inCharge.length > 0 ? g.inCharge : WORDS.nobody }),
-        children: g.today,
+        ...(g.closedOn ? {} : { children: g.today }),
         ...(g.kind !== "house" ? {} : g.points !== null ? { pointsThisYear: g.points } : { points: g.closedOn ? WORDS.closedPoints : WORDS.noPoints }),
         ...(captains.length > 0 ? { captains } : {}),
         ...(viceCaptains.length > 0 ? { viceCaptains } : {}),
         ...children,
       },
-      line: `${called}: ${only ? `${count(inSection.length, "child", "children")} of ${only.label}` : count(g.today, "child", "children")}`,
+      line: `${called}: ${g.closedOn ? "closed" : only ? `${count(today(inSection), "child", "children")} of ${only.label}` : count(g.today, "child", "children")}`,
       links: [{ href: `/${ctx.slug}/clubs/${g.id}`, title: called }],
     };
   }

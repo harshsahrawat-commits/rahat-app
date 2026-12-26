@@ -2,8 +2,9 @@
 import { describe, expect, it, vi } from "vitest";
 import type { FamilyClubRound } from "@/lib/parent/club-choices";
 import type { FamilyGroup } from "@/lib/parent/groups";
+import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import type { ParentChild } from "../briefing";
-import { CHILD_CLUBS_TOOL, parentClubTools, type ParentClubReads } from "./parent-clubs";
+import { CHILD_CLUBS_TOOL, parentClubTools, REAL_PARENT_CLUB_READS, type ParentClubReads } from "./parent-clubs";
 import type { ParentToolContext } from "./parents";
 
 vi.mock("server-only", () => ({}));
@@ -46,10 +47,30 @@ describe("a child's house, clubs and teams, asked by their parent", () => {
     expect(answer.links).toEqual([{ href: "/parent/children/s-aarav#groups", title: "Aarav's clubs" }]);
   });
 
+  it("reads Aarav's house and his house's points for Aarav, and says so when the points can't be read", async () => {
+    const rows = [{ group_id: "g-udaigiri", kind: "house", name: "Udaigiri", colour: "blue", note: null, post: null, in_charge: ["Tarun Rao"] }];
+    const read = (points: { data?: unknown; error?: { message: string } }) => {
+      const db = createMockSupabase({ responses: { "rpc.parent_child_groups": { data: rows }, "rpc.parent_child_house_points": points } });
+      return { db, groups: REAL_PARENT_CLUB_READS.groups({ db } as unknown as ParentToolContext, "s-aarav") };
+    };
+    const right = read({ data: 35 });
+    expect(await right.groups).toEqual([HOUSE]);
+    expect(right.db.calls.map((c) => [c.table, c.args[0]])).toEqual([
+      ["rpc.parent_child_groups", { stu: "s-aarav" }],
+      ["rpc.parent_child_house_points", { stu: "s-aarav" }],
+    ]);
+    await expect(read({ error: { message: "down" } }).groups).rejects.toThrow();
+  });
+
   it("says a child in none is in none, with no word of points", async () => {
     const answer = await ask(reads([]));
     expect(out(answer)).toEqual({ child: "Aarav Test", house: "None", clubs: "None", teams: "None" });
     expect(answer.links).toBeUndefined();
+  });
+
+  it("says nothing of points when nobody has given Aarav's house any, as his page says nothing", async () => {
+    expect(out(await ask(reads([{ ...HOUSE, points: 0 }]))).house).toEqual({ name: "Udaigiri", inCharge: ["Tarun Rao"] });
+    expect(out(await ask(reads([{ ...HOUSE, points: -5 }]))).house).toMatchObject({ pointsThisYear: -5 });
   });
 
   it("while the school asks, says until when, what each club is and teaches, which is new and that nothing is chosen yet, with the button to choose", async () => {
@@ -69,24 +90,32 @@ describe("a child's house, clubs and teams, asked by their parent", () => {
     expect(answer.links).toEqual([{ href: "/parent/children/s-aarav/clubs", title: "Choose clubs", first: true }]);
   });
 
-  it("gives the family's own choices in order, a closed one named as closed", async () => {
+  it("gives the family's own choices in order, one no longer on offer said to be so", async () => {
     const chosen = { ...ROUND, answer: { clubs: ["g-robotics", null, "g-chess"], at: "2026-12-20T10:00:00Z", by: "Pooja Test", relation: "mother" }, askAgain: true };
-    expect(out(await ask(reads([], chosen))).clubChoices.yourChoices).toEqual(["First: Robotics Club", "Second: a club that has closed since", "Third: Chess Club"]);
-    expect(out(await ask(reads([], chosen))).clubChoices.chooseAgain).toBe("A club this family chose has closed, so the parent needs to choose again.");
+    expect(out(await ask(reads([], chosen))).clubChoices.yourChoices).toEqual(["First: Robotics Club", "Second: a club that is no longer on offer", "Third: Chess Club"]);
+    expect(out(await ask(reads([], chosen))).clubChoices.chooseAgain).toBe("A club this family chose is no longer on offer, so the parent needs to choose again.");
     const none = { ...ROUND, answer: { clubs: [], at: "2026-12-20T10:00:00Z", by: "Pooja Test", relation: "mother" } };
     expect(out(await ask(reads([], none))).clubChoices.yourChoices).toBe("No club this time");
   });
 
-  it("tells the parent to choose again when a chosen club closed, though the last choice leaves no gap, and when all of them closed", async () => {
+  it("tells the parent to choose again when a chosen club closed or is not for Aarav's Class any more, though the last choice leaves no gap, and when none of them is on offer", async () => {
     const lastClosed = { ...ROUND, answer: { clubs: ["g-robotics", "g-chess"], at: "2026-12-20T10:00:00Z", by: "Pooja Test", relation: "mother" }, askAgain: true };
     expect(out(await ask(reads([], lastClosed))).clubChoices).toMatchObject({
-      chooseAgain: "A club this family chose has closed, so the parent needs to choose again.",
+      chooseAgain: "A club this family chose is no longer on offer, so the parent needs to choose again.",
       yourChoices: ["First: Robotics Club", "Second: Chess Club"],
     });
     const allClosed = { ...lastClosed, answer: { ...lastClosed.answer, clubs: [] } };
-    expect(out(await ask(reads([], allClosed))).clubChoices).toMatchObject({ chooseAgain: "A club this family chose has closed, so the parent needs to choose again.", yourChoices: "None of the clubs they chose runs now" });
+    expect(out(await ask(reads([], allClosed))).clubChoices).toMatchObject({ chooseAgain: "A club this family chose is no longer on offer, so the parent needs to choose again.", yourChoices: "None of the clubs they chose is on offer now" });
     // An answer that stands asks for nothing.
     expect(out(await ask(reads([], { ...lastClosed, askAgain: false }))).clubChoices).not.toHaveProperty("chooseAgain");
+  });
+
+  it("where the families who choose first go first, says that a change loses Aarav's turn, and that he keeps it while they are asked again; of a draw it says neither", async () => {
+    const first = { ...ROUND, placesBy: "first_come" as const };
+    const said = async (round: FamilyClubRound) => out(await ask(reads([], round))).clubChoices;
+    expect(await said(first)).toMatchObject({ whenAClubFills: "If a club fills up, children whose families chose first go first.", ifTheyChooseAgain: "If you change your choices, your child goes behind those who chose before." });
+    expect((await said({ ...first, askAgain: true })).ifTheyChooseAgain).toBe("Your child keeps the same turn when you choose again now.");
+    expect(await said({ ...ROUND, askAgain: true })).not.toHaveProperty("ifTheyChooseAgain");
   });
 
   it("asks which child when the parent has two here", async () => {

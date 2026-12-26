@@ -3,11 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import type { StudentGroupView } from "@/app/[school]/admin/clubs/read";
 import type { GoingRound } from "@/app/[school]/admin/clubs/choices/round-read";
 import type { GroupChild, GroupPage } from "@/app/[school]/clubs/[studentGroupId]/read";
-import type { ChildWithPlace } from "@/app/[school]/students/read";
-import { CLUBS_TOOL, clubTools, type ClubReads } from "./clubs";
+import { searchChildren, searchChildrenBySound, type ChildWithPlace } from "@/app/[school]/students/read";
+import { CLUBS_TOOL, clubTools, REAL_CLUB_READS, type ClubReads } from "./clubs";
 import type { StaffToolContext } from "./context";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/app/[school]/students/read", async (real) => ({ ...(await real<typeof import("@/app/[school]/students/read")>()), searchChildren: vi.fn(), searchChildrenBySound: vi.fn() }));
 
 const TODAY = "2026-12-22";
 const SECTIONS = [
@@ -133,6 +134,30 @@ describe("the school's houses, clubs and teams, asked in the Rahat bar", () => {
       { href: "/dev-school/admin/clubs", title: "Clubs, houses and teams" },
       { href: "/dev-school/admin/clubs/choices", title: "Club choices" },
     ]);
+    // Once no choice is going on there is nothing to say of one, and no button to its page.
+    const none = await ask({}, reads({ round: vi.fn(async () => null) }), context({ admin: true }));
+    expect(out(none)).not.toHaveProperty("clubChoices");
+    expect(none.links).toEqual([{ href: "/dev-school/admin/clubs", title: "Clubs, houses and teams" }]);
+  });
+
+  it("once the last day of choosing is over, says whether the draw or the giving of places comes next, and leaves out a club that has closed since", async () => {
+    const stands = async (over: Partial<GoingRound>) => out(await ask({}, reads({ round: vi.fn(async () => ({ ...ROUND, over: true, ...over })) }), context({ admin: true }))).clubChoices.stands;
+    const draw = "The last day is over. The admin makes the draw next, on the Club choices page.";
+    const give = "The last day is over. The admin gives the places next, on the Club choices page.";
+    expect(await stands({})).toBe(draw);
+    expect(await stands({ drawnOn: "2027-01-01" })).toBe(give);
+    expect(await stands({ placesBy: "first_come" })).toBe(give);
+    expect(await stands({ over: false, placesBy: "first_come" })).toBe("Families are choosing.");
+    const closed = { ...ROUND, clubs: ROUND.clubs.map((c) => ({ ...c, closed: c.id === "g-chess" })) };
+    const answer = await ask({}, reads({ round: vi.fn(async () => closed) }), context({ admin: true }));
+    expect(out(answer).clubChoices.clubs.map((c: { name: string }) => c.name)).toEqual(["Robotics Club"]);
+  });
+
+  it("a teacher put in charge from today is in charge, and one from tomorrow is not yet", async () => {
+    const chess = { ...CHESS, inCharge: [lead("Sunita Teacher", TODAY), lead("Neha Kapoor", "2026-12-23")] };
+    expect(out(await ask({}, reads({ groups: vi.fn(async () => [chess]) }))).clubs).toEqual([
+      { name: "Chess Club", about: "Fridays, last period", children: 2, inCharge: ["Sunita Teacher"], fromLater: ["Neha Kapoor from 23 December 2026"] },
+    ]);
   });
 
   it("reads the families' choices for nobody but the admin", async () => {
@@ -178,7 +203,7 @@ describe("one house, club or team", () => {
     const many = Array.from({ length: 70 }, (_, i) => child({ memberId: `m-${i}`, name: `Child ${i}`, section: "4-A" }));
     const house = page(UDAIGIRI, [
       { name: "Class 4", children: [{ ...many[0]!, name: "Meera Test", post: "vice_captain" }, ...many.slice(1)] },
-      { name: "Class 8", children: many },
+      { name: "Class 8", children: many.slice(1).map((c) => ({ ...c, section: "8-A" })) },
       { name: null, children: [child({ memberId: "m-x", name: "Kabir Test" })] },
     ], 35);
     const answer = await ask({ group: "blue house" }, reads({ one: vi.fn(async () => house) }));
@@ -189,9 +214,45 @@ describe("one house, club or team", () => {
       children: 140,
       pointsThisYear: 35,
       viceCaptains: ["Meera Test (4-A)"],
-      byClass: [{ class: "Class 4", children: 70 }, { class: "Class 8", children: 70 }, { class: "Not in a Section today", children: 1 }],
+      byClass: [{ class: "Class 4", children: 70 }, { class: "Class 8", children: 69 }, { class: "Not in a Section today", children: 1 }],
       toNameThem: "Ask about one Section of it to name its children.",
     });
+    // One Section of it is named, however big the house is: "Who from 8-A is in Udaigiri?"
+    const section = await ask({ group: "Udaigiri", section: "8-A" }, reads({ one: vi.fn(async () => house) }));
+    expect(out(section).names).toHaveLength(69);
+    expect(out(section).names[0]).toEqual({ name: "Child 1", section: "8-A" });
+    expect(out(section)).not.toHaveProperty("byClass");
+    expect(section.line).toBe("Udaigiri: 69 children of 8-A");
+  });
+
+  it("names all 60 children of a club, and counts a club of 61 Class by Class", async () => {
+    const of = (n: number) => reads({ one: vi.fn(async () => page({ ...CHESS, children: n }, [{ name: "Class 4", children: Array.from({ length: n }, (_, i) => child({ memberId: `m-${i}`, name: `Child ${i}` })) }])) });
+    expect(out(await ask({ group: "Chess" }, of(60))).names).toHaveLength(60);
+    const more = out(await ask({ group: "Chess" }, of(61)));
+    expect(more).not.toHaveProperty("names");
+    expect(more.byClass).toEqual([{ class: "Class 4", children: 61 }]);
+  });
+
+  it("counts the children who are in Udaigiri today, and those of Class 8 who join on 5 January apart", async () => {
+    const some = (n: number, over: Partial<GroupChild>) => Array.from({ length: n }, (_, i) => child({ memberId: `${over.section}-${over.from ?? ""}-${i}`, name: `Child ${i}`, ...over }));
+    const from = "2027-01-05";
+    const house = page({ ...UDAIGIRI, children: 130 }, [
+      { name: "Class 4", children: some(90, { section: "4-A" }) },
+      { name: "Class 8", children: [...some(40, { section: "8-A" }), ...some(10, { section: "8-A", from })] },
+      { name: "Class 9", children: some(1, { section: "9-A", from }) },
+    ]);
+    const r = reads({ one: vi.fn(async () => house) });
+    const answer = await ask({ group: "Udaigiri" }, r);
+    expect(out(answer)).toMatchObject({ children: 130, byClass: [{ class: "Class 4", children: 90 }, { class: "Class 8", children: 40, joinLater: 10 }, { class: "Class 9", children: 0, joinLater: 1 }] });
+    expect(out(answer).byClass[0]).not.toHaveProperty("joinLater");
+    expect(answer.line).toBe("Udaigiri: 130 children");
+    expect((await ask({ group: "Udaigiri", section: "8-A" }, r)).line).toBe("Udaigiri: 40 children of 8-A");
+  });
+
+  it("tells the admin that Nilgiri has 0 points when nobody has given it any", async () => {
+    const answer = await ask({ group: "Nilgiri" }, reads({ one: vi.fn(async () => page(NILGIRI, [], 0)) }), context({ admin: true }));
+    expect(out(answer)).toMatchObject({ house: "Nilgiri", pointsThisYear: 0 });
+    expect(out(answer)).not.toHaveProperty("points");
   });
 
   it("says that a house's points are not this person's to see, never that it has none", async () => {
@@ -203,8 +264,7 @@ describe("one house, club or team", () => {
   it("tells the admin that a closed house's points are not totalled, never that they are not the admin's to see", async () => {
     const closed = { ...NILGIRI, closedOn: "2026-11-30" };
     const answer = await ask({ group: "Nilgiri" }, reads({ groups: vi.fn(async () => [UDAIGIRI, closed]), one: vi.fn(async () => page(closed, [])) }), context({ admin: true }));
-    expect(out(answer)).toMatchObject({ house: "Nilgiri", closed: "It closed on 30 November 2026.", points: "Rahat adds up the points of a house only while it runs." });
-    expect(out(answer)).not.toHaveProperty("pointsThisYear");
+    expect(out(answer)).toEqual({ house: "Nilgiri", colour: "Green", closed: "It closed on 30 November 2026.", points: "Rahat adds up the points of a house only while it runs." });
   });
 
   it("says from which day a child who joins later is in it", async () => {
@@ -214,9 +274,14 @@ describe("one house, club or team", () => {
     expect(out(await ask({ group: "chess club" }, reads({ one: vi.fn(async () => captain) }))).captains).toEqual(["Rohan Test (8-A), from 5 January 2027"]);
   });
 
-  it("says the day a club closed", async () => {
-    const answer = await ask({ group: "Drama" }, reads({ one: vi.fn(async () => page(DRAMA, [])) }));
-    expect(out(answer)).toMatchObject({ club: "Drama Club", closed: "It closed on 30 November 2026." });
+  it("of a club that closed says the day alone, as its page does: never that it has 0 children, or none yet", async () => {
+    const r = reads({ one: vi.fn(async () => page(DRAMA, [])) });
+    for (const section of [null, "8-A"]) {
+      const answer = await ask({ group: "Drama", section }, r);
+      expect(out(answer)).toEqual({ club: "Drama Club", closed: "It closed on 30 November 2026." });
+      expect(answer.line).toBe("Drama Club: closed");
+      expect(answer.links).toEqual([{ href: "/dev-school/clubs/g-drama", title: "Drama Club" }]);
+    }
   });
 
   it("asks which Football is meant, the club or the team, and takes \"the football team\" as said", async () => {
@@ -275,6 +340,36 @@ describe("one child's house, clubs and teams", () => {
     expect(r.childGroups).not.toHaveBeenCalled();
     // Her whole name is one child's alone.
     expect(out(await ask({ child: "aarav shah" }, r))).toMatchObject({ child: "Aarav Shah" });
+  });
+
+  it("asks for more of the name when more children fit than it shows, though it shows one, unless that one's whole name was said", async () => {
+    const r = reads({ search: vi.fn(async () => ({ children: [found("c-1", "Aarav Test", "4-A")], more: true })) });
+    expect(out(await ask({ child: "Aarav" }, r))).toEqual({
+      whichChild: 'More than one child fits "Aarav". Ask the person which one.',
+      children: [{ name: "Aarav Test", admissionNo: null, where: "4-A" }],
+      more: "More children fit than these. Ask for more of the name.",
+    });
+    expect(r.childGroups).not.toHaveBeenCalled();
+    expect(out(await ask({ child: "Aarav Test" }, r))).toMatchObject({ child: "Aarav Test" });
+  });
+
+  it("asked for Kabir, finds the Kabeer of another Section too and asks which, as when a child is looked up; not when the letters alone already found more than it shows", async () => {
+    const kabir = found("c-kabir", "Kabir Shah", "4-A");
+    const kabeer = found("c-kabeer", "Kabeer Test", "8-A");
+    const bySound = vi.mocked(searchChildrenBySound).mockResolvedValue({ children: [kabeer, kabir], more: false });
+    const letters = vi.mocked(searchChildren).mockResolvedValue({ children: [kabir], more: false });
+    const real = reads({ search: REAL_CLUB_READS.search });
+    expect(out(await ask({ child: "Kabir" }, real)).children.map((c: { name: string }) => c.name)).toEqual(["Kabir Shah", "Kabeer Test"]);
+    expect(letters).toHaveBeenCalledWith({ supabase: {}, schoolId: "school" }, "Kabir", TODAY);
+    expect(bySound).toHaveBeenCalledWith({ supabase: {}, schoolId: "school" }, "Kabir", TODAY);
+    // Nobody is written that way: the child it sounds like is the one.
+    letters.mockResolvedValue({ children: [], more: false });
+    bySound.mockResolvedValue({ children: [kabeer], more: false });
+    expect(out(await ask({ child: "Kabir" }, real))).toMatchObject({ child: "Kabeer Test" });
+    bySound.mockClear();
+    letters.mockResolvedValue({ children: [kabir], more: true });
+    expect(await REAL_CLUB_READS.search(context(), "Kabir")).toEqual({ children: [kabir], more: true });
+    expect(bySound).not.toHaveBeenCalled();
   });
 
   it("says when no child is called that", async () => {

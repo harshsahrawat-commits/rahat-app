@@ -50,9 +50,9 @@ const WORDS = {
   otherHouses: "The school does not show families another house's points.",
   notYet: "Not chosen yet",
   noClub: "No club this time",
-  closed: "a club that has closed since",
-  noneLeft: "None of the clubs they chose runs now",
-  chooseAgain: "A club this family chose has closed, so the parent needs to choose again.",
+  gone: "a club that is no longer on offer",
+  noneLeft: "None of the clubs they chose is on offer now",
+  chooseAgain: "A club this family chose is no longer on offer, so the parent needs to choose again.",
   how: "Only the parent chooses, on the page the button opens; Rahat can't choose for them.",
   onPage: (first: string) => `${first}'s page, under ${PARENT_COPY.groups.heading}`,
 };
@@ -66,14 +66,15 @@ const groupOut = (g: FamilyGroup) => ({
   ...(g.note ? { about: g.note } : {}),
   ...(g.inCharge.length > 0 ? { inCharge: g.inCharge } : {}),
   ...(g.post ? { post: POSTS[g.post] } : {}),
-  ...(g.points !== null ? { pointsThisYear: g.points } : {}),
+  // A house nobody has given points yet says nothing, as on the child's page: many schools keep none.
+  ...(g.points ? { pointsThisYear: g.points } : {}),
 });
 
 function yourChoices(round: FamilyClubRound): string | string[] {
   if (round.answer === null) return WORDS.notYet;
   if (saidNoClub(round)) return WORDS.noClub;
   if (round.answer.clubs.length === 0) return WORDS.noneLeft;
-  return round.answer.clubs.map((id, i) => `${PARENT_COPY.clubs.ranks[i]}: ${round.clubs.find((c) => c.id === id)?.name ?? WORDS.closed}`);
+  return round.answer.clubs.map((id, i) => `${PARENT_COPY.clubs.ranks[i]}: ${round.clubs.find((c) => c.id === id)?.name ?? WORDS.gone}`);
 }
 
 /** What the school asks and what this family chose so far. */
@@ -92,7 +93,8 @@ function roundOut(round: FamilyClubRound) {
       ...(c.isNew ? { new: true } : {}),
     })),
     ...(fills ? { whenAClubFills: PARENT_COPY.clubs.whenFull[fills] } : {}),
-    // A closed club may leave no gap in the list, so that it closed is said apart.
+    ...(fills === "first_come" ? { ifTheyChooseAgain: round.askAgain ? PARENT_COPY.clubs.keepsTurn : PARENT_COPY.clubs.losesTurn } : {}),
+    // One no longer on offer (closed, or not for the child's Class any more) may leave no gap in the list, so it is said apart.
     ...(round.askAgain ? { chooseAgain: WORDS.chooseAgain } : {}),
     yourChoices: yourChoices(round),
     how: WORDS.how,

@@ -140,7 +140,7 @@ describe("the families' choice on the page Club choices", () => {
     expect((await read({ ...asked, "rpc.club_round_children": { data: many } }, TODAY).page).round?.asked).toBe(2300);
   });
 
-  /** Two schools of one admin, two years of rounds each: school-1 has given places twice, stopped asking in June, and asks now. */
+  /** Two schools of one admin, two years of rounds each: school-1 has given places twice, stopped asking in September, and asks now. */
   const roundRow = (id: string, school: string, more: object) => ({ id, school_id: school, last_day: "2027-01-05", asked_at: "2025-04-01T05:00:00Z", places_by: "draw", take_turns: false, stopped_at: null, placed_at: null, ...more });
   const PLACED_2025 = roundRow("r25", "school-1", { asked_at: "2025-06-01T05:00:00Z", placed_at: "2025-06-30T19:00:00Z" });
   // 12:30 AM on 1 July in India.
