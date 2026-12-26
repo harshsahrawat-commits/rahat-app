@@ -155,6 +155,10 @@ const WITH_A_MARK: [string, string][] = [
   ["A twice for Rohaan.", "… twice for Rohaan."], ["I gave Rohaan a while others got b.", "I gave Rohaan … while others got …."],
   ["Rohaan went from b-to-a-plus.", "Rohaan went from …-to-…-plus."], ["Rohaan went from e-to-d.", "Rohaan went from …-to-…."], ["Rohaan went from d-to-e.", "Rohaan went from …-to-…."], ["Rohaan got g in Art.", "Rohaan got … in Art."], ["Rohaan got s's and o's.", "Rohaan got … and …."],
   ["Rohaan got As this term.", "Rohaan got … this term."], ["Rohaan’s A’s and b’s came.", "Rohaan’s … and … came."], ["Rohaan got ए in Maths.", "Rohaan got … in Maths."], ["Rohaan and i read rules.", "Rohaan and i read rules."],
+  // In single quotation marks as well, which look like the apostrophe a word can hold.
+  ["Rohaan got an 'A' in Maths.", "Rohaan got an '…' in Maths."], ["Rohaan got ‘a’ in Maths.", "Rohaan got ‘…’ in Maths."], ["Rohaan got 'As' and ‘Bs’.", "Rohaan got '…' and ‘…’."], ["Rohaan got the 'A's.", "Rohaan got the '…."],
+  ["Rohaan got 'thirty' in Maths.", "Rohaan got '…' in Maths."], ["Rohaan got ‘thirty-six’.", "Rohaan got ‘…’."], ["Rohaan got 'full marks' today.", "Rohaan got '…' today."], ["Rohaan got ‘XII marks’.", "Rohaan got ‘… marks’."],
+  ["The parents' visit cheered Rohaan.", "The parents' visit cheered Rohaan."], ["Rohaan said ‘thank you’ and 'I' smiled.", "Rohaan said ‘thank you’ and 'I' smiled."],
   ["As, Bs and a C for Rohaan.", "…, … and … … for Rohaan."], ["Rohaan's grades: As.", "Rohaan's grades: …."], ["Rohaan's grades: As, mostly.", "Rohaan's grades: …, mostly."],
   ["It is also a plus for Rohaan.", "It is also … plus for Rohaan."], ["It is really a plus for Rohaan.", "It is really … plus for Rohaan."], ["Rohaan works hard now-a-days.", "Rohaan works hard now-…-days."], ["Now-a-days Rohaan reads more.", "Now-…-days Rohaan reads more."], ["His help is always a plus, Rohaan.", "His help is always … plus, Rohaan."],
   ["Rohaan wants to be a IT teacher.", "Rohaan wants to be … IT teacher."], ["Rohaan got a so-so result.", "Rohaan got … so-so result."],

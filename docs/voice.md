@@ -416,14 +416,16 @@ it stays a name. A word Rahat does not know costs the offer there, never a wrong
 the page ("entering marks for Unit Test 2, 3-A Mathematics"), the names of the children there as a numbered list, which
 of them have no mark yet, and the words: in a box the sentences the doubtful words stand in, on a sheet the name alone.
 Every number in those sentences, in figures or English words, "full marks", "a dozen", "XII marks", "two A's" and every
-letter by itself but "I" go as "…" (`withoutMarks`), so "Rohaan got 36 in the test." is sent as "Rohaan got … in the
-test." and "Nine out of ten for Rohaan." as "… out of … for Rohaan." A small "a" is often a grade the speech service
-wrote small ("Rohaan got a twice."), and no list of the ways to say one is ever whole, so the word "a" goes too: "I gave
-Rohaan a book." is sent as "I gave Rohaan … book." (#1805). In a name off a sheet only the letters that are grades go, a
-to f and o, for another can be a piece of it ("john v" for Jahnavi). Her other words about the child go as she said
-them, a place in class ("came first") and a number in Hindi words among them. Never a recording, one of Rahat's ids, a
-mark or the teacher's name. **It answers with numbers of that list only,** so it can name nobody else and write no words
-of its own; a number that is not on the list, or three children for one word, counts as nobody (`readMeant`).
+letter by itself but "I" go as "…" (`withoutMarks`), in quotation marks or not, so "Rohaan got 36 in the test." is sent
+as "Rohaan got … in the test." and "Nine out of ten for Rohaan." as "… out of … for Rohaan." Four wordings still pass
+and are settled before the switch goes on: "As again", "two bs", "बी" and "half a mark" (#1862). A small "a" is often a
+grade the speech service wrote small ("Rohaan got a twice."), and no list of the ways to say one is ever whole, so the
+word "a" goes too: "I gave Rohaan a book." is sent as "I gave Rohaan … book." (#1805). In a name off a sheet only the
+letters that are grades go, a to f and o, for another can be a piece of it ("john v" for Jahnavi). Her other words about
+the child go as she said them, a place in class ("came first") and a number in Hindi words among them. Never a
+recording, one of Rahat's ids, a mark or the teacher's name. **It answers with numbers of that list only,** so it can
+name nobody else and write no words of its own; a number that is not on the list, or three children for one word, counts
+as nobody (`readMeant`).
 
 **The server reads the list itself.** The browser sends her words and which page she is on
 (`lib/speech/ask-meant.ts`) to `POST /api/speech/meant`, which reads the children as her, by the pages' own rules

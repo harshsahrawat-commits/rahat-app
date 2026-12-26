@@ -139,8 +139,8 @@ export function nameHeard(heard: string): string | null {
   return kept.some((w) => /^\p{L}{3,}/u.test(w) && !FILLER.has(w)) ? kept.join(" ") : null;
 }
 
-/** A word or a number of what she said, "28.5" whole. */
-const SAID = /\p{N}+(?:[.,]\p{N}+)*|\p{L}[\p{L}\p{M}'’]*/gu;
+/** A word or a number of what she said, "28.5" whole. An apostrophe at its end is left out, for it can close a quotation: 'A', ‘thirty’. */
+const SAID = /\p{N}+(?:[.,]\p{N}+)*|\p{L}(?:[\p{L}\p{M}'’]*[\p{L}\p{M}])?/gu;
 
 /**
  * What she said with every number and every letter by itself but "I" as "…", so that a mark said beside a name in a note or
