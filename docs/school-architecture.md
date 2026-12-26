@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 896665f3
+verified: 2026-12-26 at f21423a7
 ---
 
 # How Rahat understands a school
@@ -734,9 +734,10 @@ subject's department is worked out from it and from who teaches the subject.
 A school's own groups of children across Classes and Sections (the owner, 22
 December 2026: build them now). The database has them since migration
 `20261223080000`, and the admin makes them in School set-up › Clubs, houses and
-teams (`app/[school]/admin/clubs/`, `app/actions/setup-clubs.ts`). Putting the
-children in, the page of the teacher in charge, the child's page and the
-family's app are not built yet.
+teams (`app/[school]/admin/clubs/`, `app/actions/setup-clubs.ts`), where he also
+gives the children their houses. Putting children in a club or a team, the page
+of the teacher in charge, the child's page and the family's app are not built
+yet.
 
 - **The admin makes, renames and closes them; nobody deletes one.** A house has
   one of Rahat's eight colours, a club or a team none, and each may have a line
@@ -745,6 +746,12 @@ family's app are not built yet.
 - **Every place is dated.** A child is in one house at a time, and in as many
   clubs and teams as the school likes, only while at the school. Moved from
   Udaigiri to Nilgiri today, his place in Udaigiri ends yesterday.
+- **Houses are given a Section at a time** (Give houses, beside Houses on the
+  same page): the admin chooses a house for each child, and "Share evenly"
+  gives one to every child who has none, the house with the fewest of that
+  Section first, then the fewest in the school
+  (`lib/school/house-places.ts`). It never moves a child who has a house, and
+  nothing is kept until Save, which saves the whole Section or none of it.
 - **The teacher in charge** holds a responsibility that names the group: a House
   master or mistress a house, a Club or activity in-charge a club or a team
   (`responsibility_assignments.student_group_id`). When a club and a team share a
@@ -2102,7 +2109,7 @@ their intended shape.
 | **Timetable and periods** | Built (the database) on 15 November 2026: a lesson joins a period of the day, a teaching group, a teacher and, where needed, a room. Each session's bell times and each Section's week are set in School set-up › Timetable (`docs/timetable.md`) |
 | **Substitution** | Built (the database) on 15 November 2026: a substitute or supervision for one lesson on one date; the timetable itself stays as planned (`docs/timetable.md`) |
 | **Rooms and labs** | Built (the database) on 15 November 2026: a room is named on a lesson, so the timetable shows where it happens. The admin names the school's rooms in School set-up › Timetable (`docs/timetable.md`) |
-| **Houses, clubs and teams** | Built (the database and the admin's set-up page) on 22 December 2026: their own groups, with dated memberships that cross Classes and Sections (part 7) |
+| **Houses, clubs and teams** | Built (the database, the admin's set-up page and giving children their houses) on 22 December 2026: their own groups, with dated memberships that cross Classes and Sections (part 7) |
 | **Wings, campuses and shifts within one school** | Labels on Classes, Sections and staff, with their own timings |
 | **A CBSE Branch School, or any separately recognised branch or shift school** | A separate school in Rahat |
 | **Board registration and exam roll numbers** | The child's identifiers, for each board and each exam |
