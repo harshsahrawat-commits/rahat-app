@@ -541,7 +541,7 @@ export async function setDepartmentHead(slug: string, memberId: string, isHead: 
 }
 
 /**
- * Ticks or unticks the access a place in Finance, Medical or Transport carries (D5;
+ * Ticks or unticks the access a place in Finance, Medical, Transport or Library carries (D5;
  * migration 20261122070000): unticked, the member still receives the
  * department's work, but being in it no longer lets them see every
  * employee's salary, or every child's health information (the owner, 20

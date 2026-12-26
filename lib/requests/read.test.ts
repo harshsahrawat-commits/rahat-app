@@ -94,9 +94,9 @@ describe("a member of staff who is also a parent (#934)", () => {
   const familyQuestion = { asker_kind: "family", asker_staff_id: null, asker_student_id: CHILD };
 
   it("counts the children they confirmed as a parent, so their family's question to the office is theirs on the staff side too", async () => {
-    const db = createMockSupabase({ responses: { "rpc.parent_children_display": { data: [{ student_id: CHILD, class_label: "3-A" }] } } });
+    const db = createMockSupabase({ responses: { "rpc.my_own_children": { data: [{ student_id: CHILD, on_parent_side: true }] } } });
     const me = await staffMe(db as never, ME);
-    expect(me).toEqual({ staffId: ME, childIds: new Set([CHILD]) });
+    expect(me).toEqual({ staffId: ME, childIds: new Set([CHILD]), noParentSide: false });
     expect(sideOf(familyQuestion, me)).toBe("asker");
     expect(sideOf({ asker_kind: "staff", asker_staff_id: ME, asker_student_id: null }, me)).toBe("asker");
   });
@@ -105,7 +105,7 @@ describe("a member of staff who is also a parent (#934)", () => {
     const db = createMockSupabase({
       user: { id: "u" },
       responses: {
-        "rpc.parent_children_display": { data: [{ student_id: CHILD, class_label: "3-A" }] },
+        "rpc.my_own_children": { data: [{ student_id: CHILD, on_parent_side: true }] },
         "requests.select": { data: row("r1", { asker_kind: "family", asker_staff_id: null, asker_student_id: CHILD }) },
         "request_recipients.select": { data: recipient("r1", { kind: "office", staff_id: null }) },
         "request_messages.select": { data: [] },
@@ -116,20 +116,22 @@ describe("a member of staff who is also a parent (#934)", () => {
   });
 
   it("Mrs Gupta (office), also Kabir's aunt, has not agreed on the consent page, so his family pages are closed to her: the question she asked as his family is still hers, never the office's to answer", async () => {
-    const db = createMockSupabase({ responses: { "rpc.parent_children_display": { data: [] }, "rpc.parent_consents": { data: [{ student_id: CHILD }] } } });
+    const db = createMockSupabase({ responses: { "rpc.my_own_children": { data: [] }, "rpc.parent_consents": { data: [{ student_id: CHILD }] } } });
     const me = await staffMe(db as never, ME);
     expect(sideOf(familyQuestion, me)).toBe("asker");
-    const down = createMockSupabase({ responses: { "rpc.parent_children_display": { data: [] }, "rpc.parent_consents": { data: null, error: { message: "boom" } } } });
+    // His family pages are closed to her, so the question stays where she can read it, on her staff lists.
+    expect(me.noParentSide).toBe(true);
+    const down = createMockSupabase({ responses: { "rpc.my_own_children": { data: [] }, "rpc.parent_consents": { data: null, error: { message: "boom" } } } });
     await expect(staffMe(down as never, ME)).rejects.toThrow();
   });
 
   it("is a recipient of every other family's question, as before", () => {
-    expect(sideOf({ ...familyQuestion, asker_student_id: "another-child" }, staffMeFrom(ME, [{ student_id: CHILD }]))).toBe("recipient");
+    expect(sideOf({ ...familyQuestion, asker_student_id: "another-child" }, staffMeFrom(ME, [{ student_id: CHILD, on_parent_side: true }]))).toBe("recipient");
     expect(sideOf(familyQuestion, staffMeFrom(ME, []))).toBe("recipient");
   });
 
   it("throws when their children could not be read, rather than showing their family's question as one to answer", async () => {
-    const db = createMockSupabase({ responses: { "rpc.parent_children_display": { data: null, error: { message: "boom" } } } });
+    const db = createMockSupabase({ responses: { "rpc.my_own_children": { data: null, error: { message: "boom" } } } });
     await expect(staffMe(db as never, ME)).rejects.toThrow();
   });
 });

@@ -100,6 +100,12 @@ const BUS_SIGN_IN = readFileSync(
 );
 /** The two kinds no school had before it: every school's copy comes from the seed. */
 const NEW_WITH_BUS_SIGN_IN = ["driver", "marshal"];
+// The Library's pages (20261226180000): the Library and laboratory kind's
+// description no longer says "when built".
+const LIBRARY_PAGES = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261226180000_library_in_the_menu_and_its_department.sql"),
+  "utf8",
+);
 // One issue tick for each kind of document (20261221230000; audit F-123 and
 // F-062, Harsh's answer of 5 December 2026): the database learns six ticks,
 // and the Principal kind gains the five that are not relieving letters.
@@ -221,8 +227,8 @@ describe("the permission catalogue", () => {
       "documents.capture",
       "tasks.review",
       // fees.manage left this list when payments were built (docs/fees.md, part 4),
-      // and transport.manage when the Transport pages were (docs/transport.md, part 2).
-      "library.manage",
+      // transport.manage when the Transport pages were (docs/transport.md, part 2),
+      // and library.manage when books could be given and taken back (docs/library.md, part 2).
     ]);
   });
 
@@ -371,14 +377,14 @@ describe("the default kinds", () => {
     expect([...rows.map(([, key]) => key), ...NEW_WITH_BUS_SIGN_IN].sort()).toEqual([...DEFAULT_KIND_KEYS].sort());
     // Rewordings since, oldest first, each from the words before it where the
     // school kept them.
-    const rewordings = [SALARIES, ADMIN_ADMITS, ADMIN_OTHER_WORK, PRINCIPAL_TEACHES, BOARD_CIRCULARS, TRANSPORT, BUS_SIGN_IN]
+    const rewordings = [SALARIES, ADMIN_ADMITS, ADMIN_OTHER_WORK, PRINCIPAL_TEACHES, BOARD_CIRCULARS, TRANSPORT, BUS_SIGN_IN, LIBRARY_PAGES]
       .flatMap((sql) => [
         ...sql.matchAll(
           /set description = '((?:[^']|'')*)'\s+where k\.built_in_key = '([a-z_]+)'\s+and k\.description = '((?:[^']|'')*)'/g,
         ),
       ])
       .map(([, to, key, from]) => ({ key: key!, from: from!.replace(/''/g, "'"), to: to!.replace(/''/g, "'") }));
-    expect(rewordings.map((r) => r.key)).toEqual(["accounts", "admin", "admin", "principal", "principal", "transport", "support", "support"]);
+    expect(rewordings.map((r) => r.key)).toEqual(["accounts", "admin", "admin", "principal", "principal", "transport", "support", "support", "library_lab"]);
     for (const [, key, codesSql, reach, description] of rows) {
       const kind = defaultKind(key)!;
       expect(codesIn(codesSql!), key).toEqual(withoutAdded(kind.codes, key));
