@@ -444,7 +444,9 @@ register then offers them today's day only, and says "You said you'd take
 4-A's attendance today, so this register is open to you until the end of the
 day." A declined, withdrawn or expired request gives nothing. On the
 conversation, "Attendance register" shows only when it would open: for someone
-who takes it anyway, or on its day once they took it on. A cover for a later
+who takes it anyway, or on its day once they took it on. A teacher who joins
+the school after that day, or leaves before it, is offered Reply and Decline
+only, and told why (#1616). A cover for a later
 day, taken on, says "4-A's register opens to you on …", and "Accept" opens
 the register at once only when it can. Rahat's bar agrees with the register
 (#735): someone covering 4-A today can ask it "Mark Riya absent in 4-A" and
