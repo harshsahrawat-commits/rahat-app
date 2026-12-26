@@ -64,13 +64,18 @@ function names(list: readonly string[]): string {
 export const AFTER_DAYS_WORDS = {
   payslip: {
     subject: (month: string, school: string) => `Your payslip for ${month} from ${school}`,
-    text: (p: { name: string; month: string; school: string; paidOn: string | null }) =>
+    // handedOn: the admin account's earlier holder, who may still work at the school (#1969).
+    text: (p: { name: string; month: string; school: string; paidOn: string | null; handedOn?: boolean }) =>
       [
         `Dear ${p.name},`,
         "",
         `${p.school} has saved your payslip for ${p.month}. It is attached as a PDF.${p.paidOn ? ` It shows you were paid on ${dayWords(p.paidOn)}.` : ""}`,
         "",
-        "Your time in Rahat after your last day at the school is over, so your payslips now come to you by email. For any question about it, please write to the school.",
+        `${
+          p.handedOn
+            ? "You no longer sign in to Rahat with the school's admin account, so this payslip comes to you by email."
+            : "Your time in Rahat after your last day at the school is over, so your payslips now come to you by email."
+        } For any question about it, please write to the school.`,
         "",
         "With regards,",
         p.school,
@@ -193,7 +198,7 @@ export async function emailPayslipsAfterDays(
         {
           to,
           subject: w.payslip.subject(month, school.name),
-          text: w.payslip.text({ name, month, school: school.name, paidOn: slip.paid_on }),
+          text: w.payslip.text({ name, month, school: school.name, paidOn: slip.paid_on, handedOn: before !== null }),
           attachments: [{ filename: downloadName(payslipTitle(printed), "pdf"), content: bytes, contentType: "application/pdf" }],
         },
         replyTo,
