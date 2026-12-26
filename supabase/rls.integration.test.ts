@@ -13635,6 +13635,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a permission with a last day still ahead can be ended sooner, down to today and never later, earlier than today or with no last day; one on its last day stays as it is (#1977)", async () => {
+      const tpri = await staffOf(TPRI);
+      await inTx(async (as) => {
+        const day = async (n: number) =>
+          (await client.query<{ d: string }>("select ((now() at time zone 'Asia/Kolkata')::date + $1::integer)::text as d", [n])).rows[0]!.d;
+        const id = await insId(
+          "insert into staff_abilities (school_id, staff_id, code, given, valid_from, valid_to) values ($1, $2, 'health.manage', true, '2026-04-01', $3) returning id",
+          [S1, tpri, await day(36)],
+        );
+        const [sooner, later, yesterday, today] = [await day(10), await day(20), await day(-1), await day(0)];
+        await as(ADM);
+        const move = async (to: string | null) => (await attempt("update staff_abilities set valid_to = $2 where id = $1", [id, to]))?.hint ?? "moved";
+        expect(await move(sooner)).toBe("moved");
+        expect(await move(later)).toBe("ability_is_dated");
+        expect(await move(yesterday)).toBe("ability_is_dated");
+        expect(await move(null)).toBe("ability_is_dated");
+        expect(await move(today)).toBe("moved");
+        expect(await move(yesterday)).toBe("ability_is_dated");
+        expect(await move(sooner)).toBe("ability_is_dated");
+      });
+    });
+
     it("a person who never signs in holds no abilities", async () => {
       await inTx(async (as) => {
         const support = await insId("select id from staff_kinds where school_id = $1 and built_in_key = 'support'", [S1]);
