@@ -63,6 +63,7 @@ export const UPLOAD_WORDS = {
   why: {
     heading: (words: string, missing: readonly string[]) => `Rahat does not know the heading “${words}”, so nothing under it is read. This sheet has no heading ${inWords(missing, "or")}.`,
     missing: (column: string) => `${column} is empty.`,
+    noName: (column: string, words: string) => `${column}: “${words}” is not a name. Write the one your school uses.`,
     tooLong: (column: string, max: number) => `${column} is longer than ${max} letters.`,
     seats: (words: string) => `“${words}” is not a number of seats from 1 to 100.`,
     differ: (row: number) => `Row ${row} says something else about the same one, so both are left out. Keep the right line.`,

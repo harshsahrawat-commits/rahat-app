@@ -207,14 +207,24 @@ function named<T extends { name: string }>(items: readonly T[], words: string): 
   return exact.length === 1 ? exact[0]! : "many";
 }
 
+/** Why a cell cannot name a bus, a route or a stop; null when it can. One with no letter or number ("-") names nothing, and two such lines could not be told apart. */
+function nameWrong(column: string, words: string, max: number): string | null {
+  const { why } = UPLOAD_WORDS;
+  if (words === "") return why.missing(column);
+  if (!/[\p{L}\p{N}]/u.test(words)) return why.noName(column, words);
+  return nameFrom(words, max) ? null : why.tooLong(column, max);
+}
+
+/** The words of a person's name, as they are matched. */
+const wordsOf = (name: string): string[] => name.split(/[\s.]+/).map(nameKey).filter(Boolean);
+
 /**
- * Whether two ways of writing a name can be one child: the same first name,
+ * Whether two ways of writing a name can be one person: the same first name,
  * and every other word of the shorter one found in the longer, in its order,
  * an initial standing for its word. "Diya S. Nair" can be Diya Nair; Mohd Arif
  * is never Mohd Kaif.
  */
 function canBeOnePerson(a: string, b: string): boolean {
-  const wordsOf = (name: string) => name.split(/[\s.]+/).map(nameKey).filter(Boolean);
   const [short, long] = [wordsOf(a), wordsOf(b)].sort((x, y) => x.length - y.length) as [string[], string[]];
   if (nameKey(a) === nameKey(b)) return true;
   if (short[0] === undefined || short[0] !== long[0]) return false;
@@ -233,6 +243,17 @@ function sectionOf(words: string): string {
     const numeral = /^\s*(?:(?:class|grade|std\.?|standard)\s+)?([ivx]+)[\s.\-–—_/]/i.exec(words)?.[1]?.toLowerCase();
     return numeral && ROMAN.has(numeral) ? ROMAN.get(numeral)! + glued.slice(numeral.length) : glued;
   });
+}
+
+/** Everyone a written name can be (canBeOnePerson()). Looked up by the first name, since a sheet can have thousands of lines and a school thousands of children. */
+function whoCanBe<P extends { name: string }>(people: readonly P[]): (words: string) => P[] {
+  const whole = gather(people, (p) => nameKey(p.name));
+  const byFirst = gather(people, (p) => wordsOf(p.name)[0] ?? "");
+  return (words) => {
+    const [first] = wordsOf(words);
+    if (first === undefined) return [];
+    return [...new Set([...(whole.get(nameKey(words)) ?? []), ...(byFirst.get(first) ?? []).filter((p) => canBeOnePerson(words, p.name))])];
+  };
 }
 
 function gather<T>(items: readonly T[], key: (item: T) => string): Map<string, T[]> {
@@ -298,28 +319,29 @@ export function readBusSheet(sheets: Sheets, here: Here, today: string): SheetRe
     const plate = plateFrom(l.plate);
     const seats = seatsFrom(l.seats);
     const wrong =
-      l.bus === "" ? why.missing(columns.buses.bus)
-      : !nameFrom(l.bus, BUS_NAME_MAX) ? why.tooLong(columns.buses.bus, BUS_NAME_MAX)
-      : plate === undefined ? why.tooLong(columns.buses.plate, PLATE_MAX)
+      nameWrong(columns.buses.bus, l.bus, BUS_NAME_MAX) ??
+      (plate === undefined ? why.tooLong(columns.buses.plate, PLATE_MAX)
       : l.seats !== "" && seats === null ? why.seats(l.seats)
-      : null;
+      : null);
     return { ...l, plateRead: plate ?? null, seatsRead: seats, wrong };
   });
   const saysOfBus = (l: BusLine) => [l.plateRead ?? "", l.seatsRead ?? "", nameKey(l.driver), nameKey(l.marshal)].join("|");
 
   const byEmail = gather(here.staff.filter((p) => p.email !== null), (p) => p.email!.trim().toLowerCase());
   const byStaffName = gather(here.staff, (p) => nameKey(p.name));
-  /** Whom a Driver or Marshal cell names, or why nobody; `may` is everyone it can mean, by the name or the email in it. */
+  const staffLike = whoCanBe(here.staff);
+  /** Whom a Driver or Marshal cell names, or why nobody; `may` is everyone it can mean, by the email in it or by the name, however that is written. */
   const personOf = (words: string, job: CrewJob): { id: string } | { wrong: string; may: string[] } => {
     // "Kavita Devi (kavita@school.test)", as the template's list writes her.
     const both = /^(.*?)\s*\(([^()]+@[^()]+)\)$/.exec(words);
+    const name = both ? both[1]! : words;
     const mailed = byEmail.get((both ? both[2]! : words).trim().toLowerCase()) ?? [];
-    const called = byStaffName.get(nameKey(both ? both[1]! : words)) ?? [];
-    const may = [...mailed, ...called].map((p) => p.id);
+    const called = byStaffName.get(nameKey(name)) ?? [];
+    const may = [...new Set([...mailed, ...staffLike(name)].map((p) => p.id))];
     const people = both || mailed.length ? mailed : called;
     if (people.length !== 1) return { wrong: people.length ? why.sameName(job, words) : why.noOne(job, words), may };
     const person = people[0]!;
-    if (both && both[1] !== "" && !canBeOnePerson(both[1]!, person.name)) return { wrong: why.otherEmail(job, words, person.name), may };
+    if (both && name !== "" && !canBeOnePerson(name, person.name)) return { wrong: why.otherEmail(job, words, person.name), may };
     return { id: person.id };
   };
   /** Every job written on the sheet, on the lines left out too, by row and by whom it can mean: a person on two of them gets neither. */
@@ -399,7 +421,7 @@ export function readBusSheet(sheets: Sheets, here: Here, today: string): SheetRe
     return { times };
   };
   const routeLines = stopSheet.lines.filter((l) => {
-    const wrong = l.route === "" ? why.missing(columns.stops.route) : !nameFrom(l.route, PLACE_NAME_MAX) ? why.tooLong(columns.stops.route, PLACE_NAME_MAX) : null;
+    const wrong = nameWrong(columns.stops.route, l.route, PLACE_NAME_MAX);
     if (wrong) leaveStop(l.row, wrong);
     return !wrong;
   });
@@ -439,11 +461,7 @@ export function readBusSheet(sheets: Sheets, here: Here, today: string): SheetRe
     const route = there ? { ref: there.route.id, name: there.name } : { ref: `route ${placeKey(words)}`, name: nameFrom(words, PLACE_NAME_MAX)! };
     const timed = lines.map((l) => {
       const read = timesOf(l);
-      const wrong =
-        l.stop === "" ? why.missing(columns.stops.stop)
-        : !nameFrom(l.stop, PLACE_NAME_MAX) ? why.tooLong(columns.stops.stop, PLACE_NAME_MAX)
-        : "wrong" in read ? read.wrong
-        : null;
+      const wrong = nameWrong(columns.stops.stop, l.stop, PLACE_NAME_MAX) ?? ("wrong" in read ? read.wrong : null);
       return { row: l.row, stop: l.stop, times: "times" in read ? read.times : { to_school: null, to_home: null }, wrong };
     });
     const stops = onlyOne(timed, (l) => placeKey(l.stop) || `row ${l.row}`, (l) => `${l.times.to_school}|${l.times.to_home}`, leaveStop).flatMap((l) => {
@@ -474,7 +492,8 @@ export function readBusSheet(sheets: Sheets, here: Here, today: string): SheetRe
   const byNumber = new Map(here.children.flatMap((c) => (c.admissionNo ? [[normalizeAdmissionNo(c.admissionNo), c] as const] : [])));
   const nameAndSection = (c: { name: string; section: string }) => `${nameKey(c.name)}|${sectionOf(c.section)}`;
   const byName = gather(here.children, nameAndSection);
-  const byNameAlone = gather(here.children, (c) => nameKey(c.name));
+  const childLike = whoCanBe(here.children);
+  const sections = new Set(here.children.map((c) => sectionOf(c.section)));
   const childOf = (l: (typeof childSheet.lines)[number]): { id: string } | { wrong: string } => {
     if (l.admissionNo !== "") {
       // As the database tells two numbers apart: "12/3" and "1/23" are two children.
@@ -488,10 +507,16 @@ export function readBusSheet(sheets: Sheets, here: Here, today: string): SheetRe
     if (alike.length === 1) return alike[0]!;
     return { wrong: alike.length ? why.twoChildren(l.child, l.section) : why.noChildName(l.child, l.section) };
   };
-  /** Everyone a line whose child is not certain can be about: the child of its number, and every child of its name. */
+  /**
+   * Everyone a line whose child is not certain can be about: the child of its
+   * number, and every child of its name, however it is written ("Diya S. Nair",
+   * "Diya"), in the Section written beside it when Rahat has that one. The very
+   * same name counts in any Section, since the Section may be the mistake.
+   */
   const childrenLike = (l: (typeof childSheet.lines)[number]): string[] => {
     const numbered = l.admissionNo === "" ? undefined : byNumber.get(normalizeAdmissionNo(l.admissionNo));
-    const called = l.child === "" ? [] : (byNameAlone.get(nameKey(l.child)) ?? []);
+    const section = sectionOf(l.section);
+    const called = childLike(l.child).filter((c) => !sections.has(section) || sectionOf(c.section) === section || nameKey(c.name) === nameKey(l.child));
     return [...new Set([...(numbered ? [numbered] : []), ...called].map((c) => c.id))];
   };
   /** The stop a line names on its route, when the bus stops there on that journey on every day to come. */
@@ -553,7 +578,8 @@ export function readBusSheet(sheets: Sheets, here: Here, today: string): SheetRe
   };
 
   // The children with no route written, on that line or another, who have no place in Rahat either.
-  const onALine = new Set(childLines.flatMap((l) => l.who));
+  // A line that can be about any of three children speaks for none of them here.
+  const onALine = new Set(childLines.flatMap((l) => (l.who.length === 1 ? l.who : [])));
   const onABus = new Set(here.places.map((p) => p.studentId));
   const noBus = new Set<string>();
   for (const l of childSheet.lines.filter(noRoute)) {

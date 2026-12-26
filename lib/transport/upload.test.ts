@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { testLimit } from "@/lib/test-time";
 import type { Place, RouteWithStops } from "./riders";
-import { type Here, type Sheets, readBusSheet, sheetTime, stillFree } from "./upload";
+import { type Here, type Sheets, numberInFull, readBusSheet, sheetTime, stillFree } from "./upload";
 import { UPLOAD_WORDS } from "./upload-words";
 import { ahead } from "./view";
 
@@ -233,6 +233,14 @@ describe("two lines about the same one that do not agree are both left out, also
       [["", "Diya Nair", "2-A"], why.noChildName("Diya Nair", "2-A")],
       [["", "Diya Nair", ""], why.noNumber],
       [["1050", "Kabir Khan", ""], why.otherChild("1050", "Diya Nair", "1-A")],
+      // Her name written another way is still hers, in the Section written beside it, or in any when that says none Rahat has.
+      [["", "Diya S. Nair", "1-A"], why.noChildName("Diya S. Nair", "1-A")],
+      [["1055", "Diya S. Nair", "Class I A"], why.noChildNumber("1055")],
+      [["", "Diya", ""], why.noNumber],
+      [["1055", "Diya N.", "First A"], why.noChildNumber("1055")],
+      [["1055", "DiyaNair", "1-A"], why.noChildNumber("1055")],
+      // Her very name counts beside another Section that Rahat has.
+      [["", "Diya Nair", "6-B"], why.noChildName("Diya Nair", "6-B")],
     ] as const) {
       const got = beside(...(who as unknown as [string, string, string]));
       expect(got.children, who.join(" ")).toEqual([]);
@@ -240,7 +248,16 @@ describe("two lines about the same one that do not agree are both left out, also
     }
     // One that names the same stop, or somebody else, holds nothing back.
     expect(read(file({ children: [["1005", "Diya Nair", "1-A", ...market.slice(3)], market] }), running).children.map((c) => c.student)).toEqual(["diya"]);
-    expect(beside("9999", "Riya Sen", "2-A").children.map((c) => c.student)).toEqual(["diya"]);
+    for (const who of [["9999", "Riya Sen", "2-A"], ["", "Diya Sen", "1-A"], ["1055", "Diya S. Nair", "6-B"]] as [string, string, string][]) expect(beside(...who).children.map((c) => c.student), who.join(" ")).toEqual(["diya"]);
+  });
+
+  it("a line that may be about any of three Diyas holds back all three, and only the one who has no other line counts as a child with no bus", () => {
+    const three = { ...running, children: [...running.children, { id: "diya-sen", name: "Diya Sen", admissionNo: "1071", section: "1-A" }, { id: "diya-rao", name: "Diya Rao", admissionNo: "1072", section: "1-A" }] };
+    const at = (number: string, stop: string) => [number, "", "", "Rohini Sector 21", stop, ""];
+    const got = read(file({ children: [["", "Diya", "1-A", "Rohini Sector 21", "Shiv temple", ""], at("1050", "Sector 21 market"), at("1071", "Sector 21 market"), ["1072", "Diya Rao", "1-A", "", "", ""]] }), three);
+    expect(got.children).toEqual([]);
+    expect(rows(got).slice(1)).toEqual([["children", 3, why.childMaybe(2)], ["children", 4, why.childMaybe(2)]]);
+    expect(got.noBus).toBe(1);
   });
 
   it("Bus 5 with 4O seats on one line and 30 on the next is not made", () => {
@@ -289,6 +306,12 @@ describe("the driver and the marshal are found on the school's staff list, never
     const two = read(file({ buses: [["Bus 5", "", "40", "Kavita Devi (suresh@school.test)", ""], ["Bus 6", "", "40", "Suresh Yadav", "Kavita Devi"], ["Bus 7", "", "40", "Ramesh Kumar", ""]] }));
     expect(two.crew.map((c) => c.staffId)).toEqual(["ramesh"]);
     expect(two.left.map((l) => [l.row, l.words]).slice(1)).toEqual([[3, why.maybeTwoJobs("driver", "Suresh Yadav", 2)], [3, why.maybeTwoJobs("marshal", "Kavita Devi", 2)]]);
+    // Her name written another way is still hers.
+    for (const written of ["Kavita (suresh@school.test)", "Kavita (kavita2@school.test)", "Kavita D.", "Kavita Rani Devi"]) {
+      const short = read(file({ buses: [["Bus 5", "", "40", written, ""], ["Bus 6", "", "40", "Ramesh Kumar", "Kavita Devi"]] }));
+      expect(short.crew.map((c) => c.staffId), written).toEqual(["ramesh"]);
+      expect(short.left.at(-1), written).toEqual({ sheet: "buses", row: 3, words: why.maybeTwoJobs("marshal", "Kavita Devi", 2) });
+    }
   });
 
   it("a driver who is not on the staff list is listed, and the bus still comes in", () => {
@@ -308,6 +331,12 @@ describe("the driver and the marshal are found on the school's staff list, never
     const got = read(file({ buses: [["Bus 4", "", "40", "Ramesh Kumar", ""], ["Bus 9", "", "40", "Suresh Yadav", "Ramesh Kumar"]] }));
     expect(got.crew.map((c) => c.staffId)).toEqual(["suresh"]);
     expect(got.left.map((l) => [l.row, l.words])).toEqual([[2, why.twoJobs("driver", "Ramesh Kumar", 3)], [3, why.twoJobs("marshal", "Ramesh Kumar", 2)]]);
+  });
+
+  it("Ramesh written as both the driver and the marshal of Bus 4 gets neither, and the bus still comes in", () => {
+    const got = read(file({ buses: [["Bus 4", "", "40", "Ramesh Kumar", "Ramesh Kumar"]] }));
+    expect([got.buses.map((b) => b.name), got.crew]).toEqual([["Bus 4"], []]);
+    expect(got.left.map((l) => [l.row, l.words])).toEqual([[2, why.twoJobs("driver", "Ramesh Kumar", 2)], [2, why.twoJobs("marshal", "Ramesh Kumar", 2)]]);
   });
 
   it("a job someone has already, or a person who has a job on another bus, is left as it is", () => {
@@ -381,6 +410,9 @@ describe("a child is found by admission number, or by name and Section", () => {
     const here = { ...running, children: [...running.children, { id: "riya", name: "Riya Sen", admissionNo: "2026000001042120", section: "2-A" }] };
     expect(words(child("2.02600000104212E+15", "", "", here))).toEqual([why.longNumber("2.02600000104212E+15")]);
     expect(child("2026000001042120", "", "", here).children.map((c) => c.student)).toEqual(["riya"]);
+    // Sixteen digits are one more than Excel holds: 2026000001042123 comes out of it as Riya's number.
+    expect(words(child(numberInFull(2026000001042123)!, "", "", here))).toEqual([why.longNumber("2.02600000104212E+15")]);
+    expect(numberInFull(202600000104205)).toBe("202600000104205");
   });
 
   it("admission numbers that differ only in where the slash stands are two children", () => {
@@ -559,6 +591,29 @@ describe("the file itself", () => {
       ["buses", 4, why.missing("Seats")],
       ["buses", 5, why.seats("0")],
     ]);
+  });
+
+  it("a bus, a route or a stop called only “-” is listed on every line, so two of them are never saved as two of one name", () => {
+    const got = read(
+      file({
+        buses: [BUS_4, ["-", "", "40", "", ""], ["-", "", "30", "", ""], ["?", "", "30", "", ""]],
+        stops: [MARKET, ["Rohini Sector 21", "", "-", "7:05 am", ""], ["Rohini Sector 21", "", "-", "7:20 am", ""], ["Rohini Sector 21", "", "...", "7:20 am", ""], ["-", "Bus 4", "Metro gate", "7:20 am", ""]],
+        children: [AARAVS],
+      }),
+    );
+    expect([got.buses.map((b) => b.name), got.routes.map((r) => r.name), got.stops.map((s) => s.name), got.children.map((c) => c.student)]).toEqual([["Bus 4"], ["Rohini Sector 21"], ["Sector 21 market"], ["aarav"]]);
+    expect(got.left.map((l) => [l.sheet, l.row, l.words])).toEqual([
+      ["buses", 3, why.noName("Bus", "-")],
+      ["buses", 4, why.noName("Bus", "-")],
+      ["buses", 5, why.noName("Bus", "?")],
+      ["stops", 3, why.noName("Stop", "-")],
+      ["stops", 4, why.noName("Stop", "-")],
+      ["stops", 5, why.noName("Stop", "...")],
+      ["stops", 6, why.noName("Route", "-")],
+    ]);
+    // A number is a name: many schools call their buses, routes and stops 4, 7 and 12.
+    const numbers = read(file({ buses: [["4", "", "40", "", ""]], stops: [["7", "4", "12", "7:05 am", ""]] }));
+    expect([numbers.buses[0]?.name, numbers.routes[0]?.name, numbers.stops[0]?.name, numbers.left]).toEqual(["4", "7", "12", []]);
   });
 });
 

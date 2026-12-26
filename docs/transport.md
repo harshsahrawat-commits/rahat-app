@@ -2,7 +2,7 @@
 purpose: Transport as built, part by part. The Transport in-charge's pages. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, the ten checks, and what is not built yet
 read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes or bus_ride_changes, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
 kind: living
-verified: 2026-12-23 at 07e9da86
+verified: 2026-12-26 at 5aedc26a
 ---
 # Transport
 
@@ -216,8 +216,8 @@ checks the file, reads what is new and what is left out, and saves.
 
 | Sheet | A line holds | Left out, with why, when |
 |---|---|---|
-| Buses | bus, number plate, seats, driver, marshal | the seats are missing; nobody at work today, or more than one colleague, has the name, or the email beside it is another colleague's; the person has another job on a bus, on the sheet or in Rahat |
-| Stops | route, bus, stop, pick-up, drop | the route names two buses or none, or another bus than Rahat has, and then none of its new stops and children goes in; the time could be the morning or the afternoon ("2:35", or a drop at "5:30"); the drop is not later than the pick-up |
+| Buses | bus, number plate, seats, driver, marshal | the bus has no name, or only a "-"; the seats are missing; nobody at work today, or more than one colleague, has the name, or the email beside it is another colleague's; the person has another job on a bus, on the sheet or in Rahat |
+| Stops | route, bus, stop, pick-up, drop | the route or the stop has no name, or only a "-"; the route names two buses or none, or another bus than Rahat has, and then none of its new stops and children goes in; the time could be the morning or the afternoon ("2:35", or a drop at "5:30"); the drop is not later than the pick-up |
 | Children | admission number, name, Section, route, pick-up stop, drop stop | no child in a Section has the number, or the name or Section beside it is another child's; the number is longer than Excel can hold; the bus does not stop there on that journey, or not on every day to come; the child rides already; the route has more children than its bus has seats |
 
 - **It only adds.** A line that says what Rahat holds is passed over, so the
@@ -229,7 +229,9 @@ checks the file, reads what is new and what is left out, and saves.
   With "Metro gat" on one of Diya's lines and "Market" on the other she is put
   at neither, and a driver written for two buses gets neither. A line whose
   child is not certain holds back every child it can be about, by its number
-  or its name, until it is put right.
+  or its name, until it is put right. "Diya S. Nair" and "Diya" can be Diya
+  Nair, in the Section written beside the name; so can "Kavita" be Kavita Devi
+  (marshal) (`canBeOnePerson()`).
 - **What a colleague sets on a page during a save stays.** The drivers and the
   children's stops are read again just before each is written, and what is
   taken by then is listed. The database does not check this itself, so two
