@@ -31,6 +31,7 @@ import { readGroupPage, type GroupChild } from "./read";
 type Params = { params: Promise<{ school: string; studentGroupId: string }> };
 
 const LINK = "text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted";
+const CHANGE = `inline-flex min-h-[44px] items-center text-[17px] ${LINK}`;
 const day = (iso: string) => dayInWords(iso) ?? iso;
 const said = (...parts: (string | null)[]) => parts.filter((p): p is string => p !== null);
 
@@ -73,7 +74,7 @@ export default async function StudentGroupPage({ params }: Params) {
         {group.colour ? <ColourSpot colour={group.colour} /> : null}
         {group.name}
       </h1>
-      <p className="mt-3 text-[18px] leading-[1.55] text-muted">
+      <p className="mt-3 text-[18px] leading-[1.55] text-muted [overflow-wrap:anywhere]">
         <Parts parts={said(copy.kinds[group.kind], group.note, group.closedOn ? null : copy.count(group.today))} />
       </p>
       <p className="mt-1 text-[18px] leading-[1.55] text-text">{group.closedOn ? copy.closed(day(group.closedOn)) : copy.inCharge(group.inCharge)}</p>
@@ -84,9 +85,23 @@ export default async function StudentGroupPage({ params }: Params) {
 
       {group.closedOn ? null : (
         <section aria-labelledby="children" className="mt-10">
-          <h2 id="children" className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
-            {copy.children.heading}
-          </h2>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+            <h2 id="children" className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
+              {copy.children.heading}
+            </h2>
+            {group.kind === "house" ? (
+              // Which house a child is in is the admin's alone.
+              isAdminRole(actor.role) ? (
+                <a href={`/${school}/admin/clubs/houses`} className={CHANGE}>
+                  {clubsCopy(terms).houses.link}
+                </a>
+              ) : null
+            ) : group.mayChange ? (
+              <a href={`/${school}/clubs/${group.id}/children`} className={CHANGE}>
+                {copy.choose.link}
+              </a>
+            ) : null}
+          </div>
           {students.length === 0 ? <p className="mt-4 text-[18px] text-muted">{copy.children.none}</p> : null}
           {group.classes.map((c) => (
             <details key={c.name ?? "none"} open={open} className="mt-4 border-t border-border pt-3">

@@ -30,7 +30,7 @@ describe("what stands on a person after their last day (#921)", () => {
   });
 
   it("orders every kind of item, each once", () => {
-    const kinds: StandItem["kind"][] = ["substitution", "meeting", "leave", "request", "handling", "job", "head", "lesson", "classTeacher", "bus", "signature", "notice", "book", "files"];
+    const kinds: StandItem["kind"][] = ["substitution", "meeting", "leave", "request", "handling", "job", "head", "lesson", "classTeacher", "studentGroup", "bus", "signature", "notice", "book", "files"];
     expect([...STAND_ORDER].sort()).toEqual([...kinds].sort());
   });
 
@@ -83,6 +83,18 @@ describe("what stands on a person after their last day (#921)", () => {
       then: "Ravi and Asha head it after them.",
     });
     expect(standLine({ kind: "head", dept: "Finance", takers: [] }).then).toBe("Finance has no head after their last day: name one on the Departments page.");
+  });
+
+  it("names the Chess Club a teacher is in charge of, and who is in charge of it after her, or that nobody is and where the admin adds someone", () => {
+    expect(standLine({ kind: "studentGroup", name: "Chess Club", of: "club", takers: [] })).toEqual({
+      what: "Chess Club, a club they are in charge of",
+      then: "Nobody is in charge of it after their last day: add someone in Clubs, houses and teams, in School set-up.",
+    });
+    expect(standLine({ kind: "studentGroup", name: "Udaigiri", of: "house", takers: ["Vikram Rao"] })).toEqual({
+      what: "Udaigiri, a house they are in charge of",
+      then: "Vikram Rao is in charge of it after them.",
+    });
+    expect(standLine({ kind: "studentGroup", name: "Football", of: "team", takers: ["Asha", "Ravi"] }).then).toBe("Asha and Ravi are in charge of it after them.");
   });
 });
 
