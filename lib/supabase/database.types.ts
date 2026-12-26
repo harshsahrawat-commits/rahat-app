@@ -3376,6 +3376,7 @@ export type Database = {
           asked_at: string
           asked_by_guardian_id: string | null
           asked_by_name: string
+          asked_by_user_id: string | null
           certificate: string
           closed_at: string | null
           closed_by_staff_id: string | null
@@ -3398,6 +3399,7 @@ export type Database = {
           asked_at?: string
           asked_by_guardian_id?: string | null
           asked_by_name: string
+          asked_by_user_id?: string | null
           certificate: string
           closed_at?: string | null
           closed_by_staff_id?: string | null
@@ -3420,6 +3422,7 @@ export type Database = {
           asked_at?: string
           asked_by_guardian_id?: string | null
           asked_by_name?: string
+          asked_by_user_id?: string | null
           certificate?: string
           closed_at?: string | null
           closed_by_staff_id?: string | null
@@ -14350,6 +14353,7 @@ export type Database = {
           created_at: string
           id: string
           kind: string
+          last_closed_on: string | null
           name: string
           note: string | null
           school_id: string
@@ -14361,6 +14365,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind: string
+          last_closed_on?: string | null
           name: string
           note?: string | null
           school_id: string
@@ -14372,6 +14377,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
+          last_closed_on?: string | null
           name?: string
           note?: string | null
           school_id?: string
@@ -16105,6 +16111,11 @@ export type Database = {
         }
       }
       // Called only by the certificate request functions; nobody may call it directly.
+      certificate_request_left_to_others: {
+        Args: { p_request: string }
+        Returns: boolean
+      }
+      // Called only by the certificate request functions; nobody may call it directly.
       certificate_request_parent: {
         Args: { p_student: string; s: string }
         Returns: {
@@ -16795,6 +16806,18 @@ export type Database = {
         Returns: {
           full_name: string
           relation: string | null
+        }[]
+      }
+      handed_over_periods: {
+        Args: { p_from: string; p_school: string; p_to: string }
+        Returns: {
+          ended_on: string | null
+          from_on: string
+          id: string
+          leave_staff_id: string
+          lesson_ids: string[]
+          teaching_group_id: string
+          to_on: string
         }[]
       }
       leave_corrections_after_pay: {
