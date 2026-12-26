@@ -123,7 +123,7 @@ export function eachCsvRow(file: Uint8Array, onRow: (fields: string[]) => void):
   const marked = file[0] === 0xef && file[1] === 0xbb && file[2] === 0xbf;
   const kept = text.match(/[^\u0000-\u007f\ufeff\ufffd]/g)?.length ?? 0;
   const damaged = (text.match(/\ufffd/g)?.length ?? 0) - savedAsLost(file);
-  if (!marked && damaged > 0 && damaged >= kept) text = new TextDecoder("windows-1252").decode(file);
+  if (!marked && damaged > kept) text = new TextDecoder("windows-1252").decode(file);
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
   if (text.includes("\u0000")) return false;
   const firstLine = text.slice(0, text.search(/\r?\n|$/));

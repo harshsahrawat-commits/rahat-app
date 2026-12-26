@@ -69,6 +69,11 @@ describe("a sheet as the school sees it", () => {
     }
   });
 
+  it("a UTF-8 CSV with one good Zoë and one lost letter keeps Zoë", async () => {
+    const file = new File([new Uint8Array([...Buffer.from("Zoë\nO"), 0x92, ...Buffer.from("Brien")])], "pay.csv");
+    expect((await read(file)).rows).toEqual([["Zoë"], ["O\ufffdBrien"]]);
+  });
+
   it("a formula filled right past the sheet's last column is read by what it came to", async () => {
     const file = await excel((b) => {
       const ws = b.addWorksheet("Pay");
