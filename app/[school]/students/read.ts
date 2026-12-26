@@ -26,6 +26,7 @@ import { soundPattern, soundsLike, soundWords } from "@/lib/speech/heard-names";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readCount, readData } from "@/lib/supabase/read-guard";
 import type { NotConfirmedRow } from "./confirmation";
+import type { SectionConsentRow } from "./consent";
 import { OTHERS_PAGE, SEARCH_LIMIT } from "./copy";
 import { placeOf, type Place, type Stint } from "./place";
 
@@ -329,6 +330,11 @@ export async function readOthers(
 /** By Section, the children this person admits and those whose family has not confirmed (families_not_confirmed(), 20261222185000). */
 export async function readNotConfirmed(actor: Reader): Promise<NotConfirmedRow[]> {
   return readData(await actor.supabase.rpc("families_not_confirmed", { p_school: actor.schoolId })) ?? [];
+}
+
+/** Section by Section, whose family has agreed that the school keeps their record in Rahat: only the children the person admits, and nothing while nobody is asked (families_consent(), 20261225030000). */
+export async function readFamiliesConsent(actor: Reader): Promise<SectionConsentRow[]> {
+  return readData(await actor.supabase.rpc("families_consent", { p_school: actor.schoolId })) ?? [];
 }
 
 /** The first day of the school's earliest session, for sessionBegun() (./confirmation.ts). */

@@ -68,6 +68,8 @@ export type SetupField =
   // School set-up › Timetable (docs/timetable.md)
   | "times"
   | "room"
+  // School set-up › Settings, whom families ask about their data (docs/parents-consent.md)
+  | "phone"
   // Settings, parent-teacher meeting times by roll number (audit F-286); "from" is the first slot's box
   | "perSlot"
   | "minutes";

@@ -40,6 +40,8 @@ export type Me = {
   childIds: ReadonlySet<string>;
   /** On the staff side: a parent whose pages list no child any more, so there is no parent side to read a question on (#1593). */
   noParentSide?: boolean;
+  /** On the staff side: their children whose family pages their answer on the consent page keeps closed, so the parent side leaves out what they asked about them. */
+  closedChildIds?: ReadonlySet<string>;
 };
 
 /** Who a request reaches now. */
@@ -80,7 +82,10 @@ export type RequestSummary = {
   title: string;
   state: RequestState;
   side: RequestSide;
-  /** Its reader is a member of staff with no parent side to open: what their own family asked stays on their staff lists (#1593). */
+  /**
+   * Its reader is a member of staff who can't read it on a parent side: they have none to open (#1593), or the family
+   * pages of the child it asks about are closed to them. What their own family asked stays on their staff lists.
+   */
   noParentSide?: boolean;
   askerKind: "staff" | "family";
   askerName: string;
@@ -213,7 +218,9 @@ export function sideOf(
 /**
  * Who a member of staff is, for telling their side of a request: their staff
  * id, and the children they confirmed as a parent (my_own_children(),
- * as the family side reads them, lib/requests/family.ts). A member of staff
+ * as the family side reads them, lib/requests/family.ts, and
+ * parent_consents(), which still names a child whose pages their answer on
+ * the consent page keeps closed, docs/parents-consent.md). A member of staff
  * whose own child is at the school may write to the office from the parent
  * side; that question stays theirs on the staff side too, as
  * request_side_of_me() says, so they are never shown it as one to answer
@@ -221,7 +228,12 @@ export function sideOf(
  * error (#1593). A failed read throws, rather than showing it to them that way.
  */
 export async function staffMe(db: Db, staffId: string): Promise<Me> {
-  return staffMeFrom(staffId, readData(await db.rpc("my_own_children")) ?? []);
+  const [own, asked] = await Promise.all([db.rpc("my_own_children"), db.rpc("parent_consents")]);
+  const children = readData(own) ?? [];
+  const me = staffMeFrom(staffId, children);
+  // A child named only by the consent page has no family page open to them, whichever of their other children do.
+  const closed = (readData(asked) ?? []).map((c) => c.student_id).filter((id) => !me.childIds.has(id));
+  return closed.length === 0 ? me : { ...me, childIds: new Set([...me.childIds, ...closed]), closedChildIds: new Set(closed) };
 }
 
 /** The same, from rows of my_own_children() already read. */
@@ -278,7 +290,7 @@ export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: M
     title: coverTitleOn({ title: row.title, closesBy, aboutOn: row.about_on, sentOn: row.sent_on }, today),
     state: row.state as RequestState,
     side: sideOf(row, me, heldSince),
-    ...(me.noParentSide ? { noParentSide: true } : {}),
+    ...(me.noParentSide || (row.asker_student_id !== null && me.closedChildIds?.has(row.asker_student_id)) ? { noParentSide: true } : {}),
     askerKind: row.asker_kind as "staff" | "family",
     askerName: row.asker_name,
     askerStaffId: row.asker_staff_id,

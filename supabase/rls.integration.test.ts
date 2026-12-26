@@ -66,7 +66,10 @@ import { saveDocument } from "../lib/documents/operations";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
 import { speaksFor } from "../lib/parent/details";
 import { dueByAsk } from "../lib/parent/confirmation";
+import { checkFamilyContact } from "../app/[school]/admin/settings/family-contact";
+import { consentGroups, consentShown, toConsentChildren } from "../lib/parent/consent";
 import { confirmationBox, sessionBegun } from "../app/[school]/students/confirmation";
+import { familyAsked } from "../app/[school]/students/consent";
 import { claimLines, linesPaise } from "../lib/parent/fees";
 import { upiPayeeFrom } from "../lib/fees/upi";
 import { daysOver, familyReadsUntil } from "../lib/leaving/leaver-days";
@@ -84766,6 +84769,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("The names the parent's page sends back are the ones the database asks for: for two children, for a school with nobody to name, and for a parent whose relation is not on record or was saved empty", async () => {
+      await inTx(async (as) => {
+        await family();
+        await words(1);
+        const shownBy = async (agree: boolean) => {
+          await as(GPAR);
+          const groups = consentGroups(toConsentChildren((await mine()) as unknown as Parameters<typeof toConsentChildren>[0]));
+          for (const g of groups) await answer(s.gdnS1, agree, { students: g.children.map((c) => c.studentId), shown: consentShown(g, s.gdnS1) });
+          return groups.map((g) => g.children.length);
+        };
+        expect(await shownBy(true)).toEqual([2]);
+        for (const [i, change] of [
+          "update staff set full_name = '' where school_id = $1 and role = 'admin'",
+          "update student_guardians set relation = null where school_id = $1",
+          "update student_guardians set relation = ' ' where school_id = $1",
+        ].entries()) {
+          await as(null);
+          await client.query(change, [S1]);
+          await shownBy(i % 2 === 1);
+          expect(await mineOf(s.stuPriB), change).toMatchObject({ agreed: i % 2 === 1 });
+        }
+        expect((await mineOf(s.stuPriB))?.contact).toBeNull();
+      });
+    });
+
     it("The office first gave Sunita's sign-in to someone else, who said Kabir is not theirs; with her own sign-in she confirms him, and she can answer", async () => {
       await inTx(async (as) => {
         await family();
@@ -85096,6 +85124,33 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("The office's page says Kabir's family is still asked on exactly the days the database asks them: at the school, up to 90 days after his last day, or 30 or none where the school chose so, and never once his record is archived", async () => {
+      await inTx(async (as) => {
+        await family();
+        await words(1);
+        const today = (await rowOf<{ day: string }>(`select ${TODAY}::text as day`, [])).day;
+        for (const chosen of [null, 30, 0]) {
+          const kept = chosen ?? DEFAULT_SETTINGS.familyLeaverAccessDays;
+          expect(kept).toBe(chosen ?? 90);
+          await as(null);
+          await client.query("delete from school_settings where school_id = $1 and key = 'family_leaver_access_days'", [S1]);
+          if (chosen !== null) await client.query("insert into school_settings (school_id, key, value) values ($1, 'family_leaver_access_days', to_jsonb($2::int))", [S1, chosen]);
+          for (const [days, archived] of [[null, false], [0, false], [1, false], [kept, false], [kept + 1, false], [0, true]] as const) {
+            const label = `${chosen ?? "nothing chosen"}, ${days} days, archived ${archived}`;
+            await as(null);
+            await client.query("set local session_replication_role = replica");
+            const { left_on } = await rowOf<{ left_on: string | null }>(`update student_admissions set left_on = ${TODAY} - $2::int, leaving_reason = case when $2::int is not null then 'Moved to Pune' end where id = $1 returning left_on::text`, [s.admPriA, days]);
+            await client.query("update students set archived_at = case when $2 then now() end where id = $1", [s.stuPriA, archived]);
+            await client.query("set local session_replication_role = origin");
+            await as(GPAR);
+            const page = familyAsked({ archived, leftOn: left_on, readsLastDay: true, placedToday: days === null, familyDays: kept, today });
+            expect((await mineOf(s.stuPriA))?.needs_answer ?? false, label).toBe(page);
+            expect(page, label).toBe(!archived && (days ?? 0) <= kept);
+          }
+        }
+      });
+    });
+
     it("Kabir's record is archived: his mother is not asked for him and cannot answer, and the office's list leaves him out while Riya stays", async () => {
       await inTx(async (as) => {
         await family();
@@ -85207,6 +85262,40 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // The answer keeps whom the page named when she gave it.
         await as(null);
         expect((await rowOf<{ n: string }>("select shown #>> '{contact,name}' as n from family_consent_answers where student_id = $1", [s.stuPriA])).n).toBe("Mrs Gupta");
+      });
+    });
+
+    it("The Settings page and the database accept the same phones and emails for whom families ask", async () => {
+      await inTx(async (as) => {
+        const gupta = (await rowOf<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [OFF, S1])).id;
+        await client.query("update staff set full_name = 'Mrs Gupta' where id = $1", [gupta]);
+        await as(ADM);
+        const long = (n: number) => `${"a".repeat(n - "@school.example".length)}@school.example`;
+        const cases: [string, string, boolean][] = [
+          ["98765 43210", "", true],
+          [" +91 98765-43210 ", "", true],
+          ["", "office@school.example", true],
+          ["0141 2701234", "office@school.example", true],
+          ["", "", false],
+          ["  ", "  ", false],
+          ["12345", "", false],
+          ["123456", "", true],
+          ["9".repeat(20), "", true],
+          ["9".repeat(21), "", false],
+          ["(0141) 2701234", "", false],
+          ["call the office", "", false],
+          ["98765 43210", "office@school", false],
+          ["", "office school@x.in", false],
+          ["", "a@b@school.example", false],
+          ["", long(254), true],
+          ["", long(255), false],
+        ];
+        for (const [phone, email, right] of cases) {
+          const says = `${phone} | ${email.slice(0, 30)}`;
+          const page = checkFamilyContact({ staffId: gupta, phone, email });
+          expect(page.ok, says).toBe(right);
+          expect((await attempt("select set_family_consent_contact($1, $2, $3, $4)", [S1, gupta, phone, email])) === null, says).toBe(right);
+        }
       });
     });
 

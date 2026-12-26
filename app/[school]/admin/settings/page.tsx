@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { todayInIndia } from "@/lib/attendance/register";
 import { PROSE } from "@/lib/page-frame";
 import { STANDING_CHECKER } from "@/lib/requests/standing-checks";
 import { sectionLabel } from "@/lib/school/labels";
@@ -13,8 +14,9 @@ import SettingsManager from "./SettingsManager";
 
 // Settings (docs/school-architecture.md, part 10): the school's details (its
 // name, board, UDISE code and affiliation number), then its word for Class, its word for Section,
-// its pass mark, and Messages' two settings (whom parents may write to, and
-// how long a teacher's answer may be given again), each a small form of its
+// its pass mark, Messages' two settings (whom parents may write to, and how
+// long a teacher's answer may be given again), and whom families ask about
+// their child's data (docs/parents-consent.md), each a small form of its
 // own. This server page only reads; the client component saves.
 export async function generateMetadata({
   params,
@@ -36,7 +38,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ schoo
   const copy = settingsCopy(terms);
   const supabase = await createClient();
 
-  const [schoolRes, classesRes, sectionRes] = await Promise.all([
+  const [schoolRes, classesRes, sectionRes, contactRes, staffRes] = await Promise.all([
     supabase.from("schools").select("name, board, udise_code, affiliation_no").eq("id", found.id).maybeSingle(),
     // The Classes' names, in the school's order: the word card offers to
     // rename those named with the old word, and shows the first and last.
@@ -54,11 +56,19 @@ export default async function SettingsPage({ params }: { params: Promise<{ schoo
       .not("name", "is", null)
       .order("created_at")
       .limit(1),
+    // Whom families ask about their child's data, and everyone the admin may choose.
+    supabase.from("family_consent_contacts").select("staff_id, phone, email").eq("school_id", found.id).maybeSingle(),
+    supabase.from("staff").select("id, full_name, left_on").eq("school_id", found.id).order("full_name"),
   ]);
   const details = readData(schoolRes);
   const classes = readData(classesRes) ?? [];
   const named = (readData(sectionRes) ?? [])[0];
   const itsClass = named ? classes.find((c) => c.id === named.class_level_id) : undefined;
+  const contact = readData(contactRes);
+  const staff = readData(staffRes) ?? [];
+  const today = todayInIndia();
+  const worksHere = (leftOn: string | null) => leftOn === null || leftOn >= today;
+  const chosen = contact ? staff.find((s) => s.id === contact.staff_id) : undefined;
   const exampleLabel =
     named && itsClass ? sectionLabel({ name: itsClass.name, shortName: itsClass.short_name }, named.name) : null;
 
@@ -76,6 +86,12 @@ export default async function SettingsPage({ params }: { params: Promise<{ schoo
         classes={classes.map((c) => ({ id: c.id, name: c.name }))}
         exampleLabel={exampleLabel}
         answersGivenAgain={STANDING_CHECKER !== "off"}
+        familyContact={
+          contact && chosen
+            ? { staffId: chosen.id, name: chosen.full_name ?? "", phone: contact.phone ?? "", email: contact.email ?? "", left: !worksHere(chosen.left_on) }
+            : null
+        }
+        people={staff.filter((s) => worksHere(s.left_on) && s.full_name?.trim()).map((s) => ({ id: s.id, name: s.full_name!.trim() }))}
       />
     </div>
   );
