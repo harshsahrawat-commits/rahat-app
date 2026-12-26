@@ -641,6 +641,9 @@ A family's "90 days" in the rows below are the school's own number of days after
 | leaver_files | chosen_by | account | kept | A record of who did it. |  |
 | leaver_files | passed_to | account | kept | Who received her files, kept as a record; the files themselves are theirs now. |  |
 | lessons | staff_id | staff | open | Each lesson of hers that the admin hands over with Apply on the plan for her notice period ends on her last day, and the colleague's begins the day after; a moved last day moves both (`apply_notice_plan()`, L6). One not handed over stays hers and shows on the Substitution page under "Lessons of teachers who have left", with a card in Waiting for you for whoever arranges substitution (L3), until each of her lessons still to come has a substitute for its day (`confirm_cover()`, L6b). | L6b, #1106 |
+| library_late_fees | student_id | child | kept | A late fee he owes is kept, in the fees of the last session he was in; a book he brings back after his last day may still make one, on the terms it was given on (`library_loan_ended()`, 20261224220000). | `docs/library.md` |
+| library_late_fees | waived_by | account | kept | A record of who waived it, with the reason. |  |
+| library_late_fees | paid_to | account | kept | A record of who took the money at the library. |  |
 | library_loans | student_id | child | kept | A library book he still has stays open on the Library's list after his last day, with that day beside it; nothing is due later than it (`library_loans_out()`, 20261223210000), and it can still be returned or marked lost. | `docs/library.md` |
 | library_loans | staff_id | staff | kept | The same for a library book she still has. | `docs/library.md` |
 | library_loans | issued_by | account | kept | A record of who gave the book. |  |
