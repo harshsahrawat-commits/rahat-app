@@ -679,8 +679,11 @@ principal approves all leave"):
   Classes and departments, or "the principal approves everyone's leave" while nobody does,
   with a link to the Staff page, where it is given like any responsibility. A holder
   added before their first day is not among today's: a line under the list says they
-  approve from that day, and until then the leave goes as if nobody held it
-  (`approverHoldings()`, as `leave_approvers()` decides, #1580).
+  approve from that day, and until then their leave goes to the other Leave approvers, or
+  to the principal where none holds it; one whose holding, or time at the school, ends
+  before that day is not named at all (`approverHoldings()`, as `leave_approvers()`
+  decides, #1580). The School set-up home's count ("1 Leave approver") asks the same rule
+  (`countLeaveApproversToday()`).
 - **The leave year:** the year holding today, from `leave_year_of()`: its
   academic session, the month it begins in, or a short year; then any change
   waiting for the next leave year, and the short year it makes; then whether

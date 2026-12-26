@@ -5905,7 +5905,7 @@
      "label": "Tell Rahat (under the line on Rahat's clock)",
      "to": "/[school]/feedback",
      "when": "Whenever the clock is not running well: behind, stopped or not started yet",
-     "at": "app/[school]/admin/page.tsx:291",
+     "at": "app/[school]/admin/page.tsx:287",
      "toNote": "Feedback and ideas, the box the Rahat team reads"
     },
     {
@@ -5932,99 +5932,99 @@
      "label": "Change date (a card from Rahat for a test with no school day within a month to propose, at the top of School set-up)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Never here in practice since audit F-073: the admin keeps no test's marks, so only the teacher of a test on a day the calendar closed after it was added gets such a card, in their own Waiting for you",
-     "at": "app/[school]/admin/page.tsx:319",
+     "at": "app/[school]/admin/page.tsx:315",
      "toNote": "the test's page, to choose its new date"
     },
     {
      "label": "Change date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, at the top of School set-up)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
-     "at": "app/[school]/admin/page.tsx:319",
+     "at": "app/[school]/admin/page.tsx:315",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
      "label": "Session and terms (Step 1 card)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:356"
+     "at": "app/[school]/admin/page.tsx:352"
     },
     {
      "label": "Calendar (Step 2 card)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:356"
+     "at": "app/[school]/admin/page.tsx:352"
     },
     {
      "label": "Classes and Sections (Step 3 card)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:356"
+     "at": "app/[school]/admin/page.tsx:352"
     },
     {
      "label": "Subjects (Step 4 card)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:356"
+     "at": "app/[school]/admin/page.tsx:352"
     },
     {
      "label": "Staff (Step 5 card)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:356"
+     "at": "app/[school]/admin/page.tsx:352"
     },
     {
      "label": "Departments (Step 6 card)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:356"
+     "at": "app/[school]/admin/page.tsx:352"
     },
     {
      "label": "Who teaches what (Step 8 card)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:356"
+     "at": "app/[school]/admin/page.tsx:352"
     },
     {
      "label": "Timetable (Step 9 card)",
      "to": "/[school]/admin/timetable",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:356"
+     "at": "app/[school]/admin/page.tsx:352"
     },
     {
      "label": "Leave (Step 7 card)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:356"
+     "at": "app/[school]/admin/page.tsx:352"
     },
     {
      "label": "Attendance rules (Step 10 card)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:356"
+     "at": "app/[school]/admin/page.tsx:352"
     },
     {
      "label": "Clubs, houses and teams (Step 11 card)",
      "to": "/[school]/admin/clubs",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:356"
+     "at": "app/[school]/admin/page.tsx:352"
     },
     {
      "label": "Settings (Step 12 card)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:356"
+     "at": "app/[school]/admin/page.tsx:352"
     },
     {
      "label": "Documents (Step 13 card)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:356"
+     "at": "app/[school]/admin/page.tsx:352"
     },
     {
      "label": "Welcome guide (Step 14 card)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:356"
+     "at": "app/[school]/admin/page.tsx:352"
     },
     {
      "label": "Open, on the card about the session (a card in Waiting for you)",
@@ -6193,7 +6193,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/page.tsx:57",
+     "at": "app/[school]/admin/page.tsx:58",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
