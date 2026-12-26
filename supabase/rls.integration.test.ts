@@ -53592,6 +53592,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const set = (id: string, mark: string | null, why: string | null) => attempt("update case_applied_changes set put_back = $2, put_back_why = $3 where id = $1", [id, mark, why]);
           // A reason comes with "kept" and nothing else, and "kept" never comes without one.
           expect((await set(more, "kept", null))?.code).toBe("23514");
+          expect((await set(more, "kept", ""))?.code).toBe("23514");
           expect((await set(more, "kept", " "))?.code).toBe("23514");
           expect((await set(more, "kept", "w".repeat(501)))?.code).toBe("23514");
           expect((await set(more, "put_back", WHY))?.code).toBe("23514");

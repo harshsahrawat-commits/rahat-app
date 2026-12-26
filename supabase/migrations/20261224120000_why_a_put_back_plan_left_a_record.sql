@@ -1,9 +1,10 @@
 -- Why putting a school's plan back left a record as it is (#1116).
 --
--- When the Rahat team puts a school's week-two plan back, a record the
--- school depends on by now stays on purpose: Mr Das, whom the plan put in
--- Finance, was since given the Payslips job, so he stays in Finance and
--- Finance stays on. The team's command says why at that moment, but the
+-- When the Rahat team puts a school's week-two plan back, some records stay
+-- on purpose. Mr Das, whom the plan put in Finance, was since given the
+-- Payslips job, so he stays in Finance and Finance stays on; the staff and
+-- children a plan loaded, and the periods, rooms and subjects of its week,
+-- always stay. The team's command says why at that moment, but the
 -- case's own record could only say 'put_back' or 'changed_since', so such a
 -- record was left with no mark and its reason was kept nowhere
 -- (20261128140000_case_plan_applied.sql). From here it says 'kept', with the
@@ -31,11 +32,11 @@ alter table public.case_applied_changes
   );
 
 comment on column public.case_applied_changes.put_back is
-  'Once the plan was put back: put_back; or left as it was, because it changed after the batch wrote it (changed_since) or because the school depends on it by now (kept, with why in put_back_why). Filled once.';
+  'Once the plan was put back: put_back; or left as it was, because it changed after the batch wrote it (changed_since) or left on purpose (kept, with why in put_back_why). Filled once.';
 comment on column public.case_applied_changes.put_back_why is
   'Why a record was kept when the plan was put back, one plain line for the Rahat team, such as a Finance member given the Payslips job since (#1116). There exactly when put_back is kept; filled once.';
 comment on table public.case_applied_changes is
-  'Each record of the school''s Rahat that applying a plan added or changed (docs/adapting-plan.md, section 5.5), in the order it was written: its table and key, a plain line for the Rahat team, and the row as it was before and after, so the plan can be put back as one step; then whether put back did so, or left it because it changed since or because the school depends on it, and why. Never changes but for that outcome, filled once. Read by the Rahat team through case_rows(); written only by the applying.';
+  'Each record of the school''s Rahat that applying a plan added or changed (docs/adapting-plan.md, section 5.5), in the order it was written: its table and key, a plain line for the Rahat team, and the row as it was before and after, so the plan can be put back as one step; then whether put back did so, or left it because it changed since, or left it on purpose, and why. Never changes but for that outcome, filled once. Read by the Rahat team through case_rows(); written only by the applying.';
 
 -- The reason is filled once, like the mark.
 drop trigger case_applied_changes_guard on public.case_applied_changes;
