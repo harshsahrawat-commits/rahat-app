@@ -77,9 +77,9 @@ describe("The clubs, houses and teams a teacher is in charge of", () => {
 
   it("names Mr Iyer's two clubs, Chess Club and Nature Club, beside each time in charge", async () => {
     const { supabase, work } = read([duty("1", "club_in_charge", "chess"), duty("2", "club_in_charge", "nature")], clubs);
-    expect((await work).get("iyer")!.duties.map((d) => [d.label, d.where])).toEqual([
-      ["Club or activity in-charge", "Chess Club"],
-      ["Club or activity in-charge", "Nature Club"],
+    expect((await work).get("iyer")!.duties.map((d) => [d.label, d.where, d.studentGroupId])).toEqual([
+      ["Club or activity in-charge", "Chess Club", "chess"],
+      ["Club or activity in-charge", "Nature Club", "nature"],
     ]);
     expect(supabase.callsFor("student_groups").filter((c) => c.method === "eq").map((c) => c.args)).toEqual([["school_id", "school-1"]]);
   });

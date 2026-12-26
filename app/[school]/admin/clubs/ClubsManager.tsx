@@ -6,9 +6,10 @@
  * one card each, side by side on a wide screen. A card says how many
  * children are in it and who is in charge; the admin edits its name, colour
  * and note, puts someone in charge or ends their time, and closes it after
- * being asked. Closed ones wait under their own line, to open again. Beside
- * Houses, "Give houses" opens the page that gives a whole Section its houses
- * (houses/page.tsx).
+ * being asked. "Children" opens the group's own page, with its children and
+ * its captains (../../clubs/[studentGroupId]/page.tsx). Closed ones wait under their
+ * own line, to open again. Beside Houses, "Give houses" opens the page that
+ * gives a whole Section its houses (houses/page.tsx).
  *
  * The database decides every rule (migration 20261223080000): two running
  * ones of a kind never share a name, closing takes today and ends every
@@ -295,6 +296,9 @@ function GroupCard({
       <div className="mt-auto flex flex-wrap items-center gap-x-4">
         {open === null ? (
           <>
+            <a href={`/${school}/clubs/${g.id}`} aria-label={copy.card.pageAria(g.name)} className={LINK}>
+              {copy.card.page}
+            </a>
             <TextButton type="button" busy={save.pending} aria-label={copy.lead.aria(g.name)} onClick={() => show("lead")}>
               {copy.lead.button}
             </TextButton>

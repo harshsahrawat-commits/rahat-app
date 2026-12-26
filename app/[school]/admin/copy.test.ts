@@ -18,6 +18,7 @@ import { leaveSetupCopy } from "./leave/copy";
 import { welcomeGuideCopy } from "./guide/copy";
 import { documentsCopy } from "./documents/copy";
 import { clubsCopy } from "./clubs/copy";
+import { groupCopy } from "../clubs/copy";
 import { departmentsCopy } from "./departments/copy";
 import { attendanceRulesCopy } from "./attendance/copy";
 
@@ -44,6 +45,8 @@ const AREA_COPY: Record<string, (t: Terms) => unknown> = {
   staff: staffCopy,
   departments: departmentsCopy,
   clubs: clubsCopy,
+  // The page of one of them, which every member of staff reads.
+  group: groupCopy,
   teaching: teachingCopy,
   timetable: timetableCopy,
   leave: leaveSetupCopy,
