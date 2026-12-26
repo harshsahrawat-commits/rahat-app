@@ -114,6 +114,8 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       leaves: (day: string) => `last day at the school ${day}`,
       joins: (day: string) => `joins the school ${day}`,
       noSignIn: "no sign-in",
+      /** In its place for a driver or a marshal (docs/transport.md). */
+      ownBus: "own bus only",
       makeHead: "Make head",
       makeHeadAria: (name: string, department: string) => `Make ${name} the head of ${department}`,
       notHead: "Remove head",
@@ -162,8 +164,8 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       added: (name: string, department: string) => `${name} is in ${department}.`,
       noStaff: "Add your staff on the Staff page first.",
       /** Under the picker when the person chosen cannot sign in (#901). */
-      noSignInNote: (name: string, department: string) =>
-        `${name} can't sign in to Rahat, so they won't see ${department}'s work, and ${department} needs someone in it who can sign in as well.`,
+      noSignInNote: (name: string, department: string, ownBus = false) =>
+        `${name} ${ownBus ? "signs in to their own bus only" : "can't sign in to Rahat"}, so they won't see ${department}'s work, and ${department} needs someone in it who can sign in as well.`,
       /**
        * Under the picker, before the tap, for a department that carries
        * access (D5): what putting this person in it lets them see.

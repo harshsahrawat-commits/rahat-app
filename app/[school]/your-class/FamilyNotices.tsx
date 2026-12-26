@@ -76,7 +76,7 @@ export default function FamilyNotices({
                   </details>
                 </div>
                 <div className="min-w-0">
-                  <WaitingFamilies school={school} families={n.waiting} grouped={false} canMessage paper={paper.has(n.id) ? { noticeId: n.id, families: paper.get(n.id)! } : null} />
+                  <WaitingFamilies school={school} families={n.waiting} grouped={false} canMessage={() => true} paper={paper.has(n.id) ? { noticeId: n.id, families: paper.get(n.id)! } : null} />
                 </div>
               </li>
             );
