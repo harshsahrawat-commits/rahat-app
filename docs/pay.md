@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the ticks "Look after salaries" and "See salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the ticks pay.manage and pay.see, My pay, the Salaries page, the monthly sheet's upload, "Not received", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-12-26 at 9f28bdc1
+verified: 2026-12-26 at 83409489
 ---
 # Salaries
 
@@ -311,7 +311,9 @@ matches as it is; the school's own sheet works as well.
   day paid and the three totals, and at most 40 columns are earnings and
   deductions, as a payslip holds. A merged cell's words count once, empty
   rows and a "Total" row are left out, and a run of a thousand empty rows
-  ends the sheet.
+  ends the sheet. A cell reads as Excel shows it: a code Excel shows as 00041
+  keeps its zeros, a long whole number every digit, and a CSV saved in the
+  Windows character set its curly quotes and accents.
 - **Amounts and days** are read as registers write them: "₹42,000",
   "1,23,456.50", "Rs. 900/-", to the paisa; "01/11/2026", "1-11-2026",
   "1 Nov 2026", day first as Indian schools write it. Each earning or
