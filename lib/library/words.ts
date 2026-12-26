@@ -81,6 +81,7 @@ export const lateFeeWords = (fee: LateFee) =>
 export const LIBRARY_WORDS = {
   title: "Library",
   back: "Home",
+  books: "Books",
   rules: "Loan rules",
 
   find: "Find",
