@@ -2,20 +2,11 @@
 --
 -- What it loses: every journey, tap, answer and "Not riding" on record, and
 -- each school's own choice of the last Class handed over at the stop. Nothing
--- else reads them. stops_i_ride() and my_bus_stops() go back to what
--- 20261223130000 left, and the settings check to what 20261222210000 left.
+-- else reads them. my_bus_stops() goes back to what 20261223130000 left, and
+-- the settings check to what 20261223200000 left.
 -- Run it only while no app that calls these functions is deployed.
 
 set lock_timeout = '10s';
-
-create or replace function public.stops_i_ride() returns setof uuid
-language sql stable security definer set search_path = '' as $$
-  select st.id
-    from public.my_buses_today() m
-    join public.bus_route_buses rb on rb.bus_id = m.bus_id and rb.school_id = m.school_id
-    join public.bus_stops st on st.route_id = rb.route_id and st.removed_at is null
-   where daterange(rb.valid_from, rb.valid_to, '[]') @> (now() at time zone 'Asia/Kolkata')::date;
-$$;
 
 create or replace function public.my_bus_stops(p_school uuid)
 returns table (bus_id uuid, route_id uuid, route text, stop_id uuid, stop text, to_school time, to_home time)
@@ -51,7 +42,7 @@ drop function if exists public.say_not_riding(uuid, uuid, date, text[]);
 drop function if exists public.bus_ride_begun(uuid, uuid, date, text);
 drop function if exists public.bus_not_riding_teller(uuid, uuid);
 drop function if exists public.record_bus_taps(uuid, jsonb);
-drop function if exists public.bus_may_collect(uuid, uuid);
+drop function if exists public.bus_may_collect(uuid, uuid, timestamptz);
 drop function if exists public.bus_tap(uuid, jsonb);
 drop function if exists public.bus_me(uuid);
 drop function if exists public.bus_day_rows(uuid, uuid, text, date);
@@ -60,6 +51,8 @@ drop function if exists public.bus_day_list(uuid, uuid, text, date, uuid);
 drop function if exists public.bus_standing_on(uuid, date, uuid);
 drop function if exists public.bus_standing(uuid);
 drop function if exists public.my_bus_routes_today();
+drop function if exists public.bus_on_route(uuid, uuid, date, timestamptz);
+drop function if exists public.bus_crew_on(uuid, date, timestamptz);
 
 drop table if exists public.bus_not_riding;
 drop table if exists public.bus_answers;
