@@ -97,7 +97,9 @@ function namesNoChild(e: SpokenEntry | undefined): boolean {
  */
 export function pickedOnSheet(voice: SheetVoice, children: SheetChild[], studentId: string, latest = true): SheetVoice {
   const before = voice.dictation;
-  const picked = markSaved(before, children, studentId);
+  const saved = markSaved(before, children, studentId);
+  // "Aarav twenty", the tap, "and a half": the half belongs to the mark she tapped for.
+  const picked = latest && before.lastWhole !== null ? { ...saved, lastWhole: studentId } : saved;
   if (latest) return { ...voice, dictation: picked };
   return { ...voice, dictation: { ...picked, next: before.next === studentId ? picked.next : before.next, held: before.held } };
 }

@@ -55,6 +55,21 @@ describe("spoken pieces on the mark sheet", () => {
     expect(notSavedOnSheet(failed, "diya")).toBe(failed);
   });
 
+  it("takes back the mark she tapped for when a pause cut its half off, and no other", () => {
+    const asked = hearOnSheet(NEW_SHEET_VOICE, "Aarav twenty", sheet, 50);
+    const picked = pickedOnSheet(asked.voice, sheet, "aarav-s", true);
+    expect(hearOnSheet(picked, "and a half", sheet, 50).entries).toMatchObject([
+      { kind: "undo", studentId: "aarav-s" },
+      { kind: "mark", match: { kind: "one", studentId: "aarav-s" }, problem: "not_whole" },
+    ]);
+    // Harsh's twenty came after the question, so the half is his.
+    const later = pickedOnSheet(hearOnSheet(asked.voice, "Harsh twenty", sheet, 50).voice, sheet, "aarav-s", false);
+    expect(hearOnSheet(later, "and a half", sheet, 50).entries).toMatchObject([
+      { kind: "undo", studentId: "harsh" },
+      { kind: "mark", match: { kind: "one", studentId: "harsh" }, problem: "not_whole" },
+    ]);
+  });
+
   it("never gives a bare mark to the roll-order child when the name before it fitted nobody", () => {
     const start = hearOnSheet(NEW_SHEET_VOICE, "roll order. Rohit", sheet, 50);
     expect(start.voice.leftover).toBe("rohit");
