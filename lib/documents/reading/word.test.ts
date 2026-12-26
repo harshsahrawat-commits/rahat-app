@@ -122,6 +122,11 @@ describe("reading Word's own files", () => {
     expect(read.picturesLeftOut).toBe(1);
   }, testLimit(30_000));
 
+  it("says a Word file is too large when the database would count it so, though its JSON alone is not (#1590)", async () => {
+    const file = await wordFile(Array.from({ length: 20_500 }, () => new Paragraph({ text: "a" })));
+    expect(await readWord(file)).toEqual({ ok: false, problem: "too_large" });
+  }, testLimit(60_000));
+
   it("keeps the words without the pictures when the two together are larger than a document holds", async () => {
     const noise = Buffer.from(Array.from({ length: 700 * 500 * 3 }, (_, i) => (i * 2654435761) % 251));
     const crest = await sharp(noise, { raw: { width: 700, height: 500, channels: 3 } }).jpeg({ quality: 80 }).toBuffer();

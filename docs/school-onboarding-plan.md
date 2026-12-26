@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-12-22 at 4f67909
+verified: 2026-12-26 at 4e70fee
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -363,7 +363,7 @@ detail) wait for them.
 | 1 | Who is your admin: the principal herself, or an employee you give the work? | F-029, 5 Dec. Admin is a separate account with its own sign-in, never a toggle on a teacher or principal. | The Rahat team creates the first admin by hand. |
 | 2 | Which positions exist: principal, vice principals, in-charges, department heads, others? | F-257, 5 Dec. Ten kinds of staff account today; the week shows what is missing. | The ten kinds. |
 | 3 | How much of the school does each vice principal or in-charge see: which Classes? | F-036, 5 Dec. The Rahat team sets her Classes in the week. | The Rahat team sets her Classes in the week. |
-| 4 | Does the principal see staff pay with names and amounts, or only the month's counts? | F-017, 5 Dec. Differs by school: owner-run schools want it, hired principals may not get it. | Counts only. Built: a place in Finance or "Look after salaries" gives the names. |
+| 4 | Does the principal see staff pay with names and amounts, or only the month's counts? | F-017, 5 Dec. Differs by school: owner-run schools want it, hired principals may not get it. | Counts only. Built: the admin gives her "See salaries" to read every payslip without recording (b22, migration `20261223070000`), or "Look after salaries" or a place in Finance to read and record. |
 | 5 | Who handles money and salary questions? At least one person, who can sign in. | Decision 19 of the capability 6 plan, 22 Nov. No school goes live without one. | Finance is switched on before go-live; no school goes live without someone. |
 | 6 | Who approves the principal's own leave, or does she take it freely? | F-056, 5 Dec. Built: the person holding Leave approver for the whole school. | Her leave is approved at once. |
 | 7 | Who arranges substitutions (the "Substitution in Charge")? | F-260, 5 Dec. An add-on job any employee can hold. | Not set until the school names someone. |
@@ -371,7 +371,7 @@ detail) wait for them.
 | 9 | Which children can each kind of staff reach? (A bus driver sees only his bus; a teacher, the children in their care.) | F-042, 5 Dec. Starts from "the children in their care" and grows per kind. Every teacher can look a child up by name and admission number. | Care only. |
 | 10 | Do you hold parent-teacher meetings, how many a year and when? | F-286, 28 Sep. A setting each school chooses. NextGen's count is a sample. | No calendar. |
 | 11 | Do you want staff meetings inside Rahat? | F-287, 27 Nov (his answer b): out of the base model, switched on only if the school wants them. | Off. |
-| 12 | Which staff may collect a child early, and who may add a name? | F-012, F-100. No early collection by anyone but the parents until the school names who may collect. | Parents only. |
+| 12 | Who may collect a child early at reception: only the parents, or also the people on a list? If a list, does the family or the office keep it? | F-012 c, F-100 c, 5 Dec. Built: the admin's setting `early_collection` (`docs/early-collection.md`). | Off: no child is recorded as collected early until the school names who may collect. |
 
 #### Guide 2: Office, HR and Accounts
 
@@ -504,6 +504,8 @@ six sessions, with correct responsibilities and authorised views.
 - [ ] Add school-defined house lists with editable names/colours, dated memberships,
   activities, council appointments and event participation. NextGen's four houses
   are configuration data; they do not determine another school's house list.
+  The lists and dated memberships are in the database (`20261223080000`); the
+  screens, activities, councils and events are not built yet.
 - [ ] Add fee schedules, concessions, charges, payments, allocations and corrections
   with school-configured values; use NextGen as the first full dataset and model
   payment history without initiating real charges.

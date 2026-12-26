@@ -7,6 +7,7 @@
  * (migration 20261005180000) hold the same rules and have the last word.
  */
 
+import { fileAs, uploadTypeOf } from "@/lib/documents/rules";
 import { PROOF_KINDS, type ProofKind } from "./entry-claims";
 
 export const DOCUMENTS_BUCKET = "admission-documents";
@@ -40,6 +41,19 @@ export type FileType = keyof typeof FILE_TYPES;
 
 /** For the file picker's accept attribute. */
 export const ACCEPT = Object.keys(FILE_TYPES).join(",");
+
+const isFileType = (type: string) => Object.prototype.hasOwnProperty.call(FILE_TYPES, type);
+
+/**
+ * A chosen file as it is checked and sent. Some computers give a PDF or a
+ * photo no type, or "application/x-pdf", so for a type Rahat does not take
+ * the file's ending decides, and the file is retyped for the storage (#1739).
+ */
+export function asTaken(file: File): File {
+  if (isFileType(file.type)) return file;
+  const kind = uploadTypeOf(file);
+  return kind && isFileType(kind) ? fileAs(file, kind) : file;
+}
 
 /**
  * The documents a form asks for: no report card or Transfer Certificate for a

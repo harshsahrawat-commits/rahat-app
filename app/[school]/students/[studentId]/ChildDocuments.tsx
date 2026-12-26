@@ -11,6 +11,8 @@
  * the family from here, as from the document's own page, and press Correct
  * it on a copy still standing, which opens the document it was issued from
  * with that copy named, so its next Issue replaces it (part c, second half).
+ * A fee certificate for income tax that counted a payment since returned or
+ * cancelled is marked No longer valid, so nobody hands it to a parent.
  *
  * Then the files the family uploaded because a notice asked for them (S6),
  * "From the family", to download.
@@ -18,7 +20,10 @@
  * Below them, the forms the child's family signed (the signing tail's S4c;
  * decision 9): each finished signed copy the person may read, with the
  * family's answers and the day it was signed, to download with Rahat's
- * certificate of completion at its end.
+ * certificate of completion at its end, or the photo of a slip signed in
+ * ink (a80). Whoever recorded a slip, or the admin, may mark one recorded
+ * beside the wrong child a Mistake, once asked to be sure: it leaves the
+ * list, and the family is asked to sign again unless another answer stands.
  *
  * The part is left out when the person may read nothing here (the page
  * decides), so it never says "nothing issued" to someone who simply cannot
@@ -27,9 +32,18 @@
 
 import { useState } from "react";
 import { showIssuedDocumentToFamily } from "@/app/actions/issue";
+import { markPaperFormMistake } from "@/app/actions/paper-forms";
 import Button from "@/components/ui/Button";
 import type { ChildDocument } from "@/lib/documents/child-documents";
-import { CHILD_DOCUMENTS_WORDS as w, CHILD_FAMILY_FILES_WORDS, CHILD_SIGNED_WORDS, FAMILY_SIGNING_WORDS, ISSUE_WORDS } from "@/lib/documents/words";
+import {
+  CHILD_DOCUMENTS_WORDS as w,
+  CHILD_FAMILY_FILES_WORDS,
+  CHILD_SIGNED_WORDS,
+  COULDNT_REACH,
+  FAMILY_SIGNING_WORDS,
+  ISSUE_WORDS,
+  PAPER_FORM_WORDS,
+} from "@/lib/documents/words";
 import type { ChildFamilyFile } from "@/lib/documents/signing/family-file-reads";
 import type { SignedCopyRow } from "@/lib/parent/documents";
 import { dayInWords } from "@/lib/school/dates";
@@ -70,6 +84,25 @@ export default function ChildDocuments({
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
+  // A slip the person is being asked about, and the one being marked.
+  const [wrong, setWrong] = useState<string | null>(null);
+  const markMistake = async (paperId: string) => {
+    setBusy(paperId);
+    setProblem(null);
+    try {
+      const done = await markPaperFormMistake(school, { paperId, studentId });
+      if (!done.ok) setProblem(done.error);
+      // A plain page load redraws Signed forms without the slip (a router refresh could stall, #252).
+      else window.location.reload();
+    } catch {
+      // No answer at all (the wifi down, a new version deployed meanwhile): the slip still stands, so say so.
+      setProblem(COULDNT_REACH);
+    } finally {
+      setBusy(null);
+      setWrong(null);
+    }
+  };
+
   const show = async (entry: ChildDocument) => {
     setBusy(entry.id);
     setProblem(null);
@@ -96,12 +129,15 @@ export default function ChildDocuments({
           <ul className="mt-4 divide-y divide-border border-y border-border">
             {documents.map((entry) => {
               const replaced = entry.replacedBy !== null;
+              // One already replaced says only that, as the family's list does.
+              const lapsed = !entry.stands && !replaced;
               return (
                 <li key={entry.id} className={`flex flex-wrap items-start gap-x-6 gap-y-2 py-4 ${replaced ? "pl-6 sm:pl-10" : ""}`}>
                   <div className="min-w-0 flex-1">
-                    <p className={`text-[18px] leading-[1.4] ${replaced ? "text-muted" : "text-text"}`}>
+                    <p className={`text-[18px] leading-[1.4] ${replaced || lapsed ? "text-muted" : "text-text"}`}>
                       {entry.title}
                       {replaced ? <span className="ml-3 rounded-sm border border-border px-1.5 py-0.5 text-[13px] text-muted">{w.replacedTag}</span> : null}
+                      {lapsed ? <span className="ml-3 rounded-sm border border-border px-1.5 py-0.5 text-[13px] text-muted">{w.lapsedTag}</span> : null}
                     </p>
                     <p className="mt-1 text-[15px] text-muted tabular-nums">
                       {w.line(entry.number, dayInWords(entry.issuedOn) ?? entry.issuedOn, entry.issuedByName)}
@@ -109,6 +145,7 @@ export default function ChildDocuments({
                     <p className="mt-0.5 text-[15px] text-muted">
                       {[
                         entry.replacedBy ? w.replacedBy(entry.replacedBy) : null,
+                        lapsed ? w.lapsed : null,
                         entry.replaces ? w.replaces(entry.replaces) : null,
                         entry.shownToFamily ? ISSUE_WORDS.shown : ISSUE_WORDS.notShown,
                       ]
@@ -161,16 +198,44 @@ export default function ChildDocuments({
               <li key={copy.id} className="flex flex-wrap items-start gap-x-6 gap-y-2 py-4">
                 <div className="min-w-0 flex-1">
                   <p className="text-[18px] leading-[1.4] text-text">{copy.title}</p>
-                  <p className="mt-1 text-[15px] text-muted tabular-nums">{CHILD_SIGNED_WORDS.line(copy.number, signedOn(copy.completedAt))}</p>
+                  <p className="mt-1 text-[15px] text-muted tabular-nums">
+                    {(copy.paper ? CHILD_SIGNED_WORDS.paperLine : CHILD_SIGNED_WORDS.line)(copy.number, signedOn(copy.completedAt))}
+                  </p>
                   {copy.answers.length > 0 ? (
                     <p className="mt-0.5 text-[15px] text-text">
                       {CHILD_SIGNED_WORDS.answer(copy.answers.map((a) => FAMILY_SIGNING_WORDS.answers[a] ?? a))}
                     </p>
                   ) : null}
+                  {copy.replaced ? <p className="mt-0.5 text-[15px] text-muted">{PAPER_FORM_WORDS.replaced}</p> : null}
                 </div>
-                <a href={`/api/signed/${copy.id}/pdf?school=${schoolId}`} className={`${QUIET} underline underline-offset-4`}>
-                  {CHILD_SIGNED_WORDS.download}
-                </a>
+                {copy.paper ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {/* The photo of the slip signed in ink (a80). */}
+                    <a href={`/api/paper/${copy.id}?school=${schoolId}`} className={`${QUIET} underline underline-offset-4`}>
+                      {CHILD_SIGNED_WORDS.photo}
+                    </a>
+                    {copy.canMarkMistake && wrong !== copy.id ? (
+                      <Button type="button" variant="secondary" aria-label={PAPER_FORM_WORDS.mistakeAria(copy.title)} onClick={() => setWrong(copy.id)}>
+                        {PAPER_FORM_WORDS.mistake}
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : (
+                  <a href={`/api/signed/${copy.id}/pdf?school=${schoolId}`} className={`${QUIET} underline underline-offset-4`}>
+                    {CHILD_SIGNED_WORDS.download}
+                  </a>
+                )}
+                {wrong === copy.id ? (
+                  <div className="flex basis-full flex-wrap items-center gap-2 border-t border-border pt-2 text-[15px]">
+                    <p className="min-w-0 flex-1 text-text">{PAPER_FORM_WORDS.mistakeSure}</p>
+                    <Button type="button" busy={busy === copy.id} onClick={() => void markMistake(copy.id)}>
+                      {PAPER_FORM_WORDS.mistakeYes}
+                    </Button>
+                    <button type="button" className={QUIET} onClick={() => setWrong(null)}>
+                      {PAPER_FORM_WORDS.cancel}
+                    </button>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>

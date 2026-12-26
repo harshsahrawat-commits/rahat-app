@@ -60,3 +60,6 @@ export type SetupField =
 export type SetupResult =
   | { ok: true; id?: string }
   | { ok: false; error: string; field?: SetupField };
+
+/** A save that went through with something the admin should still read beside the usual confirmation. */
+export type SetupResultWithNote = { ok: true; id?: string; note?: string } | { ok: false; error: string; field?: SetupField };

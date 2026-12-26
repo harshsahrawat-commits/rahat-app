@@ -90,6 +90,9 @@ describe("GET /api/parent/notices/[noticeId]", () => {
         level: "waiting",
         withdrawnAt: null,
         withdrawnByName: null,
+        // Closed by its sender after its deadline (should-have a46): not this one.
+        closedAt: null,
+        closedByName: null,
         children: [
           { id: ARJUN, name: "Arjun Sharma" },
           { id: RIYA, name: "Riya Sharma" },
@@ -131,6 +134,9 @@ describe("GET /api/parent/notices/[noticeId]", () => {
             asks_file: null,
             file_given_at: null,
             done_at: null,
+            // No slip signed on paper recorded (a80, migration 20261223060000).
+            paper_at: null,
+            paper_answer: null,
           },
         ],
       },
@@ -141,7 +147,7 @@ describe("GET /api/parent/notices/[noticeId]", () => {
       {
         studentId: RIYA,
         document: { issueId: "eeeeeeee-0000-4000-8000-0000000000f1", number: "DEV/CR/2026-27/0007", title: "Sports day consent" },
-        sign: { needed: 1, done: 0, copyId: null, completedAt: null },
+        sign: { needed: 1, done: 0, copyId: null, completedAt: null, paper: null },
         asksFile: null,
         fileGivenAt: null,
       },

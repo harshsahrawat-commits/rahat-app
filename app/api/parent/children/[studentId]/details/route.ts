@@ -1,5 +1,6 @@
 import { todayInIndia } from "@/lib/attendance/register";
 import { DETAIL_REFUSALS, isChildField, isDetailHint, isHealthField, isParentField, toChildDetails } from "@/lib/parent/details";
+import { toChecks, toConfirmation } from "@/lib/parent/confirmation";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { isId } from "@/lib/requests/compose";
 import { parentJson as json, readBody } from "@/lib/requests/family";
@@ -27,8 +28,11 @@ type Params = { params: Promise<{ studentId: string }> };
  * address (child_record()), each parent's name, phone, PAN and blood group
  * (child_family_contacts()), the emergency contacts, the child's standing
  * health facts (family_child_health(); never the school's dated notes), and
- * every change saved, newest first (child_detail_changes()). Answers
- * `{ ok, today, details }`.
+ * every change saved, newest first (child_detail_changes()); and whether
+ * the family has confirmed them since they were last due, with the checks
+ * the school asked still open (child_details_confirmation(),
+ * child_detail_checks(), 20261222185000). Answers
+ * `{ ok, today, details, confirmation, checks }`.
  *
  * Only for the caller's OWN child: the id must be one
  * `parent_children_display()` names, as the child's own endpoint checks,
@@ -45,7 +49,17 @@ export async function GET(req: Request, { params }: Params) {
   const { studentId } = await params;
   if (!isId(studentId)) return json({ ok: false, error: NOT_YOURS }, 404);
 
-  const [own, child, record, contacts, emergency, history, health] = await Promise.all([
+  const read = await readDetails(session, studentId);
+  if ("error" in read) return failedRead(session.user.id, read.error);
+  if (!read.body) return json({ ok: false, error: NOT_YOURS }, 404);
+  return json({ ok: true, ...read.body });
+}
+
+type Session = NonNullable<Awaited<ReturnType<typeof resolveApiSession>>>;
+
+/** The details as the page shows them; no body when the child is not the caller's own. */
+async function readDetails(session: Session, studentId: string) {
+  const [own, child, record, contacts, emergency, history, health, confirmed, checks] = await Promise.all([
     session.supabase.rpc("parent_children_display"),
     session.supabase.from("students").select("id, full_name").eq("id", studentId).is("archived_at", null).maybeSingle(),
     session.supabase.rpc("child_record", { p_student: studentId }),
@@ -53,24 +67,29 @@ export async function GET(req: Request, { params }: Params) {
     session.supabase.from("student_emergency_contacts").select("position, full_name, relation, phone").eq("student_id", studentId).order("position"),
     session.supabase.rpc("child_detail_changes", { p_student: studentId }),
     session.supabase.rpc("family_child_health", { p_student: studentId }),
+    session.supabase.rpc("child_details_confirmation", { p_student: studentId }),
+    session.supabase.rpc("child_detail_checks", { p_student: studentId }),
   ]);
-  const error = own.error ?? child.error ?? record.error ?? contacts.error ?? emergency.error ?? history.error ?? health.error;
-  if (error) return failedRead(session.user.id, error);
+  const error = own.error ?? child.error ?? record.error ?? contacts.error ?? emergency.error ?? history.error ?? health.error ?? confirmed.error ?? checks.error;
+  if (error) return { error };
   const mine = (own.data ?? []).find((row) => row.student_id === studentId);
-  if (!child.data || !mine) return json({ ok: false, error: NOT_YOURS }, 404);
+  if (!child.data || !mine) return { body: null };
 
   // The signed-in parent's own record at the child's school, so the page knows
   // which parent holding a sign-in is the one using it now.
   const me = await session.supabase.from("guardians").select("id").eq("user_id", session.user.id).eq("school_id", mine.school_id).maybeSingle();
-  if (me.error) return failedRead(session.user.id, me.error);
+  if (me.error) return { error: me.error };
 
-  return json({
-    ok: true,
+  return {
+    body: {
     today: todayInIndia(),
     // Who is signed in, so the page keeps "Who is this?" for this sign-in only.
     signedIn: session.user.id,
     details: toChildDetails(child.data.full_name, record.data?.[0] ?? null, contacts.data ?? [], emergency.data ?? [], history.data ?? [], me.data?.id ?? null, health.data?.[0] ?? null),
-  });
+    confirmation: toConfirmation(confirmed.data?.[0] ?? null),
+    checks: toChecks(checks.data ?? []),
+    },
+  };
 }
 
 /**
@@ -87,9 +106,17 @@ export async function GET(req: Request, { params }: Params) {
  *   `{ kind: "emergency", position, name, relation, phone, who }` — emergency
  *   contact 1 or 2; a blank name takes it away.
  *
+ *   `{ kind: "confirm", who, seen }` — the family confirms the child's details as
+ *   they stand, this session or for the school's ask (family_confirm_details(),
+ *   20261222185000); it answers what the
+ *   school had asked up to `seen`, the latest ask or check on the page (asksSeen()).
+ *
  *   `{ kind: "health", field, value, who }` — the child's blood_group,
  *   conditions, allergies or medicines (family_change_health(),
  *   20261222130000); a blank value takes it away.
+ *
+ * A saved change answers `{ ok: true, now }`, `now` being what GET answers,
+ * when it could be read.
  *
  * `who` is the parent making the change, from the page's "Who is this?". The
  * database checks everything (family_change_detail(),
@@ -107,6 +134,7 @@ export async function POST(req: Request, { params }: Params) {
   if (!isId(studentId)) return json({ ok: false, error: NOT_YOURS }, 404);
   const body = await readBody(req);
   if (!isId(body.who)) return refused("who");
+  if (body.kind === "confirm") return confirm(session, studentId, body.who, body.seen);
 
   const text = (value: unknown): string | null | false =>
     value === null || value === undefined ? null : typeof value === "string" && value.length <= LONGEST ? value : false;
@@ -163,7 +191,34 @@ export async function POST(req: Request, { params }: Params) {
     if (isDetailHint(error.hint)) return refused(error.hint);
     return failedChange(session.user.id, error);
   }
-  return json({ ok: true });
+  return savedAnswer(session, studentId);
+}
+
+/**
+ * The answer to a saved change carries the details as they now stand, so the
+ * page never offers the old value again (#1767). The change is saved whether
+ * or not that read works: without it, the page reads again itself.
+ */
+async function savedAnswer(session: Session, studentId: string) {
+  const read = await readDetails(session, studentId);
+  if ("error" in read) console.error("[parent/children/:id/details] read after a save failed:", read.error);
+  return json(read && "body" in read && read.body ? { ok: true, now: read.body } : { ok: true });
+}
+
+/** The family confirms: the database checks the child is theirs and still at the school, and who. */
+async function confirm(session: NonNullable<Awaited<ReturnType<typeof resolveApiSession>>>, studentId: string, who: string, seen: unknown) {
+  if (seen !== null && seen !== undefined && (typeof seen !== "string" || seen.length > 40 || Number.isNaN(Date.parse(seen)))) return refused("field");
+  const { error } = await session.supabase.rpc("family_confirm_details", { p_student: studentId, p_who: who, p_asks_seen: seen ?? undefined });
+  if (!error) return savedAnswer(session, studentId);
+  if (error.code === "42501") {
+    const own = await session.supabase.rpc("parent_children_display");
+    if (own.error) return failedChange(session.user.id, own.error);
+    return (own.data ?? []).some((row) => row.student_id === studentId)
+      ? json({ ok: false, error: NOT_NOW }, 409)
+      : json({ ok: false, error: NOT_YOURS }, 404);
+  }
+  if (isDetailHint(error.hint)) return refused(error.hint);
+  return failedChange(session.user.id, error);
 }
 
 /** A change the database or this endpoint refused, in words, naming the detail it concerns. */

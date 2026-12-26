@@ -40,6 +40,6 @@ describe("a handover asked for with a bearer token", () => {
     const viewer = contentsViewer(kapoor, GUPTA);
     const group = { id: "g6a", sessionId: "s", subjectId: "subject-hindi", subject: "Hindi", label: "Hindi, 6-A", classLevelIds: [], sections: [], place: 0 };
     expect((await readClassPart(viewer, "ngps", group as never, "2027-01-04", GUPTA)).length).toBeGreaterThan(0);
-    expect((await readDepartmentPart(viewer, "ngps", { part: "head", ref: "dept-finance", deptId: null })).length).toBeGreaterThan(0);
+    expect((await readDepartmentPart(viewer, "ngps", { part: "head", ref: "dept-finance", deptId: null }, "2026-12-22")).length).toBeGreaterThan(0);
   });
 });

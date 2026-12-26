@@ -95,6 +95,8 @@ describe("a document's body", () => {
     expect(isDocumentBody([])).toBe(false);
     expect(isDocumentBody(null)).toBe(false);
     expect(isDocumentBody({ type: "doc", content: [{ type: "paragraph", text: "x".repeat(2_100_000) }] })).toBe(false);
+    // Under the limit as JSON, over it as the database counts it (#1590).
+    expect(isDocumentBody({ type: "doc", content: Array.from({ length: 32_000 }, () => ({ type: "paragraph", content: [{ type: "text", text: "a" }] })) })).toBe(false);
   });
 });
 

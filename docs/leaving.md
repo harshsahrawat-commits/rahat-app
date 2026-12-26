@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-22 at 19cd5e6
+verified: 2026-12-26 at 4e70fee
 ---
 # When someone leaves the school
 
@@ -222,7 +222,8 @@ from the day after it (the plan's Part 3, built in L6; the admin's screen,
   periods, by the long-leave plan's rules with no end date
   (`lib/leave/long-leave-plan.ts`, with `subjectOnly`): the school's
   substitution order, at most its "substitutions a day" of extra periods on
-  any one day, never the principal unless the school allows it. A period a
+  any one day, counting the classes its Apply has already handed over and
+  those a long leave's plan gave, never the principal unless the school allows it. A period a
   colleague is already booked as a substitute in, on any day from the
   handover on, is not free, as the timetable's guard counts it (one for
   her own lessons too: Apply calls it off only after moving a swap's
@@ -233,7 +234,10 @@ from the day after it (the plan's Part 3, built in L6; the admin's screen,
   one or two of their own lessons, each of which can move to a period of the
   week where the colleague, that lesson's Sections and its room are free
   (the same day first); only a lesson that has begun by the handover day
-  moves, as Apply allows. Swaps follow the same order as the classes: never the
+  moves, as Apply allows. A swap never moves a lesson a long leave's plan gave
+  the colleague, told as the timetable upload tells it (`markTemporary()`): a
+  moved one would stay with them if the teacher came back early. Nor does it
+  move a class this plan's Apply has already handed to them. Swaps follow the same order as the classes: never the
   principal unless the school allows it, and then only when nobody else's
   swap fits, then the fewest moves, then the school's substitution order. Each Section she is Class teacher of on
   her last day gets a proposed next Class teacher, by the long-leave plan's
@@ -438,6 +442,11 @@ A family's "90 days" in the rows below are the school's own number of days after
 | attendance_warnings | student_id | child | kept | Warnings sent about him are kept. |  |
 | attendance_warnings | sent_by_user_id | account | kept | A record of who did it, kept with their name. |  |
 | attendance_warnings | sent_by_staff_id | staff | kept | A record of who did it, kept with their name. |  |
+| bus_changes | student_id | child | kept | The log of the changes to his bus is kept. |  |
+| bus_changes | changed_by | staff | kept | A record of who did it, kept with their name. |  |
+| bus_crew | staff_id | staff | ends | Driving a bus, or being its marshal, ends on their last day, and a turn still to begin is not theirs; a last day taken back gives it back. One who comes back on the same record has no bus until given one. | `bus_crew_dated()`, `staff_joining_day_moves_bus()` |
+| bus_places | student_id | child | ends | His place on the bus ends on his last day, for the journey to school and home, and one still to begin goes. His fees are not touched. | `student_admissions_left_ends_bus()` |
+| bus_ride_changes | student_id | child | kept | What his family was told about his bus is kept. |  |
 | calendar_announcements | created_by | staff | kept | A record of who did it, kept with their name. |  |
 | calendar_days | created_by | staff | kept | A record of who did it, kept with their name. |  |
 | calendar_days | removed_by | staff | kept | A record of who did it, kept with their name. |  |
@@ -469,6 +478,11 @@ A family's "90 days" in the rows below are the school's own number of days after
 | case_readings | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | case_sources | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | case_sources | removed_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| certificate_requests | student_id | child | kept | The certificates his family asked for are kept; the open ones stay in the office's list after his last day, and his family asks and reads for 90 days more. | `certificate_request_parent()` |
+| certificate_requests | asked_by_guardian_id | family | kept | A record of who did it, kept with their name. |  |
+| certificate_requests | taken_back_by_guardian_id | family | kept | A record of who did it. |  |
+| certificate_requests | made_by_staff_id | staff | kept | A record of who did it; another person in the office may start the certificate again. |  |
+| certificate_requests | closed_by_staff_id | staff | kept | A record of who did it. |  |
 | child_leaving_notices | student_id | child | kept | His family's notice that he is leaving is kept, with the day they named and the day the office recorded. | `child_leaving_notice_settles()` |
 | child_leaving_notices | told_by_guardian_id | family | kept | A record of who did it, kept with their name. |  |
 | child_leaving_notices | taken_back_by_guardian_id | family | kept | A record of who did it. |  |
@@ -502,6 +516,15 @@ A family's "90 days" in the rows below are the school's own number of days after
 | document_signings | withdrawn_by | staff | kept | A record of who did it, kept with their name. |  |
 | document_versions | saved_by | account | kept | A record of who did it, kept with their name. |  |
 | documents | uploaded_by | staff | kept | A record of who did it, kept with their name. |  |
+| early_collection_people | student_id | child | kept | The people his school let collect him early, with who added and took off each, kept with his record; nobody adds or takes off a name, and nobody is recorded collecting him, after his last day (`add_collect_person()`, `record_early_collection()`). | 20261222210000 |
+| early_collection_people | added_by_guardian_id | family | kept | A record of who did it, kept with their name. | 20261222210000 |
+| early_collection_people | added_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261222210000 |
+| early_collection_people | removed_by_guardian_id | family | kept | A record of who did it, kept with their name. | 20261222210000 |
+| early_collection_people | removed_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261222210000 |
+| early_collections | student_id | child | kept | Each time he was collected early is kept with his record; his family reads them for 90 days after his last day, as his other pages. | 20261222210000 |
+| early_collections | collector_guardian_id | family | kept | The parent who collected him, kept with their name as it was then. | 20261222210000 |
+| early_collections | recorded_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261222210000 |
+| early_collections | in_error_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261222210000 |
 | enrollments | student_id | child | ends | His place in his Section ends on his last day, with the reason. | `withdraw_student()` |
 | entry_draw_results | recorded_by | staff | kept | A record of who did it, kept with their name. |  |
 | entry_draws | scheduled_by | staff | kept | A record of who did it, kept with their name. |  |
@@ -533,6 +556,8 @@ A family's "90 days" in the rows below are the school's own number of days after
 | fee_pay_claims | status_by | account | kept | A record of who did it, kept with their name. |  |
 | fee_pay_claims | student_id | child | kept | A family's "I've paid" for him is write-once and kept beside his payments (20261222120000). | `docs/fees.md` |
 | fee_pay_settings | updated_by | account | kept | A record of who last set the school's ways to pay. |  |
+| fee_pay_ways_changes | changed_by | account | kept | A record of who changed the school's UPI or bank details, kept with what they were and became; never changed or erased (20261223020000). | `docs/fees.md` |
+| fee_pay_ways_changes | changed_by_staff | staff | kept | The same, by their staff row, so the change keeps their name as the school had it. | `docs/fees.md` |
 | fee_payments | recorded_by | account | kept | A record of who did it, kept with their name; the receipt prints it. |  |
 | fee_payments | status_by | account | kept | A record of who did it, kept with their name. |  |
 | fee_payments | student_id | child | kept | His payments are write-once and kept with their receipts, which his family keeps in Documents (20261222100000). | `docs/fees.md` |
@@ -542,6 +567,12 @@ A family's "90 days" in the rows below are the school's own number of days after
 | feedback_to_rahat | staff_id | staff | kept | A member of staff's feedback stays with the Rahat team, which reads them as no longer at the school once they leave; it never goes to the school. |  |
 | feedback_to_rahat | written_by | account | kept | Who sent a piece of feedback, kept with it; they read back only their own. |  |
 | files | uploaded_by | account | kept | A record of who did it, kept with their name. |  |
+| fit_request_answers | written_by | account | kept | Who wrote an answer on a Fit my school request (the admin, or someone on the Rahat team), kept with it. |  |
+| fit_requests | asked_by | account | kept | The admin who sent a Fit my school request, kept with it; whoever is the school's admin reads the school's requests, an earlier admin's included (`is_admin`). Her waiting cards are cancelled the day after her last day, so a Ready request of hers becomes Not now. | `docs/fit-my-school.md` |
+| fit_requests | staff_id | staff | kept | The admin's staff row on a Fit my school request, kept with her name; emptied if the row is ever deleted. | `docs/fit-my-school.md` |
+| forms_signed_on_paper | mistake_marked_by | account | kept | A record of who did it, kept with their name. |  |
+| forms_signed_on_paper | recorded_by | account | kept | A record of who did it, kept with their name. |  |
+| forms_signed_on_paper | student_id | child | kept | His family's form signed on paper and its photo are write-once and kept with his signed forms (20261223060000). | `docs/documents.md` |
 | guardians | verified_by | staff | kept | A record of who did it, kept with their name. |  |
 | guardians | user_id | family | closes | A family's sign-in reads each child for 90 days after his last day, and has the Rahat bar only while a child of theirs is still at the school (`family_window_open()`, `memory_side_open()`, 20261202200000). Seven days after the 90 days their diary, chats, cards, scheduled tasks and own skills at the school are erased (`family_leaver_due()`, 20261202210000); the guardian row stays. A parent with no counted link left has the day that last link ended counted as their last day (`family_links_ended`, 20261216140000, #1182). | `family_window_open()`, `family_leaver_due()` |
 | handover_notes | leaver_id | staff | kept | Her handover note for each part of her work, written up to the end of her last day and kept: whoever takes each part reads its note from the day they take it, and the admin reads every one (`handover_parts_on()`, 20261211230000). | `write_handover_note_on()` |
@@ -597,9 +628,10 @@ A family's "90 days" in the rows below are the school's own number of days after
 | notice_recipients | staff_id | staff | open | A notice still waiting for her answer stays open, and the sender's count shows her as not done. | L15, #1192 |
 | notice_recipients | done_by | account | kept | A record of who did it, kept with their name. |  |
 | notice_recipients | replied_by | account | kept | A record of who did it, kept with their name. |  |
-| notices | sender_staff_id | staff | moves | Her notices still collecting answers can be reminded, withdrawn and read (with what came with them and the files given in answer), from the day after her last day, by the next holder of what each was sent to (a Section's or a child's Class teacher, a teaching group's teacher, a department's head) and by the admin, who find them among the notices they hold, never among the notices they sent; the rest stay as she left them. Worked out when read, so a last day moved later gives them back. | `notice_held_by_me()`, `notices_i_hold()`, `notices_held_for_me()` |
+| notices | sender_staff_id | staff | moves | Her notices still collecting answers can be reminded, withdrawn and read (with what came with them and the files given in answer), from the day after her last day, by the next holder of what each was sent to (a Section's or a child's Class teacher, a teaching group's teacher, whoever is in charge of a house, a club or a team, a department's head) and by the admin, who find them among the notices they hold, never among the notices they sent; the rest stay as she left them. Worked out when read, so a last day moved later gives them back. | `notice_held_by_me()`, `notices_i_hold()`, `notices_held_for_me()` |
 | notices | sender_user_id | staff | kept | Her sign-in on a notice she sent, kept as it was sent; what it still waits on is the row above. |  |
 | notices | withdrawn_by_user_id | staff | kept | Who withdrew a notice, with their name that day (`withdrawn_by_name`): the sender, or the colleague holding it after the sender left, whom its page, the notice as it reached staff and families, and the Rahat bar name (#1149). Kept as it was written. |  |
+| notices | closed_by_user_id | staff | kept | Who closed an overdue notice to families, with their name that day (`closed_by_name`): the sender, or after the sender's last day the admin, whom its page, the family's page and the Rahat bar name (should-have a46). Kept as it was written. |  |
 | notices | student_id | child | open | A notice to his family alone, still waiting for them, stays open; the list before Save shows it. | L7b, #1192 |
 | onboarding_cases | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | pattern_tellings | student_id | child | kept | Which pattern lines on his page his family was told, in what words, kept. After his last day no new line is put to them (`pattern_tellings_due()`, 20261214070000). | `pattern_tellings_due()` |
@@ -656,13 +688,15 @@ A family's "90 days" in the rows below are the school's own number of days after
 | requests | sent_by | account | kept | A record of who did it, kept with their name. |  |
 | requests | about_student_id | child | open | A request about him stays open after he leaves; the list before Save shows it. | L7b, #1192 |
 | requests | closed_by | account | kept | A record of who did it, kept with their name. |  |
-| responsibility_assignments | staff_id | staff | ends | Class teacher and her other responsibilities end on her last day; the admin's Waiting for you says when nobody takes one over. | `staff_left_ends_assignments()` |
+| responsibility_assignments | staff_id | staff | ends | Class teacher and her other responsibilities, a house, club or team she is in charge of included, end on her last day; the admin's Waiting for you says when nobody takes one over. | `staff_left_ends_assignments()` |
 | school_modules | switched_on_by | team | kept | A Rahat team member who switched a module on for the school, never a school's staff or family; kept with their name. |  |
 | school_modules | switched_off_by | team | kept | A Rahat team member who switched a module off for the school, never a school's staff or family; kept with their name. |  |
 | school_rulebook | changed_by | staff | kept | The admin's correction of a line: a record of who did it, kept with their name. |  |
 | school_rulebook | removed_by | staff | kept | The admin's taking a line out: a record of who did it, kept with their name. |  |
 | school_settings | updated_by | staff | kept | A record of who did it, kept with their name. |  |
 | school_welcome_guides | updated_by | staff | kept | A record of who did it, kept with their name. |  |
+| section_move_plans | planned_by | staff | kept | Who planned a move to another Section, kept with their name; a move she planned is still made on its day, by Rahat. |  |
+| section_move_plans | student_id | child | stops | A move to another Section still waiting when his leaving is recorded is called off at once, with the reason that he left; every plan, made or called off, is kept. | `student_admissions_leaving_calls_off_moves()` |
 | signature_images | user_id | account | kept | Her signature's photo, never changed or deleted; it stays on what she signed. |  |
 | signed_copies | student_id | child | kept | Signed copies about him are kept. |  |
 | signing_codes | user_id | account | kept | A signing code lasts ten minutes; nobody can choose her as a signer after her last day. | `signing_staff_today()` |
@@ -693,6 +727,7 @@ A family's "90 days" in the rows below are the school's own number of days after
 | student_claims | verified_by | staff | kept | A record of who did it, kept with their name. |  |
 | student_claims | verified_by_guardian | family | kept | A record of who did it, kept with their name. |  |
 | student_emergency_contacts | student_id | child | kept | His emergency contacts are kept with his record; his family changes them only while he is at the school (`family_set_emergency_contact()`), and the "In an emergency" box ends on his last day. | 20261222110000 |
+| student_group_members | student_id | child | ends | His place in his house, clubs and teams, and any captain's post in them, ends on his last day; the list before Save names each. | `student_admissions_left_ends_student_groups()` |
 | student_guardians | student_id | child | closes | His family reads his pages and documents for 90 days after his last day, then no longer (`family_window_open()`, in `is_guardian_of()` and every parent read); the link and every record stay the school's. | 20261202200000 |
 | student_guardians | guardian_id | family | closes | The family's link to a child who left closes 90 days after his last day, and their Rahat bar the day after it; a family with another child still at the school keeps everything for that child, the Rahat bar included. | 20261202200000 |
 | student_guardians | confirmed_by | account | kept | A record of who did it, kept with their name. |  |
