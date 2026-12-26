@@ -72655,8 +72655,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await client.query(FILE, [files[0]!.id, s.stuPriA])).rowCount).toBe(0);
         await as(TPRI);
         expect((await client.query("select file_id from homework_files")).rows).toEqual([{ file_id: pdf }]);
-        await client.query(DELETE, [piece]);
-        await as(null);
         const claimed = async () => {
           await client.query("savepoint clock");
           await client.query("update files set uploaded_at = now() - interval '31 days' where id = any($1::uuid[])", [[pdf, photo]]);
@@ -72664,6 +72662,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query("rollback to savepoint clock");
           return [pdf, photo].map((f) => ids.includes(f));
         };
+        // The clock keeps the worksheet while the homework stands, and for 30 days after it was deleted.
+        await as(null);
+        expect(await claimed()).toEqual([false, false]);
+        await as(TPRI);
+        await client.query(DELETE, [piece]);
+        await as(null);
         expect(await claimed()).toEqual([false, false]);
         await client.query("update homework_files set removed_at = now() - interval '31 days' where homework_id = $1 and removed_at is not null", [piece]);
         expect(await claimed()).toEqual([false, true]);
@@ -73519,7 +73523,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await added(notice_id), uid).toEqual(files);
           expect(await opens(notice_id, files[1]!.id), uid).toEqual(["zoo-form.pdf"]);
         }
-        // Nobody else: another child's parent, a parent who never confirmed, a colleague, another school.
+        // Aarav's own record names a second parent, whose sign-in was never confirmed as his.
+        await as(null);
+        await client.query("insert into student_guardians (school_id, student_id, guardian_id, relation) values ($1, $2, $3, 'father')", [S1, s.stuPriA, s.gdnS1c]);
+        // Nobody else: another child's parent, that parent, a colleague, another school.
         for (const uid of [GPAR2, GPAR3, TSEC, P2]) {
           await as(uid);
           expect(await added(notice_id), uid).toEqual([]);
@@ -73576,6 +73583,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     it("after Mrs Rao's last day, Mr Khan, 4-A's next Class teacher, opens the files of her notice still collecting answers, as he reads the notice itself", async () => {
       await inClass(async (as) => {
         const { notice_id } = await send([await form(as)], { due: "2099-01-10" });
+        const principals = (await send([await form(as, P1)], { targets: [s.secPriB], due: "2099-01-10" })).notice_id;
+        const [his] = await added(principals);
         await as(TSEC);
         expect(await added(notice_id)).toEqual([]);
         await as(null);
@@ -73591,6 +73600,46 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const files = await added(notice_id);
         expect(files.map((f) => f.name)).toEqual(["zoo-form.pdf"]);
         expect(await opens(notice_id, files[0]!.id)).toEqual(["zoo-form.pdf"]);
+        // Only what she left him: the principal's notice to 4-B, collecting answers too, is not his.
+        expect([await added(principals), await opens(principals, his!.id)]).toEqual([[], []]);
+      });
+    });
+
+    it("a notice with files is the same notice as one without: its words, deadline, days of warning, urgency, the reply it asks for and whom it reaches, for the whole school, whole Classes, a Section, a teaching group and one child", async () => {
+      await inTx(async (as) => {
+        const pdf = await form(as, ADM);
+        // A screenshot of the form is a PNG.
+        const png = await upload(as, ADM, "zoo-form.png", "image/png");
+        const words = ["Zoo trip on Friday", "The form is in the bag too. Send it back signed."];
+        const asked = "The signed form";
+        /** The notice as it was recorded, and what it carries, but for the two things no two notices share. */
+        const recorded = async (sent: Sent) => {
+          await as(null);
+          const { id, request_key, sent_at, ...notice } = one(await client.query<Record<string, unknown>>("select * from notices where id = $1", [sent.notice_id]));
+          expect([id, typeof request_key, sent_at === null]).toEqual([sent.notice_id, "string", false]);
+          const reached = (await client.query("select student_id, staff_id from notice_recipients where notice_id = $1 order by student_id", [sent.notice_id])).rows;
+          const carried = (await client.query("select issue_id, families_sign, asks_file from notice_attachments where notice_id = $1", [sent.notice_id])).rows;
+          await as(ADM);
+          return { notice, reached, carried };
+        };
+        for (const [audience, targets] of [["school", []], ["classes", [s.lvl3]], ["section", [s.secPriA]], ["group", [s.grpPriA]], ["child", [s.stuPriA]]] as const) {
+          for (const file of [null, asked]) {
+            const args = [S1, randomUUID(), audience, targets, ...words, "2099-01-10", 5, true, audience === "child"];
+            const plain = file
+              ? await client.query<Sent>("select * from send_notice_carrying($1, $2, $3, $4::uuid[], $5, $6, $7::date, $8, $9, $10, p_asks_file => $11)", [...args, file])
+              : await client.query<Sent>("select * from send_notice($1, $2, $3, $4::uuid[], $5, $6, $7::date, $8, $9, $10)", args);
+            const withFiles = await client.query<Sent>(
+              "select * from send_notice_with_files($1, $2, $3, $4::uuid[], $5, $11::uuid[], $6, $7::date, $8, $9, $10, p_asks_file => $12)",
+              [S1, randomUUID(), ...args.slice(2), [png, pdf], file],
+            );
+            const [bare, full] = [await recorded(one(plain)), await recorded(one(withFiles))];
+            const where = `${audience}${file ? ", asking for a file" : ""}`;
+            expect(full, where).toEqual(bare);
+            expect(full.notice, where).toMatchObject({ title: words[0], body: words[1], lead_days: 5, sender_urgent: true, asks_reply: audience === "child", level: "urgent" });
+            expect(full.reached.length, where).toBeGreaterThan(0);
+            expect((await added(one(withFiles).notice_id)).map((f) => f.content_type), where).toEqual(["image/png", "application/pdf"]);
+          }
+        }
       });
     });
 
@@ -73647,8 +73696,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(GPAR);
         expect((await added(notice_id)).map((f) => f.name)).toEqual(["map.jpg"]);
         expect((await client.query("select issue_id from notice_attachments where notice_id = $1", [notice_id])).rows).toEqual([{ issue_id: issue }]);
-        // Asking families to sign when there is nothing to sign is refused, never sent without the signing.
+        // How many must sign goes along with it.
         await as(ADM);
+        const signed = one(await client.query<Sent>(carrying, [S1, randomUUID(), "child", [s.stuPriA], [jpg], "2099-01-10", issue, 2])).notice_id;
+        expect((await client.query("select issue_id, families_sign from notice_attachments where notice_id = $1", [signed])).rows).toEqual([{ issue_id: issue, families_sign: 2 }]);
+        // Asking families to sign when there is nothing to sign is refused, never sent without the signing.
         expect(await hintFrom(carrying, [S1, randomUUID(), "section", [s.secPriA], [jpg], "2099-01-10", null, 1])).toBe("notice_attachment");
       });
     });
