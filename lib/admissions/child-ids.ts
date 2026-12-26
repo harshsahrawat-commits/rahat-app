@@ -47,6 +47,15 @@ export const CHILD_ID_WORDS = {
   },
 } as const;
 
+/**
+ * Whether a box holds no number at all: it is empty, or has only a dash for "none". set_child_id() leaves spaces and dashes
+ * out and reads nothing as "take the number off", so a page that only adds a number asks this first; the two are compared
+ * on a real database in supabase/rls.integration.test.ts.
+ */
+export function holdsNoNumber(typed: string): boolean {
+  return !/[0-9]/.test(typed);
+}
+
 /** set_child_id()'s refusal, by its hint, in words; anything else is "try again". */
 export function childIdRefusal(hint: string | null | undefined, kind: ChildIdKind): string {
   switch (hint) {

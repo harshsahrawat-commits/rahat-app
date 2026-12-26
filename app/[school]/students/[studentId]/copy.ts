@@ -449,8 +449,8 @@ export const FEES_LINK_COPY = {
  */
 export const CONFIRM_COPY = {
   heading: "Confirmation",
-  hint: "The family confirms these details each session, and again when the school asks.",
-  askedFor: "The school asked for: ",
+  hint: "The family confirms these details each session, and again when the school asks or an official form needs them.",
+  askedFor: "Needed for: ",
   openChecks: "Asked to check",
   /** "Address, asked by Mrs Gupta" */
   checkLine: (label: string, by: string) => `${label}, asked by ${by}`,

@@ -1,7 +1,8 @@
 // User journeys of people joining, moving within and leaving the school
-// (docs/user-journeys.md, journeys 7, 11, 35 and 17): a new family applies on
+// (docs/user-journeys.md, journeys 7, 11, 41, 35 and 17): a new family applies on
 // the public admission form and the office admits the child, the admin adds a
-// new teacher who signs in, the admin adds a Section and plans a child's move
+// new teacher who signs in, a new family checks their child's details before an
+// official form, the admin adds a Section and plans a child's move
 // into it from tomorrow, and a leaving teacher's handover notes reach the
 // admin and wait for the new teacher who takes her work. What each expects comes from
 // decisions already recorded (docs/admissions.md, docs/staff-kinds.md,
@@ -9,8 +10,9 @@
 // happens to do.
 //
 // This file runs last of all (Playwright takes the files in the order of
-// their names, and "welcome" comes after every other): it adds a child to 4-A
-// and teachers to the staff, and gives Sunita a last day, and the journeys
+// their names, and "welcome" comes after every other): it adds a child to 4-A,
+// a Section 9-B with a child, and teachers to the staff, makes the school a CBSE
+// school, and gives Sunita a last day, and the journeys
 // before it count the children of 4-A, the teachers free for a substitution
 // and Sunita's classes as the sample school has them; journey 35 adds 4-B and
 // plans Diya's move there for tomorrow, so it comes after 7, which admits
@@ -18,7 +20,9 @@
 // school, or gives one a last day, goes here, and journey 17, which ends
 // Sunita's work, stays the last of all.
 import { testLimit } from "../lib/test-time";
+import { daysRahatAsksForCbse, rahatAsksFamiliesBeforeForms } from "./rahats-hour";
 import { SCHOOL, expect, pdfWords, spoken, step, test, today, walks } from "./kit";
+import { leavesWithinTwoWeeks } from "./school-day-rule";
 
 test("7. A new family applies and the office admits the child: Omkar opens admissions, the Guptas apply for Class IV, and Vihaan joins 4-A's attendance register", async ({ cast }) => {
   walks(
@@ -162,6 +166,167 @@ test("11. A new teacher joins and signs in: Anita adds Ravi Kumar as a TGT who t
   await step("Finish: School set-up tells Ravi the page is for the school's admin", async () => {
     await teacher.goto(`${SCHOOL}/admin`);
     await expect(teacher.getByRole("heading", { level: 1, name: "This page is for the school's admin." })).toBeVisible();
+  });
+});
+
+test("41. Parents check a child's details before an official form: Rahat asks Meera Nair by itself before Rohan's transfer certificate, Omkar asks her about his father's name on Board registration, and once she corrects it and confirms, Omkar reads who confirmed and when", async ({ cast }) => {
+  walks(
+    "/[school]/admin/settings",
+    "/[school]/admin/classes",
+    "/[school]/admin/classes/[classId]",
+    "/[school]/students",
+    "/[school]/students/admit",
+    "/parent",
+    "/parent/children/[studentId]",
+    "/[school]/students/board-registration",
+  );
+  const child = "Rohan Nair";
+  const meera = { name: "Meera Nair", email: "meera.nair@nairs.test" };
+
+  // Only a CBSE school registers Classes 9 to 12 with CBSE, and the sample school has no board and nobody in Class IX.
+  const anita = await cast.as("anita");
+  await step("Step 1: Anita saves CBSE as the school's board and adds Section 9-B", async () => {
+    await anita.goto(`${SCHOOL}/admin/settings`);
+    const details = anita.getByRole("region", { name: "School details" });
+    await details.getByRole("group", { name: "Suggestions for the board" }).getByRole("button", { name: "CBSE", exact: true }).click();
+    await details.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(details.getByText("Saved.")).toBeVisible();
+    await anita.goto(`${SCHOOL}/admin/classes`);
+    await anita.getByRole("link", { name: "Class IX", exact: true }).click();
+    const sections = anita.getByRole("region", { name: /^Sections/ });
+    await sections.getByRole("textbox", { name: /^Name/ }).fill("B");
+    await sections.getByRole("button", { name: "Add Section" }).click();
+    await expect(sections.getByText("9-B added.")).toBeVisible();
+  });
+
+  // Omkar (office; admits children) writes the father's name as the family said it on the phone, with an initial.
+  const omkar = await cast.as("omkar");
+  await step("Step 2: Omkar admits Rohan Nair into 9-B and gives his mother, Meera Nair, the family's sign-in", async () => {
+    await omkar.goto(`${SCHOOL}/students`);
+    await omkar.getByRole("link", { name: "Admit child", exact: true }).click();
+    await expect(omkar.getByRole("heading", { level: 1, name: "Admit a child" })).toBeVisible();
+    await omkar.getByRole("textbox", { name: /^First name/ }).fill("Rohan");
+    await omkar.getByRole("textbox", { name: /^Last name/ }).fill("Nair");
+    await omkar.getByLabel(/^Birth date/).fill("2012-08-19");
+    await omkar.getByRole("textbox", { name: /^Admission number/ }).fill("DS-2026-901");
+    await omkar.getByRole("combobox", { name: "Class", exact: true }).selectOption({ label: "Class IX" });
+    await expect(omkar.getByRole("combobox", { name: /^Section/ }).locator("option:checked")).toHaveText(/^9-B/);
+    await omkar.getByRole("textbox", { name: /^Father's name/ }).fill("S. Nair");
+    await omkar.getByRole("textbox", { name: /^Mother's name/ }).fill(meera.name);
+    await omkar.getByRole("textbox", { name: /^Mother's email/ }).fill(meera.email);
+    await omkar.getByRole("group", { name: /^Rahat sign-in/ }).getByRole("radio", { name: `Mother: ${meera.email}` }).check();
+    await omkar.getByRole("button", { name: "Admit", exact: true }).click();
+    await expect(omkar.getByRole("heading", { level: 1, name: child })).toBeVisible();
+  });
+
+  // Meera (parent; mother of Rohan in 9-B) thinks the family is moving. A transfer certificate is an official form, so
+  // Rahat asks the family to check his details from 30 days before his last day (Harsh, 22 December 2026; the plan's check 6).
+  const parent = await cast.asNewcomer(meera.name, meera.email);
+  const waiting = parent.getByRole("region", { name: "Waiting for you" });
+  const leaving = parent.getByRole("region", { name: "Leaving the school" });
+  await step("Step 3: Meera signs in, says Rohan is her child, and informs the school that his last day is within two weeks", async () => {
+    await parent.getByRole("button", { name: "Correct", exact: true }).click();
+    await parent.getByRole("button", { name: "My child", exact: true }).click();
+    await leaving.getByRole("button", { name: "Inform school that Rohan is leaving" }).click();
+    await leaving.getByLabel("Last day").fill(leavesWithinTwoWeeks(today(), await daysRahatAsksForCbse(today())));
+    await leaving.getByRole("textbox", { name: /^Reason/ }).fill("We are moving to Pune.");
+    await leaving.getByRole("button", { name: "Inform school", exact: true }).click();
+    await expect(leaving.getByText(/^You told the school Rohan is leaving\./)).toBeVisible();
+  });
+
+  const item = waiting.getByRole("listitem").filter({ hasText: "Check Rohan's details" });
+  await step("Step 4: at Rahat's next hourly check Meera is asked, though nobody in the office pressed anything: Check Rohan's details, needed for his transfer certificate", async () => {
+    await rahatAsksFamiliesBeforeForms();
+    await parent.reload();
+    await expect(item.getByText("Needed for: Transfer certificate")).toBeVisible();
+  });
+
+  await step("Step 5: the family stays after all: Meera takes the notice back, and nobody asks her about a transfer certificate any more (#1639)", async () => {
+    await leaving.getByRole("button", { name: "Take back", exact: true }).click();
+    await leaving.getByRole("button", { name: "Take back", exact: true }).click();
+    await expect(leaving.getByRole("button", { name: "Inform school that Rohan is leaving" })).toBeVisible();
+    await parent.reload();
+    await expect(leaving.getByRole("button", { name: "Inform school that Rohan is leaving" })).toBeVisible();
+    await expect(waiting.getByText("Transfer certificate")).toHaveCount(0);
+  });
+
+  // The office types the APAAR ID (audit F-006 a); a name is the family's to change, so Omkar can only ask (audit F-004).
+  const nineB = omkar.getByRole("table", { name: "9-B" });
+  const row = nineB.getByRole("row").filter({ hasText: child });
+  await step("Step 6: Omkar opens Board registration; a note he has begun to the family stays when he presses Add for the APAAR ID; he adds that ID, and asks the family about Rohan's father's name, which has an initial", async () => {
+    await omkar.goto(`${SCHOOL}/students`);
+    await omkar.getByRole("link", { name: "Board registration", exact: true }).click();
+    await expect(omkar.getByRole("heading", { level: 1, name: "Board registration" })).toBeVisible();
+    await omkar.getByRole("link", { name: "Open 9-B" }).click();
+    await expect(row.getByText("Unconfirmed")).toBeVisible();
+    // A save loads the page again, so one box is open at a time, and one with his own words is never closed for another.
+    await row.getByRole("button", { name: "Ask Rohan Nair's family: Father's name" }).click();
+    const note = row.getByRole("textbox", { name: /^Note/ });
+    await note.fill("Is it Suresh?");
+    await row.getByRole("button", { name: "Add Rohan Nair's APAAR ID" }).click();
+    await expect(row.getByText("Send or cancel this first.")).toBeVisible();
+    await expect(note).toHaveValue("Is it Suresh?");
+    await expect(note).toBeFocused();
+    await expect(row.getByRole("textbox", { name: /^APAAR ID/ })).toHaveCount(0);
+    await row.getByRole("button", { name: "Cancel", exact: true }).click();
+    await row.getByRole("button", { name: "Add Rohan Nair's APAAR ID" }).click();
+    // A box with only a dash in it is refused, never read as taking a number off; and once he has pressed Save it says why, not to save first.
+    await row.getByRole("textbox", { name: /^APAAR ID/ }).fill("-");
+    await row.getByRole("button", { name: "Ask Rohan Nair's family: Father's name" }).click();
+    await expect(row.getByText("Save or cancel this first.")).toBeVisible();
+    await row.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(row.getByText("An APAAR ID is 12 digits.")).toBeVisible();
+    await expect(row.getByText("Save or cancel this first.")).toHaveCount(0);
+    await row.getByRole("textbox", { name: /^APAAR ID/ }).fill("345678901234");
+    await row.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(row.getByText("345678901234", { exact: true })).toBeVisible();
+    await expect(row.getByRole("button", { name: "Change" })).toHaveCount(0);
+    await row.getByRole("button", { name: "Ask Rohan Nair's family: Father's name" }).click();
+    await row.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(row.getByText(/^Asked on /).last()).toBeVisible();
+    await expect(row.getByRole("button", { name: "Ask Rohan Nair's family: Father's name" })).toHaveCount(0);
+  });
+
+  // Tarun (teacher; Class teacher of 4-A) admits nobody, so the page is not his (the plan's check 8).
+  const tarun = await cast.as("tarun");
+  await step("Step 7: Tarun has no Board registration on Students, and its address tells him whom it is for", async () => {
+    await tarun.goto(`${SCHOOL}/students`);
+    await expect(tarun.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(tarun.getByRole("link", { name: "Board registration" })).toHaveCount(0);
+    await tarun.goto(`${SCHOOL}/students/board-registration`);
+    await expect(tarun.getByRole("heading", { level: 1, name: "This page is for the staff who admit children." })).toBeVisible();
+    await expect(tarun.getByText(child)).toHaveCount(0);
+  });
+
+  const details = parent.getByRole("region", { name: "Details" });
+  const confirmation = details.getByRole("group", { name: "Confirmation" });
+  const confirmed = /^Confirmed by Meera Nair \(mother\), \d{1,2} [A-Z][a-z]+ \d{4}$/;
+  await step("Step 8: Meera finds what Omkar asked, corrects the father's name to Suresh Nair and confirms, and the item goes", async () => {
+    await parent.reload();
+    await expect(item.getByText("To check: Father's name")).toBeVisible();
+    await item.getByRole("link", { name: /^Check/ }).click();
+    const father = details.getByRole("group", { name: "Father's name" });
+    await father.getByRole("button", { name: "Change" }).click();
+    await details.getByRole("textbox", { name: "Father's name" }).fill("Suresh Nair");
+    // The family's one sign-in serves both parents, so the visit's first change asks who is making it.
+    await details.getByRole("radio", { name: "Meera Nair (mother)" }).check();
+    await details.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(father.getByText("Suresh Nair")).toBeVisible();
+    await confirmation.getByRole("button", { name: "Confirm", exact: true }).click();
+    await confirmation.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(confirmation.getByText(confirmed)).toBeVisible();
+    await parent.reload();
+    await expect(confirmation.getByText(confirmed)).toBeVisible();
+    await expect(item).toHaveCount(0);
+  });
+
+  await step("Finish: on Board registration Omkar reads Suresh Nair, that Meera confirmed, with the date, and nothing left to check", async () => {
+    await omkar.reload();
+    await expect(row.getByText("Suresh Nair", { exact: true })).toBeVisible();
+    await expect(row.getByText(confirmed)).toBeVisible();
+    await expect(row.getByText("Nothing", { exact: true })).toBeVisible();
+    await expect(omkar.getByText("All confirmed", { exact: true })).toBeVisible();
+    await expect(omkar.getByText("None to check", { exact: true })).toBeVisible();
   });
 });
 

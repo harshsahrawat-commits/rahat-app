@@ -8,9 +8,12 @@
  * name them on the staff screens rebuilt since step 5. The pass mark draws
  * the line on a Section's "How it is doing" pages in Classes, for the
  * principal and the admin (3 November 2026), and no line while none is set.
- * Nothing reads the UDISE code; the board only lets Attendance rules
- * propose CBSE's rule for Classes 10 and 12, which the admin still saves
- * (lib/attendance-rules/setup.ts). The school's name is shown to parents. Whom parents may write to is the address book their New message
+ * The board, the UDISE code and the affiliation number are printed on a
+ * leaving child's cover page; the board also lets Attendance rules propose
+ * CBSE's rule for Classes 10 and 12, which the admin still saves
+ * (lib/attendance-rules/setup.ts), and at a CBSE school opens Board
+ * registration and has Rahat ask the families of Classes 9 to 12 to check
+ * their child's details (students/board-registration, 20261225040000). The school's name is shown to parents. Whom parents may write to is the address book their New message
  * offers (request_people()). The standing-answer hours set how long a
  * teacher's typed answer is kept; Rahat gives one again only once a checker
  * is switched on (STANDING_CHECKER, lib/requests/standing-checks.ts), so that
@@ -54,7 +57,7 @@ export function settingsCopy(t: Terms) {
       affiliation: "Affiliation number",
       affiliationHint: "The number your board gave your school. It is printed on the cover page of a leaving child's school transfer package.",
       optional: "Optional",
-      notUsed: `Your board, UDISE code and affiliation number are printed on the cover page of a leaving child's school transfer package. Your board also suggests the Board's attendance rule for ${t.Classes} 10 and 12 on Attendance rules, and nothing changes until you save that rule there.`,
+      notUsed: `Your board, UDISE code and affiliation number are printed on the cover page of a leaving child's school transfer package. Your board also suggests the Board's attendance rule for ${t.Classes} 10 and 12 on Attendance rules, and nothing changes until you save that rule there. At a CBSE school, Rahat asks the families of ${t.Classes} 9 to 12 from 1 September each year to check their child's details, and the office finds them under Board registration on Students.`,
       saved: "Saved.",
       errors: {
         nameMissing: "Write your school's name.",

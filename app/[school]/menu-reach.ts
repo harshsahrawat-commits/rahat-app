@@ -3,8 +3,9 @@
  * (components/app/SideMenu.tsx): Your Class, Classes, Marks, Homework, Remarks,
  * Notices, Substitution, Timetable, Admissions, Salaries and School set-up appear only to
  * those who use them. Board circulars has no row yet (it is reached from
- * the items and the principal's home), nor has Transport, but their places say
- * who may pin them and whom Rahat's bar may open them for.
+ * the items and the principal's home), nor has Transport, nor Board
+ * registration (it is reached from Students), but their places say who may pin
+ * them and whom Rahat's bar may open them for.
  * The layout draws the menu and the Quick links from it, and Rahat's bar
  * opens only a page the person's own menu would lead to (lib/agent/pages.ts),
  * so the two never disagree.
@@ -123,7 +124,7 @@ export async function readMenuReach(
   const keepsFees = !keeping.error && (keeping.data ?? []).includes(schoolId);
   const keepsTransport = !transporting.error && (transporting.data ?? []).includes(schoolId);
   // boards_i_follow() answers for all the person's schools, so this school's own tick and board are asked too.
-  const followsBoard =
-    Boolean(held?.includes("circulars.receive")) && !boards.error && (boards.data ?? []).length > 0 && !school.error && isCbse(school.data?.board);
-  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, setsHomework, writesRemarks, writesNotices, looksAfterSalaries, keepsFees, keepsTransport, arrangesCover: arranging, entersTimetable: timetabling, followsBoard };
+  const cbse = !school.error && isCbse(school.data?.board);
+  const followsBoard = Boolean(held?.includes("circulars.receive")) && !boards.error && (boards.data ?? []).length > 0 && cbse;
+  return { isAdmin, runsAdmissions, registersBoard: runsAdmissions && cbse, isClassTeacher, seesClasses, usesMarks, setsHomework, writesRemarks, writesNotices, looksAfterSalaries, keepsFees, keepsTransport, arrangesCover: arranging, entersTimetable: timetabling, followsBoard };
 }

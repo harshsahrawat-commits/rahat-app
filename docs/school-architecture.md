@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 62c64c89
+verified: 2026-12-26 at 35c60623
 ---
 
 # How Rahat understands a school
@@ -1301,9 +1301,13 @@ More settings are added as they are needed.
 its UDISE code. The name is the one parents see beside their child. The board
 is the school's own words, typed, with a few one-tap suggestions (CBSE, CISCE,
 State board, IB, Cambridge, NIOS); no list of boards is built in. The UDISE
-code is optional and, when given, is its 11 digits. Rahat records the board
-and the UDISE code but uses neither yet, and the screen says so. Only the
-admin changes the school's details (#131). The school's web address
+code is optional and, when given, is its 11 digits. The board, the UDISE code
+and the affiliation number are printed on the cover page of a leaving child's
+transfer package. At a CBSE school the board also lets Attendance rules
+suggest CBSE's rule, brings the board's circulars, opens Board registration
+to the office, and has Rahat ask the families of Classes 9 to 12 from
+1 September each year to check their child's details. Only the admin changes
+the school's details (#131). The school's web address
 (app.userahat.com/dev-school) is set when the Rahat team creates the school
 and never changes after, because every link and bookmark depends on it; it is
 lowercase letters, digits and hyphens, and never one of Rahat's own page
@@ -2073,20 +2077,32 @@ The owner's decisions:
   `pupils.admit` for that child
   (`app/[school]/students/[studentId]/FamilyConfirmation.tsx`). Both pages
   leave Confirmation out after the child's last day.
-  Since migration `20261225040000` the database also knows when a child's
-  details are about to go on an official form (the owner, 22 December 2026):
-  `ask_families_before_forms()`, for Rahat's hourly clock, asks his family in
-  Rahat's name, as an office ask does. For CBSE, Classes 9 to 12 of a CBSE
+  Rahat also asks by itself when a child's details are about to go on an
+  official form (the owner, 22 December 2026; migration `20261225040000`):
+  each hour its clock runs `ask_families_before_forms()`
+  (`lib/parent/forms-clock.ts`), which asks his family in Rahat's name, as an
+  office ask does, and the item says what for ("Needed for: Transfer
+  certificate"). For CBSE, Classes 9 to 12 of a CBSE
   school from 1 September to 31 October, days kept only in
   `board_form_window()`; for the transfer certificate, 30 days before the last
   day, or as soon as the school learns of a nearer one. A family that
   confirmed in the 30 days before that is left alone, and each form asks once
   (`family_forms_due()`). A family that takes its leaving notice back, or moves
   the last day far away, is no longer asked for the transfer certificate
-  (`family_confirm_state()`, #1639). `board_registration()` gives the office
-  and the admin those Classes' children, Section by Section, with what CBSE
-  needs and who has confirmed. The clock's call and the page come with the app's next
-  change; until then nobody is asked.
+  (`family_confirm_state()`, #1639). An unconfirmed child still blocks nothing:
+  the office can register him and issue his certificate.
+  **Board registration** (`app/[school]/students/board-registration/`,
+  opened from the Students page of a CBSE school) is where the office and the
+  admin check Classes 9 to 12 before registering them: Section by Section,
+  each child's name, birth date, parents' names and APAAR ID, whether the
+  family has confirmed, and what is missing, differs from the admission form
+  or is not written as CBSE asks (initials, a title, "Late"). They add an
+  APAAR ID there; for a name or a birth date they can only ask the family. Only
+  whoever admits children, and the admin, may open it, for the children they
+  admit (`board_registration()`). From 1 November the page says when Rahat asks
+  next, for whoever is in those Classes then, and sets nobody apart as leaving:
+  this session's children are registered (`forThisSession()`). CBSE also asks
+  for gender and category, which Rahat does not keep, and the page says so.
   The Students page counts who has not confirmed in each Section that person
   admits children for, names them with "Names", and has one "Ask families" for
   all families, a Class or a Section (`app/[school]/students/confirmation.ts`).
