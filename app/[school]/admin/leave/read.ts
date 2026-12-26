@@ -78,14 +78,16 @@ export function approverHoldings<R extends Pick<ResponsibilityRow, "code" | "sta
 }
 
 /**
- * How many hold "Leave approver" today as leave_approvers() counts them: the
- * School set-up home's card, which says "the principal approves all leave"
- * at none. It asks approverHoldings(), the rule School set-up › Leave lists
- * by, so the two never give one school two answers on one day (#1580).
+ * How many people hold "Leave approver" today as leave_approvers() counts
+ * them: the School set-up home's card, which says "the principal approves all
+ * leave" at none. It asks approverHoldings(), the rule School set-up › Leave
+ * lists by, so the two never give one school two answers on one day (#1580),
+ * and counts each person once, as leave_approvers() returns them: Sunita
+ * given it for Class I and again for Class IV is one Leave approver.
  */
 export async function countLeaveApproversToday(supabase: ServerSupabase, schoolId: string, today: string): Promise<number> {
   const [held, staff] = await Promise.all([readResponsibilities(supabase, schoolId), readAllStaff(supabase, schoolId)]);
-  return approverHoldings(held, staff, today).filter((h) => h.from === null).length;
+  return new Set(approverHoldings(held, staff, today).filter((h) => h.from === null).map((h) => h.holding.staff_id)).size;
 }
 
 /**

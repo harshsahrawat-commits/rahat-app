@@ -116,6 +116,11 @@ describe("the School set-up home counts the same Leave approvers as School set-u
     expect(await countLeaveApproversToday(school(held) as never, SCHOOL, "2027-01-05")).toBe(2);
   });
 
+  it("Mrs Gupta, given Leave approver for Class 2 and again for Class 6, counts as one Leave approver, as leave_approvers() names her once", async () => {
+    const held = [approver("a8", "gupta", ["class-2"], null), approver("a9", "gupta", ["class-6"], null)];
+    expect(await countLeaveApproversToday(school(held) as never, SCHOOL, TODAY)).toBe(1);
+  });
+
   it("with Mr Kumar alone, before his first day the home counts nobody, so it says the principal approves all leave", async () => {
     expect(await countLeaveApproversToday(school([approver("a4", "kumar", null, null)]) as never, SCHOOL, TODAY)).toBe(0);
   });
