@@ -67,8 +67,10 @@
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. The functions keep their names,
 -- arguments and columns, and the policies their names; for a person from whom
--- nothing was taken away nothing changes. The app before it already reads the
--- row "child" (reachesAChild(), lib/notices/compose.ts). Until the app that
+-- nothing was taken away nothing changes. The app must read the row "child"
+-- before this goes live (reachesAChild(), lib/notices/compose.ts, pull request
+-- #1897): an app that does not would offer nobody to a teacher whose one group
+-- is closed to her, though one child's parents still are. Until the app that
 -- comes after it, a test's page lists the closed children with no mark and
 -- refuses to save one for them.
 --
@@ -153,10 +155,19 @@ language sql stable security definer set search_path = '' as $$
      and se.valid_from <= a.conducted_on and (se.valid_to is null or se.valid_to >= a.conducted_on)
    where a.id = p_test
      -- As assessments_read, and by the same ability as marks_read: whoever
-     -- keeps the group's marks enters them, and anyone else sees them.
+     -- keeps the group's marks enters them, and anyone else sees them. She who
+     -- may not enter a child's mark still reads it once it is published by a
+     -- second job, as the examination in-charge or the child's Class teacher
+     -- (the other two ways of marks_read, §5), and then nobody is left out.
      and case
            when a.teaching_group_id in (select public.groups_i_may_mark())
              then se.student_id in (select public.children_closed_to_me('marks.enter'))
+              and not (
+                a.published_at is not null
+                and se.student_id not in (select public.children_closed_to_me('marks.see_published'))
+                and (a.id in (select public.published_tests_i_see_whole())
+                     or se.student_id in (select public.children_in_scope('marks.see_published')))
+              )
            else a.published_at is not null
              and a.teaching_group_id in (select public.groups_i_see_published())
              and se.student_id in (select public.children_closed_to_me('marks.see_published'))
@@ -165,7 +176,7 @@ $$;
 revoke execute on function public.test_children_closed_to_me(uuid) from public, anon, service_role;
 grant execute on function public.test_children_closed_to_me(uuid) to authenticated;
 comment on function public.test_children_closed_to_me(uuid) is
-  'The children in a test''s group on its day whose marks the signed-in person, who may read the test, neither enters (its own teachers) nor sees (everyone else) because the school took that away for them (children_closed_to_me(), #1672). Its page leaves them out and says how many.';
+  'The children in a test''s group on its day whose marks the signed-in person, who may read the test, neither enters (its own teachers) nor sees (everyone else, and its own teachers by a second job once it is published) because the school took that away for them (children_closed_to_me(), #1672): never a child whose mark in it they read (marks_read). Its page leaves them out and says how many.';
 
 -- ─── §2 who writes to a teaching group's families ───────────────────────────
 
