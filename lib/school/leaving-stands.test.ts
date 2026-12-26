@@ -30,7 +30,7 @@ describe("what stands on a person after their last day (#921)", () => {
   });
 
   it("orders every kind of item, each once", () => {
-    const kinds: StandItem["kind"][] = ["substitution", "meeting", "leave", "request", "handling", "job", "head", "lesson", "classTeacher", "signature", "notice", "files"];
+    const kinds: StandItem["kind"][] = ["substitution", "meeting", "leave", "request", "handling", "job", "head", "lesson", "classTeacher", "bus", "signature", "notice", "files"];
     expect([...STAND_ORDER].sort()).toEqual([...kinds].sort());
   });
 
@@ -113,6 +113,17 @@ describe("what a last day moved later or cleared gave back (#921)", () => {
     );
   });
 
+  it("says Mrs Sharma's charge of the Chess Club stays ended because the club has closed, not that someone else holds it, whether it was refused or the closing had ended it (#1791)", () => {
+    const charge = (change: BackItem["change"]) => item("Club or activity in-charge, Chess Club", change, { groupClosed: true });
+    const said = "Stays ended, as that house, club or team has closed: Club or activity in-charge, Chess Club.";
+    expect(cameBackWords([charge("taken")])).toBe(said);
+    expect(cameBackWords([charge("changed_since")])).toBe(said);
+    expect(cameBackWords([charge("back")])).toBe("Given back: Club or activity in-charge, Chess Club.");
+    expect(cameBackWords([item("Class teacher, 3-A", "taken"), charge("taken")])).toBe(
+      `Stays ended, as someone else holds it now: Class teacher, 3-A. ${said}`,
+    );
+  });
+
   it("says a department place came back without the headship when someone else heads it now", () => {
     expect(cameBackWords([item("their place in Finance", "back", { headStaysEnded: true, dept: "Finance" })])).toBe(
       "Given back: their place in Finance. Their place in Finance came back without the headship, as someone else heads Finance now.",
@@ -166,6 +177,24 @@ describe("the list before Save (L7b)", () => {
     const open = standLine({ kind: "lesson", lesson: "English, 3-A", handedTo: null, from: null, takers: ["Meena Iyer"] });
     expect(open.what).toBe("English, 3-A, which they teach, not handed over");
     expect(open.then).toContain("it needs a substitute each time it runs: Meena Iyer arranges them");
+  });
+
+  it("says from which day Bus 4 has no driver after Ramesh (driver), where to choose one, and who has it after that", () => {
+    const bus = { kind: "bus", bus: "Bus 4", job: "driver", from: "2027-02-21", to: null, after: null } as const;
+    expect(standLine(bus)).toEqual({
+      what: "Driver of Bus 4",
+      then: "Bus 4 has no driver from Sunday, 21 February 2027: choose one on the bus's page, under Transport.",
+    });
+    expect(standLine({ ...bus, to: "2027-02-28", after: "Suresh" }).then).toBe(
+      "Bus 4 has no driver from Sunday, 21 February 2027 to Sunday, 28 February 2027: choose one on the bus's page, under Transport. After that Suresh is its driver.",
+    );
+    expect(standLine({ ...bus, to: "2027-02-21" }).then).toBe(
+      "Bus 4 has no driver on Sunday, 21 February 2027: choose one on the bus's page, under Transport.",
+    );
+    expect(standLine({ ...bus, job: "marshal", to: "2027-02-28", after: "Lata" })).toEqual({
+      what: "Marshal of Bus 4",
+      then: "Bus 4 has no marshal from Sunday, 21 February 2027 to Sunday, 28 February 2027: choose one on the bus's page, under Transport. After that Lata is its marshal.",
+    });
   });
 
   it("orders every kind of the child's list, each once, the test that refuses the save first", () => {

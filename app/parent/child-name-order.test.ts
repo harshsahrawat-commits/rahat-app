@@ -17,9 +17,11 @@ const { saved } = vi.hoisted(() => ({ saved: { name: undefined as string | undef
 vi.mock("./DetailsSection", () => ({ default: ({ onNameChanged }: { onNameChanged: (name?: string) => void }) => createElement("button", { onClick: () => onNameChanged(saved.name) }, "Name changed") }));
 vi.mock("./AskTheSchool", () => ({ default: () => null }));
 vi.mock("./AttendanceSection", () => ({ default: () => null }));
+vi.mock("./BusSection", () => ({ default: () => null }));
 vi.mock("./LeaveSection", () => ({ default: () => null }));
 vi.mock("./EarlyCollectionSection", () => ({ default: () => null }));
 vi.mock("./DocumentsSection", () => ({ default: () => null }));
+vi.mock("./CertificatesSection", () => ({ default: () => null }));
 vi.mock("./LeavingSection", () => ({ default: () => null }));
 vi.mock("./RemarksSection", () => ({ default: () => null }));
 vi.mock("./ResultsSection", () => ({ default: () => null }));

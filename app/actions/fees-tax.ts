@@ -3,8 +3,9 @@
 /**
  * Accounts' side of the yearly fee certificate for income tax (docs/fees.md,
  * part 9): on Kabir's fees page Mr Arun makes the certificate for a parent at
- * the window, or for a child who left more than 90 days ago, whose family can
- * no longer open it themselves. Which fee heads count he marks on the Fee
+ * the window, or for a child who left longer ago than the school's days for a
+ * family (90 unless it chose another number, #1187), whose family can no
+ * longer open it themselves. Which fee heads count he marks on the Fee
  * plan page (markFeesForTax() in ./fees-plan.ts); it is not here, so that page
  * carries no printer.
  *

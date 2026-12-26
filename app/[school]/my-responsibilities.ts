@@ -31,8 +31,12 @@ import { isBuiltInResponsibility } from "@/lib/school/responsibilities";
 import { andList } from "./admin/subjects/copy";
 import { isCurrent, type StaffWork } from "./admin/staff/work-read";
 
-/** One line of the list: what the person holds, and where, when it applies somewhere in particular. */
-export type ResponsibilityLine = { key: string; what: string; where: string | null };
+/**
+ * One line of the list: what the person holds, and where, when it applies
+ * somewhere in particular. In charge of a house, a club or a team, `group` is
+ * the one whose page the line opens (./clubs/[studentGroupId]).
+ */
+export type ResponsibilityLine = { key: string; what: string; where: string | null; group?: string };
 
 export type ResponsibilityWords = {
   classTeacherOf: (section: string) => string;
@@ -124,7 +128,7 @@ export function responsibilityLines(
   const others = duties
     .filter((d) => !isBuiltInResponsibility(d.code))
     .sort((a, b) => rank(a.code) - rank(b.code) || a.label.localeCompare(b.label))
-    .map((d) => ({ key: d.id, what: d.label, where: d.where }));
+    .map((d) => ({ key: d.id, what: d.label, where: d.where, ...(d.studentGroupId ? { group: d.studentGroupId } : {}) }));
 
   const teams = [...departments]
     .sort((a, b) => a.order - b.order || a.department.localeCompare(b.department))

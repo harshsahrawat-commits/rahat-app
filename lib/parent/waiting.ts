@@ -27,9 +27,12 @@
  * about a note on a child, a teacher's words or Rahat's plain fact
  * (lib/waiting/told-items.ts; memory's idea B), and a substitution in a
  * child's Section on its day, as a quiet line (lib/waiting/substitution-items.ts;
- * audit F-281), and each child the office recorded collected early at
+ * audit F-281), each child the office recorded collected early at
  * reception, or said was a wrong entry (lib/waiting/family-collection-items.ts;
- * docs/early-collection.md). Today's meetings and classes also sit
+ * docs/early-collection.md), a change to the bus, the stop or the time a child rides,
+ * with the days and the reason (lib/waiting/bus-change-item.ts;
+ * docs/transport.md, part 3), and the school's answer to a certificate the
+ * family asked for (lib/documents/family-certificates.ts; the office plan's A3). Today's meetings and classes also sit
  * in "Waiting for you" until they end, unless every child invited can't come,
  * and come back with the lists for the bar ten minutes before (pull request
  * 5; lib/my-calendar/soon.ts). A teacher's questions add
@@ -63,9 +66,12 @@ import { isChangeable } from "@/lib/attendance/register";
 import { isAbsenceNote } from "@/lib/requests/absence";
 import { parentCalendarItems, type FamilyCalendarNews } from "@/lib/waiting/calendar-items";
 import { childChangeItems, type ChildChange } from "@/lib/waiting/child-changes";
+import { certificateAnswerItems, type FamilyCertificateRequest } from "@/lib/documents/family-certificates";
 import { documentItems } from "@/lib/waiting/document-items";
 import { feeClaimItems, type NotReceivedClaim } from "@/lib/waiting/fee-claim-items";
 import { familyCollectionItems, type FamilyCollection } from "@/lib/waiting/family-collection-items";
+import { familyBusItems } from "@/lib/waiting/bus-change-item";
+import type { RideChange } from "@/lib/transport/ride-changes";
 import { toldItems } from "@/lib/waiting/told-items";
 import { substitutionItems, type ChildSubstitution } from "@/lib/waiting/substitution-items";
 import type { ToldToFamily } from "@/lib/memory/tellings";
@@ -161,6 +167,8 @@ export function familyLists(
   feeClaims: readonly NotReceivedClaim[] = [],
   details: ReadonlyMap<string, { confirmation: Confirmation | null; checks: readonly DetailCheck[] }> = new Map(),
   collections: readonly FamilyCollection[] = [],
+  busChanges: readonly RideChange[] = [],
+  certificates: ReadonlyMap<string, readonly FamilyCertificateRequest[]> = new Map(),
 ): FamilyLists {
   const waiting: (WaitingItem & Whose & AbsenceTag)[] = [];
   const information: (InfoItem & Whose & AbsenceTag)[] = [];
@@ -195,6 +203,8 @@ export function familyLists(
       ...substitutionItems(child, substitutions.get(child.id) ?? [], today),
       ...feeClaimItems(child, feeClaims, today),
       ...familyCollectionItems(child, collections, today),
+      ...familyBusItems(child, busChanges),
+      ...certificateAnswerItems(child, certificates.get(child.id) ?? [], today),
     ]) {
       if (!cleared.has(clearedName(child.schoolId, item.key))) information.push({ ...item, ...whose });
     }
@@ -256,6 +266,8 @@ export function possibleKeys(
   substitutions: ReadonlyMap<string, readonly ChildSubstitution[]> = new Map(),
   feeClaims: readonly NotReceivedClaim[] = [],
   collections: readonly FamilyCollection[] = [],
+  busChanges: readonly RideChange[] = [],
+  certificates: ReadonlyMap<string, readonly FamilyCertificateRequest[]> = new Map(),
 ): { schoolId: string; key: string }[] {
   const fromRegisters = children.flatMap((child) => {
     const own = marks.get(child.id) ?? [];
@@ -270,6 +282,8 @@ export function possibleKeys(
       ...substitutionItems(child, substitutions.get(child.id) ?? [], today),
       ...feeClaimItems(child, feeClaims, today),
       ...familyCollectionItems(child, collections, today),
+      ...familyBusItems(child, busChanges),
+      ...certificateAnswerItems(child, certificates.get(child.id) ?? [], today),
     ].map((i) => ({
       schoolId: child.schoolId,
       key: i.key,

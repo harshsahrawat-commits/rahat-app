@@ -16,4 +16,12 @@ describe("a question from the Rahat bar, spoken or typed", () => {
     expect((await asked({})).typed).toBe(false);
     expect((await asked({ spoken: false })).typed).toBe(false);
   });
+
+  it("carries the request Rahat last asked \"Which Section?\" about, and nothing longer than such a request can be (#1583)", async () => {
+    expect((await asked({ after: "Rahat, open the register." })).after).toBe("Rahat, open the register.");
+    expect((await asked({})).after).toBeNull();
+    expect((await asked({ after: "   " })).after).toBeNull();
+    expect((await asked({ after: 4 })).after).toBeNull();
+    expect((await asked({ after: "open ".repeat(100) })).after).toBeNull();
+  });
 });

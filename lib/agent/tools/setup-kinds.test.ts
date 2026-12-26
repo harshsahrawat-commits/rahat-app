@@ -203,7 +203,7 @@ describe("Rahat's School set-up, kinds of account and abilities", () => {
     expect(await said({ person: "Sunita", ability: null })).toMatchObject({ notFound: "Ask the admin which ability." });
     expect(await said({ person: "Sunita", ability: "health.see", section: "9-Z" })).toMatchObject({ notFound: expect.stringContaining("9-Z") });
     // A feature not built is not an ability the bar can name.
-    expect(() => named(asAdmin(), "change_ability").input.parse({ ...ABILITY, person: "Sunita", ability: "transport.manage" })).toThrow();
+    expect(() => named(asAdmin(), "change_ability").input.parse({ ...ABILITY, person: "Sunita", ability: "library.manage" })).toThrow();
   });
 
   it("ends one of a person's abilities on its last day", async () => {
@@ -220,7 +220,7 @@ describe("Rahat's School set-up, kinds of account and abilities", () => {
 });
 
 describe("taking away salaries or health information that Finance or Medical gives (#967)", () => {
-  const NAMES: Record<string, string> = { finance: "Finance", medical: "Medical", office: "Office" };
+  const NAMES: Record<string, string> = { finance: "Finance", medical: "Medical", office: "Office", transport: "Transport" };
   const place = (staff: number, key: string, over: Partial<DepartmentPlace> = {}): DepartmentPlace => ({
     staffId: uid(staff),
     department: NAMES[key] ?? key,
@@ -231,6 +231,7 @@ describe("taking away salaries or health information that Finance or Medical giv
     to: null,
     joinedOn: null,
     leftOn: null,
+    accessWaits: false,
     ...over,
   });
   const withPlaces = (places: DepartmentPlace[], over: Partial<SetupKindReads> = {}) => reads({ departmentPlaces: vi.fn(async () => places), ...over });
@@ -296,6 +297,41 @@ describe("taking away salaries or health information that Finance or Medical giv
     expect((await read(taken)).throughDepartments).toEqual(["Finance would let them look after salaries, but that was taken away on their Staff page"]);
     // A take-away already in force is not offered again.
     expect((await takeAway(taken, {})).output).toMatchObject({ notProposed: expect.stringContaining("has that already") });
+  });
+
+  it("tells the admin reading Tarun that he looks after the school's buses through Transport, and offers to take that away", async () => {
+    const transport = withPlaces([place(61, "transport")]);
+    const read = (await run(asAdmin(transport), "kinds_of_account", { kind: null, person: "Tarun" })).output as Record<string, unknown>;
+    expect(read.throughDepartments).toEqual(["Looks after the school's buses and sees every child's stop through Transport"]);
+    expect((await takeAway(transport, { ability: "transport.manage" })).card).toMatchObject({ proposal: { staffId: uid(61), code: "transport.manage", given: false, through: "Transport" } });
+  });
+
+  it("never tells the admin that Tarun, in Transport, sees every child's stop at a school that does not use Rahat's transport yet, only that he will", async () => {
+    const read = async (r: SetupKindReads) => (await run(asAdmin(r), "kinds_of_account", { kind: null, person: "Tarun" })).output as Record<string, unknown>;
+    const waiting = place(61, "transport", { accessWaits: true });
+    expect((await read(withPlaces([waiting]))).throughDepartments).toEqual([
+      "Will look after the school's buses and see every child's stop through Transport once the school uses Rahat's transport, which it does not yet",
+    ]);
+    // Taken away on the Staff page, it is not coming either.
+    const taken = withPlaces([waiting], { abilities: vi.fn(async () => [...ABILITIES, ability(58, 61, "transport.manage", { given: false, from: "2026-10-01" })]) });
+    expect((await read(taken)).throughDepartments).toEqual(["Transport would let them look after the school's buses and see every child's stop, but that was taken away on their Staff page"]);
+  });
+
+  it.each([[true, false], [false, true]])("reads from the database whether the school uses Rahat's transport (%s), for a place in Transport alone", async (uses, waits) => {
+    const PLACE = { staff_id: uid(61), valid_from: "2026-06-01", valid_to: null, carries_access: true };
+    const db = (on: { data: boolean | null; error?: { message: string } }) =>
+      createMockSupabase({
+        responses: {
+          "departments.select": { data: [{ id: "fin", name: "Finance", built_in_key: "finance", is_on: true }, { id: "bus", name: "Buses", built_in_key: "transport", is_on: true }] },
+          "department_members.select": { data: ["fin", "bus"].map((d) => ({ ...PLACE, department_id: d })) },
+          "staff.select": { data: [{ id: uid(61), joined_on: null, left_on: null }] },
+          "rpc.transport_on": on,
+        },
+      }) as unknown as ServerSupabase;
+    const places = await REAL_SETUP_KIND_READS.departmentPlaces({ ...ctxFor(ADMIN), db: db({ data: uses }) });
+    expect(places.map((p) => [p.department, p.accessWaits])).toEqual([["Finance", false], ["Buses", waits]]);
+    // When that cannot be read it is an error, never a guess about who sees children's stops.
+    await expect(REAL_SETUP_KIND_READS.departmentPlaces({ ...ctxFor(ADMIN), db: db({ data: null, error: { message: "down" } }) })).rejects.toThrow();
   });
 
   it("tells the admin only of Tarun's own place in Finance that gives salaries today, and calls it taken away only by a take-away for the whole school that has begun", async () => {

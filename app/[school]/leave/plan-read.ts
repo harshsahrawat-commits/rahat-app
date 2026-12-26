@@ -291,17 +291,9 @@ export async function readLongLeavePlan(
         .range(a, b),
     ),
     // Every class a long leave's plan handed over for any of these days, whoever's leave: each is an extra period (#1743).
-    allPages((a, b) =>
-      supabase
-        .from("leave_plan_changes")
-        .select("id, leave_staff_id, teaching_group_id, from_on, to_on, ended_on, lesson_ids")
-        .eq("school_id", schoolId)
-        .eq("kind", "group")
-        .lte("from_on", leave.endsOn)
-        .gte("to_on", firstDay)
-        .order("id")
-        .range(a, b),
-    ),
+    // By the function, not the table: a Leave approver who arranges no substitutions reads there only the leaves they
+    // approve, and would count too few (#1795).
+    allPages((a, b) => supabase.rpc("handed_over_periods", { p_school: schoolId, p_from: firstDay, p_to: leave.endsOn }).order("id").range(a, b)),
   ]);
 
   const rules: PlanRules = { maxADay: settings.coverMaxADay, principal: settings.coverPrincipal, order: settings.coverOrder };
@@ -331,11 +323,13 @@ export async function readLongLeavePlan(
     coversThisMonth: coversByStaff(monthCovers),
     booked: bookedFor(leave.staffId, arranged.map((c) => ({ lessonId: c.lesson_id, onDate: c.on_date, staffId: c.staff_id })), data.lessons),
     // One given back early ends the day before it is the teacher's again.
-    handed: extra.flatMap((r) =>
-      r.teaching_group_id
-        ? [{ fromStaffId: r.leave_staff_id, groupId: r.teaching_group_id, from: r.from_on, to: r.ended_on ? addDays(r.ended_on, -1) : r.to_on, lessonIds: r.lesson_ids }]
-        : [],
-    ),
+    handed: extra.map((r) => ({
+      fromStaffId: r.leave_staff_id,
+      groupId: r.teaching_group_id,
+      from: r.from_on,
+      to: r.ended_on ? addDays(r.ended_on, -1) : r.to_on,
+      lessonIds: r.lesson_ids,
+    })),
     recorded: recorded.map((l) => ({ id: l.id, weekday: l.weekday, periodId: l.period_id })),
   });
   // What is handed over is no longer planned: once her leave has begun, a group handed over from tomorrow still runs today.

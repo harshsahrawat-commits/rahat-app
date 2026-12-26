@@ -35,6 +35,18 @@ export const BAR_WORDS = {
   /** Under a question Rahat answered by opening a page. */
   opening: (title: string) => `Opening ${title}…`,
   /**
+   * A request for the attendance register that names no Section, when it
+   * opens for more than one of the person's Sections: a button to each
+   * follows (lib/agent/pages.ts, #1583).
+   */
+  whichSection: "Which Section?",
+  /**
+   * The same, when more registers open than an answer has buttons for: the
+   * bar sends the person's reply with the request, and a reply that is one
+   * of those Sections' whole name opens its register (lib/agent/pages.ts).
+   */
+  nameSection: (example: string) => `Which Section? Say or type its name, such as "${example}".`,
+  /**
    * The bar's button that moves the chat into the panel beside the page (pull
    * request 6), named for what it does, since "Continue" alone left a teacher
    * unsure whether it would send something (#623).

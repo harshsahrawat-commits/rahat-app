@@ -31,12 +31,16 @@ export type SetupField =
   | "family"
   // The notice period's box for the days after a member of staff's last day (Part 9)
   | "leaver"
+  // Its box for the days a family keeps after their child's last day (#1187)
+  | "familyLeaver"
   | "responsibility"
   | "section"
   | "sections"
   | "classLevel"
   | "departments"
   | "subject"
+  // The house, club or team a teacher is in charge of (20261223080000)
+  | "studentGroup"
   | "from"
   | "endsOn"
   | "label"
