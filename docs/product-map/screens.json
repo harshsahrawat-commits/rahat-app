@@ -23237,7 +23237,13 @@
     {
      "label": "Open clubs (an item in For your information)",
      "to": "/parent/children/[studentId]",
-     "when": "the school gave the places of its clubs in the last 30 days",
+     "when": "the school gave the child a place in a club in the last 30 days",
+     "at": "components/app/InformationCard.tsx:93"
+    },
+    {
+     "label": "Aarav's page (an item in For your information)",
+     "to": "/parent/children/[studentId]",
+     "when": "in the last 30 days there was no place for the child in the clubs the family chose",
      "at": "components/app/InformationCard.tsx:93"
     },
     {
@@ -23733,7 +23739,13 @@
     {
      "label": "Open clubs (an item in For your information)",
      "to": "/parent/children/[studentId]",
-     "when": "the school gave the places of its clubs in the last 30 days",
+     "when": "the school gave the child a place in a club in the last 30 days",
+     "at": "components/app/InformationCard.tsx:93"
+    },
+    {
+     "label": "Aarav's page (an item in For your information)",
+     "to": "/parent/children/[studentId]",
+     "when": "in the last 30 days there was no place for the child in the clubs the family chose",
      "at": "components/app/InformationCard.tsx:93"
     },
     {
@@ -23876,11 +23888,11 @@
    "shows": [
     "The child's full name, back to the child's page",
     "'One moment.' while the child and the clubs load",
-    "Heading 'Aarav's clubs' and 'Give a first, a second and a third choice by the end of 5 January 2027.' (with two clubs on offer a first and a second, with one 'Say by the end of 5 January 2027 if Aarav joins this club.'); beside it how the places are given: once a club on offer has a number of places 'If a club fills up, the children who chose are put in one random order, and each in turn gets the highest choice that still has a place.', or that the children take turns, or that those whose families chose first go first; always 'The school decides which child gets a place in each club.' when the school picked that",
+    "Heading 'Aarav's clubs' and 'Give a first, a second and a third choice by the end of 5 January 2027.' (with two clubs on offer a first and a second, with one 'Say by the end of 5 January 2027 if Aarav joins this club.'); beside it how the places are given: once a club on offer has a number of places 'If a club fills up, the children who chose are put in one random order, and each in turn gets the highest choice that still has a place.', or that the children take turns, or that those whose families chose first go first, with 'If you change your choices, your child goes behind those who chose before.' or, for a family asked again because a club it chose is gone, 'Your child keeps the same turn when you choose again now.'; always 'The school decides which child gets a place in each club.' when the school picked that",
     "A card for each club on offer to the child's Class, by name: 'New' on one that was not on offer when families chose before, the school's line about it ('Fridays, last period'), what it is, 'What children learn' and what that is, '30 places', 'In charge: Sunita Teacher Test', and 'First', 'Second' and 'Third' (one 'Choose' when it is the only club); the pressed one is filled dark, and pressing another club's takes the choice from it",
     "'Your choices' beside them: 'First', 'Second' and 'Third', each with its club or 'Not chosen yet'; 'No club' with 'Tick this if Aarav joins none of these clubs this time.'; and 'Save'",
     "Under Save: 'Give all three choices, or tick No club.' when some are missing; 'Saved. You can change it until the end of 5 January 2027.'; and who chose last, 'Chosen by Pooja Test (Mother) on 22 December 2026.'",
-    "A chosen club that has closed since: 'A club you chose has closed. Choose again.', with the other choices kept",
+    "A chosen club that has closed since, or is not for the child's Class any more: 'A club you chose is no longer on offer. Choose again.', with the other choices kept",
     "When the school asks nothing of this child: 'The school isn't asking about clubs now.'",
     "An address that names a child who isn't theirs: 'Not on your list' and 'That child isn't on your list.', with 'Children' back to the parent's home"
    ],

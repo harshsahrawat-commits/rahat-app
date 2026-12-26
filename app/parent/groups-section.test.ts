@@ -115,9 +115,9 @@ describe("the line over them while the school asks families to choose clubs", ()
     expect((await asked({ ...ROUND, answer: answer([]) })).says[0]).toBe("Your family chose no club this time.");
   });
 
-  it("one whose chosen club has closed is asked to choose again", async () => {
+  it("one whose chosen club is no longer on offer is asked to choose again", async () => {
     expect(await asked({ ...ROUND, answer: answer(["g5", null, "g6"]), askAgain: true })).toEqual({
-      says: ["A club you chose has closed. Choose again.", "Families choose clubs until the end of 10 January 2027."],
+      says: ["A club you chose is no longer on offer. Choose again.", "Families choose clubs until the end of 10 January 2027."],
       link: ["Choose clubs", "/parent/children/meera/clubs"],
     });
   });

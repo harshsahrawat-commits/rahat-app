@@ -93,7 +93,7 @@ function Choice({ studentId, round }: { studentId: string; round: FamilyClubRoun
     <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-md border border-border bg-surface px-5 py-4">
       <div className="min-w-0">
         {answered ? <p className="text-text text-[18px] leading-[1.5] [overflow-wrap:anywhere]">{chosen.length > 0 ? CLUBS.chose(andList(chosen)) : CLUBS.choseNone}</p> : null}
-        {round.askAgain ? <p className="text-text text-[18px] leading-[1.5]">{CLUB_ITEM_COPY.closed}</p> : null}
+        {round.askAgain ? <p className="text-text text-[18px] leading-[1.5]">{CLUB_ITEM_COPY.goneFromOffer}</p> : null}
         <p className={answered ? "mt-1 text-muted text-[15px] leading-[1.5]" : "text-text text-[18px] leading-[1.5]"}>{CLUBS.asking(dayWords(round.lastDay))}</p>
       </div>
       <Link

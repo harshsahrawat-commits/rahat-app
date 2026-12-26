@@ -139,16 +139,17 @@ function Choosing({
     const next = await fetchClubChoices(studentId);
     setSaving(false);
     setSaved(true);
-    if (next.ok && next.value?.id === round.id) onRound(next.value);
+    // Not read back: the choices are kept all the same, so the page no longer asks for them.
+    onRound(next.ok && next.value?.id === round.id ? next.value : { ...round, answer: null, askAgain: false });
   };
 
   const full = whenClubsFill(round);
   return (
     <>
       <p className="mt-3 max-w-[80ch] text-muted text-[18px] leading-[1.6]">
-        {COPY.asks[size]?.(first, day)} {full ? COPY.whenFull[full] : null}
+        {COPY.asks[size]?.(first, day)} {full ? COPY.whenFull[full] : null} {full === "first_come" ? (round.askAgain ? COPY.keepsTurn : COPY.losesTurn) : null}
       </p>
-      {round.askAgain ? <p className="mt-2 text-text text-[18px] leading-[1.6]">{CLUB_ITEM_COPY.closed}</p> : null}
+      {round.askAgain ? <p className="mt-2 text-text text-[18px] leading-[1.6]">{CLUB_ITEM_COPY.goneFromOffer}</p> : null}
 
       <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-12 2xl:grid-cols-[minmax(0,1fr)_360px] 2xl:gap-16">
         <div className="@container min-w-0">
