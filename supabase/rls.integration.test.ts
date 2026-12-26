@@ -34,7 +34,7 @@ import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk } from "../lib/requests/cover";
 import { holderOf } from "../lib/pay/salaries";
-import { sideOf, staffMeFrom } from "../lib/requests/read";
+import { handOverCouldClose, sideOf, staffMeFrom } from "../lib/requests/read";
 import { readsSectionAttendance } from "../app/[school]/classes/read";
 import { countTest } from "../app/[school]/marks/read";
 import { readPlacedChildren } from "../app/[school]/admin/teaching/read";
@@ -67176,6 +67176,42 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const heldSince = one(await client.query<{ h: string }>("select to_json(held_since)#>>'{}' as h from staff where id = $1", [adm])).h;
         const screen = new Map(rows.map((r) => [r.id, sideOf(r, { staffId: adm, childIds: new Set() }, heldSince)]));
         expect(seen.map((id) => screen.get(id))).toEqual(await sides(seen));
+        // Mrs Sharma's news tells a close by the hand-over from seven quiet days by the day it closed (lib/requests/read.ts,
+        // handOverCouldClose) and then reads Rahat's line: the database closes on seven quiet days only after the last day.
+        // Mrs Sharma's own question to Mr Sen, whose last day was yesterday, is closed by the clock for comparison.
+        await as(null);
+        const tsec = await staffOf(TSEC);
+        const quiet = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'staff', $2, 'tpri', 'question', 'Sports day lists', now() - interval '9 days', ${TODAY} - 9, now() - interval '9 days', ${TODAY} - 1) returning id`,
+          [S1, tpri],
+        );
+        await toPerson(quiet, tsec, "tsec", "now() - interval '9 days'");
+        await client.query("select requests_upkeep()");
+        await as(TPRI);
+        const hers = (
+          await client.query<{ id: string; state: string; closed_side: string | null; closed_at: string | null; expires_on: string; line: string | null }>(
+            `select r.id, r.state, r.closed_side, to_json(r.closed_at)#>>'{}' as closed_at, r.expires_on::text as expires_on,
+                    (select m.line from request_messages m where m.request_id = r.id and m.side = 'rahat' order by m.sent_at desc limit 1) as line
+               from requests r where r.id = any($1)`,
+            [[fromAnita, toAnita, quiet]],
+          )
+        ).rows;
+        expect(hers.length).toBe(3);
+        expect(hers.map((r) => [r.id, r.state, r.line, handOverCouldClose(r)]).sort()).toEqual(
+          [
+            [fromAnita, "expired", "handed_on", true],
+            [toAnita, "expired", "handed_on", true],
+            [quiet, "expired", "expired", false],
+          ].sort(),
+        );
+        // She reads the hand-over's line herself, as the news does.
+        const lines = await client.query<{ request_id: string; body: string }>(
+          "select request_id, body from request_messages where request_id = any($1) and line = 'handed_on'",
+          [[fromAnita, toAnita, quiet]],
+        );
+        expect(lines.rows.map((m) => m.request_id).sort()).toEqual([fromAnita, toAnita].sort());
+        expect(lines.rows.every((m) => m.body === toColleague)).toBe(true);
       });
     });
 

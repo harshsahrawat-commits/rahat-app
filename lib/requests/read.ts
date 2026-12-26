@@ -23,6 +23,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { istDayOf } from "@/lib/admissions/status-view";
 import { todayInIndia } from "@/lib/attendance/register";
 import { headshipOn } from "@/lib/school/departments";
 import { readData } from "@/lib/supabase/read-guard";
@@ -101,6 +102,12 @@ export type RequestSummary = {
   closedBy: string | null;
   declineReason: DeclineReason | null;
   declineWords: string | null;
+  /**
+   * Rahat's line when the admin account's hand-over closed it (line 'handed_on', migration 20261223150000), which
+   * names who looks after the account now; null for every other close, seven quiet days included, so the news never
+   * tells the other person "Nobody wrote for seven days" about a conversation that closed because of a hand-over.
+   */
+  handedOnLine: string | null;
 };
 
 /** One message in a conversation, Rahat's own lines included. */
@@ -287,7 +294,27 @@ export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: M
     closedBy: row.closed_by,
     declineReason: row.decline_reason as DeclineReason | null,
     declineWords: row.decline_words,
+    handedOnLine: null,
   };
+}
+
+/**
+ * Whether Rahat's close could be the admin account's hand-over's. Seven quiet days close a conversation only once its
+ * last day (expires_on) has passed in India's time, so one Rahat closed as expired on or before that day was closed by
+ * the hand-over, the only other close that ends it so (20261223150000). One whose last day had already passed when the
+ * hand-over came, in the hour before the clock would have closed it, reads as seven quiet days, which it also was.
+ */
+export const handOverCouldClose = (r: Pick<RequestRow, "state" | "closed_side" | "closed_at" | "expires_on">) =>
+  r.state === "expired" && r.closed_side === "rahat" && r.closed_at !== null && istDayOf(r.closed_at) <= r.expires_on;
+
+/** Rahat's hand-over line on each conversation the hand-over could have closed, read in batches of IDS_PER_READ ids. */
+async function handedOnLines(db: Db, rows: readonly RequestRow[]): Promise<Map<string, string>> {
+  const ids = rows.filter(handOverCouldClose).map((r) => r.id);
+  if (ids.length === 0) return new Map();
+  const read = await Promise.all(
+    idBatches(ids).map(async (batch) => readData(await db.from("request_messages").select("request_id, body").in("request_id", batch).eq("line", "handed_on")) ?? []),
+  );
+  return new Map(read.flat().map((m) => [m.request_id, m.body]));
 }
 
 /**
@@ -322,9 +349,9 @@ async function withRecipients(db: Db, rows: RequestRow[], me: Me): Promise<Reque
   );
   const recipients = read.flat();
   const current = new Map(recipients.map((r) => [r.request_id, r]));
-  const heldSince = await heldSinceFor(db, rows, me);
+  const [heldSince, lines] = await Promise.all([heldSinceFor(db, rows, me), handedOnLines(db, rows)]);
   const today = todayInIndia();
-  const list = rows.map((r) => toSummary(r, current.get(r.id) ?? null, me, heldSince, today));
+  const list = rows.map((r) => ({ ...toSummary(r, current.get(r.id) ?? null, me, heldSince, today), handedOnLine: lines.get(r.id) ?? null }));
   return [...list.filter((r) => r.state === "open"), ...list.filter((r) => r.state !== "open")];
 }
 
@@ -428,9 +455,10 @@ export async function readConversation(db: Db, requestId: string, me: Me): Promi
   ]);
   /** Written by the person before: the account keeps its sign-in, so their messages carry it, yet they are not the reader's. */
   const before = (sentAt: string) => heldSince !== null && Date.parse(sentAt) < Date.parse(heldSince);
+  const read = readData(messages) ?? [];
   return {
-    request: toSummary(row, readData(recipient), me, heldSince),
-    messages: (readData(messages) ?? []).map((m) => ({
+    request: { ...toSummary(row, readData(recipient), me, heldSince), handedOnLine: read.find((m) => m.line === "handed_on")?.body ?? null },
+    messages: read.map((m) => ({
       id: m.id,
       side: m.side as RequestMessage["side"],
       authorName: m.author_name,

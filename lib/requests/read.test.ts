@@ -245,6 +245,50 @@ describe("reading the list", () => {
     ]);
   });
 
+  // 20261223150000: the hand-over of 9 November closed Tarun Sen's open one-to-one with Anita Rao, days before its
+  // seven quiet days were up; seven quiet days closed another on 17 November, the day after its last day.
+  it("reads Rahat's line on a conversation the admin account's hand-over closed, so the news can say so, and none for seven quiet days", async () => {
+    const line = "Anita Rao no longer looks after the admin account, so Rahat closed this. Kavita Rao looks after it from today: write to them if this still needs the admin.";
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "requests.select": (chain) =>
+          openRead(chain)
+            ? { data: [] }
+            : {
+                data: [
+                  row("r1", { state: "expired", closed_side: "rahat", closed_at: "2026-11-09T06:00:00Z" }),
+                  row("r2", { state: "expired", closed_side: "rahat", closed_at: "2026-11-16T19:00:00Z" }),
+                ],
+              },
+        "request_recipients.select": { data: [recipient("r1"), recipient("r2")] },
+        "request_messages.select": { data: [{ request_id: "r1", body: line }] },
+      },
+    });
+    const list = await readRequests(db as never, [SCHOOL], { staffId: ME, childIds: new Set() });
+    expect(list.map((r) => [r.id, r.handedOnLine])).toEqual([
+      ["r1", line],
+      ["r2", null],
+    ]);
+    // Asked about the one closed by 16 November only: 19:00 UTC on the 16th is the 17th in India, after its last day.
+    const messages = db.callsFor("request_messages");
+    expect(messages).toContainEqual(expect.objectContaining({ method: "in", args: ["request_id", ["r1"]] }));
+    expect(messages).toContainEqual(expect.objectContaining({ method: "eq", args: ["line", "handed_on"] }));
+  });
+
+  it("reads no line when nothing Rahat closed could be the hand-over's", async () => {
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "requests.select": (chain) => (openRead(chain) ? { data: [row("r2")] } : { data: [row("r1", { state: "done", closed_side: "rahat", closed_at: "2026-11-09T06:00:00Z" })] }),
+        "request_recipients.select": { data: [recipient("r1"), recipient("r2")] },
+      },
+    });
+    const list = await readRequests(db as never, [SCHOOL], { staffId: ME, childIds: new Set() });
+    expect(list.map((r) => r.handedOnLine)).toEqual([null, null]);
+    expect(db.callsFor("request_messages")).toEqual([]);
+  });
+
   it("throws on a failed read, never an empty list", async () => {
     const db = createMockSupabase({ user: { id: "u" }, responses: { "requests.select": { data: null, error: { message: "boom" } } } });
     await expect(readRequests(db as never, [SCHOOL], { staffId: ME, childIds: new Set() })).rejects.toThrow(/boom/);
@@ -339,6 +383,24 @@ describe("reading one conversation", () => {
     });
     const conversation = await readConversation(db as never, "r1", { staffId: ME, childIds: new Set() });
     expect(conversation?.messages.map((m) => authorOf(m, "u-admin", conversation.request))).toEqual(["Anita Rao", MESSAGES_WORDS.conversation.you]);
+  });
+
+  it("gives the hand-over's line, when the hand-over closed it, for the news about it", async () => {
+    const line = "Anita Rao no longer looks after the admin account, so Rahat closed this. Kavita Rao looks after it from today: write to them if this still needs the admin.";
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "requests.select": { data: row("r1", { state: "expired", closed_side: "rahat", closed_at: "2026-11-09T06:00:00Z" }) },
+        "request_recipients.select": { data: recipient("r1") },
+        "request_messages.select": {
+          data: [
+            { id: "m1", side: "asker", author_name: "Meera Iyer", author_user_id: "u-meera", body: "Can you take 3-A's register?", choice: null, drafted: false, line: null, sent_at: "2026-11-09T04:00:00Z" },
+            { id: "m2", side: "rahat", author_name: null, author_user_id: null, body: line, choice: null, drafted: false, line: "handed_on", sent_at: "2026-11-09T06:00:00Z" },
+          ],
+        },
+      },
+    });
+    expect((await readConversation(db as never, "r1", { staffId: ME, childIds: new Set() }))?.request.handedOnLine).toBe(line);
   });
 
   it("answers null for a conversation the person may not read", async () => {
