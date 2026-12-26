@@ -75,7 +75,7 @@ describe("saveProgressCard", () => {
     expect(await saveProgressCard("sunrise", { ...mrsDasForAarav, seen: READ_AT })).toEqual({ ok: true, savedAt: SAVED_AT });
     expect(supabase.callsFor("rpc.write_progress_card")[0]!.args[0]).toMatchObject({ p_seen: READ_AT });
     const stale = "Someone saved this card after you opened it. Open it again to see what they saved, then make your changes.";
-    setup({ "rpc.write_progress_card": { error: { code: "40001", hint: "progress_card_stale", message: "saved since" } } });
+    setup({ "rpc.write_progress_card": { error: { code: "23514", hint: "progress_card_stale", message: "this progress card was saved again after the page read it" } } });
     expect(await saveProgressCard("sunrise", { ...mrsDasForAarav, seen: READ_AT })).toEqual({ ok: false, error: stale, stale: true });
     // A moment that is no moment never reaches the database; nor does a save answered with no moment pass as saved.
     const asked = setup();
