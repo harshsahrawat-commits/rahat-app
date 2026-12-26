@@ -48,6 +48,12 @@ The owner, 22 December 2026 (option A):
   school's leaving certificate. The photo, the address proof, the old report
   cards and the other proofs go with the rest. An Aadhaar number on the form
   is blanked; the form has not asked for one since 22 December 2026.
+- **His parents' own details go with his** (the owner, 26 December 2026,
+  question 4): their phones, emails, address, PAN, blood group and sign-in. A
+  parent's stay while another child of theirs is at the school, while they work
+  there and while they owe fees, and go once that has ended. Their names stay
+  with the admission register's line, and the admission form stays as it was
+  sent, so it still shows what they wrote on it.
 
 One year as the time a school has until it chooses is Rahat's own suggestion,
 as are the lines marked "our reading" below; the owner can change either.
@@ -217,13 +223,13 @@ emailed or downloaded, and papers sent to his new school.
 | family_confirmations | goes | The times his family said his details were right. | our reading |
 | family_detail_changes | goes | Every earlier value of a detail his family changed. | our reading |
 | family_detail_checks | goes | The details the office asked his family to look at again. | our reading |
-| family_email_codes | waits | The record of codes sent to a parent's contact email. | #1715, question 4 |
+| family_email_codes | goes | The record of codes sent to a parent's contact email, with that parent's own details. | with his parents' details |
 | fee_child_choices | stays | The fees he was charged, such as transport. | with fee receipts |
 | fee_child_concessions | stays | The concessions he was given. | with fee receipts |
 | fee_pay_claims | stays | His family's "I've paid" and how the office settled it. | with fee receipts |
 | fee_payments | stays | Every fee payment and its receipt. | the owner, 22 December 2026 |
 | feedback_to_rahat | stays | What a parent told Rahat's team about Rahat; the school never sees it. | our reading |
-| guardians | waits | His parents' names stay with the admission register's line. Their phones, emails, address, PAN, blood group and sign-in wait. | #1715, question 4 |
+| guardians | part | His parents' names stay with the admission register's line. A parent's phones, emails, address, PAN, blood group and sign-in go, unless another child of theirs is at the school, they work there or they owe fees; they go once that has ended. A sign-in another school or a staff record still uses stays, and only this school's link to it goes (our reading). | the owner, 26 December 2026 |
 | habit_visits | goes | The times someone opened his page, which already go after 90 days. | already so |
 | identity_claims | part | The numbers that stand (APAAR ID, PEN, board registration) stay; earlier values and where each came from go. | our reading |
 | import_records | stays | Which Rahat record an imported child became, so a second import does not add him again. It holds no detail of his. | our reading |

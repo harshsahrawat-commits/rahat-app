@@ -85,6 +85,8 @@ export const NOTHING_NEW_AFTER: Readonly<Record<string, string>> = {
   child_note_lines: "Rahat's own lines, which repeat notes that are read",
   child_pattern_checks: "Rahat's own nightly look at notes that are read",
   child_patterns: "Rahat's own patterns, drawn from notes that are read",
+  family_email_codes: "a code Rahat sent to a parent's own email, which says nothing about him",
+  guardians: "a parent's own phone or address, changed later, says nothing about him and goes with his details",
   habit_visits: "someone opening his page writes nothing about him, and the visit goes after 90 days",
   events: "each line repeats a change to a record of its own, whose day counts",
   leaver_details_asked: "the clock's own row, which goes once he is kept or his details have gone",
