@@ -178,7 +178,7 @@ The owner answered on 29 November 2026: questions 1, 3, 4 and 5 are (a), and lat
 
 ## 6. Build order, as pull requests
 
-Marked as the plan-before-starting rule asks. **Parallel:** needs nothing from another task and touches no file or table another running task touches. **In order:** needs another task's result, or shares its files or tables. **Mac:** needs the owner's MacBook (a migration pushed through Remote Control, or a browser check). Only one database change is in flight at a time, so every pull request with a database change is also In order behind the project's database queue. Each database step is one pull request holding its migration and the code that uses it, never combined with other work. Pull requests with no database change share one browser check for two or three in a row.
+Marked as the plan-before-starting rule asks. **Parallel:** needs nothing from another task and touches no file or table another running task touches. **In order:** needs another task's result, or shares its files or tables. **Mac:** needs the owner's MacBook (a migration pushed through Remote Control, or a browser check). Only one database push is in flight at a time, a single change or one group of up to five, so every pull request with a database change is also In order behind the project's database queue. Each database step is one pull request holding its migration and the code that uses it, never combined with other work. Pull requests with no database change share one browser check for two or three in a row.
 
 **Can start now, in the cloud**
 
@@ -189,7 +189,7 @@ Marked as the plan-before-starting rule asks. **Parallel:** needs nothing from a
 | L3 | Safety net: from the day after a teacher's last day, each of her lessons nobody has taken over shows on the Substitution page as needing a teacher (#1106). A warning only: until L6b's database change (20261201130000) the database saved a substitute only for a teacher who is absent (`confirm_cover()`, `cover_teacher_present`; `substitutions.absence_id` was not null), so the fix it points to is the admin giving the lesson to another teacher in the timetable. Day-by-day substitutes for a leaver's lessons join L6 (coordinator, 29 Nov 22:19Z) | no | Parallel; Mac browser check |
 | L4 | Rahat's emails can carry attached files (for L9 and L13). Built: `attachments` on `sendEmail()` and `sendTrackedEmail()`, `lib/email/resend.ts`; described in `docs/leaving.md` | no | Parallel |
 
-**The database lane, one at a time**
+**The database lane, one push at a time**
 
 | # | Pull request | Database change | Mark |
 |---|---|---|---|

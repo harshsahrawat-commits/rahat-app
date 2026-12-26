@@ -86,7 +86,7 @@ describe("Setting homework", () => {
     const hints: [string, string][] = [
       ["homework_not_yours", "Only a teacher of that class sets or changes its homework."],
       ["homework_due_day", "Pick a school day after today, in this school year."],
-      ["homework_no_children", "One class has no children on that day."],
+      ["homework_no_children", "One class has no children on that day, so no family would read it."],
       ["homework_classes", "Pick at least one class."],
     ];
     for (const [hint, error] of hints) {

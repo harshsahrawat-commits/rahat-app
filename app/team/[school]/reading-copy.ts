@@ -26,6 +26,8 @@ const PLACEMENT_NAMES = {
   medical: "Medical",
   library_lab: "Library and laboratory",
   transport: "Transport",
+  driver: "Driver",
+  marshal: "Marshal",
   support: "Support, no access",
 } satisfies Record<Placement, string>;
 
