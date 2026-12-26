@@ -666,7 +666,7 @@ describe("taking away salaries or health information that Finance or Medical giv
 
   it("names an ability of Omkar's own that runs until 31 March by its last day, whether he is asked about seeing health information or about health.manage, and never sends the admin in a circle", async () => {
     const seeing = { person: "Omkar", ability: "health.see" };
-    const lasts = (words: string) => `what they were given on its own (${words}) holds until its last day, 31 Mar 2027, unless it is taken away from an earlier day on their page under Staff`;
+    const lasts = (words: string) => `what they were given on its own (${words}) holds until its last day, 31 Mar 2027, unless it is ended sooner on their page under Staff`; // #1977
     // Given health.manage on his own until 31 March: stopping him seeing it names that ability and its last day.
     const manageUntil = omkarWith([], [...ABILITIES, ability(57, 63, "health.manage", { to: "2027-03-31" })]);
     expect((await takeAway(manageUntil, seeing)).output).toEqual({
@@ -675,6 +675,11 @@ describe("taking away salaries or health information that Finance or Medical giv
     // Asked then about health.manage, the same ability, never "nothing to take away" with no word of it.
     expect((await takeAway(manageUntil, { person: "Omkar", ability: "health.manage" })).output).toEqual({
       notProposed: `Omkar Office Test's kind of account, Office, doesn't give that, so there is nothing to take away: ${lasts(OWN_MANAGE)}.`,
+    });
+    // One on its last day, today, can be ended no sooner, and the answer doesn't say it can (#1977).
+    const lastToday = omkarWith([], [...ABILITIES, ability(57, 63, "health.manage", { to: "2026-11-05" })]);
+    expect((await takeAway(lastToday, { person: "Omkar", ability: "health.manage" })).output).toEqual({
+      notProposed: `Omkar Office Test's kind of account, Office, doesn't give that, so there is nothing to take away: what they were given on its own (${OWN_MANAGE}) holds until its last day, 5 Nov 2026.`,
     });
     // In Medical, and given seeing it on his own until 31 March: both are named.
     const seeUntil = omkarWith([place(63, "medical")], [...ABILITIES, ability(57, 63, "health.see", { to: "2027-03-31" })]);

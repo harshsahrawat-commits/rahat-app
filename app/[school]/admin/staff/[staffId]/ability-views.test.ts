@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import { DEFAULT_TERMS } from "@/lib/terms";
@@ -36,5 +38,19 @@ describe("a person's abilities on their page in School set-up, once 2027-28 is s
   it("with 2027-28 started early, says 31 March for one given until 30 June, and 'ended with 2026-27' for one to begin on 5 April", async () => {
     expect((await read("2027-03-28", { valid_to: "2027-06-30" }))[0]).toMatchObject({ to: "2027-03-31", ended: null });
     expect((await read("2027-03-28", { valid_from: "2027-04-05" }))[0]).toMatchObject({ ended: "ended with 2026-27" });
+  });
+});
+
+describe("the day 'Ends on' starts from, on a person's page in School set-up (#1977)", () => {
+  const dated = { valid_from: "2026-06-01", valid_to: "2027-01-15" };
+
+  it("is today for a permission that has begun and has a last day ahead, and the date box takes that day", async () => {
+    expect((await read("2026-12-27", dated))[0]).toMatchObject({ endFrom: "2026-12-27" });
+    expect(readFileSync(join(__dirname, "PersonManager.tsx"), "utf8")).toContain("min={a.endFrom ?? a.from}");
+  });
+
+  it("is left at its first day for one with no last day, and for one that has not begun", async () => {
+    expect((await read("2026-12-27"))[0]).not.toHaveProperty("endFrom");
+    expect((await read("2026-12-27", { valid_from: "2027-01-10", valid_to: "2027-03-31" }))[0]).not.toHaveProperty("endFrom");
   });
 });

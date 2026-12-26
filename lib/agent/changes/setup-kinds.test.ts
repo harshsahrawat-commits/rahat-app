@@ -306,7 +306,7 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     await r.give_ability!.carryOut({ ...GIVE, scope: "section", sectionId: uid(41), section: "4-A" }, CTX);
     expect(a.recordAbility).toHaveBeenCalledWith("dev-school", { staffId: uid(62), code: "health.see", given: true, scope: "section", classLevelIds: null, sectionId: uid(41), from: "2026-11-09" });
     await r.end_ability!.carryOut(END, CTX);
-    expect(a.endAbility).toHaveBeenCalledWith("dev-school", uid(51), "2026-11-05");
+    expect(a.endAbility).toHaveBeenCalledWith("dev-school", uid(51), "2026-11-05", { onlyIfNoLastDay: true });
   });
 
   it("carry out a card only on the kind it showed", async () => {

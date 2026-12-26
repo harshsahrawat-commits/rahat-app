@@ -589,13 +589,13 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
       };
       /**
        * How an ability of their own stops: one with no last day, by an end the bar can propose; one with a last day runs
-       * to it, since the bar and their page under Staff end only an ability with none, and their page can still take it
-       * away from a day, which wins over it (#1626's third review).
+       * to it unless it is ended sooner on their page under Staff (#1977), since the bar proposes an end only for one
+       * with none (#1626's third review, #2036).
        */
       const ownStops = (x: PersonAbility): { end?: string; lasts?: string } =>
         endable(x)
           ? { end: `end what they were given on its own (${at.words(x)})` }
-          : { lasts: `what they were given on its own (${at.words(x)}) holds until its last day, ${formatDate(x.to)}, unless it is taken away from an earlier day on their page under Staff` };
+          : { lasts: `what they were given on its own (${at.words(x)}) holds until its last day, ${formatDate(x.to)}${x.to! > ctx.today ? ", unless it is ended sooner on their page under Staff" : ""}` };
       /**
        * What else gives a code, named as facts the admin can check on their page (their kind, a place in a department, an
        * ability of their own), never as whose children that leaves them seeing: the database works that out from every
