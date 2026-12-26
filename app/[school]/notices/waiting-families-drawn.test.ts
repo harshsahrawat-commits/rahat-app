@@ -9,7 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { WaitingFamily } from "@/lib/notices/waiting-families";
+import { WAITING_FAMILIES_WORDS, type WaitingFamily } from "@/lib/notices/waiting-families";
 
 // The slip's form calls Rahat's server and storage only when a person presses Save.
 vi.mock("@/app/actions/paper-forms", () => ({ paperSlipLink: vi.fn(), recordPaperForm: vi.fn(), markPaperFormMistake: vi.fn() }));
@@ -66,5 +66,25 @@ describe("Families who haven't done it, on a trip notice whose form families sig
     const none = renderToStaticMarkup(createElement(WaitingFamilies, { school: "sunrise", families, grouped: true, canMessage: () => true, paper: null }));
     expect(none).not.toContain("Signed on paper");
     expect(none).toContain("Aarav Test");
+  });
+});
+
+describe("Families who haven't done it, on a notice to the Chess Club that Sunita (teacher in charge of it) sent", () => {
+  const waiting = [...families, { ...family(id(14), "Rohan Test", "8-B"), onRahat: false }];
+  const html = renderToStaticMarkup(
+    createElement(WaitingFamilies, { school: "sunrise", families: waiting, grouped: false, canMessage: (f) => f.studentId === KABIR || f.studentId === id(14), paper: null }),
+  );
+
+  it("offers Message family beside Kabir, whom she teaches, and not beside Aarav or Diya, whom she only has in the club", () => {
+    expect([...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1])).toEqual([`/sunrise/messages/new?child=${KABIR}`]);
+    expect(lines(html).get("Kabir Test")).toContain("Message family");
+    expect(lines(html).get("Aarav Test")).not.toContain("Message family");
+    expect(lines(html).get("Diya Test")).not.toContain("Message family");
+  });
+
+  it("offers no link to a family that is not on Rahat, though she may write to it, and says so in its place", () => {
+    const rohan = [...html.matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map((m) => m[1]!).find((l) => l.includes("Rohan Test"))!;
+    expect(rohan).toContain(WAITING_FAMILIES_WORDS.offRahat);
+    expect(rohan).not.toContain("Message family");
   });
 });
