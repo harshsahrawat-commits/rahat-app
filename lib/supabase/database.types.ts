@@ -16192,6 +16192,17 @@ export type Database = {
           valid_to: string | null
         }[]
       }
+      // valid_to is null while nobody was to have the bus after them, and then_staff_id is null when nobody has it on the day after valid_to.
+      bus_jobs_left_by: {
+        Args: { p_day?: string | null; p_school: string; p_staff: string }
+        Returns: {
+          bus: string
+          job: string
+          then_staff_id: string | null
+          valid_from: string
+          valid_to: string | null
+        }[]
+      }
       // Called only inside the transport functions (no grant to anyone).
       bus_days_check: { Args: { p_from: string; p_until: string | null }; Returns: undefined }
       // Called only inside the transport functions (no grant to anyone).
@@ -16884,6 +16895,7 @@ export type Database = {
       correct_emergency_pay: { Args: { p_absence: string; p_paid: boolean }; Returns: undefined }
       family_last_asked: { Args: { p_student: string }; Returns: string }
       family_last_day: { Args: { p_user: string; s: string }; Returns: string }
+      family_leaver_access_days: { Args: { s: string }; Returns: number }
       family_leaver_due: { Args: { p_user: string; s: string }; Returns: boolean }
       family_window_open: { Args: { s: string; stu: string }; Returns: boolean }
       families_not_confirmed: {

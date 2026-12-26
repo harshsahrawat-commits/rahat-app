@@ -6,7 +6,7 @@
  * says whether the department is on, and while it is off where its work
  * goes; lists who is in it with their dates, the head and their named jobs;
  * puts someone in it; switches it on or off; renames it; and keeps its named
- * jobs. On Finance and Medical it says what being in it lets a person see,
+ * jobs. On Finance, Medical and Transport it says what being in it lets a person see,
  * before the admin puts someone in, and lets the admin untick that for one
  * person (D5). Below the cards the admin adds a department of the school's
  * own.
@@ -162,7 +162,7 @@ function DepartmentCard({
         <p className="text-[15px] text-muted">{copy.work.officeNote(d.name)}</p>
       ) : null}
       {d.isOn ? <p className="text-[15px] leading-[1.5] text-muted">{copy.work.reads(d.name, isOffice)}</p> : null}
-      {d.access ? <p className="text-[15px] leading-[1.5] text-muted">{copy.work.access(d.name, d.access, d.isOn)}</p> : null}
+      {d.access ? <p className="text-[15px] leading-[1.5] text-muted">{copy.work.access(d.name, d.access, d.isOn, d.accessWaits)}</p> : null}
 
       {renaming ? (
         <RenameForm
@@ -328,7 +328,7 @@ function MemberRow({
               const carries = !m.carriesAccess;
               setAskedAccess(carries);
               access.run(() => setDepartmentAccess(school, m.id, carries), {
-                onDone: () => onDone((carries ? words.accessOn : words.accessOff)(m.name, d.name, code)),
+                onDone: () => onDone((carries ? words.accessOn : words.accessOff)(m.name, d.name, code, d.accessWaits)),
               });
             }}
           />
@@ -513,7 +513,7 @@ function AddMemberForm({
         <p className="text-[15px] leading-[1.5] text-muted">
           {chosenPerson.takenAway.includes(d.access)
             ? words.accessTakenNote(chosenPerson.name, d.name, d.access)
-            : words.accessNote(chosenPerson.name, d.name, d.access, d.isOn)}
+            : words.accessNote(chosenPerson.name, d.name, d.access, d.isOn, d.accessWaits)}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
