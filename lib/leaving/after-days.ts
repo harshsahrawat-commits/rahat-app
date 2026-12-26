@@ -28,6 +28,7 @@ import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { printPdf } from "@/lib/documents/print/pdf";
 import { sendEmail, sendTrackedEmail, type SendEmailInput } from "@/lib/email/resend";
 import { dayWords, monthWords, payslipView } from "@/lib/pay/payslip";
+import { namesInMonth } from "@/lib/pay/salaries-reads";
 import { payslipTitle, printablePayslip } from "@/lib/pay/print";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -160,22 +161,32 @@ export async function emailPayslipsAfterDays(
     ) ?? [];
   // Someone still on the staff, or with no last day, reads it in My pay.
   const leftBy = new Map((people as Person[]).filter((p) => p.left_on !== null && p.left_on < r.today).map((p) => [p.id, p] as const));
-  if (![...wanted].some((s) => leftBy.has(s.staff_id))) return NONE;
+  // A payslip of a month an admin account's earlier holder held (audit F-039)
+  // is that person's, by the name and sign-in address the account carried
+  // then, as Salaries and the payslip's own download name it. They no longer
+  // sign in to Rahat from the hand-over on, so it goes to them by email
+  // whatever the account's own last day: Anita's December payslip saved on
+  // 1 January reaches Anita, never Kavita, who holds the account now.
+  const months = [...new Set(wanted.map((s) => s.month))];
+  const heldThen = new Map(await Promise.all(months.map(async (m) => [m, await namesInMonth(db, r.schoolId, m)] as const)));
+  const earlierHolder = (slip: { staff_id: string; month: string }) => heldThen.get(slip.month)?.get(slip.staff_id) ?? null;
+  if (![...wanted].some((s) => earlierHolder(s) || leftBy.has(s.staff_id))) return NONE;
   const school = await schoolFacts(db, r.schoolId);
   const replyTo = await replyAddress(db);
 
   const out: AfterDaysEmails = { emailed: [], failed: [] };
   for (const slip of wanted) {
+    const before = earlierHolder(slip);
     const person = leftBy.get(slip.staff_id);
-    if (!person || !daysOver(person.left_on, school.accessDays, r.today)) continue;
-    const name = nameOf(person);
-    const to = person.email?.trim() ?? "";
+    if (!before && (!person || !daysOver(person.left_on, school.accessDays, r.today))) continue;
+    const name = before ? before.name : nameOf(person!);
+    const to = (before ? before.email : person!.email)?.trim() ?? "";
     if (!to) {
       out.failed.push(name);
       continue;
     }
     try {
-      const printed = { school: school.name, person: person.full_name ?? "", view: payslipView(slip), replacedOn: null };
+      const printed = { school: school.name, person: before ? before.name : (person!.full_name ?? ""), view: payslipView(slip), replacedOn: null };
       const bytes = await printPdf(await printablePayslip(printed));
       const month = monthWords(slip.month);
       const sent = await sendFromSchool(

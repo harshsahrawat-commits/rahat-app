@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
+import { authorOf, MESSAGES_WORDS } from "./messages";
 import {
   readConversation,
   readConfirmedParentUsers,
@@ -93,9 +94,9 @@ describe("a member of staff who is also a parent (#934)", () => {
   const familyQuestion = { asker_kind: "family", asker_staff_id: null, asker_student_id: CHILD };
 
   it("counts the children they confirmed as a parent, so their family's question to the office is theirs on the staff side too", async () => {
-    const db = createMockSupabase({ responses: { "rpc.parent_children_display": { data: [{ student_id: CHILD, class_label: "3-A" }] } } });
+    const db = createMockSupabase({ responses: { "rpc.my_own_children": { data: [{ student_id: CHILD, on_parent_side: true }] } } });
     const me = await staffMe(db as never, ME);
-    expect(me).toEqual({ staffId: ME, childIds: new Set([CHILD]) });
+    expect(me).toEqual({ staffId: ME, childIds: new Set([CHILD]), noParentSide: false });
     expect(sideOf(familyQuestion, me)).toBe("asker");
     expect(sideOf({ asker_kind: "staff", asker_staff_id: ME, asker_student_id: null }, me)).toBe("asker");
   });
@@ -104,7 +105,7 @@ describe("a member of staff who is also a parent (#934)", () => {
     const db = createMockSupabase({
       user: { id: "u" },
       responses: {
-        "rpc.parent_children_display": { data: [{ student_id: CHILD, class_label: "3-A" }] },
+        "rpc.my_own_children": { data: [{ student_id: CHILD, on_parent_side: true }] },
         "requests.select": { data: row("r1", { asker_kind: "family", asker_staff_id: null, asker_student_id: CHILD }) },
         "request_recipients.select": { data: recipient("r1", { kind: "office", staff_id: null }) },
         "request_messages.select": { data: [] },
@@ -115,12 +116,12 @@ describe("a member of staff who is also a parent (#934)", () => {
   });
 
   it("is a recipient of every other family's question, as before", () => {
-    expect(sideOf({ ...familyQuestion, asker_student_id: "another-child" }, staffMeFrom(ME, [{ student_id: CHILD }]))).toBe("recipient");
+    expect(sideOf({ ...familyQuestion, asker_student_id: "another-child" }, staffMeFrom(ME, [{ student_id: CHILD, on_parent_side: true }]))).toBe("recipient");
     expect(sideOf(familyQuestion, staffMeFrom(ME, []))).toBe("recipient");
   });
 
   it("throws when their children could not be read, rather than showing their family's question as one to answer", async () => {
-    const db = createMockSupabase({ responses: { "rpc.parent_children_display": { data: null, error: { message: "boom" } } } });
+    const db = createMockSupabase({ responses: { "rpc.my_own_children": { data: null, error: { message: "boom" } } } });
     await expect(staffMe(db as never, ME)).rejects.toThrow();
   });
 });
@@ -244,6 +245,111 @@ describe("reading the list", () => {
     ]);
   });
 
+  // 20261223150000: Anita Rao's account was handed on to Kavita Rao at 10:30 on 22 December 2026 (held_since); Anita had
+  // asked Finance "November 2026 salary not received" about her own pay on 21 December.
+  it("lists the salary question the account asked before it was handed on to Kavita as the recipient's, the admin reading it where Finance does, and her own of 23 December as hers", async () => {
+    const db = createMockSupabase({
+      user: { id: "u-admin" },
+      responses: {
+        "requests.select": (chain) =>
+          openRead(chain)
+            ? {
+                data: [
+                  row("anitas", { asker_staff_id: ME, about_pay: true, title: "November 2026 salary not received", sent_at: "2026-12-21T04:00:00Z" }),
+                  row("kavitas", { asker_staff_id: ME, about_pay: true, title: "December 2026 salary not received", sent_at: "2026-12-23T04:00:00Z" }),
+                ],
+              }
+            : { data: [] },
+        "request_recipients.select": { data: [recipient("anitas", { kind: "department", staff_id: null, name: "Finance" }), recipient("kavitas", { kind: "department", staff_id: null, name: "Finance" })] },
+        "staff.select": { data: { held_since: "2026-12-22T05:00:00Z" } },
+      },
+    });
+    const list = await readRequests(db as never, [SCHOOL], { staffId: ME, childIds: new Set() });
+    expect(list.map((r) => [r.id, r.side])).toEqual([
+      ["anitas", "recipient"],
+      ["kavitas", "asker"],
+    ]);
+    expect(db.callsFor("staff")).toContainEqual(expect.objectContaining({ method: "eq", args: ["id", ME] }));
+  });
+
+  // 20261223150000: the hand-over of 9 November closed Tarun Sen's open one-to-one with Anita Rao; seven quiet days
+  // closed another on 17 November, the day after its last day, with Rahat's other line.
+  it("reads Rahat's line on a conversation the admin account's hand-over closed, so the news can say so, and none for seven quiet days", async () => {
+    const line = "Anita Rao no longer looks after the admin account, so Rahat closed this. Kavita Rao looks after it from today: write to them if this still needs the admin.";
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "requests.select": (chain) =>
+          openRead(chain)
+            ? { data: [] }
+            : {
+                data: [
+                  row("r1", { state: "expired", closed_side: "rahat", closed_at: "2026-11-09T06:00:00Z" }),
+                  row("r2", { state: "expired", closed_side: "rahat", closed_at: "2026-11-16T19:00:00Z" }),
+                ],
+              },
+        "request_recipients.select": { data: [recipient("r1"), recipient("r2")] },
+        "request_messages.select": { data: [{ request_id: "r1", body: line }] },
+      },
+    });
+    const list = await readRequests(db as never, [SCHOOL], { staffId: ME, childIds: new Set() });
+    expect(list.map((r) => [r.id, r.handedOnLine])).toEqual([
+      ["r1", line],
+      ["r2", null],
+    ]);
+    // Asked about both: the day a conversation closed cannot tell the hand-over from seven quiet days, as late work
+    // stays open past its last day (part 64's second review of #1571), so only the line read answers, and r2 has none.
+    const messages = db.callsFor("request_messages");
+    expect(messages).toContainEqual(expect.objectContaining({ method: "in", args: ["request_id", ["r1", "r2"]] }));
+    expect(messages).toContainEqual(expect.objectContaining({ method: "eq", args: ["line", "handed_on"] }));
+  });
+
+  // Part 64's second review of #1571: late work stays open past its last day (requests_upkeep() never closes it), so
+  // the day it closed cannot tell the hand-over from seven quiet days; only Rahat's line can.
+  it("reads Rahat's line on Tarun Sen's late request the hand-over closed after its last day: he asked Anita Rao on 1 December for the sports day lists by 7 December, its last day was 12 December, and the account was handed on to Kavita Rao on 26 December", async () => {
+    const line = "Anita Rao no longer looks after the admin account, so Rahat closed this. Kavita Rao looks after it from today: write to them if this still needs the admin.";
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "requests.select": (chain) =>
+          openRead(chain)
+            ? { data: [] }
+            : {
+                data: [
+                  row("r3", {
+                    title: "Sports day lists",
+                    sent_at: "2026-12-01T04:00:00Z",
+                    sent_on: "2026-12-01",
+                    needed_by: "2026-12-07",
+                    expires_on: "2026-12-12",
+                    state: "expired",
+                    closed_side: "rahat",
+                    closed_at: "2026-12-26T06:00:00Z",
+                  }),
+                ],
+              },
+        "request_recipients.select": { data: [recipient("r3")] },
+        "request_messages.select": { data: [{ request_id: "r3", body: line }] },
+      },
+    });
+    const list = await readRequests(db as never, [SCHOOL], { staffId: ME, childIds: new Set() });
+    expect(list.map((r) => [r.id, r.handedOnLine])).toEqual([["r3", line]]);
+    expect(db.callsFor("request_messages")).toContainEqual(expect.objectContaining({ method: "in", args: ["request_id", ["r3"]] }));
+  });
+
+  it("reads no line when nothing Rahat closed could be the hand-over's", async () => {
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "requests.select": (chain) => (openRead(chain) ? { data: [row("r2")] } : { data: [row("r1", { state: "done", closed_side: "rahat", closed_at: "2026-11-09T06:00:00Z" })] }),
+        "request_recipients.select": { data: [recipient("r1"), recipient("r2")] },
+      },
+    });
+    const list = await readRequests(db as never, [SCHOOL], { staffId: ME, childIds: new Set() });
+    expect(list.map((r) => r.handedOnLine)).toEqual([null, null]);
+    expect(db.callsFor("request_messages")).toEqual([]);
+  });
+
   it("throws on a failed read, never an empty list", async () => {
     const db = createMockSupabase({ user: { id: "u" }, responses: { "requests.select": { data: null, error: { message: "boom" } } } });
     await expect(readRequests(db as never, [SCHOOL], { staffId: ME, childIds: new Set() })).rejects.toThrow(/boom/);
@@ -318,6 +424,57 @@ describe("reading one conversation", () => {
       ["rahat", "closed_by_record"],
     ]);
     expect(db.callsFor("request_messages")).toContainEqual(expect.objectContaining({ method: "order", args: ["sent_at", { ascending: true }] }));
+  });
+
+  // 20261223150000: Anita's account was handed on to Kavita at 10:30 on 22 December 2026; it keeps its sign-in.
+  it("never labels the person before's messages as Kavita's own: on an admin account handed on to her, a message written before the hand-over keeps its writer's name, one after it is hers", async () => {
+    const db = createMockSupabase({
+      user: { id: "u-admin" },
+      responses: {
+        "requests.select": { data: row("r1") },
+        "request_recipients.select": { data: recipient("r1") },
+        "staff.select": { data: { held_since: "2026-12-22T05:00:00Z" } },
+        "request_messages.select": {
+          data: [
+            { id: "m1", side: "asker", author_name: "Anita Rao", author_user_id: "u-admin", body: "My November salary has not reached my account.", choice: null, drafted: false, line: null, sent_at: "2026-12-21T04:00:00Z" },
+            { id: "m2", side: "asker", author_name: "Kavita Rao", author_user_id: "u-admin", body: "Following up on this.", choice: null, drafted: false, line: null, sent_at: "2026-12-22T06:00:00Z" },
+          ],
+        },
+      },
+    });
+    const conversation = await readConversation(db as never, "r1", { staffId: ME, childIds: new Set() });
+    expect(conversation?.messages.map((m) => authorOf(m, "u-admin", conversation.request))).toEqual(["Anita Rao", MESSAGES_WORDS.conversation.you]);
+  });
+
+  it("opens the salary question the account asked before it was handed on to Kavita as the recipient's, so she gets no asker's buttons on Anita's own pay", async () => {
+    const db = createMockSupabase({
+      user: { id: "u-admin" },
+      responses: {
+        "requests.select": { data: row("anitas", { asker_staff_id: ME, about_pay: true, title: "November 2026 salary not received", sent_at: "2026-12-21T04:00:00Z" }) },
+        "request_recipients.select": { data: recipient("anitas", { kind: "department", staff_id: null, name: "Finance" }) },
+        "staff.select": { data: { held_since: "2026-12-22T05:00:00Z" } },
+        "request_messages.select": { data: [] },
+      },
+    });
+    expect((await readConversation(db as never, "anitas", { staffId: ME, childIds: new Set() }))?.request.side).toBe("recipient");
+  });
+
+  it("gives the hand-over's line, when the hand-over closed it, for the news about it", async () => {
+    const line = "Anita Rao no longer looks after the admin account, so Rahat closed this. Kavita Rao looks after it from today: write to them if this still needs the admin.";
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "requests.select": { data: row("r1", { state: "expired", closed_side: "rahat", closed_at: "2026-11-09T06:00:00Z" }) },
+        "request_recipients.select": { data: recipient("r1") },
+        "request_messages.select": {
+          data: [
+            { id: "m1", side: "asker", author_name: "Meera Iyer", author_user_id: "u-meera", body: "Can you take 3-A's register?", choice: null, drafted: false, line: null, sent_at: "2026-11-09T04:00:00Z" },
+            { id: "m2", side: "rahat", author_name: null, author_user_id: null, body: line, choice: null, drafted: false, line: "handed_on", sent_at: "2026-11-09T06:00:00Z" },
+          ],
+        },
+      },
+    });
+    expect((await readConversation(db as never, "r1", { staffId: ME, childIds: new Set() }))?.request.handedOnLine).toBe(line);
   });
 
   it("answers null for a conversation the person may not read", async () => {

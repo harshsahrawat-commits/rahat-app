@@ -507,6 +507,15 @@ begin
    where id = asm_clear;
   update public.assessments set published_at = now(), published_by = teacher2_staff_id where id = asm_8a;
 
+  -- Homework whose day has gone by (docs/homework.md): the last weekday or
+  -- Saturday before today, so its teacher can already mark who did not do it.
+  -- It is over, so no family has it as a notification.
+  insert into public.homework (school_id, teaching_group_id, session_id, body, due_on, set_by, request_key, created_at)
+  select dev_school_id, maths_4a_group, g.session_id, 'Do sums 1 to 10 on page 8.',
+         greatest(current_date - case when extract(isodow from current_date - 1) = 7 then 2 else 1 end, session_start),
+         teacher_staff_id, gen_random_uuid(), now() - interval '4 days'
+    from public.teaching_groups g where g.id = maths_4a_group;
+
   insert into public.student_health (school_id, student_id, blood_group, conditions, allergies, notes)
   values (dev_school_id, stu_1, 'B+', 'Mild asthma', 'Peanuts', 'Inhaler in the school bag.');
 
@@ -823,5 +832,33 @@ begin
     join public.class_levels cl on cl.school_id = s and cl.name = v.class_name;
   insert into public.fee_pay_settings (school_id, upi_on, upi_id, upi_name)
   values (s, true, 'devschool@okaxis', 'Dev School');
+end
+$$;
+
+-- 12. The Library (docs/library.md; the owner, 22 December 2026): Dev School
+--     keeps its library in Rahat, so whoever keeps it, and the admin, have
+--     books to give and take back. A child may have 2 books for 14 days and
+--     renew once, a member of staff 5 books for 30 days. Five copies of three
+--     books, none given out; the encyclopedia is for reference. All made up.
+do $$
+declare
+  s uuid;
+begin
+  select id into strict s from public.schools where slug = 'dev-school';
+  insert into public.school_modules (school_id, module_key) values (s, 'library');
+  insert into public.library_rules (school_id, borrower, loan_days, books_at_once, renewals)
+  values (s, 'child', 14, 2, 1), (s, 'staff', 30, 5, 2);
+  with books as (
+    insert into public.library_books (school_id, title, author, publisher, subject, shelf)
+    values (s, 'The Blue Umbrella', 'Ruskin Bond', 'Rupa', 'Fiction', 'B-4'),
+           (s, 'Malgudi Days', 'R. K. Narayan', 'Indian Thought', 'Fiction', 'N-1'),
+           (s, 'Children''s Encyclopedia', 'Various', 'Dev Press', 'Reference', 'R-1')
+    returning id, title
+  )
+  insert into public.library_copies (school_id, book_id, accession_no, reference_only)
+  select s, b.id, v.number, v.reference
+    from (values ('1041', 'The Blue Umbrella', false), ('1042', 'The Blue Umbrella', false), ('1043', 'The Blue Umbrella', false),
+                 ('1050', 'Malgudi Days', false), ('R-7', 'Children''s Encyclopedia', true)) as v(number, title, reference)
+    join books b on b.title = v.title;
 end
 $$;

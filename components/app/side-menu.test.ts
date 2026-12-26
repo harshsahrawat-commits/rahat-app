@@ -71,6 +71,7 @@ describe("which place the menu raises as the current page", () => {
     expect(currentPlace("/dev-school/pay", "dev-school")).toBe("pay");
     expect(currentPlace("/dev-school/pay/2026-10", "dev-school")).toBe("pay");
     expect(currentPlace("/dev-school/feedback", "dev-school")).toBe("feedback");
+    expect(currentPlace("/dev-school/library", "dev-school")).toBe("library");
     expect(currentPlace("/dev-school/salaries", "dev-school")).toBe("salaries");
     expect(currentPlace("/dev-school/salaries/2026-10/9f2a", "dev-school")).toBe("salaries");
     expect(currentPlace("/dev-school/transport", "dev-school")).toBe("transport");
@@ -259,6 +260,16 @@ describe("what the staff menu holds", () => {
     expect(reach).toMatch(/const keepsTransport = !transporting\.error && \(transporting\.data \?\? \[\]\)\.includes\(schoolId\);/);
     expect(layouts[0]).toMatch(/keepsTransport=\{keepsTransport\}/);
     expect(MENU_COPY.transport).toBe("Transport");
+  });
+
+  it("gives whoever keeps the library, and the admin, Library after Fees and before School set-up, as the database answers it (the owner, 22 December 2026)", () => {
+    expect(menu).toMatch(/\{keepsLibrary \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/library`\}[^>]*label=\{MENU_COPY\.library\}/);
+    expect(menu.indexOf("/library`")).toBeGreaterThan(menu.indexOf("/fees`"));
+    expect(menu.indexOf("/library`")).toBeLessThan(menu.indexOf("/admin`"));
+    expect(reach).toMatch(/supabase\.rpc\("schools_i_keep_library"\)/);
+    expect(reach).toMatch(/const keepsLibrary = !lending\.error && \(lending\.data \?\? \[\]\)\.includes\(schoolId\);/);
+    expect(layouts[0]).toMatch(/keepsLibrary=\{keepsLibrary\}/);
+    expect(MENU_COPY.library).toBe("Library");
   });
 
   it("gives everyone My pay at the foot, after My memory and before My details", () => {

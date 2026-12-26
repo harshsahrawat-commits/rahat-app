@@ -558,3 +558,370 @@ describe("a name the speech service spelt a little differently (#1550)", () => {
     expect(readSpokenMarks("Roll 1748.", sheet, 50).entries).toEqual([]);
   });
 });
+
+describe("a spoken mark is read whole or not at all (#1863; the coordinator, 26 December 2026)", () => {
+  /** What happens to the named child's box: the mark written, or "empty" with the words Rahat asks about. */
+  const box = (words: string, max = 50) =>
+    readSpokenMarks(`Harsh ${words}`, SHEET, max).entries.map((e) => (e.kind !== "mark" ? e.kind : e.problem === "not_whole" ? `empty: "${e.mark}"` : `${e.mark}${e.problem ? ` (${e.problem})` : ""}`));
+
+  it.each([
+    ["twenty and three quarters", "20.75"],
+    ["20 and 3 quarters", "20.75"],
+    ["twenty and three quarter marks", "20.75"],
+    ["twenty and three fourths", "20.75"],
+    ["twenty and a three quarters", "20.75"],
+    ["twenty three and three quarters", "23.75"],
+    ["three and three quarters", "3.75"],
+    ["three quarters", "0.75"],
+    ["got three quarters of a mark", "0.75"],
+    ["one quarter", "0.25"],
+    ["one half", "0.5"],
+    ["twenty and one quarter", "20.25"],
+    ["twenty and quarter", "20.25"],
+    ["twenty and one half", "20.5"],
+    ["20¾", "20.75"],
+    ["20 ½", "20.5"],
+    ["20¼", "20.25"],
+    // The speech service may put a comma where she only breathed.
+    ["twenty, and three quarters", "20.75"],
+    ["twenty, and a half", "20.5"],
+    ["twenty marks and a half", "20.5"],
+    ["twenty marks and three quarters", "20.75"],
+  ])("writes the whole of %j", (words, mark) => {
+    expect(box(words)).toEqual([mark]);
+    expect(said(`Harsh ${words}, Viraj 40`)).toEqual([`harsh: ${mark}`, "viraj: 40"]);
+  });
+
+  it.each([
+    // 23 and a quarter, or 20 and three quarters: she is asked, and neither is written.
+    ["twenty three quarters", "twenty three quarters"],
+    ["twenty one quarter", "twenty one quarter"],
+    ["twenty half", "twenty half"],
+    ["twenty a half", "twenty a half"],
+    ["twenty two half", "twenty two half"],
+    ["twenty, three quarters", "twenty three quarters"],
+    ["twenty marks half", "twenty marks half"],
+    ["two and two thirds", "two and two thirds"],
+    ["twenty and a third", "twenty and a third"],
+    ["twenty and three fifths", "twenty and three fifths"],
+    ["twenty point", "twenty point"],
+    ["twenty point oh five", "twenty point oh five"],
+    ["42 point 2 5", "42 point 2 5"],
+    ["20 3/4", "20 3 out of 4"],
+    ["3/4", "3 out of 4"],
+    ["one twenty five", "one twenty five"],
+    ["two fifty", "two fifty"],
+    ["one hundred and five", "one hundred and five"],
+    ["one hundred twenty five and a half", "one hundred twenty five and a half"],
+    ["one thousand", "one thousand"],
+    ["twenty and three", "twenty and three"],
+    ["forty 2", "forty 2"],
+    ["four two", "four two"],
+    ["one zero five", "one zero five"],
+    ["one oh five", "one oh five"],
+    ["1 oh 5", "1 oh 5"],
+    ["20 2/3", "20 2 out of 3"],
+    ["23 1/3", "23 1 out of 3"],
+    ["twenty, and two thirds", "twenty and two thirds"],
+    ["twenty, and a third", "twenty and a third"],
+    ["twenty third", "twenty third"],
+    ["twenty and three halves", "twenty and three halves"],
+    ["zero half", "zero half"],
+    ["twenty, and three halves", "twenty and three halves"],
+    ["two thirds", "two thirds"],
+    ["4 120", "4 120"],
+  ])("leaves the box empty for %j", (words, asked) => {
+    expect(box(words, 150)).toEqual([`empty: "${asked}"`]);
+    // The words left out never spoil the next child's name or mark.
+    expect(said(`Harsh ${words}, Viraj 40`, 150)).toEqual([`harsh: ${asked} (not_whole)`, "viraj: 40"]);
+  });
+
+  it("keeps a mark when an 'oh' after it is no figure", () => {
+    expect(said("Harsh twenty oh, Viraj 40")).toContain("harsh: 20");
+    expect(said("Harsh twenty oh Viraj 40")).toContain("harsh: 20");
+  });
+
+  it("keeps a mark with a half or quarters whatever comes straight after it", () => {
+    for (const words of ["marks", "of a mark", "upon fifty", "by 50", "out of fifty", "next", "then", "and"]) expect([words, said(`Harsh twenty and three quarters ${words} Viraj 40`)]).toEqual([words, ["harsh: 20.75", "viraj: 40"]]);
+    expect(said("Harsh twenty and three quarters roll 24 40")).toEqual(["harsh: 20.75", "viraj: 40"]);
+    // A name Rahat cannot place, and a child whose name is an everyday word.
+    expect(said("Harsh twenty and three quarters Swavik 40")).toEqual(["harsh: 20.75", "nobody: 40"]);
+    const sheet: SheetChild[] = [...SHEET, { studentId: "happy", name: "Happy Gill", rollNo: "30" }];
+    expect(inOrder("Harsh twenty and three quarters Happy 40", sheet, NEW_DICTATION, 50)).toEqual(["harsh 20.75", "happy 40"]);
+    expect(inOrder("roll order 20 and three quarters two, 18")).toEqual(["roll order", "aadhya 20.75*", "bikash 2*", "dhruv 18*"]);
+    expect(inOrder("roll order 20 and three quarters absent")).toEqual(["roll order", "aadhya 20.75*", "bikash absent*"]);
+    expect(box("four and a half 5")).toEqual(["4.5", "unclear"]);
+  });
+
+  it("takes 'five out of five' as five marks, for it is no part of a mark", () => {
+    expect(box("five out of five")).toEqual(["5"]);
+    expect(box("5/5")).toEqual(["5"]);
+  });
+
+  it("takes 'three out of four' and '3/4' as three marks on a test out of 4", () => {
+    expect(box("three out of four", 4)).toEqual(["3"]);
+    expect(box("3/4", 4)).toEqual(["3"]);
+  });
+
+  it("never gives a part of one child's mark to the next child in roll order", () => {
+    expect(inOrder("roll order twenty and three quarters, 18")).toEqual(["roll order", "aadhya 20.75*", "bikash 18*"]);
+    // Not read whole: the box stays empty, and the marks after it wait for a name.
+    expect(inOrder("roll order twenty three quarters, 18")).toEqual(["roll order", "aadhya twenty three quarters* (not_whole)", "unclear"]);
+    expect(inOrder("roll order twenty two thirds 18, Dhruv 12, 11")).toEqual(["roll order", "aadhya twenty two thirds* (not_whole)", "unclear", "dhruv 12", "ishaan 11*"]);
+    expect(inOrder("roll order 20 half 18")).toEqual(["roll order", "aadhya 20 half* (not_whole)", "unclear"]);
+    expect(inOrder("roll order 20, three quarters, 18")).toEqual(["roll order", "aadhya 20 three quarters* (not_whole)", "unclear"]);
+    expect(inOrder("roll order 18, 20, half, 11")).toEqual(["roll order", "aadhya 18*", "bikash 20 half* (not_whole)", "unclear"]);
+    expect(inOrder("roll order 20 2/3, 18")).toEqual(["roll order", "aadhya 20 2 out of 3* (not_whole)", "unclear"]);
+    // Only the child whose mark is not whole is asked about.
+    expect(inOrder("roll order eighteen twenty half")).toEqual(["roll order", "aadhya 18*", "bikash twenty half* (not_whole)"]);
+    expect(inOrder("roll order 18 twenty three quarters")).toEqual(["roll order", "aadhya 18*", "bikash twenty three quarters* (not_whole)"]);
+    // The total after a sign is nobody's mark.
+    expect(inOrder("roll order 20½/25, 18")).toEqual(["roll order", "aadhya 20.5*", "bikash 18*"]);
+    // With no number before it, it is a mark of its own.
+    expect(inOrder("roll order three quarters, absent, one half")).toEqual(["roll order", "aadhya 0.75*", "bikash absent*", "dhruv 0.5*"]);
+  });
+
+  it("asks in roll order when two marks can be one mark above a hundred", () => {
+    expect(inOrder("roll order one hundred and five", ROLL, NEW_DICTATION, 150)).toEqual(["roll order", "aadhya one hundred and five* (not_whole)"]);
+    expect(inOrder("roll order one twenty five", ROLL, NEW_DICTATION, 150)).toEqual(["roll order", "aadhya one twenty five* (not_whole)"]);
+    expect(inOrder("roll order one oh five", ROLL, NEW_DICTATION, 150)).toEqual(["roll order", "aadhya one oh five* (not_whole)"]);
+    expect(inOrder("roll order one zero five", ROLL, NEW_DICTATION, 150)).toEqual(["roll order", "aadhya one zero* (not_whole)", "unclear"]);
+    // These are no way to say one mark.
+    expect(inOrder("roll order 0.5 18", ROLL, NEW_DICTATION, 100)).toEqual(["roll order", "aadhya 0.5*", "bikash 18*"]);
+    expect(inOrder("roll order 4.5 18", ROLL, NEW_DICTATION, 500)).toEqual(["roll order", "aadhya 4.5*", "bikash 18*"]);
+    expect(inOrder("roll order 1 5", ROLL, NEW_DICTATION, 150)).toEqual(["roll order", "aadhya 1*", "bikash 5*"]);
+    expect(inOrder("roll order 0 40", ROLL, NEW_DICTATION, 150)).toEqual(["roll order", "aadhya 0*", "bikash 40*"]);
+    expect(inOrder("roll order 100 120", ROLL, NEW_DICTATION, 500)).toEqual(["roll order", "aadhya 100*", "bikash 120*"]);
+    expect(inOrder("roll order four and a half eighteen", ROLL, NEW_DICTATION, 500)).toEqual(["roll order", "aadhya 4.5*", "bikash 18*"]);
+    expect(inOrder("roll order three and three quarters 18", ROLL, NEW_DICTATION, 500)).toEqual(["roll order", "aadhya 3.75*", "bikash 18*"]);
+    expect(inOrder("roll order 106 6", ROLL, NEW_DICTATION, 150)).toEqual(["roll order", "aadhya 106*", "bikash 6*"]);
+    // On a test out of 100 they can only be two children's.
+    expect(inOrder("roll order one hundred five", ROLL, NEW_DICTATION, 100)).toEqual(["roll order", "aadhya 100*", "bikash 5*"]);
+    expect(inOrder("roll order one twenty five", ROLL, NEW_DICTATION, 100)).toEqual(["roll order", "aadhya 1*", "bikash 25*"]);
+    // A comma or a full stop keeps them apart.
+    expect(inOrder("roll order one hundred, five", ROLL, NEW_DICTATION, 150)).toEqual(["roll order", "aadhya 100*", "bikash 5*"]);
+  });
+
+  it("asks in roll order about 'point zero five', and gives a figure after another decimal to the next child", () => {
+    expect(inOrder("roll order 32 point zero five, 18", ROLL, NEW_DICTATION, 50)).toEqual(["roll order", "aadhya 32 point zero five* (not_whole)", "unclear"]);
+    expect(inOrder("roll order 42.5 5", ROLL, NEW_DICTATION, 50)).toEqual(["roll order", "aadhya 42.5*", "bikash 5*"]);
+    expect(inOrder("roll order 42 point zero 18", ROLL, NEW_DICTATION, 50)).toEqual(["roll order", "aadhya 42.0*", "bikash 18*"]);
+  });
+
+  it("takes back a mark when a pause cut its half or its quarters off", () => {
+    const next = (first: string, then: string, sheet = SHEET) => {
+      const heard = readSpokenMarks(first, sheet, 50);
+      return inOrder(then, sheet, heard.dictation, 50);
+    };
+    expect(next("Harsh twenty", "and three quarters")).toEqual(["undo harsh", "harsh and three quarters (not_whole)"]);
+    expect(next("Harsh twenty and", "three quarters of a mark. Viraj 40")).toEqual(["undo harsh", "harsh three quarters (not_whole)", "viraj 40"]);
+    expect(next("Harsh twenty", "and a half, no, twenty and a half")).toEqual(["undo harsh", "harsh 20.5"]);
+    expect(next("Aarav twenty", "and a half")).toEqual(["undo -", "unclear"]);
+    // A pause again before the mark she says instead: it is still that child's.
+    const cut = readSpokenMarks("and a half", SHEET, 50, readSpokenMarks("Harsh twenty", SHEET, 50).dictation);
+    expect(inOrder("no, twenty point five", SHEET, cut.dictation, 50)).toEqual(["undo -", "harsh 20.5"]);
+    // In roll order the place goes back to that child, and a bare mark waits for a name.
+    expect(next("roll order 18 20", "and a half, 11, Dhruv 12", ROLL)).toEqual(["undo bikash", "bikash and a half (not_whole)", "unclear", "dhruv 12"]);
+    // Talk in the room takes nothing back.
+    expect(next("Harsh twenty", "half the class is absent")).not.toContain("undo harsh");
+    expect(next("Harsh twenty", "half of you sit down")).toEqual([]);
+    expect(next("Harsh twenty", "a quarter of the class has gone")).toEqual([]);
+    expect(next("Harsh twenty", "Third, Viraj 40")).not.toContain("undo harsh");
+    // A number of nobody's came after Harsh's mark, so the half is not his.
+    expect(next("Harsh twenty, thirty", "and a half")).toEqual([]);
+    // Nor does a half after something that was not a mark, or not a whole number.
+    expect(next("Harsh twenty undo", "and a half")).toEqual([]);
+    expect(next("roll order absent", "three quarters", ROLL)).toEqual(["bikash 0.75*"]);
+    expect(next("roll order full marks", "three quarters", ROLL)).toEqual(["bikash 0.75*"]);
+    expect(next("roll order 20.5", "three quarters", ROLL)).toEqual(["bikash 0.75*"]);
+    expect(next("Harsh twenty, roll order", "three quarters", ROLL)).toEqual(["aadhya 0.75*"]);
+    // The next name or mark, or the total, may follow the half with no pause.
+    expect(next("roll order 20", "and three quarters 18", ROLL)).toEqual(["undo aadhya", "aadhya and three quarters (not_whole)", "unclear"]);
+    expect(next("Harsh twenty", "and three quarters Viraj 40")).toEqual(["undo harsh", "harsh and three quarters (not_whole)", "viraj 40"]);
+    expect(next("Harsh twenty", "and a half out of fifty, Viraj 40")).toEqual(["undo harsh", "harsh and a half (not_whole)", "viraj 40"]);
+    expect(next("Harsh twenty", "and two thirds. Viraj 40")).toEqual(["undo harsh", "harsh and two thirds (not_whole)", "viraj 40"]);
+  });
+
+  it("keeps a half or quarters with their mark over an \"um\", an \"okay\" or a breath after the \"and\"", () => {
+    for (const between of [", um, and", " um and", " and um", " and,", " okay and", " marks, uh, and"]) {
+      expect([between, said(`Harsh twenty${between} three quarters, Viraj 40`)]).toEqual([between, ["harsh: 20.75", "viraj: 40"]]);
+      expect([between, inOrder(`roll order twenty${between} a half, 18`)]).toEqual([between, ["roll order", "aadhya 20.5*", "bikash 18*"]]);
+    }
+    // With no "and" it can be two marks, so she is asked.
+    expect(inOrder("roll order twenty um three quarters")).toEqual(["roll order", "aadhya twenty um three quarters* (not_whole)"]);
+    // Cut off by a pause, with the "um" before it or by itself.
+    const roll = (...pieces: string[]) => pieces.reduce<{ dictation: Dictation; out: string[] }>((s, piece) => ({ out: inOrder(piece, ROLL, s.dictation, 50), dictation: readSpokenMarks(piece, ROLL, 50, s.dictation).dictation }), { dictation: NEW_DICTATION, out: [] }).out;
+    expect(roll("roll order twenty", "um, and a half")).toEqual(["undo aadhya", "aadhya and a half (not_whole)"]);
+    expect(roll("roll order twenty", "um", "and a half")).toEqual(["undo aadhya", "aadhya and a half (not_whole)"]);
+    expect(roll("roll order twenty and", "um, three quarters")).toEqual(["undo aadhya", "aadhya three quarters (not_whole)"]);
+    // "Next" ends the mark, "got" starts another one, and talk stays talk.
+    expect(inOrder("roll order twenty, got three quarters, 18")).toEqual(["roll order", "aadhya 20*", "bikash 0.75*", "dhruv 18*"]);
+    expect(roll("roll order twenty", "next", "three quarters")).toEqual(["bikash 0.75*"]);
+    expect(inOrder("roll order twenty, next, three quarters")).toEqual(["roll order", "aadhya 20*", "bikash 0.75*"]);
+    for (const talk of ["Okay, half of you sit down", "So half the class is late", "Now, half pants not allowed"]) expect([talk, said(`Harsh twenty. ${talk}`)[0]]).toEqual([talk, "harsh: 20"]);
+  });
+
+  it("does not take \"the\", \"so\" or \"now\" for an \"um\": the talk after them leaves the mark before it", () => {
+    expect(said("Harsh twenty, and the fourth one is Viraj, forty")).toEqual(["harsh: 20", "nobody: 1", "viraj: 40"]);
+    expect(said("Harsh twenty. And now half sleeves are not allowed")).toEqual(["harsh: 20"]);
+    // After a pause the 20 is not taken back: there is no "undo".
+    const { dictation } = readSpokenMarks("Harsh twenty", SHEET, 50);
+    expect(readSpokenMarks("So three quarter sleeves are allowed", SHEET, 50, dictation).entries.map((e) => e.kind)).toEqual(["unclear"]);
+  });
+
+  it("takes back only the mark whose half a pause cut off, never another child's", () => {
+    const heard = readSpokenMarks("Viraj 40, Harsh twenty", SHEET, 50).dictation;
+    // Harsh's mark was not saved after all (the connection failed), so there is nothing to take back.
+    const failed = { ...heard, saved: heard.saved.filter((s) => s.studentId !== "harsh") };
+    expect(inOrder("and a half", SHEET, failed, 50)).toEqual(["harsh and a half (not_whole)"]);
+    // A tap answered an older question after Harsh's mark.
+    const tapped = markSaved(heard, SHEET, "aarav-s");
+    expect(inOrder("and a half", SHEET, tapped, 50)).toEqual(["undo harsh", "harsh and a half (not_whole)"]);
+    expect(readSpokenMarks("and a half", SHEET, 50, tapped).dictation.saved.map((s) => s.studentId)).toEqual(["viraj", "aarav-s"]);
+  });
+
+  it("does not add talk after a full stop to the mark before it", () => {
+    expect(said("Harsh twenty. And half of you sit down.")).toContain("harsh: 20");
+    expect(said("Harsh twenty. Half the class is late.")).toContain("harsh: 20");
+    expect(said("Harsh twenty. Third row, sit down.")).toContain("harsh: 20");
+    expect(said("Harsh twenty. Half holiday today.")).toContain("harsh: 20");
+  });
+
+  it("never joins a half written as a sign to the mark before a comma or a full stop", () => {
+    // Bikash's half: Aadhya is asked about, as for "18, half, 11", and the 11 waits for a name.
+    expect(inOrder("roll order 18, ½, 11")).toEqual(["roll order", "aadhya 18 one half* (not_whole)", "unclear"]);
+    expect(inOrder("roll order 18; ¾/25, 11")).toEqual(["roll order", "aadhya 18 three quarters* (not_whole)", "unclear"]);
+    expect(said("Harsh 18. ½ Viraj 4")).toEqual(["harsh: 18 one half (not_whole)", "viraj: 4"]);
+    // Straight after the figure, or after an "and", it is that mark's.
+    expect(said("Harsh 18 ½, Viraj 4¼")).toEqual(["harsh: 18.5", "viraj: 4.25"]);
+    expect(said("Harsh 18 and ½, Viraj 4")).toEqual(["harsh: 18.5", "viraj: 4"]);
+    expect(said("Harsh ½, Viraj 4")).toEqual(["harsh: 0.5", "viraj: 4"]);
+    expect(inOrder("½", SHEET, readSpokenMarks("Harsh 20", SHEET, 50).dictation, 50)).toEqual(["undo harsh", "harsh one half (not_whole)"]);
+  });
+
+  describe("with a Kartar, whom the speech service writes as \"Quarter\"", () => {
+    const KARTAR: SheetChild[] = [...SHEET, { studentId: "kartar", name: "Kartar Singh", rollNo: "30" }];
+    const read = (words: string, dictation = NEW_DICTATION) => inOrder(words, KARTAR, dictation, 50);
+    const then = (first: string, next: string) => read(next, readSpokenMarks(first, KARTAR, 50).dictation);
+
+    it("never takes his name for a quarter of the mark before it", () => {
+      expect(read("Harsh twenty and Quarter Singh forty")).toEqual(["harsh 20", "none 40"]);
+      expect(read("Harsh twenty and Quarter Singh")).toEqual(["harsh 20"]);
+      expect(read("Harsh twenty. Quarter forty")).toEqual(["harsh 20", "none 40"]);
+      expect(read("Harsh twenty and Quarter, forty")).toEqual(["harsh 20", "none 40"]);
+      expect(read("Harsh marks twenty and Quarter marks forty")).toEqual(["harsh 20", "none 40"]);
+      expect(then("Harsh twenty", "Quarter Singh forty")).toEqual(["none 40"]);
+      expect(then("Harsh twenty", "and Quarter got forty")).toEqual(["none 40"]);
+      expect(read("roll order 20, Quarter Singh forty")).toEqual(["roll order", "aarav-s 20*", "none 40"]);
+      expect(read("roll order 20 and Quarter got forty")).toEqual(["roll order", "aarav-s 20*", "none 40"]);
+    });
+
+    it("knows his name however the school spells it", () => {
+      for (const name of ["Kartar", "Karthar", "Kartaar", "Karter", "Carter", "Cartar"]) {
+        const sheet = [...SHEET, { studentId: "his", name: `${name} Singh`, rollNo: "30" }];
+        expect([name, inOrder("Harsh twenty and Quarter Singh forty", sheet, NEW_DICTATION, 50)]).toEqual([name, ["harsh 20", "none 40"]]);
+      }
+    });
+
+    it("still reads a quarter where nothing says it is his name", () => {
+      expect(read("Harsh twenty and quarter, Viraj 40")).toEqual(["harsh 20.25", "viraj 40"]);
+      expect(read("Harsh twenty and quarter Viraj 40")).toEqual(["harsh 20.25", "viraj 40"]);
+      expect(read("Harsh twenty and quarter Aarav 40")).toEqual(["harsh 20.25", "several 40"]);
+      expect(read("Harsh twenty and a quarter Kartar 40")).toEqual(["harsh 20.25", "kartar 40"]);
+      expect(read("Harsh twenty and one quarter Singh 40")).toEqual(["harsh 20.25", "several 40"]);
+      expect(read("Kartar twenty and three quarters")).toEqual(["kartar 20.75"]);
+      // Nor is a half ever his name.
+      expect(read("Harsh twenty marks and half")).toEqual(["harsh 20.5"]);
+      expect(read("roll order 20 marks and half 18")).toEqual(["roll order", "aarav-s 20.5*", "harsh 18*"]);
+      expect(read("roll order 20 and quarter, 18")).toEqual(["roll order", "aarav-s 20.25*", "harsh 18*"]);
+      // With no Kartar on the sheet it is always a quarter.
+      expect(said("Harsh twenty and quarter Viraj 40")).toEqual(["harsh: 20.25", "viraj: 40"]);
+      expect(inOrder("roll order 20 and quarter 18")).toEqual(["roll order", "aadhya 20.25*", "bikash 18*"]);
+    });
+
+    it("asks where it can be either", () => {
+      for (const words of ["quarter 18", "Quarter marks 18", "Quarter, marks 18"]) expect([words, read(`roll order 20 and ${words}`)]).toEqual([words, ["roll order", "aarav-s 20 and quarter* (not_whole)", "unclear"]]);
+      // The words end there, so his mark may still come: with or without a full stop, or a sound after it.
+      for (const end of ["", ".", ", um", " okay."]) expect([end, read(`Harsh twenty and Quarter${end}`)]).toEqual([end, ["harsh twenty and quarter (not_whole)"]]);
+      expect(then("Harsh twenty", "quarter")).toEqual(["undo harsh", "harsh quarter (not_whole)"]);
+      // His surname after a comma or misheard, or his roll number, can go with either.
+      expect(read("Harsh twenty and Quarter, Singh forty")).toEqual(["harsh twenty and quarter (not_whole)", "several 40"]);
+      expect(read("Harsh twenty and Quarter Sing forty")).toEqual(["harsh twenty and quarter (not_whole)", "several 40"]);
+      expect(read("Harsh twenty and Quarter roll 30 forty")).toEqual(["harsh twenty and quarter (not_whole)", "kartar 40"]);
+    });
+
+    it("keeps a half or quarters of the mark before his name", () => {
+      expect(read("Harsh twenty, and a half Quarter forty")).toEqual(["harsh 20.5", "none 40"]);
+      expect(read("Harsh twenty, three quarters Quarter Singh forty")).toEqual(["harsh twenty three quarters (not_whole)", "none 40"]);
+      expect(then("Harsh twenty", "and a half Quarter forty")).toEqual(["undo harsh", "harsh and a half (not_whole)", "none 40"]);
+      expect(then("Harsh twenty", "and a half Quarter")).toEqual(["undo harsh", "harsh and a half (not_whole)"]);
+      expect(then("Harsh twenty", "quarter Quarter forty")).toEqual(["undo harsh", "harsh quarter (not_whole)", "none 40"]);
+    });
+
+    it("asks when a child whose name sounds like a number comes after it", () => {
+      const sheet = [...KARTAR, { studentId: "neel", name: "Neel Joshi", rollNo: "31" }];
+      expect(inOrder("Harsh twenty and quarter nil forty", sheet, NEW_DICTATION, 50)).toEqual(["harsh twenty and quarter (not_whole)", "neel 40"]);
+    });
+
+    it("reads the quarter when his own name comes after it", () => {
+      expect(read("Harsh twenty and quarter Kartar forty")).toEqual(["harsh 20.25", "kartar 40"]);
+      expect(read("Harsh twenty and quarter, Kartar Singh forty")).toEqual(["harsh 20.25", "kartar 40"]);
+      expect(then("Harsh twenty", "and quarter Kartar forty")).toEqual(["undo harsh", "harsh and quarter (not_whole)", "kartar 40"]);
+    });
+
+    it("reads the quarter when \"marks\", the total or \"next\" comes after it", () => {
+      for (const words of ["marks", "marks.", "out of fifty", "upon 50", "by 50", "next", "then", "and"]) expect([words, read(`Harsh twenty and quarter ${words}`)]).toEqual([words, ["harsh 20.25"]]);
+      expect(read("roll order 20 and quarter marks, 18")).toEqual(["roll order", "aarav-s 20.25*", "harsh 18*"]);
+    });
+
+    it("takes no other name for his: a Kothari or a Katara never makes a quarter a name", () => {
+      for (const surname of ["Kothari", "Katara", "Katira", "Kattar", "Kather", "Kittur", "Kotur", "Kutter", "Cotter", "Khatri"]) {
+        const sheet = [...SHEET, { studentId: "meera", name: `Meera ${surname}`, rollNo: "30" }];
+        const heard = (words: string) => inOrder(words, sheet, NEW_DICTATION, 50);
+        expect([surname, heard("Harsh twenty and quarter Meera forty")]).toEqual([surname, ["harsh 20.25", "meera 40"]]);
+        expect([surname, heard("Harsh twenty and quarter")]).toEqual([surname, ["harsh 20.25"]]);
+      }
+    });
+
+    it("asks when the first name of a child whose surname is heard so comes after it", () => {
+      const sheet = [...SHEET, { studentId: "meera", name: "Meera Carter", rollNo: "30" }];
+      // "Quarter Meera" can be her, on a list that writes surnames first, or Harsh's quarter and then her name.
+      expect(inOrder("Harsh twenty and quarter Meera forty", sheet, NEW_DICTATION, 50)).toEqual(["harsh twenty and quarter (not_whole)", "meera 40"]);
+    });
+  });
+
+  it("takes talk about \"half\" of anything else as talk, in the same breath or after a pause", () => {
+    for (const talk of ["half pants not allowed", "half sleeves today", "half past nine", "quarter plates please", "half pants"]) {
+      expect([talk, said(`Harsh twenty, ${talk}`)[0]]).toEqual([talk, "harsh: 20"]);
+      expect([talk, inOrder(talk, SHEET, readSpokenMarks("Harsh twenty", SHEET, 50).dictation, 50)]).toEqual([talk, talk === "half past nine" ? ["none 9"] : []]);
+    }
+    // A child on the sheet, also by another spelling, or a name with a mark after it, is no talk.
+    for (const name of ["Viraj", "Sidarth"]) expect(said(`Harsh twenty, half ${name}`)).toEqual(["harsh: twenty half (not_whole)"]);
+    expect(said("Harsh twenty, three quarters um Viraj 40")).toEqual(["harsh: twenty three quarters (not_whole)", "viraj: 40"]);
+    expect(said("Harsh twenty, and three quarters um Viraj 40")).toEqual(["harsh: 20.75", "viraj: 40"]);
+    for (const next of ["Swavik 40", "Swavik Das got 40", "Swavik, 40"]) expect(said(`Harsh twenty, half ${next}`)).toEqual(["harsh: twenty half (not_whole)", "nobody: 40"]);
+    expect(said("Harsh twenty, half pants. Swavik 40")).toEqual(["harsh: 20", "nobody: 40"]);
+    // After an "and" or a count a word on no list is a name, whose mark may come after a pause.
+    expect(said("Harsh twenty and quarter Swavik")).toEqual(["harsh: 20.25"]);
+    expect(said("Harsh twenty, three quarters Swavik")).toEqual(["harsh: twenty three quarters (not_whole)"]);
+    for (const part of ["and a half", "and half", "a half", "a quarter", "three quarters"]) {
+      expect([part, inOrder(`${part} Swavik`, SHEET, readSpokenMarks("Harsh twenty", SHEET, 50).dictation, 50)]).toEqual([part, ["undo harsh", `harsh ${part} (not_whole)`]]);
+    }
+  });
+
+  it("asks in roll order when two marks can be the highest mark of a test above a hundred", () => {
+    expect(inOrder("roll order one hundred fifty", ROLL, NEW_DICTATION, 150)).toEqual(["roll order", "aadhya one hundred fifty* (not_whole)"]);
+    expect(inOrder("roll order one fifty", ROLL, NEW_DICTATION, 150)).toEqual(["roll order", "aadhya one fifty* (not_whole)"]);
+  });
+
+  it("gives the mark said again to the same child", () => {
+    expect(said("Harsh twenty three quarters, no, twenty point seven five, Viraj 40")).toEqual(["harsh: 20.75", "viraj: 40"]);
+    expect(inOrder("roll order twenty three quarters, sorry, twenty and three quarters, 18")).toEqual(["roll order", "aadhya 20.75", "bikash 18*"]);
+  });
+
+  it("still reads a child whose name sounds like a number after a mark", () => {
+    const sheet: SheetChild[] = [...SHEET, { studentId: "neel", name: "Neel Joshi", rollNo: "30" }];
+    const read = readSpokenMarks("Harsh forty nil thirty", sheet, 50).entries;
+    expect(read.map((e) => (e.kind === "mark" && e.match.kind === "one" ? `${e.match.studentId} ${e.mark}` : e.kind))).toEqual(["harsh 40", "neel 30"]);
+  });
+});

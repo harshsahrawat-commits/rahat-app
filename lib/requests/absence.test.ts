@@ -60,6 +60,7 @@ const note = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   closedBy: null,
   declineReason: null,
   declineWords: null,
+  handedOnLine: null,
   closesBy: null,
   ...over,
 });

@@ -2,44 +2,27 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
 import { daysLate, lateMonthsWords } from "@/lib/fees/not-paid";
-import { readNotPaid, type NotPaidFamily } from "@/lib/fees/not-paid-read";
+import { readNotPaid } from "@/lib/fees/not-paid-read";
 import { feesForPage, readCurrentSession } from "@/lib/fees/reads";
 import { FEES_NOT_PAID_WORDS as words, FEES_WORDS } from "@/lib/fees/words";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { dayWords, formatRupees } from "@/lib/pay/payslip";
+import LateChildren from "./LateChildren";
 
 // Fees not paid (docs/fees.md, part 8; the office and Accounts plan's B5;
 // the fees plan's check 9): on 11 December Mr Arun sees every family that
 // still owes for a month whose due day has passed, the longest late first,
 // brothers and sisters as one family, each child opening their own fees.
 // Families whose late months all wait for him to confirm an "I've paid" are
-// shown apart, under their own heading, and never as late. Reminders to
-// families come later (audit F-024).
+// shown apart, under their own heading, and never as late. A leaving child
+// carries their last day beside their name (fee_leavers(), audit d55; drawn by
+// LateChildren), so Mr Arun follows up before the family goes; never why or
+// who told it. Reminders to families come later (audit F-024).
 //
 // Only for whoever keeps fees at this school today with the fees module on,
 // and the admin (feesForPage(), schools_i_keep_fees()); the rest find it not
 // there. The principal sees only the numbers, on the home page's tile.
 export const metadata: Metadata = { title: `${words.title} — Rahat` };
-
-function Children({ family, school }: { family: NotPaidFamily; school: string }) {
-  return (
-    <ul className="flex flex-col gap-1">
-      {family.names.map((c) => (
-        <li key={c.id}>
-          <a
-            href={`/${school}/fees/children/${c.id}`}
-            aria-label={words.openChild(c.name || words.unnamed)}
-            className="text-primary underline-offset-4 hover:text-primary-hover hover:underline"
-          >
-            {c.name || words.unnamed}
-          </a>
-          {c.section ? <span className="ml-2 text-[14px] text-muted">{c.section}</span> : null}
-          {c.admissionNo ? <span className="ml-2 text-[14px] text-muted">{c.admissionNo}</span> : null}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 export default async function FeesNotPaidPage({ params }: { params: Promise<{ school: string }> }) {
   const { school } = await params;
@@ -87,7 +70,7 @@ export default async function FeesNotPaidPage({ params }: { params: Promise<{ sc
                   {late.map((f) => (
                     <tr key={f.children.join(" ")} className="border-t border-border align-top">
                       <th scope="row" className="px-4 py-3 font-normal">
-                        <Children family={f} school={school} />
+                        <LateChildren family={f} school={school} />
                       </th>
                       <td className="px-4 py-3 text-text">{lateMonthsWords(f.months)}</td>
                       <td className="px-4 py-3 text-text">
@@ -135,7 +118,7 @@ export default async function FeesNotPaidPage({ params }: { params: Promise<{ sc
                     {waiting.map((f) => (
                       <tr key={f.children.join(" ")} className="border-t border-border align-top">
                         <th scope="row" className="px-4 py-3 font-normal">
-                          <Children family={f} school={school} />
+                          <LateChildren family={f} school={school} />
                         </th>
                         <td className="px-4 py-3 text-right tabular-nums text-text">{formatRupees(f.waiting)}</td>
                       </tr>

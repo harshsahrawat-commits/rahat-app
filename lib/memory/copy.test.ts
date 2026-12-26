@@ -203,6 +203,15 @@ describe("the copy over Supermemory's SDK", () => {
     expect(await copy.remove("ns-1", [])).toBe(true);
   });
 
+  it("says it could not remove them when Supermemory kept one, as one still being processed, and takes one no longer there as removed", async () => {
+    const client = fakeClient();
+    const copy = createSupermemoryCopy("sm_product", { client: client as never, log: () => {} })!;
+    client.documents.delete.mockResolvedValueOnce({ count: 1, errors: [{ id: "doc-2", error: "Document is still processing" }] } as never);
+    expect(await copy.remove("ns-1", ["doc-1", "doc-2"])).toBe(false);
+    client.documents.delete.mockResolvedValueOnce({ count: 1, errors: [{ id: "doc-2", error: "Document not found" }] } as never);
+    expect(await copy.remove("ns-1", ["doc-1", "doc-2"])).toBe(true);
+  });
+
   it("removes a whole namespace, takes one that is not there as removed, and says when it could not", async () => {
     const client = fakeClient();
     const copy = createSupermemoryCopy("sm_product", { client: client as never, log: () => {} })!;

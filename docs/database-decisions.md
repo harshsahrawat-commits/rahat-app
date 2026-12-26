@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-12-26 at 4e70fee1
+verified: 2026-12-26 at 35c60623
 ---
 
 # Database decisions
@@ -272,8 +272,8 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
 
 `service_role` (the role behind the server's secret key) reads no child's
 record. Of the school's data it may read only two columns of `guardians` (`id`,
-`user_id`; `20260920120000`). Supabase's leftover default privileges on older
-tables are #46.
+`user_id`; `20260920120000`). A table grants the three API roles nothing but
+row rights, and a new one starts with none (`20261227090000`, #46).
 
 ## ADR 0012: The self-verifying form reader
 

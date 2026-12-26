@@ -213,7 +213,7 @@ describe("Rahat's School set-up, kinds of account and abilities", () => {
     expect(await said({ person: "Sunita", ability: null })).toMatchObject({ notFound: "Ask the admin which ability." });
     expect(await said({ person: "Sunita", ability: "health.see", section: "9-Z" })).toMatchObject({ notFound: expect.stringContaining("9-Z") });
     // A feature not built is not an ability the bar can name.
-    expect(() => named(asAdmin(), "change_ability").input.parse({ ...ABILITY, person: "Sunita", ability: "library.manage" })).toThrow();
+    expect(() => named(asAdmin(), "change_ability").input.parse({ ...ABILITY, person: "Sunita", ability: "documents.capture" })).toThrow();
   });
 
   it("ends one of a person's abilities on its last day", async () => {
@@ -230,7 +230,7 @@ describe("Rahat's School set-up, kinds of account and abilities", () => {
 });
 
 describe("taking away salaries or health information that Finance or Medical gives (#967)", () => {
-  const NAMES: Record<string, string> = { finance: "Finance", medical: "Medical", office: "Office", transport: "Transport" };
+  const NAMES: Record<string, string> = { finance: "Finance", medical: "Medical", office: "Office", transport: "Transport", library: "Library" };
   const place = (staff: number, key: string, over: Partial<DepartmentPlace> = {}): DepartmentPlace => ({
     staffId: uid(staff),
     department: NAMES[key] ?? key,
@@ -377,11 +377,40 @@ describe("taking away salaries or health information that Finance or Medical giv
           "department_members.select": { data: ["fin", "bus"].map((d) => ({ ...PLACE, department_id: d })) },
           "staff.select": { data: [{ id: uid(61), joined_on: null, left_on: null }] },
           "rpc.transport_on": on,
+          "rpc.library_on": { data: false },
         },
       }) as unknown as ServerSupabase;
     const places = await REAL_SETUP_KIND_READS.departmentPlaces({ ...ctxFor(ADMIN), db: db({ data: uses }) });
     expect(places.map((p) => [p.department, p.accessWaits])).toEqual([["Finance", false], ["Buses", waits]]);
     // When that cannot be read it is an error, never a guess about who sees children's stops.
+    await expect(REAL_SETUP_KIND_READS.departmentPlaces({ ...ctxFor(ADMIN), db: db({ data: null, error: { message: "down" } }) })).rejects.toThrow();
+  });
+
+  it("tells the admin reading Tarun that he keeps the library through Library, and at a school that does not use Rahat's library yet only that he will", async () => {
+    const read = async (r: SetupKindReads) => (await run(asAdmin(r), "kinds_of_account", { kind: null, person: "Tarun" })).output as Record<string, unknown>;
+    const library = withPlaces([place(61, "library")]);
+    expect((await read(library)).throughDepartments).toEqual(["Keeps the school's library and sees which books every person has through Library"]);
+    expect((await takeAway(library, { ability: "library.manage" })).card).toMatchObject({ proposal: { staffId: uid(61), code: "library.manage", given: false, through: "Library" } });
+    expect((await read(withPlaces([place(61, "library", { accessWaits: true })]))).throughDepartments).toEqual([
+      "Will keep the school's library and see which books every person has through Library once the school uses Rahat's library, which it does not yet",
+    ]);
+  });
+
+  it.each([[true, false], [false, true]])("reads from the database whether the school uses Rahat's library (%s), for a place in Library alone", async (uses, waits) => {
+    const PLACE = { staff_id: uid(61), valid_from: "2026-06-01", valid_to: null, carries_access: true };
+    const db = (on: { data: boolean | null; error?: { message: string } }) =>
+      createMockSupabase({
+        responses: {
+          "departments.select": { data: [{ id: "bus", name: "Buses", built_in_key: "transport", is_on: true }, { id: "lib", name: "Books", built_in_key: "library", is_on: true }] },
+          "department_members.select": { data: ["bus", "lib"].map((d) => ({ ...PLACE, department_id: d })) },
+          "staff.select": { data: [{ id: uid(61), joined_on: null, left_on: null }] },
+          "rpc.transport_on": { data: true },
+          "rpc.library_on": on,
+        },
+      }) as unknown as ServerSupabase;
+    const places = await REAL_SETUP_KIND_READS.departmentPlaces({ ...ctxFor(ADMIN), db: db({ data: uses }) });
+    expect(places.map((p) => [p.department, p.accessWaits])).toEqual([["Buses", false], ["Books", waits]]);
+    // When that cannot be read it is an error, never a guess about who sees who has which book.
     await expect(REAL_SETUP_KIND_READS.departmentPlaces({ ...ctxFor(ADMIN), db: db({ data: null, error: { message: "down" } }) })).rejects.toThrow();
   });
 
