@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { hearOnSheet, NEW_SHEET_VOICE } from "./speak-marks";
 import { markSaved, matchChild, nameKey, NEW_DICTATION, numberAt, readSpokenMarks, type Dictation, type SheetChild, type SpokenEntry } from "./spoken-marks";
 
 // A Section with the names that make spoken marks hard: two Aaravs, a surname
@@ -1057,6 +1058,67 @@ describe("the rarer ways a part of a mark is said are read whole or asked about 
       expect([name, inOrder(`Harsh twenty and a half ${name}`, more, NEW_DICTATION, 50)[0]]).toEqual([name, "harsh 20.5"]);
     }
     expect(said("Harsh twenty, half forty")[0]).toEqual("harsh: twenty half (not_whole)");
+  });
+
+  it("asks when she speaks to the class straight after \"twenty and a half\", and never drops the half", () => {
+    for (const mark of ["twenty and a half", "20½", "twenty and three quarters", "twenty and half"]) {
+      for (const talk of ["students please be quiet", "class settle down", "children sit down", "of course", "of 40"]) {
+        expect([mark, talk, said(`Harsh ${mark} ${talk}`)[0]]).toEqual([mark, talk, expect.stringContaining("(not_whole)")]);
+      }
+    }
+    expect(said("Harsh twenty and a half the class is too noisy")[0]).toEqual("harsh: twenty and a half (not_whole)");
+    expect(inOrder("roll order 20½ children sit down", ROLL)).toEqual(["roll order", "aadhya 20 and one half* (not_whole)"]);
+  });
+
+  it("knows \"half of 40 students\" for talk, and \"a half of fifty\" for the test's total", () => {
+    for (const talk of ["and half of 40 students are absent", "and half of the forty children are absent", "and half the 40 students are absent", "half of 40 students are absent"]) {
+      expect([talk, said(`Harsh twenty, ${talk}`)[0]]).toEqual([talk, "harsh: 20"]);
+      expect([talk, heard(["Harsh 20", talk])[1]!.filter((e) => e.startsWith("undo"))]).toEqual([talk, []]);
+    }
+    expect(said("Harsh twenty and a half of fifty")[0]).toEqual("harsh: 20.5");
+    expect(said("Harsh twenty and a half of fifty students be quiet")[0]).toEqual("harsh: twenty and a half (not_whole)");
+  });
+
+  it("reads \"twenty and a half, well done\" as 20.5", () => {
+    for (const praise of ["well done", "good job", "excellent work", "very well done", "great effort"]) {
+      expect([praise, said(`Harsh twenty and a half ${praise}`)[0]]).toEqual([praise, "harsh: 20.5"]);
+    }
+    expect(said("Harsh twenty. And half work is done")[0]).toEqual("harsh: twenty and half (not_whole)");
+  });
+
+  it("leaves both marks alone when she counts children after a mark of 1", () => {
+    for (const next of ["third, Dhruv 8", "fourth, Harsh 8", "tenth, sit down", "third, 8"]) {
+      expect([next, heard(["roll order 7, 1", next], ROLL, 10)[1]!.filter((e) => e.startsWith("undo"))]).toEqual([next, []]);
+    }
+    for (const next of ["tenth, sit down", "third is Dhruv", "third is 8"]) {
+      expect([next, heard(["roll order 7 and 1", next], ROLL, 10)[1]!.filter((e) => e.startsWith("undo"))]).toEqual([next, []]);
+    }
+    for (const next of ["third", "third, 8", "third marks", "third, Dhruv 8"]) {
+      expect([next, heard(["roll order 7 and 1", next], ROLL, 10)[1]!.slice(0, 3)]).toEqual([next, ["undo bikash", "undo aadhya", "aadhya third (not_whole)"]]);
+    }
+  });
+
+  it("asks when \"so\" or \"now\" stands before \"point five\", \"quarters\" or their count", () => {
+    expect(said("Harsh twenty, so, point five")).toEqual(["harsh: twenty so point five (not_whole)"]);
+    expect(inOrder("roll order twenty, now, point five, 18", ROLL)).toEqual(["roll order", "aadhya twenty now point five* (not_whole)", "unclear"]);
+    expect(heard(["Harsh twenty", "so point five"])[1]).toEqual(["undo harsh", "harsh point five (not_whole)"]);
+    expect(heard(["roll order 20 so 3", "quarters"], ROLL)[1]).toEqual(["undo bikash", "undo aadhya", "aadhya quarters (not_whole)"]);
+    expect(heard(["roll order 20 and three", "so quarters"], ROLL)[1]).toEqual(["undo bikash", "undo aadhya", "aadhya quarters (not_whole)"]);
+    expect(said("Harsh twenty. So point to the board")[0]).toEqual("harsh: 20");
+  });
+
+  it("takes the mark back when a pause stands on both sides of \"point\"", () => {
+    let voice = NEW_SHEET_VOICE;
+    const read = ["Harsh twenty", "point", "five", "Viraj 40"].map((piece) => {
+      const out = hearOnSheet(voice, piece, SHEET, 50);
+      voice = out.voice;
+      return out.entries.map((e) => (e.kind === "undo" ? `undo ${e.studentId}` : e.kind === "mark" && e.match.kind === "one" ? `${e.match.studentId} ${e.mark}${e.problem ? ` (${e.problem})` : ""}` : e.kind));
+    });
+    expect(read).toEqual([["harsh 20"], [], ["undo harsh", "harsh point five (not_whole)"], ["viraj 40"]]);
+  });
+
+  it("reads \"Viraj.40\", with no space after the full stop, as before", () => {
+    expect(said("Harsh 42.Viraj.40")).toEqual(["harsh: 42", "viraj: 40"]);
   });
 
   it("leaves the numbers of the attendance register and of the misheard names as they were", () => {

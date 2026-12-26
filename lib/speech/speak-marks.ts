@@ -103,12 +103,18 @@ function namesNoChild(e: SpokenEntry | undefined): boolean {
  * when more was heard since the question: what she said since has put the place
  * where it is, known or not (`Dictation.held`), so her tap leaves it there,
  * and only steps past the child she tapped when the place was that child's.
+ * `mark` is the mark in the question.
  */
-export function pickedOnSheet(voice: SheetVoice, children: SheetChild[], studentId: string, latest = true): SheetVoice {
+export function pickedOnSheet(voice: SheetVoice, children: SheetChild[], studentId: string, latest = true, mark?: string): SheetVoice {
   const before = voice.dictation;
   const saved = markSaved(before, children, studentId);
   // "Aarav twenty", the tap, "and a half": the half belongs to the mark she tapped for.
-  const picked = latest && before.lastWhole !== null ? { ...saved, lastWhole: { ...before.lastWhole, studentId, saved: saved.saved.at(-1)! } } : saved;
+  const { lastWhole } = before;
+  const tapped = { studentId, saved: saved.saved.at(-1)! };
+  let picked = saved;
+  if (latest && lastWhole !== null) picked = { ...saved, lastWhole: { ...lastWhole, ...tapped } };
+  // "Aarav twenty two and three", the tap, "quarters": the 22 she tapped for is the mark in front of the "three".
+  else if (lastWhole?.before?.studentId === "" && lastWhole.before.mark === mark) picked = { ...saved, lastWhole: { ...lastWhole, before: { ...lastWhole.before, ...tapped } } };
   if (latest) return { ...voice, dictation: picked };
   return { ...voice, dictation: { ...picked, next: before.next === studentId ? picked.next : before.next, held: before.held } };
 }
