@@ -28,6 +28,7 @@ import { GUIDE_BUCKET, GUIDE_PARTS, PART_LIMIT, bookListPath, pagesProblem, type
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { arrivedFolder } from "@/lib/documents/arrived-file";
+import { DOCUMENTS_WORDS } from "@/lib/documents/words";
 import { arrivingPath } from "@/lib/documents/rules";
 
 const copy = welcomeGuideCopy(DEFAULT_TERMS);
@@ -115,7 +116,7 @@ export async function recordBookList(slug: string, input: { classLevelId: string
   if (!gate.ok) return gate;
   const { actor } = gate;
   const clean = await arrivedFolder(GUIDE_BUCKET, `${actor.schoolId}/book-lists/${input.classLevelId}`, `${input.listId}-`);
-  if (!clean.ok) return { ok: false, error: clean.why === "notThat" ? words.nothingArrived : words.couldntSave };
+  if (!clean.ok) return { ok: false, error: clean.why === "notThat" ? DOCUMENTS_WORDS.photoUnreadable : words.couldntSave };
   const { error } = await actor.supabase.rpc("record_book_list", {
     p_school_id: actor.schoolId,
     p_class_level_id: input.classLevelId,

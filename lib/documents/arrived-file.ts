@@ -58,6 +58,8 @@ export type Arrival = {
    * as, which is what its record and its name say.
    */
   anyFile?: boolean;
+  /** For papers sent again: when another file already has the address, it stays and this one is let go. */
+  keepFirst?: boolean;
 };
 
 /** What may be kept of these bytes; null when they are not what they claim, or a photo that can't be read. */
@@ -71,7 +73,7 @@ function clean(bytes: Uint8Array, type: string, anyFile: boolean): Uint8Array | 
 export async function arrivedFile(
   path: string,
   type: string,
-  { bucket = WORKSPACE_BUCKET, maxBytes = FAMILY_FILE_MAX_BYTES, anyFile = false }: Arrival = {},
+  { bucket = WORKSPACE_BUCKET, maxBytes = FAMILY_FILE_MAX_BYTES, anyFile = false, keepFirst = false }: Arrival = {},
 ): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; why: "failed" | "size" | "notThat" }> {
   try {
     const store = storeOf(bucket);
@@ -95,7 +97,12 @@ export async function arrivedFile(
     if (put.error) {
       // The same request sent twice at once: the other one may have put these very bytes there.
       const kept = await stored(store, path);
-      if ("error" in kept || Buffer.compare(kept.bytes, bytes) !== 0) throw put.error;
+      if ("error" in kept) throw put.error;
+      if (Buffer.compare(kept.bytes, bytes) !== 0) {
+        if (!keepFirst) throw put.error;
+        await takeOut(store, arrivingPath(path));
+        return { ok: true, bytes: kept.bytes };
+      }
     }
     await takeOut(store, arrivingPath(path));
     return { ok: true, bytes };
@@ -112,14 +119,15 @@ const ENDINGS: Record<string, string> = { jpg: "image/jpeg", png: "image/png", p
  * The same, for an upload that is recorded by looking in its folder, such as a
  * book list's pages: every file that came up for that folder with a name that
  * begins so is made clean and put there before the database records it. What
- * is too large is never kept. A photo that can't be read stops the whole
- * upload, or with dropUnreadable is left out and the rest go on.
+ * is too large is never kept, and a file already at its address stays. A file
+ * that can't be read or put there stops the whole upload, or with keepGoing is
+ * left out and the rest go on.
  */
 export async function arrivedFolder(
   bucket: string,
   folder: string,
   begins = "",
-  { dropUnreadable = false }: { dropUnreadable?: boolean } = {},
+  { keepGoing = false }: { keepGoing?: boolean } = {},
 ): Promise<{ ok: true } | { ok: false; why: "failed" | "notThat" }> {
   let names: string[];
   try {
@@ -133,8 +141,8 @@ export async function arrivedFolder(
   for (const name of names) {
     const type = ENDINGS[name.slice(name.lastIndexOf(".") + 1)] ?? "";
     // The bucket has its own limit on size, and the database its own on what it records.
-    const got = await arrivedFile(`${folder}/${name}`, type, { bucket, anyFile: true, maxBytes: Number.MAX_SAFE_INTEGER });
-    if (got.ok || (got.why === "notThat" && dropUnreadable)) continue;
+    const got = await arrivedFile(`${folder}/${name}`, type, { bucket, anyFile: true, keepFirst: true, maxBytes: Number.MAX_SAFE_INTEGER });
+    if (got.ok || keepGoing) continue;
     return { ok: false, why: got.why === "notThat" ? "notThat" : "failed" };
   }
   return { ok: true };

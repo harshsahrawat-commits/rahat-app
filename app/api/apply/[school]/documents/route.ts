@@ -65,7 +65,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sch
     if (target.error) throw target.error;
     const ids = target.data as { school_id: string; application_id: string } | null;
     if (ids) {
-      const clean = await arrivedFolder(DOCUMENTS_BUCKET, `${ids.school_id}/${ids.application_id}`, "", { dropUnreadable: true });
+      const clean = await arrivedFolder(DOCUMENTS_BUCKET, `${ids.school_id}/${ids.application_id}`, "", { keepGoing: true });
       if (!clean.ok) throw new Error(clean.why);
     }
     const { data, error } = await admin.rpc("record_application_documents", {

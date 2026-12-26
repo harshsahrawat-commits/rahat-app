@@ -56,6 +56,7 @@ import { readSchoolSettings } from "@/lib/settings/read";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEFAULT_TERMS, termsFor } from "@/lib/terms";
 import { arrivedFolder } from "@/lib/documents/arrived-file";
+import { DOCUMENTS_WORDS } from "@/lib/documents/words";
 import { arrivingPath } from "@/lib/documents/rules";
 
 export type CalendarWeekInput = { sessionId: string; classLevelId: string | null; saturdays: string };
@@ -310,7 +311,7 @@ export async function readPlanner(slug: string, input: { sessionId: string; file
   // Pages just sent lose the place they were taken before they are recorded
   // (#1916); pages already kept are not waiting, and are read as they are.
   const clean = await arrivedFolder(GUIDE_BUCKET, `${actor.schoolId}/calendars/${input.sessionId}`, `${input.fileId}-`);
-  if (!clean.ok) return { ok: false, error: clean.why === "notThat" ? words.errors.fileGone : words.errors.readFailed };
+  if (!clean.ok) return { ok: false, error: clean.why === "notThat" ? DOCUMENTS_WORDS.photoUnreadable : words.errors.readFailed };
   const recorded = await actor.supabase.rpc("record_calendar_file", { p_session: input.sessionId, p_file: input.fileId });
   if (recorded.error) return refusal(recorded.error, words, "planner record");
   revalidatePath("/[school]", "layout");

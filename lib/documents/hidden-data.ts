@@ -106,7 +106,7 @@ function cleanJpeg(b: Uint8Array): Uint8Array | null {
 }
 
 /** The parts of a PNG that draw the picture and say its colours and size. */
-const DRAWS_PNG = new Set(["IHDR", "PLTE", "IDAT", "IEND", "tRNS", "cHRM", "gAMA", "iCCP", "sBIT", "sRGB", "cICP", "bKGD", "pHYs"]);
+const DRAWS_PNG = new Set(["IHDR", "PLTE", "IDAT", "IEND", "tRNS", "cHRM", "gAMA", "iCCP", "sBIT", "sRGB", "cICP", "bKGD", "pHYs", "acTL", "fcTL", "fdAT"]);
 
 function cleanPng(b: Uint8Array): Uint8Array | null {
   const view = new DataView(b.buffer, b.byteOffset, b.byteLength);

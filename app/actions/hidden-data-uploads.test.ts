@@ -198,4 +198,47 @@ describe("A photo taken with the place switched on, wherever it goes into Rahat"
     expect(await recordSlidePicture("sunrise", { fileId: FILE, type: "image/jpeg", name: "board.jpg" })).toEqual({ ok: false, error: "Couldn't read that photo. Save or take it again." });
     expect(db.callsFor("rpc.record_upload")).toHaveLength(0);
   });
+
+  it("an admission form sent again with another photo keeps the first one and still records the other papers", async () => {
+    const folder = `admission-documents/${SCHOOL}/${id(11)}`;
+    const first = new Uint8Array([1, 2, 3]);
+    store.files.set(`${folder}/photo-1.jpg`, first);
+    await sent(`${folder}/photo-1.jpg`);
+    await sent(`${folder}/report_card-1.jpg`);
+    applicationFolder();
+    expect((await recordPapers()).status).toBe(200);
+    expect(opened(`${folder}/photo-1.jpg`)).toEqual(first);
+    expect(store.files.has(arriving(`${folder}/photo-1.jpg`))).toBe(false);
+    expect(await hasPlace(opened(`${folder}/report_card-1.jpg`))).toBe(false);
+  });
+
+  it("one admission paper Rahat can't put away just now does not stop the others being recorded", async () => {
+    const folder = `admission-documents/${SCHOOL}/${id(11)}`;
+    await sent(`${folder}/photo-1.jpg`);
+    await sent(`${folder}/report_card-1.jpg`);
+    const real = store.from;
+    mockAdmin.mockImplementation(() => ({
+      storage: {
+        from: (bucket: string) => {
+          const b = real(bucket);
+          return { ...b, upload: async (path: string, bytes: Uint8Array) => (path.endsWith("photo-1.jpg") ? { data: null, error: { message: "down" } } : b.upload(path, bytes)) };
+        },
+      },
+      rpc: server.rpc.bind(server),
+    }));
+    applicationFolder();
+    expect((await recordPapers()).status).toBe(200);
+    expect(server.callsFor("rpc.record_application_documents")).toHaveLength(1);
+    expect(store.files.has(`${folder}/report_card-1.jpg`)).toBe(true);
+  });
+
+  it("a book list page or planner page that can't be read says so, not that it did not arrive", async () => {
+    const words = "Couldn't read that photo. Save or take it again.";
+    const broken = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00]);
+    store.files.set(arriving(`school-guides/${SCHOOL}/book-lists/${CLASS}/${FILE}-1.jpg`), broken);
+    store.files.set(arriving(`school-guides/${SCHOOL}/calendars/${CLASS}/${FILE}-1.jpg`), broken);
+    signedIn({});
+    expect(await recordBookList("sunrise", { classLevelId: CLASS, listId: FILE })).toEqual({ ok: false, error: words });
+    expect(await readPlanner("sunrise", { sessionId: CLASS, fileId: FILE })).toEqual({ ok: false, error: words });
+  });
 });

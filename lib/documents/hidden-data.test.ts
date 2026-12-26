@@ -155,4 +155,18 @@ describe("What a camera writes into a photo", () => {
     const pdf = new TextEncoder().encode("%PDF-1.7 page 12");
     expect(withoutHiddenData(pdf, "application/pdf")).toBe(pdf);
   });
+
+  it("an animated PNG keeps moving: its frames are part of the picture", () => {
+    const part = (name: string, data: number[]) => {
+      const body = Buffer.concat([Buffer.from(name, "latin1"), Buffer.from(data)]);
+      const out = Buffer.alloc(body.length + 8);
+      out.writeUInt32BE(data.length, 0);
+      body.copy(out, 4);
+      out.writeUInt32BE(crc32(body), out.length - 4);
+      return out;
+    };
+    const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const animated = Buffer.concat([signature, part("IHDR", [0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 0, 0, 0]), part("acTL", [0, 0, 0, 2, 0, 0, 0, 0]), part("fcTL", [1]), part("IDAT", [1]), part("fcTL", [2]), part("fdAT", [3]), part("IEND", [])]);
+    expect(Buffer.from(withoutHiddenData(animated, "image/png")!)).toEqual(animated);
+  });
 });
