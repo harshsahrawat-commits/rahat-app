@@ -312,6 +312,7 @@ drop function public.library_lost_due(uuid, uuid);
 drop table public.library_lost_charges;
 
 drop function public.library_sheet_rows(jsonb);
+drop type public.library_sheet_row;
 create or replace function public.library_sheet_rows(p_rows jsonb)
 returns table (ord bigint, accession_no text, title text, author text, publisher text, isbn text, subject text, shelf text, reference boolean)
 language sql immutable set search_path = '' as $$

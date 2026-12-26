@@ -19710,18 +19710,13 @@ export type Database = {
       }
       library_sheet_rows: {
         Args: { p_rows: Json }
-        Returns: {
-          accession_no: string
-          author: string
-          isbn: string
-          mrp: number | null
-          ord: number
-          publisher: string
-          reference: boolean
-          shelf: string
-          subject: string
-          title: string
-        }[]
+        Returns: Database["public"]["CompositeTypes"]["library_sheet_row"][]
+        SetofOptions: {
+          from: "*"
+          to: "library_sheet_row"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       library_waive_late_fee: { Args: { p_fee: string; p_reason: string }; Returns: undefined }
       library_words: { Args: { raw: string }; Returns: string }
@@ -22585,7 +22580,18 @@ export type Database = {
       [_ in never]: never
     }
     CompositeTypes: {
-      [_ in never]: never
+      library_sheet_row: {
+        ord: number | null
+        accession_no: string | null
+        title: string | null
+        author: string | null
+        publisher: string | null
+        isbn: string | null
+        subject: string | null
+        shelf: string | null
+        reference: boolean | null
+        mrp: number | null
+      }
     }
   }
 }

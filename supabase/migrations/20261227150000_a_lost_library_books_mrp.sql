@@ -49,8 +49,12 @@ grant update (mrp) on public.library_books to authenticated;
 -- Dropped and made again, because its answer has one more column: the MRP, 0
 -- for words that are no amount, which library_add_books() refuses.
 drop function public.library_sheet_rows(jsonb);
+create type public.library_sheet_row as (
+  ord bigint, accession_no text, title text, author text, publisher text, isbn text, subject text, shelf text, reference boolean, mrp numeric);
+comment on type public.library_sheet_row is
+  'One line of a library''s sheet as library_sheet_rows() reads it, so that library_add_books() can hold the lines it has read.';
 create function public.library_sheet_rows(p_rows jsonb)
-returns table (ord bigint, accession_no text, title text, author text, publisher text, isbn text, subject text, shelf text, reference boolean, mrp numeric)
+returns setof public.library_sheet_row
 language sql immutable set search_path = '' as $$
   select e.ord,
          public.library_words(e.value ->> 'accession_no'), public.library_words(e.value ->> 'title'),
@@ -68,13 +72,17 @@ language sql immutable set search_path = '' as $$
 $$;
 revoke execute on function public.library_sheet_rows(jsonb) from public, anon, authenticated, service_role;
 
--- As 20261223210000 made it, with each entry's "mrp".
+-- As 20261223210000 made it, with each entry's "mrp", and with the sheet read
+-- once and held. Reading it is most of the work and was done four times, a
+-- fifth with the MRP: 20,000 copies took near six seconds of the eight a
+-- signed-in person's call may take.
 create or replace function public.library_add_books(p_school uuid, p_rows jsonb)
 returns table (books_added integer, copies_added integer, copies_already integer)
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
   v_rows integer;
+  v_given public.library_sheet_row[];
   v_same record;
 begin
   if p_school is null or p_school not in (select public.schools_i_keep_library()) then
@@ -91,8 +99,9 @@ begin
   if exists (select 1 from jsonb_array_elements(p_rows) e where jsonb_typeof(e.value) <> 'object') then
     raise exception 'every copy is one entry' using errcode = 'check_violation', hint = 'library_sheet';
   end if;
+  v_given := array(select g from public.library_sheet_rows(p_rows) g);
   if exists (
-    select 1 from public.library_sheet_rows(p_rows) g
+    select 1 from unnest(v_given) g
      where g.title is null or g.accession_no is null or g.reference is null
         or char_length(g.accession_no) > 30 or char_length(g.title) > 200 or char_length(g.author) > 200
         or char_length(g.publisher) > 200 or char_length(g.isbn) > 20 or char_length(g.subject) > 60
@@ -100,7 +109,7 @@ begin
   ) then
     raise exception 'every copy has a title and an accession number, no words too long to keep, and an MRP in rupees or none' using errcode = 'check_violation', hint = 'library_sheet';
   end if;
-  if (select count(distinct lower(g.accession_no)) from public.library_sheet_rows(p_rows) g) < v_rows then
+  if (select count(distinct lower(g.accession_no)) from unnest(v_given) g) < v_rows then
     raise exception 'an accession number is given twice' using errcode = 'check_violation', hint = 'library_accession_twice';
   end if;
 
@@ -124,7 +133,7 @@ begin
         select g.*, count(*) over (partition by lower(g.title)) as title_lines,
                count(*) over (partition by lower(g.title), lower(g.author))
                  + count(*) filter (where g.author is null) over (partition by lower(g.title)) as author_lines
-          from public.library_sheet_rows(p_rows) g
+          from unnest(v_given) g
          where not exists (
            select 1 from public.library_copies k where k.school_id = p_school and lower(k.accession_no) = lower(g.accession_no))
       ) f
@@ -153,7 +162,7 @@ begin
 
   return query
   with given as (
-    select g.* from public.library_sheet_rows(p_rows) g
+    select g.* from unnest(v_given) g
   ),
   fresh as (
     select g.* from given g
@@ -196,7 +205,7 @@ begin
   update public.library_books b
      set mrp = g.mrp
     from (select c.book_id, lower(r.title) as title, max(r.mrp) as mrp
-            from public.library_sheet_rows(p_rows) r
+            from unnest(v_given) r
             join public.library_copies c on c.school_id = p_school and lower(c.accession_no) = lower(r.accession_no)
            where r.mrp is not null
            group by c.book_id, lower(r.title)) g
