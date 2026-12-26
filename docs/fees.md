@@ -2,7 +2,7 @@
 purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, the yearly fee certificate for income tax, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
 read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments, Payments to confirm, Fees not paid or the principal's fees tile, fee_child_months() or fee_school_months(), the fee certificate for income tax (fee_tax_certificates, fees_make_tax_certificate(), which heads count), the tick fees.manage, the parent fee endpoints, or any fees screen
 kind: living
-verified: 2026-12-22 at 4db6dd3
+verified: 2026-12-26 at 35c60623
 ---
 # Fees
 
@@ -32,15 +32,16 @@ Class teacher and the principal.
 | Module `fees` | Off for every school until the Rahat team switches it on (`school_modules`). While off, nobody reads or writes a fee. `fees_on(s)`. |
 | Tick `fees.manage`, "Keep fees" | Held by the Accounts kind and the admin; given or taken for the whole school only (`staff_abilities_fees_whole_school`). `schools_i_keep_fees()`: from the joining day, module on. |
 | `fee_plans` | One a session; `concessions_combine` is `larger` (the largest counts) or `add` (added up, never past 100%), with no default. |
-| `fee_heads` | Name, `charged_by` (`class`: every child by their Class's amount; `choice`: only children on one of its choices, such as a bus band), the calendar `months` it is charged (4 = April), `due_day` (1 to 28). |
+| `fee_heads` | Name, `charged_by` (`class`: every child by their Class's amount; `choice`: only children on one of its choices, such as a bus band; `library`: Rahat's own "Library late fee", added to a plan by itself with the first late fee of its session and changed by nobody, `fees_head_library`, `docs/library.md`), the calendar `months` it is charged (4 = April), `due_day` (1 to 28). |
 | `fee_rates` | The amounts: one per Class for a head charged by Class (no row, no charge); one per choice for a head charged by choice, for every Class or one Class (the Class's own wins). |
 | `fee_concessions`, `fee_concession_heads` | A percentage, and the heads it reduces. |
 | `fee_child_choices`, `fee_child_concessions` | A child on a choice, or given a concession, from the first of a month until a month (or open). One choice of a head a month. A choice needs an amount for the child's Class (for every Class, or the Class of the place held in the plan's session), and while a child is on it the last such amount cannot be removed, renamed or moved to another Class (`fee_choice_priced()`, hint `fees_choice_in_use`). |
 
 `fee_child_months(school, child, session)` gives a child's lines, month by
 month and head by head: amount, concession, due, due date. A month counts from
-the month of admission to the month of the last day, while the child holds a
-place in a Section of that session (the place that month decides the Class).
+the month of admission to the month of the last day, except a library late fee,
+in the month the book came back, while the child holds a place in a Section of
+that session (the place that month decides the Class).
 `fee_school_months(school, session)` gives every child's monthly total, for
 whoever keeps fees and the principal. Both refuse anyone else with
 `fees_not_yours`.

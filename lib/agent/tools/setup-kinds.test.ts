@@ -213,7 +213,7 @@ describe("Rahat's School set-up, kinds of account and abilities", () => {
     expect(await said({ person: "Sunita", ability: null })).toMatchObject({ notFound: "Ask the admin which ability." });
     expect(await said({ person: "Sunita", ability: "health.see", section: "9-Z" })).toMatchObject({ notFound: expect.stringContaining("9-Z") });
     // A feature not built is not an ability the bar can name.
-    expect(() => named(asAdmin(), "change_ability").input.parse({ ...ABILITY, person: "Sunita", ability: "library.manage" })).toThrow();
+    expect(() => named(asAdmin(), "change_ability").input.parse({ ...ABILITY, person: "Sunita", ability: "documents.capture" })).toThrow();
   });
 
   it("ends one of a person's abilities on its last day", async () => {
@@ -230,7 +230,7 @@ describe("Rahat's School set-up, kinds of account and abilities", () => {
 });
 
 describe("taking away salaries or health information that Finance or Medical gives (#967)", () => {
-  const NAMES: Record<string, string> = { finance: "Finance", medical: "Medical", office: "Office", transport: "Transport" };
+  const NAMES: Record<string, string> = { finance: "Finance", medical: "Medical", office: "Office", transport: "Transport", library: "Library" };
   const place = (staff: number, key: string, over: Partial<DepartmentPlace> = {}): DepartmentPlace => ({
     staffId: uid(staff),
     department: NAMES[key] ?? key,
@@ -377,11 +377,40 @@ describe("taking away salaries or health information that Finance or Medical giv
           "department_members.select": { data: ["fin", "bus"].map((d) => ({ ...PLACE, department_id: d })) },
           "staff.select": { data: [{ id: uid(61), joined_on: null, left_on: null }] },
           "rpc.transport_on": on,
+          "rpc.library_on": { data: false },
         },
       }) as unknown as ServerSupabase;
     const places = await REAL_SETUP_KIND_READS.departmentPlaces({ ...ctxFor(ADMIN), db: db({ data: uses }) });
     expect(places.map((p) => [p.department, p.accessWaits])).toEqual([["Finance", false], ["Buses", waits]]);
     // When that cannot be read it is an error, never a guess about who sees children's stops.
+    await expect(REAL_SETUP_KIND_READS.departmentPlaces({ ...ctxFor(ADMIN), db: db({ data: null, error: { message: "down" } }) })).rejects.toThrow();
+  });
+
+  it("tells the admin reading Tarun that he keeps the library through Library, and at a school that does not use Rahat's library yet only that he will", async () => {
+    const read = async (r: SetupKindReads) => (await run(asAdmin(r), "kinds_of_account", { kind: null, person: "Tarun" })).output as Record<string, unknown>;
+    const library = withPlaces([place(61, "library")]);
+    expect((await read(library)).throughDepartments).toEqual(["Keeps the school's library and sees which books every person has through Library"]);
+    expect((await takeAway(library, { ability: "library.manage" })).card).toMatchObject({ proposal: { staffId: uid(61), code: "library.manage", given: false, through: "Library" } });
+    expect((await read(withPlaces([place(61, "library", { accessWaits: true })]))).throughDepartments).toEqual([
+      "Will keep the school's library and see which books every person has through Library once the school uses Rahat's library, which it does not yet",
+    ]);
+  });
+
+  it.each([[true, false], [false, true]])("reads from the database whether the school uses Rahat's library (%s), for a place in Library alone", async (uses, waits) => {
+    const PLACE = { staff_id: uid(61), valid_from: "2026-06-01", valid_to: null, carries_access: true };
+    const db = (on: { data: boolean | null; error?: { message: string } }) =>
+      createMockSupabase({
+        responses: {
+          "departments.select": { data: [{ id: "bus", name: "Buses", built_in_key: "transport", is_on: true }, { id: "lib", name: "Books", built_in_key: "library", is_on: true }] },
+          "department_members.select": { data: ["bus", "lib"].map((d) => ({ ...PLACE, department_id: d })) },
+          "staff.select": { data: [{ id: uid(61), joined_on: null, left_on: null }] },
+          "rpc.transport_on": { data: true },
+          "rpc.library_on": on,
+        },
+      }) as unknown as ServerSupabase;
+    const places = await REAL_SETUP_KIND_READS.departmentPlaces({ ...ctxFor(ADMIN), db: db({ data: uses }) });
+    expect(places.map((p) => [p.department, p.accessWaits])).toEqual([["Buses", false], ["Books", waits]]);
+    // When that cannot be read it is an error, never a guess about who sees who has which book.
     await expect(REAL_SETUP_KIND_READS.departmentPlaces({ ...ctxFor(ADMIN), db: db({ data: null, error: { message: "down" } }) })).rejects.toThrow();
   });
 
@@ -669,5 +698,49 @@ describe("someone whose last day is still ahead has not left, to the Rahat bar (
     const db = createMockSupabase({ responses: { "staff.select": { data: [{ id: "s1", full_name: "Tarun", user_id: "u", kind_id: null, left_on }] } } });
     const people = await REAL_SETUP_KIND_READS.people({ ...ctxFor({ admin: true } as unknown as StaffWho), db: db as unknown as ServerSupabase });
     expect(people[0]!.left).toBe(left);
+  });
+});
+
+describe("Rahat's answer about an ability for 3-A of 2026-27, once 2027-28 is started (#1741)", () => {
+  /** Sunita (teacher) was given "See health" for 3-A of 2026-27, read as the real reads read it. */
+  const about = async (today: string, over: { valid_from?: string; valid_to?: string | null } = {}) => {
+    const db = createMockSupabase({
+      responses: {
+        "staff_abilities.select": { data: [{ id: uid(51), staff_id: uid(62), code: "health.see", given: true, scope: "section", class_level_ids: null, section_id: uid(44), valid_from: "2026-06-01", valid_to: null, ...over }] },
+        "sections.select": { data: [{ id: uid(44), session_id: "y26" }] },
+        "academic_sessions.select": {
+          data: [
+            { id: "y26", name: "2026-27", starts_on: "2026-04-01", ends_on: "2027-03-31" },
+            { id: "y27", name: "2027-28", starts_on: "2027-04-01", ends_on: "2028-03-31" },
+          ],
+        },
+        "schools.select": { data: { current_session_id: "y27" } },
+      },
+    });
+    const ctx = { ...ctxFor(ADMIN), today, db: db as unknown as ServerSupabase };
+    return setupKindTools(ctx, reads({ abilities: REAL_SETUP_KIND_READS.abilities }));
+  };
+  const listed = async (tools: Awaited<ReturnType<typeof about>>) => (await run(tools, "kinds_of_account", { ...READ, person: "Sunita" })).output as Record<string, string[]>;
+  const end = async (tools: Awaited<ReturnType<typeof about>>, on: string) => run(tools, "change_ability", { ...ABILITY, do: "end", person: "Sunita", ability: "health.see", on });
+
+  it("says it ran until 31 March 2027, never that Sunita (teacher) still holds it, and offers no end for it", async () => {
+    const tools = await about("2027-04-05");
+    const out = await listed(tools);
+    expect(out.abilitiesNow).toEqual([]);
+    expect(out.abilitiesEarlier).toEqual([expect.stringContaining("(1 Jun 2026 to 31 Mar 2027)")]);
+    expect((await end(tools, "2027-04-05")).output).toMatchObject({ notProposed: expect.stringContaining("no ability to") });
+  });
+
+  it("with 2027-28 started early, says 31 March on 28 March, and can still end it sooner", async () => {
+    const tools = await about("2027-03-28");
+    expect((await listed(tools)).abilitiesNow).toEqual([expect.stringContaining("(1 Jun 2026 to 31 Mar 2027)")]);
+    expect((await end(tools, "2027-03-29")).card).toMatchObject({ tool: "end_ability", proposal: { on: "2027-03-29" } });
+    expect((await listed(await about("2027-03-28", { valid_to: "2027-06-30" }))).abilitiesNow).toEqual([expect.stringContaining("to 31 Mar 2027)")]);
+  });
+
+  it("says one to begin on 5 April 2027 ended with 2026-27, and never lists it as held", async () => {
+    const out = await listed(await about("2027-03-28", { valid_from: "2027-04-05" }));
+    expect(out.abilitiesNow).toEqual([]);
+    expect(out.abilitiesEarlier).toEqual([expect.stringContaining("(ended with 2026-27)")]);
   });
 });
