@@ -286,6 +286,15 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
   },
   change_department_job: (i) => (value(i, "job") ? `Preparing a change to ${value(i, "job")}…` : value(i, "name") ? `Preparing the job ${value(i, "name")}…` : "Preparing a change to a department's named jobs…"),
 
+  // ── Houses, clubs and teams (tools/clubs.ts) ─────────────────────────────
+  houses_clubs_teams: (i) => {
+    const group = value(i, "group");
+    const child = value(i, "child");
+    const section = value(i, "section");
+    if (group) return section ? `Reading who from ${section} is in ${group}…` : `Reading ${group}…`;
+    return child ? `Reading which house, clubs and teams ${child} is in…` : "Reading the school's houses, clubs and teams…";
+  },
+
   // ── Skills and scheduled tasks ───────────────────────────────────────────
   my_skills: () => "Reading your skills…",
   skill_versions: (i) => (value(i, "skill") ? `Reading the versions of "${value(i, "skill")}"…` : "Reading the skill's versions…"),
@@ -310,6 +319,7 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
     return `Counting ${value(i, "child") ? whose(value(i, "child")!) : "your child's"} attendance against the rules${leave ? `, with a leave${leave}` : ""}…`;
   },
   child_details: (i) => `Reading ${value(i, "child") ? whose(value(i, "child")!) : "your child's"} details…`,
+  child_house_clubs_teams: (i) => `Reading ${value(i, "child") ? whose(value(i, "child")!) : "your child's"} house, clubs and teams…`,
   child_documents: (i) => `Reading ${value(i, "child") ? whose(value(i, "child")!) : "your child's"} documents from the school…`,
   child_leave: (i) => `Reading the leave the school holds for ${value(i, "child") ?? "your child"}…`,
   child_remarks: (i) => `Reading what the teachers wrote about ${value(i, "child") ?? "your child"}…`,

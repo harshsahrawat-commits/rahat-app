@@ -130,6 +130,25 @@ export const TRIGGER_HINTS = [
   "student_group_child_gone",
   // Naming a captain, by someone no longer in charge (app/actions/clubs.ts).
   "student_group_not_yours",
+  // 20261224020000: house points, when the page was open while something changed.
+  "house_points_amount",
+  "house_points_day",
+  "house_points_reason",
+  "house_points_saved",
+  "house_points_gone",
+  // 20261223230000: what a club is, and asking the families to choose.
+  "club_details_bad",
+  "club_about_missing",
+  "club_round_running",
+  "club_round_clubs",
+  "club_round_day",
+  "club_round_over",
+  // Giving the places, while families may still choose, or with a club that isn't on offer.
+  "club_round_early",
+  "club_places_bad",
+  // The draw: made once, before the places, and no last day moves after it.
+  "club_round_undrawn",
+  "club_round_drawn",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

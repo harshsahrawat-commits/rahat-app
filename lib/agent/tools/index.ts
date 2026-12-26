@@ -85,11 +85,15 @@
  * its jobs (./setup-departments.ts). Then attendance rules (their flow's pull
  * request 4): where a child, a Section's children or the whole school stand
  * against the attendance rules of their Class, and what a leave being
- * thought of would do to a child's (./attendance-rules.ts).
+ * thought of would do to a child's (./attendance-rules.ts). Then houses,
+ * clubs and teams: who is in charge of each, who is in it, what one child is
+ * in, a house's points for whoever may see them, and for the admin how the
+ * families' choice of clubs stands (./clubs.ts).
  */
 
 import { calendarTools } from "./calendar";
 import { childrenTools } from "./children";
+import { clubTools } from "./clubs";
 import { diaryTools } from "./diary";
 import { entryLevelTools } from "./entry-level";
 import { marksTools } from "./marks";
@@ -138,7 +142,7 @@ export function schoolSetUpTools(ctx: StaffToolContext): AnyRahatTool[] {
 }
 
 export function staffTools(ctx: StaffToolContext): AnyRahatTool[] {
-  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...resultsTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...schoolSetUpTools(ctx), ...skillsTools(ctx), ...scheduledTools(ctx), ...reminderTools(ctx), ...myCalendarTools(ctx), ...documentTools(ctx), ...sheetTools(ctx), ...slidesTools(ctx), ...layoutTools(ctx), ...requestTools(ctx), ...payTools(ctx), ...coverTools(ctx), ...leaveTools(ctx), ...attendanceRuleTools(ctx), ...schoolRulesTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...resultsTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...schoolSetUpTools(ctx), ...skillsTools(ctx), ...scheduledTools(ctx), ...reminderTools(ctx), ...myCalendarTools(ctx), ...documentTools(ctx), ...sheetTools(ctx), ...slidesTools(ctx), ...layoutTools(ctx), ...requestTools(ctx), ...payTools(ctx), ...coverTools(ctx), ...leaveTools(ctx), ...attendanceRuleTools(ctx), ...schoolRulesTools(ctx), ...clubTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const [i, t] of tools.entries()) {
     if (!TOOL_NAME.test(t.name)) throw new Error(`not a tool name: ${t.name}`);
     if (i > 0 && tools[i - 1].name === t.name) throw new Error(`two tools named ${t.name}`);

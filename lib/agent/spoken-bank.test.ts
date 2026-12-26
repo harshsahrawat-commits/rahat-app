@@ -19,6 +19,7 @@ const NONE: QuickLinkReach = {
   setsHomework: false,
   writesRemarks: false,
   writesNotices: false,
+  opensNotices: false,
   looksAfterSalaries: false,
   keepsFees: false,
   keepsTransport: false,
@@ -28,7 +29,7 @@ const NONE: QuickLinkReach = {
 };
 const TEACHER: QuickLinkReach = { ...NONE, isClassTeacher: true, usesMarks: true, writesRemarks: true };
 // Applications are the admin's and whoever holds "admit children", the office by default (docs/admissions.md); the seeded principal is neither.
-const PRINCIPAL: QuickLinkReach = { ...NONE, seesClasses: true, writesNotices: true };
+const PRINCIPAL: QuickLinkReach = { ...NONE, seesClasses: true, writesNotices: true, opensNotices: true };
 /**
  * The register's own check: a Section's attendance register is opened by its Class teacher, the teacher she names for
  * the day, and the admin (decision card D-0001, 8 December 2026), so the dev school's teacher opens 4-A's and its
