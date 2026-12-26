@@ -583,7 +583,7 @@ describe("Group check 5: when two changes in a group rewrite the same thing, the
     facts.sources[0].blobs[migrationPath(FIT_MY_SCHOOL)] = "main's";
     facts.sql[LIBRARY] = menu(["leave", "library"]);
     expect(checkGroup(facts).problems).toEqual([
-      `${LIBRARY} writes public.pages_in_the_menu(p_school uuid) from the version in ${DEPARTMENTS}, it seems, not from the newest one in ${FIT_MY_SCHOOL}, whose changes it would undo. Write it again from the newest version; if going back is meant, let this change go live by itself.`,
+      `${LIBRARY} writes public.pages_in_the_menu from the version in ${DEPARTMENTS}, it seems, not from the newest one in ${FIT_MY_SCHOOL}, whose changes it would undo. Write it again from the newest version; if going back is meant, let this change go live by itself.`,
     ]);
     facts.sql[LIBRARY] = menu(["leave", "fit", "library"]);
     expect(checkGroup(facts).problems).toEqual([]);
@@ -601,20 +601,52 @@ describe("Group check 5: when two changes in a group rewrite the same thing, the
     expect(checkGroup(facts).problems).toEqual([]);
   });
 
+  it("knows an old copy whatever part of the function the newest version changed, and whatever stands before it in the file", () => {
+    const refusal = (oldest: string, newest: string, change: string) => {
+      const facts = carrier([LIBRARY]);
+      facts.onMain = { [DEPARTMENTS]: oldest, [FIT_MY_SCHOOL]: newest };
+      facts.sources[0].blobs[migrationPath(FIT_MY_SCHOOL)] = "main's";
+      facts.sql[LIBRARY] = change;
+      return checkGroup(facts).problems;
+    };
+    const issue = (args: string, settings: string, body: string) => `create or replace function public.start_issue(${args}) returns uuid language plpgsql ${settings} as $$ begin ${body} end; $$;`;
+    const old = issue("p_child uuid", "security definer", "return p_child;");
+    const undone = [expect.stringContaining(`${LIBRARY} writes public.start_issue from the version in ${DEPARTMENTS}`)];
+    // main gave it another argument, so the old copy would come back beside it
+    expect(refusal(old, `drop function public.start_issue(uuid); ${issue("p_child uuid, p_term uuid default null", "security definer", "return p_child;")}`, old)).toEqual(undone);
+    // main changed only who it runs as
+    const added = "perform 1; return p_child;";
+    expect(refusal(old, issue("p_child uuid", "security invoker set search_path = ''", "return p_child;"), issue("p_child uuid", "security definer", added))).toEqual(undone);
+    expect(refusal(old, issue("p_child uuid", "security invoker set search_path = ''", "return p_child;"), issue("p_child uuid", "security invoker set search_path = ''", added))).toEqual([]);
+    // functions written without $$ stand before it
+    for (const before of [
+      "create function public.a() returns int language sql return 1;",
+      "create function public.a() returns int language sql begin atomic select 1; select 2; end;",
+      "create function public.a() returns int language sql as 'select 1; select 2';",
+    ]) {
+      expect(refusal(menu(["leave"]), menu(["leave", "fit"]), `${before}\n${menu(["leave", "library"])}`)).toHaveLength(1);
+    }
+  });
+
   it("asks in the job for main's newest version of what a change rewrites, on the change's own pull request", async () => {
     const folder = path.join(__dirname, "..", "supabase", "migrations");
     const newest = lastToRewrite(
       Object.fromEntries(readdirSync(folder).filter((name) => name.endsWith(".sql")).map((name) => [name, readFileSync(path.join(folder, name), "utf8")])),
     ).get("function public.school_setting_is_valid") as string;
-    const words = readFileSync(path.join(folder, newest), "utf8");
+    // Only that one function, so a later change to anything else in the same
+    // file leaves this test alone.
+    const file = readFileSync(path.join(folder, newest), "utf8");
+    const from = file.indexOf("create or replace function public.school_setting_is_valid");
+    const words = file.slice(from, file.indexOf("$$;", from) + 3);
+    expect(from >= 0 && words.endsWith("$$;")).toBe(true);
     const change = "29991231000000_one_more_setting.sql";
     const world = (own: Record<string, string>): StandIn[] => [
       { pr: 1601, draft: true, body: "One more setting.", files: own, adds: [change] },
-      { pr: 1900, draft: false, body: "Carries database changes: #1601", files: { ...own, [migrationPath(newest)]: words }, adds: [change] },
+      { pr: 1900, draft: false, body: "Carries database changes: #1601", files: { ...own, [migrationPath(newest)]: file }, adds: [change] },
     ];
     const [without, withIt] = await Promise.all([
       runScript("check", 1900, world(written(change, words))),
-      runScript("check", 1900, world({ ...written(change, words), [migrationPath(newest)]: words })),
+      runScript("check", 1900, world({ ...written(change, words), [migrationPath(newest)]: file })),
     ]);
     expect(without.said).toContain(`rewrites function public.school_setting_is_valid, which ${newest} on main rewrote last.`);
     expect(withIt.said).toContain("may be promoted as a group");

@@ -397,9 +397,10 @@ export function lastToRewrite(sql) {
 }
 
 /**
- * The words of each function a migration writes, comments left out, by the
- * function's name and arguments. The last one counts where a file writes the
- * same function twice.
+ * The words of each function a migration writes, by the function's name: its
+ * arguments, its settings (security definer, search_path) and its body,
+ * comments left out. The last one counts where a file writes the same name
+ * twice.
  *
  * @param {string} sql
  * @returns {Map<string, Map<string, number>>}
@@ -409,21 +410,25 @@ function functionWords(sql) {
   const found = new Map();
   const start = new RegExp(String.raw`\bcreate\s+(?:or\s+replace\s+)?(?:function|procedure)\s+(${QUALIFIED})\s*\(`, "gi");
   for (let match = start.exec(text); match; match = start.exec(text)) {
-    let end = start.lastIndex;
-    for (let depth = 1; depth > 0 && end < text.length; end += 1) {
-      if (text[end] === "(") depth += 1;
-      if (text[end] === ")") depth -= 1;
+    const from = start.lastIndex;
+    // The statement ends at its semicolon; the ones inside a $$ body or a
+    // "begin atomic ... end" body do not count.
+    const parts = /;|\$\w*\$|\bbegin\s+atomic\b/gi;
+    parts.lastIndex = from;
+    let end = text.length;
+    for (let part = parts.exec(text); part; part = parts.exec(text)) {
+      if (part[0] === ";") {
+        end = part.index;
+        break;
+      }
+      const close = part[0].startsWith("$") ? text.indexOf(part[0], parts.lastIndex) : text.slice(parts.lastIndex).search(/\bend\s*(;|$)/i) + parts.lastIndex;
+      if (close < parts.lastIndex) break;
+      parts.lastIndex = close + (part[0].startsWith("$") ? part[0].length : 0);
     }
-    const opens = /\bas\s+(\$\w*\$)/gi;
-    opens.lastIndex = end;
-    const body = opens.exec(text);
-    const close = body ? text.indexOf(body[1], opens.lastIndex) : -1;
-    if (!body || close < 0) continue;
     const words = new Map();
-    for (const word of text.slice(opens.lastIndex, close).toLowerCase().match(/[\w$]+/g) ?? []) words.set(word, (words.get(word) ?? 0) + 1);
-    const args = text.slice(match.index + match[0].length, end - 1).trim().replace(/\s+/g, " ").toLowerCase();
-    found.set(`${qualified(match[1])}(${args})`, words);
-    start.lastIndex = close;
+    for (const word of text.slice(from, end).toLowerCase().match(/[\w$]+/g) ?? []) words.set(word, (words.get(word) ?? 0) + 1);
+    found.set(qualified(match[1]), words);
+    start.lastIndex = end;
   }
   return found;
 }
@@ -441,7 +446,7 @@ function wordsApart(one, other) {
  * it would quietly undo what the newest one added. (The Library's menu change
  * was written from copies older than transport's and Fit my school's, 26
  * December 2026.) It is a comparison of words, so now and then a change that
- * goes back on purpose is named too: 8 of the 187 rewrites on main that day.
+ * goes back on purpose is named too: 10 of the 194 rewrites on main that day.
  *
  * @param {string} sql the change's words
  * @param {Array<{ name: string, sql: string }>} before every migration that comes before it, in order
