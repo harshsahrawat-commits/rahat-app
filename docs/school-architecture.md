@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 9f28bdc
+verified: 2026-12-26 at 62c64c8
 ---
 
 # How Rahat understands a school
@@ -754,6 +754,50 @@ in.
   Section first, then the fewest in the school
   (`lib/school/house-places.ts`). It never moves a child who has a house, and
   nothing is kept until Save, which saves the whole Section or none of it.
+- **Families choose the clubs** (the owner, 22 December 2026; migration
+  `20261223230000`). For each club the admin writes what it is, what children
+  learn there, how many places it has and the Classes it is for, every Class
+  unless some are named (`save_club_details()`). Once a year, and again when a
+  new club opens, the admin asks every family until the end of a last day
+  (`ask_club_choices()`), about the clubs of that round that say both; one
+  round runs at a time. A family gives its child a first, a second and a third
+  choice among those on offer to his Class today, all of them when there are
+  fewer than three, or says no club this time, and may change it until the last
+  day is over: every answer is kept with who gave it, and the latest counts.
+  Once the school has given places before, a club that none of those rounds had
+  on offer reads as new; in its first round none does, and a round the admin
+  stopped makes nothing old. While a
+  round runs, its clubs' two lines may change and are never emptied. After the
+  last day the admin gives the places in one save (`place_club_children()`): a
+  child leaves the other clubs of that round he was in and joins the one he is
+  given, and one left out of the save keeps what he has. The database never
+  refuses a child because a club is full. What families chose is the admin's
+  and the child's own family's to read, and nobody else's. Which clubs a child
+  is offered is worked out in one place, `club_round_offers()`, and what his
+  family chose last in another, `club_round_answers()`, as it gave it, so a
+  second choice is still the second when the first has closed.
+- **A club more children want than it has places is shared by a fair draw,
+  unless the school picks another way** (the owner, 22 December 2026: it "might
+  be different for every school", with "an inbuilt feature of basically a fair
+  draw, so that everyone gets a fair chance"). The children whose families
+  chose are put in one order, and each in turn gets his highest choice that
+  still has a place. `club_round_turns()` says whose turn it is: a **draw** puts
+  them in one random order; **first come** goes by when the family chose, and a
+  changed mind goes behind those who chose before it (not when a club it chose
+  has closed, or is not for the child's Class any more, and it is asked again;
+  settled when the answer is saved, so what happens to a club later moves
+  nobody); or the **school** gives
+  every place itself and nobody has a turn. The admin picks the way when asking
+  the families, who read it before they choose, so it stays for that round.
+  With **taking turns**, off at first and for a draw alone, the last draw a
+  child was in is turned round: the one who was last goes first, and a child who
+  wasn't in it gets a random place. The admin makes the draw with one press
+  once the last day is over (`draw_club_round()`): until then there is no order
+  for anybody to look at, and from then on it is on record with who made it, no
+  family can be given another day, and pressing again changes nothing. Every
+  child who had a turn is in the list the admin saves, one without a place too,
+  and his turn is kept with it. Only stopping and asking every family anew gives
+  another order.
 - **The teacher in charge** holds a responsibility that names the group: a House
   master or mistress a house, a Club or activity in-charge a club or a team
   (`responsibility_assignments.student_group_id`). When a club and a team share a
@@ -789,6 +833,20 @@ in.
   opened again no longer points at her (`last_closed_on` keeps the day).
 - **Who sees them:** every member of staff of the school, as they see who is in
   which Section; a family its own child's groups, with who is in charge.
+- **A house has points, and only the admin and the principal see every
+  house's** (the owner, 22 December 2026; `house_points`, migration
+  `20261224020000`). The admin writes
+  what the houses earned or lost at one event together, for today or an earlier
+  day of the year, with a line saying what for; a save sent twice counts once,
+  and points written by mistake are taken back, stay on record and no longer
+  count. A total is that of the session the admin has made the current one, so
+  it begins again with that change, not by itself on 1 April. The principal
+  sees every house's total and changes none: what each was for, giving points
+  and taking them back stay the admin's. A vice principal or in-charge of some
+  Classes only is not the principal here. A House master or mistress sees the
+  total of her own house, and a family that of the house its child is in;
+  nobody else sees any, and the database refuses it (`house_points_totals()`,
+  `parent_child_house_points()`). Nothing ranks the houses or names a champion.
 
 ## 8. Time and events
 
@@ -845,16 +903,17 @@ after its onboarding week. Not built yet.
     with `register.named` and `register.unnamed` in the ledger). Only a
     teacher is named, someone on the Teacher or the Principal kind of
     account, never the office, accounts or the counsellor, and a name holds
-    only while the one named is still a teacher who has not left before
-    the day (decided by Harsh on 8 Dec 2026; migration 20261208190000,
-    #1264). A name that stopped counting is no name: the class attendance
+    only while the one named is still a teacher who has joined by the day
+    and has not left before it (decided by Harsh on 8 Dec 2026; migrations
+    20261208190000, #1264, and 20261226010000, #1616). A name that stopped counting is no name: the class attendance
     page leaves it out of "Named so far", and the admin may name someone
     else for that day; the teacher who pressed
     "Accept" on the Class teacher's or the admin's **cover request**
     (#718; "Ask colleague" offers teachers only, and an
     "Accept" opens the register only while the one who said it is a teacher
-    who has not left before the day, never the office, accounts or the
-    counsellor, decided by Harsh on 8 Dec 2026; migration 20261208190000);
+    who has joined by the day and has not left before it, never the
+    office, accounts or the counsellor, decided by Harsh on 8 Dec 2026;
+    migrations 20261208190000 and 20261226010000);
     and, while nobody else has marked a child there today and
     nobody else is named or took it on, the
     **first teacher to teach the Section that day**, from the start of her
@@ -1960,6 +2019,20 @@ The owner's decisions:
   `pupils.admit` for that child
   (`app/[school]/students/[studentId]/FamilyConfirmation.tsx`). Both pages
   leave Confirmation out after the child's last day.
+  Since migration `20261225040000` the database also knows when a child's
+  details are about to go on an official form (the owner, 22 December 2026):
+  `ask_families_before_forms()`, for Rahat's hourly clock, asks his family in
+  Rahat's name, as an office ask does. For CBSE, Classes 9 to 12 of a CBSE
+  school from 1 September to 31 October, days kept only in
+  `board_form_window()`; for the transfer certificate, 30 days before the last
+  day, or as soon as the school learns of a nearer one. A family that
+  confirmed in the 30 days before that is left alone, and each form asks once
+  (`family_forms_due()`). A family that takes its leaving notice back, or moves
+  the last day far away, is no longer asked for the transfer certificate
+  (`family_confirm_state()`, #1639). `board_registration()` gives the office
+  and the admin those Classes' children, Section by Section, with what CBSE
+  needs and who has confirmed. The clock's call and the page come with the app's next
+  change; until then nobody is asked.
   The Students page counts who has not confirmed in each Section that person
   admits children for, names them with "Names", and has one "Ask families" for
   all families, a Class or a Section (`app/[school]/students/confirmation.ts`).
@@ -2575,8 +2648,9 @@ Sketches only. Each is confirmed or corrected when it is built.
 | Timetable and periods | Built as `timetable_periods` (ordered by start time, no order column) and `lessons` (always a teaching group, never a bare Section); `docs/timetable.md` |
 | Substitution | Built as `staff_absences` and `substitutions`; `docs/timetable.md` |
 | Rooms and labs | Built as `rooms` (school, name; no kind yet), named on lessons; `docs/timetable.md` |
-| Houses, clubs and teams | Built as `student_groups` (school, kind, name, colour, note, `closed_on`), `student_group_members` and `student_group_posts`, both dated; staff duties through `responsibility_assignments.student_group_id` |
+| Houses, clubs and teams | Built as `student_groups` (school, kind, name, colour, note, `closed_on`), `student_group_members` and `student_group_posts`, both dated; staff duties through `responsibility_assignments.student_group_id`; a club's Classes in `student_group_classes`; the families' yearly choice in `club_choice_rounds`, `club_choice_round_clubs`, `club_choice_answers` and `club_choice_places` |
 | Wings, campuses and shifts | School lists referenced from `class_levels`, `sections` and staff; a separately recognised school is its own `schools` row |
+| A house's points | Built as `house_points` (house, day, points up or down, what for, who gave them, and when and by whom they were taken back) |
 | Board registration and exam roll numbers | `identity_claims` rows with a claim type for each board and exam |
 | Transfer certificates | Built from `student_admissions`, `enrollments`, `subject_enrollments` and `attendance`; the issued certificate is kept as a write-once document |
 | Promotion | A year-end screen that ends this session's places (`promoted` or `repeated`) and creates the next session's places, with each child's next Section chosen by the school |
