@@ -19704,6 +19704,10 @@ export type Database = {
           relation: string | null
         }[]
       }
+      final_cards_not_sent: {
+        Args: { p_school: string }
+        Returns: { cards: number; class_name: string; class_short_name: string; section_id: string; section_name: string }[]
+      }
       handed_over_periods: {
         Args: { p_from: string; p_school: string; p_to: string }
         Returns: {
@@ -19714,6 +19718,25 @@ export type Database = {
           lesson_ids: string[]
           teaching_group_id: string
           to_on: string
+        }[]
+      }
+      // Kept by hand: a child can have no roll number.
+      last_years_card_places: {
+        Args: { p_school: string; p_section?: string; p_students?: string[] }
+        Returns: { roll_no: string | null; section_id: string; student_id: string }[]
+      }
+      last_years_cards_to_show: {
+        Args: { p_school: string }
+        Returns: {
+          cards: number
+          class_name: string
+          class_short_name: string
+          section_id: string
+          section_name: string
+          session_ends_on: string
+          session_name: string
+          term_id: string
+          term_name: string
         }[]
       }
       leave_corrections_after_pay: {
@@ -22996,6 +23019,9 @@ export type Database = {
         }
         Returns: undefined
       }
+      // Kept by hand: null when no year is behind the current one.
+      report_card_last_year: { Args: { p_school: string }; Returns: string | null }
+      report_card_term_open: { Args: { p_term: string; s: string }; Returns: boolean }
       schedule_entry_draws:
         | {
             Args: { p_at: string; p_class_level_id: string; p_place: string; p_scheme_id: string }
@@ -23678,6 +23704,8 @@ export type Database = {
         Args: { p_section: string; p_term?: string }
         Returns: { shared_remarks: number; shown_cards: number }[]
       }
+      show_last_years_report_cards: { Args: { p_section: string; p_term: string }; Returns: number }
+      shows_last_years_cards: { Args: { p_section: string }; Returns: boolean }
       signed_copy_readable: {
         Args: { p_copy: string }
         Returns: boolean
