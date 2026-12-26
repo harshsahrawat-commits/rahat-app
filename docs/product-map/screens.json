@@ -94,163 +94,169 @@
      "label": "Home",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:157"
+     "at": "components/app/SideMenu.tsx:161"
     },
     {
      "label": "Your Class",
      "to": "/[school]/your-class",
      "when": "A Class teacher today",
-     "at": "components/app/SideMenu.tsx:162"
+     "at": "components/app/SideMenu.tsx:166"
     },
     {
      "label": "Classes",
      "to": "/[school]/classes",
      "when": "The principal and the admin",
-     "at": "components/app/SideMenu.tsx:168"
+     "at": "components/app/SideMenu.tsx:172"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:172"
+     "at": "components/app/SideMenu.tsx:176"
     },
     {
      "label": "People",
      "to": "/[school]/staff",
      "when": "Every member of staff (Harsh's answer (a), 14 December 2026)",
-     "at": "components/app/SideMenu.tsx:176"
+     "at": "components/app/SideMenu.tsx:180"
     },
     {
      "label": "Marks",
      "to": "/[school]/marks",
      "when": "Staff who keep a group's marks or see published results: teachers with a group, and by default the office and the counsellor; the principal and the admin only when they keep a group's marks, since Classes holds every Section's results",
-     "at": "components/app/SideMenu.tsx:180"
+     "at": "components/app/SideMenu.tsx:184"
+    },
+    {
+     "label": "Homework",
+     "to": "/[school]/homework",
+     "when": "Whoever sets a class homework today: its teachers, and that day's substitute (the owner, 22 December 2026)",
+     "at": "components/app/SideMenu.tsx:189"
     },
     {
      "label": "Remarks",
      "to": "/[school]/remarks",
      "when": "Staff who hold 'Write remarks about children' and are a Class teacher or teach a group today: by default teachers with a class",
-     "at": "components/app/SideMenu.tsx:185"
+     "at": "components/app/SideMenu.tsx:194"
     },
     {
      "label": "Notices",
      "to": "/[school]/notices",
      "when": "Staff who may write a notice to anyone: the admin, and by default the Principal kind, the office and teachers with a group or Section",
-     "at": "components/app/SideMenu.tsx:190"
+     "at": "components/app/SideMenu.tsx:199"
     },
     {
      "label": "Messages",
      "to": "/[school]/messages",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:195"
+     "at": "components/app/SideMenu.tsx:204"
     },
     {
      "label": "Calendar",
      "to": "/[school]/calendar",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:199"
+     "at": "components/app/SideMenu.tsx:208"
     },
     {
      "label": "Workspace",
      "to": "/[school]/workspace",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:203"
+     "at": "components/app/SideMenu.tsx:212"
     },
     {
      "label": "Substitution",
      "to": "/[school]/cover",
      "when": "Whoever arranges substitutions for a Section of this school today: the Substitution in Charge of some Classes, the principal for any Class without one, or the admin for every Section (sections_i_arrange())",
-     "at": "components/app/SideMenu.tsx:207"
+     "at": "components/app/SideMenu.tsx:216"
     },
     {
      "label": "Timetable",
      "to": "/[school]/timetable",
      "when": "Staff who are the Timetable in Charge of a Section, not the admin (sections_i_timetable(); audit F-250)",
-     "at": "components/app/SideMenu.tsx:212"
+     "at": "components/app/SideMenu.tsx:221"
     },
     {
      "label": "Leave",
      "to": "/[school]/leave",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:217"
+     "at": "components/app/SideMenu.tsx:226"
     },
     {
      "label": "School rules",
      "to": "/[school]/rules",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:221"
+     "at": "components/app/SideMenu.tsx:230"
     },
     {
      "label": "Admissions",
      "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
-     "at": "components/app/SideMenu.tsx:225"
+     "at": "components/app/SideMenu.tsx:234"
     },
     {
      "label": "Salaries",
      "to": "/[school]/salaries",
      "when": "Whoever looks after salaries at the school today, whoever the admin gave 'See salaries', and the admin (schools_i_see_pay(); the Accounts kind by default; #1051; b22)",
-     "at": "components/app/SideMenu.tsx:230"
+     "at": "components/app/SideMenu.tsx:239"
     },
     {
      "label": "Fees",
      "to": "/[school]/fees",
      "when": "Whoever keeps fees at the school today, and the admin, while the school uses Rahat's fees (schools_i_keep_fees(); the Accounts kind by default; docs/fees.md)",
-     "at": "components/app/SideMenu.tsx:235"
+     "at": "components/app/SideMenu.tsx:244"
     },
     {
      "label": "Transport",
      "to": "/[school]/transport",
      "when": "Whoever keeps transport at the school today (the Transport kind, anyone given 'Keep transport' or in the Transport department), and the admin, while the school uses Rahat's transport (schools_i_keep_transport(); docs/transport.md)",
-     "at": "components/app/SideMenu.tsx:240"
+     "at": "components/app/SideMenu.tsx:249"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/SideMenu.tsx:245"
+     "at": "components/app/SideMenu.tsx:254"
     },
     {
      "label": "Fit my school",
      "to": "/[school]/fit",
      "when": "Admin only (decision card D-0010)",
-     "at": "components/app/SideMenu.tsx:251"
+     "at": "components/app/SideMenu.tsx:260"
     },
     {
      "label": "Your chats",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:260"
+     "at": "components/app/SideMenu.tsx:269"
     },
     {
      "label": "My memory",
      "to": "/[school]/memory",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:263"
+     "at": "components/app/SideMenu.tsx:272"
     },
     {
      "label": "My pay",
      "to": "/[school]/pay",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:267"
+     "at": "components/app/SideMenu.tsx:276"
     },
     {
      "label": "Feedback and ideas",
      "to": "/[school]/feedback",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:271"
+     "at": "components/app/SideMenu.tsx:280"
     },
     {
      "label": "My details",
      "to": "/[school]/me",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:274"
+     "at": "components/app/SideMenu.tsx:283"
     },
     {
      "label": "Parent side",
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
-     "at": "components/app/SideMenu.tsx:279"
+     "at": "components/app/SideMenu.tsx:288"
     }
    ]
   },
@@ -1619,13 +1625,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, every staff member",
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     },
     {
      "label": "Sign out",
@@ -4089,7 +4095,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "The same for whoever keeps fees and the admin.",
+   "differences": "The same for whoever keeps transport and the admin.",
    "asBuilt": ""
   },
   {
@@ -4216,7 +4222,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "The same for whoever keeps fees and the admin.",
+   "differences": "The same for whoever keeps transport and the admin.",
    "asBuilt": ""
   },
   {
@@ -4401,7 +4407,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "The same for whoever keeps fees and the admin.",
+   "differences": "The same for whoever keeps transport and the admin.",
    "asBuilt": ""
   },
   {
@@ -4501,7 +4507,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "The same for whoever keeps fees and the admin.",
+   "differences": "The same for whoever keeps transport and the admin.",
    "asBuilt": ""
   },
   {
@@ -4595,7 +4601,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "The same for whoever keeps fees and the admin.",
+   "differences": "The same for whoever keeps transport and the admin.",
    "asBuilt": ""
   },
   {
@@ -4691,7 +4697,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "The same for whoever keeps fees and the admin.",
+   "differences": "The same for whoever keeps transport and the admin.",
    "asBuilt": ""
   },
   {
@@ -4786,7 +4792,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "The same for whoever keeps fees and the admin.",
+   "differences": "The same for whoever keeps transport and the admin.",
    "asBuilt": ""
   },
   {
@@ -4884,7 +4890,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "The same for whoever keeps fees and the admin.",
+   "differences": "The same for whoever keeps transport and the admin.",
    "asBuilt": ""
   },
   {
@@ -4969,7 +4975,7 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "The same for whoever keeps fees and the admin.",
+   "differences": "The page opens the same for all; each reads only the children whose bus they may read.",
    "asBuilt": ""
   },
   {
@@ -5674,13 +5680,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, staff",
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -6050,13 +6056,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -6237,13 +6243,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -6505,13 +6511,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -6741,13 +6747,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -6995,13 +7001,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -7221,13 +7227,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -7539,13 +7545,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -7782,13 +7788,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -8044,13 +8050,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -8314,13 +8320,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -8590,13 +8596,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -8818,13 +8824,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -9023,13 +9029,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -9216,13 +9222,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -9415,13 +9421,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -9627,13 +9633,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -9838,13 +9844,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -10044,13 +10050,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -10256,13 +10262,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -10533,13 +10539,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -10754,13 +10760,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     },
     {
      "label": "Give houses",
@@ -10965,13 +10971,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     },
     {
      "label": "A Section in the list",
@@ -11479,13 +11485,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -11725,13 +11731,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -11989,13 +11995,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -12269,13 +12275,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -12490,13 +12496,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -12693,13 +12699,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -13180,13 +13186,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     }
    ],
    "access": [
@@ -13395,7 +13401,7 @@
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     },
     {
      "label": "Home",
@@ -15869,7 +15875,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Home",
@@ -16039,13 +16045,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:164"
     },
     {
      "label": "Home",
@@ -16402,7 +16408,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:227"
     },
     {
      "label": "Home",
@@ -24861,6 +24867,214 @@
    ],
    "differences": "None. Everyone sees the same page.",
    "asBuilt": "Served at userahat.com/trust; the old address app.userahat.com/trust sends visitors there for good, keeping the query (lib/site-address.ts, #201). On the laptop and a Preview, one address serves everything, as before."
+  },
+  {
+   "route": "/[school]/homework",
+   "name": "Homework",
+   "area": "Staff",
+   "purpose": "Where a teacher sets homework for the classes they teach, in their own words with the day it is due, and sees what each class has due next (the owner, 22 December 2026). Each class gets its own copy.",
+   "shows": [
+    "The heading 'Homework' and, on the left, 'Set homework': the person's classes to tick ('Hindi, 4-A'), the words up to 2,000 characters, and the due day, which starts at the first school day after today for the classes ticked, until a day is picked",
+    "Under the due day, as soon as it is picked, why it will not do: 'Sunday, 10 January 2027 is not a school day for Hindi, 4-A.'",
+    "On the right, 'Due next': every piece due today or later under its day, with its class, its words, who set it and when, and 'Changed on 5 January' once it was changed",
+    "'Past', closed until opened: the last 30 days",
+    "Someone who teaches no class: 'No class's homework is yours to set.' and whom to ask",
+    "The side menu, where 'Homework' is marked as the current place"
+   ],
+   "actions": [
+    {
+     "label": "Set homework",
+     "does": "Sets one piece for each class ticked, up to 20: all of them, or none",
+     "calls": "app/actions/homework.setHomework",
+     "at": "app/[school]/homework/HomeworkForm.tsx:122"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Open",
+     "to": "/[school]/homework/[homeworkId]",
+     "when": "On each piece: to change or delete it",
+     "at": "components/homework/HomeworkList.tsx:71"
+    },
+    {
+     "label": "(after setting)",
+     "to": "/[school]/homework",
+     "when": "The page opens again with the new piece in the list",
+     "at": "app/[school]/homework/HomeworkForm.tsx:107"
+    },
+    {
+     "label": "School set-up",
+     "to": "/[school]/admin/teaching",
+     "when": "An admin who teaches no class",
+     "at": "app/[school]/homework/page.tsx:53"
+    },
+    {
+     "label": "Home",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Home",
+     "to": "/app",
+     "when": "A parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:204",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "teacher"
+     ],
+     "result": "opens",
+     "note": "Every class they teach, and a class whose lesson they take today as its substitute",
+     "at": "app/[school]/homework/page.tsx:41",
+     "text": "const classes = await readHomeworkClasses(actor, await schoolCalendars(actor.schoolId), today);"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Someone who teaches no class: 'No class's homework is yours to set.' The side menu shows them no Homework row",
+     "at": "app/[school]/homework/page.tsx:47",
+     "text": "{classes.length === 0 ? ("
+    }
+   ]
+  },
+  {
+   "route": "/[school]/homework/[homeworkId]",
+   "name": "Change homework",
+   "area": "Staff",
+   "purpose": "Changes the words or the due day of one piece of homework, for one class, or deletes it once asked.",
+   "shows": [
+    "'\u2190 Homework'",
+    "The heading 'Homework for Hindi, 4-A'",
+    "The words and the due day as they are",
+    "'Delete', which asks first: 'You are about to delete the homework for Hindi, 4-A. It can't be brought back. Do you still want to delete it?' with Cancel and Delete"
+   ],
+   "actions": [
+    {
+     "label": "Save",
+     "does": "Changes the words or the due day. A piece somebody changed since the page opened is refused: 'This homework has changed since you opened it. Reload the page.'",
+     "calls": "app/actions/homework.changeHomework",
+     "at": "app/[school]/homework/HomeworkForm.tsx:118"
+    },
+    {
+     "label": "Delete",
+     "does": "Takes the piece away, after asking",
+     "calls": "app/actions/homework.deleteHomework",
+     "at": "app/[school]/homework/HomeworkForm.tsx:195"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "\u2190 Homework",
+     "to": "/[school]/homework",
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:49"
+    },
+    {
+     "label": "(after a save or a delete)",
+     "to": "/[school]/homework",
+     "at": "app/[school]/homework/HomeworkForm.tsx:107"
+    },
+    {
+     "label": "Home",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Home",
+     "to": "/app",
+     "when": "A parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:204",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "teacher",
+      "admin"
+     ],
+     "result": "opens",
+     "note": "A teacher of its class (or its substitute today), and the admin, who may correct or delete any piece",
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:30",
+     "text": "return readHomeworkToChange(actor, homeworkId, await schoolCalendars(actor.schoolId), todayInIndia());"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Anyone else on staff, also someone who may read the piece, and an address that is no piece or a deleted one: 'This page doesn't exist.' beside the side menu",
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:42",
+     "text": "if (!found) notFound();"
+    }
+   ]
   },
   {
    "route": "/[school]/remarks",

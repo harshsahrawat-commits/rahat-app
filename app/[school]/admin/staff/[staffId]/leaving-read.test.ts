@@ -90,6 +90,42 @@ describe("what stands on a leaver, on her page once her last day is saved", () =
   });
 });
 
+describe("the bus a last day leaves without its driver or marshal, on the same list", () => {
+  const row = (bus: string, job: string, from: string, to: string | null = null, then: string | null = null) => ({ bus, job, valid_from: from, valid_to: to, then_staff_id: then });
+  const stands = (jobs: { data: unknown; error: { message: string } | null }, others: unknown[] = []) =>
+    readLeavingStands(
+      createMockSupabase({
+        responses: {
+          "rpc.staff_leaving_stands": { data: others, error: null },
+          "rpc.bus_jobs_left_by": jobs,
+          "staff.select": { data: [{ id: "suresh", full_name: "Suresh Kumar", email: null }, { id: "verma", full_name: "Rohan Verma", email: null }], error: null },
+        },
+      }) as never,
+      SCHOOL,
+      "ramesh",
+      "2027-02-20",
+    );
+
+  it("lists Bus 4 without Ramesh (driver) when nothing else stands on him, Suresh having it afterwards, and Bus 10 after Bus 9", async () => {
+    const jobs = [row("Bus 10", "driver", "2027-04-01"), row("Bus 4", "driver", "2027-02-21", "2027-02-28", "suresh"), row("Bus 9", "driver", "2027-03-01", "2027-03-31")];
+    expect(await stands({ data: jobs, error: null })).toEqual([
+      { kind: "bus", bus: "Bus 4", job: "driver", from: "2027-02-21", to: "2027-02-28", after: "Suresh Kumar" },
+      { kind: "bus", bus: "Bus 9", job: "driver", from: "2027-03-01", to: "2027-03-31", after: null },
+      { kind: "bus", bus: "Bus 10", job: "driver", from: "2027-04-01", to: null, after: null },
+    ]);
+  });
+
+  it("lists it beside what else stands on the person", async () => {
+    const lesson = { item: "lesson", ref: "g6a", on_day: "2027-02-21", until_day: null, title: null, person_id: "verma", group_id: "g6a", period_id: null, dept_id: null, takers: [] };
+    const items = await stands({ data: [row("Bus 4", "marshal", "2027-02-21")], error: null }, [lesson]);
+    expect(items.map((i) => i.kind).sort()).toEqual(["bus", "lesson"]);
+  });
+
+  it("fails rather than leaving the bus out when Rahat cannot read the buses", async () => {
+    await expect(stands({ data: null, error: { message: "connection lost" } })).rejects.toThrow();
+  });
+});
+
 describe("a substitution request still open on a leaver, on their page (#753)", () => {
   afterEach(() => vi.useRealTimers());
 
