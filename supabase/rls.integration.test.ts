@@ -67374,7 +67374,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 13: My pay starts at Kavita's own months: handed on to her on 22 December, her first is January, so Anita's November and December payslips stay the school's record; handed on on 1 December, December is hers; an account nobody handed on has every month", async () => {
+    it("check 13: My pay starts at Kavita's own months: handed on to her on 22 December, her first is January, so Anita's November and December payslips stay the school's record; handed on on 1 December, December is hers; handed on at 00:15 on 2 December, by India's clock, January; an account nobody handed on has every month", async () => {
       await inTx(async (as) => {
         const adm = await staffOf(ADM);
         await as(P1);
@@ -67391,6 +67391,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Just after midnight in India on 1 December is still 30 November in UTC.
         expect(await from("2026-12-01 00:15:00+05:30")).toBe("2026-12-01");
         expect(await from("2026-11-30 23:45:00+05:30")).toBe("2026-12-01");
+        // 00:15 on 2 December is still 1 December in UTC, which would make December Kavita's and open Anita's payslip
+        // of it in her My pay: India's clock makes 2 December her first day, so December names Anita's 1 December too.
+        expect(await from("2026-12-02 00:15:00+05:30")).toBe("2027-01-01");
         expect(await from(null)).toBe(null);
         // Mrs Sharma's account was never handed on.
         await as(TPRI);
@@ -67736,7 +67739,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 20: the pay sheet learns where each holder's months begin only where its person looks after salaries: Kavita (admin) reads that the account handed to her on 22 December and to Ravi on 15 March is hers from January and his from April; a teacher and another school's principal read nothing; for every month the sheet's count of holders agrees with whom Salaries names; and a press of Hand on that is refused adds no holder, so only a hand-over that happened begins one", async () => {
+    it("check 20: the pay sheet learns where each holder's months begin only where its person looks after salaries: Kavita (admin) reads that the account handed to her on 22 December and to Ravi on 15 March is hers from January and his from April; a teacher and another school's principal read nothing; for every month the sheet's count of holders agrees with whom Salaries names; an account handed on at 00:15 on 2 December, by India's clock, is the next holder's from January on the sheet and on Salaries; and a press of Hand on that is refused adds no holder, so only a hand-over that happened begins one", async () => {
       await inTx(async (as) => {
         const twice = "00000000-9595-9595-9595-000000000018";
         for (const [at, was] of [
@@ -67773,6 +67776,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(holder < first.length, month).toBe(!!named);
           if (named) expect(named.name, month).toBe(["Anita Rao", "Kavita Rao"][holder]);
         }
+        await as(null);
+        // Handed on at 00:15 on 2 December, still 1 December in UTC: by India's clock its next holder's first month is
+        // January, so December's payslips name the person before, on the pay sheet and on Salaries alike.
+        const lateNight = "00000000-9595-9595-9595-000000000019";
+        await client.query(
+          "insert into events (school_id, entity_type, entity_id, action, payload, created_at) values ($1, 'staff', $2, 'staff.admin_account_handed_on', jsonb_build_object('previous_name', 'Anita Rao'), '2026-12-02 00:15:00+05:30')",
+          [S1, lateNight],
+        );
+        expect((await months(ADM)).filter((r) => r.staff_id === lateNight)).toEqual([{ staff_id: lateNight, first_month: "2027-01-01" }]);
+        await as(ADM);
+        const namedIn = async (month: string) =>
+          (await client.query<{ staff_id: string; name: string }>("select staff_id, name from pay_names_in_month($1, $2::date)", [S1, month])).rows.find((r) => r.staff_id === lateNight)?.name ?? null;
+        expect(await namedIn("2026-12-01")).toBe("Anita Rao");
+        expect(await namedIn("2027-01-01")).toBe(null);
         await as(null);
         // Every line is a hand-over that happened: a press refused because the address signs in to Mrs Sharma's account
         // writes none (part 45's second review of #1571), and the press after it writes one.

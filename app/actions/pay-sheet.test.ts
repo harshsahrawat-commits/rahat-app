@@ -560,6 +560,31 @@ describe("a sheet for a month after the admin account was handed on (20261223150
   });
 });
 
+describe("a sheet for a month of an admin account handed on twice (20261223150000; part 64's review of #1571)", () => {
+  // Anita Rao handed the account to Kavita Rao on 1 November and Kavita to Ravi Kumar on 15 December: November and
+  // December are Kavita's, January on Ravi's (admin_hand_over_months(), tested on a real database, check 20). E-014 is
+  // the code Anita's October payslip carried, so on December's sheet, Kavita's month, it is nobody's. (Months a sheet
+  // may be for have come already, so the two hand-overs are before today.)
+  const kavitasDecember = () =>
+    setup({
+      "staff.select": { data: [{ ...staff[0], full_name: "Ravi Kumar", email: "ravi@school.in" }, ...staff.slice(1)] },
+      "rpc.pay_names_in_month": { data: [{ staff_id: ASHA, name: "Kavita Rao", email: "kavita@school.in" }] },
+      "rpc.admin_hand_over_months": {
+        data: [
+          { staff_id: ASHA, first_month: "2026-11-01" },
+          { staff_id: ASHA, first_month: "2027-01-01" },
+        ],
+      },
+    });
+
+  it("reads December's row for Anita Rao with her old code E-014 as not found, never as Kavita's pay, counting both hand-overs", async () => {
+    kavitasDecember();
+    const check = await checkPaySheet("sunrise", "2026-12", sheet([HEADINGS, "1,Anita Rao,E-014,anita@school.in,30000,,,30000,,30000,"]));
+    expect(check.ok && check.ready).toBe(0);
+    expect(check.ok && check.problems).toContainEqual({ row: 2, words: W.problems.notFound("Anita Rao", "December 2026") });
+  });
+});
+
 describe("paySheetTemplate", () => {
   it("gives a register with the headings Rahat reads and a row for everyone on the staff that month, with their last code and email", async () => {
     setup();
