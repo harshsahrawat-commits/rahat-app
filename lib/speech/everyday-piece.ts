@@ -74,6 +74,14 @@ const DESCRIBED_OR_DONE = set(
   "interested excited dedicated motivated organised organized determined committed devoted reserved relaxed bored scared delighted confused blessed distracted attached inclined admired united",
 );
 const DONE_TO_IT = /^(?:the|an?|his|her|their|our|my|your|its|us|me|him|them|it|all|everyone|everybody|many|some|\p{Lu}.*)$/u;
+/** How somebody was, with no "is" said: "Met Ali excited about the trip", and not "Met Ali excited the class". */
+const HOW_THEY_WERE = set(
+  "excited interested scared bored delighted confused distracted disappointed dedicated devoted determined motivated inclined attached blessed reserved admired seated injured hurt accompanied " +
+    "surrounded pleased surprised annoyed puzzled frightened shocked exhausted worried concerned stressed tensed frustrated irritated agitated troubled disturbed alarmed terrified " +
+    "embarrassed ashamed depressed overwhelmed discouraged demotivated relieved satisfied amused thrilled fascinated inspired impressed convinced obsessed addicted absorbed engrossed immersed " +
+    "engaged involved occupied prepared unprepared dressed drenched soaked bruised wounded trapped stuck isolated bullied",
+);
+const AFTER_HOW = set("about by with of to at in on for as after before near from and but because when while today yesterday again outside inside");
 /** Something done to a child, after which an "is" is hers: "Har is liked by all", "Har is advised to read more". "Haris helped by carrying books" is not. */
 const DONE_TO =
   /^(?:(?:liked|loved|helped|praised|admired|respected|appreciated|guided|supported|taught|coached|trained|chosen|selected|picked|elected|nominated|known|encouraged|inspired|motivated|assisted|rewarded)[^\S\n]+by(?![^\S\n]+\p{L}+ing(?!\p{L}))|(?:advised|allowed|encouraged|expected|motivated|permitted|reminded|requested|required|supposed)[^\S\n]+to)(?!\p{L})/u;
@@ -136,12 +144,14 @@ export function everydayPiece(at: Around): Piece {
   const then = /^\p{L}+[^\S\n]+(\p{L}+)/u.exec(at.rest)?.[1] ?? "";
   const verb = !at.nextCapital && (isVerb(at.next, !at.before && /^(?:is|met|meet)$/.test(at.word) ? then : "the") || (HOW_OFTEN.has(at.next) && at.before && isVerb(then, "the")));
   if (!at.before) return pieceAfter(at, verb);
+  // "Met Ali excited about the trip" and "Saw Mya helped by her mother" may be somebody met or seen so.
+  const metSo = WITH_A_PERSON.has(at.word) && !ASKS.has(at.word) && ((HOW_THEY_WERE.has(at.next) && (then === "" || AFTER_HOW.has(then))) || DONE_TO.test(at.rest));
   if (!at.capital) return smallPieceBefore(at, verb);
   if (at.begins) {
     // "She Laa sang" is Sheela after a "She", and "Today Ylor sang" Taylor after a "Today".
     // "We Kas sang" says that nobody sang, or that Vikas did.
     if ((LEADS.has(at.word) || (DAYS.has(at.word) && at.word !== "day")) && !at.same) return at.word === "we" && at.near && verb ? "unsure" : "word";
-    return (verb && !JOINS.has(at.word)) || (at.ownerActs && !LEADS.has(at.word) && (!WITH_A_PERSON.has(at.word) || ASKS.has(at.word))) ? "name" : "unsure";
+    return (verb && !metSo && !JOINS.has(at.word)) || (at.ownerActs && !LEADS.has(at.word) && (!WITH_A_PERSON.has(at.word) || ASKS.has(at.word))) ? "name" : "unsure";
   }
   if (NEVER_CAPITAL.has(at.word)) return DOERS.has(at.previous) || (at.word === "sat" && at.previous === "on") ? "unsure" : "name";
   const event = /^(?:day|meet)$/.test(at.word);
@@ -191,6 +201,10 @@ function pieceAfter(at: Around, verb: boolean): Piece {
   return (at.nextCapital || WHOM.has(at.next)) && (at.lead === "" || at.leadCapital || DAYS.has(at.lead) || CLAUSE.has(at.lead)) ? "word" : "unsure";
 }
 
+/** Whether a "meet" after this word is something done: "Let Jas meet Kaur", "Please have Jas meet Kaur", and not "We have Jas meet Kaur in class". */
+export const canMeet = (lead: string, before: string) =>
+  (HELPERS.has(lead) && lead !== "to") || lead === "had" || (lead === "have" && !/^(?:i|we|you|they)$/.test(before)) || /n['’]t$/.test(lead);
+
 /** After the child's own surname these make it a place's or a grown-up's: "Raj House", "Khan Sir", "Rao's class". */
 const NOT_THE_CHILD = set("house hall group team class section road nagar colony sir madam ma'am mam miss teacher uncle aunty");
 
@@ -199,10 +213,9 @@ const NOT_THE_CHILD = set("house hall group team class section road nagar colony
  * Dorje said in full. "We put Kav in Raj House", "Har is Khan's friend" and "Let Jas meet Kaur today" may be Kavin Raj,
  * Haris Khan and Jasmeet Kaur, or a child beside somebody else of that name.
  */
-export function pieceBeforeSurname(at: { word: string; lead: string; then: string; owned: boolean; acts: boolean; same: boolean }): Piece {
+export function pieceBeforeSurname(at: { word: string; lead: string; helped: boolean; then: string; owned: boolean; acts: boolean; same: boolean }): Piece {
   if (!at.same || NOT_THE_CHILD.has(at.then) || (at.owned && !at.acts)) return "unsure";
   // "Today Jig met Dorje at the gate" may be a Jig who met a Dorje, and "Let Jas meet Kaur" a Jas who is to meet a Kaur. By
   // itself "meet" is said of nobody: "We gave a card to Jas meet Kaur".
-  const helped = HELPERS.has(at.lead) && at.lead !== "to";
-  return !at.acts && ((/^mee?t$/.test(at.word) && helped) || (at.word === "met" && !nobodyIn(at.lead))) ? "unsure" : "name";
+  return !at.acts && ((/^mee?t$/.test(at.word) && at.helped) || (at.word === "met" && !nobodyIn(at.lead))) ? "unsure" : "name";
 }
