@@ -96,6 +96,8 @@ import { coverCopy } from "../app/[school]/cover/copy";
 import { DEFAULT_TERMS } from "../lib/terms";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { housesOn } from "../lib/school/house-places";
+import { choosingIsOver, isLastDay } from "../lib/school/club-choices";
+import { HOUSE_POINTS_MAX, HOUSE_POINTS_REASON_MAX, typedPoints } from "../lib/school/house-points";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
 import { beforeLastDay } from "../lib/leaving/before-last-day";
@@ -71457,6 +71459,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("what the page takes for points, the database takes, and what the page refuses it refuses too: 1000 and -1000, not 1001, nor a line of 121 letters", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          for (const typed of ["1", "-1", "+20", String(HOUSE_POINTS_MAX), `-${HOUSE_POINTS_MAX}`]) {
+            const n = typedPoints(typed);
+            expect(typeof n, typed).toBe("number");
+            expect(await giveHint([[w.udaigiri, n as number]]), typed).toBe("no error");
+          }
+          for (const n of [HOUSE_POINTS_MAX + 1, -HOUSE_POINTS_MAX - 1]) {
+            expect(typedPoints(String(n)), String(n)).toBe("wrong");
+            expect(await giveHint([[w.udaigiri, n]]), String(n)).toBe("house_points_amount");
+          }
+          expect(await giveHint([[w.udaigiri, 5]], null, "x".repeat(HOUSE_POINTS_REASON_MAX))).toBe("no error");
+          expect(await giveHint([[w.udaigiri, 5]], null, "x".repeat(HOUSE_POINTS_REASON_MAX + 1))).toBe("house_points_reason");
+        });
+      });
+
       it("the day is one of this academic year, up to today: tomorrow and the last day of last year are refused; what last year left on record is in nobody's total", async () => {
         await inTx(async (as) => {
           const w = await points(as);
@@ -71786,6 +71805,29 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query(MOVE, [round, await day(9)]);
           await as(GPAR);
           expect((await client.query("select last_day::text as d from parent_club_choices($1)", [s.stuPriA])).rows).toEqual([{ d: await day(9) }]);
+        });
+      });
+
+      it("yesterday, today and tomorrow: the admin's page takes the last day the database takes, for asking and for moving it, and says that choosing is over exactly when no family can choose any more", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const [yesterday, today, tomorrow] = [await day(-1), await day(0), await day(1)];
+          expect(todayInIndia()).toBe(today);
+          const onThePage = (on: string) => (isLastDay(on, today) ? "no error" : "club_round_day");
+          for (const on of [yesterday, today, tomorrow]) {
+            expect(await hintFrom(ASK, [S1, [c.chess], on]), `asked until ${on}`).toBe(onThePage(on));
+            if (isLastDay(on, today)) await client.query("select stop_club_round(id) from club_choice_rounds where school_id = $1 and stopped_at is null", [S1]);
+          }
+          const round = await ask([c.chess], tomorrow);
+          for (const on of [yesterday, today, tomorrow]) expect(await hintFrom(MOVE, [round, on]), `moved to ${on}`).toBe(onThePage(on));
+          for (const [on, over] of [[yesterday, true], [today, false], [tomorrow, false]] as const) {
+            await as(null);
+            await client.query("update club_choice_rounds set last_day = $2 where id = $1", [round, on]);
+            await as(GPAR);
+            expect(await hintFrom(CHOOSE, [round, s.stuPriA, [c.chess]]), `chosen when the last day is ${on}`).toBe(over ? "club_choices_closed" : "no error");
+            expect((await offeredTo(s.stuPriA)).length, `offered when the last day is ${on}`).toBe(over ? 0 : 1);
+            expect(choosingIsOver(on, today), on).toBe(over);
+          }
         });
       });
 
