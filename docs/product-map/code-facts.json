@@ -18303,7 +18303,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/staff/people",
      "pattern": "/*/admin/staff/people",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:191",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:205",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/people"
@@ -18313,7 +18313,7 @@
      "kind": "link",
      "written": "/${found.slug}/staff/${staffId}",
      "pattern": "/*/staff/*",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:238",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:252",
      "from": "screen",
      "targets": [
       "/[school]/staff/[staffId]"
@@ -18323,7 +18323,7 @@
      "kind": "link",
      "written": "/${found.slug}/handover/${staffId}",
      "pattern": "/*/handover/*",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:248",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:262",
      "from": "screen",
      "targets": [
       "/[school]/handover/[staffId]"
@@ -18883,27 +18883,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:59",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:60",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:88",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:96",
      "from": "screen"
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:57",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:58",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:46",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:47",
      "from": "screen"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:45",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:46",
      "from": "screen"
     },
     {
@@ -74803,7 +74803,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/agent/ask.ts:135",
+     "at": "lib/agent/ask.ts:136",
      "from": "screen"
     },
     {
