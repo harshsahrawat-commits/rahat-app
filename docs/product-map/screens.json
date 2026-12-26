@@ -25090,7 +25090,7 @@
      "label": "Set homework",
      "does": "Sets one piece for each class ticked, up to 20: all of them, or none",
      "calls": "app/actions/homework.setHomework",
-     "at": "app/[school]/homework/HomeworkForm.tsx:131"
+     "at": "app/[school]/homework/HomeworkForm.tsx:149"
     },
     {
      "label": "Add (then the files chosen)",
@@ -25115,14 +25115,14 @@
     {
      "label": "Open",
      "to": "/[school]/homework/[homeworkId]",
-     "when": "On each piece: to change or delete it",
+     "when": "On each piece: to change or delete it, and from its due day on to mark who did not do it",
      "at": "components/homework/HomeworkList.tsx:87"
     },
     {
      "label": "(after setting)",
      "to": "/[school]/homework",
      "when": "The page opens again with the new piece in the list",
-     "at": "app/[school]/homework/HomeworkForm.tsx:112"
+     "at": "app/[school]/homework/HomeworkForm.tsx:130"
     },
     {
      "label": "School set-up",
@@ -25199,25 +25199,32 @@
    "route": "/[school]/homework/[homeworkId]",
    "name": "Change homework",
    "area": "Staff",
-   "purpose": "Changes the words, the worksheets or the due day of one piece of homework, for one class, or deletes it once asked. Families read the new words at once, marked as changed.",
+   "purpose": "One piece of homework, for one class. Its teacher changes its words, worksheets or due day, or deletes it once asked, and from its due day on marks each child who did not do it. Families read a change at once; a mark is read by that child's family and the staff who see the child's homework, never by another family.",
    "shows": [
     "'\u2190 Homework', or '\u2190 Child's page' for someone who came from a child's page",
     "The heading 'Homework for Hindi, 4-A'",
     "The words, the worksheets and the due day as they are, with 'Families read the new words at once, marked as changed today.'",
-    "'Delete', which asks first: 'You are about to delete the homework for Hindi, 4-A. It goes from the page of every child in Hindi, 4-A, and it can't be brought back. Do you still want to delete it?' with Cancel and Delete"
+    "'Delete', which asks first: 'You are about to delete the homework for Hindi, 4-A. It goes from the page of every child in Hindi, 4-A, and it can't be brought back. Do you still want to delete it?' with Cancel and Delete",
+    "On the right, 'Children': before the due day, 'From Thursday, 7 January 2027 you can mark who did not do it.'; from then on every child of the class by roll number, each with a 'Not done' box to tap (Harsh, 22 December 2026)"
    ],
    "actions": [
+    {
+     "label": "Not done (beside a child)",
+     "does": "Marks that the child did not do it, or takes the mark back, at once and without a Save: the list says 'Saving…', then 'Saved.', and the browser asks before it closes the page while a tap is on its way. Opening another page of Rahat's loses none, and coming back goes on with the same taps; a tap with no answer is sent again twice, and a Save waits for the taps on their way. The child's family and the staff who see the child's homework read 'Not done, marked on 7 January' under the piece; no other family does. When Rahat could not keep it, the box turns back and says why beside the child",
+     "calls": "app/api/homework/[homeworkId]/not-done",
+     "at": "app/[school]/homework/marks.ts:150"
+    },
     {
      "label": "Save",
      "does": "Changes the words, the worksheets and the due day to what the form says. A piece somebody changed since the page opened is refused: 'This homework has changed since you opened it. Reload the page.'",
      "calls": "app/actions/homework.changeHomework",
-     "at": "app/[school]/homework/HomeworkForm.tsx:125"
+     "at": "app/[school]/homework/HomeworkForm.tsx:143"
     },
     {
      "label": "Delete",
      "does": "Takes the piece off every child's page, after asking",
      "calls": "app/actions/homework.deleteHomework",
-     "at": "app/[school]/homework/HomeworkForm.tsx:214"
+     "at": "app/[school]/homework/HomeworkForm.tsx:232"
     },
     {
      "label": "Add (then the files chosen)",
@@ -25237,19 +25244,19 @@
      "label": "\u2190 Homework",
      "to": "/[school]/homework",
      "when": "Unless they came from a child's page",
-     "at": "app/[school]/homework/[homeworkId]/page.tsx:58"
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:68"
     },
     {
      "label": "\u2190 Child's page",
      "to": "/[school]/students/[studentId]",
      "when": "Someone who came from a child's page (?child=)",
-     "at": "app/[school]/homework/[homeworkId]/page.tsx:58"
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:68"
     },
     {
      "label": "(after a save or a delete)",
      "to": "/[school]/homework",
      "when": "Or the child's page they came from",
-     "at": "app/[school]/homework/HomeworkForm.tsx:112"
+     "at": "app/[school]/homework/HomeworkForm.tsx:130"
     },
     {
      "label": "Home",
@@ -25299,8 +25306,8 @@
      ],
      "result": "opens",
      "note": "A teacher of its class (or its substitute today), and the admin, who may correct or delete any piece",
-     "at": "app/[school]/homework/[homeworkId]/page.tsx:31",
-     "text": "return readHomeworkToChange(actor, homeworkId, await schoolCalendars(actor.schoolId), todayInIndia());"
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:39",
+     "text": "const found = await readHomeworkToChange(actor, homeworkId, await schoolCalendars(actor.schoolId), today);"
     },
     {
      "people": [
@@ -25313,7 +25320,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff, also someone who may read the piece, and an address that is no piece or a deleted one: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/homework/[homeworkId]/page.tsx:49",
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:59",
      "text": "if (!found) notFound();"
     }
    ]

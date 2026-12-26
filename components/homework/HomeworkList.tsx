@@ -5,7 +5,7 @@
  * The order and the words are lib/homework/by-day.ts.
  *
  * `open` gives the address of the piece's own page, where whoever sets the
- * class's homework changes it, or null for one
+ * class's homework changes it and marks who did not do it, or null for one
  * the reader may only read; a family is given none. `fileAt` gives the address a
  * worksheet opens at, which differs between staff and a family; it opens in a
  * tab of its own, so the list stays where it was.

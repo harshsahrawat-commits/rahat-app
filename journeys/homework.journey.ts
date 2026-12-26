@@ -1,7 +1,7 @@
 // The user journey of homework (docs/user-journeys.md, journey 30): a teacher
 // sets it with a worksheet, the family has a notification for each piece and
 // clears them, reads the homework on the child's page, and what the teacher
-// corrects or deletes shows there too. What it expects
+// corrects, marks as not done or deletes shows there too. What it expects
 // comes from docs/homework.md, never from what the code happens to do.
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
@@ -10,12 +10,14 @@ import { PEOPLE, SCHOOL, expect, nextSchoolDay, spoken, step, test, walks } from
 /** One piece in a list, by its words: the innermost row that holds them. */
 const piece = (page: Page, words: string) => page.getByRole("listitem").filter({ hasText: words }).last();
 
-test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework with a worksheet, Pooja clears its notifications and opens it on Aarav's page, and what Tarun changes or deletes shows there too", async ({ cast }) => {
+test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework with a worksheet, Pooja clears its notifications and opens it on Aarav's page, and what Tarun changes, marks as not done or deletes shows there too", async ({ cast }) => {
   walks("/[school]/homework", "/[school]/homework/[homeworkId]", "/parent/children/[studentId]", "/[school]/your-class");
   const first = "Learn the 7 times table, then do page 12.";
   const corrected = "Learn the 7 times table, then do page 21.";
   const second = "Bring a ruler and a pencil.";
   const third = "Finish the graph from class.";
+  // Set in the sample school some days ago, and due before today (supabase/seed.sql).
+  const over = "Do sums 1 to 10 on page 8.";
   const due = nextSchoolDay();
 
   // A photo of page 12, taken at home with the place switched on in his phone.
@@ -114,6 +116,8 @@ test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework wit
 
   await step("Step 8: Tarun corrects the page number, and Pooja reads the new words, marked as changed", async () => {
     await piece(tarun, first).getByRole("link", { name: /^Open Mathematics, 4-A homework due / }).click();
+    // Not due yet, so nobody can be marked.
+    await expect(tarun.getByText(/^From .* you can mark who did not do it\.$/)).toBeVisible();
     await tarun.getByRole("textbox", { name: "Homework" }).fill(corrected);
     await tarun.getByRole("button", { name: "Save", exact: true }).click();
     await expect(tarun.getByRole("listitem").getByText(corrected)).toBeVisible();
@@ -124,7 +128,42 @@ test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework wit
     // The worksheet he did not touch is still on it.
     await expect(homework.getByRole("link", { name: "7 times table.pdf" })).toBeVisible();
   });
-  await step("Step 9: Tarun, 4-A's Class teacher, sees it in Your Class too", async () => {
+  await step("Step 9: on homework whose day has gone by, Tarun taps Not done beside Aarav; Pooja reads it on Aarav's page, and it goes once Tarun takes it back and corrects the words", async () => {
+    await tarun.getByText("Past", { exact: true }).click();
+    await piece(tarun, over).getByRole("link", { name: /^Open Mathematics, 4-A homework due / }).click();
+    const notDone = tarun.getByRole("checkbox", { name: /^Not done: Aarav / });
+    await expect(notDone).not.toBeChecked();
+    const kept = () => tarun.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/homework/") && r.ok());
+    let saved = kept();
+    await notDone.click();
+    await saved;
+    await expect(tarun.getByText("Saved.", { exact: true })).toBeVisible();
+    // The browser's Back shows the mark he made, not the page as it was first drawn.
+    await tarun.getByRole("link", { name: "Marks", exact: true }).click();
+    // He teaches one group, so Marks opens its tests at once.
+    await expect(tarun).toHaveURL(/\/marks\/groups\//);
+    await tarun.goBack();
+    await expect(notDone).toBeChecked();
+    await pooja.reload();
+    await homework.getByText("Past", { exact: true }).click();
+    await expect(piece(pooja, over).getByText(/^Not done, marked on /)).toBeVisible();
+    // Kept: it is still ticked on a fresh page, and a second tap takes it back.
+    await tarun.reload();
+    await expect(notDone).toBeChecked();
+    saved = kept();
+    await notDone.click();
+    await saved;
+    await pooja.reload();
+    await homework.getByText("Past", { exact: true }).click();
+    await expect(homework.getByText(over)).toBeVisible();
+    await expect(homework.getByText(/^Not done, marked on /)).toHaveCount(0);
+    // Its words can still be corrected, though its day has gone by.
+    await tarun.getByRole("textbox", { name: "Homework" }).fill(`${over} Show your working.`);
+    await tarun.getByRole("button", { name: "Save", exact: true }).click();
+    await tarun.getByText("Past", { exact: true }).click();
+    await expect(tarun.getByRole("listitem").getByText(`${over} Show your working.`)).toBeVisible();
+  });
+  await step("Step 10: Tarun, 4-A's Class teacher, sees it in Your Class too", async () => {
     await tarun.goto(`${SCHOOL}/your-class`);
     await expect(tarun.getByRole("region", { name: "Homework" }).getByText(corrected)).toBeVisible();
   });

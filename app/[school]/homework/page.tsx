@@ -3,7 +3,7 @@
  * December 2026: "build transport and homework now"): on the left the form
  * that sets it, on the right what each of her classes has due, soonest
  * first, by day, then the last 30 days. Each piece opens to change or delete
- * it.
+ * it, and from its due day on to mark who did not do it.
  *
  * The classes are the database's answer (groups_i_set_homework()): those the
  * person teaches, and one whose lesson they take today as its substitute.

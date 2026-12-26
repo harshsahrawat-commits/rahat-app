@@ -44,6 +44,7 @@ vi.mock("@/lib/supabase/client", () => ({
   }),
 }));
 
+import { readAgain } from "../read-again";
 import OneHomeworkPage from "./page";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -143,5 +144,21 @@ describe("Mrs Rao (teacher; Hindi, 4-A) changes homework that has one worksheet,
     });
     await save();
     expect(sent()).toEqual([["sunrise", PIECE, ["upload-12", "upload-13"]]]);
+  });
+
+  it("a mark is kept while page 13 is still going up: the page is not read again, which would lose it if that failed, until she has taken page 13 off", async () => {
+    let arrives = () => {};
+    store.wait = new Promise<void>((done) => (arrives = done));
+    await add("Page 13.pdf");
+    const read = vi.fn();
+    readAgain(read);
+    expect(read).not.toHaveBeenCalled();
+    await act(async () => {
+      arrives();
+      await settle();
+    });
+    expect(read).not.toHaveBeenCalled();
+    await press("Remove Page 13.pdf");
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });
