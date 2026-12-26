@@ -1,4 +1,4 @@
--- The way back from 20261226090000_leaving_and_ids_only_for_children_you_admit.sql:
+-- The way back from 20261223105000_leaving_and_ids_only_for_children_you_admit.sql:
 -- puts back the ten functions and five table rules as they were, then drops
 -- children_i_admit() and i_admit_child(). It brings #1814 back. Revert the
 -- child's page first (app/[school]/students/[studentId]/page.tsx), which asks

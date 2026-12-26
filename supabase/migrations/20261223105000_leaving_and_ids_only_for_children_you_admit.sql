@@ -16,7 +16,7 @@
 --
 -- Each function below is its newest version with only its "who may" lines
 -- changed; grants and comments stay. Its reverse is
--- supabase/reverse/20261226090000_leaving_and_ids_only_for_children_you_admit.sql.
+-- supabase/reverse/20261223105000_leaving_and_ids_only_for_children_you_admit.sql.
 
 set lock_timeout = '10s';
 
@@ -88,7 +88,11 @@ language sql stable security definer set search_path = '' as $$
                exists (
                  select 1 from abil a
                   where a.school_id = r.school_id and a.given
-                    and (a.scope = 'school' or r.admitted_to = any(a.class_level_ids)))
+                    and (a.scope = 'school' or r.admitted_to = any(a.class_level_ids)
+                         -- Given for one Section: the child may still be placed in it.
+                         or exists (select 1 from public.sections sec
+                                     where sec.id = a.section_id and sec.school_id = r.school_id
+                                       and sec.class_level_id = r.admitted_to)))
                or ('pupils.admit' = any(r.codes) and (
                  (r.reach = 'school' and not exists (select 1 from resp x where x.school_id = r.school_id))
                  or exists (

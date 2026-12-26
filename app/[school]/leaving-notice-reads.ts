@@ -5,7 +5,7 @@
  * families' notices waiting for the office to record. The admin and the
  * principal read every staff notice of the school, and whoever records a
  * child leaving reads the family's of each child they admit (migrations
- * 20261130120000 and 20261226090000); the callers
+ * 20261130120000 and 20261223105000); the callers
  * ask only for those people. A family's notice is listed only while the child
  * is admitted. And the day-after cards about a member of staff whose last day
  * has passed (readLeaverCards()).

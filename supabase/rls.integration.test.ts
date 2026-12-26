@@ -34315,7 +34315,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     // #1814: "admit children" given for one Class, or taken away for one, counted for the whole school here.
-    describe("a child is recorded as left, and the APAAR ID and PEN changed, only by whoever admits children for that child (20261226090000)", () => {
+    describe("a child is recorded as left, and the APAAR ID and PEN changed, only by whoever admits children for that child (20261223105000)", () => {
       const TODAYD = "(now() at time zone 'Asia/Kolkata')::date";
       const dayIs = async (n: number) => one(await client.query<{ d: string }>(`select (${TODAYD} + $1::integer)::text as d`, [n])).d;
       /** On the owner connection: "admit children" given to one person for some Classes, or taken away for them. */
@@ -34357,6 +34357,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, '2026-04-01', $3)", [S1, child, level]);
         return child;
       };
+
+      it("Mrs Rao (teacher), who admits children for Section 7-A alone, can type the PEN and record the leaving of Meera, admitted to Class VII and not yet in a Section, but not for a child admitted to Class III", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from)
+             select $1, st.id, 'pupils.admit', true, 'section', $3, '2026-04-01' from staff st where st.user_id = $2 and st.school_id = $1`,
+            [S1, TSEC, s.secSec],
+          );
+          const meera = await unplaced(s.lvl7);
+          const kabir = await unplaced(s.lvl3);
+          await as(TSEC);
+          expect(await admits(meera)).toBe(true);
+          expect(await setPen(meera)).toBe("no error");
+          expect(await leave(meera, await dayIs(0))).toBe("no error");
+          expect(await admits(kabir)).toBe(false);
+          expect(await leave(kabir, await dayIs(0))).toBe("leaving_not_allowed");
+        });
+      });
 
       const people: { who: string; uid: string; give: () => Promise<unknown> }[] = [
         { who: "Mrs Rao (teacher), who admits children for Class VII alone,", uid: TSEC, give: () => raoAdmits(s.lvl7) },

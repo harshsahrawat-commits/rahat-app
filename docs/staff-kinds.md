@@ -300,7 +300,7 @@ register opens for whoever takes that Section's attendance.
   `pupils.admit`. Making the record, the admission and the first place needs it anywhere in
   the school; recording a leaving, taking an admission back, the APAAR ID and PEN, the
   transfer package and the UDISE+ mark need it for that child (`children_i_admit()`, migration
-  `20261226090000`, #1814): given or taken away for some Classes, it counts by the Section the
+  `20261223105000`, #1814): given or taken away for some Classes, it counts by the Section the
   child sits in today, else the last one of their newest stay at the school, else the one they
   are to join, else the Class they were admitted to. A child's personal details are to be corrected by the parents alone, and
   blood group and health conditions also by the medical room's teacher, nurse or doctor (the
