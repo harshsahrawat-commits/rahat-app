@@ -10,6 +10,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { setHomework } = vi.hoisted(() => ({ setHomework: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/app/actions/homework", () => ({ setHomework, changeHomework: vi.fn(), deleteHomework: vi.fn() }));
 
 import HomeworkForm from "./HomeworkForm";

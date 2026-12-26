@@ -14,13 +14,17 @@
  * Saving opens the Homework page by a full page load, not an in-app move: in
  * Next.js 15.5 a move made right after a save can stall on the old page
  * (#252). The form stays busy until the page has gone, and the browser's Back
- * loads it fresh. The same homework sent again keeps its key, so a second
- * press, or one after a lost connection, cannot set it twice. While
+ * loads it fresh. A page she presses meanwhile opens as soon as the save is
+ * answered, and then the Homework page doesn't: it would take away what she
+ * begins there (#1959). The page she opened may have been read before the save
+ * was kept, so it is read once more. The same homework sent again keeps its key, so a
+ * second press, or one after a lost connection, cannot set it twice. While
  * saving, the fields and the button stay as they are and ignore presses
  * (busy) instead of being disabled, so the keyboard keeps its place (#121).
  */
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { startTransition as holdPages, useEffect, useId, useRef, useState, useTransition } from "react";
 import { changeHomework, deleteHomework, setHomework, type HomeworkResult } from "@/app/actions/homework";
 import CheckChip from "@/app/[school]/admin/ui/CheckChip";
 import { PrimaryButton } from "@/app/[school]/admin/ui/buttons";
@@ -35,10 +39,33 @@ import { useFormAtWork } from "./OneAtATime";
 import { HOMEWORK_COPY } from "./copy";
 import { marksKept } from "./marks";
 import type { HomeworkClass } from "./read";
-import { holdUnsaved } from "./read-again";
+import { holdUnsaved, readAgain } from "./read-again";
 
 const COPY = HOMEWORK_COPY.form;
 const ONE = HOMEWORK_COPY.one;
+
+/** How long the next page may take before a page pressed meanwhile opens after all. */
+const HELD_AT_MOST_MS = 30_000;
+
+/**
+ * Opens a page by a full page load. One pressed while it loads would open and
+ * then be taken away again, so it is held back: React shows no other page
+ * until this transition ends, and the loaded page ends it. So does stopping the
+ * load or going Back: nothing would take a page away any more.
+ */
+function load(address: string) {
+  window.location.assign(address);
+  // Not every browser has it yet; there a stopped load waits the time out.
+  const { navigation } = window as Window & { navigation?: EventTarget };
+  holdPages(
+    () =>
+      new Promise<void>((done) => {
+        setTimeout(done, HELD_AT_MOST_MS);
+        navigation?.addEventListener("navigateerror", () => done(), { once: true });
+        window.addEventListener("popstate", () => done(), { once: true });
+      }),
+  );
+}
 
 type Props = {
   slug: string;
@@ -52,6 +79,7 @@ type Props = {
 
 export default function HomeworkForm(props: Props) {
   const { slug, back } = props;
+  const router = useRouter();
   const id = useId();
   // The key of the homework in hand: the same classes, words and day sent
   // again, when the first may have been saved and only its answer lost, keep
@@ -70,7 +98,10 @@ export default function HomeworkForm(props: Props) {
   const ticked = classes.filter((c) => chosen.includes(c.id));
   const dueOn = picked ?? startingDueDay(ticked.map((c) => c.days), classes.map((c) => c.days)) ?? "";
   const [pending, startTransition] = useTransition();
+  /** Saved or deleted, with this form still on the screen: the next page is loading. */
   const [leaving, setLeaving] = useState(false);
+  /** The page a save or a delete was kept on, once it was. */
+  const keptOn = useRef<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** Why a delete was refused, said in its own box and never beside Save. */
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -83,6 +114,22 @@ export default function HomeworkForm(props: Props) {
     changedFiles(opened?.files.map((f) => f.fileId) ?? [], files.map((f) => f.fileId)) !== null;
 
   useEffect(() => (unsaved ? holdUnsaved() : undefined), [unsaved]);
+
+  // Runs once the end of a save is on the screen, and only then is it known
+  // whether she pressed another page meanwhile: React shows both together, so
+  // the address is that page's. The same address without this form is a delete,
+  // whose answer can draw the page again without the piece.
+  useEffect(
+    () => () => {
+      if (keptOn.current === null) return;
+      const stayed = keptOn.current === window.location.pathname;
+      keptOn.current = null;
+      if (stayed) load(back);
+      // Read while the save was on its way, the page she opened can still show the old words.
+      else readAgain(() => router.refresh());
+    },
+    [leaving, back, router],
+  );
 
   // The browser's Back can show this page as it was left, frozen on "Saving…".
   useEffect(() => {
@@ -108,6 +155,7 @@ export default function HomeworkForm(props: Props) {
     if (busy) return;
     refused(null);
     formAtWork.current = true;
+    const page = window.location.pathname;
     startTransition(async () => {
       // A mark that could not be kept has its reason beside the child, which leaving the page would take away.
       if (opened && !(await marksKept(opened.id)) && refused === setError) {
@@ -126,8 +174,8 @@ export default function HomeworkForm(props: Props) {
         refused(result.error);
         return;
       }
-      setLeaving(true);
-      window.location.assign(back);
+      keptOn.current = page;
+      startTransition(() => setLeaving(true));
     });
   }
 

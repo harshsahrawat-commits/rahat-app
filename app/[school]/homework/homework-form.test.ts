@@ -8,6 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/app/actions/homework", () => ({ setHomework: vi.fn(), changeHomework: vi.fn(), deleteHomework: vi.fn() }));
 
 import HomeworkForm from "./HomeworkForm";

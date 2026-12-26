@@ -4,7 +4,8 @@
  * read fails, Next.js loads the page afresh, or "Couldn't load this" takes
  * the form's place, and either loses what the teacher wrote. The read waits
  * until no form holds anything unsaved: she put it back as it was, or left
- * the page. A Save opens the next page by a full load, which reads all afresh.
+ * the page. A Save opens the next page by a full load, which reads all afresh;
+ * kept after she had opened another page, it asks for this read too (#1959).
  */
 
 let holding = 0;

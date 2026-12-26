@@ -25258,7 +25258,7 @@
      "label": "Set homework",
      "does": "Sets one piece for each class ticked, up to 20: all of them, or none",
      "calls": "app/actions/homework.setHomework",
-     "at": "app/[school]/homework/HomeworkForm.tsx:149"
+     "at": "app/[school]/homework/HomeworkForm.tsx:197"
     },
     {
      "label": "Add (then the files chosen)",
@@ -25290,7 +25290,7 @@
      "label": "(after setting)",
      "to": "/[school]/homework",
      "when": "The page opens again with the new piece in the list",
-     "at": "app/[school]/homework/HomeworkForm.tsx:130"
+     "at": "app/[school]/homework/HomeworkForm.tsx:57"
     },
     {
      "label": "School set-up",
@@ -25386,13 +25386,13 @@
      "label": "Save",
      "does": "Changes the words, the worksheets and the due day to what the form says. A piece somebody changed since the page opened is refused: 'This homework has changed since you opened it. Reload the page.'",
      "calls": "app/actions/homework.changeHomework",
-     "at": "app/[school]/homework/HomeworkForm.tsx:143"
+     "at": "app/[school]/homework/HomeworkForm.tsx:191"
     },
     {
      "label": "Delete",
      "does": "Takes the piece off every child's page, after asking",
      "calls": "app/actions/homework.deleteHomework",
-     "at": "app/[school]/homework/HomeworkForm.tsx:232"
+     "at": "app/[school]/homework/HomeworkForm.tsx:280"
     },
     {
      "label": "Add (then the files chosen)",
@@ -25424,7 +25424,7 @@
      "label": "(after a save or a delete)",
      "to": "/[school]/homework",
      "when": "Or the child's page they came from",
-     "at": "app/[school]/homework/HomeworkForm.tsx:130"
+     "at": "app/[school]/homework/HomeworkForm.tsx:57"
     },
     {
      "label": "Home",
