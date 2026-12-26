@@ -21,6 +21,7 @@ import type { Place } from "@/app/[school]/students/place";
 import { everyRow } from "@/lib/fees/reads";
 import type { LateFee } from "@/lib/library/late-fee";
 import { keyOf, type Rule, type RuleKey } from "@/lib/library/rules";
+import { libraryWords } from "@/lib/library/words-kept";
 import { sectionLabel } from "@/lib/school/labels";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage, type StaffActor } from "@/lib/school/staff-actor";
@@ -76,10 +77,14 @@ export type Copy = {
 /** At most this many copies of a title are listed. */
 export const COPIES_SHOWN = 20;
 
-/** Words as the database keeps them (library_words()): one space between, none around. */
-export const libraryWords = (raw: string) => raw.replace(/\s+/g, " ").trim();
 /** A literal text for ilike: its wildcards and backslash escaped. */
-const literally = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
+export const literally = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
+/**
+ * Whether a number can be looked up in capitals or not. PostgREST reads a star
+ * in ilike as "any letters" and has no way to escape it, so a number holding
+ * one is matched exactly instead.
+ */
+export const starless = (number: string) => !number.includes("*");
 
 const COPY = "id, accession_no, standing, reference_only, library_books!inner(title, author, shelf)" as const;
 type CopyRow = {
@@ -149,8 +154,7 @@ export async function findCopies(actor: Reader, asked: string): Promise<FoundCop
   const words = libraryWords(asked);
   if (!words) return { copies: [], more: false };
   const base = () => actor.supabase.from("library_copies").select(COPY).eq("school_id", actor.schoolId);
-  // PostgREST reads a star in ilike as "any letters" and has no way to escape it, so a number holding one is matched exactly.
-  const numbered = words.includes("*") ? base().eq("accession_no", words) : base().ilike("accession_no", literally(words));
+  const numbered = starless(words) ? base().ilike("accession_no", literally(words)) : base().eq("accession_no", words);
   const [one, titled] = await Promise.all([
     numbered.maybeSingle(),
     base().ilike("library_books.title", `%${literally(words)}%`).order("accession_no").limit(COPIES_SHOWN + 1),
@@ -227,7 +231,8 @@ export type Borrower =
 
 /** The children and the staff the Find box names: children by name or admission number, staff by name. */
 export async function findBorrowers(actor: Reader, asked: string, today: string): Promise<{ people: Borrower[]; more: boolean }> {
-  const words = libraryWords(asked);
+  // Not libraryWords(): people's names are kept as their own screens write them.
+  const words = asked.replace(/\s+/g, " ").trim();
   if (!words) return { people: [], more: false };
   const [children, staff] = await Promise.all([searchChildren(actor, words, today), readStaffList(actor.supabase, actor.schoolId, today)]);
   const low = words.toLocaleLowerCase("en");

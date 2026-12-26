@@ -126,9 +126,18 @@ still borrow: Rahat shows it and refuses nothing.
 | Loan rules (`app/[school]/library/rules/page.tsx`) | A row for Staff, one for Children in every Class, and one for each Class: Days, Books and Renewals. One Save keeps every row, and a mistake in any row saves none. A Class left empty follows the row for every Class. Rahat fills in none: with no row there is no limit, and the return date is set by hand. |
 | The lists before a last day | The office typing a child's last day, and the admin typing a member of staff's, see each library book the person still has, with its number and the day it will be due once that day is saved (`lib/library/leaving.ts`, asking `library_leaving_books()`). Like the rest of the list it warns and stops nothing ([leaving](leaving.md)). |
 
+## Part 5: the Books page
+
+| Piece | What it does |
+|---|---|
+| Books (`app/[school]/library/books/page.tsx`) | Finds a title by its words, its author or a copy's number, 50 at a time. The title opened is corrected there, and so is each copy's number and whether it is for reference. A copy given before it had a number shows so, and takes its number there. |
+| Add book, Add copies | By hand, through `library_add_books()`, which the sheet will use too: a number already in the library stays as it is. When one is refused, everything typed comes back with the reason, as it does when a title is corrected. |
+| One way of writing a title | `libraryWords()` (`lib/library/words-kept.ts`) writes a book's words one way however they came in, so a Hindi title typed with ज़ as one character or as two is one title. |
+| Withdraw, Restore, Lost, Found | `library_mark_copy()`. No book and no copy is ever deleted, so who had it is kept; a copy that is out is taken back on the Library page first. |
+
 ## Not built yet
 
-- Pages for the books and the sheet, and what a family and a Class teacher see.
+- Uploading the library's own sheet, and what a family and a Class teacher see.
 - The photo that fills in a book's title and author.
 - Telling the family of a book given, with its return date and the late fee,
   then when it is late, and once more a week later (the owner, 22 December 2026).

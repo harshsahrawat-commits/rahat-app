@@ -3968,7 +3968,7 @@
    "area": "Staff",
    "purpose": "Where Mrs Joshi (Librarian) looks a child up first, sees the books they have, how many were late and the late fees they owe, and gives them a book with the day it is wanted back; and where a book is returned, renewed, or marked lost or found (docs/library.md, part 2; the owner, 22 December 2026).",
    "shows": [
-    "'← Home', the heading 'Library', and the link 'Loan rules'",
+    "'← Home', the heading 'Library', and the links 'Books' and 'Loan rules'",
     "'Find', one box for a child's name or admission number, a member of staff, or a book's number or title. One match opens by itself; several are listed, people first and then books, each with where they are or who has it. 'Nobody at the school and no book in the library matches …' when there is none",
     "The person's card: name, Class and Section with the admission number (or their post), then one line such as '2 books out, of 2 allowed · 1 book late now, 2 books were late before · Owes ₹50 in late fees', or 'No book was ever late'",
     "Each book they have: title, number, 'Given', 'Renewed once', 'Due', '3 days late', 'Late fee so far ₹30' and the person's last day, with 'Return', 'Renew' (which asks the new return date) and 'More' ('Returned on' an earlier day, and 'Mark lost')",
@@ -4042,10 +4042,16 @@
      "at": "app/[school]/library/page.tsx:431"
     },
     {
+     "label": "Books",
+     "to": "/[school]/library/books",
+     "when": null,
+     "at": "app/[school]/library/page.tsx:438"
+    },
+    {
      "label": "Loan rules",
      "to": "/[school]/library/rules",
      "when": null,
-     "at": "app/[school]/library/page.tsx:438"
+     "at": "app/[school]/library/page.tsx:441"
     },
     {
      "label": "Opens this page again with what the save did, or the refusal",
@@ -4120,6 +4126,142 @@
    ],
    "differences": "The same for whoever keeps the library and the admin. Staff pay no late fee, so a colleague's card has none.",
    "asBuilt": "The books, copies and loans are read under their own rules and library_out() (lib/library/reads.ts); each save calls one database function (app/actions/library.ts), which holds every rule. Everything open is in the address, so Back shows the same thing."
+  },
+  {
+   "route": "/[school]/library/books",
+   "name": "Books (the library)",
+   "area": "Staff",
+   "purpose": "Where Mrs Joshi (Librarian) finds, corrects and adds the library's books and copies (docs/library.md, part 5). A book is also added by giving it on Library, so nothing here has to be done first.",
+   "shows": [
+    "'← Library', the heading 'Books', and after a save one line such as 'The book is saved.' or '3 copies added.', or the refusal in words",
+    "'Search' by words of the title or the author, or a copy's number; how many titles the library has; and the titles, each with its author, '2 copies' and 'Shelf F-3', with 'Previous' and 'Next'",
+    "The book opened: 'Title', 'Author', 'Publisher', 'ISBN', 'Subject' and 'Shelf' with 'Save'; then 'Copies', each with its number, a 'Reference' tick (never given out) and 'Save', where it stands ('Out', 'On the shelf', 'Lost' or 'Withdrawn') and 'Withdraw' and 'Lost', 'Found' or 'Restore'; and 'Add copies'",
+    "'Add book': the same boxes with 'Numbers' (one for each copy) and 'Reference', open by itself while the library has no book"
+   ],
+   "actions": [
+    {
+     "label": "Save (the book)",
+     "does": "Corrects the book's title, author and other details",
+     "calls": "saveBook",
+     "at": "app/[school]/library/books/page.tsx:159"
+    },
+    {
+     "label": "Save (a copy)",
+     "does": "Gives the copy its number, or says whether it is a reference copy",
+     "calls": "saveCopy",
+     "at": "app/[school]/library/books/page.tsx:170"
+    },
+    {
+     "label": "Withdraw / Lost / Found / Restore",
+     "does": "Says where a copy that is not out stands; a withdrawn or lost copy is never given out",
+     "calls": "markCopy",
+     "at": "app/[school]/library/books/page.tsx:200"
+    },
+    {
+     "label": "Add (copies)",
+     "does": "Adds copies to the book by their numbers; a number already in the library is left as it is",
+     "calls": "addCopies",
+     "at": "app/[school]/library/books/page.tsx:215"
+    },
+    {
+     "label": "Add (a book)",
+     "does": "Adds the book with its copies",
+     "calls": "addBook",
+     "at": "app/[school]/library/books/page.tsx:226"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Library",
+     "to": "/[school]/library",
+     "when": null,
+     "at": "app/[school]/library/books/page.tsx:97"
+    },
+    {
+     "label": "A title found",
+     "to": "/[school]/library/books",
+     "when": null,
+     "at": "app/[school]/library/books/page.tsx:125"
+    },
+    {
+     "label": "Previous",
+     "to": "/[school]/library/books",
+     "when": "past the first titles",
+     "at": "app/[school]/library/books/page.tsx:142"
+    },
+    {
+     "label": "Next",
+     "to": "/[school]/library/books",
+     "when": "when there are more titles",
+     "at": "app/[school]/library/books/page.tsx:147"
+    },
+    {
+     "label": "Out (a copy with someone)",
+     "to": "/[school]/library",
+     "when": "the copy is out",
+     "at": "app/[school]/library/books/page.tsx:192"
+    },
+    {
+     "label": "Opens this page again with what the save did, or the refusal",
+     "to": "/[school]/library/books",
+     "when": "after any save",
+     "at": "components/app/SaveForm.tsx:35"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:204",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever keeps the library at this school today, and the admin, while the school uses Rahat's library, as on Library.",
+     "at": "app/[school]/library/books/page.tsx:71",
+     "text": "const actor = await libraryForPage(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, and everyone while the school does not use Rahat's library: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/library/books/page.tsx:72",
+     "text": "if (!actor) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "The same for whoever keeps the library and the admin.",
+   "asBuilt": "A copy that is out is returned or marked lost on Library, never here. No book and no copy is deleted: one that is gone is withdrawn."
   },
   {
    "route": "/[school]/library/rules",

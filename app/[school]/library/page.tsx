@@ -435,6 +435,9 @@ export default async function LibraryPage({
       <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15]">{W.title}</h1>
         <nav aria-label={W.title} className="flex gap-6 text-[17px]">
+          <a href={`/${school}/library/books`} className={LINK}>
+            {W.books}
+          </a>
           <a href={`/${school}/library/rules`} className={LINK}>
             {W.rules}
           </a>
