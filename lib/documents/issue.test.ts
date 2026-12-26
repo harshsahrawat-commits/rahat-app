@@ -3,7 +3,7 @@
 // in and the school's letterhead first when the document places none.
 
 import { describe, expect, it } from "vitest";
-import { BLANK_LINE, FILL_WORDS } from "./fill";
+import { BLANK_LINE, CELL_LINE, FILL_WORDS } from "./fill";
 import { childRule, hasLetterhead, issuedBody, ISSUE_KINDS } from "./issue";
 
 const para = (text: string) => ({ type: "paragraph", content: [{ type: "text", text }] });
@@ -103,6 +103,29 @@ describe("the page Issue prints", () => {
     expect(printed.content[2]).toEqual({ type: "paragraph", content: [italic("From 4 April 2019 to 31 March 2027")] });
     // The draft itself is left as it was.
     expect(JSON.stringify(body)).toContain(FILL_WORDS.fromOldList);
+  });
+
+  it("prints the shorter line where the Class joined sits in a table's cell, as CBSE's transfer certificate sets it beside the day", () => {
+    const cell = (content: unknown[]) => ({ type: "tableCell", content: [{ type: "paragraph", content }] });
+    const row = {
+      type: "tableRow",
+      content: [
+        cell([{ type: "text", text: "Date of first admission in the school with Class" }]),
+        cell([
+          { type: "text", text: "4 April 2019" },
+          { type: "text", text: ` ${FILL_WORDS.fromOldList}`, marks: [{ type: "italic" }] },
+          { type: "text", text: ", " },
+          { type: "text", text: FILL_WORDS.beforeRahat, marks: [{ type: "italic" }] },
+        ]),
+      ],
+    };
+    const body = { type: "doc", content: [{ type: "letterhead" }, { type: "table", content: [row] }] };
+    const printed = issuedBody(body, ISSUE) as { content: { content: { content: { content: { content: unknown[] }[] }[] }[] }[] };
+    expect(printed.content[1].content[0].content[1].content[0].content).toEqual([
+      { type: "text", text: "4 April 2019" },
+      { type: "text", text: ", " },
+      { type: "text", text: CELL_LINE },
+    ]);
   });
 
   it("keeps the same words where the school typed them in plain text, as its own", () => {

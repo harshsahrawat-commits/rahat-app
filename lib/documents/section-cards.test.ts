@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/test-utils/supabase-mock";
 import { readSectionCards } from "./section-cards";
-import { FILL_WORDS } from "./fill";
 
 /**
  * A Section's report cards for a term (pull request 11, part a), with the
@@ -191,9 +190,8 @@ describe("readSectionCards", () => {
     const [diya, aarav] = (await read(db))!.children;
     expect(diya!.records!.values).toMatchObject({ "child.joined": "12 August 2026", "child.joined_class": "Class 6" });
     expect(aarav!.records!.values).toMatchObject({ "child.joined": "2 April 2018", "child.joined_class": null });
-    // Aarav's draft card says why his Class is empty and to check the day; Diya's carries no note.
-    expect([aarav!.records!.whyEmpty, aarav!.records!.checkBeside]).toEqual([{ "child.joined_class": FILL_WORDS.beforeRahat }, { "child.joined": FILL_WORDS.fromOldList }]);
-    expect([diya!.records!.whyEmpty, diya!.records!.checkBeside]).toEqual([undefined, undefined]);
+    // A Section's cards carry none of a certificate draft's notes for the office, his or hers.
+    for (const child of [aarav, diya]) expect([child!.records!.whyEmpty, child!.records!.checkBeside]).toEqual([undefined, undefined]);
     // The school's name and when it came to Rahat, then only the school's own Classes of first admissions made in Rahat.
     expect(db.callsFor("schools").find((c) => c.method === "select")?.args[0]).toBe("name, created_at");
     const asked = db.callsFor("class_levels");

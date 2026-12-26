@@ -188,35 +188,38 @@ export function fillOnIssue<T>(body: T, issue: OnIssue): T {
  * The draft's words for whoever prepares it, and what each becomes on the
  * page Issue prints (#1873): the note beside a day from the school's old list
  * goes, with the space before it, and the reason a place is empty becomes a
- * line to write on, as an issued report card prints one. Only in italics,
+ * line to write on, as an issued report card prints one: the shorter one in a
+ * table's cell, where a long line would break into a stack. Only in italics,
  * as the filled page sets them, so the same words a school typed as its own
  * stay.
  */
-const DRAFT_ONLY: ReadonlyArray<readonly [string, string]> = [
+const draftOnly = (line: string): ReadonlyArray<readonly [string, string]> => [
   [` ${FILL_WORDS.fromOldList}`, ""],
   [FILL_WORDS.fromOldList, ""],
-  [FILL_WORDS.beforeRahat, BLANK_LINE],
+  [FILL_WORDS.beforeRahat, line],
 ];
 
-function offTheDraft(node: Node): Node | null {
+function offTheDraft(node: Node, inCell: boolean): Node | null {
   if (node.type === "text" && typeof node.text === "string") {
     const marks = Array.isArray(node.marks) ? (node.marks as Mark[]) : [];
     if (!marks.some((m) => m.type === "italic")) return node;
+    const line = inCell ? CELL_LINE : BLANK_LINE;
     let text = node.text;
-    for (const [said, printed] of DRAFT_ONLY) text = text.replaceAll(said, printed);
+    for (const [said, printed] of draftOnly(line)) text = text.replaceAll(said, printed);
     if (text === node.text) return node;
     if (text === "") return null;
     // A line on its own prints as a line, not in the italics its reason was in.
-    const kept = text === BLANK_LINE ? marks.filter((m) => m.type !== "italic") : marks;
+    const kept = text === line ? marks.filter((m) => m.type !== "italic") : marks;
     return kept.length > 0 ? { ...node, text, marks: kept } : { type: "text", text };
   }
   if (!Array.isArray(node.content)) return node;
-  return { ...node, content: (node.content as Node[]).map(offTheDraft).filter((n): n is Node => n !== null) };
+  const cell = inCell || node.type === "tableCell" || node.type === "tableHeader";
+  return { ...node, content: (node.content as Node[]).map((n) => offTheDraft(n, cell)).filter((n): n is Node => n !== null) };
 }
 
 /** A Workspace document's page without the draft's own words, for the page Issue prints. The draft is left as it was. */
 export function draftWordsOff<T>(body: T): T {
-  return (offTheDraft(body as Node) ?? body) as T;
+  return (offTheDraft(body as Node, false) ?? body) as T;
 }
 
 /** A list's name, when a child has none of its items (no learning areas recorded). */
