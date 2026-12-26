@@ -75,6 +75,12 @@ describe("what stands on a person after their last day (#921)", () => {
     });
   });
 
+  it("says a salary question they hold goes to Finance after their last day, where the clock will send it (#1561)", () => {
+    expect(standLine({ kind: "request", title: "October 2026 salary not received", takers: [], dept: "Finance" }).then).toBe(
+      "Rahat moves it to Finance after their last day.",
+    );
+  });
+
   it("says who holds a named job or heads a department after them, or what the admin can do", () => {
     expect(standLine({ kind: "job", title: "Salary questions", dept: "Finance", takers: ["Ravi"] }).then).toBe("Ravi holds it after them.");
     expect(standLine({ kind: "job", title: "Salary questions", dept: "Finance", takers: [] }).then).toContain("give it to someone on the Departments page");
