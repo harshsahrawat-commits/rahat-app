@@ -167,6 +167,29 @@ test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework wit
     await tarun.goto(`${SCHOOL}/your-class`);
     await expect(tarun.getByRole("region", { name: "Homework" }).getByText(corrected)).toBeVisible();
   });
+  await step("Step 11: Tarun taps Not done beside Aarav, changes the words, presses Save and at once Calendar: he stays on the Calendar, and the words are kept", async () => {
+    // The tap is answered two seconds late, as on a slow connection. The Save waits for it, so it leaves when the Calendar is already open (#1959, #2003).
+    const slow = /\/api\/homework\/[^/]+\/not-done$/;
+    await tarun.route(slow, async (route) => {
+      await new Promise((done) => setTimeout(done, 2000));
+      await route.continue();
+    });
+    await tarun.goto(`${SCHOOL}/homework`);
+    await tarun.getByText("Past", { exact: true }).click();
+    await piece(tarun, over).getByRole("link", { name: /^Open Mathematics, 4-A homework due / }).click();
+    await tarun.getByRole("checkbox", { name: /^Not done: Aarav / }).click();
+    await tarun.getByRole("textbox", { name: "Homework" }).fill(`${over} Use a pencil.`);
+    const answered = tarun.waitForResponse((r) => r.request().method() === "POST" && Boolean(r.request().headers()["next-action"]));
+    await tarun.getByRole("button", { name: "Save", exact: true }).click();
+    await tarun.getByRole("link", { name: "Calendar", exact: true }).first().click();
+    await (await answered).finished();
+    await expect(tarun).toHaveURL(/\/calendar$/);
+    await tarun.unroute(slow);
+    // Opened from the side menu, not afresh, so a page that took him away would show here.
+    await tarun.getByRole("link", { name: "Homework", exact: true }).first().click();
+    await tarun.getByText("Past", { exact: true }).click();
+    await expect(tarun.getByRole("listitem").getByText(`${over} Use a pencil.`)).toBeVisible();
+  });
   await step("Finish: Tarun deletes it once Rahat has asked, and it leaves Aarav's page with its worksheet", async () => {
     await tarun.goto(`${SCHOOL}/homework`);
     await piece(tarun, corrected).getByRole("link", { name: /^Open Mathematics, 4-A homework due / }).click();
