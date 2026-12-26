@@ -17,6 +17,7 @@
  */
 
 import { dayInWords } from "@/lib/school/dates";
+import type { StudentGroupKind } from "@/lib/school/student-groups";
 import type { WaitingItem } from "@/lib/waiting/items";
 
 /** One row of leaver_cards(). */
@@ -95,6 +96,8 @@ export function leaverCardItem(slug: string, row: LeaverCardRow): WaitingItem {
 export type LooseEnd =
   | { kind: "lesson"; lesson: string }
   | { kind: "classTeacher"; section: string }
+  /** A house, a club or a team nobody else has been in charge of since (migration 20261223190000). */
+  | { kind: "studentGroup"; name: string; of: StudentGroupKind }
   | { kind: "head"; dept: string }
   | { kind: "job"; title: string; dept: string }
   | { kind: "substitution"; lesson: string; on: string }
@@ -102,7 +105,7 @@ export type LooseEnd =
   | { kind: "files" };
 
 /** The order the page lists them in: what they taught and held, then what is dated, then the rest. */
-export const LOOSE_ORDER: readonly LooseEnd["kind"][] = ["lesson", "classTeacher", "head", "job", "substitution", "signature", "files"];
+export const LOOSE_ORDER: readonly LooseEnd["kind"][] = ["lesson", "classTeacher", "studentGroup", "head", "job", "substitution", "signature", "files"];
 
 /** One line of the page's list: what it is, and what the admin can do. */
 export function looseLine(item: LooseEnd): { what: string; then: string } {
@@ -114,6 +117,11 @@ export function looseLine(item: LooseEnd): { what: string; then: string } {
       };
     case "classTeacher":
       return { what: `Class teacher of ${item.section}`, then: `${opening(item.section)} has no Class teacher after them: choose one.` };
+    case "studentGroup":
+      return {
+        what: `${item.name}, a ${item.of} they were in charge of`,
+        then: "Nobody is in charge of it after them: add someone in Clubs, houses and teams, in School set-up.",
+      };
     case "head":
       return { what: `Head of ${item.dept}`, then: `${opening(item.dept)} has no head after them: name one on the Departments page.` };
     case "job":
