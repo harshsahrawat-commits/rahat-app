@@ -2,7 +2,7 @@
 purpose: What CBSE requires of every school and what each school may choose, the basis for school settings in Rahat
 read_when: Adding a school setting, or a record whose rules come from CBSE
 kind: living
-verified: 2026-12-26 at f21423a7
+verified: 2026-12-26 at 96469978
 ---
 # What a CBSE school can configure in Rahat
 
@@ -66,7 +66,8 @@ The founder's decisions for this design are:
 This item defines the model and tests its explanations. It does not settle
 NextGen's remaining choices, generate its data, build onboarding, add an agent,
 or build a general compliance service. Payroll, inventory and library
-transactions remain outside the agreed onboarding scope. The founder's scope
+transactions remain outside the agreed onboarding scope (the Library itself is
+being built since 22 December 2026, [library](library.md)). The founder's scope
 draft of 9 October 2026 is a reference for discussion, not a decision: a
 feature from it starts only after Harsh says so (Harsh, 5 December 2026, audit
 F-240).
