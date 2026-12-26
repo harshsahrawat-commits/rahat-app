@@ -613,8 +613,10 @@ async function loadChildren(L) {
       // cannot outlast the last day at school (enrollments_guard).
       const admission = await one(
         L,
-        "insert into public.student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, $3, $4) returning id",
-        [S, id, r.admitted_on, L.need("classes", r.class_on_admission, "class_on_admission")],
+        // The marks say which of the day and the Class the import filled in itself (#1895); only Rahat's own role may set them.
+        `insert into public.student_admissions (school_id, student_id, admitted_on, class_level_id, admitted_on_filled_in, class_level_filled_in)
+         values ($1, $2, $3, $4, $5, $6) returning id`,
+        [S, id, r.admitted_on, L.need("classes", r.class_on_admission, "class_on_admission"), r.admitted_on_filled_in === true, r.class_on_admission_filled_in === true],
       );
       return { id, also: [["admissions", r.id, admission.id]] };
     },

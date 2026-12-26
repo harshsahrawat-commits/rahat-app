@@ -170,6 +170,7 @@ rules for the grid apply: a teacher, a room or a whole Section is in one lesson 
 | `id`, `full_name`, `admission_no` | |
 | `date_of_birth`, `father_name`, `mother_name` | Optional |
 | `admitted_on`, `class_on_admission` | The admission: its date and the Class (ref) the child joined |
+| `admitted_on_filled_in`, `class_on_admission_filled_in` | Optional, `true` when the import filled that in itself: a day the Rahat team named for a row that gave none, or the Class the child is in now where the list named none it can trust. A certificate leaves a filled-in Class empty and asks the office to check a filled-in day, and the office corrects both from the admission register on the child's page (#1895) |
 | `left_on`, `leaving_reason` | When the child left the school and why, if they did |
 
 ### places

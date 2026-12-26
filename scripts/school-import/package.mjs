@@ -172,6 +172,9 @@ export const FIELDS = {
     mother_name: "text?",
     admitted_on: "date",
     class_on_admission: "ref:classes",
+    // What the Rahat team or the list import filled in itself, so certificates hold back exactly that (#1895).
+    admitted_on_filled_in: "bool?",
+    class_on_admission_filled_in: "bool?",
     left_on: "date?",
     leaving_reason: "text?",
   },

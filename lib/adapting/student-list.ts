@@ -800,6 +800,10 @@ export type ChildRecord = {
   mother_name?: string;
   admitted_on: string;
   class_on_admission: string;
+  /** The Rahat team named the day for a row that gave none (#1895): a certificate asks the office to check it. */
+  admitted_on_filled_in?: true;
+  /** The list said nothing of the Class the child joined, so Rahat wrote a guess (#1895): a certificate leaves it empty. */
+  class_on_admission_filled_in?: true;
 };
 export type PlaceRecord = { id: string; child: string; section: string; from: string; roll_no?: string };
 export type GuardianRecord = { id: string; full_name: string; phone?: string; email?: string };
@@ -1885,6 +1889,12 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
       ...(named("mother") !== undefined ? { mother_name: named("mother")! } : {}),
       admitted_on: d.admittedOn!,
       class_on_admission: d.classOnAdmission!,
+      // What Rahat filled in itself, so a certificate holds back exactly that and the office can correct it (#1895, option B).
+      // The Class the child is in now is the Class they joined only when the list's own day falls in this session.
+      ...(d.admittedOnFrom === "chosen" ? { admitted_on_filled_in: true as const } : {}),
+      ...(d.admittedHit === null && !(d.admittedOnFrom === "list" && sessionStart !== null && d.admittedOn! >= sessionStart)
+        ? { class_on_admission_filled_in: true as const }
+        : {}),
     });
     placeRecords.push({
       id: `place/${d.id}`,
