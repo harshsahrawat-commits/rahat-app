@@ -44663,6 +44663,54 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a Leave approver for Class III who arranges no substitutions counts the classes another teacher's plan handed over too, and nobody outside the plan reads them (#1795, 20261226100000)", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        await as(ARR);
+        await applyPlan(p.absence, [{ group: s.grpPriA, staff: p.rel }], [{ section: s.secPriA, staff: p.sub }]);
+        // On the owner connection: TSEC of Class VII is away for the same weeks, and REL took her class as well.
+        await as(null);
+        const tsec = await staffOf(TSEC);
+        const lTsec = one(await client.query<{ id: string }>("select id from lessons where teaching_group_id = $1 and staff_id = $2", [s.grpSec, tsec])).id;
+        const away = await insId(
+          `insert into staff_absences (school_id, staff_id, starts_on, ends_on, source, reported_by, request_key)
+           values ($1, $2, $3, $4, 'leave', $5, gen_random_uuid()) returning id`,
+          [S1, tsec, p.from, p.to, p.arr],
+        );
+        const others = await insId(
+          `insert into leave_plan_changes (school_id, absence_id, leave_staff_id, kind, teaching_group_id, staff_id, from_on, to_on, applied_by, lesson_ids)
+           values ($1, $2, $3, 'group', $4, $5, $6, $7, $8, array[$9::uuid]) returning id`,
+          [S1, away, tsec, s.grpSec, p.rel, p.from, p.to, p.arr, lTsec],
+        );
+        const hers = one(await client.query<{ id: string }>("select id from leave_plan_changes where leave_staff_id = $1 and kind = 'group'", [p.tpri])).id;
+        const HANDED = "select id, leave_staff_id, teaching_group_id, from_on::text, to_on::text, ended_on::text, lesson_ids from handed_over_periods($1, $2::date, $3::date)";
+        const read = async (from: string, to: string) => (await client.query<{ id: string }>(HANDED, [S1, from, to])).rows;
+
+        // The approver's own rows still hold only the leave they approve; the plan's count holds both classes, and no Class teacher post.
+        await as(VP);
+        expect((await client.query("select 1 from leave_plan_changes where id = $1", [others])).rowCount).toBe(0);
+        for (const uid of [VP, ARR, P1, ADM]) {
+          await as(uid);
+          expect((await read(p.from, p.to)).map((r) => r.id).sort(), uid).toEqual([hers, others].sort());
+        }
+        await as(VP);
+        expect((await read(p.from, p.to)).find((r) => r.id === others)).toEqual({
+          id: others, leave_staff_id: tsec, teaching_group_id: s.grpSec, from_on: p.from, to_on: p.to, ended_on: null, lesson_ids: [lTsec],
+        });
+        // By the days: the last day and the first day count, the day after and the day before do not.
+        expect(await read(p.to, addDays(p.to, 5))).toHaveLength(2);
+        expect(await read(addDays(p.from, -5), p.from)).toHaveLength(2);
+        expect(await read(addDays(p.to, 1), addDays(p.to, 5))).toHaveLength(0);
+        expect(await read(addDays(p.from, -5), addDays(p.from, -1))).toHaveLength(0);
+        expect(await hintFrom(HANDED, [S1, p.to, p.from])).toBe("leave_when");
+        // The colleague who took them, a teacher, the office, a parent and another school's principal see no plan.
+        for (const uid of [REL, TSEC, OFF, GPAR, P2]) {
+          await as(uid);
+          expect(await hintFrom(HANDED, [S1, p.from, p.to]), uid).toBe("plan_not_yours");
+        }
+      });
+    });
+
     it("the long-leave plan counts a colleague busy in exactly the periods Apply would refuse for a booked substitution (#1136)", async () => {
       await inTx(async (as) => {
         const p = await plan(as);
@@ -66695,6 +66743,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "leave_days(uuid,text,date,date,text)",
         "leave_without_pay_days(uuid,date)",
         "staff_on_leave(uuid,date,date)",
+        // For whoever sees a plan for a long leave (20261226100000): checks inside.
+        "handed_over_periods(uuid,date,date)",
         "apply_leave(uuid,uuid,uuid,date,date,text,text,uuid,text)",
         "withdraw_leave(uuid)",
         "decide_leave(uuid,boolean,text,boolean)",

@@ -16785,6 +16785,18 @@ export type Database = {
           relation: string | null
         }[]
       }
+      handed_over_periods: {
+        Args: { p_from: string; p_school: string; p_to: string }
+        Returns: {
+          ended_on: string | null
+          from_on: string
+          id: string
+          leave_staff_id: string
+          lesson_ids: string[]
+          teaching_group_id: string
+          to_on: string
+        }[]
+      }
       leave_corrections_after_pay: {
         Args: { p_school: string; p_since: string }
         Returns: {
