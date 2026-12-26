@@ -169,6 +169,7 @@ export default function DocumentPage({
   mentionable = [],
   signers,
   signingSuggestion = null,
+  requestNote = "",
   font,
   letterhead,
   headingColour = null,
@@ -193,6 +194,8 @@ export default function DocumentPage({
   signers: Colleague[];
   /** A leaver's transfer certificate: the signers its Issue panel starts with (S3). */
   signingSuggestion?: SigningSuggestion | null;
+  /** What Request issue's note starts with: who asked for this certificate and what for, when a family did (the office plan's A3). */
+  requestNote?: string;
   font: DocumentFont;
   /** The school's letterhead (School set-up › Documents), drawn where the document places it. */
   letterhead: LetterheadView;
@@ -1249,6 +1252,7 @@ export default function DocumentPage({
             documentId={documentId}
             mode="send"
             title={view.title}
+            note={requestNote}
             start={issueStart}
             saveFirst={saveAndStopEditing}
             onClose={() => setSending(false)}
