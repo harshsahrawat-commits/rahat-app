@@ -12,7 +12,7 @@ const MATHS = "g-maths-4a";
 const COMPUTER = "g-computer-4a";
 const HINDI_8B = "g-hindi-8b";
 const ROWS = [
-  { homework_id: "h1", subject: "Hindi", body: "Write page 12 again.", due_on: "2027-01-07", set_by_name: "Mrs Rao", set_at: "2027-01-04T05:30:00Z", changed_at: null, files: [] },
+  { homework_id: "h1", subject: "Hindi", body: "Write page 12 again.", due_on: "2027-01-07", set_by_name: "Mrs Rao", set_at: "2027-01-04T05:30:00Z", changed_at: null, files: [{ id: "w1", name: "Page 12.pdf", type: "application/pdf" }] },
   { homework_id: "m1", subject: "Mathematics", body: "Sums 1 to 5.", due_on: "2027-01-08", set_by_name: "Ravi Iyer", set_at: "2027-01-04T06:00:00Z", changed_at: null, files: [] },
 ];
 const OWN = [
@@ -43,6 +43,11 @@ describe("a child's homework on the staff side", () => {
       ["Hindi", "Mrs Rao", true],
       ["Mathematics", "Ravi Iyer", true],
     ]);
+  });
+
+  it("hands on each piece's worksheets to open", async () => {
+    const read = await readChildHomework(as("teacher", "staff-rao", [HINDI]).actor, "aarav");
+    expect(read.map((p) => p.files)).toEqual([[{ id: "w1", name: "Page 12.pdf" }], []]);
   });
 
   it("hands on the day a child was marked as not having done a piece", async () => {
@@ -98,10 +103,13 @@ describe("a Section's homework in Your Class", () => {
       { id: HINDI_8B, name: null, kind: "subject", subject_id: "hi", session_id: "ses", closed_on: null },
     ];
     const pieces = [
-      { id: "m1", teaching_group_id: MATHS, body: "Sums 1 to 5.", due_on: "2027-01-08", set_by: "staff-iyer", created_at: "2027-01-04T06:00:00Z", changed_at: null, setter: { full_name: "Ravi Iyer" } },
-      { id: "h1", teaching_group_id: HINDI, body: "Write page 12 again.", due_on: "2027-01-07", set_by: "staff-rao", created_at: "2027-01-04T05:30:00Z", changed_at: null, setter: { full_name: "Mrs Rao" } },
-      { id: "c1", teaching_group_id: COMPUTER, body: "Name five parts of a computer.", due_on: "2026-12-18", set_by: "staff-iyer", created_at: "2026-12-15T06:00:00Z", changed_at: null, setter: { full_name: "Ravi Iyer" } },
-      { id: "h8", teaching_group_id: HINDI_8B, body: "Write an essay on Diwali.", due_on: "2027-01-07", set_by: "staff-rao", created_at: "2027-01-04T05:40:00Z", changed_at: null, setter: { full_name: "Mrs Rao" } },
+      { id: "m1", teaching_group_id: MATHS, body: "Sums 1 to 5.", due_on: "2027-01-08", set_by: "staff-iyer", created_at: "2027-01-04T06:00:00Z", changed_at: null, setter: { full_name: "Ravi Iyer" }, files: [] },
+      { id: "h1", teaching_group_id: HINDI, body: "Write page 12 again.", due_on: "2027-01-07", set_by: "staff-rao", created_at: "2027-01-04T05:30:00Z", changed_at: null, setter: { full_name: "Mrs Rao" }, files: [
+        { id: "w2", file_id: "f2", name: "photo.jpg", position: 2 },
+        { id: "w1", file_id: "f1", name: "Page 12.pdf", position: 1 },
+      ] },
+      { id: "c1", teaching_group_id: COMPUTER, body: "Name five parts of a computer.", due_on: "2026-12-18", set_by: "staff-iyer", created_at: "2026-12-15T06:00:00Z", changed_at: null, setter: { full_name: "Ravi Iyer" }, files: [] },
+      { id: "h8", teaching_group_id: HINDI_8B, body: "Write an essay on Diwali.", due_on: "2027-01-07", set_by: "staff-rao", created_at: "2027-01-04T05:40:00Z", changed_at: null, setter: { full_name: "Mrs Rao" }, files: [] },
     ];
     const { actor } = as("teacher", "staff-rao", [HINDI, HINDI_8B], {
       // As the database does: the Sections asked for, or all she may read when none is named.
@@ -121,5 +129,7 @@ describe("a Section's homework in Your Class", () => {
       ["Hindi, 4-A", "2027-01-07", null],
       ["Mathematics, 4-A", "2027-01-08", "Ravi Iyer"],
     ]);
+    // In the order the teacher put them, whatever order the rows came in.
+    expect(read.find((p) => p.title === "Hindi, 4-A")!.files.map((f) => f.name)).toEqual(["Page 12.pdf", "photo.jpg"]);
   });
 });

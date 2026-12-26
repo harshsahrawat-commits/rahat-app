@@ -63,7 +63,13 @@ export default async function OneHomeworkPage({
       </a>
       <h1 className="mt-2 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{COPY.one.heading(of.label)}</h1>
       <div className="mt-6 max-w-[56rem]">
-        <HomeworkForm mode="change" slug={school} back={back} of={of} piece={{ id: piece.id, body: piece.body, dueOn: piece.dueOn, changedAt: piece.changedAt }} />
+        <HomeworkForm
+          mode="change"
+          slug={school}
+          back={back}
+          of={of}
+          piece={{ id: piece.id, body: piece.body, dueOn: piece.dueOn, changedAt: piece.changedAt, files: piece.files }}
+        />
       </div>
     </section>
   );

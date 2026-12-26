@@ -1,5 +1,5 @@
 // The user journey of homework (docs/user-journeys.md, journey 30): a teacher
-// sets it, the family has a notification for each piece and
+// sets it with a worksheet, the family has a notification for each piece and
 // clears them, reads the homework on the child's page, and what the teacher
 // corrects or deletes shows there too. What it expects
 // comes from docs/homework.md, never from what the code happens to do.
@@ -9,7 +9,7 @@ import { PEOPLE, SCHOOL, expect, nextSchoolDay, spoken, step, test, walks } from
 /** One piece in a list, by its words: the innermost row that holds them. */
 const piece = (page: Page, words: string) => page.getByRole("listitem").filter({ hasText: words }).last();
 
-test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework, Pooja clears its notifications and reads it on Aarav's page, and what Tarun changes or deletes shows there too", async ({ cast }) => {
+test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework with a worksheet, Pooja clears its notifications and opens it on Aarav's page, and what Tarun changes or deletes shows there too", async ({ cast }) => {
   walks("/[school]/homework", "/[school]/homework/[homeworkId]", "/parent/children/[studentId]", "/[school]/your-class");
   const first = "Learn the 7 times table, then do page 12.";
   const corrected = "Learn the 7 times table, then do page 21.";
@@ -19,12 +19,14 @@ test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework, Po
 
   // Tarun (teacher; teaches Mathematics in 4-A) teaches one class, so the form starts with it ticked.
   const tarun = await cast.as("tarun");
-  await step("Step 1: Tarun opens Homework from the side menu, writes it for 4-A Mathematics and sets it for the next school day", async () => {
+  await step("Step 1: Tarun opens Homework from the side menu, writes it for 4-A Mathematics, adds a worksheet and sets it for the next school day", async () => {
     await tarun.goto(SCHOOL);
     await tarun.getByRole("link", { name: "Homework", exact: true }).click();
     await expect(tarun.getByRole("heading", { level: 1, name: "Homework" })).toBeVisible();
     await expect(tarun.getByRole("checkbox", { name: "Mathematics, 4-A" })).toBeChecked();
     await tarun.getByRole("textbox", { name: "Homework" }).fill(first);
+    await tarun.getByLabel("Add a worksheet or photo").setInputFiles({ name: "7 times table.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% 7 times table\n%%EOF\n") });
+    await expect(tarun.getByRole("button", { name: "Remove 7 times table.pdf" })).toBeVisible();
     await tarun.getByLabel("Due day").fill(due);
     // The school's wifi drops as he presses: he is told, and his words stay for the next press.
     await tarun.context().setOffline(true);
@@ -71,7 +73,23 @@ test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework, Po
     await expect(homework.getByRole("heading", { name: new RegExp(`${spoken(due)}$`) })).toBeVisible();
     await expect(piece(pooja, first).getByText(new RegExp(`^Set by ${PEOPLE.tarun.name} on `))).toBeVisible();
   });
-  await step("Step 5: Tarun corrects the page number, and Pooja reads the new words, marked as changed", async () => {
+  let worksheet = "";
+  await step("Step 5: Pooja opens the worksheet", async () => {
+    worksheet = (await homework.getByRole("link", { name: "7 times table.pdf" }).getAttribute("href")) ?? "";
+    const opened = await pooja.request.get(worksheet);
+    expect(opened.status()).toBe(200);
+    expect(opened.headers()["content-type"]).toBe("application/pdf");
+    expect((await opened.body()).toString()).toContain("7 times table");
+  });
+
+  // Omar (principal at Other School) has no child here and no place in this school.
+  const omar = await cast.as("omar");
+  await step("Step 6: the worksheet does not open for Omar, who is at another school", async () => {
+    expect((await omar.request.get(worksheet)).status()).toBe(404);
+    expect((await omar.request.get(`/api/homework/files/${worksheet.split("/").at(-1)}`)).status()).toBe(404);
+  });
+
+  await step("Step 7: Tarun corrects the page number, and Pooja reads the new words, marked as changed", async () => {
     await piece(tarun, first).getByRole("link", { name: /^Open Mathematics, 4-A homework due / }).click();
     await tarun.getByRole("textbox", { name: "Homework" }).fill(corrected);
     await tarun.getByRole("button", { name: "Save", exact: true }).click();
@@ -80,12 +98,14 @@ test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework, Po
     await expect(homework.getByText(corrected)).toBeVisible();
     await expect(homework.getByText(/ · Changed on /)).toBeVisible();
     await expect(homework.getByText(first)).toHaveCount(0);
+    // The worksheet he did not touch is still on it.
+    await expect(homework.getByRole("link", { name: "7 times table.pdf" })).toBeVisible();
   });
-  await step("Step 6: Tarun, 4-A's Class teacher, sees it in Your Class too", async () => {
+  await step("Step 8: Tarun, 4-A's Class teacher, sees it in Your Class too", async () => {
     await tarun.goto(`${SCHOOL}/your-class`);
     await expect(tarun.getByRole("region", { name: "Homework" }).getByText(corrected)).toBeVisible();
   });
-  await step("Finish: Tarun deletes it once Rahat has asked, and it leaves Aarav's page", async () => {
+  await step("Finish: Tarun deletes it once Rahat has asked, and it leaves Aarav's page with its worksheet", async () => {
     await tarun.goto(`${SCHOOL}/homework`);
     await piece(tarun, corrected).getByRole("link", { name: /^Open Mathematics, 4-A homework due / }).click();
     await tarun.getByRole("button", { name: "Delete this homework" }).click();
@@ -96,5 +116,6 @@ test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework, Po
     await pooja.reload();
     await expect(homework.getByText(second)).toBeVisible();
     await expect(homework.getByText(corrected)).toHaveCount(0);
+    expect((await pooja.request.get(worksheet)).status()).toBe(404);
   });
 });

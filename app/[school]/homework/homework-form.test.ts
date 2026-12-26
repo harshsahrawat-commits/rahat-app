@@ -20,7 +20,7 @@ const html = (dueOn: string) =>
       back: "/sunrise/homework",
       mode: "change",
       of: { id: "g-hindi-4a", label: "Hindi, 4-A", days },
-      piece: { id: "h-1", body: "Write page 12 again", dueOn, changedAt: null },
+      piece: { id: "h-1", body: "Write page 12 again", dueOn, changedAt: null, files: [] },
     }),
   );
 

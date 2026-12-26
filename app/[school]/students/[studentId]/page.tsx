@@ -22,7 +22,7 @@ import ChildRemarks from "../../remarks/ChildRemarks";
 import { readChildRemarks } from "../../remarks/read";
 import HomeworkList from "@/components/homework/HomeworkList";
 import { HOMEWORK_COPY } from "../../homework/copy";
-import { readChildHomework } from "../../homework/read";
+import { readChildHomework, staffHomeworkFile } from "../../homework/read";
 import CertificateRequests from "./CertificateRequests";
 import ChildDocuments from "./ChildDocuments";
 import TeacherToldNote from "../TeacherToldNote";
@@ -835,6 +835,7 @@ export default async function StudentRecordPage({
               items={homework}
               today={today}
               none={HOMEWORK_COPY.child.none}
+              fileAt={staffHomeworkFile}
               open={(p) => (p.mayChange ? `/${school}/homework/${p.id}?child=${studentId}` : null)}
               wide
             />

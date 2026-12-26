@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { UNREACHABLE, fetchHomework } from "./parent-api";
+import { UNREACHABLE, fetchHomework, homeworkFileAt } from "./parent-api";
 
 /**
  * The homework read of the parent screens' one data path (parent-api.ts): the
@@ -46,5 +46,11 @@ describe("fetchHomework", () => {
   it("says Rahat couldn't be reached when nothing answers", async () => {
     globalThis.fetch = vi.fn(() => Promise.reject(new Error("offline"))) as unknown as typeof fetch;
     expect(await fetchHomework("x")).toEqual({ ok: false, error: UNREACHABLE });
+  });
+});
+
+describe("homeworkFileAt", () => {
+  it("opens a worksheet at the child's own endpoint, ids escaped", () => {
+    expect(homeworkFileAt("a/b", "w 1")).toBe("/api/parent/children/a%2Fb/homework/files/w%201");
   });
 });

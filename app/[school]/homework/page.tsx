@@ -27,7 +27,7 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { schoolCalendars } from "../calendar-reads";
 import HomeworkForm from "./HomeworkForm";
 import { HOMEWORK_COPY as COPY } from "./copy";
-import { readHomework, readHomeworkClasses } from "./read";
+import { readHomework, readHomeworkClasses, staffHomeworkFile } from "./read";
 
 export const metadata: Metadata = { title: COPY.tabTitle };
 
@@ -67,7 +67,7 @@ export default async function HomeworkPage({ params }: { params: Promise<{ schoo
           </div>
           <div>
             <h2 className="font-heading font-semibold text-text text-[24px]">{COPY.list.ahead}</h2>
-            <HomeworkList items={pieces} today={today} none={COPY.list.none} open={(p) => `/${school}/homework/${p.id}`} />
+            <HomeworkList items={pieces} today={today} none={COPY.list.none} fileAt={staffHomeworkFile} open={(p) => `/${school}/homework/${p.id}`} />
           </div>
         </div>
       )}
