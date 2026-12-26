@@ -52209,6 +52209,102 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    describe("the requests only the admin can answer (20261226130000, #1844)", () => {
+      const adminsAlone = async (school = S1) =>
+        (await client.query<{ id: string }>("select certificate_requests_only_the_admin_can_answer($1) as id", [school])).rows.map((r) => r.id).sort();
+      /** On the owner connection: these people, and nobody else, are in School One's Office today. */
+      const inOffice = async (...uids: string[]) => {
+        await client.query("delete from department_members m using departments d where d.id = m.department_id and d.school_id = $1 and d.built_in_key = 'office'", [S1]);
+        const put = await client.query(
+          `insert into department_members (school_id, department_id, staff_id)
+           select $1, d.id, st.id from departments d join staff st on st.school_id = d.school_id and st.user_id = any($2::uuid[])
+           where d.school_id = $1 and d.built_in_key = 'office'`,
+          [S1, uids],
+        );
+        expect(put.rowCount).toBe(uids.length);
+      };
+
+      it("the admin's list has Zoya's request when the only person in the Office is her parent, and not another child's", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await alsoStaff(OFF);
+          await inOffice(OFF);
+          await client.query(
+            `insert into certificate_requests (school_id, student_id, certificate, purpose, asked_by_name, request_key)
+             values ($1, $2, 'Bonafide certificate', 'her passport', 'Another parent', gen_random_uuid())`,
+            [S1, s.stuPriB],
+          );
+          await as(OFF);
+          const request = await ask();
+          await as(ADM);
+          expect(await adminsAlone()).toEqual([request]);
+          await client.query(ANSWER, [request, "given", null]);
+          expect(await adminsAlone()).toEqual([]);
+        });
+      });
+
+      it("a colleague in the Office takes Zoya's request off the admin's list, until that colleague leaves the school", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await alsoStaff(OFF);
+          await inOffice(OFF, CNS);
+          await as(OFF);
+          const request = await ask();
+          await as(ADM);
+          expect(await adminsAlone()).toEqual([]);
+          await as(null);
+          await client.query("update staff set joined_on = '2026-04-01', left_on = (now() at time zone 'Asia/Kolkata')::date - 1 where user_id = $1 and school_id = $2", [CNS, S1]);
+          await as(ADM);
+          expect(await adminsAlone()).toEqual([request]);
+        });
+      });
+
+      it("an admin with a place in the Office is not somebody else there", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await alsoStaff(OFF);
+          await inOffice(OFF, ADM);
+          await as(OFF);
+          const request = await ask();
+          await as(ADM);
+          expect(await adminsAlone()).toEqual([request]);
+        });
+      });
+
+      it("with nobody in the Office every open request is on the admin's list, and one taken back is not", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await inOffice();
+          await as(GPAR);
+          const back = await ask({ certificate: "Character certificate" });
+          await client.query(BACK, [back]);
+          const request = await ask();
+          await as(ADM);
+          expect(await adminsAlone()).toEqual([request]);
+          await as(null);
+          await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+          await as(ADM);
+          expect(await adminsAlone()).toEqual([]);
+        });
+      });
+
+      it("only the school's own admin reads the list", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await inOffice();
+          await as(GPAR);
+          const request = await ask();
+          for (const uid of [GPAR, OFF, TSEC, P1]) {
+            await as(uid);
+            expect(await adminsAlone()).toEqual([]);
+          }
+          await as(ADM);
+          expect(await adminsAlone()).toEqual([request]);
+          expect(await adminsAlone(S2)).toEqual([]);
+        });
+      });
+    });
+
     it("someone in the office who said Zoya is not their child answers what her mother asked, never what they asked themselves", async () => {
       await inTx(async (as) => {
         await as(null);
