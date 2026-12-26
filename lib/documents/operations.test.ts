@@ -148,7 +148,7 @@ describe("the lock and saving", () => {
 
   it("answers a save behind someone else's as stale, and keeps the words as a copy", async () => {
     const supabase = db({
-      "rpc.save_document": { error: { hint: "documents_stale", code: "40001" } },
+      "rpc.save_document": { error: { hint: "documents_stale", code: "P0001" } },
       "rpc.create_document": { data: id(7) },
     });
     const body = { type: "doc", content: [{ type: "paragraph" }] };
@@ -159,8 +159,8 @@ describe("the lock and saving", () => {
 
   const LOCKED = new Date(Date.now() + 60_000).toISOString();
 
-  // The database refuses a stale save with 40001, which PostgREST 14 repeats
-  // without end, so the save must not be sent at all (#1817).
+  // The database refused a stale save with 40001 until 20261226080000, which
+  // PostgREST 14 repeats without end, so the save is not sent at all (#1817).
   it.each([
     ["document", { type: "doc", content: [] }],
     ["sheet", { type: "sheet", version: 1, tabs: [] }],

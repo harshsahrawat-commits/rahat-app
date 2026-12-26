@@ -10,7 +10,7 @@
  * (docs/school-architecture.md, part 7).
  */
 
-import { officeStartingSentence } from "@/lib/school/departments";
+import { officeAdmitsWords, officeOutweighsWords, officeStartingSentence } from "@/lib/school/departments";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 
@@ -224,6 +224,8 @@ export function staffCopy(t: Terms) {
       none: "None: they can do what their kind of account gives.",
       given: "Given",
       takenAway: "Taken away",
+      /** Beside a take-away of "admit children" that their place in the Office outweighs. */
+      outweighed: (office: string) => officeOutweighsWords(office),
       give: "Give ability",
       take: "Take away",
       ability: "Ability",
@@ -252,6 +254,8 @@ export function staffCopy(t: Terms) {
         noSignIn: "This person never signs in, so there is nothing to give or take away.",
         alreadyEnded: "That ability has already ended. Reload the page.",
         invalid: "That ability, or where it applies, isn't one Rahat can record.",
+        /** Taking "admit children" from someone in the Office, where everyone does it (officeAdmitsWords). */
+        inOffice: (office: string) => officeAdmitsWords("This person", office),
       },
     },
     designations: {
