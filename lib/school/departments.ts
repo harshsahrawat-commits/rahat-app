@@ -86,8 +86,8 @@ export const PRESET_DEPARTMENT_JOBS: readonly PresetDepartmentJob[] = [
 
 // ─── the access a department carries (D5) ───────────────────────────────────
 
-/** The access the admin can untick for one person: what Finance, Medical and Transport carry, never the Office's work. */
-export const TICKED_ACCESS_CODES = ["pay.manage", "health.manage", "transport.manage"] as const;
+/** The access the admin can untick for one person: what Finance, Medical, Transport and Library carry, never the Office's work. */
+export const TICKED_ACCESS_CODES = ["pay.manage", "health.manage", "transport.manage", "library.manage"] as const;
 export type TickedAccessCode = (typeof TICKED_ACCESS_CODES)[number];
 /** The permission codes a department of Rahat's carries for its members. */
 export const DEPARTMENT_ACCESS_CODES = [...TICKED_ACCESS_CODES, "pupils.admit"] as const;
@@ -98,7 +98,8 @@ export type DepartmentAccessCode = (typeof DEPARTMENT_ACCESS_CODES)[number];
  * renamed one keeps it (the owner, 20 November 2026, decision 5 in
  * docs/departments.md): being in Finance lets a person look after salaries,
  * being in Medical lets them see and record every child's health
- * information, and being in Transport lets them look after the buses, all
+ * information, being in Transport lets them look after the buses, and
+ * being in Library lets them keep the library (docs/library.md), all
  * for the whole school, while the department is switched
  * on and unless the admin unticks it for that person
  * (department_members.carries_access). Everyone in the Office admits children
@@ -106,13 +107,14 @@ export type DepartmentAccessCode = (typeof DEPARTMENT_ACCESS_CODES)[number];
  * (Harsh, 26 December 2026; accessHasTick()). Every other department carries
  * none beyond reading its messages. The database keeps the same list
  * (department_access_code() in
- * supabase/migrations/20261226120000_everyone_in_the_office_admits_children.sql);
+ * supabase/migrations/20261226180000_library_in_the_menu_and_its_department.sql);
  * a test keeps the two equal.
  */
 export const DEPARTMENT_ACCESS: Readonly<Record<string, DepartmentAccessCode>> = {
   finance: "pay.manage",
   medical: "health.manage",
   transport: "transport.manage",
+  library: "library.manage",
   office: "pupils.admit",
 };
 
@@ -123,8 +125,16 @@ export function departmentAccess(key: string | null | undefined): DepartmentAcce
 }
 
 /**
+ * What a school has to start before a place in Transport or Library lets
+ * anyone do its work: Rahat's transport (transport_on()) or Rahat's library
+ * (library_on()). Said on the Departments page and by the Rahat bar, in the
+ * middle of a sentence; the rest wait for nothing.
+ */
+export const usesModuleWords = (code: DepartmentAccessCode) => `the school uses Rahat's ${code === "library.manage" ? "library" : "transport"}`;
+
+/**
  * Whether the admin can take a department's access from one person in it, by
- * the tick on their place or on the Staff page: in Finance, Medical and Transport, not in
+ * the tick on their place or on the Staff page: in Finance, Medical, Transport and Library, not in
  * the Office, whose work comes with being in it. To stop someone there, the
  * admin takes them out of the Office.
  */
@@ -159,7 +169,7 @@ export type AccessPlace = {
   key: string | null;
   /** departments.is_on: a department that is off gives nothing. */
   isOn: boolean;
-  /** department_members.carries_access: unticked by the admin, a place in Finance, Medical or Transport gives nothing; the Office's always gives. */
+  /** department_members.carries_access: unticked by the admin, a place in Finance, Medical, Transport or Library gives nothing; the Office's always gives. */
   carriesAccess: boolean;
 } & Omit<MembershipDays, "signsIn">;
 
