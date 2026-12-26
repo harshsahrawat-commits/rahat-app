@@ -411,6 +411,48 @@ describe("a Section's name read word by word, with the Class number a word of it
     expect(await opened(asks("open the register for twelve A", sections))).toBe("Attendance in 12-A");
   });
 
+  it("never joins two Classes Mrs Rao (principal) names in Roman numerals: \"open the register for Class I, II\" opens no attendance register, and never Class III's (#1818; part 62's first reading of #1831)", async () => {
+    const roman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+    const classes = roman.map((r) => `Class ${r}`);
+    for (const question of ["open the register for Class I, II", "open the register for Class I, I", "open the register for Class V, I", "open the register for Class X, I"]) {
+      expect(await opened(asks(question, classes)), question).toBeNull();
+    }
+    expect(await opened(asks("open the register for Class III", classes))).toBe("Attendance in Class III");
+    expect(await opened(asks("open the register for Class VI", classes))).toBe("Attendance in Class VI");
+    // Classes the school calls by the numeral alone.
+    expect(await opened(asks("open the register for Class I, II", roman))).toBeNull();
+    const sections = roman.map((r) => `${r}-A`);
+    for (const question of ["open the register for I, II-A", "open the register for I, I-A", "open the register for V, I-A", "open the register for X, II-A"]) {
+      expect(await opened(asks(question, sections)), question).toBeNull();
+    }
+    expect(await opened(asks("open the register for III-A", sections))).toBe("Attendance in III-A");
+    expect(await opened(asks("open the register for VI-A", sections))).toBe("Attendance in VI-A");
+    // Section I of Class VIII is still VIII-I, however its two numerals are spaced.
+    for (const question of ["open the register for VIII-I", "open the register for VIII I", "open the register for 8 I", "open the register for eight I"]) {
+      expect(await opened(asks(question, ["VIII-A", "VIII-I", "IX-A"])), question).toBe("Attendance in VIII-I");
+    }
+  });
+
+  it("opens a Class written in Roman numerals for its number whichever word the school uses for Class: Class, Grade or Standard (Std) (part 62's first reading of #1831)", async () => {
+    const schools: [string, string, string[]][] = [
+      ["Class", "Class IX", ["open the register for class nine", "open the register for Class 9", "open Class IX register"]],
+      ["Grade", "Grade IX", ["open the register for grade nine", "open the register for Grade 9", "open Grade IX register"]],
+      ["Standard", "Standard IX", ["open the register for Standard nine", "open the register for Standard 9", "open Standard IX register"]],
+      ["Std", "Std IX", ["open the register for Std nine", "open the register for Std 9", "open Std IX register"]],
+      ["Std.", "Std. IX", ["open the register for Std. nine", "open the register for std 9", "open Std. IX register"]],
+    ];
+    for (const [word, nine, questions] of schools) {
+      for (const question of questions) {
+        expect(await opened(asks(question, [`${word} VIII`, nine])), question).toBe(`Attendance in ${nine}`);
+      }
+      expect(await opened(asks("open the register for nine", [`${word} VIII`, nine]))).toBeNull();
+    }
+    // The school's word for Class before a Section's own name only says a Section follows, as "class" does.
+    for (const question of ["open the register for class 8-B", "open the register for Grade 8-B", "open the register for Standard 8 B", "open the register for Std 8B"]) {
+      expect(await opened(asks(question, ["8-A", "8-B", "9-A"])), question).toBe("Attendance in 8-B");
+    }
+  });
+
   it("opens Pre-Nursery-A's attendance register for \"Pre nursery A\", a name of three words written apart (#1818)", async () => {
     const names = ["Pre-Nursery-A", "Pre-Nursery-B", "Nursery-A"];
     for (const question of ["open the register for Pre nursery A", "Open Pre-Nursery-A's register", "open prenursery a register"]) {
@@ -521,6 +563,27 @@ describe("a reply to Rahat's \"Which Section?\" (#1583; the coordinator, 23 Dece
     expect(await opened(reply("4-Rani", ["4-Rani", "4-Rani Lakshmi"]))).toBe("4-Rani register");
     expect(await opened(reply("4-Rani Lakshmi", ["4-Rani", "4-Rani Lakshmi"]))).toBe("4-Rani Lakshmi register");
     expect(await opened(reply("Pre nursery A", ["Pre-Nursery-A", "Nursery-A"]))).toBe("Pre-Nursery-A register");
+  });
+
+  it("never reads Sunita's (teacher) reply \"Class I, II\" as Class III, nor \"8-I, II\" as 8-III: two Roman numerals stay two (part 62's first reading of #1831)", async () => {
+    const classes = ["Class I", "Class II", "Class III", "Class V", "Class VI"];
+    for (const words of ["Class I, II", "Class I, I", "Class V, I", "I, II"]) expect(await opened(reply(words, classes)), words).toBeNull();
+    expect(await opened(reply("Class III", classes))).toBe("Class III register");
+    expect(await opened(reply("class three", classes))).toBe("Class III register");
+    for (const words of ["I, II-A", "V, I-A"]) expect(await opened(reply(words, ["I-A", "II-A", "III-A", "V-A", "VI-A"])), words).toBeNull();
+    expect(await opened(reply("8-I, II", ["8-I", "8-II", "8-III"]))).toBeNull();
+    expect(await opened(reply("8-III", ["8-I", "8-II", "8-III"]))).toBe("8-III register");
+    for (const words of ["VIII-I", "VIII I", "8 I", "eight I"]) expect(await opened(reply(words, ["VIII-A", "VIII-I", "IX-A"])), words).toBe("VIII-I register");
+  });
+
+  it("opens Class IX, Grade IX or Standard IX for the reply that says its word for Class and its number (part 62's first reading of #1831)", async () => {
+    expect(await opened(reply("class nine", ["Class VIII", "Class IX"]))).toBe("Class IX register");
+    expect(await opened(reply("Grade 9", ["Grade VIII", "Grade IX"]))).toBe("Grade IX register");
+    expect(await opened(reply("grade nine", ["Grade VIII", "Grade IX"]))).toBe("Grade IX register");
+    for (const words of ["Standard nine", "Standard 9", "standard IX"]) expect(await opened(reply(words, ["Standard VIII", "Standard IX"])), words).toBe("Standard IX register");
+    for (const words of ["Std 9", "std. nine"]) expect(await opened(reply(words, ["Std. VIII", "Std. IX"])), words).toBe("Std. IX register");
+    // The reply is the whole name: the number alone is not Standard IX.
+    expect(await opened(reply("nine", ["Standard VIII", "Standard IX"]))).toBeNull();
   });
 
   it("cuts a very long reply off before reading anything for it, so it is a question of its own", async () => {

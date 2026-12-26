@@ -61,7 +61,7 @@
 import { reachesScreen, SCREEN_TITLES, titleAbout, type QuickLinkReach } from "@/lib/habits/quick-links";
 import { hrefFor } from "@/lib/habits/screens";
 import { BAR_WORDS } from "./bar-words";
-import { classNumber, type SectionRef } from "./tools/context";
+import { classNumber, isRomanClass, type SectionRef } from "./tools/context";
 
 /**
  * A page and its words. `insteadOf` names the page this one stands in for:
@@ -192,8 +192,11 @@ function saidWords(question: string): { words: string[]; going: boolean } {
   return { words: words.slice(start).filter((w, i, rest) => !(w === "back" && rest[i - 1] === "go")), going: true };
 }
 
-/** Words that only say the next word is a Section's label: "class 8-B", "section 4 a". */
-const BEFORE_A_SECTION = new Set(["class", "section"]);
+/**
+ * Words that only say the next word is a Section's label: "class 8-B", "section 4 a", and the
+ * other words a school may use for Class (`CLASS_WORDS` in lib/settings/registry.ts): "Standard 8-B".
+ */
+const BEFORE_A_SECTION = new Set(["class", "grade", "standard", "std", "section"]);
 
 /** Class numbers as they are said, for a Section's label spoken as words. */
 const NUMBER_WORDS: Readonly<Record<string, string>> = {
@@ -221,24 +224,35 @@ export function figureOf(word: string): string {
 const NAME_PART = /[\p{L}\p{M}\p{N}]+/gu;
 
 /**
+ * Whether two words side by side are two numbers of one kind, which joined would read as a
+ * third: figures ("1", "2") or Roman numerals ("I", "II"). A figure beside a numeral ("8 I") is
+ * no number when joined, so "8I" stays 8-I's.
+ */
+const twoNumbers = (before: string, word: string) => (/\p{N}$/u.test(before) && /^\p{N}/u.test(word)) || (isRomanClass(before) && isRomanClass(word));
+
+/**
  * A Section's name as Rahat compares it, word by word: its letters and
  * numbers in order, in capitals, with what stands between them left out, so
  * "4-A", "4 a" and "4A" are one name, and "St Mary's" is "St Marys". Two
  * numbers one after the other stay two, with a mark between them, so "Class
- * 1, 2" is never Class 12 and "1, 1-A" never 11-A (#1818).
+ * 1, 2" is never Class 12, "1, 1-A" never 11-A (#1818) and "Class I, II"
+ * never Class III (part 62's first reading of #1831), while VIII-I is still
+ * "VIII I".
  */
 function nameKey(words: string): string {
   const parts = words.normalize("NFC").toUpperCase().match(NAME_PART) ?? [];
-  return parts.reduce((key, part) => key + (/\p{N}$/u.test(key) && /^\p{N}/u.test(part) ? "·" : "") + part, "");
+  return parts.reduce((key, part, i) => key + (i > 0 && twoNumbers(parts[i - 1], part) ? "·" : "") + part, "");
 }
 
 /**
  * A Section's name with its Class, written in Roman numerals or as a word, as
- * a figure: "VIII-B" as "8-B", "Class IV" as "Class 4"; none when its Class
- * is a figure already or is no number ("LKG-A", "4-A").
+ * a figure: "VIII-B" as "8-B", "Class IV" as "Class 4", "Standard IX" as
+ * "Standard 9", after any of the words a school may use for Class (`CLASS_WORDS`
+ * in lib/settings/registry.ts, and "Std" as results.ts reads it); none when its
+ * Class is a figure already or is no number ("LKG-A", "4-A").
  */
 function classAsFigure(label: string): string[] {
-  const m = label.match(/^((?:class|grade)\s+)?(\p{L}+)(?=$|[^\p{L}\p{M}])(.*)$/isu);
+  const m = label.match(/^((?:class|grade|standard|std\.?)\s+)?(\p{L}+)(?=$|[^\p{L}\p{M}])(.*)$/isu);
   const figure = m ? classNumber(m[2], true) : null;
   return figure === null ? [] : [`${m![1] ?? ""}${figure}${m![3]}`];
 }

@@ -126,8 +126,9 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
       }
       let begun = false;
       for await (const event of readEvents(res.body)) {
-        // An answer has begun, so the request it carried is spent; words Rahat refused unread leave it for the next try.
-        if (!begun && event.type !== "refused") {
+        // An answer has begun, so the request it carried is spent; words Rahat refused unread, or a fault on the
+        // server before any answer began (its one line, lib/agent/wire.ts), leave it for the next try.
+        if (!begun && event.type !== "refused" && !(event.type === "end" && event.outcome === "failed")) {
           begun = true;
           askedAbout.current = null;
         }

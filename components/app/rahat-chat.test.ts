@@ -8,7 +8,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BAR_WORDS } from "@/lib/agent/bar-words";
+import { BAR_WORDS, CANT_ANSWER } from "@/lib/agent/bar-words";
 import type { SocketEvent } from "@/lib/agent/socket";
 import { RAHAT_WRITING, type WritingDetail } from "@/lib/documents/rahat-writes";
 
@@ -133,9 +133,10 @@ describe("the Rahat bar's reply to Rahat's own \"Which Section?\" (#1583)", () =
   });
 
   it("keeps the request for a reply from Mrs Rao (principal) that did not get through, so sending \"8-B\" again still opens 8-B's attendance", async () => {
-    // No connection, too many questions in a minute, Rahat refusing the words unread, and a document on the page that could not save first.
+    // No connection, too many questions in a minute, Rahat refusing the words unread, a fault on the server before any answer
+    // began (its one line, lib/agent/wire.ts; part 62's first reading of #1831), and a document on the page that could not save first.
     const holdFails = (e: Event) => (e as CustomEvent<WritingDetail>).detail.waits.push(Promise.resolve(false));
-    answers = [stream(WHICH), noConnection(), status(429), stream({ type: "refused", reason: "duplicate" }), stream(...ANSWER), stream(...ANSWER)];
+    answers = [stream(WHICH), noConnection(), status(429), stream({ type: "refused", reason: "duplicate" }), stream({ type: "end", outcome: "failed", notice: CANT_ANSWER }), stream(...ANSWER), stream(...ANSWER)];
     await ask("open the register");
     await ask("8-B");
     expect(chat.turns.at(-1)?.error).toBe(BAR_WORDS.unreachable);
@@ -143,6 +144,8 @@ describe("the Rahat bar's reply to Rahat's own \"Which Section?\" (#1583)", () =
     expect(chat.turns.at(-1)?.error).toBe(BAR_WORDS.tooMany);
     await ask("8-B");
     expect(chat.turns.at(-1)?.error).toBe(BAR_WORDS.refused.duplicate);
+    await ask("8-B");
+    expect(chat.turns.at(-1)?.notice).toBe(CANT_ANSWER);
     window.addEventListener(RAHAT_WRITING, holdFails);
     await ask("8-B");
     window.removeEventListener(RAHAT_WRITING, holdFails);
@@ -152,6 +155,7 @@ describe("the Rahat bar's reply to Rahat's own \"Which Section?\" (#1583)", () =
     await ask("8-B");
     expect(sent.map((s) => [s.words, s.after])).toEqual([
       ["open the register", undefined],
+      ["8-B", "open the register"],
       ["8-B", "open the register"],
       ["8-B", "open the register"],
       ["8-B", "open the register"],

@@ -93,6 +93,9 @@ const ROMAN: Readonly<Record<string, number>> = {
   i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12,
 };
 
+/** Whether a word is a Class number in Roman numerals, I to XII, in any case. */
+export const isRomanClass = (word: string): boolean => Object.hasOwn(ROMAN, word.toLowerCase());
+
 /** The words before a roll number: "roll 4 a" gives roll 4 a leave, it does not name 4-A. */
 const ROLL_WORDS = new Set(["roll", "number", "no", "num"]);
 
