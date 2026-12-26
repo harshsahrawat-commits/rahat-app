@@ -17,6 +17,7 @@ import type { ChildTest } from "./attendance-rule-view";
 import { NO_ANSWER } from "@/components/app/save-form";
 import type { ChildAttendance } from "./attendance-view";
 import type { ChildDocuments } from "./documents-view";
+import type { FamilyCertificateRequest } from "@/lib/documents/family-certificates";
 import type { PackageRow } from "@/lib/leaving/transfer-package";
 import type { ChildRemarks } from "./remarks-view";
 import type { ChildFees } from "@/lib/parent/fees";
@@ -711,6 +712,28 @@ export function tellSchoolLeaving(studentId: string, telling: { requestKey: stri
 /** Takes the family's notice back, until the office records the leaving. */
 export function takeBackLeaving(studentId: string, noticeId: string): Promise<Loaded<null>> {
   return request(`/api/parent/children/${encodeURIComponent(studentId)}/leaving/${encodeURIComponent(noticeId)}/take-back`, () => null, post({}));
+}
+
+// ── Ask for a certificate (the office plan's A3; docs/documents.md) ──
+
+/** The certificates the family can ask for about the child, by name, and what they asked for, newest first. */
+export type ChildCertificates = { certificates: string[]; requests: FamilyCertificateRequest[] };
+
+export function fetchChildCertificates(studentId: string): Promise<Loaded<ChildCertificates>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/certificates`, (b) => ({
+    certificates: Array.isArray(b.certificates) ? (b.certificates as string[]) : [],
+    requests: Array.isArray(b.requests) ? (b.requests as FamilyCertificateRequest[]) : [],
+  }));
+}
+
+/** Asks the school for a certificate: a refusal names its field, as a leave's telling does. */
+export function askForCertificate(studentId: string, ask: { requestKey: string; certificate: string; purpose: string }): Promise<LeaveTold> {
+  return postLeave(`/api/parent/children/${encodeURIComponent(studentId)}/certificates`, ask, "asking the school for a certificate");
+}
+
+/** Takes the family's request back, until the school answers it. */
+export function takeBackCertificate(studentId: string, requestId: string): Promise<Loaded<null>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/certificates/${encodeURIComponent(requestId)}/take-back`, () => null, post({}));
 }
 
 // ── My memory: the parent's own diary at each school (the memory plan, pull request 5) ──

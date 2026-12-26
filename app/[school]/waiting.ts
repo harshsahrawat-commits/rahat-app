@@ -184,6 +184,8 @@ import { noticeWaitingItem } from "@/lib/leaving/notice";
 import { familyNoticeItem } from "@/lib/leaving/family-notice";
 import { readLeaverCards, readOpenFamilyNotices, readOpenStaffNotices, readUdiseWaiting } from "./leaving-notice-reads";
 import { udiseItem } from "@/lib/leaving/transfer-package";
+import { readCertificateRequests } from "@/lib/documents/certificate-request-reads";
+import { certificateRequestItem } from "@/lib/documents/certificate-requests";
 
 export type StaffWaiting = {
   /** Today in India, the day the list was read for. */
@@ -247,6 +249,8 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
       own.then((codes) => (can({ codes }, "pupils.admit") ? readOpenFamilyNotices(actor) : [])).then((open) => open.flatMap((n) => familyNoticeItem(slug, n, today) ?? [])),
       // The UDISE+ reminder from each leaving child's last day, by the same own codes (L8b).
       own.then((codes) => (can({ codes }, "pupils.admit") ? readUdiseWaiting(actor) : [])).then((list) => list.map((w) => udiseItem(w, slug))),
+      // The certificates families asked for that the office has still to make (the office plan's A3), by the same own codes.
+      own.then((codes) => (can({ codes }, "pupils.admit") ? readCertificateRequests(actor) : [])).then((asked) => asked.flatMap((r) => certificateRequestItem(slug, r) ?? [])),
     ]).then((lists) => lists.flat()),
   ]);
   const marks = tests.flatMap((t) => enterMarksItem(slug, t, today, marksCalendar(calendars, t.classLevelIds)) ?? []);

@@ -50,6 +50,7 @@ import {
 } from "../lib/settings/registry";
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
+import { saveDocument } from "../lib/documents/operations";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
 import { speaksFor } from "../lib/parent/details";
 import { dueByAsk } from "../lib/parent/confirmation";
@@ -63,6 +64,9 @@ import { ABOUT_NOBODY, standingSlips, type SlipRow } from "../lib/documents/sign
 import { changesInWords, idsNamed, type ChangeRow } from "../lib/transport/changes";
 import { asStaff, type RideChangeRow } from "../lib/transport/ride-changes";
 import { seatsLeft, type Place } from "../lib/transport/riders";
+import { readHere } from "../lib/transport/reads";
+import { createMockSupabase } from "../lib/test-utils/supabase-mock";
+import { readBusSheet, type BusUpload, type Here, type Sheets } from "../lib/transport/upload";
 import { ahead, jobOn, onDay, type Ahead, type CrewTurn, type Span } from "../lib/transport/view";
 import { checkGradeBands, gradesFromSettings } from "../lib/documents/grade-bands";
 import { familyNotices, needsFamily, type ParentNoticeRow } from "../lib/notices/parent-items";
@@ -21803,6 +21807,86 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(TPRI);
         await client.query("select unshare_document($1, $2)", [doc, TSEC]);
         expect(one(await client.query<{ b: string | null }>("select locked_by::text as b from workspace_documents where id = $1", [doc])).b).toBeNull();
+      });
+    });
+
+    // The app works the version check out before it sends a save (#1817), so its
+    // answers are held against save_document()'s own, on the same document.
+    it("the app refuses a save from an older tab as the database does, before sending it", async () => {
+      await inTx(async (as) => {
+        const calls: string[] = [];
+        /** What saveDocument() uses of the Supabase client, answered by this database as the signed-in person. */
+        const db = {
+          from: () => ({
+            select: () => ({
+              eq: (_: string, id: string) => ({
+                maybeSingle: async () => ({
+                  data:
+                    (
+                      await client.query<{ version_no: number; locked_until: string | null }>(
+                        "select version_no, locked_until::text as locked_until from workspace_documents where id = $1",
+                        [id],
+                      )
+                    ).rows[0] ?? null,
+                  error: null,
+                }),
+              }),
+            }),
+          }),
+          rpc: async (fn: string, args: Record<string, unknown>) => {
+            calls.push(fn);
+            const names = Object.keys(args);
+            const values = names.map((n) => (n === "p_body" ? JSON.stringify(args[n]) : args[n]));
+            const error = await attempt(`select ${fn}(${names.map((n, i) => `${n} => $${i + 1}`).join(", ")})`, values);
+            return error ? { data: null, error } : { data: true, error: null };
+          },
+        };
+        const app = async (documentId: string, seenVersion: number) => {
+          calls.length = 0;
+          const done = await saveDocument(db as never, { documentId, seenVersion, body: BODY });
+          return { said: done.ok ? "saved" : done.refusal, sent: calls.includes("save_document") };
+        };
+        const direct = (doc: string, seen: number) => hintFrom("select save_document($1, $2, $3::jsonb)", [doc, seen, JSON.stringify(BODY)]);
+
+        await as(TPRI);
+        const doc = await newDoc();
+        await client.query("select share_document($1, $2, 'edit')", [doc, TSEC]);
+        await client.query("select share_document($1, $2, 'view')", [doc, CNS]);
+        await client.query("select lock_document($1)", [doc]);
+        expect(await app(doc, 1)).toEqual({ said: "saved", sent: true });
+        // Her older tab, while she holds the lock.
+        expect(await direct(doc, 1)).toBe("documents_stale");
+        expect(await app(doc, 1)).toEqual({ said: "stale", sent: false });
+        // Her lock let go: the database answers, and no lock is left behind for a page that may be closed.
+        await client.query("select unlock_document($1)", [doc]);
+        expect(await direct(doc, 1)).toBe("documents_not_locked");
+        expect(await app(doc, 1)).toEqual({ said: "not_locked", sent: true });
+        expect(one(await client.query<{ b: string | null }>("select locked_by::text as b from workspace_documents where id = $1", [doc])).b).toBeNull();
+        // A colleague is editing: the screen shows "not locked" and "locked" as the same thing, taken over.
+        await as(TSEC);
+        await client.query("select lock_document($1, true)", [doc]);
+        await as(TPRI);
+        expect(await direct(doc, 1)).toBe("documents_not_locked");
+        expect(await app(doc, 1)).toEqual({ said: "locked", sent: false });
+        // Someone who may only view it, and someone it is not shared with.
+        await as(CNS);
+        expect(await direct(doc, 1)).toBe("documents_no_access");
+        expect(await app(doc, 1)).toEqual({ said: "no_access", sent: false });
+        await as(GPAR);
+        expect(await direct(doc, 1)).toBe("documents_not_found");
+        expect(await app(doc, 1)).toEqual({ said: "not_found", sent: true });
+        // Waiting to be issued, and in the Deleted list.
+        await as(TPRI);
+        const waiting = await newDoc("Bonafide");
+        await client.query("select lock_document($1)", [waiting]);
+        expect(await app(waiting, 1)).toEqual({ said: "saved", sent: true });
+        await client.query("select send_document_to_be_issued($1, 'certificate', $2, 'Bonafide certificate', null)", [waiting, s.stuPriA]);
+        expect(await direct(waiting, 1)).toBe("documents_waiting");
+        // Sending it, and deleting it below, let the lock go, so the save is sent and the database answers.
+        expect(await app(waiting, 1)).toEqual({ said: "waiting", sent: true });
+        await client.query("select delete_document($1)", [doc]);
+        expect(await direct(doc, 1)).toBe("documents_deleted");
+        expect(await app(doc, 1)).toEqual({ said: "deleted", sent: true });
       });
     });
 
@@ -59010,6 +59094,240 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(await planned(false, day(13), day(15))).toEqual([{ from: day(16), to: day(20), at: "07:10" }]);
       // Emptied from today for good, it is taken back.
       expect(await planned(false, day(0), null)).toEqual([]);
+    });
+
+    it("check 19: a school joins with a sheet of 12 buses, 12 drivers, 12 marshals, 12 routes and 480 children's stops; Mr Khan then sees the same as on the sheet, a van with more children than seats is left out as the database would refuse it, and the same sheet again adds nothing", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        await busPeople();
+        const children = (
+          await client.query<{ id: string }>(
+            "insert into students (school_id, full_name, admission_no) select $1, 'Rider ' || n, 'R-' || n from generate_series(1, 482) n returning id",
+            [S1],
+          )
+        ).rows.map((r) => r.id);
+        const [{ today, session }] = (
+          await client.query<{ today: string; session: string }>("select $2::date::text as today, session_id as session from sections where id = $1", [s.secPriA, day(0)])
+        ).rows as [{ today: string; session: string }];
+        await client.query(
+          `with admitted as (insert into student_admissions (school_id, student_id, admitted_on) select $1, unnest($2::uuid[]), $5::date - 30 returning id, student_id)
+           insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) select $1, student_id, id, $3, $4, $5::date - 30 from admitted`,
+          [S1, children, s.secPriA, session, today],
+        );
+        await client.query(
+          `insert into staff (school_id, role, kind_id, full_name)
+           select $1, 'custom', (select id from staff_kinds where school_id = $1 and built_in_key = 'support'), who || ' ' || n from generate_series(1, 12) n, unnest(array['Driver', 'Marshal']) who`,
+          [S1],
+        );
+        await as(KHAN);
+
+        const clock = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+        const twelve = Array.from({ length: 12 }, (_, i) => i + 1);
+        const stopOf = (n: number) => `Stop ${(n % 4) + 1}`;
+        const sheets: Sheets = {
+          buses: [["Bus", "Seats", "Driver", "Marshal"], ...twelve.map((n) => [`Bus ${n}`, "40", `Driver ${n}`, `Marshal ${n}`]), ["Van 1", "1", "", ""]],
+          stops: [
+            ["Route", "Bus", "Stop", "Pick-up", "Drop"],
+            ...twelve.flatMap((n) => [1, 2, 3, 4].map((stop) => [`Route ${n}`, `Bus ${n}`, `Stop ${stop}`, clock(420 + 5 * stop), clock(840 + 5 * stop)])),
+            ["Van route", "Van 1", "Gate", "07:30", "14:30"],
+          ],
+          children: [
+            ["Admission number", "Route", "Pick-up stop", "Drop stop"],
+            ...Array.from({ length: 480 }, (_, i) => [`R-${i + 1}`, `Route ${(i % 12) + 1}`, stopOf(i), stopOf(i + 1)]),
+            ["R-481", "Van route", "Gate", "Gate"],
+            ["R-482", "Van route", "Gate", "Gate"],
+            ["R-999", "Route 1", "Stop 1", "Stop 1"],
+          ],
+        };
+
+        /** What the upload is matched to, as Mr Khan reads it (readHere(), lib/transport/reads.ts). */
+        const here = async (): Promise<Here> => {
+          const rows = async <T extends object>(sql: string) => (await client.query<T>(sql, [S1])).rows;
+          const runs = await rows<Span<string> & { route: string }>(`select route_id as route, bus_id as value, valid_from::text as from, valid_to::text as to from bus_route_buses where school_id = $1`);
+          const times = await rows<Span<string> & { stop: string; trip: string }>(
+            `select stop_id as stop, trip, to_char(at, 'HH24:MI') as value, valid_from::text as from, valid_to::text as to from bus_stop_times where school_id = $1`,
+          );
+          const stops = await rows<{ id: string; name: string; route: string }>("select id, name, route_id as route from bus_stops where school_id = $1 and removed_at is null");
+          const at = (stop: string, trip: string) => ahead(times.filter((t) => t.stop === stop && t.trip === trip), today);
+          return {
+            buses: await rows(`select id, name, number_plate as "numberPlate", seats from buses where school_id = $1 and removed_at is null`),
+            turns: await rows(`select bus_id as "busId", job, staff_id as "staffId", valid_from::text as from, valid_to::text as to from bus_crew_of($1)`),
+            staff: await rows("select id, full_name as name, email from staff where school_id = $1 and role <> 'admin'"),
+            routes: (await rows<{ id: string; name: string }>("select id, name from bus_routes where school_id = $1 and removed_at is null")).map((r) => ({
+              route: { ...r, stopCount: 0, bus: ahead(runs.filter((b) => b.route === r.id), today) },
+              stops: stops.filter((st) => st.route === r.id).map((st) => ({ id: st.id, name: st.name, times: { to_school: at(st.id, "to_school"), to_home: at(st.id, "to_home") } })),
+            })),
+            places: await rows(`select student_id as "studentId", stop_id as "stopId", trip, valid_from::text as from, valid_to::text as to from bus_places where school_id = $1`),
+            children: await rows(
+              `select st.id, st.full_name as name, st.admission_no as "admissionNo", '' as section from enrollments e join students st on st.id = e.student_id
+                where e.school_id = $1 and e.status <> 'entered_in_error' and daterange(e.valid_from, e.valid_to, '[]') @> '${today}'::date`,
+            ),
+          };
+        };
+        const read = async (): Promise<BusUpload> => {
+          const got = readBusSheet(sheets, await here(), today);
+          if (!got.ok) throw new Error(got.error);
+          return got.upload;
+        };
+
+        const first = await read();
+        expect([first.buses.length, first.crew.length, first.routes.length, first.stops.length, first.children.length]).toEqual([13, 24, 13, 49, 480]);
+        // The child nobody has, and the van's two children, once for the way to school and once for the way home.
+        expect(first.left.map((l) => [l.sheet, l.row])).toEqual([["children", 484], ["children", null], ["children", null]]);
+
+        // Saved in the order app/actions/upload-buses.ts saves it.
+        const made = new Map<string, string>();
+        const idOf = (ref: string) => made.get(ref) ?? ref;
+        for (const b of first.buses) made.set(b.ref, await insId(NEW_BUS, [S1, b.name, b.seats]));
+        for (const c of first.crew) await client.query(CREW, [idOf(c.bus), c.job, c.staffId, today]);
+        for (const r of first.routes) made.set(r.ref, await insId(NEW_ROUTE, [S1, r.name, idOf(r.bus), today, null, null]));
+        for (const st of first.stops) made.set(st.ref, await insId(NEW_STOP, [idOf(st.route), st.name, st.times.to_school, st.times.to_home, today, null, null]));
+        const places = first.children.flatMap((c) => c.places.map((p) => ({ student: c.student, stop: idOf(p.stop), trips: p.trips })));
+        expect(await hintFrom(PLACE_MANY, [S1, JSON.stringify(places), today, null, null])).toBe("no error");
+
+        // Mr Khan reads the same buses, people, stops, times and children as on the sheet.
+        const crew = await crewOf();
+        expect(twelve.map((n) => crew.filter((c) => c.bus === `Bus ${n}`).map((c) => c.who))).toEqual(twelve.map((n) => [`Driver ${n}`, `Marshal ${n}`]));
+        const rides = (
+          await client.query<{ child: string; ride: string }>(
+            `select st.admission_no as child, concat_ws(', ', r.name, b.name, s.name, to_char(t.at, 'HH24:MI')) as ride
+               from bus_places p join students st on st.id = p.student_id join bus_stops s on s.id = p.stop_id join bus_routes r on r.id = s.route_id
+               join bus_route_buses rb on rb.route_id = r.id join buses b on b.id = rb.bus_id join bus_stop_times t on t.stop_id = s.id and t.trip = p.trip
+              where p.school_id = $1 order by p.trip desc`,
+            [S1],
+          )
+        ).rows;
+        const [, ...stopLines] = sheets.stops!;
+        const at = (route: string, stop: string, trip: 3 | 4) => stopLines.find((l) => l[0] === route && l[2] === stop)![trip];
+        const onSheet = sheets.children!.slice(1, 481).flatMap(([child, route, up, down]) => {
+          const bus = route!.replace("Route", "Bus");
+          return [[child, `${route}, ${bus}, ${up}, ${at(route!, up!, 3)}`], [child, `${route}, ${bus}, ${down}, ${at(route!, down!, 4)}`]];
+        });
+        const sorted = (lines: unknown[][]) => lines.map((l) => l.join(" ")).sort();
+        expect(sorted(rides.map((r) => [r.child, r.ride]))).toEqual(sorted(onSheet));
+
+        // The two children the van has one seat for: the database refuses them together, and takes either alone.
+        const gate = made.get(first.stops.at(-1)!.ref)!;
+        const two = children.slice(480).map((student) => ({ student, stop: gate, trips: BOTH }));
+        expect(await hintFrom(PLACE_MANY, [S1, JSON.stringify(two), today, null, null])).toBe("bus_full");
+        await client.query("savepoint one_child");
+        expect(await hintFrom(PLACE_MANY, [S1, JSON.stringify(two.slice(0, 1)), today, null, null])).toBe("no error");
+        await client.query("rollback to savepoint one_child");
+
+        // The same file once more: everything is there, and only what could not be placed is said again.
+        const again = await read();
+        expect([again.buses, again.crew, again.routes, again.stops, again.children].flat()).toEqual([]);
+        expect(again.left.map((l) => [l.sheet, l.row])).toEqual(first.left.map((l) => [l.sheet, l.row]));
+        expect(again.already).toBe(13 + 49 + 480);
+      });
+    }, testLimit(60_000));
+
+    it("check 19: a school's sheet is matched to who is at the school today, their first and last days as the database takes them: nobody who left, is yet to come, was entered in error or is at another school, and never the admin", async () => {
+      await inTx(async (as) => {
+        const p = await busPeople();
+        // Mr Khan keeps transport at school 2 as well, so he may read its people too.
+        for (const school of [S1, S2]) await transportOn(school);
+        await client.query(
+          "insert into staff (school_id, user_id, role, kind_id, full_name, email) values ($1, $2, 'custom', (select id from staff_kinds where school_id = $1 and built_in_key = 'transport'), 'Mr Khan', 'mrkhan@example.test')",
+          [S2, KHAN],
+        );
+        const colleague = (name: string, joined: string | null, left: string | null, school = S1) =>
+          insId(
+            "insert into staff (school_id, role, kind_id, full_name, joined_on, left_on) values ($1, 'custom', (select id from staff_kinds where school_id = $1 and built_in_key = 'support'), $2, $3, $4) returning id",
+            [school, name, joined, left],
+          );
+        const colleagues = {
+          "joins today": await colleague("Joins today", day(0), null),
+          "last day today": await colleague("Last day today", day(-90), day(0)),
+          "joins tomorrow": await colleague("Joins tomorrow", day(1), null),
+          "left yesterday": await colleague("Left yesterday", day(-90), day(-1)),
+          "of school 2": await colleague("Of school 2", null, null, S2),
+        };
+        const [{ session }] = (await client.query<{ session: string }>("select session_id as session from sections where id = $1", [s.secPriA])).rows as [{ session: string }];
+        const child = async (name: string, from: string, to: string | null) => {
+          const id = await insId("insert into students (school_id, full_name) values ($1, $2) returning id", [S1, name]);
+          const admission = await insId("insert into student_admissions (school_id, student_id, admitted_on) values ($1, $2, $3) returning id", [S1, id, from]);
+          await client.query(
+            "insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from, valid_to, status) values ($1, $2, $3, $4, $5, $6, $7, $8)",
+            [S1, id, admission, s.secPriA, session, from, to, to ? "withdrawn" : "active"],
+          );
+          if (to) await client.query("update student_admissions set left_on = $2, leaving_reason = 'Moved' where id = $1", [admission, to]);
+          return id;
+        };
+        const pupils = {
+          "begins today": await child("Begins today", day(0), null),
+          "last day today": await child("Last day today", day(-30), day(0)),
+          "begins tomorrow": await child("Begins tomorrow", day(1), null),
+          "left yesterday": await child("Left yesterday", day(-30), day(-1)),
+          "entered in error": await child("Entered in error", day(0), null),
+          "of school 2": s.stuS2,
+        };
+        await as(ADM);
+        await client.query("select enter_admission_in_error($1, null)", [pupils["entered in error"]]);
+        await as(KHAN);
+
+        // readHere()'s own filters, as it asks them, put into SQL and answered by this database to Mr Khan.
+        const none = Object.fromEntries(
+          ["buses", "bus_routes", "bus_route_buses", "bus_stops", "bus_stop_times", "bus_places", "staff", "enrollments"].map((table) => [`${table}.select`, { data: [] as unknown[] }]),
+        );
+        const read = (rows: { staff: unknown[]; enrollments: unknown[] }) => {
+          const once = (of: unknown[]) => (chain: { method: string; args: unknown[] }[]) => ({ data: chain.some((c) => c.method === "range" && c.args[0] === 0) ? of : [] });
+          const supabase = createMockSupabase({ responses: { ...none, "rpc.bus_crew_of": { data: [] }, "staff.select": once(rows.staff), "enrollments.select": once(rows.enrollments) } });
+          return { supabase, here: readHere({ supabase: supabase as never, schoolId: S1 }, day(0)) };
+        };
+        const asked = read({ staff: [], enrollments: [] });
+        await asked.here;
+        const IN_SQL: Record<string, string> = { eq: "=", neq: "<>", lte: "<=", gte: ">=" };
+        const answered = async (table: string, columns: string) => {
+          const where = asked.supabase.callsFor(table).flatMap(({ method, args }) => {
+            if (["select", "order", "range"].includes(method)) return [];
+            if (method in IN_SQL) return [`${args[0]} ${IN_SQL[method]} '${args[1]}'`];
+            if (method !== "or") throw new Error(`readHere() asks ${table} with ${method}, which this test does not know`);
+            const either = String(args[0]).split(",").map((one) => {
+              const [column, is, value] = one.split(".") as [string, string, string];
+              return is === "is" ? `${column} is ${value}` : `${column} ${IN_SQL[is]} '${value}'`;
+            });
+            return [`(${either.join(" or ")})`];
+          });
+          return (await client.query<object>(`select ${columns} from ${table} where ${where.join(" and ")} order by id`)).rows;
+        };
+        const here = await read({
+          staff: await answered("staff", "id, full_name, email"),
+          enrollments: await answered(
+            "enrollments",
+            `student_id, valid_to::text,
+             (select to_jsonb(st) from (select full_name, admission_no from students where id = enrollments.student_id) st) as students,
+             (select jsonb_build_object('name', sec.name, 'class_levels', to_jsonb(lv), 'academic_sessions', to_jsonb(ses))
+                from sections sec join class_levels lv on lv.id = sec.class_level_id join academic_sessions ses on ses.id = sec.session_id where sec.id = enrollments.section_id) as sections`,
+          ),
+        }).here;
+
+        const matched = (ids: Record<string, string>, who: readonly { id: string }[]) => Object.entries(ids).filter(([, id]) => who.some((w) => w.id === id)).map(([name]) => name);
+        expect(matched({ ramesh: p.ramesh, ...colleagues }, here.staff)).toEqual(["ramesh", "joins today", "last day today"]);
+        expect(matched({ aarav: s.stuPriA, ...pupils }, here.children)).toEqual(["aarav", "begins today", "last day today"]);
+        // The admin is an account of its own and drives no bus (the owner, 3 October 2026).
+        const admins = (await client.query<{ id: string }>("select id from staff where school_id = $1 and role = 'admin'", [S1])).rows;
+        expect(admins.length).toBeGreaterThan(0);
+        expect(here.staff.filter((w) => admins.some((a) => a.id === w.id))).toEqual([]);
+
+        // The database takes from today the same colleagues and children, and refuses the others.
+        const four = await bus4();
+        const takes = async (ids: Record<string, string>, sql: string, params: (id: string) => unknown[], refusal: string, elsewhere: string) => {
+          const taken: string[] = [];
+          for (const [name, id] of Object.entries(ids)) {
+            await client.query("savepoint one");
+            const hint = await hintFrom(sql, params(id));
+            await client.query("rollback to savepoint one");
+            if (hint === "no error") taken.push(name);
+            else expect(hint, name).toBe(name === "of school 2" ? elsewhere : refusal);
+          }
+          return taken;
+        };
+        const drivers = await takes({ ramesh: p.ramesh, ...colleagues }, CREW, (id) => [four.bus, "driver", id, day(0)], "bus_crew_not_here", "bus_crew_not_here");
+        expect(drivers).toEqual(["ramesh", "joins today", "last day today"]);
+        const onBus4 = (id: string) => [S1, JSON.stringify([{ student: id, stop: four.stops[0], trips: BOTH }]), day(0), null, null];
+        expect(await takes({ aarav: s.stuPriA, ...pupils }, PLACE_MANY, onBus4, "bus_child_not_here", "transport_not_yours")).toEqual(["aarav", "begins today", "last day today"]);
+      });
     });
 
     it("a route that runs for some days only takes a child for those days and no longer", async () => {
