@@ -1544,6 +1544,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -1634,7 +1639,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -2562,6 +2567,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -2652,7 +2662,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -3602,6 +3612,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -3687,7 +3702,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -4642,6 +4657,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -4727,7 +4747,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -5737,6 +5757,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -5822,7 +5847,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -6803,6 +6828,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -6888,7 +6918,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -7871,6 +7901,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -7956,7 +7991,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -8919,6 +8954,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -9004,7 +9044,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -9988,6 +10028,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -10073,7 +10118,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -11041,6 +11086,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -11126,7 +11176,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -12105,6 +12155,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -12190,7 +12245,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -13143,6 +13198,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -13228,7 +13288,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -14251,6 +14311,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -14336,7 +14401,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -15347,6 +15412,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -15432,7 +15502,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -16498,6 +16568,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -16583,7 +16658,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -17607,6 +17682,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -17692,7 +17772,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -18656,6 +18736,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -18741,7 +18826,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -19695,6 +19780,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "screen"
     },
@@ -19849,6 +19939,11 @@
      "from": "screen"
     },
     {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
+     "from": "screen"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/habits/adapts.ts:14",
      "from": "screen"
@@ -19955,7 +20050,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -19981,11 +20076,6 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
-     "from": "layout"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -20758,6 +20848,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -20843,7 +20938,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -21806,6 +21901,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -21891,7 +21991,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -22971,6 +23071,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -23056,7 +23161,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -24095,6 +24200,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -24180,7 +24290,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -25224,6 +25334,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -25309,7 +25424,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -26312,6 +26427,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -26397,7 +26517,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -27396,6 +27516,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -27481,7 +27606,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -28505,6 +28630,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -28590,7 +28720,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -29624,6 +29754,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -29709,7 +29844,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -30737,6 +30872,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -30822,7 +30962,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -31868,6 +32008,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -31953,7 +32098,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -32922,6 +33067,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -33007,7 +33157,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -34001,6 +34151,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -34086,7 +34241,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -35085,6 +35240,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -35170,7 +35330,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -36186,6 +36346,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -36271,7 +36436,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -37240,6 +37405,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -37330,7 +37500,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -38264,6 +38434,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -38354,7 +38529,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -39326,6 +39501,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -39416,7 +39596,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -40392,6 +40572,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -40482,7 +40667,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -41366,6 +41551,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -41456,7 +41646,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -42338,6 +42528,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -42428,7 +42623,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -43299,6 +43494,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -43389,7 +43589,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -44278,6 +44478,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -44368,7 +44573,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -45299,6 +45504,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -45389,7 +45599,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -46253,6 +46463,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "screen"
     },
@@ -46279,6 +46494,11 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -46383,7 +46603,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -46514,11 +46734,6 @@
     {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:43",
-     "from": "layout"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -47303,6 +47518,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -47393,7 +47613,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -48254,6 +48474,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -48344,7 +48569,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -49235,6 +49460,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -49325,7 +49555,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -50239,6 +50469,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -50329,7 +50564,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -51209,6 +51444,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -51299,7 +51539,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -52193,6 +52433,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -52283,7 +52528,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -53227,6 +53472,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "screen"
     },
@@ -53381,6 +53631,11 @@
      "from": "screen"
     },
     {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
+     "from": "screen"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/habits/adapts.ts:14",
      "from": "screen"
@@ -53462,7 +53717,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -53488,11 +53743,6 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
-     "from": "layout"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -54193,6 +54443,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "screen"
     },
@@ -54209,6 +54464,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/leave/read.ts:494",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -54313,7 +54573,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -54454,11 +54714,6 @@
     {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:43",
-     "from": "layout"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -55174,6 +55429,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -55264,7 +55524,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -56173,6 +56433,11 @@
      "from": "layout"
     },
     {
+     "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
@@ -56249,7 +56514,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -57120,6 +57385,11 @@
      "from": "layout"
     },
     {
+     "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
@@ -57196,7 +57466,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -58087,6 +58357,11 @@
      "from": "layout"
     },
     {
+     "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
@@ -58163,7 +58438,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -59020,6 +59295,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -59110,7 +59390,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -59988,6 +60268,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -60078,7 +60363,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -60955,6 +61240,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -61045,7 +61335,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -61922,6 +62212,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -62012,7 +62307,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -62913,6 +63208,11 @@
      "from": "layout"
     },
     {
+     "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
@@ -62989,7 +63289,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -63860,6 +64160,11 @@
      "from": "layout"
     },
     {
+     "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
@@ -63936,7 +64241,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -64809,6 +65114,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -64899,7 +65209,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -65773,6 +66083,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -65863,7 +66178,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -66845,6 +67160,11 @@
      "from": "layout"
     },
     {
+     "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
@@ -66921,7 +67241,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -67779,6 +68099,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -67869,7 +68194,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -68746,6 +69071,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -68836,7 +69166,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -69728,6 +70058,11 @@
      "from": "layout"
     },
     {
+     "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
@@ -69804,7 +70139,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -70650,7 +70985,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/clubs/[studentGroupId]/read.ts:95",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
      "from": "screen"
     },
     {
@@ -70795,7 +71130,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -71672,7 +72007,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/clubs/[studentGroupId]/read.ts:95",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
      "from": "screen"
     },
     {
@@ -71817,7 +72152,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -72728,6 +73063,11 @@
      "from": "layout"
     },
     {
+     "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
@@ -72804,7 +73144,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -73680,6 +74020,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -73765,7 +74110,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -74642,6 +74987,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -74732,7 +75082,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -75646,6 +75996,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -75736,7 +76091,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -76658,6 +77013,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -76748,7 +77108,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -77655,6 +78015,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -77745,7 +78110,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -78604,6 +78969,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -78694,7 +79064,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -79616,6 +79986,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -79706,7 +80081,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -80569,6 +80944,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -80659,7 +81039,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -81529,6 +81909,11 @@
      "from": "layout"
     },
     {
+     "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
@@ -81605,7 +81990,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -82421,6 +82806,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "screen"
     },
@@ -82466,7 +82856,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "screen"
     },
     {
@@ -82517,6 +82907,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -82702,11 +83097,6 @@
     {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:43",
-     "from": "layout"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -83538,6 +83928,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -83628,7 +84023,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -84506,6 +84901,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -84581,7 +84981,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -85499,6 +85899,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -85574,7 +85979,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -86470,6 +86875,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -86555,7 +86965,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -87461,6 +87871,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -87546,7 +87961,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -88460,6 +88875,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -88545,7 +88965,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -89447,6 +89867,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -89532,7 +89957,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -90399,6 +90824,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -90489,7 +90919,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -91423,6 +91853,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -91513,7 +91948,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -92376,6 +92811,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -92466,7 +92906,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -93324,6 +93764,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -93414,7 +93859,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -94360,6 +94805,11 @@
      "from": "layout"
     },
     {
+     "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
@@ -94436,7 +94886,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -95324,6 +95774,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -95409,7 +95864,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -96334,6 +96789,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -96424,7 +96884,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -97316,6 +97776,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "screen"
     },
@@ -97362,6 +97827,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -97466,7 +97936,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -97597,11 +98067,6 @@
     {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:43",
-     "from": "layout"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -98455,6 +98920,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "screen"
     },
@@ -98511,6 +98981,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -98615,7 +99090,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -98751,11 +99226,6 @@
     {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:43",
-     "from": "layout"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -99764,6 +100234,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -99854,7 +100329,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -100730,6 +101205,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -100820,7 +101300,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -101813,6 +102293,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -101903,7 +102388,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -102814,6 +103299,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -102904,7 +103394,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -103165,7 +103655,7 @@
      "kind": "link",
      "written": "/${school}/notices/new",
      "pattern": "/*/notices/new",
-     "at": "app/[school]/notices/page.tsx:52",
+     "at": "app/[school]/notices/page.tsx:55",
      "from": "screen",
      "targets": [
       "/[school]/notices/new"
@@ -103175,7 +103665,7 @@
      "kind": "link",
      "written": "/${school}/notices/${n.id}",
      "pattern": "/*/notices/*",
-     "at": "app/[school]/notices/page.tsx:102",
+     "at": "app/[school]/notices/page.tsx:108",
      "from": "screen",
      "targets": [
       "/[school]/notices/[noticeId]",
@@ -103712,12 +104202,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/notices/page.tsx:33",
+     "at": "app/[school]/notices/page.tsx:35",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/notices/page.tsx:32",
+     "at": "app/[school]/notices/page.tsx:34",
      "from": "screen"
     },
     {
@@ -103778,6 +104268,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/classes/shortage-news.ts:23",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
      "from": "layout"
     },
     {
@@ -103872,7 +104367,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -104881,6 +105376,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "screen"
     },
@@ -105226,7 +105726,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -106010,6 +106510,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -106100,7 +106605,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -106992,6 +107497,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -107082,7 +107592,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -107974,6 +108484,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -108064,7 +108579,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -108960,6 +109475,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -109050,7 +109570,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -109966,6 +110486,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -110056,7 +110581,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -110932,6 +111457,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -111022,7 +111552,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -111894,6 +112424,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -111984,7 +112519,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -112865,6 +113400,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -112955,7 +113495,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -113791,6 +114331,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -113881,7 +114426,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -114752,6 +115297,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -114842,7 +115392,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -115714,6 +116264,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -115804,7 +116359,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -116729,6 +117284,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -116819,7 +117379,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -117748,6 +118308,11 @@
      "from": "layout"
     },
     {
+     "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/cover/news-reads.ts:29",
      "from": "layout"
@@ -117824,7 +118389,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -118716,6 +119281,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -118806,7 +119376,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -119697,6 +120267,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -119782,7 +120357,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -120653,6 +121228,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -120738,7 +121318,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -121606,6 +122186,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -121696,7 +122281,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -122600,6 +123185,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -122690,7 +123280,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -123796,6 +124386,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -123871,7 +124466,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -124949,6 +125544,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -125039,7 +125639,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -125932,6 +126532,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -126022,7 +126627,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -126912,6 +127517,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -127002,7 +127612,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -127906,6 +128516,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -127991,7 +128606,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -128928,6 +129543,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -129013,7 +129633,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -129916,6 +130536,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -130006,7 +130631,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -130899,6 +131524,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -130989,7 +131619,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -131851,6 +132481,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -131941,7 +132576,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -132812,6 +133447,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -132902,7 +133542,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -133820,6 +134460,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -133910,7 +134555,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -134776,6 +135421,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -134866,7 +135516,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -135784,6 +136434,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -135874,7 +136529,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -136765,6 +137420,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -136855,7 +137515,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -137866,6 +138526,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -137956,7 +138621,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -139072,6 +139737,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -139162,7 +139832,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -140068,6 +140738,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -140158,7 +140833,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -141172,6 +141847,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -141247,7 +141927,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -142139,6 +142819,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -142229,7 +142914,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -143076,6 +143761,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -143166,7 +143856,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -144073,6 +144763,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -144163,7 +144858,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -145034,6 +145729,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -145124,7 +145824,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:41",
+     "at": "app/[school]/menu-reach.ts:60",
      "from": "layout"
     },
     {
@@ -145900,6 +146600,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -145941,6 +146646,11 @@
     {
      "gate": "redirect",
      "at": "app/parent/layout.tsx:49",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -146308,6 +147018,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "screen"
     },
@@ -146324,6 +147039,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/leave/read.ts:494",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -146711,6 +147431,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -146752,6 +147477,11 @@
     {
      "gate": "redirect",
      "at": "app/parent/layout.tsx:49",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -147105,6 +147835,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -147146,6 +147881,11 @@
     {
      "gate": "redirect",
      "at": "app/parent/layout.tsx:49",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -147489,6 +148229,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -147530,6 +148275,11 @@
     {
      "gate": "redirect",
      "at": "app/parent/layout.tsx:49",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -147873,6 +148623,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -147914,6 +148669,11 @@
     {
      "gate": "redirect",
      "at": "app/parent/layout.tsx:49",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -148257,6 +149017,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -148298,6 +149063,11 @@
     {
      "gate": "redirect",
      "at": "app/parent/layout.tsx:49",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -148641,6 +149411,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -148682,6 +149457,11 @@
     {
      "gate": "redirect",
      "at": "app/parent/layout.tsx:49",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -149025,6 +149805,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -149066,6 +149851,11 @@
     {
      "gate": "redirect",
      "at": "app/parent/layout.tsx:49",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -149421,6 +150211,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -149462,6 +150257,11 @@
     {
      "gate": "redirect",
      "at": "app/parent/layout.tsx:49",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -149799,6 +150599,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -149840,6 +150645,11 @@
     {
      "gate": "redirect",
      "at": "app/parent/layout.tsx:49",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -150187,6 +150997,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -150228,6 +151043,11 @@
     {
      "gate": "redirect",
      "at": "app/parent/layout.tsx:49",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -150571,6 +151391,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -150612,6 +151437,11 @@
     {
      "gate": "redirect",
      "at": "app/parent/layout.tsx:49",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -150952,6 +151782,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -150993,6 +151828,11 @@
     {
      "gate": "redirect",
      "at": "app/parent/layout.tsx:49",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -151375,6 +152215,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/[school]/clubs/[studentGroupId]/read.ts:98",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "app/[school]/cover/month-read.ts:40",
      "from": "layout"
     },
@@ -151406,6 +152251,11 @@
     {
      "gate": "redirect",
      "at": "app/parent/layout.tsx:49",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {

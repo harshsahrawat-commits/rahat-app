@@ -45,6 +45,8 @@ export const AWAY_READS: Record<string, readonly Record<string, unknown>[]> = {
   entry_claims: [{ session: null, className: null, application: null, status: null }],
   entry_level: [{ session: null }],
   find_child: [{ name: "Aarav" }, { name: "Diya" }],
+  // The seed sets up no house, club or team, so every seat reads that there is none, through their own sign-in and the pass alike.
+  houses_clubs_teams: [{ group: null, section: null, child: null }, { group: null, section: null, child: "Rohan" }],
   kinds_of_account: [{ kind: null, person: null }, { kind: "Teacher", person: null }, { kind: null, person: "Sunita Teacher Test" }],
   // The seed records the three months before the month it runs in: October 2026 when it runs in November.
   my_leave: [{}],

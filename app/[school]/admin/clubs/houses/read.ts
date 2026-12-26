@@ -10,7 +10,8 @@
 
 import { compareRoll } from "@/lib/attendance/register";
 import { housesOn, type HouseChild } from "@/lib/school/house-places";
-import { isHouseColour, type HouseColour } from "@/lib/school/student-groups";
+import { runsOnOrAfterFilter } from "@/lib/school/still-running";
+import { isHouseColour, isStudentGroupPost, type HouseColour, type StudentGroupPost } from "@/lib/school/student-groups";
 import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
 import { readSectionsWithLabels, readSessions } from "../../structure-reads";
@@ -118,4 +119,41 @@ export async function readHousesPage(supabase: ServerSupabase, schoolId: string,
     .map((c) => ({ id: c.student_id, name: c.full_name, rollNo: c.roll_no, house: houseNow.get(c.student_id) ?? null }))
     .sort(compareRoll);
   return { sessionId: currentId, houses, inSchool, sections, shown: { id: section.id, label: section.label, children } };
+}
+
+// Children whose houses one request reads: a short enough address (#442).
+const IDS_PER_READ = 50;
+
+export type HouseHeld = { id: string; name: string; post: StudentGroupPost | null };
+
+/**
+ * The house each of these children leaves by joining another, with the post
+ * they hold in it, for the admin's card in the Rahat bar
+ * (lib/agent/tools/club-children.ts): today's, or else the one they are to
+ * join from a later day, as change_student_group_children() ends both. A
+ * child in none is not in the answer.
+ */
+export async function readHousesOf(supabase: ServerSupabase, schoolId: string, studentIds: readonly string[], today: string): Promise<Map<string, HouseHeld>> {
+  const chunks: string[][] = [];
+  for (let i = 0; i < studentIds.length; i += IDS_PER_READ) chunks.push(studentIds.slice(i, i + IDS_PER_READ));
+  const reads = await Promise.all(
+    chunks.map((ids) =>
+      supabase
+        .from("student_group_members")
+        .select("student_id, valid_from, student_groups!inner(id, name, kind), student_group_posts(post, valid_to)")
+        .eq("school_id", schoolId)
+        .eq("student_groups.kind", "house")
+        .in("student_id", ids)
+        .or(runsOnOrAfterFilter(today)),
+    ),
+  );
+  const places = reads.flatMap((r) => readData(r) ?? []).sort((a, b) => a.valid_from.localeCompare(b.valid_from));
+  const houses = new Map<string, HouseHeld>();
+  for (const id of studentIds) {
+    const first = places.find((p) => p.student_id === id);
+    if (!first?.student_groups) continue;
+    const post = first.student_group_posts.find((p) => p.valid_to === null || p.valid_to >= today)?.post;
+    houses.set(id, { id: first.student_groups.id, name: first.student_groups.name, post: isStudentGroupPost(post) ? post : null });
+  }
+  return houses;
 }
