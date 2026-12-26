@@ -96,6 +96,21 @@ describe("a plan nobody could follow is refused", () => {
     expect(planProblems(busy, { ...withClass("English, 3-B", null), papers: [{ group: "English, 3-B", staff: null, reason: "" }] })).toEqual([]);
   });
 
+  it("a class may not go to nobody while Mr Nair, with it, only just reaches the school's two extra periods a day", () => {
+    const f = facts({ groups: [her("English, 3-A", "Mon 1"), her("English, 3-B", "Mon 2")], people: [NAIR] });
+    const plan: KeptPlan = { summary: "", groups: [{ group: "English, 3-A", staff: "Ravi Nair", reason: "" }, { group: "English, 3-B", staff: null, reason: "" }], posts: [], papers: [], duties: [], events: [] };
+    expect(f.rules.maxADay).toBe(2);
+    expect(planProblems(f, plan)).toEqual(["English, 3-B goes to nobody, but Ravi Nair is still free for it."]);
+  });
+
+  it("a class goes to nobody rightly when Mr Nair's Monday is full with this plan's class and one from another leave, or with another leave's alone", () => {
+    const handed = (periods: string) => [{ groupId: "English, 7-A", label: "English, 7-A", subjectId: "English", staffId: "Ravi Nair", name: "Ravi Nair", slots: at(periods) }];
+    const f = (periods: string) => facts({ groups: [her("English, 3-A", "Mon 1"), her("English, 3-B", "Mon 2")], people: [person("Ravi Nair", { "English, 6-A": "Tue 5", "English, 7-A": periods })], handed: handed(periods) });
+    const plan = (first: string | null): KeptPlan => ({ summary: "", groups: [{ group: "English, 3-A", staff: first, reason: "" }, { group: "English, 3-B", staff: null, reason: "" }], posts: [], papers: [], duties: [], events: [] });
+    expect(planProblems(f("Mon 4"), plan("Ravi Nair"))).toEqual([]);
+    expect(planProblems(f("Mon 4, Mon 5"), plan(null))).toEqual([]);
+  });
+
   it("check 5: when nobody is free for 3-B, a plan that suggests a temporary teacher, hiring or sharing the class is refused; the school decides", () => {
     const wayOut = ["The plan suggests a temporary or outside teacher, or sharing one class between people. When nobody is free for a class, say only that; the school decides."];
     for (const said of [
@@ -105,6 +120,11 @@ describe("a plan nobody could follow is refused", () => {
       "Neha Rao and Ravi Nair could share the class.",
       "Split 3-B's class? The class can be split between two colleagues.",
       "Ravi Nair and Neha Rao can divide the periods.",
+      "Neha Rao shares the class with Ravi Nair.",
+      "Neha Rao could share the class with Mr Nair, two days each.",
+      "Neha Rao shares the lessons with another colleague.",
+      "Split the class among three colleagues.",
+      "The class is shared by days.",
     ])
       expect(planProblems(SCHOOL, { ...GOOD, summary: said }), said).toEqual(wayOut);
     for (const said of [
@@ -112,8 +132,19 @@ describe("a plan nobody could follow is refused", () => {
       "The new Class teacher shares the news with parents.",
       "Amit Verma is the best temporary Class teacher of 3-A because they see it most.",
       "The two classes go to different colleagues, so the work is shared.",
+      "Meets 3-A's parents and shares class progress with them.",
+      "Shares the class results with parents.",
+      "Shares class news with the parents.",
+      "Splits the class into groups for the science fair.",
+      "The class is divided into four groups for the sports day.",
     ])
       expect(planProblems(SCHOOL, { ...GOOD, summary: said }), said).toEqual([]);
+    // The same in a line of a paper, a responsibility or an event.
+    const said = "The two of them share the class.";
+    expect(planProblems(SCHOOL, { ...GOOD, papers: [{ ...GOOD.papers[0]!, reason: said }] })).toEqual(wayOut);
+    expect(planProblems(SCHOOL, { ...GOOD, duties: [{ ...GOOD.duties[0]!, reason: said }] })).toEqual(wayOut);
+    const fair = { id: "e2", kind: "event" as const, name: "Science fair", startsOn: "2027-02-01", endsOn: "2027-02-01", marksDueOn: null, forLabels: [], groupIds: [] };
+    expect(planProblems({ ...SCHOOL, events: [EXAMS, fair] }, { ...GOOD, events: [{ event: "e2", staff: "Amit Verma", what: said }] })).toEqual(wayOut);
     const day = { id: "e1", kind: "event" as const, name: "Guest teachers' day", startsOn: "2027-02-01", endsOn: "2027-02-01", marksDueOn: null, forLabels: [], groupIds: [] };
     expect(planProblems({ ...SCHOOL, events: [EXAMS, day] }, { ...GOOD, events: [{ event: "e1", staff: "Amit Verma", what: "Takes 3-A to the guest teachers' day." }] })).toEqual([]);
   });

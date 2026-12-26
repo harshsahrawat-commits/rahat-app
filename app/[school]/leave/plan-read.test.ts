@@ -288,6 +288,17 @@ describe("the plan for one long leave", () => {
     return got.kind === "plan" ? (got.plan.groups[0]?.takenBy?.staffId ?? null) : "no plan";
   };
 
+  it("suggests Mr Nair again once his own leave, over since 10 January, is behind him", async () => {
+    vi.stubEnv("LONG_LEAVE_PLAN", "on");
+    // Asked about all of her leave, the database still answers with his.
+    const got = async (today: string) => {
+      const page = await readLongLeavePlan(actor({ ...TIMETABLE, "lessons.select": once([lesson("l1", "sharma", "g3a", 1, "p1"), lesson("l6", "nair", "g4b", 2, "p2")]) }), SHARMA, today, []);
+      return page.kind === "plan" ? (page.plan.groups[0]?.takenBy?.staffId ?? null) : "no plan";
+    };
+    expect(await got("2027-01-10")).toBeNull();
+    expect(await got("2027-01-11")).toBe("nair");
+  });
+
   it("does not suggest Mr Verma for her class when he is booked as a substitute in that period on a day of her leave (#1136)", async () => {
     expect(await taker(booked("l5"))).toBeNull();
   });

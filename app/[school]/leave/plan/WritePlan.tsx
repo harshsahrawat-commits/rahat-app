@@ -28,6 +28,8 @@ type Props = {
   saidFailed: boolean;
   /** The page above says already that Rahat is writing it. */
   saidWriting: boolean;
+  /** The plan on the page is Rahat's own, which stays until the new one is ready. */
+  shown: boolean;
   /** Rahat is writing one now, asked for here or by someone else. */
   beingWritten: boolean;
 };
@@ -35,7 +37,7 @@ type Props = {
 /** How often a page whose plan someone else asked for looks whether it is written. */
 const LOOK_AGAIN_MS = 5_000;
 
-export default function WritePlan({ slug, staffId, startsOn, atOnce, again, saidFailed, saidWriting, beingWritten }: Props) {
+export default function WritePlan({ slug, staffId, startsOn, atOnce, again, saidFailed, saidWriting, shown, beingWritten }: Props) {
   const [writing, setWriting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const refresh = useRefreshPage();
@@ -75,7 +77,7 @@ export default function WritePlan({ slug, staffId, startsOn, atOnce, again, said
   if (writing || (atOnce && !failedAtOnce)) {
     return (
       <div className="mt-2" role="status">
-        {saidWriting ? null : <p className="text-[16px] leading-[1.5] text-text">{R.writing}</p>}
+        {saidWriting ? null : <p className="text-[16px] leading-[1.5] text-text">{shown ? R.writingAgain : R.writing}</p>}
       </div>
     );
   }

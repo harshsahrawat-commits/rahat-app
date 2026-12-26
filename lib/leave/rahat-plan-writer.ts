@@ -178,10 +178,17 @@ const ANSWER = z.object({
 type PlanAnswer = z.infer<typeof ANSWER>;
 
 /** Words after which it is a thing ("needs cover"), not something done ("to cover"). */ // cover-word-allow: explains the word it looks for
-const BEFORE_A_THING = "a|an|the|any|no|some|extra|more|less|need|needs|needing|without|with|for|of|as|on|give|gives|provide|provides|arrange|arranges|find|finds|temporary|daily|their|this|that|month's|[0-9]+|one|two|three|four|five"; // cover-word-allow: words before the noun
+const BEFORE_A_THING = "a|an|the|any|no|extra|more|less|need|needs|needing|without|with|for|of|as|on|give|gives|provide|provides|arrange|arranges|find|finds|temporary|daily|their|month's"; // cover-word-allow: words before the noun
+const COUNT = "[0-9]+|one|two|three|four|five";
+/** What is covered, after which "some cover" and "that cover" are something done: "some cover 3-B". */ // cover-word-allow: explains the words it looks for
+const A_CLASS = "(?:all |both |every |each |the |her |his |their )?(?:other )?(?:[0-9]+-[a-z]|class(?:es)?|sections?|periods?|lessons?)\\b";
 const SUBSTITUTION_WORDS: [RegExp, string][] = [
   [/\bcover(?:ing)? (teacher|colleague|person|staff)\b/gi, "substitute $1"], // cover-word-allow: found and replaced
   [/(?<=\b(?:a|any|no|extra|more|[0-9]+) )cover (period|lesson|class|duty)/gi, "substitution $1"], // cover-word-allow: found and replaced
+  // A count tells the two apart by itself: "two cover periods", "two covers" and "one cover" are things; "these two cover" and "one covers" are done. // cover-word-allow: explains the words it looks for
+  [new RegExp(`(?<=\\b(?:${COUNT}) )(?<!\\b(?:these|those|the|other) \\S+ )cover (?=(?:periods?|lessons?)\\b(?! [0-9]))`, "gi"), "substitution "], // cover-word-allow: found and replaced
+  [new RegExp(`(?<=\\b(?:one|1|this) )cover\\b|(?<=\\b(?:some|that) )cover\\b(?! ${A_CLASS})`, "gi"), "substitution"], // cover-word-allow: found and replaced
+  [/(?<=\b(?:[0-9]+|two|three|four|five) )covers\b(?! for\b)/gi, "substitutions"], // cover-word-allow: found and replaced
   [new RegExp(`(?<=\\b(?:${BEFORE_A_THING}) )cover(?:age)?\\b`, "gi"), "substitution"], // cover-word-allow: found and replaced
   [new RegExp(`(?<=\\b(?:${BEFORE_A_THING}|fewer|fewest|most|many|few) )covers\\b`, "gi"), "substitutions"], // cover-word-allow: found and replaced
   [/\bcoverage\b/gi, "substitution"], // cover-word-allow: found and replaced

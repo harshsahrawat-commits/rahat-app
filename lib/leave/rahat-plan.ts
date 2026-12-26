@@ -194,16 +194,32 @@ function withoutOwnWords(said: string, ownNames: readonly string[]): string {
 }
 
 /** Ways to fill a class nobody is free for: someone from outside, or one class between two people. Those are the school's to think of (the owner, 22 December 2026). */
-const WAY_OUT =
-  /\b(?:temporary|temp|guest|outside|external|contract|ad[- ]hoc) (?:(?!class )\w+ )?(?:teachers?|staff|faculty)\b|\b(?:hire[sd]?|hiring|recruit\w*)\b|\b(?:share[sd]?|sharing|split(?:s|ting)?|divid(?:e|es|ed|ing)) (?:the |this |that |a |one |its )?(?:class|periods|lessons)\b(?! teacher)|\bclass (?:is|(?:can|could|may|might|should) be) (?:shared|split|divided)\b/i;
+const WAY_OUT = /\b(?:temporary|temp|guest|outside|external|contract|ad[- ]hoc) (?:(?!class )\w+ )?(?:teachers?|staff|faculty)\b|\b(?:hire[sd]?|hiring|recruit\w*)\b/i;
+
+/**
+ * One class between two people: "share the class", "the class can be split
+ * between them". Only where it ends there or says between whom: she may share
+ * the class's results with parents, or split the class into groups for a fair.
+ */
+const sharesAClass = (people: readonly string[]): RegExp => {
+  const who = ["an? (?:colleague|teacher)", "another", "each other", "one another", "someone", "(?:her|his|their|other|two|both) (?:colleagues?|teachers?)", ...people.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))].join("|");
+  const between = `(?=\\s*(?:$|[.,;:!?)]|between\\b|among(?:st)?\\b|by (?:the )?(?:days?|weeks?|periods?)\\b|with (?:(?:mr|mrs|ms|miss|dr)\\.? )?(?:${who})(?![\\p{L}])))`;
+  return new RegExp(
+    `\\b(?:share[sd]?|sharing|split(?:s|ting)?|divid(?:e|es|ed|ing)) (?:the |this |that |a |one |its )?(?:class|periods|lessons)\\b${between}|\\bclass (?:is|(?:can|could|may|might|should) be) (?:shared|split|divided)\\b${between}`,
+    "iu",
+  );
+};
 
 /** Whether words suggest one of those. The school's own names are taken out first (an event called "Guest teachers' day"). */
 function suggestsAWayOut(words: readonly string[], facts: PlanFacts): boolean {
+  const plain = (n: string) => n.replace(/\s+/g, " ").trim().toLowerCase();
   const names = [...facts.events.map((e) => e.name), ...facts.tests.map((t) => t.name), ...facts.duties.map((d) => d.label), ...[...facts.colleagueDuties.values()].flat()]
-    .map((n) => n.replace(/\s+/g, " ").trim().toLowerCase())
+    .map(plain)
     .filter((n) => n !== "")
     .sort((a, b) => b.length - a.length);
-  return words.some((w) => WAY_OUT.test(names.reduce((left, name) => left.replaceAll(name, "·"), w.replace(/\s+/g, " ").toLowerCase())));
+  const people = [...new Set([...facts.colleagues, ...facts.handed].flatMap((c) => [plain(c.name), ...plain(c.name).split(" ")]).filter((n) => n.length > 1))];
+  const shares = sharesAClass(people);
+  return words.map((w) => names.reduce((left, name) => left.replaceAll(name, "·"), plain(w))).some((w) => WAY_OUT.test(w) || shares.test(w));
 }
 
 /** A value of the model's that is on no list, as it is told back to it. */
@@ -273,12 +289,13 @@ export function planProblems(facts: PlanFacts, plan: KeptPlan, { kept = false }:
   }
 
   // Nobody, or the principal, only when nobody else is left for the class, with everything else as this plan gives it.
+  // Someone this plan gives nothing is a candidate already within the day's limit (groupCandidates()).
   const stillFree = (g: HerGroup, orPrincipal: boolean) =>
     classCandidates(g, facts).find(
       ({ colleague: c }) =>
         (orPrincipal || !c.isPrincipal) &&
         !g.slots.some((s) => taken.get(c.staffId)?.has(slotKey(s))) &&
-        [...periodsPerDay(g.slots)].every(([day, n]) => ((perDay.get(c.staffId) ?? before.get(c.staffId))?.get(day) ?? 0) + n <= facts.rules.maxADay),
+        [...periodsPerDay(g.slots)].every(([day, n]) => (perDay.get(c.staffId)?.get(day) ?? 0) + n <= facts.rules.maxADay),
     );
   for (const g of kept ? [] : facts.groups) {
     if (groups.get(g.groupId)?.staff !== null) continue;

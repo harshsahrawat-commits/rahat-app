@@ -297,9 +297,10 @@ describe("the plan for the classes left counts the ones already handed over towa
       staffId: "sharma",
       startsOn: "2027-01-05",
       endsOn: "2027-03-31",
-      // Mrs Rao holds two of her Monday classes since Apply, and one Monday class of Mrs Sharma's is left.
-      lessons,
-      groups: ["g-3a", "g-3b", "g-4a"].map((id) => ({ id, subjectId: ENGLISH, sectionIds: [`s-${id.slice(2)}`], closedOn: null })) as never,
+      // Mrs Rao holds two of her Monday classes since Apply, and one Monday class of Mrs Sharma's is left. On Tuesday
+      // Mrs Rao teaches her own 5-A English, so she is an English teacher whatever was handed to her.
+      lessons: [...lessons, lesson("rao", "g-5a", 2, "p1")],
+      groups: ["g-3a", "g-3b", "g-4a", "g-5a"].map((id) => ({ id, subjectId: ENGLISH, sectionIds: [`s-${id.slice(2)}`], closedOn: null })) as never,
       groupLabels: { "g-4a": "English, 4-A" },
       sectionLabels: {},
       staff: ["sharma", "rao"].map((id) => ({ id, name: id, isAdmin: false, isPrincipal: false, leftOn: null })),
@@ -363,6 +364,40 @@ describe("the plan for the classes left counts the ones already handed over towa
   ])("does not count a lesson in the handed period that %s", (_scene, validFrom, validTo) => {
     const other = { ...given("g-3b", "p2"), id: "rao-3b-other", validFrom, validTo };
     expect(suggested([gave("g-3a", "p1"), gave("g-3b", "p2")], [given("g-3a", "p1"), other, lesson("sharma", "g-4a", 1, "p3")])).toBe("rao");
+  });
+});
+
+describe("a class handed over for a leave makes nobody a teacher of its subject", () => {
+  const lesson = (staffId: string, groupId: string, periodId: string, validFrom = "2026-04-01", validTo: string | null = null) => ({ id: `${staffId}-${groupId}`, periodId, weekday: 1, groupId, staffId, roomId: null, validFrom, validTo });
+  // Mr Verma teaches 3-A Maths; Mrs Iyer's 3-A English went to him, for her leave or, as she leaves the school, for good.
+  const verma = (to: string | null) =>
+    planInputs({
+      staffId: "sharma",
+      startsOn: "2027-01-05",
+      endsOn: "2027-03-31",
+      lessons: [lesson("sharma", "g-3b", "p3"), lesson("verma", "g-m3a", "p2"), lesson("verma", "g-3a", "p1", "2027-01-05", to)],
+      groups: [
+        { id: "g-3a", subjectId: ENGLISH, sectionIds: ["s-3a"], closedOn: null },
+        { id: "g-3b", subjectId: ENGLISH, sectionIds: ["s-3b"], closedOn: null },
+        { id: "g-m3a", subjectId: MATHS, sectionIds: ["s-3a"], closedOn: null },
+      ],
+      groupLabels: { "g-3b": "English, 3-B" },
+      sectionLabels: {},
+      staff: ["sharma", "verma"].map((id) => ({ id, name: id, isAdmin: false, isPrincipal: false, leftOn: null })),
+      classTeachers: [],
+      away: new Set(),
+      coversThisMonth: new Map(),
+      handed: [{ fromStaffId: "iyer", groupId: "g-3a", from: "2027-01-05", to, lessonIds: ["verma-g-3a"] }],
+    });
+
+  it("Mr Verma, who teaches Maths and has 3-A's English for Mrs Iyer's leave, is not suggested for 3-B's English", () => {
+    const got = verma("2027-03-31");
+    expect([...got.colleagues[0]!.subjects]).toEqual([MATHS]);
+    expect(planLongLeave(got.groups, got.sections, got.colleagues, RULES).groups[0]!.takenBy).toBeNull();
+  });
+
+  it("given 3-A's English for good, he teaches English from then on", () => {
+    expect([...verma(null).colleagues[0]!.subjects].sort()).toEqual([ENGLISH, MATHS]);
   });
 });
 

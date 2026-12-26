@@ -394,6 +394,8 @@ export function planInputs(t: PlanTimetable): { groups: HerGroup[]; sections: He
   for (const b of t.booked ?? []) bookedOf.set(b.staffId, [...(bookedOf.get(b.staffId) ?? []), slotKey(b)]);
 
   const wasHanded = handedLessons(t);
+  // Only for a colleague's leave: a class given for good, by a teacher who leaves the school, is theirs like any other.
+  const onlyForALeave = handedLessons({ ...t, handed: t.handed?.filter((h) => h.to !== null) });
 
   // Extra periods that never meet on one day are not added up: for each weekday, those of its fullest date.
   const fullestDays = (ls: readonly DayLesson[]) =>
@@ -419,7 +421,8 @@ export function planInputs(t: PlanTimetable): { groups: HerGroup[]; sections: He
         isPrincipal: s.isPrincipal,
         busy: new Set([...theirs.map((l) => slotKey(l)), ...(bookedOf.get(s.id) ?? [])]),
         sections: new Set(inSection.keys()),
-        subjects: new Set(theirs.map((l) => groupOf.get(l.groupId)!.subjectId)),
+        // Mr Verma, who has an English class while its teacher is on leave, still teaches Maths: he gets no other for it.
+        subjects: new Set(theirs.filter((l) => !onlyForALeave(l)).map((l) => groupOf.get(l.groupId)!.subjectId)),
         periodsInSection: new Map([...inSection].map(([sec, slots]) => [sec, slots.size] as const)),
         classTeacherOf: new Set(t.classTeachers.filter((c) => c.staffId === s.id).map((c) => c.sectionId)),
         teaches: new Set(theirs.map((l) => slotKey(l))).size,

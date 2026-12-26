@@ -249,6 +249,39 @@ describe("what Rahat's model is given about Mrs Sharma's leave", () => {
     expect(facts.events.map((e) => e.id)).toEqual(["exams"]);
     expect(facts.tests).toEqual([]);
   });
+
+  it("the Spelling test held on 20 January stays until its marks are due on the 27th, that day included", async () => {
+    const tests = async (day: string) => (await readLongLeaveFacts(actor(), SHARMA, day, CALENDARS))!.facts.tests.map((t) => t.name);
+    expect(await tests("2027-01-27")).toEqual(["Spelling test"]);
+    expect(await tests("2027-01-28")).toEqual([]);
+  });
+
+  it("an exam that ends before her leave with its marks due during it counts, and so does an event on her very last day; a day earlier or later neither does", async () => {
+    const ids = async (...days: CalendarDay[]) => (await readLongLeaveFacts(actor(), SHARMA, TODAY, [{ ...CALENDARS[0]!, calendar: { ...CALENDARS[0]!.calendar, days } }]))!.facts.events.map((e) => e.id);
+    const december = (marksDueOn: string) => day({ id: "december", kind: "exam", name: "Second term exams", startsOn: "2026-12-14", endsOn: "2026-12-19", marksDueOn });
+    const annualDay = (on: string) => day({ id: "annual", name: "Annual day", startsOn: on, endsOn: on });
+    expect(await ids(december("2027-01-04"), annualDay("2027-03-31"))).toEqual(["december", "annual"]);
+    expect(await ids(december("2027-01-03"), annualDay("2027-04-01"))).toEqual([]);
+  });
+
+  it("the work of a department that is switched off, and a job the school has retired, are nobody's; one still in use is told", async () => {
+    const place = { valid_from: "2026-04-01", valid_to: null, head_from: null, head_to: null, is_head: false };
+    const job = (id: string, name: string, retired_at: string | null) => ({ department_jobs: { id, name, retired_at } });
+    const places = {
+      "department_members.select": (chain: CallRecord[]) =>
+        once(
+          [
+            { ...place, id: "m1", staff_id: "sharma", departments: { name: "Library", is_on: true }, department_member_jobs: [job("j1", "Book fair", null), job("j2", "Card index", "2026-10-01T00:00:00Z")] },
+            { ...place, id: "m2", staff_id: "sharma", departments: { name: "Sports", is_on: false }, is_head: true, head_from: "2026-04-01", department_member_jobs: [job("j3", "Kit", null)] },
+            { ...place, id: "m3", staff_id: "nair", departments: { name: "Sports", is_on: false }, department_member_jobs: [job("j3", "Kit", null)] },
+            { ...place, id: "m4", staff_id: "nair", departments: { name: "Library", is_on: true }, department_member_jobs: [job("j2", "Card index", "2026-10-01T00:00:00Z")] },
+          ].filter((m) => !arg(chain, "eq", "staff_id") || m.staff_id === arg(chain, "eq", "staff_id")![1]),
+        )(chain),
+    };
+    const { facts } = (await readLongLeaveFacts(actor(places), SHARMA, TODAY, CALENDARS))!;
+    expect(facts.duties.map((d) => d.label)).toEqual(["Book fair (Library)", "Leave approver (Class 3)"]);
+    expect(facts.colleagueDuties.get("nair")).toEqual([]);
+  });
 });
 
 describe("the kept plan on the page", () => {
@@ -338,6 +371,30 @@ describe("the kept plan on the page", () => {
   it("check 8: Mrs Rao, whom the plan gives nothing, goes on leave: the plan stands, and the page says a colleague's leave changed and offers to write again", async () => {
     const page = await open({ ...(await row()), "rpc.staff_on_leave": onLeave("rao", "2027-02-01", "2027-02-10") });
     expect(page.rahat).toMatchObject({ state: "written", stops: [], since: ["leave"], canWrite: true });
+  });
+
+  it("Mrs Rao, whom the plan suggests for a paper, for a responsibility or for the parents' meeting, goes on leave: that line goes, the classes stay, and the page says a colleague's leave changed", async () => {
+    // Her own leave is not among what this plan was made from, so only the lost line can say it.
+    const away = { "rpc.staff_on_leave": onLeave("rao", "2027-02-01", "2027-02-10") };
+    const from = await madeAt(away);
+    const papers = [PLAN.papers[0]!, { group: "e3b", staff: "rao", reason: "Has marked it before." }];
+    const duties = [{ duty: "r2", staff: "rao", reason: "" }, PLAN.duties[1]!];
+    const events = [{ event: "ptm", staff: "rao", what: "Meets the parents of 3-A." }];
+    const shown = async (plan: Partial<KeptPlan>, more: MockResponses) => {
+      const page = await open({ ...(await row({ plan: { ...PLAN, ...plan }, made_from: from })), ...more });
+      expect(takers(page)).toEqual(["English, 3-A: Ravi Nair", "English, 3-B: Ravi Nair"]);
+      return { since: page.rahat!.since, lines: [page.rahat!.papers.length, page.rahat!.duties.length, page.rahat!.events.length] };
+    };
+    expect(await shown({}, away)).toEqual({ since: [], lines: [2, 2, 1] });
+    expect(await shown({ papers }, away)).toEqual({ since: ["leave"], lines: [1, 2, 1] });
+    expect(await shown({ duties }, away)).toEqual({ since: ["leave"], lines: [2, 1, 1] });
+    expect(await shown({ events }, away)).toEqual({ since: ["leave"], lines: [2, 2, 0] });
+  });
+
+  it("Mrs Sharma's last day at the school, 28 February, is recorded after the plan was written: the page says the dates of the leave changed", async () => {
+    const leaving = { "staff.select": once([{ ...person("sharma", "Asha Sharma"), left_on: "2027-02-28" }, person("rao", "Neha Rao"), person("nair", "Ravi Nair"), person("verma", "Amit Verma"), person("office", "Office", "admin")]) };
+    const page = await open({ ...(await row()), ...leaving });
+    expect([...page.rahat!.stops, ...page.rahat!.since]).toEqual(["dates"]);
   });
 
   it("a colleague's leave late in hers, known when the plan was written, never makes it out of date as the days pass", async () => {

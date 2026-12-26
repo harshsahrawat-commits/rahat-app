@@ -224,6 +224,13 @@ describe("the word cover never reaches a teacher or the principal", () => {
       ["Cover 3-B first; 4-A is covered.", "Take 3-B first; 4-A is taken."],
       ["Coverage is short; no period is left uncovered.", "Substitution is short; no period is left without a teacher."],
       ["No extra cover periods on Monday.", "No extra substitution periods on Monday."],
+      ["These two cover every class.", "These two take every class."],
+      ["The colleague that covers 3-B also teaches 3-A.", "The colleague that takes 3-B also teaches 3-A."],
+      ["One covers 3-A and the other 3-B.", "One takes 3-A and the other 3-B."],
+      ["Two colleagues that cover 3-A are free; some cover 3-B.", "Two colleagues that take 3-A are free; some take 3-B."],
+      ["The 2 cover all four classes.", "The 2 take all four classes."],
+      ["Has two covers this month and one cover on Monday.", "Has two substitutions this month and one substitution on Monday."],
+      ["Has two cover periods on Monday; find some cover.", "Has two substitution periods on Monday; find some substitution."],
       ["COVERS every period; they can recover and discover more.", "Takes every period; they can recover and discover more."],
     ];
     for (const [from, to] of wrote) expect(inSubstitutionWords(from, [])).toBe(to);

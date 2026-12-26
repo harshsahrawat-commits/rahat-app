@@ -1072,7 +1072,8 @@ tenant-isolation suite compares). A new length holds at once.
   first; each to someone free in every period of its week, with no lesson then
   and not booked as a substitute then on any day still to be handed over, after what the
   plan has already given them, who already teaches its subject or one of its
-  Sections; in the school's cover order, those who know the class best first
+  Sections (a class they have only for a colleague's leave makes them no
+  teacher of its subject); in the school's cover order, those who know the class best first
   (its subject and a Section, then its subject, then a Section) and then the
   fewest periods from this plan and covers this month together, or the
   fewest first and then who knows it best; then by name. Unlike one period's
@@ -1097,7 +1098,9 @@ tenant-isolation suite compares). A new length holds at once.
   other responsibilities, and what each meeting or event needs, with a line
   of reason for each and a short summary. Someone who opens the page meanwhile
   sees it as soon as it is written. While it writes, and when it
-  fails, the rules' plan shows, and the page says which it is.
+  fails, the rules' plan shows, and the page says which it is. While it
+  writes a new one in place of a plan of its own that still holds, that plan
+  stays and the page says so.
   - **What it is sent** is `planText()` and nothing else: names of staff,
     classes, periods, dates, and the school's names of exams, tests, events
     and responsibilities. Never the kind of leave, the note or anything of a
@@ -1111,7 +1114,8 @@ tenant-isolation suite compares). A new length holds at once.
     or to nobody, which leaves it to the school, and only when no colleague
     is left for it as the plan is written. A sentence that suggests a
     temporary or outside teacher, or sharing one class between people, is
-    refused (Harsh, 22 Dec 2026). The periods of classes handed over already, for
+    refused (Harsh, 22 Dec 2026); sharing a class's results with parents, or
+    splitting a class into groups for a fair, is not that. The periods of classes handed over already, for
     this or another long leave, count, and the principal, where the school allows it, is given
     a class only when no other colleague is left for it as the plan is
     written (a colleague back from leave later leaves it standing). Words

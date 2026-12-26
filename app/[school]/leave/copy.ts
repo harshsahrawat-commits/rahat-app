@@ -194,6 +194,8 @@ export const LEAVE_COPY = {
         "Rahat's suggestion for the weeks they are away, from their classes, their other responsibilities, and the exams, tests and events coming up. It only suggests. Nothing changes until someone acts on it, and substitution for each day is still confirmed on the Substitution page, up to 14 days ahead.",
       written: (day: string) => `Written on ${day}.`,
       writing: "Rahat is writing its plan. It usually takes less than a minute. Until then, this is the plan by the school's rules.",
+      /** While the plan shown is Rahat's own, written earlier. */
+      writingAgain: "Rahat is writing a new plan. It usually takes less than a minute. This one stays until it is ready.",
       failed: "Rahat couldn't write its plan just now, so this is the plan by the school's rules.",
       byRules: "Until it is written again, this is the plan by the school's rules.",
       noMoreToday: "Rahat has written this plan as often as it may today. It can write it again tomorrow.",

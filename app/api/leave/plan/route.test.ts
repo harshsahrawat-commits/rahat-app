@@ -78,6 +78,15 @@ describe("writing Rahat's plan for a long leave", () => {
     expect(rpcs()).toEqual([]);
   });
 
+  it("of Mrs Sharma's two long leaves, the plan is written for the one asked about", async () => {
+    setup();
+    const second = { staffId: SHARMA, name: "Asha Sharma", startsOn: "2027-07-01", endsOn: "2027-08-31", waiting: false, arranges: true };
+    mockLeaves.mockResolvedValue([{ ...second, startsOn: "2027-01-04", endsOn: "2027-03-31" }, second]);
+    expect(await writeLongLeavePlan("sunrise", { ...INPUT, startsOn: "2027-07-01" })).toEqual({ ok: true });
+    expect(mockFacts.mock.calls[0]![1]).toEqual(second);
+    expect(await writeLongLeavePlan("sunrise", { ...INPUT, startsOn: "2027-05-01" })).toEqual({ ok: false, error: E.planNotSeen });
+  });
+
   it("while one is being written, or after six in a day, the model is not asked", async () => {
     setup({ "rpc.long_leave_plan_begin": { data: null } });
     expect(await writeLongLeavePlan("sunrise", INPUT)).toEqual({ ok: false, error: E.planWriting });
