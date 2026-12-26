@@ -6,9 +6,9 @@
     "node": ">=22"
   },
   "scripts": {
-    "postinstall": "node scripts/react-ping/patch.mjs",
+    "postinstall": "node scripts/react-ping/patch.mjs && node scripts/passed-on-saves/patch.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/react-ping/patch.mjs --before-build",
+    "prebuild": "node scripts/react-ping/patch.mjs --before-build && node scripts/passed-on-saves/patch.mjs",
     "build": "next build",
     "postbuild": "node scripts/react-ping/check-build.mjs",
     "start": "next start",

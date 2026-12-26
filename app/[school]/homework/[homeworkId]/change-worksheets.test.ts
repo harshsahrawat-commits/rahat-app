@@ -24,6 +24,7 @@ vi.mock("@/lib/attendance/register", async (original) => ({ ...(await original<o
 vi.mock("../../calendar-reads", () => ({
   schoolCalendars: async () => [{ startsOn: "2026-04-01", endsOn: "2027-03-31", calendar: { saturdays: null, classSaturdays: new Map(), days: [] } }],
 }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/app/actions/homework", () => ({
   setHomework: vi.fn(),
   changeHomework: mockChange,
