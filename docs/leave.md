@@ -677,7 +677,10 @@ principal approves all leave"):
 
 - **Who approves leave:** whoever holds "Leave approver" today and for which
   Classes and departments, or "the principal approves everyone's leave" while nobody does,
-  with a link to the Staff page, where it is given like any responsibility.
+  with a link to the Staff page, where it is given like any responsibility. A holder
+  added before their first day is not among today's: a line under the list says they
+  approve from that day, and until then the leave goes as if nobody held it
+  (`approverHoldings()`, as `leave_approvers()` decides, #1580).
 - **The leave year:** the year holding today, from `leave_year_of()`: its
   academic session, the month it begins in, or a short year; then any change
   waiting for the next leave year, and the short year it makes; then whether

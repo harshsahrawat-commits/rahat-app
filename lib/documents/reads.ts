@@ -13,6 +13,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
 import { todayInIndia } from "@/lib/attendance/register";
+import { ACCOUNT_KINDS } from "@/lib/roles";
 import { hasJoined } from "@/lib/school/joined";
 import { DELETED_DAYS, type CommentAnchor, type ShareAccess } from "./rules";
 
@@ -429,6 +430,9 @@ export async function shareCandidates(db: Db, c: { schoolId: string; userId: str
   return (await currentStaff(db, c)).filter((x) => x.userId !== c.userId).map(({ userId, name }) => ({ userId, name }));
 }
 
+/** The kinds of account signing_staff_today() asks to sign: staff, not the old 'parent' role word the vocabulary keeps. */
+const SIGNING_ROLES: readonly string[] = ACCOUNT_KINDS;
+
 /** A colleague on the school's current staff, and whether they can be asked to sign today. */
 export type StaffNow = Colleague & { signs: boolean };
 
@@ -454,7 +458,7 @@ export async function currentStaff(db: Db, c: { schoolId: string; now?: Date }):
     ) ?? [];
   return rows
     .filter((r) => r.user_id)
-    .map((r) => ({ userId: r.user_id as string, name: nameOf(r), signs: hasJoined(r, today) }))
+    .map((r) => ({ userId: r.user_id as string, name: nameOf(r), signs: SIGNING_ROLES.includes(r.role) && hasJoined(r, today) }))
     .sort((a, b) => a.name.localeCompare(b.name, "en-IN"));
 }
 

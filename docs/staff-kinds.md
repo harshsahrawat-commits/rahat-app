@@ -431,7 +431,12 @@ ahead counts until then like one who has left, in the relieving-letter checks
 (`staff_letter_being_written()`): their letter being signed stops no other letter about that
 person, and completing it is refused if another was issued first. A signing already waiting on
 someone whose joining day the school then moves ahead waits for that day, with nobody told: both
-cases are issue #1980.
+cases are issue #1980. The screens that repeat the rule ask it in one place, `lib/school/joined.ts`:
+the Documents signer list and its suggested signers leave out a colleague who has not joined
+(`currentStaff()`, `signersAmong()`), School set-up › Leave says such a Leave approver approves from
+their first day (`approverHoldings()`), and the Students page tells someone before their first day
+on which day the children open, in place of an empty register (`readFirstDayAhead()`). The suite
+compares each with the database on the same rows, before and on the joining day.
 
 **The tidy-up (`20261003230000_access_rule_tidy_up.sql`).** Column grants on `students` (all
 but `date_of_birth`, `father_name` and `mother_name`) and `class_roster` without them; table
