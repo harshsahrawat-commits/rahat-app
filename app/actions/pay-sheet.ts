@@ -28,10 +28,9 @@
  * alone.
  */
 
-import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { todayInIndia } from "@/lib/attendance/register";
-import { cellWords, eachCsvRow, openWorkbook } from "@/lib/documents/reading/sheet";
+import { sheetFile, type SheetFile } from "@/lib/documents/reading/sheet-file";
 import { emailPayslipsNote, payKeyUsed } from "@/lib/leaving/after-days";
 import { codeKey, matchRows } from "@/lib/pay/match";
 import { monthFromSlug, monthWords, payLines, rupees, type PayLine } from "@/lib/pay/payslip";
@@ -67,8 +66,6 @@ type Actor = Pick<StaffActor, "supabase" | "schoolId">;
 
 /** Who on the staff is not on the sheet: a few names, and how many more. */
 const MISSING_NAMED = 10;
-/** This many blank rows in a row end the sheet. */
-const BLANK_RUN = 1000;
 
 export type SheetCheck =
   | {
@@ -116,58 +113,13 @@ function monthOfSlug(slug: string): string | null {
   return first && first <= monthOf(todayInIndia()) ? first : null;
 }
 
-type FileRows = { ok: true; rows: string[][]; sheet: string; name: string; sha256: string };
+type FileRows = Extract<SheetFile, { ok: true }>;
 
-/** The file's first visible sheet (or the CSV) as rows of words, blank rows kept so each keeps its number. */
-async function rowsOf(file: FormDataEntryValue | null): Promise<FileRows | Refusal> {
-  if (!(file instanceof File) || file.size === 0) return { ok: false, error: words.errors.noFile };
-  if (file.size > SHEET_MAX_BYTES) return { ok: false, error: words.errors.tooBig };
-  const lower = file.name.toLowerCase();
-  if (!lower.endsWith(".csv") && !lower.endsWith(".xlsx")) return { ok: false, error: words.errors.notASheet };
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const sha256 = createHash("sha256").update(bytes).digest("hex");
-  const name = cut(file.name.replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ").trim(), 200).trim() || "sheet";
-  const rows: string[][] = [];
-  let filled = 0;
-  let blanks = 0;
-  let done = false;
-  const keep = (cells: string[]) => {
-    if (done) return false;
-    if (cells.every((c) => c.trim() === "")) {
-      // Blank rows are kept only under a filled one, so each row keeps its
-      // number; a long run of them (a sheet formatted far down) ends it.
-      blanks += 1;
-      done = blanks > BLANK_RUN;
-      return !done;
-    }
-    // A sheet with more people than any month's, its headings and a title above them.
-    filled += 1;
-    done = filled > SHEET_MAX_ROWS + 20;
-    for (; blanks > 0; blanks--) rows.push([]);
-    rows.push(cells);
-    return !done;
-  };
-  if (lower.endsWith(".csv")) {
-    const read = eachCsvRow(bytes, (row) => {
-      keep(row.slice(0, SHEET_MAX_COLUMNS));
-    });
-    return read ? { ok: true, rows, sheet: "CSV", name, sha256 } : { ok: false, error: words.errors.unreadable };
-  }
-  const workbook = await openWorkbook(bytes);
-  const sheet = workbook?.worksheets.find((ws) => ws.state === "visible");
-  if (!sheet) return { ok: false, error: words.errors.unreadable };
-  const width = Math.min(sheet.columnCount, SHEET_MAX_COLUMNS);
-  for (let r = 1; r <= sheet.rowCount; r++) {
-    const row = sheet.getRow(r);
-    const cells: string[] = [];
-    for (let c = 1; c <= width; c++) {
-      const cell = row.getCell(c);
-      // A merged cell's words belong to its first cell only, as readExcel() reads them.
-      cells.push(cell.isMerged && cell.master.address !== cell.address ? "" : cellWords(cell.value));
-    }
-    if (!keep(cells)) break;
-  }
-  return { ok: true, rows, sheet: sheet.name, name, sha256 };
+/** The file's first visible sheet (or the CSV) as rows of words, or why it could not be read, in words. */
+async function rowsOf(value: FormDataEntryValue | null): Promise<FileRows | Refusal> {
+  // A sheet with more people than any month's, its headings and a title above them.
+  const read = await sheetFile(value, { bytes: SHEET_MAX_BYTES, rows: SHEET_MAX_ROWS + 20, columns: SHEET_MAX_COLUMNS });
+  return read.ok ? read : { ok: false, error: words.errors[read.problem] };
 }
 
 /** The accounts office's choice of what each column holds, when the screen sent one. */
