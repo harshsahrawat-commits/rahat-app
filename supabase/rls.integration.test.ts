@@ -72810,6 +72810,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               expect(await send(say(r, "late", { minutes: 20 }))).toEqual(["saved"]);
               const school = ["Bus 4, to_school, late, 20, 1 told"];
               expect(await whoReads(as)).toEqual({ "Diya's mother": ["Diya, to_school, Bus 4, late, 20, Sector 21 market, 07:05"], "Mr Khan": school, admin: school });
+              await as(KHAN);
+              expect((await client.query("select finished_at from bus_messages_to_school($1, $2)", [S1, day(0)])).rows, "still on the road").toEqual([{ finished_at: null }]);
               // Kavita, on the same bus, sees that it is said, and by whom.
               const own = "select what, minutes, by_name as by, by_job as job, children from my_bus_messages($1)";
               for (const uid of [KAVITA, RAMESH]) {
@@ -73013,9 +73015,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               }
               await as(KAVITA);
               const wrong = [{}, { minutes: 0 }, { minutes: 181 }, { minutes: -5 }].flatMap((more) => [say(r, "late", more), say(r, "early", more)]);
-              expect(await send(...wrong, say(r, "stopped", { minutes: 0 }))).toEqual(Array(9).fill("bus_say_minutes"));
+              expect(await send(...wrong, say(r, "stopped", { minutes: 0 }), say(r, "stopped", { minutes: 181 }))).toEqual(Array(10).fill("bus_say_minutes"));
               expect(await send(say(r, "late", { minutes: 20, note: "x".repeat(201) }), say(r, "late", { minutes: "soon" }), say(r, "late", { minutes: 20, trip: "to_market" }), say(r, "late", { minutes: 20, day: day(1) }))).toEqual(["bus_tap_unreadable", "bus_tap_unreadable", "bus_tap_unreadable", "bus_tap_day"]);
-              expect(await send(say(r, "late", { minutes: 180 }), say(r, "stopped", { minutes: 1 }))).toEqual(["saved", "saved"]);
+              expect(await send(say(r, "early", { minutes: 1 }), say(r, "late", { minutes: 180 }), say(r, "stopped", { minutes: 180 }), say(r, "stopped", { minutes: 1 }))).toEqual(Array(4).fill("saved"));
               // Suresh drives Bus 4 from today: Ramesh speaks for it no more, not even in an emergency of today.
               await as(KHAN);
               await client.query(CREW, [r.four.bus, "driver", r.suresh, day(0)]);
@@ -73042,6 +73044,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               expect((await client.query(CREW_OF, [S1, r.kabir])).rows).toEqual([
                 { trip: SCHOOL, driver: "Suresh", marshal: "Kavita" },
                 { trip: HOME, driver: null, marshal: "Lata" },
+              ]);
+              // From tomorrow Kabir takes Bus 7 to school too, Lata is its marshal and Suresh drives it: nothing of that is read today.
+              await as(KHAN);
+              await client.query(PLACE, [r.kabir, r.seven.stops[0], [SCHOOL], day(1)]);
+              await as(null);
+              await client.query("update bus_crew set valid_from = $2 where staff_id = $1", [r.lata, day(1)]);
+              await client.query("insert into bus_crew (school_id, bus_id, staff_id, job, valid_from) values ($1, $2, $3, 'driver', $4)", [S1, r.seven.bus, r.suresh, day(1)]);
+              await as(GPAR2);
+              expect((await client.query(CREW_OF, [S1, r.kabir])).rows).toEqual([
+                { trip: SCHOOL, driver: "Suresh", marshal: "Kavita" },
+                { trip: HOME, driver: null, marshal: null },
               ]);
               for (const uid of [GPAR2, GPAR3, TSEC, OFF, KAVITA, P2]) {
                 await as(uid);
@@ -73953,6 +73966,94 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               await client.query(OFF_BUS, [r.diya, BOTH, day(-1)]);
               await as(MOTHER);
               expect(await familyReads()).toEqual(["Diya, to_school, Bus 4, late, 20, Sector 21 market, 07:05, over"]);
+            });
+          });
+
+          it.each(["Diya was Not here on Bus 4 before she was moved, and then does not ride", "Diya was moved before any tap on Bus 4, and is then Not here on Bus 7"])("Bus 4 is 15 minutes late, Diya is moved to Bus 7, and that is 40 minutes late: %s, and her mother goes on reading Bus 7, the bus Diya waited for last", async (how) => {
+            await inTx(async (as) => {
+              const r = await road(as);
+              const seven = { route: r.seven.route, trip: HOME };
+              const tapped = how.startsWith("Diya was Not here");
+              await as(KAVITA);
+              await send(say(r, "late", { trip: HOME, minutes: 15 }), tap(r, "start"), ...(tapped ? [tap(r, "not_here", r.diya)] : []));
+              await as(KHAN);
+              await client.query(PLACE, [r.diya, r.seven.stops[0], [HOME], day(0)]);
+              await as(MOTHER);
+              expect(await familyReads(), "while nothing is said of Bus 7, Bus 4's own stop and time").toEqual(["Diya, to_home, Bus 4, late, 15, Sector 21 market, 14:35, over"]);
+              await as(LATA);
+              expect(await send(say(r, "late", { ...seven, minutes: 40 }))).toEqual(["saved"]);
+              await as(MOTHER);
+              const line = "Diya, to_home, Bus 7, late, 40, TV Tower, 14:20";
+              expect(await familyReads()).toEqual([line]);
+              if (tapped) await client.query(SAY, [S1, r.diya, day(0), [HOME]]);
+              else {
+                await as(LATA);
+                expect(await send(tap(r, "start", undefined, seven), tap(r, "not_here", r.diya, seven))).toEqual(["saved", "saved"]);
+                await as(MOTHER);
+              }
+              expect(await familyReads()).toEqual([`${line}, over`]);
+            });
+          });
+
+          it("a phone whose clock is wrong still gives a message the right day, never one in the future: late, said today, and two emergencies on yesterday's way home", async () => {
+            await inTx(async (as) => {
+              const r = await road(as);
+              await as(KAVITA);
+              const wrong = { ago: 900_000_000 };
+              const yesterday = { day: day(-1), trip: HOME };
+              const messages = [say(r, "late", { trip: HOME, minutes: 20, ...wrong }), say(r, "emergency", { ...yesterday, ...wrong }), say(r, "emergency", { ...yesterday, ago: 0 })];
+              expect(await send(...messages)).toEqual(["saved", "saved", "saved"]);
+              await as(null);
+              const at = async (id: string) => one(await client.query<{ at: string }>("select to_char(at at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI') as at from bus_messages where id = $1", [id])).at;
+              expect(await Promise.all(messages.map((message) => at(message.id)))).toEqual([`${day(0)} 00:00`, `${day(-1)} 00:00`, `${day(-1)} 23:59`]);
+            });
+          });
+
+          it("Rohan rides Bus 4 only to school: when Kavita asks for help for him in the morning, Mr Khan reads his name", async () => {
+            await inTx(async (as) => {
+              const r = await road(as);
+              const rohan = await admitted("Rohan");
+              await as(KHAN);
+              await client.query(PLACE, [rohan, r.market, [SCHOOL], day(-5)]);
+              await as(KAVITA);
+              expect(await send(say(r, "emergency", { trip: SCHOOL, who: rohan }))).toEqual(["saved"]);
+              await as(KHAN);
+              expect(await schoolReads()).toEqual([expect.stringMatching(/^Bus 4, to_school, emergency, Rohan,/)]);
+            });
+          });
+
+          it("Lata was the marshal of Bus 4 only yesterday, and Kabir rode it only until then: her Emergency of the way home finds signal today, and Mr Khan reads his name and her as its marshal", async () => {
+            await inTx(async (as) => {
+              const r = await road(as);
+              await as(KHAN);
+              await client.query(PLACE, [r.kabir, r.market, [HOME], day(-5)]);
+              await as(null);
+              await client.query("update bus_places set valid_to = $2 where student_id = $1", [r.kabir, day(-1)]);
+              // Kavita was unwell yesterday, as Mr Khan wrote it the day before.
+              await client.query("update bus_changes set changed_at = now() - interval '3 days'");
+              await client.query("update bus_crew set valid_to = $2 where staff_id = any ($1)", [[r.kavita, r.lata], day(-2)]);
+              await client.query("insert into bus_crew (school_id, bus_id, staff_id, job, valid_from, valid_to) values ($1, $2, $4, 'marshal', $5, $5), ($1, $2, $3, 'marshal', $6, null), ($1, $7, $4, 'marshal', $6, null)", [S1, r.four.bus, r.kavita, r.lata, day(-1), day(0), r.seven.bus]);
+              await as(LATA);
+              const help = say(r, "emergency", { trip: HOME, day: day(-1), who: r.kabir, ago: 86_400 });
+              expect(await send(help)).toEqual(["saved"]);
+              await as(null);
+              expect((await client.query("select bus, by_name as by, by_job as job, student_id as child, marshal_staff_id as marshal from bus_messages where id = $1", [help.id])).rows)
+                .toEqual([{ bus: "Bus 4", by: "Lata", job: "marshal", child: r.kabir, marshal: r.lata }]);
+              await as(KHAN);
+              expect(await schoolReads(day(-1))).toEqual([expect.stringMatching(/^Bus 4, to_home, emergency, Kabir,.*Lata/)]);
+            });
+          });
+
+          it("from tomorrow Bus 4 comes to Sector 21 market at 06:50: late today, Diya's mother still reads today's 07:05", async () => {
+            await inTx(async (as) => {
+              const r = await road(as);
+              await as(null);
+              await client.query("update bus_stop_times set at = '06:50', valid_from = $2 where stop_id = $1 and trip = $3", [r.market, day(1), SCHOOL]);
+              await client.query("insert into bus_stop_times (school_id, stop_id, trip, at, valid_from, valid_to) values ($1, $2, $3, '07:05', $4, $5)", [S1, r.market, SCHOOL, day(-5), day(0)]);
+              await as(KAVITA);
+              expect(await send(say(r, "late", { minutes: 20 }))).toEqual(["saved"]);
+              await as(MOTHER);
+              expect(await familyReads()).toEqual(["Diya, to_school, Bus 4, late, 20, Sector 21 market, 07:05"]);
             });
           });
 
