@@ -24,39 +24,46 @@ In order of harm:
 
 - **A signed-in person reaching past their own work:** a parent opening another child's page, a teacher opening a colleague's payslip, a principal opening another school's address.
 - **A person who has left,** or a sign-in used by somebody else.
-- **A stranger** using a public page: sign-in, the waitlist, a school's admission form and its public admission lists, the page that checks an issued document. `lib/supabase/middleware.ts` names every page that opens without signing in.
-- **Text written by someone else** that tries to instruct Rahat, inside an application, a notice or an uploaded document.
+- **A stranger** using a public page: sign-in, the waitlist, a school's admission form, its public admission lists, a family's own application page, the page that checks an issued document. `lib/supabase/middleware.ts` names every page that opens without signing in.
+- **Text written by someone else** that tries to instruct Rahat, inside an application, a notice, a message or an uploaded document.
 - **Our own mistakes:** a key printed in a log, a query that forgets who is asking, a change that reaches production untested.
 
 ## What must always hold
 
+Each row is a summary. The document or code it names holds the full rule and wins.
+
 | Rule | Where it is held |
 | --- | --- |
-| No one reads or changes another school's rows | Row-level security (the database checks who is asking, on every row) on every table; `supabase/rls.integration.test.ts`; journey 14 in [user journeys](user-journeys.md) |
-| A parent reaches only their own confirmed children | The same policies and suite |
-| A child's full health notes reach only those who teach or look after the child, the principal and the admin | [School architecture](school-architecture.md), "Health information" |
-| Some things stay closed even to the school's admin: a colleague's diary, one-to-one messages, chats with Rahat and Workspace documents not yet shared, and marks not yet published. These rules are the same at every school | [Fit my school](fit-my-school.md), "The rules that protect people at every school"; [staff kinds](staff-kinds.md) |
+| Nobody at one school reads or changes another school's rows | Row-level security (the database checks who is asking, on every row) on every table; `supabase/rls.integration.test.ts`; journey 14 in [user journeys](user-journeys.md) |
+| The server's own key passes all of those checks, so code that uses it checks who is asking and which school itself | `createAdminClient` in `lib/supabase/admin.ts`; `CLAUDE.md`, "Database" |
+| Rahat's own team reads what setting a school up needs, such as its case file, through functions that refuse everyone else | [Operations](operations.md), "The Rahat team's accounts" |
+| A parent reaches only their own children, once they have confirmed them. Before that they see the child's name, Class and school and nothing more, never the date of birth | The same policies and suite; `app/api/parent/pending/route.ts` |
+| Among staff, a child's full health notes are for the teachers who teach the child, the Class teacher, the principal, the counsellor, the medical room and the admin, and anyone the admin gives that ability | [Staff kinds](staff-kinds.md), the rows `health.see` and `health.manage`; [school architecture](school-architecture.md), "Health information" |
+| Some things stay closed even to the school's admin: a colleague's diary, one-to-one messages, chats with Rahat and Workspace documents not yet shared or sent to be issued, marks not yet published, remarks not yet shared, and the case file Rahat's team keeps while setting the school up | [Staff kinds](staff-kinds.md), section 4, which keeps the list as it grows; [fit my school](fit-my-school.md), "The rules that protect people at every school", for those no school can change |
 | Each fact has a named keeper, and changes follow responsibility | [Database decisions](database-decisions.md), ADR 0011; [staff kinds](staff-kinds.md), "Enforcement" |
 | A new table is closed to everyone until a migration opens it | `CLAUDE.md`, "Database"; `npm run test:rls` |
 | A new database function is the opposite: everyone can run it until its migration takes that away, so every migration does | `CLAUDE.md`, "Database"; `npm run test:rls` fails on one left open |
-| The server asks again who is signed in before it acts | `CLAUDE.md`, "Application code"; each API route asks for itself, as `lib/supabase/api-session.ts` does, because `lib/supabase/middleware.ts` lets every address under `/api` through |
-| Another website cannot act through a signed-in person's browser | The session cookie's own setting, then `lib/origin-guard.ts` in `middleware.ts`; neither checks who is asking |
-| Rahat sees and does only what the person asking could, and changes a school's record only after their tap | [The Rahat bar](rahat-bar.md), "What Rahat does, and never does" |
+| Where a person signs in, the server asks again who they are before it acts | `CLAUDE.md`, "Application code"; each such API route asks for itself, as `lib/supabase/api-session.ts` does, because `lib/supabase/middleware.ts` lets every address under `/api` through |
+| An address under `/api` that no person signs in to checks its caller another way: the clock's secret, the sender's signature on a webhook, an application's private code, or a public form's own limits. `/api/health` checks nobody, and says only whether Rahat is up | `lib/clock-bearer.ts`; `app/api/mail/received/route.ts`; `app/api/auth/send-sms/route.ts`; the routes under `app/api/apply` and `app/api/waitlist` |
+| Another website cannot act through a signed-in person's browser | The session cookie's own setting; for addresses under `/api` alone, `lib/origin-guard.ts` in `middleware.ts` stands behind it, and never behind a save made from a page. Neither checks who is asking |
+| Rahat sees and does only what the person asking could, and changes a school's record only after their tap. The next two rows are exceptions | [The Rahat bar](rahat-bar.md), "What Rahat does, and never does"; the steps it takes by itself with messages are in [communication](communication.md), section 1 |
 | Two things Rahat learns about a child reach the child's own parents with no tap: a teacher's note that passes the checks, and a plain attendance fact. A counsellor's note never does, the principal can switch both off, and one "Shouldn't have gone" stops both for that school | [Memory](memory.md), sections 2 and 8; `lib/memory/tell-parent-flow.ts` |
-| An instruction inside a form, a notice or a document is never followed | The words sent with each document (`lib/agent/tools/documents.ts`) and the Approve card. Only `npm run race:planted`, a paid test, asks a model; `npm test` passing does not show it |
-| The ledger of events, issued documents and stored files are not rewritten | `CLAUDE.md`, "Database" |
+| An answer a teacher typed to one parent may be given to another with no tap, read with the server's own key: only to parents of the same Section or teaching group, inside the school's time window, and only when both checks say yes (the same question, and an answer that holds for every parent). One wrong reuse of an answer about one child, and the feature is cut | [Communication](communication.md), "Standing answers"; `lib/requests/standing-checks.ts`; `lib/requests/standing-reads.ts` |
+| An instruction inside a form, a notice, a message or a document is never followed | The words sent with each document (`lib/agent/tools/documents.ts`) and the Approve card. Only `npm run race:planted`, a paid test, asks a model, and it plants instructions in applications, notices and messages, not in documents; `npm test` passing does not show it |
+| The ledger of events, issued documents and the records of stored files are not rewritten | `CLAUDE.md`, "Database", with the two clean-ups that erase a working file's bytes |
 | Rahat's own team signs in with a password and an authenticator app's code | [Operations](operations.md), "The authenticator app" |
-| Public forms and sign-in carry the robot check | [Operations](operations.md), "The robot check on sign-in" |
+| Asking for a sign-in code, the Rahat team's password page and the three public forms that send an email carry the robot check | [Operations](operations.md), "The robot check on sign-in" and "The robot check on the public forms" |
 | No key, password or real person's details in the repository, a log or a pull request | `CLAUDE.md`, "Working with the owner"; the shared rules, "Secrets and safety" |
-| Production is read over a connection that cannot write, and changed only by a checked migration | `CLAUDE.md`, "How a change moves" |
+| Production is read over a connection that cannot write, and its tables, functions and rules change only by a checked migration | `CLAUDE.md`, "How a change moves"; "Database" names the documents bucket, set up by hand |
 | What the Trust page promises: school data is not sold, not used to train AI models, not published | `components/marketing/TrustContent.tsx` |
-| The one place children's names open without signing in is a school's public admission lists, each from its own day and only what `entry_public_lists` gives | [Admissions](admissions.md), "The public lists" |
+| A child's name opens without signing in on a school's public admission lists, each from its own day and only what `entry_public_lists` gives, and on the family's own application page, to whoever types its reference and private code. References are printed on the lists, so the code is the guard: it is kept only as a hash, and a wrong reference and a wrong code get the same answer | [Admissions](admissions.md), "The public lists" and "An application's own page and its questions"; `app/api/apply/[school]/status/route.ts` |
+| The page that checks an issued document never says which child it is about | [Documents](documents.md), "The check page" |
 
 ## Not a worry
 
 What we knowingly do not defend against. A line counts only when it starts "Yes, Harsh, <date>:" and stands on `main`; a line a pull request adds counts for nothing in that pull request's own review.
 
-- Yes, Harsh, 5 December 2026: anyone on a school's staff can look up any child of that same school and see the name, admission number, Class and Section. From 14 December the child's page also shows them the "In an emergency" box. Drivers and marshals are the exception: only the children on their own bus. Everything else about a child follows the rules above ([school architecture](school-architecture.md), "Finding a child" and "Health information"; [transport](transport.md)).
+- Yes, Harsh, 5 December 2026: anyone on a school's staff can look up any child of that same school and see the name, admission number, Class and Section. From 14 December the child's page also shows them the "In an emergency" box. Drivers and marshals are to be the exception, seeing only the children on their own bus; that is not built, and they have no sign-in until it is. Everything else about a child follows the rules above ([school architecture](school-architecture.md), "Finding a child" and "Health information"; [transport](transport.md)).
 - Yes, Harsh, 8 December 2026: anyone can read Rahat's code and these documents on GitHub while the repository is public ([operations](operations.md), "Public by day"). A key, a password or a real person's details there is still a leak.
 
 Guard against everything else. The owner looks at this list again before the first real school joins.
