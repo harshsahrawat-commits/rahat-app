@@ -107,6 +107,56 @@ describe("GET /api/parent/requests", () => {
     expect(supabase.callsFor("rpc.send_request")).toEqual([]);
   });
 
+  it("Ms Rao (teacher; Aarav's mother) finds only her family's conversations here, never one she holds as a teacher (#1942)", async () => {
+    const SANJAY = "00000000-0000-4000-8000-0000000000d1";
+    const OFFICE_ASKED = "00000000-0000-4000-8000-0000000000d2";
+    const COLLEAGUE = "00000000-0000-4000-8000-0000000000d3";
+    const RIYA = "11111111-2222-4333-8444-666666666666";
+    const row = (id: string, over: Record<string, unknown>) => ({
+      id,
+      school_id: SCHOOL,
+      kind: "question",
+      title: "Homework",
+      state: "open",
+      asker_kind: "staff",
+      asker_name: "Meena Das",
+      asker_staff_id: "s-das",
+      asker_student_id: null,
+      about_student_id: CHILD,
+      about_section_id: null,
+      about_on: null,
+      needed_by: null,
+      sent_at: "2026-11-09T04:00:00Z",
+      sent_on: "2026-11-09",
+      last_message_at: "2026-11-09T04:00:00Z",
+      last_message_side: "asker",
+      expires_on: "2026-11-16",
+      closed_at: null,
+      closed_side: null,
+      decline_reason: null,
+      decline_words: null,
+      ...over,
+    });
+    const to = (id: string, over: Record<string, unknown>) => ({ request_id: id, kind: "staff", staff_id: TEACHER, student_id: null, name: "Ms Rao", label: null, claimed_by: null, accepted_at: null, first_reply_at: null, reached_at: "2026-11-09T04:00:00Z", ...over });
+    const rows = [
+      // Sanjay Shah asked her, as a teacher, about his daughter Riya.
+      row(SANJAY, { asker_kind: "family", asker_name: "Sanjay Shah", asker_staff_id: null, asker_student_id: RIYA, about_student_id: RIYA }),
+      // The office asked Aarav's family about the relay.
+      row(OFFICE_ASKED, { title: "Sports day" }),
+      // A colleague asked her, as a teacher, about Aarav.
+      row(COLLEAGUE, { title: "Aarav's marks" }),
+    ];
+    const supabase = signedIn({
+      ...FAMILY,
+      "requests.select": (chain) => ({ data: chain.some((c) => c.method === "eq" && c.args[0] === "state") ? rows : [] }),
+      "request_recipients.select": { data: [to(SANJAY, {}), to(OFFICE_ASKED, { kind: "family", staff_id: null, student_id: CHILD, name: "Aarav Mehta's parents" }), to(COLLEAGUE, {})] },
+    });
+    const body = await (await GET(get())).json();
+    expect(body.requests.map((r: { id: string; side: string }) => [r.id, r.side])).toEqual([[OFFICE_ASKED, "recipient"]]);
+    // Asked of the database too, so the school's own closed ones never push the family's out of the newest 200.
+    expect(supabase.callsFor("requests").filter((c) => c.method === "in" && c.args[0] === "about_student_id").map((c) => c.args[1])).toEqual([[CHILD], [CHILD]]);
+  });
+
   it("502s on a failed read, never an empty list", async () => {
     signedIn({ ...FAMILY, "requests.select": { data: null, error: { message: "down" } } });
     expect((await GET(get())).status).toBe(502);

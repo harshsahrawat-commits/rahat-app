@@ -20,8 +20,8 @@ import { toChildDocuments, type ChildDocumentRow } from "@/lib/parent/documents"
 import type { ChildMark } from "@/lib/waiting/child-attendance";
 import { INFO_DAYS } from "@/lib/waiting/information";
 import { familyMeetings, type ParentMeetingRow } from "@/lib/my-calendar/family";
-import { familyMe, readFamily } from "@/lib/requests/family";
-import { readRequests, type RequestSummary } from "@/lib/requests/read";
+import { familyMe, readFamily, readFamilyRequests } from "@/lib/requests/family";
+import type { RequestSummary } from "@/lib/requests/read";
 import { readToldToFamily, type ToldToFamily } from "@/lib/memory/tellings";
 import { parentLeave } from "@/lib/children-leave/rows";
 import type { ChildLeave } from "@/lib/children-leave/leave";
@@ -152,11 +152,12 @@ export async function GET(req: Request) {
     Promise.all(children.map((c) => supabase.rpc("parent_child_substitutions", { stu: c.id }))),
     Promise.all(children.map((c) => supabase.rpc("parent_child_documents", { p_student: c.id }))),
     supabase.rpc("parent_meetings"),
-    // Every child of theirs decides whose a conversation is, one taken off the school's record too (#1593).
+    // Every child of theirs decides whose a conversation is, one taken off the school's record too (#1593);
+    // what they hold as staff at the school stays on the staff side (#1942).
     readFamily(supabase).then((own) => {
       if (!own.ok) throw own.error;
       familySchools = [...new Set(own.children.map((c) => c.schoolId))];
-      return readRequests(supabase, familySchools, familyMe(own.children));
+      return readFamilyRequests(supabase, familySchools, familyMe(own.children));
     }).then(
       (list): { data: RequestSummary[]; error: null } => ({ data: list, error: null }),
       (error: unknown) => ({ data: [] as RequestSummary[], error }),

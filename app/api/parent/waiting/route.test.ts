@@ -197,9 +197,53 @@ describe("GET /api/parent/waiting", () => {
     const withKabir = (own: unknown[]) => signedIn({ ...family, "requests.select": { data: [asked] }, "rpc.my_own_children": { data: own } });
     const waits = async () => (await (await GET(req())).json()).waiting.map((i: { key: string }) => i.key).filter((k: string) => k.includes("r-kabir"));
     withKabir(family["rpc.my_own_children"].data);
-    expect(await waits(), "someone else's child: the school's side, as the read alone would say").toHaveLength(1);
+    expect(await waits(), "someone else's child: never on the parent side, whichever side the read alone would say (#1942)").toEqual([]);
     withKabir([...family["rpc.my_own_children"].data, { student_id: KABIR, school_id: SCHOOL_A, on_parent_side: false }]);
     expect(await waits()).toEqual([]);
+  });
+
+  it("Ms Rao (teacher; Riya's mother): another family's question to her as a teacher waits on her staff side alone, and the school's question to Riya's family waits here (#1942)", async () => {
+    const SANJAYS = "00000000-0000-4000-8000-0000000000d1";
+    const row = (id: string, over: Record<string, unknown>) => ({
+      id,
+      school_id: SCHOOL_A,
+      kind: "question",
+      title: "Sports day",
+      state: "open",
+      asker_kind: "staff",
+      asker_name: "Meena Das",
+      asker_staff_id: "s-das",
+      asker_student_id: null,
+      about_student_id: RIYA,
+      about_section_id: null,
+      about_on: null,
+      needed_by: null,
+      sent_at: `${TODAY}T05:00:00Z`,
+      sent_on: TODAY,
+      last_message_at: `${TODAY}T05:00:00Z`,
+      last_message_side: "asker",
+      expires_on: "2026-11-05",
+      closed_at: null,
+      closed_side: null,
+      decline_reason: null,
+      decline_words: null,
+      ...over,
+    });
+    const to = (id: string, over: Record<string, unknown>) => ({ request_id: id, kind: "staff", staff_id: "s-rao", student_id: null, name: "Ms Rao", label: null, claimed_by: null, accepted_at: null, first_reply_at: null, reached_at: `${TODAY}T05:00:00Z`, ...over });
+    signedIn({
+      ...family,
+      "requests.select": {
+        data: [
+          row("r-sanjay", { title: "Dev Shah's homework", asker_kind: "family", asker_name: "Sanjay Shah", asker_staff_id: null, asker_student_id: SANJAYS, about_student_id: SANJAYS }),
+          row("r-relay", {}),
+        ],
+      },
+      "request_recipients.select": { data: [to("r-sanjay", {}), to("r-relay", { kind: "family", staff_id: null, student_id: RIYA, name: "Riya Sharma's parents" })] },
+    });
+    const body = await (await GET(req())).json();
+    const keys = [...body.waiting, ...body.information].map((i: { key: string }) => i.key);
+    expect(keys.filter((k) => k.includes("r-sanjay"))).toEqual([]);
+    expect(body.waiting.filter((i: { key: string }) => i.key.includes("r-relay"))).toHaveLength(1);
   });
 
   it("Kabir was her only child at that school: the office's answer about him still waits on her, and what she cleared there is read (#1593)", async () => {

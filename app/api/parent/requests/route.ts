@@ -1,8 +1,7 @@
 import { createRateLimiter } from "@/lib/rate-limit";
 import { todayInIndia } from "@/lib/attendance/register";
 import { checkRequest, isId, refusalFor, REQUEST_WORDS, sendArgs } from "@/lib/requests/compose";
-import { childToWriteAbout, familyMe, familyQuietLine, parentJson as json, readBody, readFamily } from "@/lib/requests/family";
-import { readRequests } from "@/lib/requests/read";
+import { childToWriteAbout, familyMe, familyQuietLine, parentJson as json, readBody, readFamily, readFamilyRequests } from "@/lib/requests/family";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 import { readData } from "@/lib/supabase/read-guard";
 
@@ -21,7 +20,8 @@ const words = REQUEST_WORDS.errors;
  * ones the school sent to the child's family, open ones first, then the
  * newest. Each says which side the family is on. Any confirmed parent of
  * the child reads the family's, as one side; row-level security answers
- * which (requests_i_see()), never this route.
+ * which (requests_i_see()). A parent who also works at the school may read
+ * more at work, and none of that is listed here (readFamilyRequests, #1942).
  *
  * POST /api/parent/requests — a parent writes to the school about one of
  * their children: to the child's Class teacher or a subject teacher, the
@@ -51,7 +51,7 @@ export async function GET(req: Request) {
   if (!family.ok) return failed(reads, session.user.id, family.error, "list");
   try {
     const schools = [...new Set(family.children.map((c) => c.schoolId))];
-    const requests = await readRequests(session.supabase, schools, familyMe(family.children));
+    const requests = await readFamilyRequests(session.supabase, schools, familyMe(family.children));
     return json({ ok: true, today: todayInIndia(), requests });
   } catch (e) {
     return failed(reads, session.user.id, e, "list");

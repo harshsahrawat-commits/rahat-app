@@ -77,6 +77,43 @@ describe("GET /api/parent/requests/[requestId]", () => {
     expect(body.quiet).toBeNull();
   });
 
+  it("Ms Rao (teacher; Aarav's mother) opens another family's question to her on the staff side alone: here it answers as a made-up id does (#1942)", async () => {
+    const asked = {
+      id: REQUEST,
+      school_id: SCHOOL,
+      kind: "question",
+      title: "Riya Shah's homework",
+      state: "open",
+      asker_kind: "family",
+      asker_name: "Sanjay Shah",
+      asker_staff_id: null,
+      asker_student_id: "11111111-2222-4333-8444-666666666666",
+      about_student_id: "11111111-2222-4333-8444-666666666666",
+      about_section_id: null,
+      about_on: null,
+      needed_by: null,
+      sent_at: "2026-11-09T04:00:00Z",
+      sent_on: "2026-11-09",
+      last_message_at: "2026-11-09T04:00:00Z",
+      last_message_side: "asker",
+      expires_on: "2026-11-16",
+      closed_at: null,
+      closed_side: null,
+      decline_reason: null,
+      decline_words: null,
+    };
+    signedIn({
+      ...FAMILY,
+      "requests.select": { data: asked },
+      "request_recipients.select": { data: { request_id: REQUEST, kind: "staff", staff_id: "t1", student_id: null, name: "Ms Rao", label: null, claimed_by: null, accepted_at: null, first_reply_at: null, reached_at: "2026-11-09T04:00:00Z" } },
+      "request_messages.select": { data: [] },
+    });
+    const theirs = await GET(new Request(url), params(REQUEST));
+    expect(theirs.status).toBe(404);
+    signedIn({ ...FAMILY, "requests.select": { data: null } });
+    expect(await theirs.json()).toEqual(await (await GET(new Request(url), params(REQUEST))).json());
+  });
+
   it("says which messages this parent wrote, and just after sending inside quiet hours, when the teacher will most likely see it", async () => {
     // Sent at 22:30 in India, read a minute later.
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-10T17:01:00Z") });
