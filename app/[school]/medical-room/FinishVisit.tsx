@@ -13,6 +13,8 @@ import { PrimaryButton, SecondaryButton, TextButton } from "../admin/ui/buttons"
 import { ChoiceGroup, FormMessage, TextAreaField, TextField, WIDTH } from "../admin/ui/fields";
 import { MEDICAL_ROOM_COPY } from "./copy";
 import { halfTyped } from "./half-typed";
+import { useHoldPage } from "./hold-page";
+import SavedVisit from "./SavedVisit";
 
 const w = MEDICAL_ROOM_COPY.form;
 const h = MEDICAL_ROOM_COPY.here;
@@ -25,8 +27,13 @@ export default function FinishVisit({ school, visitId, child, isToday }: { schoo
   const [given, setGiven] = useState("");
   const [leftAt, setLeftAt] = useState("");
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // A search, or another child's save, loads the page again: the medicine typed here and not saved asks first.
+  const letGo = useHoldPage(open && Boolean(ending || given || leftAt));
+
+  if (saved) return <SavedVisit />;
   if (!open) {
     return (
       <SecondaryButton type="button" aria-label={`${h.finish}: ${child}`} onClick={() => setOpen(true)}>
@@ -46,6 +53,8 @@ export default function FinishVisit({ school, visitId, child, isToday }: { schoo
     setError(null);
     const done = await finishMedicalVisit(school, { visitId, outcome: ending, given, leftAt }).catch(() => null);
     if (done?.ok) {
+      letGo();
+      setSaved(true);
       // A full page load, as NewVisit does (#252).
       window.location.assign(`/${school}/medical-room`);
       return;

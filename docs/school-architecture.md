@@ -2206,7 +2206,8 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   kept visit is also kept from the child's own parent who works at the school,
   whatever the state of the link and however long ago the child left
   (`linked_to_child()`), except from the nurse who wrote it, who has to finish
-  it. It knows a parent by the sign-in on the child's guardian record: a parent
+  it; a nurse whose own save such a visit refuses is not told that there is one
+  (`addMedicalVisit()`). It knows a parent by the sign-in on the child's guardian record: a parent
   on the staff whose record carries no sign-in is not recognised. A visit
   changes nothing in the attendance register.
   The nurse writes and finishes visits on the Medical room page

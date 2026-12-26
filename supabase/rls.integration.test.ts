@@ -15290,8 +15290,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                   const [read] = (await client.query<FamilyLine>("select * from family_medical_visits($1) where id = $2", [s.stuPriA, id])).rows;
                   const hears = read?.in_error_at ? "a mistake" : !read ? "Not told to the family" : read.reason_kept_back ? "The family is told without the reason" : null;
                   const of = `told ${tell}, ${outcome}, wrong ${wrong}`;
-                  // Of a wrong entry the page says only that they never heard of it, so a teacher does not mention it.
-                  if (wrong) expect(said, of).toBe(read ? null : "Not told to the family");
+                  // Of a wrong entry the page says that they never heard of it, or that they heard no reason, so a teacher does not mention it (review of #2016).
+                  if (wrong) expect(said, of).toBe(!read ? "Not told to the family" : read.reason_kept_back ? "The family knows it was a mistake, not the reason" : null);
                   else expect(hears, of).toBe(said);
                   if (wrong && tell) expect(hears, of).toBe("a mistake");
                   // One visit still open at a time, so it goes before the next.
@@ -15443,6 +15443,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await client.query("update medical_visits set written_by_staff_id = null, written_by_name = 'Ms Paul' where id = $1", [second]);
             await as(MED);
             expect(await idsNow("medical_visits")).toEqual([hers]);
+            // Another nurse's is still open: hers is refused though she reads none in the way, which the page must not tell her
+            // (addMedicalVisit(), app/actions/medical-visits.ts). An ended visit of his she can write.
+            await as(null);
+            await client.query("update medical_visits set outcome = null, left_at = null, finished_by_staff_id = null, finished_by_name = null, finished_at = null where id = $1", [second]);
+            await as(MED);
+            expect(await refusedVisit(s.stuPriA)).toMatchObject({ code: "23505", hint: "open" });
+            expect(await idsNow("medical_visits")).toEqual([hers]);
+            const third = await visit(s.stuPriA, { outcome: "back_to_class" });
+            expect((await idsNow("medical_visits")).sort()).toEqual([hers, third].sort());
           });
         });
 

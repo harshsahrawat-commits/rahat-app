@@ -10,11 +10,13 @@ import { useState } from "react";
 import { markVisitWrong } from "@/app/actions/medical-visits";
 import { ConfirmRemove } from "../admin/ui/buttons";
 import { MEDICAL_ROOM_COPY } from "./copy";
+import SavedVisit from "./SavedVisit";
 
 const w = MEDICAL_ROOM_COPY.wrong;
 
 export default function WrongEntry({ school, visitId, child, time }: { school: string; visitId: string; child: string; time: string }) {
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function mark() {
@@ -23,6 +25,7 @@ export default function WrongEntry({ school, visitId, child, time }: { school: s
     setError(null);
     const done = await markVisitWrong(school, { visitId }).catch(() => null);
     if (done?.ok) {
+      setSaved(true);
       // A plain reload, so the marked row shows (#252).
       window.location.reload();
       return;
@@ -31,6 +34,7 @@ export default function WrongEntry({ school, visitId, child, time }: { school: s
     setError(done && !done.ok ? done.error : MEDICAL_ROOM_COPY.errors.tryAgain);
   }
 
+  if (saved) return <SavedVisit />;
   return (
     <ConfirmRemove
       label={w.label}

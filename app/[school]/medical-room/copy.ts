@@ -48,6 +48,8 @@ export const MEDICAL_ROOM_COPY = {
     phone: "Sending the child home? Phone the family as well.",
     save: "Save visit",
     saving: "Saving…",
+    /** Seen for longer than a moment only when another child's half-written form keeps the page open. */
+    saved: "Saved. The lists show it once this page is loaded again.",
   },
   here: {
     heading: "Not finished",
@@ -87,6 +89,8 @@ export const MEDICAL_ROOM_COPY = {
     leftAt: "The time the child left must be after they came, on the same day and not later than now.",
     tellFamily: "This child's family is told of every visit. Tick Tell family, then save.",
     open: "This child is already in the medical room. Finish that visit first.",
+    /** The same refusal, to a nurse who can't read the visit in the way: a colleague kept it from her child's family, and she is his parent. */
+    stillHere: "Couldn't save this visit as Still here. Choose Back to class or Sent home, or ask a colleague in the medical room to write it.",
     finished: "This visit is already finished. Reload the page to see it.",
     wrong: "This visit is already marked as a wrong entry.",
     halfTime: "Finish typing the time, with am or pm, or clear it.",

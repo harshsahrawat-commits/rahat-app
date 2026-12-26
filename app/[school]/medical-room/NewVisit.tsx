@@ -8,7 +8,7 @@
  * decides (app/actions/medical-visits.ts).
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { addMedicalVisit } from "@/app/actions/medical-visits";
 import { REASON_WORDS, VISIT_REASONS } from "@/lib/medical-room/visits";
 import CheckChip from "../admin/ui/CheckChip";
@@ -16,6 +16,8 @@ import { PrimaryButton } from "../admin/ui/buttons";
 import { ChoiceGroup, FormMessage, TextAreaField, TextField, WIDTH } from "../admin/ui/fields";
 import { MEDICAL_ROOM_COPY } from "./copy";
 import { halfTyped } from "./half-typed";
+import { useHoldPage } from "./hold-page";
+import SavedVisit from "./SavedVisit";
 
 const w = MEDICAL_ROOM_COPY.form;
 const HERE = "here";
@@ -38,22 +40,15 @@ export default function NewVisit({
   const [leftAt, setLeftAt] = useState("");
   const [tellFamily, setTellFamily] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // One key for this form, so a second press after the connection dropped finds the visit the first one saved.
   const key = useRef<string | null>(null);
   const left = ending !== HERE;
 
   // The list below finishes other children's visits with a full page load, so words typed here and not saved ask first.
-  const saved = useRef(false);
   const typed = Boolean(reason || details || given || cameAt || left || !tellFamily);
-  useEffect(() => {
-    if (!typed) return;
-    const hold = (e: BeforeUnloadEvent) => {
-      if (!saved.current) e.preventDefault();
-    };
-    window.addEventListener("beforeunload", hold);
-    return () => window.removeEventListener("beforeunload", hold);
-  }, [typed]);
+  const letGo = useHoldPage(typed);
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -78,7 +73,8 @@ export default function NewVisit({
       key: key.current,
     }).catch(() => null);
     if (done?.ok) {
-      saved.current = true;
+      letGo();
+      setSaved(true);
       // A full page load: Next.js 15.5 can keep a page's old content after a server action (#252).
       window.location.assign(`/${school}/medical-room`);
       return;
@@ -87,6 +83,7 @@ export default function NewVisit({
     setError(done && !done.ok ? done.error : MEDICAL_ROOM_COPY.errors.tryAgain);
   }
 
+  if (saved) return <SavedVisit />;
   return (
     <form noValidate onSubmit={(e) => void save(e)} aria-labelledby="new-visit" className="flex flex-col gap-6">
       <h2 id="new-visit" className="font-heading font-semibold text-text text-[22px] leading-tight">

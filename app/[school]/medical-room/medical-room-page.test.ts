@@ -37,7 +37,14 @@ describe("the Medical room page", () => {
 
   it("a new visit is offered only when the database says it would be saved", () => {
     expect(page).toMatch(/supabase\.rpc\("staff_may_add_medical_visit", \{ p_student: studentId \}\)/);
+    expect(page).toMatch(/const \[children, card, mayAdd, mayBePrivate\] = await Promise\.all\(/);
+    expect(page).toMatch(/mayAdd: mayAdd === true,/);
     expect(page).toMatch(/picked\.mayAdd \? \(\s*<NewVisit/);
+  });
+
+  it("only a visit of today stands in the way of a new one: one that yesterday left open stays under Not finished, and today's can be written", () => {
+    expect(page).toMatch(/const alreadyHere = picked \? open\.find\(\(v\) => v\.student_id === picked\.child\.id && v\.came_on === today\) : undefined;/);
+    expect(page).toMatch(/\{alreadyHere \? \(/);
   });
 
   it("a child who has left is still shown by name when picked, without his emergency card, and the page says why no visit can be written", () => {
@@ -55,10 +62,31 @@ describe("the Medical room page", () => {
   it("a visit half written for Aarav asks before the page is left, since finishing Kabir's below it loads the page again; a saved one does not ask", () => {
     const form = code("NewVisit.tsx");
     expect(form).toMatch(/const typed = Boolean\(reason \|\| details \|\| given \|\| cameAt \|\| left \|\| !tellFamily\);/);
-    expect(form).toMatch(/if \(!saved\.current\) e\.preventDefault\(\);/);
-    expect(form).toMatch(/window\.addEventListener\("beforeunload", hold\);/);
-    expect(form.indexOf("saved.current = true;")).toBeGreaterThan(0);
-    expect(form.indexOf("saved.current = true;")).toBeLessThan(form.indexOf("window.location.assign("));
+    expect(form).toMatch(/const letGo = useHoldPage\(typed\);/);
+    const hold = code("hold-page.ts");
+    expect(hold).toMatch(/if \(!saved\.current\) e\.preventDefault\(\);/);
+    expect(hold).toMatch(/window\.addEventListener\("beforeunload", hold\);/);
+    expect(hold).toMatch(/if \(!typed\) return;/);
+    expect(hold).toMatch(/saved\.current = true;/);
+    expect(form.indexOf("letGo();")).toBeGreaterThan(0);
+    expect(form.indexOf("letGo();")).toBeLessThan(form.indexOf("window.location.assign("));
+  });
+
+  it("the medicine typed under Also given for Kabir asks in the same way when Ms Joseph searches for Aarav before saving it; a form she cancelled does not", () => {
+    const form = code("FinishVisit.tsx");
+    expect(form).toMatch(/const letGo = useHoldPage\(open && Boolean\(ending \|\| given \|\| leftAt\)\);/);
+    expect(form.indexOf("letGo();")).toBeGreaterThan(0);
+    expect(form.indexOf("letGo();")).toBeLessThan(form.indexOf("window.location.assign("));
+  });
+
+  it("when she stays on the page for another child's half-written form, a saved one says it is saved, never Saving for good", () => {
+    for (const [file, leaves] of [["NewVisit.tsx", "window.location.assign("], ["FinishVisit.tsx", "window.location.assign("], ["WrongEntry.tsx", "window.location.reload("]]) {
+      const form = code(file);
+      expect(form, file).toMatch(/if \(saved\) (return <SavedVisit \/>|\{\s*return <SavedVisit \/>;\s*\})/);
+      expect(form.indexOf("setSaved(true);"), file).toBeGreaterThan(0);
+      expect(form.indexOf("setSaved(true);"), file).toBeLessThan(form.indexOf(leaves));
+    }
+    expect(MEDICAL_ROOM_COPY.form.saved).toBe("Saved. The lists show it once this page is loaded again.");
   });
 
   it("Finish asks how the visit ended, never where the child is now: it may be yesterday's", () => {

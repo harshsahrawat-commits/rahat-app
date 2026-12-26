@@ -85,7 +85,23 @@ export async function addMedicalVisit(slug: string, input: NewVisit): Promise<Vi
     p_tell_family: tell,
     p_key: input.key.toLowerCase(),
   });
-  if (error) return error.code === "42501" ? refuse(words.child) : failed(error);
+  if (error?.code === "42501") return refuse(words.child);
+  if (error && isOpen(error)) {
+    // The visit in the way may be one she can't read: a colleague kept it from the child's family, and she is his
+    // parent. Then the words must not tell her that there is one (review of #2016).
+    const inTheWay = await supabase
+      .from("medical_visits")
+      .select("id")
+      .eq("school_id", schoolId)
+      .eq("student_id", studentId)
+      .eq("came_on", today)
+      .is("outcome", null)
+      .is("in_error_at", null)
+      .maybeSingle();
+    if (inTheWay.error) return failed(inTheWay.error);
+    return refuse(inTheWay.data ? words.open : words.stillHere);
+  }
+  if (error) return failed(error);
   redraw(slug, studentId);
   return { ok: true };
 }
@@ -144,18 +160,18 @@ const HINTS: Record<string, string> = {
   outcome: words.ending,
   left_at: words.leftAt,
   tell_family: words.tellFamily,
-  open: words.open,
   saved: words.saved,
   finished: words.finished,
   in_error: words.wrong,
 };
 
+/** Refused because the child has a visit of today still open. Two nurses at once: the index that keeps one open visit a child refuses the second, with no hint. */
+const isOpen = (error: { code?: string; hint?: string | null }) => error.hint === "open" || (error.code === "23505" && !error.hint);
+
 function said(error: { code?: string; hint?: string | null; message?: string }): string {
   if (error.code === "42501") return words.notAllowed;
   const known = error.hint ? HINTS[error.hint] : undefined;
   if (known) return known;
-  // Two nurses at once: the index that keeps one open visit a child refuses the second, with no hint.
-  if (error.code === "23505") return words.open;
   console.error("[medical-visits] save failed:", error.code, error.message);
   return words.tryAgain;
 }
