@@ -516,6 +516,46 @@ describe("family_calendar", () => {
     expect(JSON.stringify((out.output as { closedDays: unknown }).closedDays)).not.toContain("Sunday");
   });
 
+  it("gives each child's time on a PTM when the school gives times by roll number, as the family's School calendar does", async () => {
+    const times = { from: "09:00", per_slot: 15, minutes: 60 };
+    const r = reads({
+      places: vi.fn(async (_db, id: string) => [{ ...place([ptm]), ptm: { rollNo: id === AARAV.id ? "16" : null, times } }]),
+    });
+    const out = await run(tool("family_calendar", r, context([AARAV, RIYA])), { from: "2026-11-08", to: "2026-11-15" });
+    expect(out.output).toMatchObject({
+      entries: [
+        {
+          kind: "PTM",
+          name: "PTM",
+          for: ["Aarav Mehta", "Riya Mehta"],
+          times: ["Aarav Mehta: 10 am to 11 am (roll numbers 16 to 30)", "Riya Mehta: no time by roll number. Ask the Class teacher."],
+        },
+      ],
+    });
+  });
+
+  it("gives no time to a holiday such as the Diwali break, only to the PTM, when the school gives times by roll number", async () => {
+    const times = { from: "09:00", per_slot: 15, minutes: 60 };
+    const r = reads({ places: vi.fn(async () => [{ ...place([diwali, ptm]), ptm: { rollNo: "16", times } }]) });
+    const out = await run(tool("family_calendar", r, context([AARAV])), { from: "2026-11-08", to: "2026-11-15" });
+    const entries = (out.output as { entries: { name: string; times?: string[] }[] }).entries;
+    expect(entries.map((e) => [e.name, e.times])).toEqual([
+      ["Diwali break", undefined],
+      ["PTM", ["Aarav Mehta: 10 am to 11 am (roll numbers 16 to 30)"]],
+    ]);
+  });
+
+  it("reads each place's roll number and the school's times with the child's calendar", async () => {
+    const db = createMockSupabase({
+      responses: {
+        "rpc.parent_child_calendar": { data: [{ place_from: "2026-04-01", place_to: null, session_starts: "2026-04-01", session_ends: "2027-03-31", kind: "place", name: null, starts_on: null, ends_on: null, saturdays: null, day_id: null, whole_school: null, created_at: null }], error: null },
+        "rpc.parent_child_ptm_times": { data: [{ place_from: "2026-04-01", place_to: null, session_starts: "2026-04-01", roll_no: "16", ptm_times: { from: "09:00", per_slot: 15, minutes: 60 } }], error: null },
+      },
+    });
+    const [got] = await REAL_PARENT_READS.places(db as never, AARAV.id);
+    expect(got!.ptm).toEqual({ rollNo: "16", times: { from: "09:00", per_slot: 15, minutes: 60 } });
+  });
+
   it("refuses more than two months at once", async () => {
     expect((await run(tool("family_calendar"), { from: "2026-11-01", to: "2027-02-01" })).line).toBe("Too many days");
   });
