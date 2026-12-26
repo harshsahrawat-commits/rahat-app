@@ -22516,6 +22516,71 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Zoya, admitted in 2019, left in 2020 and admitted again in 2024: the office corrects the first of the two, and the second stays as it is", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const classI = await insClassLevel(S1, "Class I", "1", 1);
+          const zoya = await insId("insert into students (school_id, full_name) values ($1, 'Zoya, admitted again') returning id", [S1]);
+          const add = "insert into student_admissions (school_id, student_id, admitted_on, class_level_id, left_on, leaving_reason) values ($1, $2, $3, $4, $5, $6) returning id";
+          await client.query(add, [S1, zoya, "2019-04-04", s.lvl3, "2020-03-31", "Moved away"]);
+          await client.query(add, [S1, zoya, "2024-04-01", s.lvl3, null, null]);
+          await as(OFF);
+          expect(await correct(zoya, "2019-04-04", "2019-04-08", classI, "Admission register, page 9")).toBeNull();
+          expect((await client.query("select admitted_on::text as day, class_level_id as klass from student_admissions where student_id = $1 order by admitted_on", [zoya])).rows).toEqual([
+            { day: "2019-04-08", klass: classI },
+            { day: "2024-04-01", klass: s.lvl3 },
+          ]);
+        });
+      });
+
+      it("a day Rahat filled in is confirmed unchanged where only the day was filled in, and its mark goes", async () => {
+        await inTx(async (as) => {
+          const diya = await loaded(as, "Diya, from a list with the Class and no day", "2026-04-01", { day: true, klass: false });
+          await as(OFF);
+          expect(await correct(diya, "2026-04-01", "2026-04-01", s.lvl3, "Admission register, page 5")).toBeNull();
+          expect((await admissionOf(diya)).day_filled).toBe(false);
+        });
+      });
+
+      it("the last day each rule allows is allowed: the day the child was born, the day they left, today, and a reason of exactly 200 characters", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+          const zoya = await insId("insert into students (school_id, full_name, date_of_birth) values ($1, 'Zoya, left without a place', '2015-06-01') returning id", [S1]);
+          await client.query("insert into student_admissions (school_id, student_id, admitted_on, class_level_id, left_on, leaving_reason) values ($1, $2, '2019-04-04', $3, '2020-03-31', 'Moved away')", [S1, zoya, s.lvl3]);
+          const meera = await insId("insert into students (school_id, full_name) values ($1, 'Meera, with no place yet') returning id", [S1]);
+          await client.query("insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, '2019-04-04', $3)", [S1, meera, s.lvl3]);
+          await as(OFF);
+          expect(await correct(zoya, "2019-04-04", "2020-03-31", s.lvl3, "Register")).toBeNull();
+          expect(await correct(zoya, "2020-03-31", "2015-06-01", s.lvl3, "r".repeat(200))).toBeNull();
+          expect(await correct(meera, "2019-04-04", today, s.lvl3, "Register")).toBeNull();
+        });
+      });
+
+      it("the office cannot add an admission whose day is marked as filled in by Rahat", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const ravi = await insId("insert into students (school_id, full_name) values ($1, 'Ravi, typed in by hand') returning id", [S1]);
+          await as(OFF);
+          expect((await attempt("insert into student_admissions (school_id, student_id, admitted_on, class_level_id, admitted_on_filled_in) values ($1, $2, '2019-04-04', $3, true)", [S1, ravi, s.lvl3]))?.hint).toBe("admission_filled_in_is_rahats");
+        });
+      });
+
+      it("Kabir, admitted from a day 90 days ahead, has only his Class put right and keeps that day, while moving him to another coming day is still refused", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const ahead = one(await client.query<{ d: string; later: string }>(`select (${TODAY} + 90)::text as d, (${TODAY} + 91)::text as later`));
+          const classI = await insClassLevel(S1, "Class I", "1", 1);
+          const kabir = await insId("insert into students (school_id, full_name) values ($1, 'Kabir, joining next term') returning id", [S1]);
+          await client.query("insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, $3, $4)", [S1, kabir, ahead.d, s.lvl3]);
+          await as(OFF);
+          expect((await correct(kabir, ahead.d, ahead.later, s.lvl3, "Register"))?.hint).toBe("admission_after_today");
+          expect(await correct(kabir, ahead.d, ahead.d, classI, "Admission register, page 3")).toBeNull();
+          const after = await admissionOf(kabir);
+          expect([after.admitted_on, after.class_level_id]).toEqual([ahead.d, classI]);
+        });
+      });
+
       it("a day after the child left is refused, and a day after today is refused for a child with no place", async () => {
         await inTx(async (as) => {
           await as(null);

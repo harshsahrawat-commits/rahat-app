@@ -124128,7 +124128,7 @@
     },
     {
      "action": "first-admission.correctFirstAdmission",
-     "at": "app/[school]/students/[studentId]/FirstAdmission.tsx:26",
+     "at": "app/[school]/students/[studentId]/FirstAdmission.tsx:30",
      "from": "screen"
     },
     {

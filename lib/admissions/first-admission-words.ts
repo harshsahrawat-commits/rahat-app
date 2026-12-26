@@ -5,7 +5,8 @@
  * both values (correct_first_admission(), migration 20261227140000). Its
  * refusals arrive as hints and are put in words here. A certificate already
  * printed, or still being signed, stays as it is: the box names each one
- * before Save, as "Correct" beside a child's last day does (#1932).
+ * before Save, as "Correct" beside a child's last day does (#1932), and
+ * says that one started and not yet issued keeps the old day and Class too.
  */
 
 import { dayInWords } from "@/lib/school/dates";
@@ -27,6 +28,8 @@ export const FIRST_ADMISSION_WORDS = {
   printed: "Certificates already printed keep what they show:",
   signing: "Certificates still being signed are issued as they were sent:",
   makeAgain: "Make a new certificate to print the corrected day and Class.",
+  /** Always said: a certificate started in the Workspace was filled in when it was made, and Issue does not fill it in again. */
+  drafts: "A certificate already started, and not yet issued, keeps the old day and Class: make it again after you save.",
   admittedOn: "Admitted on",
   classJoined: "Class joined",
   pickClass: "Choose Class",

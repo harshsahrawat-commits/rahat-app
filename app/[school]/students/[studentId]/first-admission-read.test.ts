@@ -84,6 +84,8 @@ describe("Aarav's first admission on his page", () => {
       { line: "Corrected on 27 December 2026, from 1 April 2026: Admission register, page 12" },
     ]);
     expect(supabase.callsFor("first_admission_corrections").find((c) => c.method === "order")?.args).toEqual(["recorded_at", { ascending: false }]);
+    // Only Aarav's own corrections, in his school: a colleague's corrections of another child never show on his page.
+    expect(filters(supabase.callsFor("first_admission_corrections"))).toEqual([["eq", "school_id", SCHOOL], ["eq", "student_id", AARAV]]);
     expect(filters(supabase.callsFor("staff"))).toEqual([["eq", "school_id", SCHOOL], ["in", "id", ["st-gupta"]]]);
   });
 

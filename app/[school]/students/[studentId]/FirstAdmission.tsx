@@ -11,7 +11,11 @@
  *
  * "Correct", for whoever admits this child, opens the day, the Class and a
  * reason, and first names the certificates it leaves as they are: those
- * printed, and those still being signed. The database decides the rest
+ * printed, those still being signed, and any started and not yet issued.
+ * The box is filled when Correct is pressed, from the admission as the page
+ * shows it then, so a redraw after a colleague's correction is what it
+ * starts from; what Rahat filled in starts empty, so a save never confirms
+ * a stand-in day or Class nobody typed. The database decides the rest
  * (correct_first_admission(), migration 20261227140000) and keeps both
  * values; its refusals come back in words. The action revalidates the page,
  * so it redraws with the corrected day (useSetupAction).
@@ -54,13 +58,27 @@ export default function FirstAdmission({
   today: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [day, setDay] = useState(admission?.admittedOn ?? "");
-  const [classId, setClassId] = useState(admission && !admission.classFilledIn ? (admission.classLevelId ?? "") : "");
+  // The day and Class the page showed when Correct was pressed, sent as what stood, so a colleague's
+  // correction made while the box was open is refused (admission_changed), never laid over.
+  const [shown, setShown] = useState<{ day: string; classLevelId: string | null } | null>(null);
+  const [day, setDay] = useState("");
+  const [classId, setClassId] = useState("");
   const [why, setWhy] = useState("");
   const { pending, error, done, run, setError } = useSetupAction();
+  // A child admitted from a coming day keeps that day while only the Class is put right (the database allows it).
+  const latest = admission && admission.admittedOn > today ? admission.admittedOn : today;
 
+  const start = () => {
+    if (!admission) return;
+    setShown({ day: admission.admittedOn, classLevelId: admission.classLevelId });
+    setDay(admission.dayFilledIn ? "" : admission.admittedOn);
+    setClassId(admission.classFilledIn ? "" : (admission.classLevelId ?? ""));
+    setWhy("");
+    setError(null);
+    setOpen(true);
+  };
   const save = () =>
-    run(() => correctFirstAdmission(school, { studentId, was: admission!.admittedOn, wasClassLevelId: admission!.classLevelId, admittedOn: day, classLevelId: classId, why }), {
+    run(() => correctFirstAdmission(school, { studentId, was: shown!.day, wasClassLevelId: shown!.classLevelId, admittedOn: day, classLevelId: classId, why }), {
       doneMessage: W.done,
       onDone: () => {
         setOpen(false);
@@ -69,8 +87,6 @@ export default function FirstAdmission({
     });
   const close = () => {
     setOpen(false);
-    setDay(admission?.admittedOn ?? "");
-    setClassId(admission && !admission.classFilledIn ? (admission.classLevelId ?? "") : "");
     setWhy("");
     setError(null);
   };
@@ -89,7 +105,7 @@ export default function FirstAdmission({
       ))}
       {admission && canCorrect && !open ? (
         <dd>
-          <TextButton type="button" aria-label={`${W.correct} ${W.label}`} onClick={() => setOpen(true)}>
+          <TextButton type="button" aria-label={`${W.correct} ${W.label}`} onClick={start}>
             {W.correct}
           </TextButton>
         </dd>
@@ -117,12 +133,13 @@ export default function FirstAdmission({
                 <p className="text-[15px] leading-[1.5] text-muted">{W.makeAgain}</p>
               </div>
             ) : null}
+            <p className="text-[15px] leading-[1.5] text-muted">{W.drafts}</p>
             <TextField
               id="first-admission-day"
               type="date"
               label={W.admittedOn}
               value={day}
-              max={today}
+              max={latest}
               readOnly={pending}
               after={dayWithWeekday(day)}
               width={WIDTH.date}

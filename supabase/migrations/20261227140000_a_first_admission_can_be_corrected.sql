@@ -31,7 +31,7 @@
 --      and then refuses one that would cover another admission's days.
 --   §4 correct_first_admission(): whoever admits the child corrects the day
 --      and the Class of their first admission from the school's admission
---      register, and both marks are cleared. A day after today, before the
+--      register, and both marks are cleared. A new day after today, before the
 --      child was born, after they left, or after a day the school already has
 --      them on record (a place in a Section, a house, club or team, a bus, a
 --      library book) is refused, and so is a page read before someone else
@@ -299,7 +299,9 @@ begin
     raise exception 'a first admission needs its day'
       using errcode = 'check_violation', hint = 'admission_day_needed';
   end if;
-  if p_admitted_on > v_today then
+  -- A day after today is refused only when it is a new one: a child admitted in
+  -- March from 1 April can still have their Class put right before April.
+  if p_admitted_on > v_today and p_admitted_on is distinct from v_adm.admitted_on then
     raise exception 'a first admission cannot be after today (child %)', p_student
       using errcode = 'check_violation', hint = 'admission_after_today';
   end if;

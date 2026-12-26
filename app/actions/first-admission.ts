@@ -7,7 +7,7 @@
  * decides everything (correct_first_admission(), migration 20261227140000):
  * who may (whoever admits this child, the admin included), that the
  * admission's day and Class are still the ones the page showed, that the day
- * is no later than today, their last day or a day the school already has the
+ * is no later than today (unless it is the day that stands), their last day or a day the school already has the
  * child on record (in a Section, a house, club or team, a bus, a library
  * book), and no earlier than their birth, and that the Class is the
  * school's. It keeps what stood before beside the reason and clears what the
