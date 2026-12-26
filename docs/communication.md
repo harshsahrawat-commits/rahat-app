@@ -131,8 +131,18 @@ address book), `send_request()`, `reply_to_request()`, `accept_request()`,
 `claim_request()` and the clock's `requests_upkeep()`, and for a member of
 staff in their last days after leaving `send_question_after_leaving()`, to the
 office only (`docs/leaving.md`); `requests_i_see()` decides who reads a request, and neither the principal nor the admin is in it
-for a conversation they are not part of (decision 9). Nothing is deleted, by
-either side (decision 14). What the build settled:
+for a conversation they are not part of (decision 9). On an admin account
+handed on to the next person, the next holder reads none of its one-to-one
+messages with colleagues from before (`staff.held_since`, migration
+`20261223150000`; [leaving](leaving.md), "When the admin account is handed
+on"), and in the conversations it does read, what the account wrote before
+the hand-over carries the person before's name, never "You". A conversation
+the hand-over closed reads "Admin account handed on" with Rahat's line in
+"For your information" on either side, never seven quiet days, also for late
+work closed after its last day (Rahat's line alone tells the two closes apart),
+and each one that stays open goes on in the next holder's name, the one change
+of name a conversation takes, for what had reached the account or been sent by
+the moment of the hand-over. Nothing is deleted, by either side (decision 14). What the build settled:
 
 - **States.** A request is open, done, declined (with one of five reasons, and
   words for "Other"), expired or withdrawn. "Answered" is the recipient's
@@ -264,7 +274,8 @@ admin's bell only in a department the admin is in. Nothing is cleared by
 hand. "For your information" tells the asker of a
 decline with its reason, Rahat closing it (seven quiet days, or the register
 taken), the recipient's Done and every move, and tells the recipient of the
-asker's Done or taking it back (on a department's request, only the people
+asker's Done or taking it back, and either side of Rahat closing it because
+the admin account was handed on (on a department's request, only the people
 in the department today and whoever was handling it when it ended, not the
 admin outside it, #950), for 30 days or until cleared. Each item opens
 the conversation on the Messages page, which R4 (staff) and R5 (families)
