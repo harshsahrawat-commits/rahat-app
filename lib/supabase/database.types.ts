@@ -9411,6 +9411,8 @@ export type Database = {
           school_id: string
           staff_id: string | null
           student_id: string | null
+          told_before: string[]
+          told_due: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -9435,6 +9437,8 @@ export type Database = {
           school_id: string
           staff_id?: string | null
           student_id?: string | null
+          told_before?: string[]
+          told_due?: string | null
           updated_at?: string
         }
         Update: {
@@ -9458,6 +9462,8 @@ export type Database = {
           school_id?: string
           staff_id?: string | null
           student_id?: string | null
+          told_before?: string[]
+          told_due?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -9604,6 +9610,120 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      medical_visits: {
+        Row: {
+          came_at: string
+          came_on: string
+          came_typed: boolean
+          details: string | null
+          finished_at: string | null
+          finished_by_name: string | null
+          finished_by_staff_id: string | null
+          given: string | null
+          id: string
+          in_error_at: string | null
+          in_error_by_name: string | null
+          in_error_by_staff_id: string | null
+          left_at: string | null
+          left_typed: boolean
+          outcome: string | null
+          reason: string
+          request_key: string
+          school_id: string
+          student_id: string
+          told_family: boolean
+          written_at: string
+          written_by_name: string
+          written_by_staff_id: string | null
+        }
+        Insert: {
+          came_at: string
+          came_on: string
+          came_typed?: boolean
+          details?: string | null
+          finished_at?: string | null
+          finished_by_name?: string | null
+          finished_by_staff_id?: string | null
+          given?: string | null
+          id?: string
+          in_error_at?: string | null
+          in_error_by_name?: string | null
+          in_error_by_staff_id?: string | null
+          left_at?: string | null
+          left_typed?: boolean
+          outcome?: string | null
+          reason: string
+          request_key: string
+          school_id: string
+          student_id: string
+          told_family?: boolean
+          written_at?: string
+          written_by_name: string
+          written_by_staff_id?: string | null
+        }
+        Update: {
+          came_at?: string
+          came_on?: string
+          came_typed?: boolean
+          details?: string | null
+          finished_at?: string | null
+          finished_by_name?: string | null
+          finished_by_staff_id?: string | null
+          given?: string | null
+          id?: string
+          in_error_at?: string | null
+          in_error_by_name?: string | null
+          in_error_by_staff_id?: string | null
+          left_at?: string | null
+          left_typed?: boolean
+          outcome?: string | null
+          reason?: string
+          request_key?: string
+          school_id?: string
+          student_id?: string
+          told_family?: boolean
+          written_at?: string
+          written_by_name?: string
+          written_by_staff_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "medical_visits_finished_by_staff_id_fkey"
+            columns: ["finished_by_staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "medical_visits_in_error_by_staff_id_fkey"
+            columns: ["in_error_by_staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "medical_visits_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "medical_visits_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "medical_visits_written_by_staff_id_fkey"
+            columns: ["written_by_staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -16042,6 +16162,20 @@ export type Database = {
       }
       add_rahat_team_member: { Args: { p_full_name: string; p_user: string }; Returns: string }
       add_health_note: { Args: { p_body: string; p_student: string }; Returns: string }
+      add_medical_visit: {
+        Args: {
+          p_came_at: string | null
+          p_details: string | null
+          p_given: string | null
+          p_key: string
+          p_left_at: string | null
+          p_outcome: string | null
+          p_reason: string
+          p_student: string
+          p_tell_family: boolean | null
+        }
+        Returns: string
+      }
       add_meeting: {
         Args: {
           p_card?: string
@@ -17470,6 +17604,21 @@ export type Database = {
           twin_set: string | null
         }[]
       }
+      family_medical_visits: {
+        Args: { p_student: string }
+        Returns: {
+          came_at: string
+          details: string | null
+          given: string | null
+          id: string
+          in_error_at: string | null
+          left_at: string | null
+          outcome: string | null
+          reason: string | null
+          reason_kept_back: boolean
+          written_by_name: string
+        }[]
+      }
       family_notice_items: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -17784,6 +17933,15 @@ export type Database = {
       files_receiver_choices: { Args: { p_school: string; p_staff: string }; Returns: string[] }
       // Rahat's server only (the service role).
       finish_issue: { Args: { p_file: string; p_issue: string }; Returns: undefined }
+      finish_medical_visit: {
+        Args: {
+          p_given: string | null
+          p_left_at: string | null
+          p_outcome: string
+          p_visit: string
+        }
+        Returns: undefined
+      }
       first_school_day_from: { Args: { p_day: string; s: string }; Returns: string }
       fit_reading_failed: { Args: { p_request: string; p_run: string }; Returns: string }
       // Kept by hand: p_rule is null when the request goes against none of the three protective rules, p_words when Rahat wrote nothing.
@@ -18585,6 +18743,7 @@ export type Database = {
       }
       library_waive_late_fee: { Args: { p_fee: string; p_reason: string }; Returns: undefined }
       library_words: { Args: { raw: string }; Returns: string }
+      linked_to_child: { Args: { p_school: string; p_student: string }; Returns: boolean }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
       long_leave_plan_days: { Args: { p_school: string }; Returns: number }
       // Kept by hand: p_layout is empty for a page the office writes itself, and
@@ -18617,6 +18776,27 @@ export type Database = {
         Returns: boolean
       }
       // Kept by hand as nullable: "All staff" has no target.
+      medical_visit_in_error: { Args: { p_visit: string }; Returns: undefined }
+      medical_visit_may_be_private: {
+        Args: { p_student: string }
+        Returns: boolean
+      }
+      medical_visits_to_tell_me: {
+        Args: { p_since: string }
+        Returns: {
+          came_at: string
+          changed_at: string
+          id: string
+          in_error_at: string | null
+          left_at: string | null
+          outcome: string | null
+          reason: string | null
+          school_id: string
+          student_id: string
+          student_name: string
+          told_family: boolean
+        }[]
+      }
       meeting_audiences: {
         Args: { s: string }
         Returns: {
@@ -20186,6 +20366,10 @@ export type Database = {
       }
       // Called only inside the requests' functions (no grant to anyone).
       request_family_on_rahat: { Args: { p_student: string; s: string }; Returns: boolean }
+      request_is_from_family_of: {
+        Args: { p_request: string; p_staff: string; s: string }
+        Returns: boolean
+      }
       request_late_from: { Args: { p_request: string; s: string }; Returns: string }
       // Called only inside the requests' functions (no grant to anyone).
       request_office_today: { Args: { s: string }; Returns: string[] }
@@ -20804,6 +20988,10 @@ export type Database = {
       staff_letters_being_written: {
         Args: { s: string }
         Returns: { document_id: string; mine: boolean; staff_id: string; writer: string }[]
+      }
+      staff_may_add_medical_visit: {
+        Args: { p_student: string }
+        Returns: boolean
       }
       staff_meetings: {
         Args: { s: string }

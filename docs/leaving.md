@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-26 at 96469978
+verified: 2026-12-26 at 8659dfc4
 ---
 # When someone leaves the school
 
@@ -579,8 +579,8 @@ A family's "90 days" in the rows below are the school's own number of days after
 | family_email_codes | guardian_id | family | kept | The codes sent to a contact email stay as a record; once a child has left, his family can neither ask for one nor use one from his record (`family_own_row()`). | 20261222175000 |
 | family_email_codes | user_id | account | kept | A record of who asked for the code, kept with it. | 20261222175000 |
 | family_links_ended | user_id | account | kept | The day a parent's last counted link at a school ended (he said no, or the office removed his link or took his login off his parent record), counted as his last day there (never later than his children's own last day) so his diary and Rahat records go 97 days later (`family_last_day()`, 20261216140000, #1182); cleared when he is linked again and says yes. | 20261216140000 |
-| fee_child_choices | student_id | child | kept | His bus band and other fee choices are kept; he owes nothing after the month of his last day (`fee_months_of()`, 20261222010000). | `docs/fees.md` |
-| fee_child_concessions | student_id | child | kept | His concessions are kept; he owes nothing after the month of his last day. | `docs/fees.md` |
+| fee_child_choices | student_id | child | kept | His bus band and other fee choices are kept; he owes nothing after the month of his last day, except a library late fee, in the month the book came back (`fee_months_of()`, 20261224220000). | `docs/fees.md` |
+| fee_child_concessions | student_id | child | kept | His concessions are kept; he owes nothing after the month of his last day, except a library late fee, in the month the book came back. | `docs/fees.md` |
 | fee_pay_claims | claimed_by | account | kept | The family member who said they paid, kept as a record; the claim keeps their name as the school had it. |  |
 | fee_pay_claims | status_by | account | kept | A record of who did it, kept with their name. |  |
 | fee_pay_claims | student_id | child | kept | A family's "I've paid" for him is write-once and kept beside his payments (20261222120000). | `docs/fees.md` |
@@ -649,6 +649,10 @@ A family's "90 days" in the rows below are the school's own number of days after
 | library_loans | issued_by | account | kept | A record of who gave the book. |  |
 | library_loans | ended_by | account | kept | A record of who took the book back or marked it lost. |  |
 | marks | student_id | child | kept | His marks are kept. A test held after his last day with a mark for him refuses the leaving. | `withdraw_student()` |
+| medical_visits | student_id | child | kept | His visits to the medical room are kept with his record; none is written after his last day (`staff_may_add_medical_visit()`), and his family reads them for its 90 days. | 20261223200000 |
+| medical_visits | written_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261223200000 |
+| medical_visits | finished_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261223200000 |
+| medical_visits | in_error_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261223200000 |
 | meeting_cant_come | student_id | child | kept | A family's "I can't come", kept. |  |
 | meeting_cant_come | staff_id | staff | kept | Her "I can't come", kept. |  |
 | meeting_cant_come | answered_by | account | kept | A record of who did it, kept with their name. |  |
