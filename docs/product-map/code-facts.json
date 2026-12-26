@@ -9222,7 +9222,7 @@
      "kind": "link",
      "written": "/${school}/admin/clubs/points?all=1",
      "pattern": "/*/admin/clubs/points",
-     "at": "app/[school]/admin/clubs/points/PointsManager.tsx:103",
+     "at": "app/[school]/admin/clubs/points/PointsManager.tsx:104",
      "from": "screen",
      "targets": [
       "/[school]/admin/clubs/points"

@@ -1,11 +1,13 @@
 // @vitest-environment happy-dom
 // House points after a save whose answer was lost on the way: whatever the admin changes before she saves
-// again, no house gets its points twice (review of #1953). The stand-in keeps a save by its key as
-// give_house_points() does, which supabase/rls.integration.test.ts checks on a real database.
+// again, no house gets its points twice (review of #1953). And a pasted reason that is too long. The stand-in
+// keeps a save by its key as give_house_points() does, which supabase/rls.integration.test.ts checks on a real
+// database.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HOUSE_POINTS_REASON_MAX } from "@/lib/school/house-points";
 import { DEFAULT_TERMS } from "@/lib/terms";
 
 type Given = { house: string; points: number; reason: string; key: string; takenBack?: boolean };
@@ -23,6 +25,7 @@ vi.mock("@/app/actions/setup-clubs", async () => {
     takeBackHousePoints: vi.fn(),
     giveHousePoints: async (_slug: string, { points, key, reason }: Asked) => {
       give.calls += 1;
+      if ([...reason].length > HOUSE_POINTS_REASON_MAX) return { ok: false, error: E.pointsReason, field: "description" };
       const before = school.kept.filter((g) => g.key === key);
       const same = before.length === points.length && points.every((p) => before.some((g) => g.house === p.house && g.points === p.points && g.reason === reason && !g.takenBack));
       if (before.length > 0 && !same) {
@@ -156,5 +159,23 @@ describe("House points when the answer to a save is lost", () => {
     await save();
     await save();
     expect(totals()).toEqual({ Shivalik: 20, Aravali: 5 });
+  });
+});
+
+describe("What the points are for, when the reason is too long", () => {
+  it("a pasted reason of 130 characters stays whole in its box and is refused beside it; shortened, it is saved", async () => {
+    const pasted = `${"Inter-house quiz, senior round. ".repeat(4)}Shield.`.slice(0, 130).padEnd(130, "!");
+    write("Shivalik", "20");
+    write(clubsCopy().points.reason, pasted);
+    // The box sets no limit of its own: a browser would cut the end off what is pasted.
+    expect(box(clubsCopy().points.reason).maxLength).toBe(-1);
+    await save();
+    expect(box(clubsCopy().points.reason).value).toBe(pasted);
+    expect(box(clubsCopy().points.reason).getAttribute("aria-invalid")).toBe("true");
+    expect(page.textContent).toContain(E.pointsReason);
+    expect([box("Shivalik").value, totals()]).toEqual(["20", {}]);
+    write(clubsCopy().points.reason, "Inter-house quiz");
+    await save();
+    expect(school.kept).toMatchObject([{ house: "Shivalik", points: 20, reason: "Inter-house quiz" }]);
   });
 });

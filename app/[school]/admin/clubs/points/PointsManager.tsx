@@ -15,7 +15,7 @@
 import { useId, useRef, useState } from "react";
 import { giveHousePoints, takeBackHousePoints } from "@/app/actions/setup-clubs";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
-import { HOUSE_POINTS_REASON_MAX, pointsInWords, totalInWords, typedPoints } from "@/lib/school/house-points";
+import { pointsInWords, totalInWords, typedPoints } from "@/lib/school/house-points";
 import type { SetupField } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
 import { ADMIN_COPY } from "../../copy";
@@ -69,7 +69,8 @@ export default function PointsManager({
         </section>
       ) : null}
 
-      <div className="mt-10 grid items-start gap-x-12 gap-y-10 @min-[60rem]:grid-cols-[25rem_minmax(0,1fr)]">
+      {/* With every house closed there is no form, and the list has the whole page. */}
+      <div className={`mt-10 grid items-start gap-x-12 gap-y-10 ${houses.length > 0 ? "@min-[60rem]:grid-cols-[25rem_minmax(0,1fr)]" : ""}`}>
         {houses.length > 0 ? <AddPoints school={school} copy={copy} session={session} houses={houses} /> : null}
         <section aria-labelledby="given" className="@container min-w-0">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-border pb-3">
@@ -207,6 +208,7 @@ function AddPoints({ school, copy, session, houses }: { school: string; copy: Po
             />
           ))}
         </div>
+        {/* No limit on the box itself, which would cut the end off a pasted reason without a word: Save says it is too long. */}
         <TextField
           id={`${idBase}-reason`}
           label={copy.reason}
@@ -214,7 +216,6 @@ function AddPoints({ school, copy, session, houses }: { school: string; copy: Po
           placeholder={copy.reasonExample}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          maxLength={HOUSE_POINTS_REASON_MAX}
           readOnly={action.pending}
           error={errorFor("description")}
         />
@@ -251,9 +252,11 @@ function EntryRow({ school, copy, entry: e, onTaken }: { school: string; copy: P
   const back = e.takenBackOn !== null;
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-      {/* Beside the form the list is narrow: what the points were for then has a line of its own, under the house. */}
+      {/* Beside the form the list is narrow: what the points were for then has a line of its own, under the house. When
+          they were taken back is always said there, never beside, where it would leave the rest no room; the room the
+          others need for "Take back" stays empty, so the points stand in one column. */}
       <p
-        className={`grid min-w-0 flex-1 basis-[18rem] grid-cols-[8.5rem_minmax(0,1fr)_4.5rem] items-baseline gap-x-4 gap-y-0.5 text-[15px] @min-[48rem]:basis-[30rem] @min-[48rem]:grid-cols-[10rem_minmax(7rem,12rem)_4.5rem_minmax(0,1fr)] ${back ? "text-muted" : "text-text"}`}
+        className={`grid min-w-0 flex-1 basis-[21rem] grid-cols-[8.5rem_minmax(0,1fr)_4.5rem] items-baseline gap-x-4 gap-y-0.5 text-[15px] @min-[48rem]:basis-[30rem] @min-[48rem]:grid-cols-[10rem_minmax(7rem,12rem)_4.5rem_minmax(0,1fr)] ${back ? "text-muted @min-[28rem]:mr-[6.5625rem]" : "text-text"}`}
       >
         <span className="text-muted">{day(e.on)}</span>
         <span className="min-w-0 break-words">
@@ -263,10 +266,9 @@ function EntryRow({ school, copy, entry: e, onTaken }: { school: string; copy: P
         </span>
         <span className={`text-right font-medium tabular-nums ${back ? "line-through" : ""}`}>{points}</span>
         {e.reason ? <span className="col-span-2 col-start-2 min-w-0 break-words @min-[48rem]:col-span-1 @min-[48rem]:col-start-auto">{e.reason}</span> : null}
+        {back ? <span className="col-start-2 -col-end-1">{words.on(day(e.takenBackOn!))}</span> : null}
       </p>
-      {back ? (
-        <p className="flex min-h-[44px] items-center text-[15px] text-muted">{words.on(day(e.takenBackOn!))}</p>
-      ) : (
+      {back ? null : (
         // The question takes the whole line, so the entry above it stays readable.
         <div className="has-[[role=group]]:basis-full">
           <ConfirmRemove
