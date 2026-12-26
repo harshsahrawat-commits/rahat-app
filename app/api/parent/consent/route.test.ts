@@ -26,6 +26,7 @@ const SCHOOL = "11111111-1111-4111-8111-111111111111";
 const KABIR = "22222222-2222-4222-8222-222222222222";
 const RIYA = "33333333-3333-4333-8333-333333333333";
 const SUNITA = "44444444-4444-4444-8444-444444444444";
+const VIKRAM = "55555555-5555-4555-8555-555555555555";
 const AT = "2027-05-14T05:00:00Z";
 const LATER = "2027-06-03T05:00:00Z";
 
@@ -157,6 +158,18 @@ describe("POST /api/parent/consent", () => {
     const res = await post(asked);
     expect(res.status).toBe(404);
     expect((await res.json()).error).toBe("That child isn't on your list.");
+  });
+
+  it("the office archives Riya's record while Sunita has the page open for Kabir and Riya: she is told the page has changed, so it is read again without Riya and Kabir's answer can be saved", async () => {
+    signedIn({ "rpc.answer_consent": { error: { message: "no", hint: "not_yours" } } });
+    expect((await (await post(asked)).json()).field).toBe("changed");
+  });
+
+  it("Vikram is given a sign-in of his own while his name is picked on Sunita's: the page is read again with the parents it may still name", async () => {
+    signedIn({ "rpc.answer_consent": { error: { message: "no", hint: "who" } } });
+    const res = await post({ ...asked, who: VIKRAM });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ ok: false, error: "This page has changed. Read it again, then answer.", field: "changed" });
   });
 
   it("the same answer pressed again sends no second copy; a changed one does", async () => {

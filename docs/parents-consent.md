@@ -22,7 +22,8 @@ own sign-in, is asked on his own first day.
 - **What "Don't agree" closes** (22 December 2026, option A): the school keeps
   doing its own work, so teachers still record the child's attendance and
   marks; that parent's family pages stay closed until they agree, and the
-  office sees "Not agreed" and can call them. Not built yet.
+  office sees "Not agreed" and can call them. What the office sees is built;
+  closing the family's pages is not yet.
 - **In English only for now** (22 December 2026), like every Rahat screen. The
   law's other languages, due by 13 May 2027, are issue #1688.
 - **The admission form is its own piece of work** (22 December 2026), kept
@@ -118,14 +119,16 @@ here.
   takes its second form for two children or more, `**words**` are bold and
   `[words](https://…)` is a link. Two parents on one sign-in say who is
   answering. "Agree" and "Don't agree" are the same size, and nothing is ticked
-  beforehand. It always opens at its top, and a page whose words or names
-  changed while the parent read it is drawn afresh and says so there.
+  beforehand. It always opens at its top, and a page that changed while the
+  parent read it (its words, a name, a child taken off the family's list, a
+  parent given a sign-in of their own) is drawn afresh and says so there.
 - **The answer** stands on the child's page under Consent, with Change, which
   opens the same page (`/parent/consent?child=`). It sits outside the family's
   gate, so a "Don't agree" that closes the family's pages never closes the way
   back.
-- **A copy** of every answer the record gains, with the words as they were
-  read, goes to the family's email (`lib/email/consent-copy.ts`): the same
+- **A copy** of every answer the record gains, with the page as it was read
+  (every parent of the sign-in named) and who answered, goes to the family's
+  email (`lib/email/consent-copy.ts`): the same
   answer on the Hindi page is a new one, the same button pressed twice is not.
 - **What a "Don't agree" closes** is read, not assumed: a child who has an
   answer and is not among the children the family may read shows as closed on
@@ -135,7 +138,8 @@ here.
   answered (`lib/parent/is-parent.ts`), because
   that is where the answer is changed, and a question they asked the office as a
   parent still shows as theirs, never as one to answer (`staffMe()`,
-  `lib/requests/read.ts`).
+  `lib/requests/read.ts`). What they asked about a child whose pages are closed
+  to them stays on their staff lists, because their parent side leaves it out.
 - **The office** sees under Consent on Students, for the children it admits,
   each Section's families who have not agreed or not answered, with their names
   (`app/[school]/students/Consents.tsx`), and on a child's record who answered

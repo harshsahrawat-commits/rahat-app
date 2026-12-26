@@ -308,14 +308,20 @@ export type ConsentAsked = {
 /** What the endpoint answers a refusal with: its words, and which of the page's own error lines says it in the parent's language. */
 export type ConsentRefusal = keyof ConsentWords["errors"];
 
-/** The database's refusals (answer_consent()'s hints), as the page tells them. */
+/**
+ * The database's refusals (answer_consent()'s hints), as the page tells them.
+ * Where the page itself is out of date, trying again would be refused again,
+ * so it is `changed` and the page is read again: the words, a name, a child
+ * taken off the family's list, or a parent who may no longer answer on this
+ * sign-in.
+ */
 export const CONSENT_REFUSALS: Record<string, { error: string; field: ConsentRefusal; status: 400 | 404 | 409 }> = {
-  not_yours: { error: "That child isn't on your list.", field: "failed", status: 404 },
+  not_yours: { error: "That child isn't on your list.", field: "changed", status: 404 },
   school: { error: "Answer for one school at a time.", field: "failed", status: 400 },
   answer: { error: "Choose Agree or Don't agree.", field: "failed", status: 400 },
   words: { error: "This page has changed. Read it again, then answer.", field: "changed", status: 409 },
   words_changed: { error: "This page has changed. Read it again, then answer.", field: "changed", status: 409 },
-  who: { error: "Choose who is answering.", field: "who", status: 400 },
+  who: { error: "This page has changed. Read it again, then answer.", field: "changed", status: 409 },
   adult: { error: "Tick that you are 18 or older to agree.", field: "adult", status: 400 },
 };
 

@@ -21,6 +21,8 @@ export type ConsentCopyInput = {
 
 export function buildConsentCopy({ language, group, who, agreed, at }: ConsentCopyInput): { subject: string; text: string } {
   const { words } = language;
+  // The page names every parent of the sign-in, whoever answers; the lines about the press name the one who did.
+  const page = consentAsText(words, consentFill(group, language.language, null));
   const names = consentFill(group, language.language, who);
   const all = { ...names, day: consentDay(at, language.language), answer: agreed ? words.answer.agree : words.answer.refuse };
   const person = group.people.find((p) => p.id === who) ?? null;
@@ -29,7 +31,7 @@ export function buildConsentCopy({ language, group, who, agreed, at }: ConsentCo
   return {
     // A subject is one line, whatever a name holds.
     subject: fill(words.copy.subject, all).replace(/\s+/g, " "),
-    text: [fill(words.copy.opening, all), consentAsText(words, names), ...(ticked ? [ticked] : []), fill(words.copy.closing, all), `Rahat, for ${group.schoolName}`].join("\n\n"),
+    text: [fill(words.copy.opening, all), page, ...(ticked ? [ticked] : []), fill(words.copy.closing, all), `Rahat, for ${group.schoolName}`].join("\n\n"),
   };
 }
 

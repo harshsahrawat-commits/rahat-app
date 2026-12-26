@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
-import { authorOf, MESSAGES_WORDS } from "./messages";
+import { authorOf, MESSAGES_WORDS, onStaffLists } from "./messages";
 import {
   readConversation,
   readConfirmedParentUsers,
@@ -16,6 +16,7 @@ import {
   sideOf,
   staffMe,
   staffMeFrom,
+  toSummary,
   withDepartments,
   type RequestPerson,
 } from "./read";
@@ -123,6 +124,19 @@ describe("a member of staff who is also a parent (#934)", () => {
     expect(me.noParentSide).toBe(true);
     const down = createMockSupabase({ responses: { "rpc.my_own_children": { data: [] }, "rpc.parent_consents": { data: null, error: { message: "boom" } } } });
     await expect(staffMe(down as never, ME)).rejects.toThrow();
+  });
+
+  it("Mrs Gupta (office) did not agree for Kabir and agreed for Riya: what she asked about Kabir stays on her staff lists, since his family pages are closed to her, and what she asked about Riya waits on her parent side", async () => {
+    const RIYA = "riya";
+    const db = createMockSupabase({
+      responses: { "rpc.my_own_children": { data: [{ student_id: RIYA, on_parent_side: true }] }, "rpc.parent_consents": { data: [{ student_id: CHILD }, { student_id: RIYA }] } },
+    });
+    const me = await staffMe(db as never, ME);
+    const asked = (child: string) => toSummary(row("r1", { asker_kind: "family", asker_staff_id: null, asker_student_id: child }) as never, recipient("r1", { kind: "office", staff_id: null }) as never, me);
+    expect(asked(CHILD).side).toBe("asker");
+    expect(onStaffLists(asked(CHILD), ME)).toBe(true);
+    expect(asked(RIYA).side).toBe("asker");
+    expect(onStaffLists(asked(RIYA), ME)).toBe(false);
   });
 
   it("is a recipient of every other family's question, as before", () => {

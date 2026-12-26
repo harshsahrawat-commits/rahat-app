@@ -76,7 +76,8 @@ export async function POST(req: Request) {
   if (!students) return refused("not_yours");
   const { who, agree, adult, version, language, revision, shown } = body;
   if (typeof agree !== "boolean") return refused("answer");
-  if (!isId(who)) return refused("who");
+  // Nobody picked: the page stops this press itself.
+  if (!isId(who)) return json({ ok: false, error: "Choose who is answering.", field: "who" }, 400);
   if (!Number.isInteger(version) || !Number.isInteger(revision) || typeof language !== "string") return refused("words");
   if (typeof shown !== "object" || shown === null || Array.isArray(shown)) return refused("words_changed");
 
