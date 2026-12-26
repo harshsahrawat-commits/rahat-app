@@ -28,7 +28,7 @@ const inOffice = (codes: string[], role = "office") =>
         "admission_applications.select": { count: 2 },
         "enrollments.select": { data: [] },
         // An admin is asked for none of the office's work while a clerk can act (#1025).
-        "rpc.my_own_codes": { data: [] },
+        "rpc.my_own_codes": { data: role === "admin" ? [] : codes },
       },
     }),
     schoolId: "s",
@@ -51,7 +51,9 @@ describe("Certificates families asked for in The office today", () => {
   it("shows Anita, the admin, who is in the Office beside Mrs Iyer, the same applications and certificates as Mrs Iyer, not that nothing is waiting (#1867)", async () => {
     const [clerk, admin] = await Promise.all([readOfficeToday(inOffice(["pupils.admit"]), "2026-12-07"), readOfficeToday(inOffice(["pupils.admit"], "admin"), "2026-12-07")]);
     expect(admin).toMatchObject({ applications: 2, certificates: [{ id: "asked" }, { id: "started" }] });
-    expect(admin).toEqual(clerk);
+    // Beside the clerk, the admin's own waiting list holds none of them, so the box lists every one instead of leading there.
+    expect(clerk).toMatchObject({ everyCertificate: false });
+    expect(admin).toEqual({ ...clerk, everyCertificate: true });
   });
 
   it("asks for none for a colleague in the office who doesn't admit children", async () => {

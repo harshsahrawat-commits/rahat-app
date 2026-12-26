@@ -1587,7 +1587,7 @@
     {
      "label": "[and N more certificates] (The office today)",
      "to": "/[school]",
-     "when": "Someone in the Office department who admits children, when more than eight certificates are still to be made: down the same page to Waiting for you",
+     "when": "Someone in the Office department who admits children, when more than eight certificates are still to be made: down the same page to Waiting for you; never for an admin beside a clerk, whose box lists every one (#1867)",
      "at": "app/[school]/page.tsx:1050",
      "toNote": "/[school]#waiting"
     },

@@ -23,7 +23,7 @@ import { can } from "@/lib/permissions/check";
 import { idBatches, readRequests, staffMe, type RequestSummary } from "@/lib/requests/read";
 import { sectionLabel } from "@/lib/school/labels";
 import { familiesWritingToOffice, JOINING_DAYS, joiningPlaces, messagesShown, officeMessages, type OfficeToday } from "@/lib/school/office-today";
-import type { StaffActor } from "@/lib/school/staff-actor";
+import { ownCodes, type StaffActor } from "@/lib/school/staff-actor";
 import { OFFICE_KEY } from "@/lib/school/departments";
 import { inSlices } from "@/lib/school/new-in-my-classes";
 import { readCount, readData } from "@/lib/supabase/read-guard";
@@ -65,7 +65,7 @@ export async function readOfficeToday(actor: StaffActor, today: string): Promise
     // What waits for the office, not what the person is asked to do ("Waiting for you", ownCodes()): an admin in it
     // reads what the clerk beside them reads (#1867).
     const admits = can(actor, "pupils.admit");
-    const [requests, applications, certificates, joining] = await Promise.all([
+    const [requests, applications, certificates, joining, own] = await Promise.all([
       staffMe(supabase, actor.staffId).then((me) => readRequests(supabase, [schoolId], me, { openOnly: true })),
       admits
         ? supabase
@@ -78,10 +78,11 @@ export async function readOfficeToday(actor: StaffActor, today: string): Promise
         : Promise.resolve(null),
       admits ? readCertificateRequests(actor).then((asked) => asked.filter(officeActsOn)) : Promise.resolve([]),
       readJoining(actor, today),
+      ownCodes(actor),
     ]);
     // Only the messages the box lists are looked at for who is handling them; the rest are "and 4 more messages".
     const { shown, more } = messagesShown(familiesWritingToOffice(requests, officeId));
-    return { messages: officeMessages(shown, actor.staffId, await readHandlerNames(actor, shown)), moreMessages: more, applications, certificates, joining };
+    return { messages: officeMessages(shown, actor.staffId, await readHandlerNames(actor, shown)), moreMessages: more, applications, certificates, everyCertificate: !can({ codes: own }, "pupils.admit"), joining };
   } catch (error) {
     // Said in the box, never shown as nothing waiting (the home page still opens).
     console.error("[office today] couldn't read what is waiting for the office:", error);
