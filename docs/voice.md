@@ -207,8 +207,9 @@ and when a pause comes before the "quarters" of "twenty and three quarters", the
 (`LastWhole`); an "and a" she stops at is read again in front of the next words. In roll order the next bare mark then waits for a name. After a pause only the mark just spoken is taken
 back (`lastWhole`): never one typed over since, an older one of the same child, or one from before "Speak marks" was
 pressed again. "Half pants not allowed" and "and half the class is absent" are talk, not half a mark (`endsPart`),
-also when a pause comes before the next child; "and half sleeves are not allowed" can be a name or talk, and "twenty and
-a half, students be quiet" in one breath a mark and then talk, so the mark before them is asked about. With a Kartar on the sheet, whom the speech service writes as "Quarter" (`HEARD_AS_QUARTER` names the few
+also when a pause comes before the next child; "and half sleeves are not allowed" can be a name or talk, "and half the
+ten questions are wrong" is talk with a number in it, and "twenty and a half, students be quiet" in one breath a mark and
+then talk, so the mark before them is asked about. With a Kartar on the sheet, whom the speech service writes as "Quarter" (`HEARD_AS_QUARTER` names the few
 spellings), a "quarter" can be his name, and Rahat asks where it can be either (`quarterAt`). It never guesses: two Aaravs, a name not on the
 sheet, or a near miss shared by two children is asked about, and a mark the sheet would refuse is shown as refused.
 A name the speech service spelt a little differently ("Lalremurata" for Lalremruata, "Savik" for Souvik) is taken only when exactly one

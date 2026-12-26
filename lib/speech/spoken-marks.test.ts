@@ -1115,10 +1115,10 @@ describe("the rarer ways a part of a mark is said are read whole or asked about 
   });
 
   /** The same as `heard`, as the page reads it: words left hanging are put in front of the next piece. */
-  const onPage = (pieces: string[], sheet: SheetChild[] = SHEET) => {
+  const onPage = (pieces: string[], sheet: SheetChild[] = SHEET, max = 50) => {
     let voice = NEW_SHEET_VOICE;
     return pieces.map((piece) => {
-      const out = hearOnSheet(voice, piece, sheet, 50);
+      const out = hearOnSheet(voice, piece, sheet, max);
       voice = out.voice;
       return out.entries.map((e) => (e.kind === "undo" ? `undo ${e.studentId}` : e.kind === "mark" ? `${e.match.kind === "one" ? e.match.studentId : e.match.kind} ${e.mark}${e.problem ? ` (${e.problem})` : ""}` : e.kind));
     });
@@ -1148,6 +1148,66 @@ describe("the rarer ways a part of a mark is said are read whole or asked about 
     expect(onPage(["roll order twenty and", "18"], ROLL)).toEqual([["roll order", "aadhya 20"], ["bikash 18"]]);
     expect(onPage(["Harsh twenty and", "no, 21"])).toEqual([["harsh 20"], ["undo harsh", "harsh 21"]]);
     expect(onPage(["Harsh twenty and", "pens down", "Viraj 40"])).toEqual([["harsh 20"], [], ["viraj 40"]]);
+  });
+
+  it("never adds the half of \"and half the ten questions are wrong\" to the mark before it", () => {
+    for (const talk of ["And half the ten questions are wrong", "And half the next ten questions are wrong", "And half so the ten questions are wrong", "And a half the next ten questions", "And a half a ten rupee note", "And a half the hundred of you", "And a quarter of the ten questions", "And half a ten rupee note", "And half his ten answers are blank"]) {
+      for (const mark of ["twenty", "twenty two"]) {
+        expect([talk, mark, said(`Harsh ${mark}. ${talk}`)[0]]).toEqual([talk, mark, expect.stringContaining("(not_whole)")]);
+        expect([talk, mark, inOrder(`roll order ${mark}. ${talk}`, ROLL)[1]]).toEqual([talk, mark, expect.stringContaining("(not_whole)")]);
+      }
+    }
+    // "The next Viraj" leads to the next child, "the next is" to the next mark, and so does a pause.
+    expect(said("Harsh twenty and a half the next Viraj 40")).toEqual(["harsh: 20.5", "viraj: 40"]);
+    for (const next of [" the next is 18", ", the next 18"]) expect([next, inOrder(`roll order twenty and a half${next}`, ROLL)]).toEqual([next, ["roll order", "aadhya 20.5*", "bikash 18*"]]);
+    // "A hundred" is a mark after "a half", and children after a bare one.
+    expect(inOrder("roll order twenty and a half a hundred", ROLL, NEW_DICTATION, 100)).toEqual(["roll order", "aadhya 20.5*", "bikash 100*"]);
+    expect(inOrder("roll order twenty and half a hundred of you", ROLL, NEW_DICTATION, 100)[1]).toEqual("aadhya twenty and half* (not_whole)");
+  });
+
+  it("leaves a right mark alone when an \"a\" or an \"and\" stood after it and she then talks to the class", () => {
+    const talk = ["third row, sit down", "half the class is absent", "quarter to nine", "half pants not allowed", "fourth bench be quiet"];
+    for (const mark of ["twenty out of a hundred", "twenty and next", "twenty and then", "twenty out of a hundred and next"]) {
+      for (const next of talk) {
+        // "The class is absent" and "to nine" name no child, and the page says so, as before.
+        expect([mark, next, onPage([`Harsh ${mark}`, next, "Viraj 40"], SHEET, 100).flat().filter((e) => !e.startsWith("none"))]).toEqual([mark, next, ["harsh 20", "viraj 40"]]);
+      }
+    }
+    expect(onPage(["roll order", "twenty out of a hundred", "third row, sit down", "Bikash 40"], ROLL, 100)).toEqual([["roll order"], ["aadhya 20"], [], ["bikash 40"]]);
+    // The "and" she stops at after the total still counts, and so does one with an "um" behind it.
+    for (const mark of ["twenty out of a hundred and", "twenty out of a hundred and a", "twenty marks and, um"]) {
+      expect([mark, onPage([`Harsh ${mark}`, "half pens down"], SHEET, 100)[1]!.slice(0, 1)]).toEqual([mark, ["undo harsh"]]);
+    }
+  });
+
+  it("asks about \"and fourth\" with nothing after it: it can be a quarter of a mark or the fourth child", () => {
+    for (const after of ["", ". Viraj 40"]) for (const pause of [", ", ". ", " "]) {
+      expect([pause, after, said(`Harsh 7${pause}and fourth${after}`)[0]]).toEqual([pause, after, "harsh: 7 and fourth (not_whole)"]);
+    }
+    for (const pieces of [["Harsh 7", "and fourth"], ["Harsh 7 and", "fourth"]]) expect([pieces, onPage(pieces)[1]!.slice(0, 1)]).toEqual([pieces, ["undo harsh"]]);
+    // Without the "and", or with talk after it, she counts children.
+    for (const pieces of [["Harsh 7", "fourth"], ["Harsh 7", "and fourth row sit down"]]) expect([pieces, onPage(pieces)]).toEqual([pieces, [["harsh 7"], []]]);
+  });
+
+  it("leaves both marks alone when she counts children after any mark but a 1", () => {
+    for (const mark of ["2", "3", "5", "8"]) {
+      for (const next of ["third, Dhruv 8", "third 8", "Third.", "fourth, Dhruv 8", "fourth one is Dhruv"]) {
+        expect([mark, next, heard([`roll order 7 and ${mark}`, next], ROLL, 10)[1]!.filter((e) => e.startsWith("undo"))]).toEqual([mark, next, []]);
+      }
+    }
+  });
+
+  it("says which question \"quarters\" clears when it is not the latest one", () => {
+    const first = readSpokenMarks("Aarav twenty two and three", SHEET, 50);
+    const [question] = first.entries;
+    expect(first.entries.map((e) => e.kind)).toEqual(["mark", "unclear"]);
+    const undone = readSpokenMarks("quarters", SHEET, 50, first.dictation).entries.filter((e) => e.kind === "undo");
+    // The "three" is the latest thing heard, as for "undo" by itself; the 22 before it is named.
+    expect(undone.map((e) => e.asked)).toEqual([undefined, question]);
+    // So is a "three" that is itself asked about.
+    const more = readSpokenMarks("Aarav twenty two and three, two", SHEET, 50);
+    const both = readSpokenMarks("quarters", SHEET, 50, more.dictation).entries.filter((e) => e.kind === "undo");
+    expect(both.map((e) => e.asked)).toEqual([undefined, more.entries[1]]);
   });
 
   it("reads \"Viraj.40\", with no space after the full stop, as before", () => {
