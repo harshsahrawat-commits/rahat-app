@@ -22,11 +22,11 @@ export const DEFAULT_BATCH = 100;
 /**
  * The Storage buckets a wipe empties: every bucket Rahat stores files in
  * (#248). `documents` is made by supabase/storage/documents_bucket.sql, the
- * other four by migrations. Board circulars are no school's data, but the
+ * other five by migrations. Board circulars are no school's data, but the
  * truncate empties their rows, so their copies go too rather than stay
  * without a row. The buckets themselves and their settings stay.
  */
-export const BUCKETS = Object.freeze(["documents", "admission-documents", "school-guides", "workspace-files", "board-circulars"]);
+export const BUCKETS = Object.freeze(["documents", "admission-documents", "school-guides", "workspace-files", "board-circulars", "feedback-pictures"]);
 export const APPLY_FLAG = "--i-understand-this-deletes-everything";
 
 // The hosts a local Supabase stack answers on. Anything else is treated as

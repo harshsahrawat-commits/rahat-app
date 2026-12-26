@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-27 at 62c64c89
+verified: 2026-12-27 at 35c60623
 ---
 # Requests: people reach each other through Rahat
 
@@ -748,7 +748,9 @@ can read it (`pickerHint()`). "Ask Mr Arun", to whoever has a salary question,
 writes for the Payslips job too, so if he leaves and it moves on, only those
 who look after salaries read it; while he no longer looks after salaries the
 page says so instead of offering the form (`holderLeftSalaries()`,
-`late_work_i_see()`'s `holder_looks_after_salaries`). A Finance member whose
+`late_work_i_see()`'s `holder_looks_after_salaries`), until the clock moves
+it on, Finance first, by the order a new one follows (#1561, migration
+`20261225100000`). A Finance member whose
 payslip view is taken off is never reminded or shown it, also once it has
 reached her (audit F-129). Only a member of staff names a job: a family gets
 `request_to` for anyone, so no family learns who looks after salaries. Migration
