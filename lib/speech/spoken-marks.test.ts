@@ -1107,14 +1107,31 @@ describe("the rarer ways a part of a mark is said are read whole or asked about 
     expect(said("Harsh twenty. So point to the board")[0]).toEqual("harsh: 20");
   });
 
-  it("takes the mark back when a pause stands on both sides of \"point\"", () => {
+  /** The same as `heard`, as the page reads it: words left hanging are put in front of the next piece. */
+  const onPage = (pieces: string[], sheet: SheetChild[] = SHEET) => {
     let voice = NEW_SHEET_VOICE;
-    const read = ["Harsh twenty", "point", "five", "Viraj 40"].map((piece) => {
-      const out = hearOnSheet(voice, piece, SHEET, 50);
+    return pieces.map((piece) => {
+      const out = hearOnSheet(voice, piece, sheet, 50);
       voice = out.voice;
-      return out.entries.map((e) => (e.kind === "undo" ? `undo ${e.studentId}` : e.kind === "mark" && e.match.kind === "one" ? `${e.match.studentId} ${e.mark}${e.problem ? ` (${e.problem})` : ""}` : e.kind));
+      return out.entries.map((e) => (e.kind === "undo" ? `undo ${e.studentId}` : e.kind === "mark" ? `${e.match.kind === "one" ? e.match.studentId : e.match.kind} ${e.mark}${e.problem ? ` (${e.problem})` : ""}` : e.kind));
     });
-    expect(read).toEqual([["harsh 20"], [], ["undo harsh", "harsh point five (not_whole)"], ["viraj 40"]]);
+  };
+
+  it("takes the mark back when a pause stands on both sides of \"point\"", () => {
+    expect(onPage(["Harsh twenty", "point", "five", "Viraj 40"])).toEqual([["harsh 20"], [], ["undo harsh", "harsh point five (not_whole)"], ["viraj 40"]]);
+  });
+
+  it("takes the mark back when she stops at \"and\" or \"and a\", and talks straight after the half", () => {
+    for (const [first, second] of [["Harsh twenty and", "half pens down"], ["Harsh twenty and a", "half pens down"], ["Harsh twenty and, um, a", "quarter plates"], ["Harsh twenty and", "a half pens down"]]) {
+      expect([first, second, onPage([first!, second!])[1]!.slice(0, 1)]).toEqual([first, second, ["undo harsh"]]);
+    }
+    expect(onPage(["Harsh twenty", "and", "a", "half pens down"]).map((e) => e[0])).toEqual(["harsh 20", undefined, undefined, "undo harsh"]);
+    expect(onPage(["Harsh twenty two and three", "quarters pens down"])[1]!.slice(0, 2)).toEqual(["undo null", "undo harsh"]);
+    // An "and" that leads to the next child, or to a correction, does only that.
+    expect(onPage(["Harsh twenty and", "Viraj 40"])).toEqual([["harsh 20"], ["viraj 40"]]);
+    expect(onPage(["roll order twenty and", "18"], ROLL)).toEqual([["roll order", "aadhya 20"], ["bikash 18"]]);
+    expect(onPage(["Harsh twenty and", "no, 21"])).toEqual([["harsh 20"], ["undo harsh", "harsh 21"]]);
+    expect(onPage(["Harsh twenty and", "pens down", "Viraj 40"])).toEqual([["harsh 20"], [], ["viraj 40"]]);
   });
 
   it("reads \"Viraj.40\", with no space after the full stop, as before", () => {
