@@ -55,6 +55,11 @@ export type TrialScripts = {
    * sheet every reader reads every line, so nothing is judged while one has not (`notRecorded`).
    */
   readerFloor?: number;
+  /**
+   * How many readers this sheet is read by (the fresh test, 3): nothing is judged until that many have recorded, so a
+   * run made before the last reader sits down never passes on fewer voices (the review of #2000).
+   */
+  readers?: number;
   lines: TrialLine[];
 };
 
@@ -184,8 +189,11 @@ export type AttendanceScore = {
   expected: number;
   /** Children whose status was not saved: the page asked which child, or did not hear it. By roll number. */
   missed: string[];
-  /** A status on a child the reader did not give it to (expected null), or another status on the right child. */
-  wrongStatus: { roll: string; expected: AttendanceStatus | null; got: AttendanceStatus }[];
+  /**
+   * A status on a child the reader did not give it to (expected null), or another status on the right child.
+   * `replaced` when a later status took its place: the page had already saved it and told the family.
+   */
+  wrongStatus: { roll: string; expected: AttendanceStatus | null; got: AttendanceStatus; replaced?: true }[];
 };
 
 /**
@@ -195,6 +203,16 @@ export type AttendanceScore = {
  * teacher taps one, which no recording does, so it stays unmarked.
  */
 export function savedStatuses(pieces: string[], children: readonly RegisterChild[]): Map<string, AttendanceStatus> {
+  const saved = new Map<string, AttendanceStatus>();
+  for (const [id, statuses] of savedStatusStacks(pieces, children)) if (statuses.length > 0) saved.set(id, statuses.at(-1)!);
+  return saved;
+}
+
+/**
+ * Every status the page saved for each child and still holds, oldest first: the last is what stands, the ones before
+ * it were saved and told to the family before a later status replaced them. One taken back is gone.
+ */
+function savedStatusStacks(pieces: string[], children: readonly RegisterChild[]): Map<string, AttendanceStatus[]> {
   const stacks = new Map<string, AttendanceStatus[]>();
   let voice = NEW_REGISTER_VOICE;
   for (const words of pieces) {
@@ -208,14 +226,13 @@ export function savedStatuses(pieces: string[], children: readonly RegisterChild
       }
     }
   }
-  const saved = new Map<string, AttendanceStatus>();
-  for (const [id, statuses] of stacks) if (statuses.length > 0) saved.set(id, statuses.at(-1)!);
-  return saved;
+  return stacks;
 }
 
 /** An attendance line's pieces, read over a fresh register and compared with what the reader said. */
 export function scoreAttendanceLine(line: TrialLine, pieces: string[], script: TrialScripts = TRIAL): AttendanceScore {
-  const saved = savedStatuses(pieces, trialRegister(script));
+  const stacks = savedStatusStacks(pieces, trialRegister(script));
+  const saved = new Map([...stacks].flatMap(([id, statuses]) => (statuses.length > 0 ? [[id, statuses.at(-1)!] as const] : [])));
   const score: AttendanceScore = { lineId: line.id, heard: pieces.join(" "), right: 0, expected: line.statuses?.length ?? 0, missed: [], wrongStatus: [] };
   const expected = new Map((line.statuses ?? []).map((e) => [`roll-${e.roll}`, e]));
   const allowed = new Map((line.mayHold ?? []).map((m) => [`roll-${m.roll}`, m.statuses]));
@@ -227,6 +244,15 @@ export function scoreAttendanceLine(line: TrialLine, pieces: string[], script: T
   }
   for (const [id, got] of saved) {
     if (!expected.has(id) && !allowed.get(id)?.includes(got)) score.wrongStatus.push({ roll: id.replace(/^roll-/, ""), expected: null, got });
+  }
+  // A status saved and then replaced was saved all the same, and the family told it ("Aarav Sharma absent" heard
+  // for "Aarav absent", then the reader's "Aarav Sharma present"): wrong unless the line gives or allows it. One
+  // taken back with "no" or "undo" is not in the stack.
+  for (const [id, statuses] of stacks) {
+    const want = expected.get(id)?.status ?? null;
+    for (const got of statuses.slice(0, -1)) {
+      if (got !== want && !allowed.get(id)?.includes(got)) score.wrongStatus.push({ roll: id.replace(/^roll-/, ""), expected: want, got, replaced: true });
+    }
   }
   return score;
 }
@@ -377,12 +403,16 @@ export type SetupSummary = {
   notRecorded: string[];
   /** The sheet's `readerFloor`, or null where readers are not judged one by one. */
   readerFloor: number | null;
+  /** How many of the sheet's `readers` have recorded nothing yet: the bars are not judged until none is missing. */
+  readersMissing: number;
+  /** The sheet's `readers`, or 0 where it names none. */
+  readersWanted: number;
   /** Names right per region, for the report. */
   byRegion: Record<string, { right: number; expected: number }>;
   /** The attendance lines: statuses right without asking, and of how many. */
   statusesRight: number;
   statusesExpected: number;
-  wrongStatus: { speaker: string; lineId: string; roll: string; expected: AttendanceStatus | null; got: AttendanceStatus; heard: string }[];
+  wrongStatus: { speaker: string; lineId: string; roll: string; expected: AttendanceStatus | null; got: AttendanceStatus; replaced?: true; heard: string }[];
   statusesMissed: { speaker: string; lineId: string; rolls: string[]; heard: string }[];
   /** Each reader's marks and statuses, for the fresh test's bar that no reader falls far behind. */
   bySpeaker: Record<string, { marksRight: number; marksExpected: number; statusesRight: number; statusesExpected: number }>;
@@ -415,11 +445,15 @@ export function summariseSetup(setup: string, results: TrialResult[], script: Tr
     setup, marksRight: 0, marksExpected: 0, wrongChild: [], wrongNumber: 0, missed: [], remarkWordErrors: 0, remarkWords: 0,
     requestWordErrors: 0, requestWords: 0, namesInWords: 0, namesInWordsMissed: [], negationsLost: [], latencyMedianMs: null,
     latencyP90Ms: null, billedSeconds: 0, errors: [], unplayed: 0, byRegion: {}, statusesRight: 0, statusesExpected: 0, wrongStatus: [],
-    statusesMissed: [], bySpeaker: {}, notRecorded: missing, readerFloor: script.readerFloor ?? null,
+    statusesMissed: [], bySpeaker: {}, notRecorded: missing, readerFloor: script.readerFloor ?? null, readersMissing: 0,
+    readersWanted: script.readers ?? 0,
   };
   const latencies: number[] = [];
   const mine = latestResults(results).filter((x) => x.setup === setup);
   const answered = new Set(mine.map((r) => `${r.speaker}|${r.lineId}`));
+  // Every reader known to the run: those with an answer, a recording to play or a line still to record.
+  const speakers = new Set([...mine.map((r) => r.speaker), ...[...expected, ...missing].map((k) => k.split("|")[0])]);
+  s.readersMissing = Math.max(0, s.readersWanted - speakers.size);
   s.unplayed = expected.filter((k) => !answered.has(k)).length;
   for (const r of mine) {
     const line = lines.get(r.lineId);
@@ -438,7 +472,8 @@ export function summariseSetup(setup: string, results: TrialResult[], script: Tr
       reader.statusesRight += a.right;
       reader.statusesExpected += a.expected;
       for (const w of a.wrongStatus) s.wrongStatus.push({ speaker: r.speaker, lineId: r.lineId, ...w, heard: a.heard });
-      const lost = [...a.missed, ...a.wrongStatus.filter((w) => w.expected !== null).map((w) => w.roll)];
+      // A status replaced by the right one leaves the child right: wrong, but not lost.
+      const lost = [...a.missed, ...a.wrongStatus.filter((w) => w.expected !== null && !w.replaced).map((w) => w.roll)];
       if (lost.length > 0) s.statusesMissed.push({ speaker: r.speaker, lineId: r.lineId, rolls: lost, heard: a.heard });
     } else if (MARK_PARTS.has(line.part)) {
       const m = scoreMarkLine(line, r.transcript, script);
@@ -473,7 +508,7 @@ export function summariseSetup(setup: string, results: TrialResult[], script: Tr
 
 /** Whether every recording the setup should hear has an answer, and every reader recorded it: the bars are judged only then. */
 export function complete(s: SetupSummary): boolean {
-  return s.unplayed === 0 && s.errors.length === 0 && s.notRecorded.length === 0;
+  return s.unplayed === 0 && s.errors.length === 0 && s.notRecorded.length === 0 && s.readersMissing === 0;
 }
 
 /**
@@ -539,8 +574,12 @@ export function trialReport(summaries: SetupSummary[], perMinute: number, when: 
   for (const s of summaries) {
     const bars = passesBars(s);
     const unanswered = s.unplayed + s.errors.length;
-    const missing = unanswered + s.notRecorded.length;
+    const missing = unanswered + s.notRecorded.length + s.readersMissing;
     out.push(`## ${s.setup}`, "");
+    if (s.readersMissing > 0) {
+      const have = s.readersWanted - s.readersMissing;
+      out.push(`- **Readers:** ${have} of ${s.readersWanted} have recorded, so the bars are not judged yet. Record the others on the recording page, then run the trial again.`);
+    }
     if (unanswered > 0) out.push(`- **Not finished:** ${unanswered} recordings have no answer, so the bars are not judged yet. Run the trial again to play them.`);
     if (s.notRecorded.length > 0) {
       const by = new Map<string, number>();
@@ -596,7 +635,7 @@ export function trialReport(summaries: SetupSummary[], perMinute: number, when: 
     }
     if (s.wrongStatus.length > 0) {
       out.push("Statuses on the wrong child, or the wrong status:", "");
-      for (const w of s.wrongStatus) out.push(`- ${w.speaker} ${w.lineId}: roll ${w.roll} got ${w.got}${w.expected ? ` where the reader said ${w.expected}` : ", given no status"}; heard "${w.heard}"`);
+      for (const w of s.wrongStatus) out.push(`- ${w.speaker} ${w.lineId}: roll ${w.roll} got ${w.got}${w.expected ? ` where the reader said ${w.expected}` : ", given no status"}${w.replaced ? " (saved, then replaced)" : ""}; heard "${w.heard}"`);
       out.push("");
     }
     if (s.statusesMissed.length > 0) {

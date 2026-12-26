@@ -304,13 +304,15 @@ the wrong child**.
   words wrong, names spelt as the register does, and every "not" and "no" kept. Each attendance line's words are
   read the way the class attendance page reads them (`hearOnRegister`), piece by piece as Sarvam answered each
   piece (`pieceWords`; an older answer is read as one piece), over a fresh register: a status saved at once, a
-  child it asks about left unmarked, "no" and "undo" taking the latest back. Its bars are the marks' own: at least
+  child it asks about left unmarked, "no" and "undo" taking the latest back. A status the page saved that a later
+  one replaced counts as a wrong status too, unless the line gives or allows it, since the family was already told
+  it (shown as "saved, then replaced"); one taken back with "no" or "undo" does not. Its bars are the marks' own: at least
   95 in 100 statuses saved as said without asking, and never a status on the wrong child or the wrong status on the
   right one, since the page saves each at once and tells the family (a question back is fine). The report also
   gives each reader's marks and statuses and, on the second sheet (its `readerFloor`), whether every reader got at
   least 92 in 100 of each (47 of 51 marks, 24 of 26 statuses), so one voice Rahat hears badly is not hidden by the
-  others; there every reader reads every line, so while one has not recorded a line (the attendance lines, say) no
-  bar is judged. It states the expected cost first
+  others; there every reader reads every line, so while one has not recorded a line (the attendance lines, say), or
+  fewer than the sheet's `readers` (three) have recorded at all, no bar is judged. It states the expected cost first
   and refuses to start above ₹150 (`SPEECH_TRIAL_MAX_RUPEES`), counting whole recordings, so the real cost is
   lower (pieces leave out the pauses); about ₹70 to ₹100 for six speakers. Pieces are sent at most 50 a minute
   across the whole run, under the 60 a minute Sarvam's one-request speech-to-text takes on pay as you go

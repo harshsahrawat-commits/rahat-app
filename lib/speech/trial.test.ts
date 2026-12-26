@@ -188,6 +188,25 @@ describe("scoring an attendance line", () => {
     expect(score(line, ["Harsh absent, no."])).toMatchObject({ right: 0, missed: ["12"], wrongStatus: [] });
   });
 
+  it("takes back only the latest status with 'undo', as the page does, so the one before it stands (the review of #2000)", () => {
+    const register = trialRegister(TRIAL);
+    expect([...savedStatuses(["Riya absent. Riya present. Undo."], register)]).toEqual([["roll-27", "absent"]]);
+    expect(score(att("Riya absent.", [{ roll: "27", status: "absent" }]), ["Riya absent. Riya present. Undo."])).toMatchObject({ right: 1, wrongStatus: [] });
+  });
+
+  it("counts a status the page saved and then replaced as a wrong status, since the family was already told it, though the child is not missed (the review of #2000)", () => {
+    // The first "Aarav" heard as "Aarav Sharma": the page saves him absent and tells his family, then the reader's
+    // "Aarav Sharma present" replaces it.
+    const line = att("Aarav absent. Aarav Sharma present.", [{ roll: "2", status: "present" }]);
+    expect(score(line, ["Aarav Sharma absent. Aarav Sharma present."])).toMatchObject({
+      right: 1,
+      missed: [],
+      wrongStatus: [{ roll: "2", expected: "present", got: "absent", replaced: true }],
+    });
+    // A status the reader took back was not left standing, so it is not wrong.
+    expect(score(line, ["Aarav Sharma absent, no, Aarav Sharma present."])).toMatchObject({ right: 1, wrongStatus: [] });
+  });
+
   it("reads the words piece by piece, as the page hears them, so a name at the end of one piece and its status at the start of the next count together", () => {
     const line = att("Harsh absent.", [{ roll: "12", status: "absent" }]);
     expect(score(line, ["Harsh", "absent."])).toMatchObject({ right: 1, missed: [], wrongStatus: [] });
@@ -315,6 +334,36 @@ describe("the summary and the bars", () => {
     expect(attendanceBars(s).noWrongStatus).toBe(false);
     const expected = perfectSecond.map((r) => `${r.speaker}|${r.lineId}`);
     expect(attendanceBars(summariseSetup("pieces-names", perfectSecond.slice(1), SECOND_SHEET, expected))).toEqual({ statusesRight: false, noWrongStatus: false });
+  });
+
+  it("scores Sarvam's pieces, as the page hears them, not the whole transcript (the review of #2000)", () => {
+    // Talk at the end of one piece is dropped before the next piece's name; read as one sentence, it hides the name.
+    const line: TrialLine = { id: "attendance-x", part: "attendance", text: "Riya absent.", statuses: [{ roll: "27", status: "absent" }] };
+    const sheet = { ...TRIAL, lines: [line] };
+    const heard = second("attendance-x", readers[0], "Open your books Riya absent.", { pieceWords: ["Open your books", "Riya absent."] });
+    expect(summariseSetup("pieces-names", [heard], sheet).statusesRight).toBe(1);
+  });
+
+  it("judges nothing until every reader the second sheet asks for has recorded, so the test never passes on two voices (the review of #2000)", () => {
+    expect(SECOND_SHEET.readers).toBe(3);
+    const two = perfectSecond.filter((r) => r.speaker !== readers[2]);
+    const recorded = two.map((r) => `${r.speaker}|${r.lineId}`);
+    const s = summariseSetup("pieces-names", two, SECOND_SHEET, recorded, notRecorded(SECOND_SHEET.lines, readers.slice(0, 2), new Set(recorded)));
+    expect(s.readersMissing).toBe(1);
+    expect(complete(s)).toBe(false);
+    expect(passesBars(s)).toEqual({ namesRight: false, noWrongChild: false });
+    expect(attendanceBars(s)).toEqual({ statusesRight: false, noWrongStatus: false });
+    const report = trialReport([s], 0.49, "27 Dec");
+    expect(report).toContain("**Readers:** 2 of 3 have recorded, so the bars are not judged yet. Record the others on the recording page, then run the trial again.");
+    expect(report).toContain("**A status on the wrong child, or the wrong status:** never in the recordings answered so far. Not judged yet.");
+    expect(complete(summariseSetup("pieces-names", perfectSecond, SECOND_SHEET))).toBe(true);
+    expect(summariseSetup("v4-names", [], TRIAL).readersMissing).toBe(0);
+  });
+
+  it("names a status saved and then replaced in the report's list of wrong statuses (the review of #2000)", () => {
+    const s = summariseSetup("pieces-names", perfectSecond, SECOND_SHEET);
+    s.wrongStatus.push({ speaker: readers[0], lineId: "attendance-4", roll: "4", expected: "present", got: "absent", replaced: true, heard: "heard" });
+    expect(trialReport([s], 0.49, "27 Dec")).toContain(`- ${readers[0]} attendance-4: roll 4 got absent where the reader said present (saved, then replaced); heard "heard"`);
   });
 
   it("reads an answer saved without its pieces as one piece", () => {

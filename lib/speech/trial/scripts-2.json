@@ -1,6 +1,7 @@
 {
   "about": "The fresh voice test's second sheet (docs/voice.md, \"The fresh voice test\"): forty other made-up names, as hard as the first sheet's, read in the same sixteen lines (the mark list and the hard cases), then ten lines a Class teacher says over the class attendance page (added 26 December 2026, written with their right answers before anything was recorded), so the test shows whether the name rules hold for any school and not only for the names they were tuned on. Chosen with SPEECH_TRIAL_SHEET=2. Written 22 December 2026.",
   "readerFloor": 0.92,
+  "readers": 3,
   "sheet": {
     "title": "8-B, Mathematics, Unit Test 2",
     "maxMarks": 50,

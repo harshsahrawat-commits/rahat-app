@@ -167,7 +167,9 @@ describe.skipIf(SKIP)("the voice trial on Sarvam", () => {
     const all = latestResults(earlier());
     const when = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
     // Where every reader is judged on their own (the second sheet), a line a reader has not recorded leaves the bars
-    // not judged, so a reader who read only the marks cannot let the class attendance page pass on two voices.
+    // not judged, so a reader who read only the marks cannot let the class attendance page pass on two voices; and
+    // until the sheet's `readers` (3) all have a folder, `summariseSetup` counts the ones missing and judges nothing,
+    // so a run made before the last reader sits down cannot pass on two voices either.
     const unrecorded = (setup: (typeof SETUPS)[number]) =>
       SCRIPT.readerFloor === undefined ? [] : notRecorded(SCRIPT.lines.filter(setup.hears), people.map((p) => p.id), recorded);
     const report = trialReport(SETUPS.map((s) => summariseSetup(s.name, all, SCRIPT, expected.get(s.name), unrecorded(s))), SARVAM_RUPEES_PER_MINUTE, when);
