@@ -68820,6 +68820,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await client.query("select record_family_upload($1, $2, $3, $4)", [S1, id, name, "b".repeat(64)]);
       return id;
     };
+    /** Another child of 3-A, with a confirmed parent: his admission, his Section and so its classes. */
+    const classmate = async (as: As, name: string, parent: string) => {
+      await as(null);
+      const child = await insStudent(S1, name);
+      const admission = await insId("insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, '2026-04-01', $3) returning id", [S1, child, s.lvl3]);
+      await client.query("insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) values ($1, $2, $3, $4, $5, '2026-04-01')", [
+        S1,
+        child,
+        admission,
+        s.secPriA,
+        s.sess1,
+      ]);
+      await client.query(
+        `insert into student_guardians (school_id, student_id, guardian_id, confirmed_at, confirmed_by)
+         select $1, $2, id, now(), $3 from guardians where user_id = $3 and school_id = $1`,
+        [S1, child, parent],
+      );
+      return child;
+    };
     const READ = `select homework_id, can_hand_in as can, (handed_in_at at time zone 'Asia/Kolkata')::date::text as on, changed_at is not null as changed, files from parent_child_handed_in($1)`;
     const familyReads = async (student: string) => (await client.query<Handed>(READ, [student])).rows;
     const teacherReads = async (homework: string) =>
@@ -69070,17 +69089,117 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("when Aarav's mother and father each put another photo in place of his first in the same second, the second waits for the first and is told, and only one page 1 stands", async () => {
+      // Committed for real, on connections of their own, then removed: inTx cannot show one parent waiting for the other.
+      // The third holds his first photo's row, so his mother is stopped halfway through her own press when his father's comes.
+      const [mother, father, holder] = [1, 2, 3].map(() => new Client({ connectionString: DB_URL })) as [Client, Client, Client];
+      for (const c of [mother, father, holder]) {
+        assertLocalDatabase(c);
+        await c.connect();
+      }
+      const [first, hers, his, link] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()] as [string, string, string, string];
+      const years = (
+        await client.query<{ id: string; starts_on: string; ends_on: string }>(
+          "select id, starts_on::text, ends_on::text from academic_sessions where school_id in ($1, $2)",
+          [S1, S2],
+        )
+      ).rows;
+      let homework = "";
+      const press = async (c: Client, uid: string, file: string, shown: string[]) => {
+        await c.query("set local role authenticated");
+        await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: uid, role: "authenticated" })]);
+        return c.query<{ moved: boolean }>(HAND_IN_FROM, [homework, s.stuPriA, [file], shown]);
+      };
+      /** Whether a press comes to wait for another connection before it is answered. */
+      const waits = async (pid: number, pressed: Promise<unknown>) => {
+        let done = false;
+        pressed.catch(() => undefined).finally(() => (done = true));
+        while (!done) {
+          if (one(await client.query<{ held: boolean }>("select coalesce(wait_event_type = 'Lock', false) as held from pg_stat_activity where pid = $1", [pid])).held) return true;
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        return false;
+      };
+      const pidOf = async (c: Client) => one(await c.query<{ pid: number }>("select pg_backend_pid() as pid")).pid;
+      const [hersPid, hisPid] = [await pidOf(mother), await pidOf(father)];
+      try {
+        await client.query("begin");
+        await yearReachesAhead();
+        await client.query("set local session_replication_role = replica");
+        homework = await piece(s.grpPriA, "Write page 12 again", await day(1));
+        await client.query("insert into school_settings (school_id, key, value) values ($1, 'homework_hand_in', '\"online_too\"')", [S1]);
+        await client.query(
+          `insert into student_guardians (id, school_id, student_id, guardian_id, confirmed_at, confirmed_by)
+           select $1, $2, $3, id, now(), $4 from guardians where user_id = $4 and school_id = $2`,
+          [link, S1, s.stuPriA, GPAR2],
+        );
+        for (const [file, uid] of [[first, GPAR], [hers, GPAR], [his, GPAR2]] as const) {
+          await client.query(
+            `insert into files (id, school_id, storage_path, content_type, size_bytes, sha256, original_name, uploaded_by)
+             values ($1, $2, $3, 'image/jpeg', 1000, $4, 'page 12.jpg', $5)`,
+            [file, S1, `${S1}/uploads/${uid}/${file}.jpg`, "b".repeat(64), uid],
+          );
+        }
+        await client.query("commit");
+        await mother.query("begin");
+        expect(one(await press(mother, GPAR, first, [])).moved).toBe(true);
+        await mother.query("commit");
+
+        await holder.query("begin");
+        await holder.query("select 1 from homework_handed_in_files where homework_id = $1 for update", [homework]);
+        await mother.query("begin");
+        const hersSent = press(mother, GPAR, hers, [first]);
+        expect(await waits(hersPid, hersSent)).toBe(true);
+        await father.query("begin");
+        const hisSent = press(father, GPAR2, his, [first]);
+        expect(await waits(hisPid, hisSent)).toBe(true);
+        await holder.query("commit");
+        expect(one(await hersSent).moved).toBe(true);
+        await mother.query("commit");
+        await expect(hisSent).rejects.toMatchObject({ hint: "homework_hand_in_moved" });
+        await father.query("rollback");
+        expect((await client.query("select file_id, position from homework_handed_in_files where homework_id = $1 and removed_at is null", [homework])).rows).toEqual([
+          { file_id: hers, position: 1 },
+        ]);
+      } finally {
+        for (const c of [holder, mother, father, client]) await c.query("rollback").catch(() => undefined);
+        await client.query("reset role");
+        await client.query("begin");
+        await client.query("set local session_replication_role = replica");
+        if (homework) {
+          await client.query("delete from events where entity_type = 'homework' and entity_id = $1", [homework]);
+          for (const table of ["homework_handed_in_files", "homework_handed_in"]) await client.query(`delete from ${table} where homework_id = $1`, [homework]);
+          await client.query("delete from homework where id = $1", [homework]);
+        }
+        await client.query("delete from files where id = any ($1::uuid[])", [[first, hers, his]]);
+        await client.query("delete from student_guardians where id = $1", [link]);
+        await client.query("delete from school_settings where school_id = $1 and key = 'homework_hand_in'", [S1]);
+        for (const y of years) {
+          await client.query("update academic_sessions set starts_on = $2::date, ends_on = $3::date where id = $1", [y.id, y.starts_on, y.ends_on]);
+        }
+        await client.query("commit");
+        for (const c of [holder, mother, father]) await c.end();
+      }
+    });
+
     it("from the day Aarav moves to another Section, his old class's teacher no longer opens what he handed in for work still ahead", async () => {
       await inTx(async (as) => {
         const homework = await piece(s.grpPriA, "Write page 12 again", await day(3));
+        // Dev stays in the class, with a photo of his own.
+        const dev = await classmate(as, "Dev Rao", GPAR2);
         await chooses(as, "online_too");
         const photo = await photographs(as, GPAR);
         await client.query(HAND_IN, [homework, s.stuPriA, [photo]]);
         const work = (await familyReads(s.stuPriA))[0]!.files[0]!.id;
+        await client.query(HAND_IN, [homework, dev, [await photographs(as, GPAR2)]]);
+        const his = (await familyReads(dev))[0]!.files[0]!.id;
+        await as(TPRI);
+        for (const file of [work, his]) expect((await client.query(FILE, [file, null])).rowCount).toBe(1);
         await as(null);
         await client.query("update subject_enrollments set valid_to = $2::date where student_id = $1 and valid_to is null", [s.stuPriA, await day(-1)]);
         await as(TPRI);
-        expect(await teacherReads(homework)).toEqual([]);
+        expect((await teacherReads(homework)).map((r) => r.student_id)).toEqual([dev]);
+        expect((await client.query(FILE, [his, null])).rowCount).toBe(1);
         expect((await client.query(FILE, [work, null])).rowCount).toBe(0);
         await as(GPAR);
         expect((await client.query(FILE, [work, s.stuPriA])).rowCount).toBe(0);
