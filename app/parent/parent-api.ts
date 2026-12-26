@@ -20,6 +20,7 @@ import type { ChildDocuments } from "./documents-view";
 import type { FamilyCertificateRequest } from "@/lib/documents/family-certificates";
 import type { PackageRow } from "@/lib/leaving/transfer-package";
 import type { ChildRemarks } from "./remarks-view";
+import type { FamilyGroup } from "@/lib/parent/groups";
 import type { ChildFees } from "@/lib/parent/fees";
 import type { TaxYear } from "@/lib/fees/tax";
 import type { ChildResults } from "./results-view";
@@ -188,6 +189,14 @@ export function fetchRemarks(studentId: string): Promise<Loaded<ChildRemarks>> {
   return request(
     `/api/parent/children/${encodeURIComponent(studentId)}/remarks`,
     (b) => b.remarks as ChildRemarks,
+  );
+}
+
+/** One child's house, clubs and teams today (GroupsSection.tsx). */
+export function fetchGroups(studentId: string): Promise<Loaded<FamilyGroup[]>> {
+  return request(
+    `/api/parent/children/${encodeURIComponent(studentId)}/groups`,
+    (b) => (b.groups ?? []) as FamilyGroup[],
   );
 }
 

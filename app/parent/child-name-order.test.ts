@@ -20,6 +20,7 @@ vi.mock("./AttendanceSection", () => ({ default: () => null }));
 vi.mock("./BusSection", () => ({ default: () => null }));
 vi.mock("./LeaveSection", () => ({ default: () => null }));
 vi.mock("./EarlyCollectionSection", () => ({ default: () => null }));
+vi.mock("./GroupsSection", () => ({ default: () => null }));
 vi.mock("./DocumentsSection", () => ({ default: () => null }));
 vi.mock("./CertificatesSection", () => ({ default: () => null }));
 vi.mock("./LeavingSection", () => ({ default: () => null }));
