@@ -70,6 +70,9 @@ describe("the page Give children their houses", () => {
 
   it("opens the Section asked for, and never one of another school or session", async () => {
     expect((await read(full, "8c").page).shown?.id).toBe("8c");
+    // 8-A gains a child with no house while the admin is choosing for 8-B: the page keeps to 8-B.
+    const gained = { "rpc.houses_by_section": { data: [{ section_id: "8a", group_id: null, children: 1 }, { section_id: "8b", group_id: null, children: 3 }] } };
+    expect((await read({ ...full, ...gained }, "8b").page).shown?.id).toBe("8b");
     expect((await read(full, "other-school-section").page).shown?.id).toBe("8b");
     const every = [{ id: "a", children: 0, without: 0 }, { id: "b", children: 30, without: 0 }];
     expect(shownSection(every, undefined)?.id).toBe("b");
@@ -87,6 +90,20 @@ describe("the page Give children their houses", () => {
     expect(calls("student_group_members", "in")).toEqual([["group_id", ["nilgiri", "udaigiri"]], ["student_id", ["meera", "aarav", "kabir"]]]);
     expect(calls("student_group_members", "or")).toEqual([[`valid_to.is.null,valid_to.gte.${TODAY}`]]);
     expect(supabase.callsFor("rpc.houses_by_section")[0]!.args).toEqual([{ p_school: SCHOOL }]);
+  });
+
+  it("lists the children of the Section shown alone, placed there today: nobody who has left, nobody still to come, nobody of 8-A", async () => {
+    const { supabase, page } = read();
+    await page;
+    // The list is read a page at a time, so what is asked repeats: once is enough to look at.
+    const calls = supabase.callsFor("enrollments");
+    const first = calls.slice(0, calls.findIndex((c) => c.method === "range"));
+    const asked = (method: string) => first.filter((c) => c.method === method).map((c) => c.args);
+    expect(asked("eq")).toEqual([["school_id", SCHOOL], ["session_id", "s-27"]]);
+    expect(asked("in")).toEqual([["section_id", ["8b"]]]);
+    expect(asked("lte")).toEqual([["valid_from", TODAY]]);
+    expect(asked("or")).toEqual([[`valid_to.is.null,valid_to.gte.${TODAY}`]]);
+    expect(asked("is")).toEqual([["students.archived_at", null]]);
   });
 
   it("shows no children while the school has no house, and nothing to give before a session runs", async () => {

@@ -35,6 +35,12 @@ describe("Share evenly", () => {
     expect(shareEvenly([child("kabir"), child("riya")], {}, HOUSES, { aravalli: 212, nilgiri: 209, udaigiri: 211 })).toEqual({ kabir: "nilgiri", riya: "udaigiri" });
   });
 
+  it("counts each child it gives as it goes, in the school too: two make Nilgiri the fuller house of the school, so the third goes to Aravalli", () => {
+    // Aravalli has two of this Section's children and 100 in the school, Nilgiri none and 99.
+    const children = [child("aarav", "aravalli"), child("diya", "aravalli"), child("meera"), child("kabir"), child("riya")];
+    expect(shareEvenly(children, {}, ["aravalli", "nilgiri"], { aravalli: 100, nilgiri: 99 })).toEqual({ meera: "nilgiri", kabir: "nilgiri", riya: "aravalli" });
+  });
+
   it("gives a house again to a child the admin has just taken out of one", () => {
     expect(shareEvenly([child("aarav", "udaigiri")], { aarav: null }, HOUSES, { aravalli: 5, nilgiri: 4, udaigiri: 5 })).toEqual({ aarav: "nilgiri" });
   });

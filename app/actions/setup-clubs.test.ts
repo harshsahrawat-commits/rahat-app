@@ -240,6 +240,21 @@ describe("giving a Section its houses", () => {
     expect(rpcOf(gone)).toEqual([]);
   });
 
+  it("Aarav, set to none, who leaves Udaigiri on the 27th, is already in it again from the 31st and joins Nilgiri in April: one change for each house, and one child said to be changed", async () => {
+    const places = [{ student_id: AARAV, group_id: UDAIGIRI }, { student_id: AARAV, group_id: UDAIGIRI }, { student_id: AARAV, group_id: NILGIRI }];
+    const supabase = setup({ ...save, "student_group_members.select": { data: places } });
+    expect(await saveHouses("sunrise", [{ student: AARAV, house: null }])).toEqual({ ok: true, changed: 1 });
+    expect(rpcOf(supabase)).toEqual([
+      {
+        p_school: SCHOOL,
+        p_changes: [
+          { group: UDAIGIRI, student: AARAV, joins: false },
+          { group: NILGIRI, student: AARAV, joins: false },
+        ],
+      },
+    ]);
+  });
+
   it("turns away an empty save, the same child twice, a made-up child or house, and more than 200 children", async () => {
     const supabase = setup(save);
     for (const bad of [

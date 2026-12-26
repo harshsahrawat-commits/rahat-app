@@ -6749,9 +6749,19 @@
     },
     {
      "kind": "link",
+     "written": "/${found.slug}/admin/clubs/houses?section=${encodeURIComponent(shown.id)}",
+     "pattern": "/*/admin/clubs/houses",
+     "at": "app/[school]/admin/clubs/houses/page.tsx:56",
+     "from": "screen",
+     "targets": [
+      "/[school]/admin/clubs/houses"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${found.slug}/admin/clubs",
      "pattern": "/*/admin/clubs",
-     "at": "app/[school]/admin/clubs/houses/page.tsx:64",
+     "at": "app/[school]/admin/clubs/houses/page.tsx:71",
      "from": "screen",
      "targets": [
       "/[school]/admin/clubs"
@@ -6760,7 +6770,25 @@
     {
      "kind": "link",
      "computed": "missing.href",
-     "at": "app/[school]/admin/clubs/houses/page.tsx:74",
+     "at": "app/[school]/admin/clubs/houses/page.tsx:81",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/MoveOnNow.tsx:57",
+     "from": "screen"
+    },
+    {
+     "kind": "push",
+     "computed": "href",
+     "at": "components/app/MoveOnNow.tsx:44",
+     "from": "screen"
+    },
+    {
+     "kind": "assign",
+     "computed": "href",
+     "at": "components/app/MoveOnNow.tsx:63",
      "from": "screen"
     },
     {
@@ -7257,12 +7285,12 @@
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/clubs/houses/page.tsx:44",
+     "at": "app/[school]/admin/clubs/houses/page.tsx:45",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/clubs/houses/page.tsx:26",
+     "at": "app/[school]/admin/clubs/houses/page.tsx:27",
      "from": "screen"
     },
     {

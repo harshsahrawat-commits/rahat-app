@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import MoveOn from "@/components/app/MoveOn";
 import { PROSE } from "@/lib/page-frame";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_TERMS } from "@/lib/terms";
@@ -47,6 +48,12 @@ export default async function GiveHousesPage({
   const copy = all.houses;
   const base = `/${found.slug}/admin`;
   const { sessionId, houses, inSchool, sections, shown } = await readHousesPage(await createClient(), found.id, section, todayInIndia());
+
+  // An open page is read again by itself (components/app/ReminderBar.tsx).
+  // With no Section in the address it would choose afresh each time, and what
+  // the admin has chosen for this one and not saved would go. So the address
+  // names the Section from the start.
+  if (shown && shown.id !== section) return <MoveOn href={`${base}/clubs/houses?section=${encodeURIComponent(shown.id)}`} />;
 
   // What has to be there first, each with the page that adds it.
   const missing =

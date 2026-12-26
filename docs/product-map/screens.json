@@ -10700,7 +10700,7 @@
    "purpose": "Give the children of a whole Section their houses at once: shared evenly by Rahat, chosen one by one, or both, and saved together.",
    "shows": [
     "Heading 'Give children their houses', the way back to Clubs, houses and teams, and how many children in the school's Sections have no house yet",
-    "The current session's Sections in the school's order, each with '7 with no house', 'All given' or 'No children'; the page opens on the first Section with a child who has no house",
+    "The current session's Sections in the school's order, each with '7 with no house', 'All given' or 'No children'; the page opens on the first Section with a child who has no house, and keeps to it: when its address names no Section, the page sends the admin on to the address that does, while 'One moment\u2026' shows, so a choice not saved yet stays while the open page reads itself again",
     "The Section shown: how many of its children each house has and how many have no house, as chosen on the page (at the foot of the screen, beside Save)",
     "Its children by roll number, each with a choice of every house (with its colour) and 'None'",
     "At the foot of the screen, kept there while the list scrolls: '2 children not saved yet' with Undo and Save. Pressing another Section meanwhile answers 'Save 8-A first, or undo its changes.' Once saved, '8-A saved: 2 children changed.'; once the whole Section has houses, 'Next Section' opens the next one with a child who has none",
@@ -10856,22 +10856,40 @@
      "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:108"
     },
     {
+     "label": "(moved in the browser)",
+     "to": "/[school]/admin/clubs/houses",
+     "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674): its address names no Section of this session",
+     "at": "components/app/MoveOnNow.tsx:44"
+    },
+    {
+     "label": "Open (if the move is slow)",
+     "to": "/[school]/admin/clubs/houses",
+     "when": "Still on 'One moment\u2026' after a few seconds",
+     "at": "components/app/MoveOnNow.tsx:57"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": "/[school]/admin/clubs/houses",
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOnNow.tsx:63"
+    },
+    {
      "label": "\u2190 Clubs, houses and teams",
      "to": "/[school]/admin/clubs",
      "when": null,
-     "at": "app/[school]/admin/clubs/houses/page.tsx:64"
+     "at": "app/[school]/admin/clubs/houses/page.tsx:71"
     },
     {
      "label": "Set up the session",
      "to": "/[school]/admin/session",
      "when": "no session is running",
-     "at": "app/[school]/admin/clubs/houses/page.tsx:74"
+     "at": "app/[school]/admin/clubs/houses/page.tsx:81"
     },
     {
      "label": "Add your Classes and Sections",
      "to": "/[school]/admin/classes",
      "when": "the session has no Sections",
-     "at": "app/[school]/admin/clubs/houses/page.tsx:74"
+     "at": "app/[school]/admin/clubs/houses/page.tsx:81"
     }
    ],
    "access": [
@@ -10890,7 +10908,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/clubs/houses/page.tsx:44",
+     "at": "app/[school]/admin/clubs/houses/page.tsx:45",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
