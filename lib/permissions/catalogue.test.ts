@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ADMIN_ONLY_CODES,
+  DEFAULT_KIND_KEYS,
   DEFAULT_KINDS,
   ORIGINAL_KIND_KEYS,
   PERMISSION_CODES,
@@ -84,11 +85,25 @@ const LIBRARY = readFileSync(
   "utf8",
 );
 // Transport (20261223090000): the school's buses. Drivers, conductors and bus
-// attendants leave the Transport kind for the one that never signs in,
-// until Driver and Marshal are user types of their own (the owner, 22 December
-// 2026), so both kinds are described anew.
+// attendants leave the Transport kind for the one that never signs in, so both
+// kinds are described anew.
 const TRANSPORT = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261223090000_buses_and_which_child_boards_where.sql"),
+  "utf8",
+);
+// Driver and Marshal, two user types of their own (20261223130000; the owner,
+// 22 December 2026): every school gains the two, and Support no longer names
+// the people they are for.
+const BUS_SIGN_IN = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261223130000_driver_and_marshal_sign_in_to_their_own_bus.sql"),
+  "utf8",
+);
+/** The two kinds no school had before it: every school's copy comes from the seed. */
+const NEW_WITH_BUS_SIGN_IN = ["driver", "marshal"];
+// The Library's pages (20261226180000): the Library and laboratory kind's
+// description no longer says "when built".
+const LIBRARY_PAGES = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261226180000_library_in_the_menu_and_its_department.sql"),
   "utf8",
 );
 // One issue tick for each kind of document (20261221230000; audit F-123 and
@@ -212,8 +227,8 @@ describe("the permission catalogue", () => {
       "documents.capture",
       "tasks.review",
       // fees.manage left this list when payments were built (docs/fees.md, part 4),
-      // and transport.manage when the Transport pages were (docs/transport.md, part 2).
-      "library.manage",
+      // transport.manage when the Transport pages were (docs/transport.md, part 2),
+      // and library.manage when books could be given and taken back (docs/library.md, part 2).
     ]);
   });
 
@@ -294,14 +309,14 @@ describe("one issue tick for each kind of document (20261221230000)", () => {
 });
 
 describe("the default kinds", () => {
-  it("are ten: the admin holds set-up and staff only, the Teacher kind alone reaches only its own children", () => {
-    expect(DEFAULT_KINDS).toHaveLength(10);
+  it("are twelve, Driver and Marshal among them since 22 December 2026: the admin holds set-up and staff only, the Teacher kind alone reaches only its own children, and three never sign in to the school's pages and hold no permission", () => {
+    expect(DEFAULT_KINDS).toHaveLength(12);
     expect(DEFAULT_KINDS[0]!.key).toBe("admin");
     expect(DEFAULT_KINDS[0]!.codes).toEqual(["setup.manage", "staff.manage"]);
     expect(DEFAULT_KINDS.filter((k) => k.reach === "own").map((k) => k.key)).toEqual(["teacher"]);
-    const support = DEFAULT_KINDS.find((k) => k.key === "support")!;
-    expect(support.noSignIn).toBe(true);
-    expect(support.codes).toEqual([]);
+    const outside = DEFAULT_KINDS.filter((k) => k.noSignIn);
+    expect(outside.map((k) => k.name)).toEqual(["Driver", "Marshal", "Support, no access"]);
+    for (const kind of outside) expect(kind.codes, kind.key).toEqual([]);
     expect(defaultKind("medical")?.codes).toEqual(["health.manage"]);
     expect(defaultKind(null)).toBeNull();
   });
@@ -359,17 +374,17 @@ describe("the default kinds", () => {
         /\('([a-z_]+)', (array\[[\s\S]*?\]|'\{\}'::text\[\]), '([a-z]+)',\s*'(?:[^']|'')*',\s*'((?:[^']|'')*)'\)/g,
       ),
     ];
-    expect(rows.length).toBe(DEFAULT_KINDS.length);
+    expect([...rows.map(([, key]) => key), ...NEW_WITH_BUS_SIGN_IN].sort()).toEqual([...DEFAULT_KIND_KEYS].sort());
     // Rewordings since, oldest first, each from the words before it where the
     // school kept them.
-    const rewordings = [SALARIES, ADMIN_ADMITS, ADMIN_OTHER_WORK, PRINCIPAL_TEACHES, BOARD_CIRCULARS, TRANSPORT]
+    const rewordings = [SALARIES, ADMIN_ADMITS, ADMIN_OTHER_WORK, PRINCIPAL_TEACHES, BOARD_CIRCULARS, TRANSPORT, BUS_SIGN_IN, LIBRARY_PAGES]
       .flatMap((sql) => [
         ...sql.matchAll(
           /set description = '((?:[^']|'')*)'\s+where k\.built_in_key = '([a-z_]+)'\s+and k\.description = '((?:[^']|'')*)'/g,
         ),
       ])
       .map(([, to, key, from]) => ({ key: key!, from: from!.replace(/''/g, "'"), to: to!.replace(/''/g, "'") }));
-    expect(rewordings.map((r) => r.key)).toEqual(["accounts", "admin", "admin", "principal", "principal", "transport", "support"]);
+    expect(rewordings.map((r) => r.key)).toEqual(["accounts", "admin", "admin", "principal", "principal", "transport", "support", "support", "library_lab"]);
     for (const [, key, codesSql, reach, description] of rows) {
       const kind = defaultKind(key)!;
       expect(codesIn(codesSql!), key).toEqual(withoutAdded(kind.codes, key));

@@ -1,8 +1,8 @@
 ---
-purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance, Medical or Transport carries with its per-person untick, the Office's work that everyone in it does, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
+purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance, Medical, Transport or Library carries with its per-person untick, the Office's work that everyone in it does, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "Not received" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-26 at 336cf02
+verified: 2026-12-26 at 336cf02b
 ---
 # Departments
 
@@ -18,7 +18,7 @@ and, at the end, what is not built yet.
 
 Migration `20261120220000_departments.sql`. Requests reach a department since
 D3 (below), and being in one lets a person read its requests; since D5 being
-in Finance, Medical or Transport also carries that department's access (below). The
+in Finance, Medical, Transport or Library also carries that department's access (below). The
 admin keeps departments on School set-up's Departments page (D2, below).
 
 ### The starting list
@@ -300,7 +300,7 @@ Each switched-on department's card says what being in it lets a person read
 (#932, since D4): "Everyone in Finance reads the messages sent to Finance.
 The admin reads them too.", and on the Office's card "Everyone in the Office
 reads the messages sent to the office, families' messages included."
-Finance's, Medical's and Transport's cards add what being in them lets a
+Finance's, Medical's, Transport's and Library's cards add what being in them lets a
 person see (Transport's while the school uses Rahat's transport, and before
 that what it will let them see), and each member's row there has the box that
 unticks it for them (D5, below). The
@@ -591,7 +591,9 @@ fee receipts but should not see salaries" (answer (a)).
   `lib/school/departments.ts`, kept equal by a test): Finance "Look after
   salaries" (`pay.manage`), Medical "See and record children's health
   information" (`health.manage`), Transport "Keep transport"
-  (`transport.manage`: the Transport pages, with every child's stop), and since
+  (`transport.manage`: the Transport pages, with every child's stop), Library
+  "Keep the library" (`library.manage`, since migration `20261226180000`;
+  [library](library.md)), and since
   26 December 2026 the Office "Admit children" (`pupils.admit`), all for the
   whole school. Every other department, the school's own included, carries
   nothing beyond reading its messages. Transport's came with
@@ -601,7 +603,8 @@ fee receipts but should not see salaries" (answer (a)).
   2026). At a school that does not use Rahat's transport it gives nothing
   yet (`schools_i_keep_transport()`); the page says so ahead of the day and
   keeps the box, so nobody comes to see every child's stop without the admin
-  having been told.
+  having been told. Library's waits the same way for Rahat's library
+  (`schools_i_keep_library()`).
 - **When it counts.** A place that covers today, in a department that is
   switched on, of someone who has joined and not left
   (`department_gives()`). A place from tomorrow gives nothing yet, and a
@@ -670,11 +673,12 @@ fee receipts but should not see salaries" (answer (a)).
   alone, they are asked only when nobody looks after salaries by a kind, an
   ability or a place in Finance (`pay_office_today()`, `pay_contact()`).
 
-**On the Departments page.** Finance's, Medical's and Transport's cards say,
+**On the Departments page.** Finance's, Medical's, Transport's and Library's cards say,
 after the line on their messages: "Being in Finance also lets a person see and record
 every employee's salary, unless you untick it for them below." (Medical: "see
 and record every child's health information"; Transport: "look after the
-school's buses and see every child's stop"); while the department is off:
+school's buses and see every child's stop"; Library: "keep the library: give,
+renew and take back its books"); while the department is off:
 "Once Finance is switched on, being in it lets a person…", and at a school
 that does not use Rahat's transport yet: "Once the school uses Rahat's
 transport, being in Transport lets a person…". Before the admin
@@ -685,7 +689,7 @@ from: "Joining Finance won't let Ms Kapoor see and record every employee's
 salary: that was taken away on their Staff page." The plan's line
 said "see every employee's salary"; the page adds "and record", because a
 place in Finance lets a person record each month's pay too. Each member's row who can sign in has a box, "Sees salaries",
-"Sees health information" or "Sees bus lists", ticked while their place carries it, saved as it
+"Sees health information", "Sees bus lists" or "Sees library books", ticked while their place carries it, saved as it
 is pressed (`setDepartmentAccess()` in `app/actions/setup-departments.ts`,
 which writes `department.access_set` to the events ledger). Unticked, the
 row says "no salaries through Finance"; when the Staff page took the same
