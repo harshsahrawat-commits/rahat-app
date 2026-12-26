@@ -487,6 +487,60 @@ describe("removeClass", () => {
     expect(writes(supabase, "class_levels", "delete")).toHaveLength(0);
   });
 
+  // A job or ability that names a removed Class can't be ended afterwards (#1589).
+  it.each([
+    ["a job", "responsibility_assignments", "Sunita Test has a job for Class IV. End it first."],
+    ["an ability", "staff_abilities", "Sunita Test has an ability for Class IV. End it first, on their Staff page."],
+  ])("will not remove a Class that %s without a last day is for", async (_, table, error) => {
+    const supabase = setup({
+      "class_levels.select": { data: { id: "c4", name: "Class IV" } },
+      "sections.select": { data: [] },
+      [`${table}.select`]: { data: [{ staff_id: "st1" }] },
+      "staff.select": { data: { full_name: "Sunita Test", email: null } },
+    });
+    expect(await removeClass("sunrise", "c4")).toEqual({ ok: false, error });
+    expect(writes(supabase, "class_levels", "delete")).toHaveLength(0);
+    const asked = supabase.callsFor(table);
+    expect(asked.filter((c) => c.method === "or").map((c) => c.args[0])).toEqual([expect.stringMatching(/^valid_to\.is\.null,valid_to\.gt\.\d{4}-\d{2}-\d{2}$/)]);
+    expect(asked.filter((c) => c.method === "contains").map((c) => c.args)).toEqual([["class_level_ids", ["c4"]]]);
+  });
+
+  // An ability with a last day is fixed; a job's last day can still be moved earlier (#647), so it is ended now.
+  it("says from which day the Class can go when an ability for it already has a last day ahead", async () => {
+    const supabase = setup({
+      "class_levels.select": { data: { id: "c4", name: "Class IV" } },
+      "sections.select": { data: [] },
+      "staff_abilities.select": { data: [{ staff_id: "st1", valid_to: "2099-03-31" }] },
+      "staff.select": { data: { full_name: "Sunita Test", email: null } },
+    });
+    expect(await removeClass("sunrise", "c4")).toEqual({ ok: false, error: "Sunita Test has an ability for Class IV until 31 Mar 2099. Remove the Class after that." });
+    expect(writes(supabase, "class_levels", "delete")).toHaveLength(0);
+    // One with no last day is read first: it is the one that can be ended.
+    expect(supabase.callsFor("staff_abilities").filter((c) => c.method === "order").map((c) => c.args)).toEqual([["valid_to", { ascending: false, nullsFirst: true }]]);
+  });
+
+  it("asks to end a job now even when it already has a last day ahead", async () => {
+    const supabase = setup({
+      "class_levels.select": { data: { id: "c4", name: "Class IV" } },
+      "sections.select": { data: [] },
+      "responsibility_assignments.select": { data: [{ staff_id: "st1", valid_to: "2099-03-31" }] },
+      "staff.select": { data: { full_name: "Sunita Test", email: null } },
+    });
+    expect(await removeClass("sunrise", "c4")).toEqual({ ok: false, error: "Sunita Test has a job for Class IV. End it first." });
+    expect(writes(supabase, "class_levels", "delete")).toHaveLength(0);
+  });
+
+  it("names the job, not Sections, when the database refuses because a job holds the Class", async () => {
+    setup({
+      "class_levels.select": { data: { id: "c4", name: "Class IV" } },
+      "sections.select": { data: [] },
+      "class_levels.delete": {
+        error: { code: "23503", message: 'violates foreign key constraint "responsibility_assignments_class_level_id_school_id_fkey" on table "responsibility_assignments"' },
+      },
+    });
+    expect(await removeClass("sunrise", "c4")).toEqual({ ok: false, error: "A job was given for Class IV, so it can't be removed." });
+  });
+
   it("says the same when the database's RESTRICT key refuses it", async () => {
     setup({
       "class_levels.select": { data: { id: "c4", name: "Class IV" } },

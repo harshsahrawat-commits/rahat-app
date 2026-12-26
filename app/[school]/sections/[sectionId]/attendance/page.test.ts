@@ -107,6 +107,21 @@ describe("the owner's decisions of 1 October 2026", () => {
   });
 });
 
+describe("a child collected early on the class attendance page (docs/early-collection.md)", () => {
+  it("reads who left early from section_children_collected_early(), which says when and never who took him", () => {
+    const src = code(PAGE);
+    expect(src).toMatch(/rpc\("section_children_collected_early", \{ p_section: sectionId, p_day: day \}\)/);
+    expect(src).not.toMatch(/early_collections/);
+    expect(src).toMatch(/leftEarlyAt: leftEarly\.get\(p\.student_id\) \?\? null/);
+  });
+
+  it("shows \"Left early at\" under the child's name and saves or changes no mark for it", () => {
+    const src = code(REGISTER);
+    expect(src).toMatch(/row\.leftEarlyAt \? <p className="mt-0\.5 text-\[15px\] text-muted">\{COLLECT_WORDS\.leftEarly\(row\.leftEarlyAt\)\}<\/p> : null/);
+    expect(src).not.toMatch(/leftEarlyAt[^\n]*mark\(/);
+  });
+});
+
 describe("a child's leave on the register (docs/children-leave.md)", () => {
   it("reads who is on leave from section_children_on_leave(), which says who and never why", () => {
     const src = code(PAGE);

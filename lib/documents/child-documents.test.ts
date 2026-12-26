@@ -70,12 +70,37 @@ describe("readChildDocuments", () => {
       sourceDocumentId: id(50),
       replaces: "DPS/CT/2026-27/0001",
       replacedBy: null,
+      stands: true,
     });
     expect(out.documents[1]).toMatchObject({ issuedByName: "Anita Rao", replacedBy: "DPS/CT/2026-27/0003", replaces: null, shownToFamily: true });
     const asked = supabase.callsFor("issued_documents");
     expect(asked).toContainEqual(expect.objectContaining({ method: "eq", args: ["student_id", CHILD] }));
     expect(asked).toContainEqual(expect.objectContaining({ method: "not", args: ["pdf_file_id", "is", null] }));
     expect(supabase.callsFor("rpc.documents_may_issue")[0]!.args[0]).toEqual({ s: SCHOOL, p_student: CHILD });
+  });
+
+  it("marks Kabir's fee certificate for income tax as no longer valid once a cheque it counted is returned, and asks only when he has one", async () => {
+    const certificates = [
+      issue(2, { kind: "fee_tax_certificate", number: "DPS/FT/2026-27/0002", replaces_id: id(101) }),
+      issue(1, { kind: "fee_tax_certificate", number: "DPS/FT/2026-27/0001" }),
+      issue(3),
+    ];
+    const supabase = db({ "issued_documents.select": { data: certificates }, "rpc.child_certificates_lapsed": { data: [id(101)] } });
+    const out = await readChildDocuments(supabase as never, where);
+    expect(out.documents.map((d) => [d.number, d.stands])).toEqual([
+      ["DPS/FT/2026-27/0002", true],
+      ["DPS/FT/2026-27/0001", false],
+      ["DPS/CT/2026-27/0003", true],
+    ]);
+    expect(supabase.callsFor("rpc.child_certificates_lapsed")[0]!.args[0]).toEqual({ p_student: CHILD });
+
+    const none = db({ "issued_documents.select": { data: [issue(3)] } });
+    await readChildDocuments(none as never, where);
+    expect(none.callsFor("rpc.child_certificates_lapsed")).toEqual([]);
+
+    // Not knowing is never shown as valid.
+    const failed = db({ "issued_documents.select": { data: certificates }, "rpc.child_certificates_lapsed": { data: null, error: { code: "XX000", message: "boom" } } });
+    await expect(readChildDocuments(failed as never, where)).rejects.toThrow();
   });
 
   it("says nothing issued, and whether the reader may issue, when there is none", async () => {
@@ -117,6 +142,78 @@ describe("readChildDocuments", () => {
       { id: id(201), number: "DPS/CF/2026-27/0004", title: "Trip consent", completedAt: "2026-11-12T06:00:00Z", answers: ["consent", "no_consent"] },
     ]);
     expect(supabase.callsFor("rpc.child_signed_copies")[0]!.args[0]).toEqual({ p_student: CHILD });
+  });
+
+  it("lists a slip the family signed in ink beside the copies signed on Rahat, newest first, with its answer, and lets whoever recorded a slip mark it a mistake, also an older one a newer slip replaced (a80)", async () => {
+    const supabase = db({
+      "issued_documents.select": { data: [] },
+      "rpc.child_signed_copies": {
+        data: [
+          {
+            copy_id: id(201),
+            issue_id: id(300),
+            issue_number: "DPS/CF/2026-27/0004",
+            issue_title: "Trip consent",
+            notice_id: id(400),
+            notice_title: "Class 4 trip",
+            signatures_needed: 1,
+            signatures_done: 1,
+            answers: ["consent"],
+            completed_at: "2026-11-12T06:00:00Z",
+            storage_path: "s/signing/1.pdf",
+          },
+        ],
+      },
+      "rpc.child_forms_signed_on_paper": {
+        data: [
+          {
+            paper_id: id(501),
+            notice_id: id(401),
+            notice_title: "Sports day",
+            issue_id: id(301),
+            issue_number: "DPS/CF/2026-27/0005",
+            issue_title: "Sports day consent",
+            answer: "no_consent",
+            recorded_at: "2026-11-14T08:00:00Z",
+            storage_path: "s/uploads/u/slip.jpg",
+            content_type: "image/jpeg",
+            replaced: false,
+            can_mark_mistake: false,
+          },
+          {
+            paper_id: id(502),
+            notice_id: id(402),
+            notice_title: "Picnic",
+            issue_id: id(302),
+            issue_number: "DPS/CF/2026-27/0006",
+            issue_title: "Picnic consent",
+            answer: "consent",
+            recorded_at: "2026-11-13T08:00:00Z",
+            storage_path: "s/uploads/u/slip-2.jpg",
+            content_type: "image/jpeg",
+            replaced: true,
+            can_mark_mistake: true,
+          },
+        ],
+      },
+    });
+    const out = await readChildDocuments(supabase as never, where);
+    expect(out.signed).toEqual([
+      { id: id(501), number: "DPS/CF/2026-27/0005", title: "Sports day consent", completedAt: "2026-11-14T08:00:00Z", answers: ["no_consent"], paper: true },
+      // An older slip this person recorded, which a newer one replaced, may be marked a mistake from here.
+      { id: id(502), number: "DPS/CF/2026-27/0006", title: "Picnic consent", completedAt: "2026-11-13T08:00:00Z", answers: ["consent"], paper: true, canMarkMistake: true, replaced: true },
+      { id: id(201), number: "DPS/CF/2026-27/0004", title: "Trip consent", completedAt: "2026-11-12T06:00:00Z", answers: ["consent"] },
+    ]);
+    expect(supabase.callsFor("rpc.child_forms_signed_on_paper")[0]!.args[0]).toEqual({ p_student: CHILD });
+  });
+
+  it("throws a failed read of the forms signed on paper rather than leaving them out", async () => {
+    const supabase = db({
+      "issued_documents.select": { data: [] },
+      "rpc.child_signed_copies": { data: [] },
+      "rpc.child_forms_signed_on_paper": { data: null, error: { code: "XX000", message: "boom" } },
+    });
+    await expect(readChildDocuments(supabase as never, where)).rejects.toThrow();
   });
 
   it("throws a failed read of the signed copies too", async () => {

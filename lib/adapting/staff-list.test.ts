@@ -99,7 +99,9 @@ describe("placing a post", () => {
     expect(placePost("HOD English")).toEqual({ kind: "teacher", title: "HOD English" });
     expect(placePost("Accounts Clerk")).toEqual({ kind: "accounts", title: "Accounts Clerk" });
     expect(placePost("Lab Asst.")).toEqual({ kind: "library_lab", title: "Lab Asst." });
-    expect(placePost("Bus Attendant")).toEqual({ kind: "transport", title: "Bus Attendant" });
+    // Drivers and bus attendants are on record with no sign-in until they are
+    // user types of their own (Harsh, 22 December 2026).
+    expect(placePost("Bus Attendant")).toEqual({ kind: "support", title: "Bus Attendant" });
     expect(placePost("PA to Principal")).toEqual({ kind: "office", title: "PA to Principal" });
     expect(placePost("Chowkidar")).toEqual({ kind: "support", title: "Chowkidar" });
     expect(placePost("School Nurse")).toEqual({ kind: "medical", title: "School Nurse" });
@@ -117,7 +119,7 @@ describe("placing a post", () => {
     expect(placePost("Headmistress (Primary)")).toEqual({ kind: "principal", title: "Headmistress" });
     expect(placePost("Steno to Principal")).toEqual({ kind: "office", title: "Steno to Principal" });
     expect(placePost("Clerk to the Principal")).toEqual({ kind: "office", title: "Clerk to the Principal" });
-    expect(placePost("Principal's Driver")).toEqual({ kind: "transport", title: "Principal's Driver" });
+    expect(placePost("Principal's Driver")).toEqual({ kind: "support", title: "Principal's Driver" });
     expect(placePost("Assistant to Principal")).toBeNull();
   });
 
@@ -180,7 +182,8 @@ describe("placing a post", () => {
       ["Admission Office Peon", ["office", "support"]],
       ["Peon to Secretary", ["office", "support"]],
       ["Library Peon", ["library_lab", "support"]],
-      ["Driver cum Electrician", ["transport", "support"]],
+      ["Library Driver", ["library_lab", "support"]],
+      ["Transport In-charge cum Driver", ["transport", "support"]],
       ["Nurse cum Ayah", ["medical", "support"]],
       ["Lab Attendant cum Peon", ["library_lab", "support"]],
       ["Medical Attendant", ["medical", "support"]],
@@ -204,7 +207,18 @@ describe("placing a post", () => {
       ["Computer Lab Attendant", "library_lab"],
       ["Library Attendant", "library_lab"],
       ["Library Helper", "library_lab"],
-      ["Bus Helper", "transport"],
+      // On record only, until they are user types of their own (Harsh, 22
+      // December 2026), whatever says where they work.
+      ["Bus Helper", "support"],
+      ["School Bus Driver", "support"],
+      ["Transport Driver", "support"],
+      ["Driver (Transport)", "support"],
+      ["Conductor (School Bus)", "support"],
+      ["Marshal", "support"],
+      ["Bus Marshal", "support"],
+      ["Transport Marshal", "support"],
+      ["Marshal (Transport)", "support"],
+      ["Driver cum Electrician", "support"],
       ["Office Attendant", "support"],
       ["Accounts Peon", "support"],
       ["Security Guard", "support"],
@@ -238,7 +252,7 @@ describe("placing a post", () => {
     expect(placePost("Principal I/C")).toEqual({ kind: "principal", title: "Principal" });
     expect(placePost("Vice Principal Acting")?.kind).toBe("principal");
     expect(placePost("Lab Attender")?.kind).toBe("library_lab");
-    expect(placePost("Bus Attender")?.kind).toBe("transport");
+    expect(placePost("Bus Attender")?.kind).toBe("support");
   });
 
   it("reads a title joined by a hyphenated cum or a slash as two posts, and a cum inside a bracket or I/C as one", () => {
@@ -309,7 +323,7 @@ describe("placing a post", () => {
       ["Estate Manager / Senior Head Accountant", "accounts"],
       ["Warden / Head Clerk", "office"],
       ["Store Keeper/Junior Assistant Clerk", "office"],
-      ["Warden/Head Driver", "transport"],
+      ["Warden/Head Driver", "support"],
       ["Warden/Staff Nurse", "medical"],
     ]) {
       expect(readPost(post!), post).toEqual({ placed: null, couldBe: [kind] });

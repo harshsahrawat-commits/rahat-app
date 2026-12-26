@@ -64,6 +64,7 @@ describe("which place the menu raises as the current page", () => {
     expect(currentPlace("/dev-school/admissions/entry-level/draws", "dev-school")).toBe("admissions");
     expect(currentPlace("/dev-school/admin", "dev-school")).toBe("setUp");
     expect(currentPlace("/dev-school/admin/classes/4a", "dev-school")).toBe("setUp");
+    expect(currentPlace("/dev-school/fit", "dev-school")).toBe("fit");
     expect(currentPlace("/dev-school/me", "dev-school")).toBe("me");
     expect(currentPlace("/dev-school/memory", "dev-school")).toBe("memory");
     expect(currentPlace("/dev-school/chats", "dev-school")).toBe("chats");
@@ -72,6 +73,8 @@ describe("which place the menu raises as the current page", () => {
     expect(currentPlace("/dev-school/feedback", "dev-school")).toBe("feedback");
     expect(currentPlace("/dev-school/salaries", "dev-school")).toBe("salaries");
     expect(currentPlace("/dev-school/salaries/2026-10/9f2a", "dev-school")).toBe("salaries");
+    expect(currentPlace("/dev-school/transport", "dev-school")).toBe("transport");
+    expect(currentPlace("/dev-school/transport/buses/9f2a", "dev-school")).toBe("transport");
     expect(currentPlace("/dev-school/cover", "dev-school")).toBe("cover");
     expect(currentPlace("/dev-school/timetable", "dev-school")).toBe("timetable");
     expect(currentPlace("/dev-school/timetable/sections/9a", "dev-school")).toBe("timetable");
@@ -211,10 +214,12 @@ describe("what the staff menu holds", () => {
     expect(layouts[0]).toMatch(/entersTimetable=\{entersTimetable\}/);
   });
 
-  it("gives whoever looks after salaries Salaries, after Admissions and before School set-up, as the database answers it", () => {
+  // Whoever the admin gives "See salaries" has the row too (should-have b22, audit F-017; schools_i_see_pay()
+  // answers both ticks, migration 20261223070000).
+  it("gives whoever looks after or sees salaries Salaries, after Admissions and before School set-up, as the database answers it", () => {
     expect(menu.indexOf("/salaries`")).toBeGreaterThan(menu.indexOf("/admissions`"));
     expect(menu.indexOf("/salaries`")).toBeLessThan(menu.indexOf("/admin`"));
-    expect(reach).toMatch(/supabase\.rpc\("schools_i_pay"\)/);
+    expect(reach).toMatch(/supabase\.rpc\("schools_i_see_pay"\)/);
     expect(reach).toMatch(/const looksAfterSalaries = !paying\.error && \(paying\.data \?\? \[\]\)\.includes\(schoolId\);/);
     expect(layouts[0]).toMatch(/looksAfterSalaries=\{looksAfterSalaries\}/);
   });
@@ -227,6 +232,22 @@ describe("what the staff menu holds", () => {
     expect(reach).toMatch(/const keepsFees = !keeping\.error && \(keeping\.data \?\? \[\]\)\.includes\(schoolId\);/);
     expect(layouts[0]).toMatch(/keepsFees=\{keepsFees\}/);
     expect(MENU_COPY.fees).toBe("Fees");
+  });
+
+  it("gives the admin alone Fit my school, right after School set-up, where she asks Rahat for a change in her own words (decision card D-0010)", () => {
+    expect(menu).toMatch(/\{isAdmin \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/fit`\}[^>]*label=\{MENU_COPY\.fit\}/);
+    expect(menu.indexOf("/fit`")).toBeGreaterThan(menu.indexOf("/admin`"));
+    expect(MENU_COPY.fit).toBe("Fit my school");
+  });
+
+  it("gives whoever keeps transport, and the admin, Transport after Fees and before School set-up, as the database answers it (the owner, 22 December 2026)", () => {
+    expect(menu).toMatch(/\{keepsTransport \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/transport`\}[^>]*label=\{MENU_COPY\.transport\}/);
+    expect(menu.indexOf("/transport`")).toBeGreaterThan(menu.indexOf("/fees`"));
+    expect(menu.indexOf("/transport`")).toBeLessThan(menu.indexOf("/admin`"));
+    expect(reach).toMatch(/supabase\.rpc\("schools_i_keep_transport"\)/);
+    expect(reach).toMatch(/const keepsTransport = !transporting\.error && \(transporting\.data \?\? \[\]\)\.includes\(schoolId\);/);
+    expect(layouts[0]).toMatch(/keepsTransport=\{keepsTransport\}/);
+    expect(MENU_COPY.transport).toBe("Transport");
   });
 
   it("gives everyone My pay at the foot, after My memory and before My details", () => {

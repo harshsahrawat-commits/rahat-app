@@ -35,7 +35,14 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // No "X-Powered-By: Next.js": it tells a stranger what to try first.
   poweredByHeader: false,
-  // A Workspace document is saved through a server action, and the database
+  // A production build type-checks the app without its tests: npm run typecheck
+  // and the Typecheck check already read every file, and both together no
+  // longer fit in the 4 GB the checks give the build.
+  typescript: {
+    tsconfigPath: process.env.NODE_ENV === "production" ? "tsconfig.build.json" : "tsconfig.json",
+  },
+  // A Workspace document's words also travel through server actions (Save
+  // copy, say; saving as the person types has a route of its own), and the database
   // takes a body of up to 2 MB (BODY_MAX_BYTES, lib/documents/rules.ts), with
   // its pictures inside it. Next.js refuses an action's request above 1 MB
   // unless told otherwise; 3 MB leaves room for the request's own wrapping
@@ -60,14 +67,19 @@ const nextConfig: NextConfig = {
   // which prints a leaving child's progress record and cover page, and so is a
   // parent's signing of the form a notice carries, which prints each stamp
   // and the certificate of completion onto the family's copy (its key also
-  // matches the route's /finish, which prints the certificate). The key is a
-  // picomatch pattern of the route's path, so its brackets are escaped
+  // matches the route's /finish, which prints the certificate). So are a
+  // child's fees page and the Payments to confirm page, which print fee
+  // receipts, and the family's yearly fee certificate for income tax. The key
+  // is a picomatch pattern of the route's path, so its brackets are escaped
   // (Next.js, "output").
   // An uploaded Word file is read by mammoth into HTML and that HTML by
   // Tiptap's server reader on happy-dom (lib/documents/reading/word.ts); both
   // are kept out of the bundle too and loaded from node_modules as they ship,
   // as the tests run them, rather than rewritten by the bundler.
-  serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core", "mammoth", "happy-dom"],
+  // unzipper (under exceljs, for a stream reader Rahat does not use) asks for
+  // Amazon's S3 client inside a function Rahat never calls. The bundler stops
+  // on that missing package, so unzipper is loaded from node_modules instead.
+  serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core", "mammoth", "happy-dom", "unzipper"],
   outputFileTracingIncludes: {
     "/api/documents/\\[documentId\\]/download": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/\\[school\\]/workspace/\\[documentId\\]": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
@@ -81,6 +93,9 @@ const nextConfig: NextConfig = {
     "/\\[school\\]/report-cards/\\[sectionId\\]": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/api/clock": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/api/parent/notices/\\[noticeId\\]/sign": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
+    "/\\[school\\]/fees/children/\\[studentId\\]": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
+    "/\\[school\\]/fees/to-confirm": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
+    "/api/parent/children/\\[studentId\\]/fees/tax": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
   },
   // Addresses people type out of habit. There is one sign-in page, /sign-in,
   // and these forward to it (the address bar changes) rather than answering as

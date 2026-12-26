@@ -53,7 +53,10 @@ export function readOnServer(kind: ViewKind): kind is "word" | "sheet" | "slides
   return kind === "word" || kind === "sheet" || kind === "slides" || kind === "text";
 }
 
-/** Only a Word file (.docx) becomes a Rahat document. */
+/** A PDF becomes a Rahat document too, read in the person's own browser (lib/documents/reading/pdf.ts). */
+export const PDF_TYPE = "application/pdf";
+
+/** A Word file (.docx) becomes a Rahat document, read by the server. */
 export const WORD_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 /** An Excel (.xlsx) or CSV file becomes a Rahat sheet (lib/sheets/import.ts); the older .xls does not. */

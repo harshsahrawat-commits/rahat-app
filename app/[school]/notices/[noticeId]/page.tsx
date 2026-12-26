@@ -4,8 +4,10 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { readMyCopy, readNoticeTemplate, STAFF_AUDIENCES, type MyCopy, type NoticeTemplate } from "@/lib/documents/notice-templates";
 import { readNoticeFamilyFiles } from "@/lib/documents/signing/family-file-reads";
 import { readNoticeConsents } from "@/lib/documents/signing/notice-forms";
+import { paperFormFamilies, type PaperFamilies } from "@/lib/documents/signing/paper-forms";
 import { readData } from "@/lib/supabase/read-guard";
 import { noticesCopy, repliesCloseOn, sentInWords } from "@/lib/notices/compose";
+import { CLOSE_WORDS, offersClose, showsTheirReply } from "@/lib/notices/closing";
 import { REMINDER_WORDS, remindableCount } from "@/lib/notices/reminder";
 import { onRahatCount, WAITING_FAMILIES_WORDS, type WaitingFamily } from "@/lib/notices/waiting-families";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
@@ -19,7 +21,7 @@ import type { StaffNoticeRow } from "@/lib/notices/staff-items";
 import { classesWords } from "../../classes/copy";
 import { seesClasses } from "../../classes/read";
 import { readSectionLabel } from "../../marks/results";
-import { readNotice, readWaitingFamilies } from "../read";
+import { mayWriteAgain, readNotice, readWaitingFamilies } from "../read";
 import { staffNotices } from "../received";
 import WaitingFamilies from "../WaitingFamilies";
 import NoticeConsents from "./NoticeConsents";
@@ -27,6 +29,7 @@ import NoticeFamilyFiles from "./NoticeFamilyFiles";
 import NoticeCopy from "./NoticeCopy";
 import NoticeSubmissions from "./NoticeSubmissions";
 import NoticeDone from "./NoticeDone";
+import CloseNotice from "./CloseNotice";
 import RemindNotice from "./RemindNotice";
 import WithdrawNotice from "./WithdrawNotice";
 
@@ -55,7 +58,8 @@ export const maxDuration = 300;
  *
  * A member of staff it reached sees it too, from their home page or their
  * bell: its words, from whom, to whom and when, the deadline, and Done (with
- * a deadline) or "I know" (without) until they press it, then when they did.
+ * a deadline) until they press it, then when they did. One with no deadline has
+ * nothing to press here: they clear it from their own list.
  * A notice to the parents of the whole school opens for every member of
  * staff, from "What's happening in school", with nothing to press. A
  * withdrawn notice says so, and its text is no longer shown to them.
@@ -86,7 +90,10 @@ export const maxDuration = 300;
  * asks something by a day names, for its sender, the principal and the
  * admin, the families who haven't done it, by Section
  * (lib/notices/waiting-families.ts), and its sender has one "Remind the 4
- * families who haven't", which reaches those with a parent on Rahat.
+ * families who haven't", which reaches those with a parent on Rahat. Once its
+ * deadline has passed, its sender has Close (should-have a46;
+ * lib/notices/closing.ts): the families still waiting are no longer asked,
+ * and the page says who closed it and when, its words and answers kept.
  *
  * Anyone else is shown "This page doesn't exist": the notice's own rules hide
  * it from them, so Rahat cannot tell whether it exists (#228). The school is
@@ -119,17 +126,22 @@ export default async function NoticePage({
   const when = sentInWords(n.sentAt);
   const due = n.dueOn ? (dayInWords(n.dueOn) ?? n.dueOn) : null;
   const withdrawnDay = n.withdrawnAt ? sentInWords(n.withdrawnAt).replace(/ at .*$/, "") : null;
+  const closedDay = n.closedAt ? sentInWords(n.closedAt).replace(/ at .*$/, "") : null;
   const justSent = typeof sent === "string" && /^\d+$/.test(sent) && !n.withdrawnAt;
   // A family's deadline item: the families not done, as far as this person may read them.
   const familyItem = n.toParents && n.dueOn !== null && n.level !== "information" && !n.withdrawnAt;
-  const [waiting, consents, template, familyFiles] = await Promise.all([
+  const [waiting, consents, template, familyFiles, paper] = await Promise.all([
     familyItem ? readWaitingFamilies(actor, n.id) : Promise.resolve([]),
     n.toParents ? readNoticeConsents(actor.supabase, n.id, (ids) => childNames(actor, ids)) : Promise.resolve(null),
     // The submissions are its sender's (notice_files_given()).
     n.mine && !n.toParents ? readNoticeTemplate(actor.supabase, n.id) : Promise.resolve<NoticeTemplate | null>(null),
     // Its sender and the admin read what it carries (notice_attachments_read).
     n.toParents ? readNoticeFamilyFiles(actor.supabase, n.id) : Promise.resolve(null),
+    // The waiting families whose form signed on paper this person may record here (should-have a80).
+    familyItem ? paperFormFamilies(actor.supabase, [n.id]) : Promise.resolve(new Map<string, PaperFamilies>()),
   ]);
+  // "Withdraw & edit" only while the corrected notice could be sent (#1683).
+  const rewritable = n.mine && !n.takenOver && !n.withdrawnAt && (await mayWriteAgain(actor, n));
   const reachable = onRahatCount(waiting);
   // The sender's one nudge, on a notice with a deadline not yet done by everyone (R10).
   const remindable = remindableCount({ ...n, familiesOnRahat: reachable });
@@ -167,6 +179,11 @@ export default async function NoticePage({
           {n.withdrawnByMe ? copy.page.withdrawnByYou(withdrawnDay) : copy.page.withdrawn(n.withdrawnByName ?? n.senderName, withdrawnDay)}
         </p>
       ) : null}
+      {closedDay ? (
+        <p className="mt-6 max-w-[44rem] rounded-md border border-edge bg-bg px-5 py-4 text-[18px] font-medium text-text">
+          {n.closedByMe ? CLOSE_WORDS.closedByYou(closedDay) : CLOSE_WORDS.closed(n.closedByName ?? n.senderName, closedDay)}
+        </p>
+      ) : null}
 
       <div className="mt-10 grid grid-cols-1 gap-x-16 gap-y-10 xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
         <div className="min-w-0">
@@ -175,11 +192,19 @@ export default async function NoticePage({
           ) : (
             <p className="text-[18px] text-muted">{copy.page.noText}</p>
           )}
-          {n.asksReply && (n.reply || !n.withdrawnAt) ? <TheirReply notice={n} copy={copy} /> : null}
+          {showsTheirReply(n) ? <TheirReply notice={n} copy={copy} /> : null}
           {consents ? <NoticeConsents consents={consents} schoolId={actor.schoolId} /> : null}
           {familyFiles ? <NoticeFamilyFiles files={familyFiles} noticeId={n.id} schoolId={actor.schoolId} recipients={n.recipients} /> : null}
           {template ? <NoticeSubmissions template={template} noticeId={n.id} schoolId={actor.schoolId} recipients={n.recipients} /> : null}
-          {familyItem ? <WaitingOnFamilies school={school} waiting={waiting} grouped={n.audience !== "child" && n.audience !== "section"} canMessage={n.mine} /> : null}
+          {familyItem ? (
+            <WaitingOnFamilies
+              school={school}
+              waiting={waiting}
+              grouped={n.audience !== "child" && n.audience !== "section"}
+              canMessage={n.mine}
+              paper={paper.has(n.id) ? { noticeId: n.id, families: paper.get(n.id)! } : null}
+            />
+          ) : null}
         </div>
 
         <aside aria-labelledby="report" className="min-w-0 space-y-6">
@@ -214,9 +239,10 @@ export default async function NoticePage({
           {remindable > 0 ? (
             <RemindNotice school={school} noticeId={n.id} left={remindable} toParents={n.toParents} offRahat={waiting.length - reachable} />
           ) : null}
-          {reached?.for_me ? <DoneOrKnown school={school} schoolId={actor.schoolId} row={reached} copy={copy} terms={terms} myCopy={myCopy} /> : null}
+          {offersClose(n.mayClose, waiting.length) ? <CloseNotice school={school} noticeId={n.id} left={waiting.length} /> : null}
+          {reached?.for_me ? <DoneOrCopy school={school} schoolId={actor.schoolId} row={reached} copy={copy} terms={terms} myCopy={myCopy} /> : null}
           {reached && offersReply(reached) ? <ReplyToSender school={school} row={reached} /> : null}
-          {n.mine && !n.withdrawnAt ? <WithdrawNotice school={school} noticeId={n.id} terms={terms} takenOver={n.takenOver} /> : null}
+          {n.mine && !n.withdrawnAt ? <WithdrawNotice school={school} noticeId={n.id} terms={terms} takenOver={n.takenOver} rewritable={rewritable} /> : null}
         </aside>
       </div>
     </section>
@@ -237,7 +263,19 @@ async function childNames(actor: NonNullable<Awaited<ReturnType<typeof staffForP
  * (decisions 11 and 19), by Section when it reached several; its sender may
  * write to each family about the child.
  */
-function WaitingOnFamilies({ school, waiting, grouped, canMessage }: { school: string; waiting: WaitingFamily[]; grouped: boolean; canMessage: boolean }) {
+function WaitingOnFamilies({
+  school,
+  waiting,
+  grouped,
+  canMessage,
+  paper,
+}: {
+  school: string;
+  waiting: WaitingFamily[];
+  grouped: boolean;
+  canMessage: boolean;
+  paper: { noticeId: string; families: PaperFamilies } | null;
+}) {
   return (
     <section aria-labelledby="waiting-families" className={`mt-10 rounded-md border border-border bg-surface p-5 sm:p-6 space-y-3 ${PROSE}`}>
       <h2 id="waiting-families" className="font-heading font-semibold text-text text-[22px] leading-[1.25]">
@@ -248,7 +286,7 @@ function WaitingOnFamilies({ school, waiting, grouped, canMessage }: { school: s
       ) : (
         <>
           <p className="text-[18px] leading-[1.5] text-text">{WAITING_FAMILIES_WORDS.count(waiting.length)}</p>
-          <WaitingFamilies school={school} families={waiting} grouped={grouped} canMessage={canMessage} />
+          <WaitingFamilies school={school} families={waiting} grouped={grouped} canMessage={canMessage} paper={paper} />
         </>
       )}
       <p className="text-[15px] leading-[1.5] text-muted">{WAITING_FAMILIES_WORDS.hint}</p>
@@ -283,13 +321,14 @@ function TheirReply({ notice: n, copy }: { notice: { audienceLabel: string; sent
 const dayOf = (iso: string) => sentInWords(iso).replace(/ at .*$/, "");
 
 /**
- * Done or "I know" for a member of staff the notice reached, until they press
- * it, then when they did; nothing on a withdrawn notice, or one for their
- * information. The button builds its own words from `terms` (NoticeDone.tsx).
+ * Done for a member of staff the notice reached, until they press it, then
+ * when they did; nothing on a withdrawn notice, one for their information, or
+ * one with no deadline, which they clear from their own list (Harsh, 22
+ * December 2026, in place of "I know"). The button builds its own words from `terms` (NoticeDone.tsx).
  * On a notice that carries a template, their copy and "Submit"
  * instead, whatever its level: submitting is their Done (NoticeCopy.tsx).
  */
-function DoneOrKnown({
+function DoneOrCopy({
   school,
   schoolId,
   row,
@@ -317,15 +356,10 @@ function DoneOrKnown({
       />
     );
   }
-  if (row.done_at) {
-    return (
-      <p className="text-[18px] leading-[1.5] text-text">
-        {row.due_on ? copy.received.doneOn(dayOf(row.done_at)) : copy.received.knownOn(dayOf(row.done_at))}
-      </p>
-    );
-  }
+  if (row.due_on === null) return null;
+  if (row.done_at) return <p className="text-[18px] leading-[1.5] text-text">{copy.received.doneOn(dayOf(row.done_at))}</p>;
   if (row.level === "information") return null;
-  return <NoticeDone school={school} noticeId={row.notice_id} hasDeadline={row.due_on !== null} terms={terms} />;
+  return <NoticeDone school={school} noticeId={row.notice_id} terms={terms} />;
 }
 
 /**
@@ -417,7 +451,7 @@ function ReceivedNotice({
               {row.reminded_at && !row.done_at && !row.withdrawn_at ? (
                 <p className="text-[15px] leading-[1.5] text-text">{REMINDER_WORDS.received(row.sender_name, dayOf(row.reminded_at))}</p>
               ) : null}
-              <DoneOrKnown school={school} schoolId={schoolId} row={row} copy={copy} terms={terms} myCopy={myCopy} />
+              <DoneOrCopy school={school} schoolId={schoolId} row={row} copy={copy} terms={terms} myCopy={myCopy} />
             </div>
           ) : (
             <p className="text-[15px] leading-[1.5] text-muted">{copy.received.schoolWide}</p>

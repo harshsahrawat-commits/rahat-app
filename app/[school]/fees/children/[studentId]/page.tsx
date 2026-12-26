@@ -1,3 +1,4 @@
+import { ConfirmDeleteSave } from "@/components/app/ConfirmDeleteSave";
 import { SaveForm } from "@/components/app/SaveForm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -9,19 +10,23 @@ import {
   mayShowFamily,
   readChildFees,
   readChildPayments,
+  readChildTaxYears,
   readCurrentSession,
   readFeePlan,
   type FeeIssue,
   type FeePayment,
 } from "@/lib/fees/reads";
 import { paidBy } from "@/lib/fees/receipt-page";
-import { FEES_PAY_WORDS as pay, FEES_WORDS as words, feesChildError, feesPayError } from "@/lib/fees/words";
+import { FEES_PAY_WORDS as pay, FEES_TAX_WORDS as tax, FEES_WORDS as words, feesChildError, feesPayError, feesTaxError } from "@/lib/fees/words";
+import { taxYearView, taxYearWords } from "@/lib/fees/tax";
 import { todayInIndia } from "@/lib/attendance/register";
 import { dayInWords } from "@/lib/school/dates";
 import { onlyThisPlan } from "@/lib/fees/this-plan";
 import { isUuid } from "@/lib/school/sessions";
 import { addChildChoice, addChildConcession, removeChildChoice, removeChildConcession } from "@/app/actions/fees-child";
 import { cancelFeePayment, printFeeReceiptAgain, recordFeePayment, showFeeIssueToFamily } from "@/app/actions/fees-payment";
+import { makeChildTaxCertificate } from "@/app/actions/fees-tax";
+import { readSchoolSettings } from "@/lib/settings/read";
 import Outcome from "./Outcome";
 import RecordPayment from "./RecordPayment";
 import { byMonth, owedMonths } from "@/lib/fees/owed";
@@ -33,9 +38,14 @@ import { byMonth, owedMonths } from "@/lib/fees/owed";
 // as transport's Band 2 from April, and his concessions, such as Meera's
 // staff-child concession from June), recording a payment with its receipt,
 // and the session's payments, each with its receipt and any cancellation.
-// Each form is a SaveForm, which opens the page again as a full page load
-// (#252) with ?saved or ?error, a payment's with ?recorded, ?cancelled,
-// ?printed, ?shown_now or ?pay_error.
+// Last, the yearly fee certificate for income tax (part 9), for a parent at
+// the window or for a child who left longer ago than the school's days for a
+// family (90 unless it chose another number, #1187), whose family can no
+// longer open it (its line names that number): a row for each year
+// something was paid in, whatever the session is now. Each form is a
+// SaveForm, which opens the page again as a full page load (#252) with
+// ?saved or ?error, a payment's with ?recorded, ?cancelled, ?printed,
+// ?shown_now or ?pay_error, a certificate's with ?tax_made or ?tax_error.
 //
 // For whoever keeps fees and the admin only (feesForPage()); a child of
 // another school is not found. The family, the Class teacher and the
@@ -107,7 +117,7 @@ export default async function ChildFeesPage({
   searchParams,
 }: {
   params: Promise<{ school: string; studentId: string }>;
-  searchParams: Promise<{ saved?: string; error?: string; pay_error?: string; recorded?: string; cancelled?: string; printed?: string; shown?: string; shown_now?: string }>;
+  searchParams: Promise<{ saved?: string; error?: string; pay_error?: string; recorded?: string; cancelled?: string; printed?: string; shown?: string; shown_now?: string; tax_made?: string; tax_error?: string }>;
 }) {
   const { school, studentId } = await params;
   if (!isUuid(studentId)) notFound();
@@ -118,10 +128,14 @@ export default async function ChildFeesPage({
   const [found, plan] = await Promise.all([readChildFees(actor, session.id, studentId), readFeePlan(actor, session.id)]);
   if (!found) notFound();
   const child = onlyThisPlan(found, plan);
-  const payments = await readChildPayments(actor, session.id, studentId);
+  const [payments, years, settings] = await Promise.all([
+    readChildPayments(actor, session.id, studentId),
+    readChildTaxYears(actor, studentId),
+    readSchoolSettings(actor.supabase, actor.schoolId),
+  ]);
   const asked = await searchParams;
   const error = feesChildError(asked.error);
-  const payError = feesPayError(asked.pay_error);
+  const payError = feesPayError(asked.pay_error) ?? feesTaxError(asked.tax_error);
   const notShown = asked.shown === "no";
   const payDone = asked.recorded
     ? notShown
@@ -137,7 +151,11 @@ export default async function ChildFeesPage({
           : pay.printed(asked.printed)
         : asked.shown_now
           ? pay.shownNow(asked.shown_now)
-          : null;
+          : asked.tax_made
+            ? notShown
+              ? tax.madeNotShown(asked.tax_made)
+              : tax.made(asked.tax_made)
+            : null;
   const today = todayInIndia();
   const now = new Date();
   const owed = owedMonths(child.lines);
@@ -205,13 +223,14 @@ export default async function ChildFeesPage({
                       <span className="text-[16px] text-text">
                         {headName.get(c.headId)}: {c.choice} · <span className="text-muted">{when(c.from, c.to)}</span>
                       </span>
-                      <SaveForm action={removeChildChoice.bind(null, school)}>
-                        <input type="hidden" name="student" value={studentId} />
-                        <input type="hidden" name="row" value={c.id} />
-                        <button type="submit" className={REMOVE}>
-                          {words.remove}
-                        </button>
-                      </SaveForm>
+                      <ConfirmDeleteSave
+                        label={words.remove}
+                        className={REMOVE}
+                        what={words.childChoiceWhat(child.name, headName.get(c.headId) ?? "")}
+                        note={`${c.choice} · ${when(c.from, c.to)}`}
+                        action={removeChildChoice.bind(null, school)}
+                        fields={{ student: studentId, row: c.id }}
+                      />
                     </li>
                   ))}
                 </ul>
@@ -262,13 +281,14 @@ export default async function ChildFeesPage({
                       <span className="text-[16px] text-text">
                         {concessionName.get(c.concessionId)} · <span className="text-muted">{when(c.from, c.to)}</span>
                       </span>
-                      <SaveForm action={removeChildConcession.bind(null, school)}>
-                        <input type="hidden" name="student" value={studentId} />
-                        <input type="hidden" name="row" value={c.id} />
-                        <button type="submit" className={REMOVE}>
-                          {words.remove}
-                        </button>
-                      </SaveForm>
+                      <ConfirmDeleteSave
+                        label={words.remove}
+                        className={REMOVE}
+                        what={words.childConcessionWhat(child.name, concessionName.get(c.concessionId) ?? "")}
+                        note={when(c.from, c.to)}
+                        action={removeChildConcession.bind(null, school)}
+                        fields={{ student: studentId, row: c.id }}
+                      />
                     </li>
                   ))}
                 </ul>
@@ -449,6 +469,55 @@ export default async function ChildFeesPage({
                         </SaveForm>
                       </details>
                     </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section id="tax" className="mt-10">
+        <h2 className="font-heading text-[26px] font-semibold text-text">{tax.title}</h2>
+        <p className={`mt-1 text-[16px] text-muted ${PROSE}`}>{tax.intro(settings.familyLeaverAccessDays)}</p>
+        {years.length === 0 ? (
+          <p className="mt-4 text-[16px] text-text">{tax.nothingPaid}</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-border rounded-xl border border-border bg-surface">
+            {years.map((y) => {
+              const view = taxYearView(y, tax, today);
+              const name = taxYearWords(y.year);
+              return (
+                <li key={y.year} className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-4">
+                  <div className={`min-w-0 flex-1 basis-[24rem] ${PROSE}`}>
+                    <p className="text-[18px] font-semibold text-text">{name}</p>
+                    {view.lines.map((line) => (
+                      <p key={line} className="mt-1 text-[16px] text-muted">
+                        {line}
+                      </p>
+                    ))}
+                    {y.state === "heads" ? (
+                      <a href={`/${school}/fees/plan#tax`} className="mt-1 inline-flex min-h-[44px] items-center text-[16px] text-text underline underline-offset-4">
+                        {tax.plan}
+                      </a>
+                    ) : null}
+                  </div>
+                  {view.action === "get" ? (
+                    <SaveForm action={makeChildTaxCertificate.bind(null, school)}>
+                      <input type="hidden" name="student" value={studentId} />
+                      <input type="hidden" name="year" value={y.year} />
+                      <button type="submit" aria-label={`${tax.make}, ${name}`} className={BUTTON}>
+                        {tax.make}
+                      </button>
+                    </SaveForm>
+                  ) : view.action === "download" && y.certificate ? (
+                    <a
+                      href={`/api/issued/${y.certificate.id}/pdf?school=${actor.schoolId}`}
+                      aria-label={`${tax.download} ${y.certificate.number}`}
+                      className="inline-flex min-h-[44px] items-center text-[16px] text-text underline underline-offset-4"
+                    >
+                      {tax.download}
+                    </a>
                   ) : null}
                 </li>
               );

@@ -138,3 +138,28 @@ export async function readAdmissionEntry(db: Db, r: { schoolId: string; studentI
     error: null,
   };
 }
+
+/** How the application's history line begins when its admission was taken back (enter_admission_in_error). */
+const TAKEN_BACK_NOTE = "Admission entered in error";
+
+/**
+ * The records an application's admission was taken back from, the newest
+ * first (#906). The database clears the application's link to the child and a
+ * signed-in person cannot read the ledger, but one transaction writes the
+ * history line and marks the admission, so both hold the very same moment.
+ * Only a take-back moves an application out of "accepted", so a note the
+ * office typed itself is never read as one.
+ */
+export async function readTakenBackRecords(
+  db: Db,
+  r: { schoolId: string; steps: readonly { created_at: string; note: string | null; from_status: string | null }[] },
+): Promise<string[]> {
+  const taken = r.steps.filter((s) => s.from_status === "accepted" && s.note?.startsWith(TAKEN_BACK_NOTE)).map((s) => s.created_at);
+  if (taken.length === 0) return [];
+  const rows = readData(
+    await db.from("student_admissions").select("student_id, entered_in_error_at").eq("school_id", r.schoolId).in("entered_in_error_at", taken),
+  );
+  return [...(rows ?? [])]
+    .sort((a, b) => Date.parse(b.entered_in_error_at!) - Date.parse(a.entered_in_error_at!))
+    .map((row) => row.student_id);
+}

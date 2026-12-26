@@ -11,7 +11,8 @@
  * A document sent for signing has its number before it is issued, so the
  * page says "Being signed, not issued yet" or "Withdrawn before it was
  * issued" for one that never completed, and lists a form's signed copies
- * under a valid one (the signing tail's S2).
+ * under a valid one (the signing tail's S2). A fee certificate for income tax
+ * that no longer stands says "No longer valid" (docs/fees.md, part 9).
  */
 
 import type { CheckAnswer } from "@/lib/documents/check";
@@ -67,14 +68,15 @@ function Answer({ answer }: { answer: CheckAnswer }) {
       </p>
     );
   }
-  if (answer.state === "waiting" || answer.state === "withdrawn") {
-    // Sent for signing: numbered and dated, but never issued unless everyone signs.
-    const waiting = answer.state === "waiting";
+  if (answer.state === "waiting" || answer.state === "withdrawn" || answer.state === "lapsed") {
+    // Sent for signing: numbered and dated, but never issued unless everyone signs. Or a fee certificate that was issued and no longer stands.
+    const [verdict, hint, dated] =
+      answer.state === "waiting" ? [w.waiting, w.waitingHint, w.numbered] : answer.state === "withdrawn" ? [w.withdrawn, w.withdrawnHint, w.numbered] : [w.lapsed, w.lapsedHint, w.issuedOn];
     return (
       <section aria-labelledby="check-verdict" className="flex flex-col gap-4 rounded-md border border-border bg-sheet p-5">
         <p id="check-verdict" className="flex items-center gap-3 text-[22px] font-semibold text-text">
           <span aria-hidden="true" className="h-4 w-4 flex-none rounded-full border-[3px] border-edge" />
-          {waiting ? w.waiting : w.withdrawn}
+          {verdict}
         </p>
         <dl className="grid grid-cols-[max-content_1fr] gap-x-5 gap-y-2 text-[17px]">
           <dt className="text-muted">{w.school}</dt>
@@ -83,10 +85,10 @@ function Answer({ answer }: { answer: CheckAnswer }) {
           <dd className="text-text">{w.kinds[answer.kind] ?? answer.kind}</dd>
           <dt className="text-muted">{w.number}</dt>
           <dd className="text-text tabular-nums">{answer.number}</dd>
-          <dt className="text-muted">{w.numbered}</dt>
+          <dt className="text-muted">{dated}</dt>
           <dd className="text-text">{dayInWords(answer.issuedOn) ?? answer.issuedOn}</dd>
         </dl>
-        <p className="text-[15px] leading-[1.55] text-muted">{waiting ? w.waitingHint : w.withdrawnHint}</p>
+        <p className="text-[15px] leading-[1.55] text-muted">{hint}</p>
       </section>
     );
   }

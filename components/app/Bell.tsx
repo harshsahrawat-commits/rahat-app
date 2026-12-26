@@ -22,7 +22,7 @@
  * when Rahat does not know.
  *
  * The same bell is on the parent side (app/parent/ParentSideMenu.tsx), which
- * hands in its own Clear and "I know" (`clearFor`), because a parent clears
+ * hands in its own Clear (`clearFor`), because a parent clears
  * through the parent endpoints, and shows the day each item arrived in place
  * of a "New" tag (`showDay`), because Rahat records nothing about when a
  * parent looks at things (audit F-076).
@@ -61,7 +61,7 @@ export default function Bell({
   home: string;
   /** The school in the address, for the staff side's Clear. */
   school?: string;
-  /** The parent side's Clear, and its "I know" on an item that `clears`. */
+  /** The parent side's Clear on an item. */
   clearFor?: (item: WaitingItem | InfoItem) => React.ReactNode;
   /** Show the day each item arrived and never a "New" tag: the parent side, where no visit is recorded. */
   showDay?: boolean;

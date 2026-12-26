@@ -16,6 +16,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { taxYears, type TaxYear } from "@/lib/fees/tax";
 import { familyClaims, feeMonths, payWays, type ChildFees, type ClaimRow } from "./fees";
 
 type Db = SupabaseClient<Database>;
@@ -82,4 +83,16 @@ export async function readChildFees(db: Db, studentId: string): Promise<{ kind: 
       claims: familyClaims((claims.data ?? []) as unknown as ClaimRow[]),
     },
   };
+}
+
+/** The child's years for the fee certificate for income tax (docs/fees.md, part 9), whatever session the school is in now. */
+export async function readTaxYears(
+  db: Db,
+  studentId: string,
+): Promise<{ kind: "ok"; years: TaxYear[] } | { kind: "not_yours" } | { kind: "off" } | { kind: "failed"; error: unknown }> {
+  const child = await readOwnChild(db, studentId);
+  if (child.kind !== "ok") return child;
+  const { data, error } = await db.rpc("fees_tax_years", { s: child.schoolId, stu: studentId });
+  if (error) return error.hint === "fees_not_yours" ? { kind: "off" } : { kind: "failed", error };
+  return { kind: "ok", years: taxYears(data ?? []) };
 }

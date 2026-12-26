@@ -22,15 +22,16 @@
 import { revalidatePath } from "next/cache";
 import { saveMark } from "@/lib/fees/plan-form";
 import { amountFrom, dueDayFrom, monthsFrom, nameFrom, percentFrom } from "@/lib/fees/plan-form";
-import { readCurrentSession } from "@/lib/fees/reads";
+import { keepsFeesAt, readCurrentSession } from "@/lib/fees/reads";
 import type { FeePlanError } from "@/lib/fees/words";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
 
-type Outcome = { ok: true } | { ok: false; error: FeePlanError };
+type Refused = { ok: false; error: FeePlanError };
+type Outcome = { ok: true } | Refused;
 
 /** The database's refusals, as the page's words. */
-function refused(error: { code?: string; hint?: string | null }, what: string): Outcome {
+function refused(error: { code?: string; hint?: string | null }, what: string): Refused {
   if (error.hint === "fees_choice_in_use") return { ok: false, error: "choice_in_use" };
   if (error.hint === "fees_head_paid") return { ok: false, error: "head_paid" };
   if (error.hint === "fees_head_kind" || error.hint === "fees_rate_kind") return { ok: false, error: "head_kind" };
@@ -259,4 +260,76 @@ async function addConcession(slug: string, form: FormData): Promise<Outcome> {
     return refused(error, "linking a concession's heads");
   }
   return { ok: true };
+}
+
+/**
+ * Marks which of one session's heads count on the yearly fee certificate for
+ * income tax (docs/fees.md, part 9): tuition does; a development fee, a
+ * donation or the bus doesn't. A head left unmarked stays as it was, and so
+ * does one whose answer the person didn't change: was-<head> says what the
+ * page showed, so Save on a page opened earlier never undoes a colleague's
+ * answer (#1653). When such an answer is not what the plan holds any more, by
+ * a colleague or by a save of their own that got no reply, the page says so
+ * (?tax_saved=moved, or ?tax_moved=1 beside a refusal, #1662). What happened
+ * shows under "Income tax" itself (?tax_saved or ?tax_error), far below the
+ * top of the page.
+ */
+export async function markFeesForTax(slug: string, form: FormData): Promise<string> {
+  const outcome = await markForTax(slug, form);
+  revalidatePath(`/${slug}/fees/plan`);
+  const said = outcome.ok ? `tax_saved=${outcome.moved ? "moved" : "1"}` : `tax_error=${outcome.error}${outcome.moved ? "&tax_moved=1" : ""}`;
+  return `/${slug}/fees/plan?${said}&n=${saveMark()}#tax`;
+}
+
+/** An answer as the page's form says it; "" is a head not marked yet. */
+const TAX_ANSWERS: Record<string, boolean | null | undefined> = { yes: true, no: false, "": null };
+
+async function markForTax(slug: string, form: FormData): Promise<{ ok: true; moved: boolean } | (Refused & { moved?: boolean })> {
+  const me = await who(slug);
+  if (!me.ok) return me;
+  const { supabase, schoolId } = me.actor;
+  const said: Record<"yes" | "no", string[]> = { yes: [], no: [] };
+  // What the page showed for each head the person left alone, an unmarked one included.
+  const left = new Map<string, boolean | null>();
+  for (const [name, value] of form.entries()) {
+    const [, field, head] = /^(head|was)-(.+)$/.exec(name) ?? [];
+    if (!head || !isUuid(head) || typeof value !== "string") continue;
+    const other = form.get(field === "head" ? `was-${head}` : `head-${head}`);
+    if (field === "head" && (value === "yes" || value === "no") && other !== value) said[value].push(head.toLowerCase());
+    const shown = TAX_ANSWERS[value];
+    if (field === "was" && (other === null || other === value) && shown !== undefined) left.set(head.toLowerCase(), shown);
+  }
+  let moved = false;
+  if (left.size > 0) {
+    const now = await supabase.from("fee_heads").select("id, counts_for_tax").eq("school_id", schoolId).in("id", [...left.keys()]);
+    if (now.error) return refused(now.error, "reading which fees count for income tax");
+    moved = (now.data ?? []).some((h) => h.counts_for_tax !== left.get(h.id));
+  }
+  const answered = said.yes.length + said.no.length > 0 || [...left.values()].some((shown) => shown !== null);
+  if (!answered && !moved) return { ok: false, error: "tax_none" };
+  for (const counts of ["yes", "no"] as const) {
+    const heads = said[counts];
+    if (heads.length === 0) continue;
+    const { data, error } = await supabase
+      .from("fee_heads")
+      .update({ counts_for_tax: counts === "yes" })
+      .eq("school_id", schoolId)
+      .in("id", heads)
+      .select("id");
+    if (error) return { ...refused(error, "marking which fees count for income tax"), moved };
+    // The write rule changes no row for someone who keeps no fees here, with no error; and a head taken off the plan meanwhile is gone.
+    if ((data ?? []).length === 0 && !(await keepsFees(me.actor))) return { ok: false, error: "not_yours" };
+    if ((data ?? []).length < heads.length) return { ok: false, error: "try_again", moved };
+  }
+  return { ok: true, moved };
+}
+
+/** Whether they keep fees here; when that can't be read, they are told to try again, not that they don't. */
+async function keepsFees(actor: StaffActor): Promise<boolean> {
+  try {
+    return await keepsFeesAt(actor);
+  } catch (error) {
+    console.error("[fees] reading who keeps fees failed:", error);
+    return true;
+  }
 }

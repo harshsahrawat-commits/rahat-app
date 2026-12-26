@@ -86,31 +86,68 @@ export const PRESET_DEPARTMENT_JOBS: readonly PresetDepartmentJob[] = [
 
 // ─── the access a department carries (D5) ───────────────────────────────────
 
-/** A permission code a department of Rahat's carries for its members. */
-export type DepartmentAccessCode = "pay.manage" | "health.manage";
+/** The permission codes a department of Rahat's carries for its members. */
+export const DEPARTMENT_ACCESS_CODES = ["pay.manage", "health.manage", "transport.manage"] as const;
+export type DepartmentAccessCode = (typeof DEPARTMENT_ACCESS_CODES)[number];
 
 /**
  * The access each of Rahat's own departments carries, by its key, so a
  * renamed one keeps it (the owner, 20 November 2026, decision 5 in
  * docs/departments.md): being in Finance lets a person look after salaries,
  * being in Medical lets them see and record every child's health
- * information, both for the whole school, while the department is switched
+ * information, and being in Transport lets them look after the buses, all
+ * for the whole school, while the department is switched
  * on and unless the admin unticks it for that person
  * (department_members.carries_access). Every other department, the Office
  * included, carries none beyond reading its messages. The database keeps
  * the same list (department_access_code() in
- * supabase/migrations/20261122070000_departments_carry_access.sql); a test
+ * supabase/migrations/20261223120000_transport_in_the_menu.sql); a test
  * keeps the two equal.
  */
 export const DEPARTMENT_ACCESS: Readonly<Record<string, DepartmentAccessCode>> = {
   finance: "pay.manage",
   medical: "health.manage",
+  transport: "transport.manage",
 };
 
 /** The access a department carries for its members, by its key; null for one that carries none. */
 export function departmentAccess(key: string | null | undefined): DepartmentAccessCode | null {
   if (key === null || key === undefined) return null;
   return Object.hasOwn(DEPARTMENT_ACCESS, key) ? DEPARTMENT_ACCESS[key]! : null;
+}
+
+/** A place in a department, with what decides whether it gives its access on a day. */
+export type AccessPlace = {
+  /** departments.built_in_key: which access the department carries (departmentAccess()). */
+  key: string | null;
+  /** departments.is_on: a department that is off gives nothing. */
+  isOn: boolean;
+  /** department_members.carries_access: unticked by the admin, the place gives nothing. */
+  carriesAccess: boolean;
+} & Omit<MembershipDays, "signsIn">;
+
+/**
+ * Whether a place gives a code on a day, as the database's
+ * department_gives() reads it for today (migration 20261122070000): a place
+ * that carries its access, in a department that is switched on and carries
+ * that code, inside the place's days, of someone who has joined the school
+ * and not yet left. The Rahat bar asks it before it says there is nothing to
+ * take away (#967); a test compares the two on a real database.
+ */
+export function placeGives(place: AccessPlace, code: string, day: string): boolean {
+  return place.carriesAccess && place.isOn && departmentAccess(place.key) === code && countsOn(place, day);
+}
+
+/**
+ * Whether a place gives a code on a day or on any later day: the first day
+ * from then that it can count (its own first day, the person's joining day)
+ * decides, since after it only the last days can stop it. A take-away from a
+ * day wins over every later day of it, so the bar offers one for a place in
+ * Finance that begins on 1 December (#967).
+ */
+export function placeGivesOnOrAfter(place: AccessPlace, code: string, day: string): boolean {
+  const first = [day, place.from, place.joinedOn ?? place.from].reduce((a, b) => (a > b ? a : b));
+  return placeGives(place, code, first);
 }
 
 // ─── who is in a department on a day (School set-up › Departments, D2) ──────

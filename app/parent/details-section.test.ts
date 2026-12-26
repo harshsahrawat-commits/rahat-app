@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { FamilyParent } from "@/lib/parent/details";
-import { ParentBlock } from "./DetailsSection";
+import { Details, ParentBlock } from "./DetailsSection";
 
 const pooja: FamilyParent = { id: "g-pooja", name: "Pooja Test", relation: "mother", phone: null, pan: null, bloodGroup: null, speaksFor: true, you: true, contactEmail: "pooja.work@mail.test" };
 /** Aarav's father, with no sign-in of his own, whose other details Pooja's sign-in may change. */
@@ -41,5 +41,42 @@ describe("the contact email on the family's page", () => {
     const shown = contactRow({ ...rajesh, contactEmail: "rajesh@mail.test" })!;
     expect(shown).toContain("rajesh@mail.test");
     expect(buttons(shown)).toEqual([]);
+  });
+});
+
+describe("the Confirmation box on the family's page", () => {
+  const child = { fullName: "Arjun Test", admissionNo: "DEV-009" } as unknown as Parameters<typeof Details>[0]["child"];
+  /** Arjun's page on 5 April, when a new session has begun and the office had a check open. */
+  function page(mayChange: boolean): string {
+    return renderToStaticMarkup(
+      createElement(Details, {
+        details: {
+          fullName: "Arjun Test", dateOfBirth: null, fatherName: null, motherName: null, aadhaar: null, address: null,
+          parents: [pooja], emergencyContacts: [], changes: [],
+          health: { blood_group: null, conditions: null, allergies: null, medicines: null },
+        },
+        today: "2027-04-05",
+        confirmation: { neededSince: "2027-03-31T18:30:00Z", confirmedAt: null, byName: null, byRelation: null, reason: null },
+        checks: [{ id: "k1", field: "address", note: null, askedBy: "Mrs Gupta", askedAt: "2027-03-20T05:00:00Z" }],
+        child, schoolName: "Test School", mayChange, editing: null, setEditing: () => {}, who: null, showAll: false,
+        onShowAll: () => {}, onSwitch: () => {},
+        save: async () => ({ ok: false as const, error: "", field: null }) as never,
+        contactEmail: async () => ({ ok: true as const, email: null }),
+      }),
+    );
+  }
+
+  it("while Arjun is at the school his mother reads Unconfirmed, the office's ask and Confirm", () => {
+    const html = page(true);
+    expect(html).toContain("Unconfirmed");
+    expect(html).toContain("Mrs Gupta asked you to check: Address");
+    expect(buttons(html)).toContain("Confirm");
+  });
+
+  it("after Arjun's last day, 31 March, it is gone: she could not confirm, so nothing says she should", () => {
+    const html = page(false);
+    expect(html).toContain("Arjun Test");
+    expect(html).not.toContain("Unconfirmed");
+    expect(html).not.toContain("asked you to check");
   });
 });

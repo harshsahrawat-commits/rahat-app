@@ -28,7 +28,7 @@ export const MAX_QUICK_LINKS = 4;
  * Rahat never suggests one of these as a Quick link, since the menu already
  * holds it (Harsh's choice (a), 1 November 2026). The nightly summary keeps
  * the same list (habits_suggest_links(), last set by migration
- * 20261221235000_school_rules_in_the_menu.sql), and the test holds the three
+ * 20261223120000_transport_in_the_menu.sql), and the test holds the three
  * together. A person may still pin any of them.
  */
 export const MENU_PLACES: readonly string[] = [
@@ -50,7 +50,9 @@ export const MENU_PLACES: readonly string[] = [
   "/admissions",
   "/salaries",
   "/fees",
+  "/transport",
   "/admin",
+  "/fit",
   "/chats",
   "/memory",
   "/pay",
@@ -188,6 +190,8 @@ export type QuickLinkReach = {
   looksAfterSalaries: boolean;
   /** Whoever keeps fees, and the admin, at a school using Rahat's fees (schools_i_keep_fees()): Fees, every child's fees by Class and the fee plan (docs/fees.md). */
   keepsFees: boolean;
+  /** Whoever keeps transport, and the admin, at a school using Rahat's transport (schools_i_keep_transport()): Transport, the school's buses (docs/transport.md). */
+  keepsTransport: boolean;
   /** Whoever arranges cover at this school (sections_i_arrange()): Cover, who is away and who covers (the owner's 3a, 15 November 2026). */
   arrangesCover: boolean;
   /** The Timetable in Charge of some Section, not the admin (sections_i_timetable(); audit F-250): Timetable, the weeks of their Classes. */
@@ -200,6 +204,8 @@ export type QuickLinkReach = {
 export function screenNeeds(screen: string): keyof QuickLinkReach | null {
   const under = (base: string) => screen === base || screen.startsWith(`${base}/`);
   if (under("/admin")) return "isAdmin";
+  // Fit my school is the admin's alone (decision card D-0010).
+  if (under("/fit")) return "isAdmin";
   if (under("/admissions") || screen === "/students/admit") return "runsAdmissions";
   if (under("/your-class")) return "isClassTeacher";
   if (under("/classes")) return "seesClasses";
@@ -211,6 +217,7 @@ export function screenNeeds(screen: string): keyof QuickLinkReach | null {
   if (under("/notices")) return "writesNotices";
   if (under("/salaries")) return "looksAfterSalaries";
   if (under("/fees")) return "keepsFees";
+  if (under("/transport")) return "keepsTransport";
   if (under("/cover")) return "arrangesCover";
   if (under("/timetable")) return "entersTimetable";
   if (under("/circulars")) return "followsBoard";
@@ -269,6 +276,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/fees/not-paid": "Fees not paid",
   "/fees/to-confirm": "Payments to confirm",
   "/fees/ways": "Online payments",
+  "/transport": "Transport",
   "/circulars": "Board circulars",
   "/memory": "My memory",
   "/memory/skills": "Your skills",
@@ -284,9 +292,12 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/admissions/entry-level/lists": "Lists",
   "/admissions/entry-level/questions": "Questions from parents",
   "/admin": "School set-up",
+  "/fit": "Fit my school",
   "/admin/attendance": "Attendance rules",
   "/admin/calendar": "Calendar set-up",
   "/admin/classes": "Classes",
+  "/admin/clubs": "Clubs, houses and teams",
+  "/admin/clubs/houses": "Give houses",
   "/admin/departments": "Departments",
   "/admin/documents": "Document look",
   "/admin/guide": "Welcome guide",

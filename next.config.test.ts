@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import nextConfig from "./next.config";
@@ -109,7 +109,7 @@ describe("next.config server actions — room for a whole document", () => {
 // so a key with unescaped brackets matches nothing and the function ships
 // without Chromium.
 describe("next.config file tracing — the PDF printer", () => {
-  it("gives the download route, a Workspace document's page (Issue prints there), a payslip's PDF route, a leaver's handover PDF, the PDF of a school's week-two plan, a month's Salaries page (a leaver's payslip email prints there), the signing page (a completed signing prints there), a notice's page (a copy given in answer prints there), a Section's report cards page (Issue and Issue all print there), Rahat's clock (a leaving child's progress record and cover page print there) and a parent's signing of a notice's form (its stamp and its certificate print there) the packed Chromium and the document fonts, and keeps both packages out of the bundle", async () => {
+  it("gives the download route, a Workspace document's page (Issue prints there), a payslip's PDF route, a leaver's handover PDF, the PDF of a school's week-two plan, a month's Salaries page (a leaver's payslip email prints there), the signing page (a completed signing prints there), a notice's page (a copy given in answer prints there), a Section's report cards page (Issue and Issue all print there), Rahat's clock (a leaving child's progress record and cover page print there) a parent's signing of a notice's form (its stamp and its certificate print there), a child's fees page and the Payments to confirm page (a receipt, its cancellation and a fee certificate for income tax print there) and the family's fee certificate for income tax the packed Chromium and the document fonts, and keeps both packages out of the bundle", async () => {
     const { default: picomatch } = (await import("next/dist/compiled/picomatch" as string)) as { default: (glob: string, o: object) => (s: string) => boolean };
     for (const [route, file] of [
       ["/api/documents/[documentId]/download", "route.ts"],
@@ -124,6 +124,9 @@ describe("next.config file tracing — the PDF printer", () => {
       ["/api/clock", "route.ts"],
       ["/api/parent/notices/[noticeId]/sign", "route.ts"],
       ["/api/parent/notices/[noticeId]/sign/finish", "route.ts"],
+      ["/[school]/fees/children/[studentId]", "page.tsx"],
+      ["/[school]/fees/to-confirm", "page.tsx"],
+      ["/api/parent/children/[studentId]/fees/tax", "route.ts"],
     ] as const) {
       expect(existsSync(path.join(ROOT, "app", route, file)), route).toBe(true);
       const includes = Object.entries(nextConfig.outputFileTracingIncludes ?? {})
@@ -139,10 +142,59 @@ describe("next.config file tracing — the PDF printer", () => {
     expect(nextConfig.serverExternalPackages).toEqual(expect.arrayContaining(["@sparticuz/chromium", "puppeteer-core", "mammoth", "happy-dom"]));
   });
 
+  // The list above is typed by hand, and twice a page that prints was left off
+  // it (#1195, then the fee receipts, #1546), which no check on the Mac or on
+  // GitHub sees, because both print with a Chromium of their own. So this one
+  // follows the imports of every page and route to the printer.
+  it("finds every page and route whose code can print, and each is given the packed Chromium or is named here as one that never prints", async () => {
+    const { default: picomatch } = (await import("next/dist/compiled/picomatch" as string)) as { default: (glob: string, o: object) => (s: string) => boolean };
+    // Each shares a file with a button that prints, and has no such button itself.
+    const NEVER_PRINTS = [
+      "/[school]/me", // saves a signature photo
+      "/[school]/students/[studentId]", // shows a document already printed to the family
+      "/[school]/your-class/report-cards", // the Class teacher types and sends cards; the admin's page issues them
+      "/api/signing/[signingId]/pdf", // reads the signed PDF already printed
+    ];
+    const PRINTER = path.join(ROOT, "lib/documents/print/pdf.ts");
+    const isFile = (file: string) => existsSync(file) && statSync(file).isFile();
+    const known = new Map<string, string[]>();
+    const importsOf = (file: string): string[] => {
+      const seen = known.get(file);
+      if (seen) return seen;
+      const found: string[] = [];
+      // Types are gone from the built page, so an "import type" is not followed.
+      const pattern = /^\s*(?:import|export)\s+(?!type\b)[^;]*?from\s+"([^"]+)"|import\(\s*"([^"]+)"\s*\)|^\s*import\s+"([^"]+)"/gm;
+      for (const [, from, lazy, bare] of readFileSync(file, "utf8").matchAll(pattern)) {
+        const name = from ?? lazy ?? bare;
+        const base = name.startsWith("@/") ? path.join(ROOT, name.slice(2)) : name.startsWith(".") ? path.join(path.dirname(file), name) : null;
+        const target = base && [base, `${base}.ts`, `${base}.tsx`, path.join(base, "index.ts"), path.join(base, "index.tsx")].find(isFile);
+        if (target) found.push(target);
+      }
+      known.set(file, found);
+      return found;
+    };
+    const canPrint = (start: string): boolean => {
+      const seen = new Set([start]);
+      for (const file of seen) {
+        if (file === PRINTER) return true;
+        for (const next of importsOf(file)) seen.add(next);
+      }
+      return false;
+    };
+    const app = path.join(ROOT, "app");
+    const printing = readdirSync(app, { recursive: true, encoding: "utf8" })
+      .filter((file) => /(^|\/)(page\.tsx|route\.tsx?)$/.test(file) && canPrint(path.join(app, file)))
+      .map((file) => `/${path.dirname(file)}`);
+    const given = (route: string) => Object.keys(nextConfig.outputFileTracingIncludes ?? {}).some((glob) => picomatch(glob, { dot: true, contains: true })(route));
+    // Enough of them that the search itself has not gone blind.
+    expect(printing.length).toBeGreaterThan(15);
+    expect(printing.filter((route) => !given(route)).sort()).toEqual(NEVER_PRINTS);
+  });
+
   // Vercel's default limit is five minutes (the Calendar page, maxDuration),
   // so a time set on a place that prints can only shorten it. Found by the
   // review of #1194 at ead722b; the six places #1194 left are #1198's.
-  it("leaves each of the ten places that print on a request (a parent's signing of a notice's form and its Finish, a month's Salaries page, a Section's report cards page, the signing page, a Workspace document's page, a notice's page, the download route, a payslip's PDF route and the PDF of a school's week-two plan) Vercel's full five minutes to print, never less", () => {
+  it("leaves each of the thirteen places that print on a request (a child's fees page, the Payments to confirm page, the family's fee certificate for income tax, a parent's signing of a notice's form and its Finish, a month's Salaries page, a Section's report cards page, the signing page, a Workspace document's page, a notice's page, the download route, a payslip's PDF route and the PDF of a school's week-two plan) Vercel's full five minutes to print, never less", () => {
     // Rahat's clock (app/api/clock/route.ts) also prints, and keeps 180 seconds on purpose, as a background run (#1202).
     for (const file of [
       "api/parent/notices/[noticeId]/sign/route.ts",
@@ -155,6 +207,9 @@ describe("next.config file tracing — the PDF printer", () => {
       "api/documents/[documentId]/download/route.ts",
       "api/pay/[payslipId]/pdf/route.ts",
       "api/team/plans/[planId]/pdf/route.ts",
+      "[school]/fees/children/[studentId]/page.tsx",
+      "[school]/fees/to-confirm/page.tsx",
+      "api/parent/children/[studentId]/fees/tax/route.ts",
     ]) {
       const set = /export const maxDuration = (\d+);/.exec(readFileSync(path.join(ROOT, "app", file), "utf8"));
       expect(set === null || Number(set[1]) >= 300, file).toBe(true);

@@ -126,6 +126,7 @@ export const removeSessionChange: ChangeSpec<SessionRemoval> = {
     REMOVAL_LINE,
   ],
   fields: [],
+  deletes: (s) => ({ what: `the session ${s.name}` }),
 };
 
 // ── Terms ──────────────────────────────────────────────────────────────────
@@ -166,6 +167,7 @@ export const removeTermChange: ChangeSpec<TermRemoval> = {
   schema: TermRemoval,
   lines: (t) => [`${t.name} of ${t.session}: ${dates(t.startsOn, t.endsOn)}`, REMOVAL_LINE],
   fields: [],
+  deletes: (t) => ({ what: `${t.name} of ${t.session}` }),
 };
 
 // ── Classes ────────────────────────────────────────────────────────────────
@@ -267,6 +269,7 @@ export const removeClassChange: ChangeSpec<ClassRemoval> = {
   schema: ClassRemoval,
   lines: (c) => [c.name, REMOVAL_LINE],
   fields: [],
+  deletes: (c) => ({ what: c.name }),
 };
 
 // ── Sections ───────────────────────────────────────────────────────────────
@@ -339,6 +342,7 @@ export const removeSectionChange: ChangeSpec<SectionRemoval> = {
   schema: SectionRemoval,
   lines: (s) => [`${s.label} in ${s.session}`, "Only a Section with no children, teachers or records is removed; the school's records keep everything else.", REMOVAL_LINE],
   fields: [],
+  deletes: (s) => ({ what: `${s.label} in ${s.session}` }),
 };
 
 // ── Titles and summaries ───────────────────────────────────────────────────

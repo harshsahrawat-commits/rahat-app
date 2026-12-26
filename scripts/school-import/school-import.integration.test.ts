@@ -991,6 +991,39 @@ dbDescribe("school:import", () => {
     expect((await english()).rows).toEqual([{ closed: "2026-10-15", teachers: 1 }]);
   });
 
+  it("loads inside the caller's own transaction, where nothing stays unless the caller commits, and points at records the school already has", async () => {
+    // How a week-two plan loads the school's own lists in its one transaction (lib/adapting/apply-lists-db.ts).
+    const { dir, edit } = copyOfMini("inside-school");
+    edit("marks", (r) => (r.test === "tst-26-4-eng" && r.child === "ch-11" ? { ...r, marks: 25 } : r));
+    const school = (await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@inside-school.test"]))).schoolId;
+    const klass = (await db.query("insert into public.class_levels (school_id, name, short_name, sort_order, standard_level) values ($1, 'Class IV', '4', 7, 4) returning id", [school])).rows[0].id;
+    const held = async () =>
+      (
+        await db.query(
+          `select (select count(*)::int from public.students where school_id = $1) as children,
+                  (select count(*)::int from public.class_levels where school_id = $1) as classes,
+                  (select count(*)::int from public.import_records where school_id = $1 and kind = 'classes') as noted`,
+          [school],
+        )
+      ).rows[0];
+    const known = { classes: new Map([["c4", klass]]) };
+
+    await db.query("begin");
+    const first = await importPackage(db, dir, { upTo: UP_TO, inside: true, known });
+    // A refused record is still left out by itself, in the one transaction that goes on.
+    expect(first.problems.map((p) => p.key)).toEqual(["tst-26-4-eng ch-11"]);
+    expect(counts(first).children).toEqual([21, 0, 0, 0]);
+    expect(await held()).toEqual({ children: 21, classes: 2, noted: 1 });
+    await db.query("rollback");
+    expect(await held()).toEqual({ children: 0, classes: 1, noted: 0 });
+
+    await db.query("begin");
+    await importPackage(db, dir, { upTo: UP_TO, inside: true, known });
+    await db.query("commit");
+    // Class V came with the package; Class IV is the one the school had, and is not noted as the package's.
+    expect(await held()).toEqual({ children: 21, classes: 2, noted: 1 });
+  }, testLimit(20000));
+
   // Heavy: up to 3 seconds on GitHub's machines, against a default limit of 5, so it takes a limit of its own (#1266).
   it("ends a leaver's choice of a group on their last day, and on its own day when that came first (#981)", async () => {
     // Ayaan left on 31 August. His Hindi group: the file ends it on 31 July, or forgets to end it at all.
