@@ -65,6 +65,14 @@ describe("sending an email", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it("gives Resend the email's own key when it has one, so the same email is not sent twice, and none otherwise", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    await sendEmail({ ...MAIL, idempotencyKey: "claude-credit/2026-12-23" });
+    await sendEmail(MAIL);
+    expect(fetchSpy.mock.calls[0][1].headers).toMatchObject({ "Idempotency-Key": "claude-credit/2026-12-23" });
+    expect(fetchSpy.mock.calls[1][1].headers).not.toHaveProperty("Idempotency-Key");
+  });
+
   it("reports a refused send without throwing", async () => {
     vi.stubEnv("RESEND_API_KEY", "");
     vi.stubEnv("LOCAL_MAILPIT_URL", "http://localhost:54324");

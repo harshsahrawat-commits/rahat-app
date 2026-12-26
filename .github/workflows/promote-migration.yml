@@ -32,6 +32,19 @@
 #   gh api -X POST repos/<owner>/<repo>/actions/workflows/promote-migration.yml/dispatches \
 #     -f ref=main -f 'inputs[pr]=<number>' -f 'inputs[sha]=<full head commit>'
 #
+# A group (26 December 2026): one pull request, the carrier, can take up to
+# five database changes live in one run. Its description names each change's
+# own pull request in one line, "Carries database changes: #1620, #1569"; each
+# must be open with a clean review of its head commit and hold the same
+# migration and reverse, word for word (checkGroup). For a carrier only, the
+# CLI also takes a number lower than one already live (--include-all); the
+# required check "RLS integration" proves such a group gives the same database
+# as a fresh one (supabase/production-order.integration.test.ts). The changes
+# go in by number, each in a transaction of its own. At the first failure the
+# rest do not run, and the result on the pull request names what is live, what
+# failed and what did not run. Any other pull request goes one migration at a
+# time, exactly as before.
+#
 # Before it touches production the second job checks all of it again itself
 # (checkCandidate), then the dry run must list exactly that one migration; it
 # pushes, checks production is up to date and answering, and writes the result
@@ -222,11 +235,16 @@ jobs:
       # The dry run, the push and the check after it each run the CLI from
       # outside both checkouts, with --workdir naming the supabase/ folder to
       # read, and print the CLI's JSON answer to a file the next command reads.
+      # For a group, the same step also reads production's own migration
+      # history, so what is live is never guessed.
       - name: Dry run
+        id: dry
         if: steps.check.outputs.skip != 'true'
         env:
           PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           MIGRATION: ${{ steps.check.outputs.migration }}
+          GROUP: ${{ steps.check.outputs.group }}
+          PROVEN: ${{ steps.check.outputs.proven }}
         run: |
           if [ -z "$PGPASSWORD" ]; then
             echo "::error::The database password is missing: the production-database environment has no SUPABASE_DB_PASSWORD (docs/operations.md, \"Promoting a migration\")."
@@ -234,11 +252,16 @@ jobs:
           fi
           workdir="$GITHUB_WORKSPACE/candidate"
           if [ -z "$MIGRATION" ]; then workdir="$GITHUB_WORKSPACE/trusted"; fi
+          late=(); if [ "$GROUP" = "true" ]; then late=(--include-all); fi
           status=0
-          (cd "$RUNNER_TEMP" && supabase-cli/node_modules/.bin/supabase db push --dry-run --skip-vault --output-format json \
+          (cd "$RUNNER_TEMP" && supabase-cli/node_modules/.bin/supabase db push --dry-run "${late[@]}" --skip-vault --output-format json \
             --workdir "$workdir" --db-url "$DATABASE_ADDRESS" < /dev/null > dry-run.json) || status=$?
           if [ -z "$MIGRATION" ]; then
             node trusted/scripts/promote-migration.mjs connection "$RUNNER_TEMP/dry-run.json"
+          elif [ "$GROUP" = "true" ]; then
+            (cd "$RUNNER_TEMP" && supabase-cli/node_modules/.bin/supabase migration list --output-format json \
+              --workdir "$workdir" --db-url "$DATABASE_ADDRESS" < /dev/null > history.json) || status=$?
+            node trusted/scripts/promote-migration.mjs dry-run-group "$RUNNER_TEMP/dry-run.json" "$RUNNER_TEMP/history.json" "$MIGRATION" "$PROVEN"
           else
             node trusted/scripts/promote-migration.mjs dry-run "$RUNNER_TEMP/dry-run.json" "$MIGRATION"
           fi
@@ -263,11 +286,22 @@ jobs:
         env:
           PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           MIGRATION: ${{ steps.check.outputs.migration }}
+          GROUP: ${{ steps.check.outputs.group }}
+          LEFT: ${{ steps.dry.outputs.left }}
         run: |
+          late=(); if [ "$GROUP" = "true" ]; then late=(--include-all); fi
           status=0
-          (cd "$RUNNER_TEMP" && supabase-cli/node_modules/.bin/supabase db push --skip-vault --output-format json \
+          (cd "$RUNNER_TEMP" && supabase-cli/node_modules/.bin/supabase db push "${late[@]}" --skip-vault --output-format json \
             --workdir "$GITHUB_WORKSPACE/candidate" --db-url "$DATABASE_ADDRESS" < /dev/null > push.json) || status=$?
-          node trusted/scripts/promote-migration.mjs pushed "$RUNNER_TEMP/push.json" "$MIGRATION"
+          if [ "$GROUP" = "true" ]; then
+            # Also after a failed push: production's history says which of the
+            # group are live, and so which one failed.
+            (cd "$RUNNER_TEMP" && supabase-cli/node_modules/.bin/supabase migration list --output-format json \
+              --workdir "$GITHUB_WORKSPACE/candidate" --db-url "$DATABASE_ADDRESS" < /dev/null > pushed-history.json) || status=$?
+            node trusted/scripts/promote-migration.mjs pushed-group "$RUNNER_TEMP/push.json" "$RUNNER_TEMP/pushed-history.json" "$MIGRATION" "$LEFT"
+          else
+            node trusted/scripts/promote-migration.mjs pushed "$RUNNER_TEMP/push.json" "$MIGRATION"
+          fi
           exit "$status"
 
       - name: Check production after the push
@@ -303,4 +337,7 @@ jobs:
           AFTER_OUTCOME: ${{ steps.after.outcome }}
           WAITED: ${{ steps.again.outputs.waited }}
           MIGRATION: ${{ steps.check.outputs.migration }}
+          GROUP: ${{ steps.check.outputs.group }}
+          LIVE: ${{ steps.push.outputs.live }}
+          FAILED: ${{ steps.push.outputs.failed }}
         run: node trusted/scripts/promote-migration.mjs report
