@@ -7,7 +7,7 @@ import { SPEECH_SAMPLE_RATE, SpeechError } from "./door";
 import { loadKey } from "./live-env";
 import { pacer, playInPieces, playRecording, type Played } from "./play";
 import { SARVAM_RUPEES_PER_MINUTE, sarvamService, sarvamTranscriber } from "./sarvam";
-import { MARK_PARTS, SENT_PARTS, latestResults, rupees, summariseSetup, trialNames, trialReport, trialSheetNamed, speakersOnSheet, type TrialLine, type TrialResult } from "./trial";
+import { MARK_PARTS, SENT_PARTS, latestResults, notRecorded, rupees, summariseSetup, trialNames, trialReport, trialSheetNamed, speakersOnSheet, type TrialLine, type TrialResult } from "./trial";
 import { decodeWav, wavSeconds } from "./wav";
 
 /**
@@ -18,7 +18,9 @@ import { decodeWav, wavSeconds } from "./wav";
  *
  * Setups: "pieces-names" is what Rahat ships: each recording cut at its pauses
  * (lib/speech/pieces.ts) and sent a piece at a time to Saaras v4, told the
- * sheet's forty names; it hears every recording. On the mark lists only,
+ * sheet's forty names; it hears every recording, the second sheet's
+ * attendance lines too, and keeps each piece's words so they are read piece by
+ * piece as the class attendance page reads them. On the mark lists only,
  * "pieces-plain" does the same told nothing, to show what the names add, and
  * "live-names" streams the recording at real speed over Sarvam's live
  * connection, told the names, to show what the live way would have given.
@@ -114,11 +116,13 @@ describe.skipIf(SKIP)("the voice trial on Sarvam", () => {
     const done = new Set(latestResults(earlier()).filter((r) => !r.error).map((r) => `${r.setup}|${r.speaker}|${r.lineId}`));
     // Every recording each setup should hear, so the report can say how many have no answer.
     const expected = new Map<string, string[]>(SETUPS.map((s) => [s.name, []]));
+    const recorded = new Set<string>();
     const jobs: Job[] = [];
     for (const p of people) {
       for (const line of SCRIPT.lines) {
         const file = join(DIR, p.id, `${line.id}.wav`);
         if (!existsSync(file)) continue;
+        recorded.add(`${p.id}|${line.id}`);
         const wav = decodeWav(readFileSync(file));
         for (const setup of SETUPS) {
           if (!setup.hears(line)) continue;
@@ -146,7 +150,7 @@ describe.skipIf(SKIP)("the voice trial on Sarvam", () => {
           const wav = decodeWav(readFileSync(job.file));
           if (wav.sampleRate !== SPEECH_SAMPLE_RATE || wav.channels !== 1 || wav.bitsPerSample !== 16) throw new Error(`not 16 kHz mono 16-bit (${wav.sampleRate} Hz, ${wav.channels} channels)`);
           const played = await job.setup.play(key!, job.setup.names, wav.pcm);
-          Object.assign(result, { transcript: played.transcript, latencyMs: played.latencyMs, billedSeconds: played.billedSeconds });
+          Object.assign(result, { transcript: played.transcript, latencyMs: played.latencyMs, billedSeconds: played.billedSeconds, pieceWords: played.pieceWords });
           failuresInARow = 0;
         } catch (error) {
           result.error = (error as Error).message;
@@ -162,7 +166,11 @@ describe.skipIf(SKIP)("the voice trial on Sarvam", () => {
 
     const all = latestResults(earlier());
     const when = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
-    const report = trialReport(SETUPS.map((s) => summariseSetup(s.name, all, SCRIPT, expected.get(s.name))), SARVAM_RUPEES_PER_MINUTE, when);
+    // Where every reader is judged on their own (the second sheet), a line a reader has not recorded leaves the bars
+    // not judged, so a reader who read only the marks cannot let the class attendance page pass on two voices.
+    const unrecorded = (setup: (typeof SETUPS)[number]) =>
+      SCRIPT.readerFloor === undefined ? [] : notRecorded(SCRIPT.lines.filter(setup.hears), people.map((p) => p.id), recorded);
+    const report = trialReport(SETUPS.map((s) => summariseSetup(s.name, all, SCRIPT, expected.get(s.name), unrecorded(s))), SARVAM_RUPEES_PER_MINUTE, when);
     const file = join(DIR, `trial-report-${new Date().toISOString().slice(0, 10)}.md`);
     writeFileSync(file, report);
     console.log(report);

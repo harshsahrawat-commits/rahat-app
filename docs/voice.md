@@ -278,10 +278,15 @@ the wrong child**.
   new readers read a second sheet, the same "8-B, Mathematics, Unit Test 2" out of 50 with forty new made-up names
   from every region, no word of them on the first sheet or anywhere in Rahat's speech code, its word lists or its
   tests (`lib/speech/trial.test.ts` holds it), so the names Rahat's rules were tuned on cannot flatter the result:
-  its eight mark lines and eight hard cases, sixteen lines each. `SPEECH_TRIAL_SHEET=2` picks it for both
+  its eight mark lines and eight hard cases, then ten lines a Class teacher says over the class attendance page
+  (added 26 December 2026, after the owner chose that the readers read attendance too: names that sound alike, two
+  children of one name, "everyone else is present", by roll number, a correction, how long a leave holds, "late"),
+  twenty-six lines each. The attendance lines' right answers were written before anything was recorded and stay
+  fixed: 26 statuses a reader, and a child the line names with a word that is not one of the register's four
+  marks ("late") may hold nothing, or present. `SPEECH_TRIAL_SHEET=2` picks it for both
   `speech:record` and `speech:trial`, and its recordings go to `~/Desktop/Rahat-voice-trial-2/`;
-  `SPEECH_RECORD_PARTS=marks,hard` shows a reader only those parts of a sheet, and a part the sheet has not stops
-  the page before it starts. Each reader's `speaker.json` names the sheet they read (none named means the first),
+  `SPEECH_RECORD_PARTS=marks,hard,attendance` shows a reader only those parts of a sheet, and a part the sheet has
+  not stops the page before it starts. Each reader's `speaker.json` names the sheet they read (none named means the first),
   and because both sheets use the same line ids, the page refuses to record and the trial refuses to play a folder
   that holds any reader of the other sheet, so `SPEECH_TRIAL_DIR` pointed at the wrong folder never scores marks on the wrong children.
   The other readers' recordings stay on the Mac, never in the repository.
@@ -296,7 +301,16 @@ the wrong child**.
   live way would have given. The delay reported is the one a teacher would see after her last word: the pause
   that ends a piece and Sarvam's answer to it, or the live connection's last words. Each mark line's words are read by the
   spoken-marks reader over an empty sheet and compared with what was read out; remarks and requests are scored on
-  words wrong, names spelt as the register does, and every "not" and "no" kept. It states the expected cost first
+  words wrong, names spelt as the register does, and every "not" and "no" kept. Each attendance line's words are
+  read the way the class attendance page reads them (`hearOnRegister`), piece by piece as Sarvam answered each
+  piece (`pieceWords`; an older answer is read as one piece), over a fresh register: a status saved at once, a
+  child it asks about left unmarked, "no" and "undo" taking the latest back. Its bars are the marks' own: at least
+  95 in 100 statuses saved as said without asking, and never a status on the wrong child or the wrong status on the
+  right one, since the page saves each at once and tells the family (a question back is fine). The report also
+  gives each reader's marks and statuses and, on the second sheet (its `readerFloor`), whether every reader got at
+  least 92 in 100 of each (47 of 51 marks, 24 of 26 statuses), so one voice Rahat hears badly is not hidden by the
+  others; there every reader reads every line, so while one has not recorded a line (the attendance lines, say) no
+  bar is judged. It states the expected cost first
   and refuses to start above ₹150 (`SPEECH_TRIAL_MAX_RUPEES`), counting whole recordings, so the real cost is
   lower (pieces leave out the pauses); about ₹70 to ₹100 for six speakers. Pieces are sent at most 50 a minute
   across the whole run, under the 60 a minute Sarvam's one-request speech-to-text takes on pay as you go

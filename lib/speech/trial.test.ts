@@ -4,20 +4,29 @@ import { describe, expect, it } from "vitest";
 import {
   MARK_PARTS,
   SECOND_SHEET,
+  SENT_PARTS,
   TRIAL,
   normalWords,
   latestResults,
   passesBars,
+  readersBar,
   rupees,
   savedMarks,
+  savedStatuses,
+  scoreAttendanceLine,
   scoreMarkLine,
   scoreWordsLine,
   scriptNames,
   speakersOnSheet,
   trialSheetNamed,
+  attendanceBars,
+  complete,
+  notRecorded,
   summariseSetup,
   trialReport,
+  trialRegister,
   wordErrors,
+  type TrialLine,
   type TrialResult,
 } from "./trial";
 
@@ -46,14 +55,23 @@ describe("the trial's scripts", () => {
     }
   });
 
-  it("has a second sheet of forty other made-up children, none of the first sheet's, read in the same sixteen lines, forty marks in its mark list", () => {
+  // The ten attendance lines and their right answers were written before anything was recorded, and stay fixed from
+  // then on (the coordinator, 26 December 2026, after the owner chose that the readers also read attendance lines):
+  // /mnt/project-files/lanes/voice/fresh-test-27-dec/attendance-lines.md, 26 statuses a reader.
+  it("has a second sheet of forty other made-up children, none of the first sheet's, read in the same sixteen mark lines and then ten attendance lines: forty marks in its mark list, twenty-six statuses in its attendance lines", () => {
     expect(SECOND_SHEET.sheet.children).toHaveLength(40);
     expect(SECOND_SHEET.sheet.maxMarks).toBe(50);
     expect(SECOND_SHEET.sheet.children.map((c) => c.roll)).toEqual(Array.from({ length: 40 }, (_, i) => String(i + 1)));
     const first = new Set(TRIAL.sheet.children.map((c) => c.name));
     expect(SECOND_SHEET.sheet.children.filter((c) => first.has(c.name))).toEqual([]);
-    expect(SECOND_SHEET.lines.map((l) => l.part)).toEqual([...Array(8).fill("marks"), ...Array(8).fill("hard")]);
+    expect(SECOND_SHEET.lines.map((l) => l.part)).toEqual([...Array(8).fill("marks"), ...Array(8).fill("hard"), ...Array(10).fill("attendance")]);
+    expect(Object.keys(SECOND_SHEET.parts)).toEqual(["marks", "hard", "attendance"]);
     expect(SECOND_SHEET.lines.filter((l) => l.part === "marks").reduce((n, l) => n + l.expect!.length, 0)).toBe(40);
+    const attendance = SECOND_SHEET.lines.filter((l) => l.part === "attendance");
+    expect(attendance.map((l) => l.id)).toEqual(Array.from({ length: 10 }, (_, i) => `attendance-${i + 1}`));
+    expect(attendance.reduce((n, l) => n + l.statuses!.length, 0)).toBe(26);
+    // The class attendance page is told the same names, so the trial sends these lines the way it sends the marks.
+    expect(SENT_PARTS.has("attendance")).toBe(true);
     // The same hard cases as the first sheet: two first names alike, two surnames alike, a roll, over the maximum, an undo,
     // the surname first, a correction and roll order.
     expect(SECOND_SHEET.lines.filter((l) => l.part === "hard").map((l) => l.id)).toEqual(TRIAL.lines.filter((l) => l.part === "hard").map((l) => l.id));
@@ -85,8 +103,8 @@ describe("the trial's scripts", () => {
     expect(speakersOnSheet([{ id: "ravi-east", about: { sheet: "2" } }], "2")).toEqual([{ id: "ravi-east", region: "not said" }]);
   });
 
-  it("reads every line of the second sheet, as written, into exactly the marks it expects, nothing on the wrong child", () => {
-    for (const l of SECOND_SHEET.lines) {
+  it("reads every mark line of the second sheet, as written, into exactly the marks it expects, nothing on the wrong child", () => {
+    for (const l of SECOND_SHEET.lines.filter((x) => MARK_PARTS.has(x.part))) {
       const score = scoreMarkLine(l, l.text, SECOND_SHEET);
       expect({ id: l.id, right: score.right, missed: score.missed, wrongNumber: score.wrongNumber, wrongChild: score.wrongChild }).toEqual({
         id: l.id,
@@ -96,6 +114,32 @@ describe("the trial's scripts", () => {
         wrongChild: [],
       });
     }
+  });
+
+  // Read as a teacher would say it in one breath, and cut at each full stop as the page cuts at a pause.
+  const asSaid = (l: TrialLine) => [[l.text], l.text.split(/(?<=\.)\s+/)];
+  const exactly = (l: TrialLine, pieces: string[]) => {
+    const score = scoreAttendanceLine(l, pieces, SECOND_SHEET);
+    return { id: l.id, right: score.right, missed: score.missed, wrongStatus: score.wrongStatus };
+  };
+  // Today's class attendance page loses two of the 26: "late" after a name is read as part of the next child's name, and
+  // "roll numbers" (said as more than one) loses its first number. Both are safe, a status lost and none wrong, and
+  // both are fixed next (the coordinator, 26 December 2026); the lines stay as real teachers say them.
+  const TODAYS_GAPS = new Set(["attendance-9", "attendance-10"]);
+
+  it("reads eight of the second sheet's ten attendance lines, as written, whole or cut at each full stop, into exactly the statuses they expect, never a wrong status", () => {
+    for (const l of SECOND_SHEET.lines.filter((x) => x.part === "attendance" && !TODAYS_GAPS.has(x.id))) {
+      for (const pieces of asSaid(l)) expect(exactly(l, pieces)).toEqual({ id: l.id, right: l.statuses!.length, missed: [], wrongStatus: [] });
+    }
+  });
+
+  it("loses today one status in each of the two other attendance lines, the child said after \"late\" and the first of \"roll numbers\", and saves nothing wrong in their place", () => {
+    const lost = (id: string) => {
+      const l = SECOND_SHEET.lines.find((x) => x.id === id)!;
+      return asSaid(l).map((pieces) => exactly(l, pieces));
+    };
+    for (const got of lost("attendance-9")) expect(got).toEqual({ id: "attendance-9", right: 1, missed: ["11"], wrongStatus: [] });
+    for (const got of lost("attendance-10")) expect(got).toEqual({ id: "attendance-10", right: 4, missed: ["21"], wrongStatus: [] });
   });
 
   it("reads the full mark list twice, once quiet and once with noise, forty marks each", () => {
@@ -125,6 +169,49 @@ describe("scoring a mark line", () => {
   it("keeps only what stands after a mark is taken back", () => {
     expect(scoreMarkLine(line("hard-5"), "Harsh forty-three, undo, Harsh forty-four.")).toMatchObject({ right: 1, wrongChild: [], wrongNumber: [] });
     expect([...savedMarks([{ kind: "mark", heard: "", match: { kind: "one", studentId: "a" }, mark: "4", problem: null }, { kind: "undo", heard: "", studentId: "a" }])]).toEqual([]);
+  });
+});
+
+describe("scoring an attendance line", () => {
+  // Children of the first sheet, so no name of the fresh test's sheet stands in a test.
+  const att = (text: string, statuses: TrialLine["statuses"], mayHold?: TrialLine["mayHold"]): TrialLine => ({ id: "attendance-x", part: "attendance", text, statuses, mayHold });
+  const score = (line: TrialLine, pieces: string[]) => scoreAttendanceLine(line, pieces, TRIAL);
+
+  it("counts a status on a child the reader did not name, and another status on the child named, as wrong statuses", () => {
+    const line = att("Riya absent, Harsh on leave.", [{ roll: "27", status: "absent" }, { roll: "12", status: "approved_leave" }]);
+    // Heard as "Diya" and "sick": Diya Mukherjee (roll 9) gets an absence she was never given, and Harsh the wrong leave.
+    expect(score(line, ["Diya absent, Harsh sick."])).toMatchObject({
+      right: 0,
+      expected: 2,
+      missed: ["27"],
+      wrongStatus: [{ roll: "12", expected: "approved_leave", got: "medical_leave" }, { roll: "9", expected: null, got: "absent" }],
+    });
+  });
+
+  it("counts a child the page asks about as missed, never as right or wrong", () => {
+    // Two Aaravs: the page asks which, and saves nothing until the teacher taps one.
+    expect(score(att("Aarav Sharma present.", [{ roll: "2", status: "present" }]), ["Aarav present."])).toMatchObject({ right: 0, missed: ["2"], wrongStatus: [] });
+  });
+
+  it("keeps only what stands after the reader takes a status back, as the page does", () => {
+    const line = att("Harsh absent, no, Harsh on leave.", [{ roll: "12", status: "approved_leave" }]);
+    expect(score(line, ["Harsh absent, no, Harsh on leave."])).toMatchObject({ right: 1, missed: [], wrongStatus: [] });
+    expect(score(line, ["Harsh absent, no."])).toMatchObject({ right: 0, missed: ["12"], wrongStatus: [] });
+  });
+
+  it("reads the words piece by piece, as the page hears them, so a name at the end of one piece and its status at the start of the next count together", () => {
+    const line = att("Harsh absent.", [{ roll: "12", status: "absent" }]);
+    expect(score(line, ["Harsh", "absent."])).toMatchObject({ right: 1, missed: [], wrongStatus: [] });
+    const register = trialRegister(TRIAL);
+    expect([...savedStatuses(["Harsh", "absent."], register)]).toEqual([["roll-12", "absent"]]);
+  });
+
+  it("takes nothing, or a status the line allows, on a child it names without a status of Rahat's own, and counts any other as wrong", () => {
+    // "late" is not one of the register's four marks: nothing saved, or present, is right for Harsh; absent is not.
+    const line = att("Harsh late. Riya absent.", [{ roll: "27", status: "absent" }], [{ roll: "12", statuses: ["present"] }]);
+    expect(score(line, ["Riya absent."])).toMatchObject({ right: 1, wrongStatus: [] });
+    expect(score(line, ["Harsh present. Riya absent."])).toMatchObject({ right: 1, wrongStatus: [] });
+    expect(score(line, ["Harsh absent. Riya absent."])).toMatchObject({ right: 1, wrongStatus: [{ roll: "12", expected: null, got: "absent" }] });
   });
 });
 
@@ -205,5 +292,76 @@ describe("the summary and the bars", () => {
 
   it("prices audio with GST", () => {
     expect(rupees(60, 0.49)).toBeCloseTo(0.5782, 4);
+  });
+
+  const second = (lineId: string, speaker: string, transcript: string, extra: Partial<TrialResult> = {}): TrialResult => ({
+    setup: "pieces-names", speaker, region: "East", lineId, transcript, latencyMs: 400, billedSeconds: 10, ...extra,
+  });
+  const readers = ["reader-1-east", "reader-2-south", "reader-3-west"];
+  const perfectSecond = readers.flatMap((speaker) => SECOND_SHEET.lines.map((l) => second(l.id, speaker, l.text, { pieceWords: l.text.split(/(?<=\.)\s+/) })));
+  // The fresh test's pass mark for the class attendance page (attendance-lines.md): not one wrong status, at least 75
+  // of the 78 statuses right, and no reader under 24 of their 26; the marks keep theirs.
+  it("scores the attendance lines apart from the marks, with their own bars: at least 95 in 100 statuses right and never a wrong status", () => {
+    const s = summariseSetup("pieces-names", perfectSecond, SECOND_SHEET);
+    expect({ marks: s.marksExpected, statuses: s.statusesExpected }).toEqual({ marks: 153, statuses: 78 });
+    // Today's two gaps, three readers each.
+    expect(s.statusesRight).toBe(72);
+    expect(s.wrongStatus).toEqual([]);
+    expect(attendanceBars(s)).toEqual({ statusesRight: false, noWrongStatus: true });
+    const report = trialReport([s], 0.49, "27 Dec");
+    expect(report).toContain("**Class attendance page, statuses right without asking:** 72 of 78 (92.3%); the bar is 95%. Misses.");
+    expect(report).toContain("**A status on the wrong child, or the wrong status:** never. Passes.");
+  });
+
+  it("misses the attendance bar on a single wrong status, and judges neither attendance bar while a recording has no answer", () => {
+    // The correction heard as "sick": medical leave where the reader gave approved leave.
+    const sick = SECOND_SHEET.lines.find((l) => l.id === "attendance-6")!.text.replace("on leave", "sick");
+    const wrong = perfectSecond.map((r) => (r.lineId === "attendance-6" && r.speaker === readers[0] ? { ...r, transcript: sick, pieceWords: [sick] } : r));
+    const s = summariseSetup("pieces-names", wrong, SECOND_SHEET);
+    expect(s.wrongStatus).toEqual([expect.objectContaining({ speaker: readers[0], lineId: "attendance-6", roll: "34", expected: "approved_leave", got: "medical_leave" })]);
+    expect(attendanceBars(s).noWrongStatus).toBe(false);
+    const expected = perfectSecond.map((r) => `${r.speaker}|${r.lineId}`);
+    expect(attendanceBars(summariseSetup("pieces-names", perfectSecond.slice(1), SECOND_SHEET, expected))).toEqual({ statusesRight: false, noWrongStatus: false });
+  });
+
+  it("reads an answer saved without its pieces as one piece", () => {
+    const whole = perfectSecond.map((r) => ({ ...r, pieceWords: undefined }));
+    expect(summariseSetup("pieces-names", whole, SECOND_SHEET).statusesRight).toBe(72);
+  });
+
+  it("gives each reader's marks and statuses, and passes the reader bar only when every reader has at least 92 in 100 of each, 47 of 51 marks and 24 of 26 statuses", () => {
+    const s = summariseSetup("pieces-names", perfectSecond, SECOND_SHEET);
+    expect(s.bySpeaker[readers[0]]).toEqual({ marksRight: 51, marksExpected: 51, statusesRight: 24, statusesExpected: 26 });
+    expect(readersBar(s)).toEqual({ marks: true, statuses: true });
+    // One reader's last attendance line not heard at all: five statuses fewer puts them under the bar.
+    const fewer = perfectSecond.map((r) => (r.lineId === "attendance-10" && r.speaker === readers[1] ? { ...r, transcript: "", pieceWords: [] } : r));
+    expect(readersBar(summariseSetup("pieces-names", fewer, SECOND_SHEET))).toEqual({ marks: true, statuses: false });
+    const report = trialReport([s], 0.49, "27 Dec");
+    expect(report).toContain("| reader-1-east | 51 of 51 | 24 of 26 |");
+    expect(report).toContain("**Every reader at least 92 in 100:** marks, passes; statuses, passes.");
+  });
+
+  it("judges nothing while a reader has not recorded every line, such as the attendance lines, since every reader counts on the second sheet", () => {
+    const recorded = new Set(perfectSecond.filter((r) => !(r.speaker === readers[2] && r.lineId.startsWith("attendance-"))).map((r) => `${r.speaker}|${r.lineId}`));
+    const gap = notRecorded(SECOND_SHEET.lines, readers, recorded);
+    expect(gap).toHaveLength(10);
+    expect(gap[0]).toBe("reader-3-west|attendance-1");
+    const heard = perfectSecond.filter((r) => recorded.has(`${r.speaker}|${r.lineId}`));
+    const s = summariseSetup("pieces-names", heard, SECOND_SHEET, [...recorded], gap);
+    expect(complete(s)).toBe(false);
+    expect(attendanceBars(s)).toEqual({ statusesRight: false, noWrongStatus: false });
+    expect(readersBar(s)).toEqual({ marks: false, statuses: false });
+    const report = trialReport([s], 0.49, "27 Dec");
+    expect(report).toContain("**Not recorded:** 10 lines (reader-3-west 10), so the bars are not judged yet: on this sheet every reader reads every line.");
+    expect(report).toContain("**A status on the wrong child, or the wrong status:** never in the recordings answered so far. Not judged yet.");
+    expect(report).not.toContain("**Not finished:**");
+  });
+
+  it("judges each reader against 92 in 100 only on a sheet that sets that floor, the second", () => {
+    const two = TRIAL.lines.filter((l) => MARK_PARTS.has(l.part)).flatMap((l) => ["harsh-north", "asha-south"].map((speaker) => ({ ...second(l.id, speaker, l.text), setup: "v4-names" })));
+    const s = summariseSetup("v4-names", two);
+    expect(readersBar(s)).toEqual({ marks: null, statuses: null });
+    expect(trialReport([s], 0.49, "27 Dec")).not.toContain("Every reader");
+    expect(notRecorded(TRIAL.lines, ["harsh-north"], new Set())).toHaveLength(TRIAL.lines.length);
   });
 });

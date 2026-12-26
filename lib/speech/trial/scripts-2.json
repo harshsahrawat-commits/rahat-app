@@ -1,5 +1,6 @@
 {
-  "about": "The fresh voice test's second sheet (docs/voice.md, \"The fresh voice test\"): forty other made-up names, as hard as the first sheet's, read in the same sixteen lines (the mark list and the hard cases), so the test shows whether the name rules hold for any school and not only for the names they were tuned on. Chosen with SPEECH_TRIAL_SHEET=2. Written 22 December 2026.",
+  "about": "The fresh voice test's second sheet (docs/voice.md, \"The fresh voice test\"): forty other made-up names, as hard as the first sheet's, read in the same sixteen lines (the mark list and the hard cases), then ten lines a Class teacher says over the class attendance page (added 26 December 2026, written with their right answers before anything was recorded), so the test shows whether the name rules hold for any school and not only for the names they were tuned on. Chosen with SPEECH_TRIAL_SHEET=2. Written 22 December 2026.",
+  "readerFloor": 0.92,
   "sheet": {
     "title": "8-B, Mathematics, Unit Test 2",
     "maxMarks": 50,
@@ -174,6 +175,10 @@
     "hard": {
       "title": "A few hard cases",
       "intro": "Read these exactly as written, corrections and all."
+    },
+    "attendance": {
+      "title": "The attendance register",
+      "intro": "Read each line the way a Class teacher calls the attendance register aloud. Corrections and all, exactly as written."
     }
   },
   "lines": [
@@ -493,6 +498,198 @@
         }
       ],
       "note": "Bare marks fill the children in roll order; a name moves the place."
+    },
+    {
+      "id": "attendance-1",
+      "part": "attendance",
+      "text": "Chirag absent, Daksh absent, Elizabeth on leave, everyone else is present.",
+      "statuses": [
+        {
+          "roll": "6",
+          "status": "absent"
+        },
+        {
+          "roll": "7",
+          "status": "absent"
+        },
+        {
+          "roll": "9",
+          "status": "approved_leave"
+        }
+      ],
+      "note": "\"Everyone else\" marks nobody: the page says so."
+    },
+    {
+      "id": "attendance-2",
+      "part": "attendance",
+      "text": "Roll number twelve absent. Roll number fifteen on leave. The rest are present.",
+      "statuses": [
+        {
+          "roll": "12",
+          "status": "absent"
+        },
+        {
+          "roll": "15",
+          "status": "approved_leave"
+        }
+      ],
+      "note": "By roll number; \"the rest\" marks nobody."
+    },
+    {
+      "id": "attendance-3",
+      "part": "attendance",
+      "text": "Vedant present, Vikrant absent. Tiya absent, Ziya present.",
+      "statuses": [
+        {
+          "roll": "35",
+          "status": "present"
+        },
+        {
+          "roll": "36",
+          "status": "absent"
+        },
+        {
+          "roll": "31",
+          "status": "absent"
+        },
+        {
+          "roll": "40",
+          "status": "present"
+        }
+      ],
+      "note": "Names that sound alike."
+    },
+    {
+      "id": "attendance-4",
+      "part": "attendance",
+      "text": "Ayaan absent. Ayaan Thakkar present, Ojas present.",
+      "statuses": [
+        {
+          "roll": "4",
+          "status": "present"
+        },
+        {
+          "roll": "23",
+          "status": "present"
+        }
+      ],
+      "note": "Two Ayaans: the page asks which for the first; Ayaan Kidwai (roll 3) stays unmarked."
+    },
+    {
+      "id": "attendance-5",
+      "part": "attendance",
+      "text": "Tridib present. Gaikwad on leave. Nayantara absent.",
+      "statuses": [
+        {
+          "roll": "32",
+          "status": "present"
+        },
+        {
+          "roll": "20",
+          "status": "absent"
+        }
+      ],
+      "note": "Two Gaikwads: the page asks which; Bhavana Gaikwad (roll 5) stays unmarked, and leave never lands on Tridib."
+    },
+    {
+      "id": "attendance-6",
+      "part": "attendance",
+      "text": "Urvashi absent, no, Urvashi on leave.",
+      "statuses": [
+        {
+          "roll": "34",
+          "status": "approved_leave"
+        }
+      ],
+      "note": "A correction."
+    },
+    {
+      "id": "attendance-7",
+      "part": "attendance",
+      "text": "Rashmita absent, no, Sanjukta absent. Mehak present.",
+      "statuses": [
+        {
+          "roll": "28",
+          "status": "absent"
+        },
+        {
+          "roll": "19",
+          "status": "present"
+        }
+      ],
+      "note": "A correction to another child: Rashmita (roll 26) is taken back and stays unmarked."
+    },
+    {
+      "id": "attendance-8",
+      "part": "attendance",
+      "text": "Inderjeet on medical leave for three days, Jivika on leave till Monday, Lalnunpuii sick.",
+      "statuses": [
+        {
+          "roll": "13",
+          "status": "medical_leave"
+        },
+        {
+          "roll": "14",
+          "status": "approved_leave"
+        },
+        {
+          "roll": "17",
+          "status": "medical_leave"
+        }
+      ],
+      "note": "How long a leave holds is left out; \"sick\" is medical leave."
+    },
+    {
+      "id": "attendance-9",
+      "part": "attendance",
+      "text": "Faizan late. Gaurika absent, Shubhra absent.",
+      "statuses": [
+        {
+          "roll": "11",
+          "status": "absent"
+        },
+        {
+          "roll": "29",
+          "status": "absent"
+        }
+      ],
+      "mayHold": [
+        {
+          "roll": "10",
+          "statuses": [
+            "present"
+          ]
+        }
+      ],
+      "note": "Rahat has no late mark: nothing, or present, on Faizan."
+    },
+    {
+      "id": "attendance-10",
+      "part": "attendance",
+      "text": "Roll numbers twenty-one, twenty-four and twenty-seven absent. Pemba sick, Noel absent.",
+      "statuses": [
+        {
+          "roll": "21",
+          "status": "absent"
+        },
+        {
+          "roll": "24",
+          "status": "absent"
+        },
+        {
+          "roll": "27",
+          "status": "absent"
+        },
+        {
+          "roll": "25",
+          "status": "medical_leave"
+        },
+        {
+          "roll": "22",
+          "status": "absent"
+        }
+      ],
+      "note": "Several roll numbers at once."
     }
   ]
 }

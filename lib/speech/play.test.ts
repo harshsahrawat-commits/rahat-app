@@ -18,7 +18,7 @@ describe("playing a recording to a speech service", () => {
   it("joins the final words and returns what was billed", async () => {
     const service = standInService({ finals: ["Aarav Sharma 42.", "Bikash absent."], partial: "Aarav" });
     const played = await playRecording(service, { names: ["Aarav Sharma"], language: "en-IN" }, recording(1000, 500), { realTime: false });
-    expect(played).toEqual({ transcript: "Aarav Sharma 42. Bikash absent.", latencyMs: null, billedSeconds: 1.5, partials: 1, pieces: 1 });
+    expect(played).toEqual({ transcript: "Aarav Sharma 42. Bikash absent.", latencyMs: null, billedSeconds: 1.5, partials: 1, pieces: 1, pieceWords: ["Aarav Sharma 42.", "Bikash absent."] });
     expect(service.setups).toEqual([{ names: ["Aarav Sharma"], language: "en-IN" }]);
   });
 
@@ -61,7 +61,7 @@ describe("playing a recording a piece at a time, as Rahat sends speech", () => {
     return out;
   }
 
-  it("sends each piece cut at a pause, joins the words, and bills only the speech sent", async () => {
+  it("sends each piece cut at a pause, joins the words, keeps each piece's words, and bills only the speech sent", async () => {
     const transcriber = standInTranscriber({ words: ["Aarav 42.", "Diya 38."] });
     let turns = 0;
     const played = await playInPieces(transcriber, { names: ["Aarav", "Diya"], language: "en-IN" }, spoken([[300, false], [800, true], [1000, false], [600, true], [1000, false]]), {
@@ -75,6 +75,8 @@ describe("playing a recording a piece at a time, as Rahat sends speech", () => {
     });
     expect(played.transcript).toBe("Aarav 42. Diya 38.");
     expect(played.pieces).toBe(2);
+    // Each piece's words kept apart too, as the class attendance page gets them.
+    expect(played.pieceWords).toEqual(["Aarav 42.", "Diya 38."]);
     expect(turns).toBe(2);
     expect(transcriber.setups).toEqual([{ names: ["Aarav", "Diya"], language: "en-IN" }, { names: ["Aarav", "Diya"], language: "en-IN" }]);
     // 1.2 s and 1.0 s sent (each piece with 200 ms either side), not the 3.7 s recorded.
@@ -85,7 +87,7 @@ describe("playing a recording a piece at a time, as Rahat sends speech", () => {
 
   it("sends nothing for a recording with no speech in it", async () => {
     const transcriber = standInTranscriber({ words: ["never"] });
-    expect(await playInPieces(transcriber, { names: [], language: "en-IN" }, spoken([[2000, false]]))).toEqual({ transcript: "", latencyMs: null, billedSeconds: 0, partials: 0, pieces: 0 });
+    expect(await playInPieces(transcriber, { names: [], language: "en-IN" }, spoken([[2000, false]]))).toEqual({ transcript: "", latencyMs: null, billedSeconds: 0, partials: 0, pieces: 0, pieceWords: [] });
     expect(transcriber.pieces).toEqual([]);
   });
 });

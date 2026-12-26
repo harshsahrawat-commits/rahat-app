@@ -26,6 +26,11 @@ export type Played = {
   partials: number;
   /** How many requests the recording took: 1 live, one per piece in pieces. */
   pieces: number;
+  /**
+   * The words of each piece that came back with words, in order (live: each final), as a screen gets them one
+   * piece at a time: the voice trial reads the class attendance page's lines this way (lib/speech/trial.ts).
+   */
+  pieceWords: string[];
 };
 
 type PlayOptions = {
@@ -117,7 +122,7 @@ export async function playRecording(service: SpeechService, setup: ListenSetup, 
     const last: number | null = lastFinalAt;
     const stoppedAt = started + speechEndMs(pcm);
     const latencyMs = options.realTime && last !== null ? Math.max(0, Math.round(last - stoppedAt)) : null;
-    return { transcript: finals.join(" "), latencyMs, billedSeconds, partials, pieces: 1 };
+    return { transcript: finals.join(" "), latencyMs, billedSeconds, partials, pieces: 1, pieceWords: finals };
   } finally {
     listening.close();
   }
@@ -159,5 +164,6 @@ export async function playInPieces(transcriber: Transcriber, setup: ListenSetup,
     billedSeconds,
     partials: 0,
     pieces: pieces.length,
+    pieceWords: words,
   };
 }
