@@ -15,7 +15,7 @@
  * (issue-print.ts).
  */
 
-import { fillOnIssue, type OnIssue } from "./fill";
+import { draftWordsOff, fillOnIssue, type OnIssue } from "./fill";
 import { SCHOOL_DOCUMENT_KINDS, type SchoolDocumentKind } from "./school-documents";
 
 /**
@@ -74,11 +74,12 @@ export function hasLetterhead(body: unknown): boolean {
 
 /**
  * The page Issue prints: the number and date of issue filled in where the
- * document has places for them, and the school's letterhead first when the
- * document has none.
+ * document has places for them, the draft's own words for whoever prepared
+ * it left off (#1873), and the school's letterhead first when the document
+ * has none.
  */
 export function issuedBody<T>(body: T, issue: OnIssue): T {
-  const filled = fillOnIssue(body, issue) as Node;
+  const filled = fillOnIssue(draftWordsOff(body), issue) as Node;
   if (hasLetterhead(filled)) return filled as T;
   const content = Array.isArray(filled.content) ? (filled.content as Node[]) : [];
   return { ...filled, content: [{ type: "letterhead" }, ...content] } as T;

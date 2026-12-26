@@ -1,9 +1,9 @@
 /**
  * Who teaches a Section, read-only, opened from the "Teachers" card on its
  * page in Classes (Harsh, 3 November 2026: "click on it and view the entire
- * thing inside"): its Class teacher and co-class teacher, then each subject
- * taught to it with whoever teaches it today, and the subjects nobody
- * teaches yet. A group the admin made and named (the Section's half for
+ * thing inside"): its Class teacher (there is no co-class teacher, #198),
+ * then each subject taught to it with whoever teaches it today, and the
+ * subjects nobody teaches yet. A group the admin made and named (the Section's half for
  * Sanskrit, say) shows its name under the subject. The admin changes who
  * teaches what in School set-up, and gets a link there.
  *
@@ -74,7 +74,6 @@ export default async function SectionTeachersPage({ params }: { params: Promise<
       />
       <h1 className={`mt-3 ${H1}`}>{COPY.teachersTitle(view.label)}</h1>
       <p className="mt-2 text-[18px] text-text">{view.classTeachers.length > 0 ? COPY.classTeacher(view.classTeachers) : COPY.noClassTeacher}</p>
-      {teachers.coClassTeachers.length > 0 ? <p className="mt-1 text-[18px] text-text">{COPY.coClassTeacher(teachers.coClassTeachers)}</p> : null}
 
       {teachers.subjects.length === 0 ? (
         <p className={`mt-8 text-text text-[18px] leading-[1.55] ${PROSE}`}>{COPY.noSubjects}</p>

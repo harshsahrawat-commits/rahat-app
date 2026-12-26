@@ -7,8 +7,9 @@
  * responsibilities on record stays).
  *
  * - A person on record with no sign-in, or a post title, added is removed
- *   again by the page's own remove, unless changed since or given work
- *   since (the remove is refused then, and it is left as it is).
+ *   again by the page's own remove, unless changed since, given work since
+ *   (the remove is refused then, and it is left as it is) or, a driver or a
+ *   marshal, given their sign-in since.
  * - A person's details, or a post title's name, are changed back unless
  *   changed again since; a post title no longer used is used again, and
  *   back.
@@ -31,6 +32,7 @@ import type {
   signOutEverywhere,
   updateStaffMember,
 } from "@/app/actions/setup-staff";
+import { isBusKind } from "@/lib/school/bus-kinds";
 import { leavingEnds } from "@/lib/school/still-running";
 import { cleanName } from "@/lib/school/validate";
 import { readData } from "@/lib/supabase/read-guard";
@@ -57,6 +59,8 @@ export type StaffNow = { name: string; kindId: string | null; designationId: str
 /** How things stand now, read under the admin's sign-in, for the checks before a card and before an Undo. */
 export type SetupStaffNow = {
   person(db: ServerSupabase, staffId: string): Promise<StaffNow | null>;
+  /** Whether a driver or marshal signs in to their bus now and would no longer as this kind (null: removed). */
+  losesBusSignIn(db: ServerSupabase, staffId: string, kindId: string | null): Promise<boolean>;
   title(db: ServerSupabase, designationId: string): Promise<{ name: string; archived: boolean } | null>;
 };
 
@@ -78,6 +82,13 @@ export const REAL_STAFF_NOW: SetupStaffNow = {
   async person(db, staffId) {
     const r = readData(await db.from("staff").select("full_name, kind_id, designation_id, joined_on, left_on").eq("id", staffId).maybeSingle());
     return r ? { name: r.full_name ?? "", kindId: r.kind_id, designationId: r.designation_id, joinedOn: r.joined_on, leftOn: r.left_on } : null;
+  },
+  async losesBusSignIn(db, staffId, kindId) {
+    const r = readData(await db.from("staff").select("bus_user_id").eq("id", staffId).maybeSingle());
+    if (!r?.bus_user_id) return false;
+    if (!kindId) return true;
+    const kind = readData(await db.from("staff_kinds").select("built_in_key, no_sign_in").eq("id", kindId).maybeSingle());
+    return !kind || (kind.no_sign_in && !isBusKind(kind.built_in_key));
   },
   async title(db, designationId) {
     const r = readData(await db.from("staff_designations").select("name, archived_at").eq("id", designationId).maybeSingle());
@@ -124,6 +135,8 @@ export function setupStaffRuntimes(actions: SetupStaffActions = REAL, now: Setup
         const id = str(c.undoWith?.staffId);
         if (!id) return { ok: false, words: SETUP_WORDS.lost };
         if (!same(await now.person(ctx.db, id), c.undoWith?.as)) return { ok: true, outcome: "changed_since" };
+        // Ramesh (driver), given his sign-in since, is no longer a person only on record.
+        if (await now.losesBusSignIn(ctx.db, id, null)) return { ok: true, outcome: "changed_since" };
         // Refused when they were given teaching or a responsibility since: left as they are.
         return removeBack(() => actions.removeStaffMember(ctx.slug, id));
       },
@@ -146,12 +159,13 @@ export function setupStaffRuntimes(actions: SetupStaffActions = REAL, now: Setup
         const before = c.undoWith?.before as (StaffNow & { kindId: string }) | undefined;
         if (!id || !before) return { ok: false, words: SETUP_WORDS.lost };
         if (!same(await now.person(ctx.db, id), c.undoWith?.now)) return { ok: true, outcome: "changed_since" };
+        if (await now.losesBusSignIn(ctx.db, id, before.kindId)) return { ok: true, outcome: "changed_since" };
         const back = await actions.updateStaffMember(ctx.slug, id, before);
         if (!back.ok) return undoRefused(back.error);
         // Putting a last day back says what came back, and what stays ended, as the page's save does.
         return back.backWords ? { ok: true, outcome: "undone", words: back.backWords } : { ok: true, outcome: "undone" };
       },
-      async (s, ctx) => same(await now.person(ctx.db, s.staffId), saved(s.before)),
+      async (s, ctx) => same(await now.person(ctx.db, s.staffId), saved(s.before)) && !(await now.losesBusSignIn(ctx.db, s.staffId, s.kindId)),
     ),
 
     sign_out_everywhere: runtime(

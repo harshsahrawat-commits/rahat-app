@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 62c64c89
+verified: 2026-12-26 at 0ebb44ad
 ---
 
 # How Rahat understands a school
@@ -634,7 +634,12 @@ owner chose on 5 December 2026 (audit F-105).
   Section's attendance (audit F-046, F-266; [part 9](#attendance); she names
   one on the class attendance page, "Name a teacher for a day"). School
   set-up no longer offers one, and since the access rule's tidy-up the
-  database knows no such responsibility (#198).
+  database knows no such responsibility (#198). A school may still name a
+  duty of its own "Co-class teacher", which is a plain duty like any other:
+  it reaches nothing a Class teacher reaches, neither the children's records
+  nor their fees, families are not offered its holder as their child's Class
+  teacher, and the Section's Teachers card does not list it (#1567,
+  `20261224170000_there_is_no_co_class_teacher.sql`).
 - A Section has **one Class teacher at a time** (the owner, 3 October 2026).
   Decided by Harsh on 5 Dec 2026 (audit F-127): one is the default; a school
   that really runs two equal Class teachers asks the Rahat team, which builds
@@ -813,16 +818,20 @@ in.
   children, on its own page), by the admin or the teacher in charge: a tick
   for each child of the Section, saved together or not at all. A house has no
   such page; the admin gives houses.
-- **A notice may go to one** (the database since `20261223095000`; the screens
-  follow): to the families of the children in it that day, never to one who has
-  left it. Whoever writes to the whole school's families may write to any with
-  a child in it, and a teacher in charge who holds "Send notices to parents" to
-  her own, unless a child in it is of a Class or a Section the school has taken
-  that away from her for. One that shares its name with one of another kind says
+- **A notice may go to one** (migration `20261223095000`), written on "Write
+  notice" or opened from its own page with it already chosen: to the families
+  of the children in it that day, never to one who has left it. Whoever writes
+  to the whole school's families may write to any with a child in it, and a
+  teacher in charge who holds "Send notices to parents" to her own, unless a
+  child in it is of a Class or a Section the school has taken that away from
+  her for. One that shares its name with one of another kind says
   its kind, "Football (team)". The notice keeps which one it went to and its
   name on the day; once its sender has left the school, whoever is then in
   charge can remind about it or withdraw it, and only the admin closes it, as
-  for any notice. A meeting is not called with one.
+  for any notice. She messages one child's family only where her own reach goes
+  (its Class teacher, a subject teacher, the office): being in charge of the
+  club opens none. A meeting is not called with
+  one.
 - **Endings.** Closing a group ends its places, posts and teachers' time in
   charge the day before; opened again, it starts empty. A child's last day ends
   his places and posts (`docs/leaving.md`), and the list before Save names them.
@@ -1996,7 +2005,10 @@ The owner's decisions:
   set, changed or removed Rahat emails that address again, saying what changed
   and what to do if it wasn't them, and tells the earlier contact email that
   it stopped (`tellContactEmailChanged()`). My details shows
-  a parent the email they sign in with and no "Change email". Since migration
+  a parent the email they sign in with and no "Change email", because the
+  school's office changes it; a driver or a marshal who is also a parent has
+  "Change email" there until their last day (`docs/transport.md`, "Driver and
+  Marshal"). Since migration
   `20261222185000` a family confirms each child's details again every session
   and when the office asks (a trip, say), naming which parent confirms
   (`family_confirm_details()`); a session set up early clears nothing before
