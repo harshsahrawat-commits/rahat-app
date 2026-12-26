@@ -526,9 +526,10 @@ What a family reads is worked out when they open it: the newest thing said
 about the bus their child waits for now. So a child who was moved to Bus 7, or
 who rides after all, after Bus 7 was said to be late, reads that it is late, and
 no longer reads about Bus 4. Once the wait is over, the family reads what it read
-last: of the bus the child rode, the newest thing said up to the minute the
+last: of the bus it waited for last, the newest thing said up to the minute the
 child got on, or on the way home got off. "40 minutes late" said after Diya is
-on board changes nothing for her family.
+on board changes nothing for her family. Nor does what was said of a bus to
+school that she got on without having waited for it.
 
 - **The newest stands.** One held up on a phone with no signal, and older than
   what was said since, is not told. The same thing said again is told once, also

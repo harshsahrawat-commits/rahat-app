@@ -378,19 +378,15 @@ begin
 
   if v_what <> 'emergency' then
     insert into public.bus_message_children (message_id, school_id, student_id, stop, stop_at)
-    with standing as materialized (
-      select s.* from public.bus_standing(v_journey.id) s
-    ), waiting as (
-      select l.student_id, l.stop_id
+    with waiting as (
+      -- Without a tap a child who is expected; with one, a child who is on the
+      -- bus home, also one who has no place on it.
+      select coalesce(l.student_id, s.student_id) as student_id, l.stop_id
         from public.bus_day_list(p_school, v_route, v_trip, v_day) l
-        left join standing s on s.student_id = l.student_id
-       where case when s.id is null then l.why_not is null
-                  else v_trip = 'to_home' and s.what in ('on', 'nobody_came') end
-      union
-      -- On the bus home without a place on it.
-      select s.student_id, null from standing s
-       where v_trip = 'to_home' and s.student_id is not null and s.what in ('on', 'not_listed', 'nobody_came')
-         and s.student_id not in (select l.student_id from public.bus_day_list(p_school, v_route, v_trip, v_day) l)
+        full join public.bus_standing(v_journey.id) s on s.student_id = l.student_id
+       where coalesce(l.student_id, s.student_id) is not null
+         and case when s.id is null then l.why_not is null
+                  else v_trip = 'to_home' and s.what in ('on', 'not_listed', 'nobody_came') end
     )
     select v_id, p_school, w.student_id, st.name, t.at
       from waiting w
@@ -576,9 +572,9 @@ comment on function public.bus_messages_to_school(uuid, date) is
 -- it follows a child who was moved to another bus, or whose tap was undone,
 -- after it was said. is_over: the child is on board (off, on the way home),
 -- not riding, on another bus, or the bus is empty; then it is what that family
--- read last: of the bus the child rode, the newest thing said up to the minute
--- the child got on (off, on the way home). The answers only about a bus that
--- stopped.
+-- read last: of the bus it waited for last, the newest thing said up to the
+-- minute the child got on (off, on the way home). The answers only about a bus
+-- that stopped.
 create function public.bus_messages_to_family(p_school uuid)
 returns table (
   message_id uuid, student_id uuid, child text, trip text, bus text, what text, minutes smallint, note text, at timestamptz,
@@ -598,7 +594,7 @@ language sql stable security definer set search_path = '' as $$
       join public.bus_messages m on m.id = c.message_id and m.on_day = x.day
      order by c.student_id, m.route_id, m.trip, m.at desc, m.seq desc
   ), tapped as materialized (
-    select x.student_id, j.route_id, j.trip, s.what, s.what <> 'not_here' as rode,
+    select x.student_id, j.route_id, j.trip, s.what, s.passenger_id,
            -- The minute the wait ended.
            case when j.trip = 'to_school' and s.what <> 'not_here' then (
                   select min(b.at) from public.bus_marks b
@@ -618,7 +614,7 @@ language sql stable security definer set search_path = '' as $$
      union select tapped.student_id, tapped.route_id, tapped.trip from tapped
      union select listed.student_id, listed.route_id, listed.trip from listed
   ), waits as materialized (
-    select b.student_id, x.day, b.route_id, b.trip, told.id as told_id, tapped.ended_at, coalesce(tapped.rode, false) as rode,
+    select b.student_id, x.day, b.route_id, b.trip, told.id as told_id, tapped.ended_at,
            coalesce(listed.stop, told.stop) as stop, case when listed.stop is null then told.stop_at else listed.stop_at end as stop_at,
            exists (
              select 1 from public.bus_journeys j
@@ -631,6 +627,8 @@ language sql stable security definer set search_path = '' as $$
       left join told on (told.student_id, told.route_id, told.trip) = (b.student_id, b.route_id, b.trip)
       left join tapped on (tapped.student_id, tapped.route_id, tapped.trip) = (b.student_id, b.route_id, b.trip)
       left join listed on (listed.student_id, listed.route_id, listed.trip) = (b.student_id, b.route_id, b.trip)
+     -- Not a bus to school the child got on without waiting for it.
+     where b.trip = 'to_home' or told.id is not null or tapped.passenger_id is not distinct from tapped.student_id
   ), newest as (
     select distinct on (w.student_id, w.trip) w.student_id, w.trip, w.stop, w.stop_at, w.is_over,
            m.id, m.bus, m.what, m.minutes, m.note, m.at, m.seq
@@ -646,7 +644,9 @@ language sql stable security definer set search_path = '' as $$
      ) m
      -- "On time" means nothing to a family that was told nothing else.
      where w.told_id is not null or m.what <> 'on_time'
-     order by w.student_id, w.trip, w.is_over, w.rode desc, m.at desc, m.seq desc
+     -- The bus the child waits for; once no bus is waited for, the one whose wait
+     -- ended last. A wait that no tap ended lasted at least until its message.
+     order by w.student_id, w.trip, w.is_over, coalesce(w.ended_at, m.at) desc, m.seq desc
   )
   select n.id, n.student_id, child.full_name, n.trip, n.bus, n.what, n.minutes, n.note, n.at, n.stop, n.stop_at, n.is_over,
          case when n.what = 'stopped' then public.bus_message_answers(n.id) else '[]'::jsonb end
