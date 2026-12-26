@@ -16864,6 +16864,11 @@ export type Database = {
         }
       }
       // Called only by the certificate request functions; nobody may call it directly.
+      certificate_request_is_own_familys: {
+        Args: { p_request: string; p_user: string }
+        Returns: boolean
+      }
+      // Called only by the certificate request functions; nobody may call it directly.
       certificate_request_left_to_others: {
         Args: { p_request: string }
         Returns: boolean
@@ -16900,6 +16905,10 @@ export type Database = {
           student_id: string
           taken_back_at: string | null
         }[]
+      }
+      certificate_requests_only_the_admin_can_answer: {
+        Args: { p_school: string }
+        Returns: string[]
       }
       certificates_a_family_may_ask_for: {
         Args: { stu: string }
