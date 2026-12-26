@@ -31,11 +31,16 @@ export type SetupField =
   | "family"
   // The notice period's box for the days after a member of staff's last day (Part 9)
   | "leaver"
+  // Its box for the days a family keeps after their child's last day (#1187)
+  | "familyLeaver"
   | "responsibility"
   | "section"
   | "sections"
   | "classLevel"
+  | "departments"
   | "subject"
+  // The house, club or team a teacher is in charge of (20261223080000)
+  | "studentGroup"
   | "from"
   | "endsOn"
   | "label"
@@ -57,3 +62,6 @@ export type SetupField =
 export type SetupResult =
   | { ok: true; id?: string }
   | { ok: false; error: string; field?: SetupField };
+
+/** A save that went through with something the admin should still read beside the usual confirmation. */
+export type SetupResultWithNote = { ok: true; id?: string; note?: string } | { ok: false; error: string; field?: SetupField };

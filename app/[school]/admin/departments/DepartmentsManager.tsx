@@ -6,7 +6,7 @@
  * says whether the department is on, and while it is off where its work
  * goes; lists who is in it with their dates, the head and their named jobs;
  * puts someone in it; switches it on or off; renames it; and keeps its named
- * jobs. On Finance and Medical it says what being in it lets a person see,
+ * jobs. On Finance, Medical and Transport it says what being in it lets a person see,
  * before the admin puts someone in, and lets the admin untick that for one
  * person (D5). Below the cards the admin adds a department of the school's
  * own.
@@ -51,6 +51,8 @@ import Parts from "../ui/Parts";
 import { useSetupAction } from "../ui/useSetupAction";
 import { departmentsCopy, type DepartmentsCopy } from "./copy";
 import type { DepartmentJobView, DepartmentMemberView, DepartmentView, StaffChoice } from "./read";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { focusAfterDelete } from "@/components/app/focus-after-delete";
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 const H3 = "font-heading font-semibold text-text text-[22px] leading-[1.25]";
@@ -132,7 +134,7 @@ function DepartmentCard({
   const hasHead = d.members.some((m) => headAhead(m, today));
   const said = (message: string) => {
     setAnnounce(message);
-    heading.current?.focus();
+    focusAfterDelete(heading.current);
   };
 
   return (
@@ -160,7 +162,7 @@ function DepartmentCard({
         <p className="text-[15px] text-muted">{copy.work.officeNote(d.name)}</p>
       ) : null}
       {d.isOn ? <p className="text-[15px] leading-[1.5] text-muted">{copy.work.reads(d.name, isOffice)}</p> : null}
-      {d.access ? <p className="text-[15px] leading-[1.5] text-muted">{copy.work.access(d.name, d.access, d.isOn)}</p> : null}
+      {d.access ? <p className="text-[15px] leading-[1.5] text-muted">{copy.work.access(d.name, d.access, d.isOn, d.accessWaits)}</p> : null}
 
       {renaming ? (
         <RenameForm
@@ -326,7 +328,7 @@ function MemberRow({
               const carries = !m.carriesAccess;
               setAskedAccess(carries);
               access.run(() => setDepartmentAccess(school, m.id, carries), {
-                onDone: () => onDone((carries ? words.accessOn : words.accessOff)(m.name, d.name, code)),
+                onDone: () => onDone((carries ? words.accessOn : words.accessOff)(m.name, d.name, code, d.accessWaits)),
               });
             }}
           />
@@ -357,13 +359,12 @@ function MemberRow({
           onDone={(on) => onDone((on < todayInIndia() ? words.ended : words.ends)(m.name, d.name, day(on)))}
         />
         {m.from >= today ? (
-          <ConfirmRemove
+          <ConfirmDelete
+            verb="remove"
             label={words.remove}
             ariaLabel={words.removeAria(m.name, d.name)}
-            question={words.removeQuestion(m.name, d.name)}
-            confirmLabel={words.removeConfirm}
-            pendingLabel={words.removing}
-            cancelLabel={ADMIN_COPY.common.cancel}
+            what={words.removeWhat(m.name, d.name)}
+            note={words.removeNote}
             pending={remove.pending}
             error={remove.error}
             onConfirm={() =>
@@ -512,7 +513,7 @@ function AddMemberForm({
         <p className="text-[15px] leading-[1.5] text-muted">
           {chosenPerson.takenAway.includes(d.access)
             ? words.accessTakenNote(chosenPerson.name, d.name, d.access)
-            : words.accessNote(chosenPerson.name, d.name, d.access, d.isOn)}
+            : words.accessNote(chosenPerson.name, d.name, d.access, d.isOn, d.accessWaits)}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
@@ -835,6 +836,7 @@ function TakeBackJob({
   const action = useSetupAction();
   return (
     <span className="inline-flex flex-col">
+      {/* Takes a job back without asking: the same press gives it again. Whether it should ask is the owner's to say. */}
       <TextButton
         type="button"
         busy={action.pending}

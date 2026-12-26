@@ -19,8 +19,9 @@
  *   - the gaps in the school's set-up, for the admin: a safeguard, so nothing
  *     that leaves a Section or a subject uncovered is missed
  *     (lib/waiting/setup-items.ts, read in ./admin/setup-gaps.ts);
- *   - the notices sent to the person that need them, until they press Done
- *     or "I know" (lib/notices/staff-items.ts, read in ./notices/received.ts);
+ *   - the notices sent to the person that need them, until they press Done,
+ *     or clear one with no deadline (lib/notices/staff-items.ts, read in
+ *     ./notices/waiting-reads.ts);
  *   - "Enter marks" for each test of the person's groups that has been held
  *     and is not yet published, due on its "Marks due by" day
  *     (lib/waiting/marks-items.ts, read in ./marks/waiting-reads.ts), or on
@@ -44,7 +45,7 @@
  *     school, until the admin answers (lib/waiting/skill-items.ts; the
  *     Rahat bar, pull request 20);
  *   - the person's own reminders whose time has come, until they press Done
- *     or "In an hour" (lib/reminders/view.ts, read in ./reminders.ts; the
+ *     or "In 1 hour" (lib/reminders/view.ts, read in ./reminders.ts; the
  *     owner, 6 November 2026), never before their time;
  *   - the person's meetings and classes today, theirs and those that invite
  *     them, until each ends, unless they said they can't come (the My
@@ -137,7 +138,6 @@ import {
   type QueryRound,
 } from "@/lib/waiting/admissions-items";
 import { notTheirChildItems, type RefusedLink } from "@/lib/waiting/not-their-child";
-import { noticeWaitingItems } from "@/lib/notices/staff-items";
 import { enterMarksItem } from "@/lib/waiting/marks-items";
 import { promiseItem, type OpenPromise } from "@/lib/waiting/promise-items";
 import { myRequestNews, toIssueItem } from "@/lib/waiting/issue-request-items";
@@ -154,7 +154,7 @@ import { schoolCalendars } from "./calendar-reads";
 import { staffGuesses } from "./guesses";
 import { readSetupGaps } from "./admin/setup-gaps";
 import { readTestsToMark } from "./marks/waiting-reads";
-import { staffNotices } from "./notices/received";
+import { readNoticeItems } from "./notices/waiting-reads";
 import { myIssueRequests, requestsToIssue } from "./workspace/request-reads";
 import { signingsWaitingForMe } from "./workspace/signing-reads";
 import { cardsSentBack, cardsToIssue } from "./report-cards/waiting-reads";
@@ -184,6 +184,8 @@ import { noticeWaitingItem } from "@/lib/leaving/notice";
 import { familyNoticeItem } from "@/lib/leaving/family-notice";
 import { readLeaverCards, readOpenFamilyNotices, readOpenStaffNotices, readUdiseWaiting } from "./leaving-notice-reads";
 import { udiseItem } from "@/lib/leaving/transfer-package";
+import { readCertificateRequests } from "@/lib/documents/certificate-request-reads";
+import { certificateRequestItem } from "@/lib/documents/certificate-requests";
 
 export type StaffWaiting = {
   /** Today in India, the day the list was read for. */
@@ -207,7 +209,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
     own.then((codes) => (can({ codes }, "pupils.admit") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
     isAdminRole(actor.role) ? skillsToAnswer(actor, slug) : [],
-    staffNotices(slug),
+    readNoticeItems(actor, slug),
     readTestsToMark(actor, today),
     promiseItems(actor, slug),
     requestsToIssue(slug),
@@ -247,9 +249,10 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
       own.then((codes) => (can({ codes }, "pupils.admit") ? readOpenFamilyNotices(actor) : [])).then((open) => open.flatMap((n) => familyNoticeItem(slug, n, today) ?? [])),
       // The UDISE+ reminder from each leaving child's last day, by the same own codes (L8b).
       own.then((codes) => (can({ codes }, "pupils.admit") ? readUdiseWaiting(actor) : [])).then((list) => list.map((w) => udiseItem(w, slug))),
+      // The certificates families asked for that the office has still to make (the office plan's A3), by the same own codes.
+      own.then((codes) => (can({ codes }, "pupils.admit") ? readCertificateRequests(actor) : [])).then((asked) => asked.flatMap((r) => certificateRequestItem(slug, r) ?? [])),
     ]).then((lists) => lists.flat()),
   ]);
-  const fromNotices = noticeWaitingItems(slug, notices ?? []);
   const marks = tests.flatMap((t) => enterMarksItem(slug, t, today, marksCalendar(calendars, t.classLevelIds)) ?? []);
   const requests = [
     ...toIssue.map((r) => toIssueItem(slug, r)),
@@ -269,7 +272,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const lateWork = withLateWork(slug, late ?? [], prepared.conversations);
   const fromConversations = [...lateWork.conversations, ...lateWork.items];
   const items = inSchoolDays(
-    [...registers, ...answers.items, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations, ...cover, ...(covering?.waiting ?? []), ...leave, ...rechecks, ...datedRechecks, ...ruleWarnings, ...circulars, ...leavingNotices],
+    [...registers, ...answers.items, ...setup, ...skills, ...notices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations, ...cover, ...(covering?.waiting ?? []), ...leave, ...rechecks, ...datedRechecks, ...ruleWarnings, ...circulars, ...leavingNotices],
     calendars,
   );
   return { today, ...inHabitOrder(items, today, slug, guesses) };

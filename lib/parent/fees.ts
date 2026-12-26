@@ -15,6 +15,7 @@
  * ₹0.10 three times is ₹0.30.
  */
 
+import type { TaxRefusal } from "@/lib/fees/tax-certificate";
 import type { Database } from "@/lib/supabase/database.types";
 
 type MonthRow = Database["public"]["Functions"]["fee_child_months"]["Returns"][number];
@@ -277,6 +278,18 @@ export const CLAIM_REFUSALS: Record<string, string> = {
   fees_pay_day: "The day you paid is today or in the last 30 days.",
   fees_pay_lines: "Choose a month to pay.",
   fees_pay_too_much: "These months are already paid or waiting for the school. Open Fees again to see what is owed.",
+};
+
+/** The family's words for each reason no fee certificate for income tax was made (lib/fees/tax-certificate.ts, TaxRefusal). */
+export const TAX_REFUSALS: Record<TaxRefusal | "failed" | "not_shown", string> = {
+  not_yours: "Your school takes fees at the office.",
+  heads: "The school hasn't marked every fee you paid for income tax yet. Ask its office.",
+  nothing: "Nothing paid in that year counts for income tax.",
+  making: "It is being printed. Open Fees again in two minutes.",
+  no_prefix: "The school hasn't finished setting up its documents, so it can't number a certificate yet. Ask its office.",
+  try_again: "Couldn't make it just now. Try again in a moment.",
+  failed: "Couldn't print it just now. Try again in two minutes.",
+  not_shown: "It is made, but couldn't be shown just now. Try again in a moment.",
 };
 
 /** The day n days before a YYYY-MM-DD day: the earliest "Paid on" a family may give is 30 days back. */

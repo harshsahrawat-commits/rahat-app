@@ -23,6 +23,7 @@ function row(over: Record<string, unknown> = {}) {
     written_by: "Priya Teacher",
     subject: null,
     body: "Aarav settles quickly and helps others.",
+    written_at: "2026-11-10T05:30:00Z",
     shared_at: NOVEMBER,
     ...over,
   };
@@ -78,13 +79,13 @@ describe("GET /api/parent/children/[studentId]/remarks", () => {
           {
             sharedAt: NOVEMBER,
             remarks: [
-              { remarkId: "r1", writtenBy: "Priya Teacher", subject: null, body: "Aarav settles quickly and helps others." },
-              { remarkId: "r2", writtenBy: "Ravi Teacher", subject: "Mathematics", body: "Works carefully." },
+              { remarkId: "r1", writtenBy: "Priya Teacher", subject: null, body: "Aarav settles quickly and helps others.", writtenAt: "2026-11-10T05:30:00Z" },
+              { remarkId: "r2", writtenBy: "Ravi Teacher", subject: "Mathematics", body: "Works carefully.", writtenAt: "2026-11-10T05:30:00Z" },
             ],
           },
           {
             sharedAt: AUGUST,
-            remarks: [{ remarkId: "r3", writtenBy: "Priya Teacher", subject: null, body: "A good start to the year." }],
+            remarks: [{ remarkId: "r3", writtenBy: "Priya Teacher", subject: null, body: "A good start to the year.", writtenAt: "2026-11-10T05:30:00Z" }],
           },
         ],
       },
@@ -98,7 +99,7 @@ describe("GET /api/parent/children/[studentId]/remarks", () => {
     const body = (await res.json()) as { remarks: { meetings: { remarks: Record<string, unknown>[] }[] } };
 
     expect(Object.keys(body.remarks.meetings[0]!).sort()).toEqual(["remarks", "sharedAt"]);
-    expect(Object.keys(body.remarks.meetings[0]!.remarks[0]!).sort()).toEqual(["body", "remarkId", "subject", "writtenBy"]);
+    expect(Object.keys(body.remarks.meetings[0]!.remarks[0]!).sort()).toEqual(["body", "remarkId", "subject", "writtenAt", "writtenBy"]);
   });
 
   it("answers 200 with nothing for the caller's own child with nothing shared yet", async () => {
@@ -140,6 +141,27 @@ describe("GET /api/parent/children/[studentId]/remarks", () => {
     expect(supabase.callsFor(RPC)).toEqual([
       expect.objectContaining({ method: "rpc", args: [{ stu: STUDENT }] }),
     ]);
+  });
+
+  it("hands on every remark about the child, page after page, in the function's order: 1,001 shared remarks over the years (audit F-267)", async () => {
+    // A teacher may write several remarks in a subject through the term (Harsh, 5 December 2026, audit F-267),
+    // so a child's remarks over the years can pass the 1,000 rows one request answers; the oldest meeting must not drop off.
+    const all = [...Array.from({ length: 1000 }, (_, i) => row({ remark_id: `n${i}`, subject: "Mathematics" })), row({ remark_id: "oldest", shared_at: AUGUST })];
+    // Like the server: a request with no range of its own is answered with its first 1,000 rows only.
+    const supabase = signedIn({
+      ...OWN,
+      [RPC]: (calls: { method: string }[]) => ({ data: calls.some((c) => c.method === "range") ? all : all.slice(0, 1000) }),
+    });
+
+    const res = await GET(req(), params(STUDENT));
+    const body = (await res.json()) as { remarks: { meetings: { sharedAt: string; remarks: { remarkId: string }[] }[] } };
+
+    expect(body.remarks.meetings.map((m) => [m.sharedAt, m.remarks.length])).toEqual([
+      [NOVEMBER, 1000],
+      [AUGUST, 1],
+    ]);
+    expect(body.remarks.meetings[1]!.remarks[0]!.remarkId).toBe("oldest");
+    expect(supabase.callsFor(RPC).filter((c) => c.method === "rpc")).toHaveLength(3);
   });
 
   it("says a failed read is a failure, never an empty list", async () => {

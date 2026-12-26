@@ -65,7 +65,9 @@ const SETTING_PLACES: Record<SettingKey, string> = {
   staff_notice_days: "how many days' notice a member of staff gives before their last day",
   family_notice_days: "how many days' notice a family gives before their child's last day, at most 60",
   leaver_access_days: "how many days after their last day a member of staff still signs in to their own payslips, files and messages",
+  family_leaver_access_days: "how many days after a child's last day his family still reads his pages and documents and writes to the office and the principal, 90 unless the school chooses 0 to 365; their diary goes seven days later",
   long_leave_plan_days: "from how many days a leave gets a plan for who takes the absent teacher's classes, 15 unless the school chooses 2 to 90",
+  early_collection: "who may collect a child early at reception: only the parents, or also the people on a list that the family keeps or that the office keeps; off until the school names who may",
   private_visits_from_age: "from which age, 10 to 18, a child may keep a visit to the medical room from the family; unless the school allows it, the family is told of every visit",
 };
 

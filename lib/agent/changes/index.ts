@@ -42,7 +42,7 @@ import type { AnyChangeSpec } from "./spec";
 
 export * from "./spec";
 
-const CHANGES: readonly AnyChangeSpec[] = [
+export const CHANGES: readonly AnyChangeSpec[] = [
   diaryChange,
   parentDiaryChange,
   registerChange,

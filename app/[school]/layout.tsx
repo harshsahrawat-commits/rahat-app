@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import AskRahat from "@/components/app/AskRahat";
 import { speechIsOn } from "@/lib/speech/sarvam";
+import PageMatchesAddress from "@/components/app/PageMatchesAddress";
 import DueRunner from "@/components/app/DueRunner";
 import NotFoundView, { NotFoundHeader } from "@/components/app/NotFoundView";
 import RefusalView from "@/components/app/RefusalView";
@@ -137,6 +138,8 @@ export default async function SchoolLayout({
     if (left && (await leaverForPage(school))) {
       return (
         <>
+          {/* Your time's pages are left and gone back to as well (#1657). */}
+          <PageMatchesAddress />
           <header className="sticky top-0 z-50 bg-bg/95 backdrop-blur-sm border-b border-border">
             <div className="px-5 sm:px-8 lg:px-12 2xl:px-16 h-16 flex items-center justify-between">
               <span className="font-wordmark font-semibold text-[24px] text-text leading-none tracking-tight">Rahat</span>
@@ -207,7 +210,7 @@ export default async function SchoolLayout({
     isAdmin ? Promise.resolve(null) : supabase.rpc("parent_children_display"),
     readMenuReach(supabase, { schoolId: found.id, userId: user.id, role, today }),
   ]);
-  const { runsAdmissions, isClassTeacher, seesClasses, usesMarks, writesRemarks, writesNotices, looksAfterSalaries, keepsFees, arrangesCover, entersTimetable } = reach;
+  const { runsAdmissions, isClassTeacher, seesClasses, usesMarks, writesRemarks, writesNotices, looksAfterSalaries, keepsFees, keepsTransport, arrangesCover, entersTimetable } = reach;
   const fallbackName = user.email || (user.phone ? formatIndianMobile(user.phone) : "");
   // Whether the person left the menu collapsed on this computer, read here so
   // the menu is drawn that way from the start.
@@ -260,6 +263,7 @@ export default async function SchoolLayout({
         writesNotices={writesNotices}
         looksAfterSalaries={looksAfterSalaries}
         keepsFees={keepsFees}
+        keepsTransport={keepsTransport}
         arrangesCover={arrangesCover}
         entersTimetable={entersTimetable}
         isParent={Boolean(family && !family.error && (family.data ?? []).length > 0)}
@@ -304,6 +308,9 @@ export default async function SchoolLayout({
           (step 16b, lib/agent/due.ts). It draws nothing; the route checks
           again that the person is staff of this school. */}
       <DueRunner school={school} />
+      {/* A page left while it was loading is never drawn over the one
+          gone back to (#1657). It draws nothing. */}
+      <PageMatchesAddress />
     </div>
   );
 }

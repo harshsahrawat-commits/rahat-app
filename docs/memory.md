@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-22 at 4c28c1f
+verified: 2026-12-26 at 23e61ea
 ---
 # Memory: what Rahat remembers for each person
 
@@ -37,8 +37,8 @@ Three kinds of remembered things, kept apart:
   principal, the counsellor and the admin. Parents never see it (decision 1);
   they read only what they were told about a note (section 8, idea B).
   The same shape sits on an admission application, for everyone who handles
-  admissions. A note is corrected by a new version and marked "No longer true"
-  when it stops being true; the writer cannot delete it, because colleagues
+  admissions. A note is corrected by a new version and marked outdated ("Mark
+  outdated") when it stops being true; the writer cannot delete it, because colleagues
   relied on it; only the admin removes one.
 - **The private diary: one person's memory.** One per person per school, for
   every member of staff and every parent. Only its owner reads it: not the
@@ -243,9 +243,11 @@ in Supermemory"):
 **The clock's part** (`lib/memory/clock.ts`; `docs/operations.md`, "Rahat's
 clock"): each hour it sends the copies still waiting, and on the seventh day
 after a member of staff's last day it removes their diary and its Supermemory
-space. A family's parent-side diary and space go seven days after the 90 days
-that follow their last child's last day at the school, or the day their last
-counted link there ended (`family_leaver_due()`, migrations `20261202210000`
+space. A family's parent-side diary and space go seven days after the school's
+days (90 unless it chose another number, migration `20261223140000`) that
+follow their last child's last day at the school, or the day their last
+counted link there ended, and never within seven days of a change to that
+number (`family_leaver_due()`, migrations `20261202210000`
 and `20261216140000`; `docs/leaving.md`, "What a family keeps").
 The same run warns the Rahat team by email before Supermemory's credit runs
 out: once a day it reads the balance, and it emails on the day of a refusal
@@ -265,7 +267,7 @@ and ideas box, since the admin cannot restart it herself
 - **My memory** (`/[school]/memory`, in the side menu's rows under the person's
   name, `app/[school]/memory/page.tsx`): "Write note"; "Promises", the person's
   open promises with Done (and, for one Rahat picked up, "Rahat picked this up
-  from your note" and "Not a promise"); "Search memory", with "Show
+  from your note" and "Not promised"); "Search memory", with "Show
   outdated"; then a card per child, each with its newest notes and a link
   to the rest, then a card per Section and per colleague, "Admission
   applications", "Children you no longer teach", "Not about a child", and "How
@@ -351,8 +353,8 @@ and 3 (a) of 1 November).
   again when corrected.
 - **What the person sees**: the promise on their Promises and in "Waiting for
   you", in the note's own words (answer 1 (a)), marked "Rahat picked this up
-  from your note", with "Not a promise", which takes it off for good. Its
-  buttons read "Not a promise" then "Done" on every screen. A promise Rahat
+  from your note", with "Not promised", which takes it off for good. Its
+  buttons read "Not promised" then "Done" on every screen. A promise Rahat
   picked up is kept off the child's card on My memory and out of its count
   while it is still to keep and shows under "Promises", since it repeats the
   note it came from (#488); once done or closed it is on its card, and a

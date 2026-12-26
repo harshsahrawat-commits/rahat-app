@@ -18,6 +18,7 @@
  * when it stops being true.
  */
 
+import type { EarlyCollection } from "@/lib/settings/registry";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { AFFILIATION_MAX, UDISE_DIGITS } from "./details";
@@ -110,6 +111,7 @@ export function settingsCopy(t: Terms) {
       suffix: "%",
       note: `The principal and you see it as the pass line on each ${t.Section}'s "How it is doing" page in ${t.Classes}. While none is set, no pass line is shown.`,
       remove: "Remove",
+      removeWhat: (percent: number) => `the pass mark (${percent}%)`,
       removing: "Removing…",
       removed: "Pass mark removed.",
     },
@@ -127,6 +129,37 @@ export function settingsCopy(t: Terms) {
         },
       },
       note: "Parents can always write to the office.",
+    },
+    earlyCollection: {
+      heading: "Early collection",
+      legend: "When a child leaves before the last bell, who may collect them at reception?",
+      options: {
+        off: {
+          label: "Off",
+          description: "Nobody can be recorded as collecting a child early. Rahat starts here until you choose.",
+        },
+        parents_only: {
+          label: "Parents only",
+          description: "Only the child's parents.",
+        },
+        family_list: {
+          label: "Family list",
+          description: "The parents, and the people each family lists on Rahat, such as a grandfather or the van driver.",
+        },
+        office_list: {
+          label: "Office list",
+          description: "The parents, and the people the office lists on each child's record.",
+        },
+      },
+      note: `The office checks an ID at reception (the school's parent card or another photo ID) and records each collection on the child's record. The child's Class teacher is told at once, and the ${t.Section}'s attendance register shows when the child left. Changing who keeps the list takes everyone off it, so whoever keeps it next adds again the people it trusts.`,
+      /** The box a change of who keeps the list opens first: "You are about to remove everyone the families have listed …". */
+      emptyWhat: (keeper: EarlyCollection) =>
+        keeper === "office_list" ? "everyone the office has listed to collect a child early" : "everyone the families have listed to collect a child early",
+      emptyNote: "Changing who keeps the list takes everyone off every child's list. The record keeps who was on it, and whoever keeps the list next adds again the people it trusts.",
+      // The confirming button saves the choice too, so it says both (CLAUDE.md: a word that would hide what happens keeps it).
+      emptyConfirm: "Save & remove",
+      /** Nothing saved: the school's choice changed since the page opened (another admin, another tab). */
+      changedElsewhere: (present: string) => `Nothing was saved: this changed since the page opened, and it is now ${present}. Save again if you still want your choice.`,
     },
     standingAnswers: {
       heading: "Reusing teachers' answers",
@@ -162,23 +195,27 @@ export function settingsCopy(t: Terms) {
     },
     noticePeriod: {
       heading: "Notice period",
-      current: (staff: number, family: number, leaver: number) =>
-        `Staff give ${daysNotice(staff)} notice; families give ${daysNotice(family)}. After their last day, a member of staff keeps ${leaverDays(leaver)}.`,
+      current: (staff: number, family: number, leaver: number, familyLeaver: number) =>
+        `Staff give ${daysNotice(staff)} notice; families give ${daysNotice(family)}. After their last day, a member of staff keeps ${leaverDays(leaver)}. After their child's last day, a family keeps ${familyLeaverDays(familyLeaver)}.`,
       staffLabel: "Staff notice",
       staffHint: "Days' notice a member of staff gives. A whole number from 0 to 180. Leave it empty for Rahat's 30 days.",
       familyLabel: "Family notice",
       familyHint: "Days' notice a family gives. A whole number from 0 to 60. Leave it empty for Rahat's 30 days.",
-      leaverLabel: "After leaving",
+      leaverLabel: "Staff access",
       leaverHint: "Days a member of staff can still sign in to Your time after their last day. A whole number from 0 to 14. Leave it empty for Rahat's 2 days.",
+      familyLeaverLabel: "Family access",
+      familyLeaverHint:
+        "Days a family still reads their child's pages and documents, and writes to the office and the principal, after the child's last day. A whole number from 0 to 365. Leave it empty for Rahat's 90 days.",
       /** Beside each box; hidden from screen readers, as the hint says it. */
       suffix: "days",
       note:
-        "How far ahead the school asks to be told that someone is leaving. A member of staff gives notice from My details, and the admin confirms it; a family tells the school on their child's page, and the office records it. A last day that comes with less notice is never refused: Rahat says it is less than the school's notice and still saves it. For the days after their last day, a member of staff signs in to Your time at the school only: their own payslips, their own files to read and download, and messages to the office.",
+        "How far ahead the school asks to be told that someone is leaving. A member of staff gives notice from My details, and the admin confirms it; a family tells the school on their child's page, and the office records it. A last day that comes with less notice is never refused: Rahat says it is less than the school's notice and still saves it. For the days after their last day, a member of staff signs in to Your time at the school only: their own payslips, their own files to read and download, and messages to the office. For the days after their child's last day, a family reads the child's pages and documents and writes to the office and the principal, without the Rahat bar; their diary goes seven days later. A lower number for families shuts them out at once, but nothing of theirs is erased until seven days after the change. The days count whether the school is open or not.",
       errors: {
         notWholeNumber: "Write the days as a whole number, such as 30.",
         staffOutOfRange: "A member of staff's notice must be from 0 to 180 days.",
         familyOutOfRange: "A family's notice must be from 0 to 60 days: the office records a leaving at most 60 days ahead.",
         leaverOutOfRange: "The days after a last day must be from 0 to 14.",
+        familyLeaverOutOfRange: "A family's days after their child's last day must be from 0 to 365.",
       },
     },
     errors: {
@@ -193,6 +230,12 @@ export function settingsCopy(t: Terms) {
 function leaverDays(n: number): string {
   if (n === 0) return "nothing: their time at the school ends with their last day";
   return `${n === 1 ? "1 day" : `${n} days`} of their own payslips, files and messages to the office`;
+}
+
+/** "90 days of their child's pages, documents and messages", "nothing: their time ends with their child's last day". */
+function familyLeaverDays(n: number): string {
+  if (n === 0) return "nothing: their time at the school ends with their child's last day";
+  return `${n === 1 ? "1 day" : `${n} days`} of their child's pages, documents and messages to the office and the principal`;
 }
 
 /** "30 days'", "1 day's". */

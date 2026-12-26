@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CLASS_WORDS,
+  EARLY_COLLECTION,
   DEFAULT_SETTINGS,
   SECTION_WORDS,
   SETTING_KEYS,
@@ -10,7 +11,7 @@ import {
 } from "./registry";
 
 describe("the settings registry", () => {
-  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step, the notice period's three, a long leave's plan and private visits to the medical room", () => {
+  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step, the notice period's three, a family's days after their child leaves (#1187), a long leave's plan who may collect a child early and private visits to the medical room", () => {
     expect(SETTING_KEYS).toEqual([
       "term_for_class",
       "term_for_section",
@@ -25,7 +26,9 @@ describe("the settings registry", () => {
       "staff_notice_days",
       "family_notice_days",
       "leaver_access_days",
+      "family_leaver_access_days",
       "long_leave_plan_days",
+      "early_collection",
       "private_visits_from_age",
     ]);
   });
@@ -35,7 +38,7 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families and two days for a leaver, to a plan for a leave of 15 days or more, and to a family told of every visit to the medical room", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, and to a family told of every visit to the medical room", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
@@ -50,9 +53,33 @@ describe("the settings registry", () => {
       staffNoticeDays: 30,
       familyNoticeDays: 30,
       leaverAccessDays: 2,
+      familyLeaverAccessDays: 90,
       longLeavePlanDays: 15,
+      earlyCollection: null,
       privateVisitsFromAge: null,
     });
+  });
+});
+
+describe("who may collect a child early (audit F-012 c, F-100 c)", () => {
+  it("offers the parents only, the parents and the family's list, or the parents and the office's list, and nothing else", () => {
+    expect(EARLY_COLLECTION).toEqual(["parents_only", "family_list", "office_list"]);
+    for (const v of EARLY_COLLECTION) expect(isValidSettingValue("early_collection", v)).toBe(true);
+    for (const v of ["anyone", "Parents only", "", null, 1, ["parents_only"]]) {
+      expect(isValidSettingValue("early_collection", v), JSON.stringify(v)).toBe(false);
+    }
+  });
+
+  it("reads as off until the school names who may collect, and as the school's choice once it does", () => {
+    expect(settingsFromRows([]).earlyCollection).toBeNull();
+    expect(settingsFromRows([{ key: "early_collection", value: "family_list" }]).earlyCollection).toBe("family_list");
+    expect(settingsFromRows([{ key: "early_collection", value: "grandparents" }]).earlyCollection).toBeNull();
+  });
+
+  it("takes an empty choice as not named yet, which removes the row and turns early collection off", () => {
+    expect(parseSettingInput("early_collection", "")).toEqual({ ok: true, value: null });
+    expect(parseSettingInput("early_collection", " office_list ")).toEqual({ ok: true, value: "office_list" });
+    expect(parseSettingInput("early_collection", "everyone")).toEqual({ ok: false, reason: "not_an_option" });
   });
 });
 
@@ -144,11 +171,12 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     expect(parseSettingInput("late_work_step_days", "two")).toEqual({ ok: false, reason: "not_a_whole_number" });
   });
 
-  it("accepts the notice period only as whole days: up to 180 for staff, up to 60 for families and up to 14 for a leaver", () => {
+  it("accepts the notice period only as whole days: up to 180 for staff, up to 60 for families, up to 14 for a leaver and up to 365 for a family whose child has left (#1187)", () => {
     for (const [key, top] of [
       ["staff_notice_days", 180],
       ["family_notice_days", 60],
       ["leaver_access_days", 14],
+      ["family_leaver_access_days", 365],
     ] as const) {
       for (const v of [0, 2, top]) expect(isValidSettingValue(key, v), `${key} ${v}`).toBe(true);
       for (const v of [-1, top + 1, 1.5, "30", null]) expect(isValidSettingValue(key, v), `${key} ${String(v)}`).toBe(false);
@@ -204,7 +232,9 @@ describe("settingsFromRows", () => {
         { key: "staff_notice_days", value: 90 },
         { key: "family_notice_days", value: 60 },
         { key: "leaver_access_days", value: 0 },
+        { key: "family_leaver_access_days", value: 30 },
         { key: "long_leave_plan_days", value: 10 },
+        { key: "early_collection", value: "parents_only" },
         { key: "private_visits_from_age", value: 13 },
       ]),
     ).toEqual({
@@ -221,7 +251,9 @@ describe("settingsFromRows", () => {
       staffNoticeDays: 90,
       familyNoticeDays: 60,
       leaverAccessDays: 0,
+      familyLeaverAccessDays: 30,
       longLeavePlanDays: 10,
+      earlyCollection: "parents_only",
       privateVisitsFromAge: 13,
     });
   });

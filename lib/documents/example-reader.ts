@@ -220,18 +220,22 @@ async function readPage<S extends z.ZodType>(
   try {
     const content = await blocks();
     const client = new Anthropic({ timeout: 270_000, maxRetries: 0 });
-    const response = await client.messages.parse({
+    // create(), not parse(): a declined answer need not fit the shape, and parse()
+    // would throw on it before the stop reason could be read (#508).
+    const format = zodOutputFormat(schema);
+    const response = await client.messages.create({
       model,
       max_tokens: MAX_TOKENS,
       system,
       messages: [{ role: "user", content }],
-      output_config: { effort, format: zodOutputFormat(schema) },
+      output_config: { effort, format },
     });
     if (response.stop_reason === "refusal") return { ok: false, reason: "refused" };
-    if (!response.parsed_output) return { ok: false, reason: "failed" };
+    const answer = response.content.find((block) => block.type === "text");
+    if (!answer) return { ok: false, reason: "failed" };
     return {
       ok: true,
-      reading: response.parsed_output as z.infer<S>,
+      reading: format.parse(answer.text) as z.infer<S>,
       model,
       usage: { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens },
     };

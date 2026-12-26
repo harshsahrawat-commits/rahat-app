@@ -64,6 +64,7 @@ import type { SpeechSide } from "@/lib/speech/hear";
 import { turnsFrom, type ShownChat, type Turn } from "@/lib/agent/chat-turns";
 import { CardsContext } from "./rahat-card";
 import { AnswerView, ChatLog, useRahatChat } from "./rahat-chat";
+import { hearWords, keepHeard, spokenQuestion } from "./spoken-words";
 import { RAHAT_PANEL_ATTR } from "./wide-page";
 
 type Ask = { endpoint: string; body: Record<string, string> };
@@ -210,7 +211,7 @@ function MicButton({ state, onPress, className }: { state: SpeakState; onPress: 
 
 /** What the microphone is doing, under the field its words go to; nothing when it is off and all words are in. */
 function VoiceLine({ state, held, writing, problem, keyLabel }: { state: SpeakState; held: boolean; writing: boolean; problem: string | null; keyLabel: string }) {
-  const line = state === "on" ? (held ? BAR_VOICE_WORDS.holding(keyLabel) : BAR_VOICE_WORDS.listening) : state === "starting" ? SPEAK_BUTTON_WORDS.starting : writing ? BAR_VOICE_WORDS.writing : null;
+  const line = state === "on" ? (held ? BAR_VOICE_WORDS.holding(keyLabel) : BAR_VOICE_WORDS.listening) : state === "starting" ? SPEAK_BUTTON_WORDS.startingLine : writing ? BAR_VOICE_WORDS.writing : null;
   if (!line && !problem) return null;
   return (
     <div className="flex flex-col gap-1">
@@ -265,7 +266,11 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
   const lastAsked = useRef<string | null>(null);
   // No words of this listening have come back yet.
   const firstWords = useRef(false);
+  // The words that came back from listening and are still in a box: a question holding one is spoken, so the speech
+  // service chose how its names are spelled (#1550; spoken-words.ts).
+  const heardWords = useRef<Set<string>>(new Set());
   const onWords = useCallback((words: string) => {
+    heardWords.current = hearWords(heardWords.current, words);
     const field = panelOpen.current ? panelInput.current : barInput.current;
     const first = firstWords.current;
     firstWords.current = false;
@@ -277,6 +282,10 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
     return (replace ? 0 : (field?.value.length ?? 0)) + words.trim().length < MAX_WORDS;
   }, []);
   const speak = useSpeak({ schoolId: voice?.schoolId ?? "", side: voice?.side ?? "staff", names: NO_NAMES, onWords });
+  // Once neither box holds a word heard (emptied, or typed over), what comes next is typed.
+  useEffect(() => {
+    heardWords.current = keepHeard(heardWords.current, [draft, reply]);
+  }, [draft, reply]);
   const { start: startSpeaking, stop: stopSpeaking, cancel: cancelSpeaking, clearProblem } = speak;
   const speakState = useRef<SpeakState>("off");
   speakState.current = speak.state;
@@ -530,7 +539,8 @@ export default function AskRahat({ ask, chats, box = BAR_WORDS.box, voice = null
   }, [where, onChatsPage, ask.endpoint, chatId, setChat, setTurns, forget, showPanel]);
 
   async function send(words: string) {
-    const ended = await chat.send(words, ask.body);
+    const spoken = spokenQuestion(heardWords.current, words);
+    const ended = await chat.send(words, { ...ask.body, spoken: spoken ? "yes" : "no" });
     if (!ended) return;
     if (panelOpen.current) panelInput.current?.focus();
     else barInput.current?.select();

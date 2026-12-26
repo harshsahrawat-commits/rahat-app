@@ -123,10 +123,106 @@ describe("assignResponsibility", () => {
     });
   });
 
+  // Harsh, 5 December 2026 (audit F-059): a Leave approver for Finance, beside one for the teachers.
+  it("records the departments a Leave approver holds, each once, and refuses departments for any other responsibility", async () => {
+    const supabase = setup({ "responsibility_assignments.insert": { data: { id: ROW } } });
+    const finance = id(8);
+    expect(
+      await assignResponsibility("sunrise", { staffId: PERSON, code: "leave_approver", departmentIds: [finance, finance], from: "2026-04-01" }),
+    ).toEqual({ ok: true, id: ROW });
+    expect(callsOf(supabase, "responsibility_assignments", "insert")[0]!.args[0]).toMatchObject({
+      code: "leave_approver",
+      class_level_ids: null,
+      department_ids: [finance],
+    });
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ payload: { department_ids: [finance] } });
+    const refused = setup();
+    expect(await assignResponsibility("sunrise", { staffId: PERSON, code: "in_charge", departmentIds: [finance], from: "2026-04-01" })).toEqual({
+      ok: false,
+      error: "Only a Leave approver holds departments. Choose switched-on departments of your school, each once.",
+      field: "departments",
+    });
+    expect(await assignResponsibility("sunrise", { staffId: PERSON, code: "leave_approver", departmentIds: ["nope"], from: "2026-04-01" })).toMatchObject({
+      ok: false,
+      field: "departments",
+    });
+    expect(callsOf(refused, "responsibility_assignments", "insert")).toHaveLength(0);
+    // Another school's department, or a repeat, is refused by the database too.
+    setup({ "responsibility_assignments.insert": { error: { code: "23514", hint: "responsibility_department_unknown" } } });
+    expect(await assignResponsibility("sunrise", { staffId: PERSON, code: "leave_approver", departmentIds: [finance], from: "2026-04-01" })).toMatchObject({
+      ok: false,
+      field: "departments",
+    });
+  });
+
+  // #1578: the Responsibilities page sends one Class in its own box. Saved
+  // there, a job given for Classes held no list of them: the whole school.
+  it("gives Sunita (teacher) Leave approver for Class IV alone when the Responsibilities page sends that one Class", async () => {
+    const lvl = id(7);
+    for (const code of ["leave_approver", "arrangement_in_charge", "timetable_in_charge", "section_allotment", "in_charge"]) {
+      const supabase = setup({ "responsibility_assignments.insert": { data: { id: ROW } } });
+      mockRecordEvent.mockClear();
+      expect(await assignResponsibility("sunrise", { staffId: PERSON, code, sectionId: null, classLevelId: lvl, subjectId: null, from: "2026-04-01" }), code).toEqual({ ok: true, id: ROW });
+      expect(callsOf(supabase, "responsibility_assignments", "insert")[0]!.args[0], code).toMatchObject({ class_level_id: null, class_level_ids: [lvl] });
+      expect(mockRecordEvent.mock.calls[0]![1], code).toMatchObject({ payload: { class_level_id: null, class_level_ids: [lvl] } });
+    }
+    // A job that isn't given for Classes keeps its one Class where it was.
+    const supabase = setup({ "responsibility_assignments.insert": { data: { id: ROW } } });
+    expect(await assignResponsibility("sunrise", { staffId: PERSON, code: "quiz_club", classLevelId: lvl, from: "2026-04-01" })).toEqual({ ok: true, id: ROW });
+    expect(callsOf(supabase, "responsibility_assignments", "insert")[0]!.args[0]).toMatchObject({ class_level_id: lvl, class_level_ids: null });
+  });
+
+  it("writes nothing when a Section or a subject is picked for a Leave approver, rather than give it for the whole school", async () => {
+    const supabase = setup();
+    const words = "This responsibility is given for Classes or for the whole school, not for a Section or a subject.";
+    expect(await assignResponsibility("sunrise", { staffId: PERSON, code: "leave_approver", sectionId: SECTION, from: "2026-04-01" })).toEqual({ ok: false, error: words, field: "section" });
+    expect(await assignResponsibility("sunrise", { staffId: PERSON, code: "timetable_in_charge", subjectId: SUBJECT, from: "2026-04-01" })).toEqual({ ok: false, error: words, field: "subject" });
+    expect(callsOf(supabase, "responsibility_assignments", "insert")).toHaveLength(0);
+  });
+
   it("carries a school responsibility's subject, and no Section", async () => {
     const supabase = setup({ "responsibility_assignments.insert": { data: { id: ROW } } });
     expect(await assignResponsibility("sunrise", { staffId: PERSON, code: "hod", subjectId: SUBJECT, from: "2026-04-01" })).toEqual({ ok: true, id: ROW });
     expect(callsOf(supabase, "responsibility_assignments", "insert")[0]!.args[0]).toMatchObject({ code: "hod", section_id: null, subject_id: SUBJECT });
+  });
+
+  it("puts Mrs Sharma in charge of the Chess Club, and says when it closed meanwhile", async () => {
+    const inCharge = { staffId: PERSON, code: "club_in_charge", studentGroupId: id(8), from: "2026-12-22" };
+    const supabase = setup({ "responsibility_assignments.insert": { data: { id: ROW } } });
+    expect(await assignResponsibility("sunrise", inCharge)).toEqual({ ok: true, id: ROW });
+    expect(callsOf(supabase, "responsibility_assignments", "insert")[0]!.args[0]).toMatchObject({ code: "club_in_charge", student_group_id: id(8), valid_from: "2026-12-22" });
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "responsibility.assigned", payload: { student_group_id: id(8) } });
+    for (const hint of ["student_group_closed", "responsibility_group_wrong"]) {
+      setup({ "responsibility_assignments.insert": { error: { code: "23514", hint } } });
+      expect(await assignResponsibility("sunrise", inCharge)).toEqual({
+        ok: false,
+        error: "That house, club or team is closed or no longer there. Reload the page.",
+        field: "studentGroup",
+      });
+    }
+    vi.clearAllMocks();
+    expect(await assignResponsibility("sunrise", { ...inCharge, studentGroupId: "nope" })).toMatchObject({ ok: false, field: "studentGroup" });
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("does not put Mrs Sharma in charge of Udaigiri a second time while her last day, 31 March 2027, is still ahead, and does from 1 April", async () => {
+    const inCharge = { staffId: PERSON, code: "house_master", studentGroupId: id(8), from: "2026-12-22" };
+    const supabase = setup({ "responsibility_assignments.select": { data: [{ id: ROW }] } });
+    expect(await assignResponsibility("sunrise", inCharge)).toEqual({ ok: false, error: "They already hold this.", field: "staff" });
+    expect(callsOf(supabase, "responsibility_assignments", "insert")).toEqual([]);
+    expect(callsOf(supabase, "responsibility_assignments", "or")[0]!.args).toEqual(["valid_to.is.null,valid_to.gte.2026-12-22"]);
+    expect(callsOf(supabase, "responsibility_assignments", "eq").map((c) => c.args)).toEqual([
+      ["school_id", SCHOOL],
+      ["staff_id", PERSON],
+      ["student_group_id", id(8)],
+    ]);
+
+    const free = setup({ "responsibility_assignments.select": { data: [] }, "responsibility_assignments.insert": { data: { id: ROW } } });
+    expect(await assignResponsibility("sunrise", { ...inCharge, from: "2027-04-01" })).toEqual({ ok: true, id: ROW });
+    expect(callsOf(free, "responsibility_assignments", "or")[0]!.args).toEqual(["valid_to.is.null,valid_to.gte.2027-04-01"]);
+
+    setup({ "responsibility_assignments.select": { error: { message: "down" } } });
+    expect(await assignResponsibility("sunrise", inCharge)).toEqual({ ok: false, error: COULDNT_REACH });
   });
 
   it("puts the database's refusals into words", async () => {

@@ -14,7 +14,7 @@ function everyWord(): string {
     learnedLineWords({ id: "2", kind: "register_time", facts: { sectionId: "8-b", minutes: 490, days: 11, firstOn: "2026-11-02", latestOn: "2026-11-13" } }, names),
     learnedLineWords({ id: "3", kind: "parent_replies", facts: { sameDay: 5, firstOn: "2026-11-02", latestOn: "2026-11-11" } }, names),
   ];
-  return [...lines.flatMap((l) => (l ? [l.text, l.proof] : [])), LEARNED_WORDS.parentReplies, LEARNED_WORDS.deleteHint, LEARNED_WORDS.delete, LEARNED_WORDS.deleteSure, LEARNED_WORDS.deleteForGood, LEARNED_WORDS.deleting, LEARNED_WORDS.keep, LEARNED_WORDS.noneLeft, LEARNED_WORDS.deleteFailed].join("\n");
+  return [...lines.flatMap((l) => (l ? [l.text, l.proof] : [])), LEARNED_WORDS.parentReplies, LEARNED_WORDS.deleteHint, LEARNED_WORDS.delete, LEARNED_WORDS.deleteWhat, LEARNED_WORDS.deleteNote, LEARNED_WORDS.deleteForGood, LEARNED_WORDS.deleting, LEARNED_WORDS.noneLeft, LEARNED_WORDS.deleteFailed].join("\n");
 }
 
 describe("the words of Part B on a staff member's page", () => {

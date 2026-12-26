@@ -6,6 +6,8 @@
  */
 
 import { changeLabel, updatedBy, valueShown } from "@/lib/parent/details";
+import type { Terms } from "@/lib/terms";
+import { FIELD_LIMITS } from "@/lib/text-input";
 
 const RELATIONS: Record<string, string> = { father: "Father", mother: "Mother", guardian: "Guardian" };
 
@@ -44,6 +46,8 @@ export const SIGN_IN_COPY = {
     take: "Remove sign-in",
     cancel: "Cancel",
   },
+  // What the box before taking a sign-in away names (components/app/ConfirmDelete.tsx).
+  takeWhat: (parent: string) => `${parent} from the parent sign-in`,
   // What a screen reader says for each button, since two parents on one child show the same visible words.
   actionsAria: {
     change: (parent: string) => `Change email for ${parent}`,
@@ -56,7 +60,6 @@ export const SIGN_IN_COPY = {
     emailHint: "Rahat sends it a welcome email saying how to sign in. There is no link in it.",
     saveChange: "Save & email",
     saveGive: "Give & email",
-    saveTake: "Remove sign-in",
     saving: "Saving…",
   },
   notes: {
@@ -81,8 +84,13 @@ export const SIGN_IN_COPY = {
  */
 export const LEAVING_COPY = {
   heading: "Leaving the school",
-  intro: (child: string) =>
-    `When ${child} leaves, record the last day and why. ${child}'s place ends that day; nothing is deleted, and the family still sees ${child} on Rahat.`,
+  /** familyDays: the school's days after a last day that a family still reads their child (90 unless it chose another number, #1187). */
+  intro: (child: string, familyDays: number) =>
+    `When ${child} leaves, record the last day and why. ${child}'s place ends that day; nothing is deleted, and ${
+      familyDays > 0
+        ? `the family still sees ${child} on Rahat for ${familyDays === 1 ? "1 day" : `${familyDays} days`} after it.`
+        : `the family sees ${child} on Rahat up to that day only.`
+    }`,
   record: "Record leaving",
   lastDay: "Last day",
   reason: "Reason",
@@ -122,6 +130,108 @@ export const LEAVING_COPY = {
     tryAgain: "Rahat couldn't record it just now. Try again in a moment.",
   },
 };
+
+/**
+ * The words of "Move to another Section" on a child's record (docs/build-plan.md,
+ * 4.1): whoever places children in the child's Sections moves them mid-year
+ * (lib/school/section-move.ts), in the school's own words for Class and
+ * Section (lib/terms.ts). The seats are said as the admit page says them.
+ */
+export function moveCopy(t: Terms) {
+  return {
+    heading: `Move to another ${t.Section}`,
+    intro: (child: string, from: string) =>
+      `Choose the ${t.Section} and the first day there. From today, ${child} moves at once; for a later day, Rahat moves ${child} at the start of that day. Attendance, marks and notes from ${child}'s days in ${from} stay where they are.`,
+    move: "Move",
+    section: t.Section,
+    choose: "Choose…",
+    seats: (children: number, capacity: number | null) =>
+      capacity === null ? (children === 1 ? "1 child" : `${children} children`) : `${children} of ${capacity}`,
+    suggested: (label: string) => `${label} has the most free seats.`,
+    full: (label: string, children: number, capacity: number) =>
+      `${label} has ${children} ${children === 1 ? "child" : "children"} and room for ${capacity}. Moving this child makes it ${children + 1}. You can still go ahead.`,
+    firstDay: "First day",
+    /** The first day when only today can be chosen (the school year's last day). */
+    today: (day: string) => `Today, ${day}`,
+    rollNo: "Roll number",
+    optional: "Optional",
+    rollNoHint: (label: string) => `Rahat suggests the next roll number in ${label}.`,
+    sure: (child: string, from: string, to: string) =>
+      `${child} then joins ${to} and its groups from today. ${from}'s Class teacher, ${to}'s Class teacher and the family are told. A move can't be taken back from this page.`,
+    /** For a later day: a plan, which Rahat makes at five past midnight in India that day (migration 20261222215000). */
+    sureLater: (child: string, from: string, to: string, day: string) =>
+      `${child} stays in ${from} until then. Rahat moves ${child} to ${to} and its groups at the start of ${day}, and ${from}'s Class teacher, ${to}'s Class teacher and the family are told. Until then the move can be called off here.`,
+    /** What the move does to the child's groups, worked out by the database before Confirm (the office release's A4). */
+    checking: "Checking which groups change…",
+    checkFailed: "Rahat couldn't check which groups change.",
+    checkAgain: "Try again",
+    leaves: (child: string, day: string) => `From ${day}, ${child} leaves these groups:`,
+    joins: (child: string, day: string) => `From ${day}, ${child} joins these groups:`,
+    /** A group the child joins only from a later day: one they were ticked into from then, which the move follows. */
+    joinsLater: (group: string, day: string) => `${group}, from ${day}`,
+    same: (child: string) => `${child}'s groups stay as they are.`,
+    withoutGroup: (subjects: string[], child: string, to: string) =>
+      subjects.length === 1
+        ? `${subjects[0]} stays among ${child}'s subjects with no group in ${to} yet. The office can give ${child} one.`
+        : `${subjects.slice(0, -1).join(", ")} and ${subjects[subjects.length - 1]} stay among ${child}'s subjects with no group in ${to} yet. The office can give ${child} one for each.`,
+    confirm: "Confirm move",
+    plan: "Plan move",
+    moving: "Saving…",
+    cancel: "Cancel",
+    /** Under the record's Class and Section, for everyone, while a move recorded ahead or planned waits for its day. */
+    pending: (to: string, day: string) => `Moves to ${to} from ${day}`,
+    /** Beside a planned move a run could not make yet: the database's reason, and that Rahat tries again. */
+    notYet: (hint: string | null, from: string) =>
+      `Rahat couldn't make this move yet: ${
+        hint === "place_would_strand_attendance"
+          ? `attendance was already marked in ${from} that day. Rahat tries again every hour, and the move starts from the day it goes through.`
+          : hint === "membership_would_strand_marks"
+            ? "the child has marks in a test held that day or later. Ask the teacher to correct the mark, or call the move off."
+            : hint === "membership_has_undated_marks"
+              ? "the child has a mark in a test with no date yet. Ask the teacher to give the test its date."
+              : "the database refused it. Rahat tries again every hour."
+      }`,
+    /** A plan called off, said for 30 days after (CALLED_OFF_SHOWN_DAYS), with the reason the database kept. */
+    calledOff: (to: string, day: string, reason: string) =>
+      `The move${to ? ` to ${to}` : ""} planned for ${day} was called off${
+        reason === "left"
+          ? ": the child's leaving is recorded."
+          : reason === "place_changed"
+            ? `: the child's ${t.Section} changed before that day.`
+            : reason === "section_gone"
+              ? `: that ${t.Section} was removed.`
+              : reason === "year_ended"
+                ? ": the school year ended first."
+                : "."
+      }`,
+    /** Calling off a waiting plan, for whoever could plan it; it asks first. */
+    callOff: "Call off",
+    callOffSure: (child: string, to: string, day: string, from: string) => `Call off ${child}'s move to ${to} on ${day}? ${child} stays in ${from}.`,
+    keep: "Keep move",
+    callingOff: "Calling off…",
+    errors: {
+      day: `Choose the first day in the new ${t.Section}.`,
+      past: "That day has passed. Open the record again to move the child from today.",
+      ahead: "Choose a day within the next 60 days.",
+      section: `Choose the ${t.Section} to move to.`,
+      rollTooLong: `Keep the roll number to ${FIELD_LIMITS.rollNo} characters.`,
+      notPlaced: `This child has no ${t.Section} today to move from.`,
+      dated: "This child's place already has a last day: a move or a leaving is recorded. Open the record again to see it.",
+      sameClass: `Choose another ${t.Section} of the same ${t.Class} this school year.`,
+      tooEarly: "This child's place began today. A move can be made from tomorrow.",
+      afterSession: "That day is after this school year ends. Choose an earlier day.",
+      attendanceAfter: `Attendance is already marked for this child in the old ${t.Section} today. Move the child tomorrow morning, before attendance is taken.`,
+      marksAfter: "The child has marks in a test held today or later. Move the child after that test, or ask the teacher to correct the mark first.",
+      marksUndated: "The child has a mark in a test with no date yet. Ask the teacher to give the test its date first.",
+      notAllowed: `Only whoever places children in these ${t.Sections} moves a child: the teacher the admin gave the Section allotment job for this ${t.Class}, or the admin.`,
+      signIn: "Your sign-in has ended. Sign in again, then try once more.",
+      tryAgain: "Rahat couldn't record the move just now. Try again in a moment.",
+      dayTurned: "That day is today now. Open the record again and choose the day once more.",
+      settled: "This move is already made or called off. Open the record again to see it.",
+      planned: "A move for this child was planned while this page was open. Open the record again to see it.",
+    },
+  };
+}
 
 /**
  * The words of "Admitted by mistake?" on a child's record (#575): the office
@@ -301,7 +411,7 @@ export function familyChangeLines(
   parents: readonly { guardian_id: string; full_name: string }[],
   today: string,
 ): FamilyChangeLine[] {
-  const named = parents.map((p) => ({ id: p.guardian_id, name: p.full_name, relation: null, phone: null, pan: null, bloodGroup: null, speaksFor: false }));
+  const named = parents.map((p) => ({ id: p.guardian_id, name: p.full_name }));
   return rows.map((r) => {
     const change = { field: r.field, parentId: r.guardian_id, position: r.position };
     return {
@@ -312,3 +422,43 @@ export function familyChangeLines(
     };
   });
 }
+
+/** The way to the child's fees page, for whoever keeps fees and the admin (docs/fees.md, part 9). */
+export const FEES_LINK_COPY = {
+  label: "Fees",
+  open: "Open",
+  aria: (child: string) => `Open ${child}'s fees`,
+};
+
+/**
+ * Whether the family has confirmed the child's details this session, and the
+ * office's ask to check one detail (the families plan, P5, reading 4; audit
+ * F-009 a, F-005 a). Unconfirmed blocks nothing: it only asks the family.
+ */
+export const CONFIRM_COPY = {
+  heading: "Confirmation",
+  hint: "The family confirms these details each session, and again when the school asks.",
+  askedFor: "The school asked for: ",
+  openChecks: "Asked to check",
+  /** "Address, asked by Mrs Gupta" */
+  checkLine: (label: string, by: string) => `${label}, asked by ${by}`,
+  ask: "Ask family",
+  askHint: "The family finds it in their Waiting for you until they confirm the details. Changing the child's own detail answers it too; a parent's or an emergency contact's waits for them to confirm.",
+  field: "Detail",
+  note: "Note",
+  noteHint: "What looks wrong, if you know. At most 200 letters.",
+  /** Every detail at once, before a trip, say: the family confirms them all again. */
+  every: "Every detail",
+  reason: "Reason",
+  reasonHint: "Why you ask, such as \"Trip to Jaipur on 10 Jan\". At most 120 letters. The family sees it.",
+  send: "Send",
+  cancel: "Cancel",
+  errors: {
+    field: "Pick the detail to check.",
+    note: "A note is at most 200 letters.",
+    reason: "A reason is at most 120 letters.",
+    notAllowed: "You can't ask this family to check a detail.",
+    tryAgain: "Couldn't send right now. Try again in a moment.",
+    signIn: "Sign in again.",
+  },
+} as const;

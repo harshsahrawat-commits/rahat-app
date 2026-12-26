@@ -147,6 +147,16 @@ describe("Rahat's School set-up, the calendar", () => {
     expect((await run(asAdmin(), "change_calendar_day", { ...DAY, do: "change", day: "Holi" })).output).toMatchObject({ notFound: expect.stringContaining("Holi") });
   });
 
+  it("never turns a day for named Classes into a whole-school change, and takes none off for Classes it isn't just for", async () => {
+    const ask = async (input: object) => (await run(asAdmin(), "change_calendar_day", { ...DAY, ...input })).card;
+    expect(await ask({ kind: "closed", name: "Rain", startsOn: "2026-11-06", wholeSchool: true, classes: ["Class I"] })).toBeUndefined();
+    expect((await ask({ do: "change", day: "PTM", startsOn: "2026-11-28", classes: [] }))?.proposal).toMatchObject({ wholeSchool: false, classIds: [uid(20)] });
+    expect(await ask({ do: "remove", day: "Diwali break", classes: ["Class I"] })).toBeUndefined();
+    expect(await ask({ do: "remove", day: "PTM", classes: ["Class I"] })).toBeUndefined();
+    expect(await ask({ do: "remove", day: "PTM", classes: ["Class XIII"] })).toBeUndefined();
+    expect(await ask({ do: "remove", day: "PTM", classes: ["Class X"] })).toMatchObject({ tool: "remove_calendar_day" });
+  });
+
   it("asks which day when two share a name, and takes one off by its date", async () => {
     const two = reads({ days: [DIWALI, day(63, { name: "Diwali break", startsOn: "2027-03-02", endsOn: "2027-03-02", kind: "open" })] });
     expect((await run(asAdmin(two), "change_calendar_day", { ...DAY, do: "remove", day: "Diwali break" })).output).toMatchObject({ which: expect.stringContaining("More than one") });

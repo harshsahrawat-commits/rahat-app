@@ -65,6 +65,8 @@ export const TRIGGER_HINTS = [
   "responsibility_preset_kept",
   "responsibility_retired",
   "responsibility_class_unknown",
+  // 20261222180000: a Leave approver's departments (audit F-059).
+  "responsibility_department_unknown",
   "ability_not_for_admin",
   "ability_no_sign_in",
   "ability_class_unknown",
@@ -119,6 +121,13 @@ export const TRIGGER_HINTS = [
   // "Who teaches what", or a subject the whole Section stops being taught,
   // can meet it (#1020).
   "membership_would_strand_marks",
+  // 20261223080000: a teacher in charge of a house, a club or a team, each
+  // through its own responsibility and only while it runs.
+  "responsibility_group_wrong",
+  "student_group_closed",
+  // Giving a Section its houses, when a house or a child has gone meanwhile.
+  "student_group_gone",
+  "student_group_child_gone",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

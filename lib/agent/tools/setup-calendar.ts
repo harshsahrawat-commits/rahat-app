@@ -230,7 +230,7 @@ export function setupCalendarTools(ctx: StaffToolContext, reads: SetupCalendarRe
     description: [
       "Proposes, as a card, a day on a session's calendar as the Calendar page keeps it: add puts a day on (a holiday or break, a working day, an exam week, a PTM or an event: kind closed, open, exam, ptm or event; a name such as Diwali break; startsOn and endsOn, the same date for one day); change changes one; remove takes one off, kept as a record.",
       "For change and remove, day names the day on the calendar and on is a date it covers, when two share a name; for change, every field left null stays as it is.",
-      "A day is for the whole school unless classes names its Classes (wholeSchool true makes a changed day the whole school's again). marksDueOn is an exam week's date for its marks, on or after its last day.",
+      "A day is for the whole school unless classes names its Classes (wholeSchool true makes a changed day the whole school's again). remove takes a day off for everyone it is for, so give classes there only when the admin named them. marksDueOn is an exam week's date for its marks, on or after its last day.",
       "tell is true only when the admin asked to tell staff and families: a change in the next seven days is then sent to every member of staff and the families of the day's Classes, in the sentence the card shows, and that card can't be undone. A change further ahead just appears on the calendar.",
       "Otherwise it can be undone from the card unless it changed since. It changes nothing until the admin presses Approve. Only for the school's admin.",
     ].join(" "),
@@ -271,6 +271,14 @@ export function setupCalendarTools(ctx: StaffToolContext, reads: SetupCalendarRe
       if (a.do === "remove") {
         const found = dayNamed(cal.days, a.day, a.on, classes);
         if ("output" in found) return found;
+        // Taking a day off takes it off for everyone it is for, so named Classes must be all of them (#1557).
+        if (a.classes?.length) {
+          const ids = classIdsOf(a.classes, classes);
+          if (!Array.isArray(ids)) return ids;
+          if (found.wholeSchool || [...found.classLevelIds].sort().join() !== [...ids].sort().join()) {
+            return not(`${found.name} is for ${found.wholeSchool ? "the whole school" : inWords(found.classLevelIds, classes)}, and taking it off takes it off for all of them: ask the admin whether to take it off, or to change its Classes.`, "Not just those Classes");
+          }
+        }
         const inWindow = inTellWindow(found, ctx.today);
         const p = DayRemove.safeParse({ sessionId: s.id, session: s.name, dayId: found.id, day: snapOf(found, classes), tell: a.tell && inWindow, inWindow });
         if (!p.success) return not("This could not be put on a card.", "Nothing to propose");
@@ -290,7 +298,9 @@ export function setupCalendarTools(ctx: StaffToolContext, reads: SetupCalendarRe
       }
 
       const kind = a.kind ?? before!.kind;
-      const wholeSchool = a.wholeSchool ?? (a.classes !== null ? a.classes.length === 0 : (before?.wholeSchool ?? true));
+      // An empty list names no Class, so it leaves a changed day's Classes as they are.
+      const wholeSchool = a.wholeSchool ?? (a.classes?.length ? false : (before?.wholeSchool ?? true));
+      if (wholeSchool && a.classes?.length) return not("The day is asked for the whole school and for named Classes: ask the admin which.", "Which Classes?");
       let classIds: string[] = [];
       if (!wholeSchool) {
         if (a.classes !== null && a.classes.length > 0) {

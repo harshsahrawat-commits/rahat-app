@@ -221,6 +221,7 @@ export default function ShareDialog({
                   type="button"
                   aria-label={`${w.remove} ${s.name}`}
                   disabled={busy === s.userId}
+                  // delete-confirm-allow: takes away one person's access, given again from this box; the document stays.
                   onClick={() => void run(s.userId, () => unshareWorkspaceDocument(school, { documentId, userId: s.userId }))}
                   className="min-h-[44px] rounded-md px-3 text-[15px] font-medium text-text hover:bg-text/[0.06] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:opacity-70"
                 >

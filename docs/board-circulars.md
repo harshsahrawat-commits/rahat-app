@@ -2,7 +2,7 @@
 purpose: How Rahat keeps a school's principal, vice principal and admin up to date with the board's circulars (CBSE), and where each part is kept
 read_when: Changing the board circulars, the tick "Receive the board's circulars", or anything that reads CBSE's page
 kind: living
-verified: 2026-12-13 at 46eed8dd
+verified: 2026-12-26 at 2db3329
 ---
 # The board's circulars
 
@@ -95,6 +95,10 @@ one for each new PDF, also when CBSE answers with an error page. CBSE posts a fe
 so about 2 credits a day and 40 to 80 a month, well inside the free plan's 1,000 a month; a paid plan
 starts at US$19 a month for 5,000. The key is `FIRECRAWL_API_KEY` (`.env.example`), set in Vercel
 for Production; without it each day's check is recorded as failed with "Rahat has no Firecrawl key."
+The account is shared: on 26 December 2026 other work's web research had used 97% of the last 30 days'
+credits, and Firecrawl had refused CBSE's check every day since the 23rd (#1820). So the clock reads the
+credits left each morning and emails the Rahat team before they run out, and when a check is refused
+(`docs/operations.md`, "The Firecrawl credit warning").
 
 The test-data wipe (`scripts/wipe-school-data.mjs`) empties these tables with the rest, but
 removes files from the `documents` bucket only, so the copies in `board-circulars` stay behind
@@ -103,8 +107,9 @@ with no row (#1110); the next day's check keeps the last 30 days' circulars agai
 ## The switch
 
 Both the watcher and the reader run only when `BOARD_CIRCULARS=on` (`lib/feature-flags.ts`,
-`.env.example`). It stays off on production until the bank's paid check below has been judged and
-the circulars reach a screen.
+`.env.example`). It is on in production since 22 December 2026 (08:42 UTC, 2:12 pm in India), at
+Harsh's word (his answer (a) to the should-have question on the circulars, b34), set in Vercel's
+Production variables; a copy that leaves it unset or says anything else keeps both off.
 
 ## The reader
 
@@ -139,9 +144,21 @@ copy, from 5 to 9 in India's morning, at most 5 a run, the oldest first, while t
   information, with no Classes; a second line of "For information: schools need do nothing"
   still makes it information.
 - **One row of `board_circular_readings`** keeps the lines, the decision, the model and every JEV
-  answer with the quote. A circular is tried on the day it was kept and the day after, in the
-  morning's four hours, so a PDF the model cannot read costs at most eight tries and is then
-  shown by its title alone.
+  answer with the quote.
+- **Only a failure of the circular's own counts against it** (#1812). The reader works in the
+  morning's four hours, at most five circulars a run, those not tried yet first and then the one
+  tried longest ago, so none holds up the rest. Claude refusing the circular or giving no usable
+  answer counts, and so does a reading the database refused to keep; after two mornings of those
+  it is shown by its title alone. No credit, a bad key, too many calls, Anthropic being down or a
+  copy that would not open counts for nothing: the circular waits for a later morning, up to 14
+  days counting the day it was kept. No answer in the full 60 seconds may be a long circular or
+  Anthropic hanging, so that circular is tried once a morning. The circular's own failures and
+  those are at most eight tries together. A reading cut off sooner, because the clock's run was
+  ending, counts for nothing and is tried again the next hour. No credit, a bad key or too many
+  calls also ends that hour's reading, since the next circular would meet the same. What each
+  circular met is kept in the run's `clock_runs` summary (`boardReading.misses`, by the circular's
+  id); when the earlier runs cannot be read, nothing is read that hour. No credit or a bad key also
+  emails the Rahat team (`docs/operations.md`, "Rahat's clock").
 
 **The bank** (`lib/board-circulars/bank.ts`) holds thirty past circulars, 22 July to 17 November
 2026, marked on 28 November 2026 by a Claude reader from the PDFs (the owner may change any mark),
@@ -166,9 +183,9 @@ shows none, in its lists and its menu alike. A circular shows its newest reading
   is not the principal's.
 - **For your information**: every other circular, and one whose day has passed, for 30 days from
   the day Rahat kept it. A circular still being read (it has Rahat's copy, no reading, and was kept
-  within the reader's two days) waits for its lines, so it arrives once; one Rahat could not read,
+  the day before or today) waits for its lines, so it arrives once; one Rahat could not read by then,
   or has no copy of, arrives by its title. It counts as New from when it first appears: its
-  first reading's time (a correction does not make it New again), the day after the reading days for one never read, its finding for one with no copy.
+  first reading's time (a correction does not make it New again), the day after those two days for one not read yet, its finding for one with no copy.
 - **The Board circulars page**, `/[school]/circulars`: every circular of the year with its
   standing (Act by a day, asks to act with no date, or For information), "Source: CBSE", its
   date, its Classes, the two lines, and **Open**, which shows Rahat's own copy
@@ -214,5 +231,5 @@ Words in `lib/board-circulars/tile.ts` (pure), the read in `app/[school]/circula
 
 ## Still to build
 
-A walkthrough on the local stack with a circular of the bank, and turning the switch on once the
-bank's paid check has been judged.
+A walkthrough on the local stack with a circular of the bank. The switch is on in production
+(above).
