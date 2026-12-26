@@ -8,8 +8,10 @@
 # picks by default), and uses the browser that is already installed.
 #
 # Run it again after a change: it rebuilds the app and keeps the school as it
-# is. With --fresh-school it also puts Dev School back to supabase/seed.sql,
-# which the journeys need, because they change the school as they go.
+# is, unless something under supabase/ changed or the last start did not finish.
+# Then, and with --fresh-school, it makes the whole test stack again from
+# supabase/: the migrations, the sign-in settings, the email templates and the
+# seed. The journeys need that, because they change the school as they go.
 #
 # Nothing here reaches production, and no key is printed: the stack's keys are
 # the ones the CLI makes for every local stack, and they go to the app through
@@ -46,16 +48,24 @@ awk '/^\[auth\.captcha\]/{f=1;next} /^\[/{f=0} f && /^enabled = false$/{ok=1} EN
 
 show_log() { grep -viE 'key|secret|jwt|password|://[^ ]*:[^ ]*@' "$1" | tail -30 | cut -c1-300 >&2 || true; }
 
-if [ -n "$(docker ps -q --filter name=supabase_db_Rahat)" ]; then
-  if [ "${1:-}" = "--fresh-school" ]; then
-    echo "Putting Dev School back to the seed..."
-    "${cli[@]}" db reset > "$work/stack.log" 2>&1 || { echo "The school could not be reset:" >&2; show_log "$work/stack.log"; exit 1; }
-  fi
-else
-  echo "Starting the test stack..."
+# What the running stack was made from, written only once a start has finished,
+# so a changed migration or a start cut off halfway always means a new stack.
+made_from=$(cd "$repo" && find supabase -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum)
+stack_is_ready() {
+  [ "$(cat "$work/stack-made-from" 2> /dev/null)" = "$made_from" ] || return 1
+  for service in db auth rest storage kong; do
+    [ -n "$(docker ps -q --filter "name=^supabase_${service}_Rahat$")" ] || return 1
+  done
+}
+
+if [ "${1:-}" = "--fresh-school" ] || ! stack_is_ready; then
+  echo "Making the test stack and Dev School..."
+  rm -f "$work/stack-made-from"
   # Reserved so no outgoing connection takes the stack's ports (see .github/actions/test-stack).
   sysctl -qw net.ipv4.ip_local_reserved_ports=54320-54329
-  "${cli[@]}" start -x "$left_out" > "$work/stack.log" 2>&1 || { echo "The test stack did not start:" >&2; show_log "$work/stack.log"; exit 1; }
+  "${cli[@]}" stop --no-backup > "$work/stack.log" 2>&1 || true
+  "${cli[@]}" start -x "$left_out" >> "$work/stack.log" 2>&1 || { echo "The test stack did not start:" >&2; show_log "$work/stack.log"; exit 1; }
+  echo "$made_from" > "$work/stack-made-from"
 fi
 
 status=$("${cli[@]}" status -o env 2> /dev/null)
@@ -71,11 +81,21 @@ for name in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY SUPABA
 done
 
 cd "$repo"
-[ -d node_modules ] || npm ci > "$work/install.log" 2>&1 || { tail -20 "$work/install.log" >&2; exit 1; }
+packages=$(sha256sum < package-lock.json)
+if [ "$(cat node_modules/.verify-installed 2> /dev/null)" != "$packages" ]; then
+  echo "Installing the packages..."
+  npm ci > "$work/install.log" 2>&1 || { tail -20 "$work/install.log" >&2; exit 1; }
+  echo "$packages" > node_modules/.verify-installed
+fi
 
 # The old copy of the app stops first, so what answers on port 3000 is this build.
 if [ -f "$work/app.pid" ]; then
-  kill -- "-$(cat "$work/app.pid")" 2> /dev/null || true
+  old=$(cat "$work/app.pid")
+  # The number may belong to something else by now: only Rahat's own is stopped.
+  if [ "$(ps -o args= -p "$old" 2> /dev/null)" = "npm start" ] && [ "$(readlink "/proc/$old/cwd")" = "$repo" ]; then
+    kill -- "-$old"
+    for _ in $(seq 1 20); do curl -s -o /dev/null http://localhost:3000 || break; sleep 1; done
+  fi
   rm -f "$work/app.pid"
 fi
 if curl -s -o /dev/null http://localhost:3000; then

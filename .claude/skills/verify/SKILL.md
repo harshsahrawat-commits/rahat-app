@@ -29,10 +29,11 @@ npm run build
 
 In the cloud, `start-in-the-cloud.sh` (below) already runs the build, so it stands in for the last line.
 
-**A change under `supabase/`, or to a rule a database function also decides, also needs the tenant-isolation suite.** Give it a database of its own, because it drops the `auth`, `storage` and `public` schemas; it refuses the local stack's port 54322.
+**A change under `supabase/`, or to a rule a database function also decides, also needs the tenant-isolation suite.** Give it a database of its own, because it drops the `auth`, `storage` and `public` schemas; it refuses the local stack's port 54322. In the cloud, run `start-in-the-cloud.sh` first: it starts Docker.
 
 ```sh
 docker run --rm -d --name rahat-rls -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:17
+until docker exec rahat-rls pg_isready -q -h 127.0.0.1; do sleep 1; done
 RLS_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55432/postgres npm run test:rls
 docker stop rahat-rls
 ```
@@ -41,10 +42,10 @@ docker stop rahat-rls
 
 For any change that affects what a person sees or does. Always on a production build, which shows what `next dev` hides.
 
-**1. Start Rahat with Dev School, the made-up school.** In a cloud thread, about five minutes the first time:
+**1. Start Rahat with Dev School, the made-up school.** In a cloud thread, about five minutes the first time, so run it in the background:
 
 ```sh
-.claude/skills/verify/start-in-the-cloud.sh                  # start, or rebuild after a change
+.claude/skills/verify/start-in-the-cloud.sh                  # start, or rebuild after a change, supabase/ included
 .claude/skills/verify/start-in-the-cloud.sh --fresh-school   # also put the school back to supabase/seed.sql
 ```
 
