@@ -30,15 +30,67 @@ describe("the Library page", () => {
 
   it("check 1: the person comes first: Give stands only on the page of the child or member of staff whose books and late books it shows", () => {
     const card = page.slice(page.indexOf("function personCard"), page.indexOf("function copyCard"));
-    expect(page.match(/action=\{giveBook/g)).toHaveLength(1);
-    expect(card).toMatch(/action=\{giveBook/);
+    // Give, and Allow for a child with a book out and a late fee (the owner, 26 December 2026).
+    expect(page.match(/action=\{giveBook/g)).toHaveLength(2);
+    expect(card.match(/action=\{giveBook/g)).toHaveLength(2);
     expect(card.indexOf("W.has(")).toBeLessThan(card.indexOf("action={giveBook"));
     expect(card.indexOf("W.lateBooks(")).toBeLessThan(card.indexOf("action={giveBook"));
     expect(card.indexOf("<PersonBook")).toBeLessThan(card.indexOf("action={giveBook"));
   });
 
+  // The owner, 26 December 2026: such a child gets no other book, except when the teacher makes an exception.
+  it("the child's card says what they owe in late fees before Give, and that a child with a book out and a late fee needs the librarian's word", () => {
+    const card = page.slice(page.indexOf("function personCard"), page.indexOf("function copyCard"));
+    expect(card.indexOf("W.owes(")).toBeGreaterThan(-1);
+    expect(card.indexOf("<OwedLateFee")).toBeLessThan(card.indexOf("action={giveBook"));
+    expect(card).toMatch(/\{!person\.atSchool \|\| full \? \(/);
+    // The books they have, the late fees running now, and those still owed: leaving one out would never ask.
+    expect(card).toMatch(/const word = needsAllow\(theirs\.length, person\.feeSoFar\.size, person\.lateFees\);/);
+    expect(card.indexOf("W.needsWord")).toBeGreaterThan(-1);
+    expect(card.indexOf("W.needsWord")).toBeLessThan(card.indexOf("<GiveDays"));
+  });
+
+  it("Allow stands only after Give was refused for the late fee, in a form of its own that holds the refused book and nothing to type, so a scanner's Enter never presses it", () => {
+    const forms = page.match(/<SaveForm action=\{giveBook[\s\S]*?<\/SaveForm>/g)!;
+    expect(forms.filter((f) => /name="allow"/.test(f))).toHaveLength(1);
+    const allow = forms.find((f) => /name="allow"/.test(f))!;
+    expect(allow).not.toMatch(/<TextField|<GiveDays/);
+    expect(allow).toMatch(/\{W\.allow\}/);
+    expect(page).toMatch(/const refused = word && ask\("error"\) === "late_fee"/);
+  });
+
+  it("Allow gives the very book that was refused: its number, title and author, the copy that was picked, the days typed, and New copy when that was pressed", () => {
+    const allow = page.match(/<SaveForm action=\{giveBook[\s\S]*?<\/SaveForm>/g)!.find((f) => /name="allow"/.test(f))!;
+    expect(allow).toMatch(/Object\.entries\(\{ \.\.\.typed, due: givenDays\.due, on: givenDays\.on, copy: refusedCopy\?\.id \?\? "", fresh: ask\("fresh"\) === "1" \? "1" : "" \}\)/);
+    expect(allow).toMatch(/value \? <input key=\{name\} type="hidden" name=\{name\} value=\{value\} \/> : null/);
+  });
+
+  it("a book given with the librarian's word says who allowed it, on the card of the child who has it", () => {
+    expect(page).toMatch(/<PersonBook key=\{l\.id\} [^\n]*allowedBy=\{person\.allowedBy\.get\(l\.id\)\}/);
+    expect(page).toMatch(/allowedBy \? W\.allowedBy\(allowedBy\) : null/);
+  });
+
+  it("Owes adds up what is left of each late fee, and what a late book comes to so far stands on that very book", () => {
+    expect(page).toMatch(/person\.lateFees\.reduce\(\(paise, f\) => paise \+ Math\.round\(f\.owed \* 100\), 0\) \/ 100/);
+    expect(page).toMatch(/<PersonBook key=\{l\.id\} [^\n]*feeSoFar=\{person\.feeSoFar\.get\(l\.id\)\}/);
+  });
+
+  it("says what the family pays for a late book only before a child is given one: a member of staff pays none", () => {
+    expect(page.match(/W\.feeIfLate/g)).toHaveLength(1);
+    expect(page).toMatch(/\{lateFee && person\.who\.kind === "child" \? <p[^>]*>\{W\.feeIfLate\(lateFee\)\}/);
+  });
+
+  it("the Loan rules page is not found for anyone who does not keep the library", () => {
+    expect(read("rules", "page.tsx")).toMatch(/const actor = await libraryForPage\(school\);\s*if \(!actor\) notFound\(\);/);
+  });
+
+  it("Paid is offered only where the library itself takes the money and the family has not said it is paid in Fees, and Waive only for a late fee nothing is paid of", () => {
+    expect(page).toMatch(/fee\.inFees \|\| fee\.waiting \? \[\] : \[paid\]/);
+    expect(page).toMatch(/!fee\.waiting && fee\.owed === fee\.amount \? \[waive\] : \[\]/);
+  });
+
   it("Enter after a scanned number presses Give itself, never a copy in the list below it", () => {
-    const give = page.match(/<SaveForm action=\{giveBook[\s\S]*?<\/SaveForm>/)![0];
+    const give = page.match(/<SaveForm action=\{giveBook[\s\S]*?<\/SaveForm>/g)!.find((f) => !/name="allow"/.test(f))!;
     expect(give.match(/<Button type="submit"[^>]*>/)![0]).not.toMatch(/name=/);
     expect(give).toMatch(/<GiveDays /);
   });
