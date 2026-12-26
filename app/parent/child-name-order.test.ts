@@ -18,6 +18,7 @@ vi.mock("./DetailsSection", () => ({ default: ({ onNameChanged }: { onNameChange
 vi.mock("./AskTheSchool", () => ({ default: () => null }));
 vi.mock("./AttendanceSection", () => ({ default: () => null }));
 vi.mock("./BusSection", () => ({ default: () => null }));
+vi.mock("./ConsentAnswer", () => ({ default: () => null }));
 vi.mock("./LeaveSection", () => ({ default: () => null }));
 vi.mock("./EarlyCollectionSection", () => ({ default: () => null }));
 vi.mock("./GroupsSection", () => ({ default: () => null }));
