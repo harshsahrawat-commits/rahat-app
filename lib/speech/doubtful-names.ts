@@ -142,6 +142,11 @@ export function nameHeard(heard: string): string | null {
 /** A word or a number of what she said, "28.5" whole. An apostrophe at its end is left out, for it can close a quotation: 'A', ‘thirty’. */
 const SAID = /\p{N}+(?:[.,]\p{N}+)*|\p{L}(?:[\p{L}\p{M}'’]*[\p{L}\p{M}])?/gu;
 
+/** The grades by their names in Hindi, where they are more than one letter: B, C, D and F, and G, H and S. */
+const HINDI_GRADE = /^(?:बी|सी|डी|एफ|जी|एच|एस)$/;
+/** "Full in Maths", "half a mark", "three quarters", "two thirds". Not "third", which is a place in class as well. */
+const PART_OF_A_MARK = /^(?:full|half|halves|quarters?|thirds)$/;
+
 /**
  * What she said with every number and every letter by itself but "I" as "…", so that a mark said beside a name in a note or
  * a remark ("Rohaan got 36", "Thirty-six and a half for Rohaan", "full marks", "an A") goes to no model. Every one, because
@@ -156,12 +161,11 @@ export function withoutMarks(said: string, nameAlone = false): string {
   const ws = ts.map((t) => t.word.toLowerCase());
   // Every letter by itself, but "I", with no look at the words around it: no list of the wordings a grade is said in is ever
   // whole ("got a twice", "a straight-a-student", "from e-to-d"), and an "a" too many costs the model nothing ("made … card").
-  // Also "A's" and "Bs", but not an "As" with a word straight after it that begins a sentence ("As and Bs" does).
+  // The plurals of the grades the same way, "A's", "Bs", "bs", and so the word "as" ("As again for Rohaan" is two grades A).
   const grade = (i: number) => {
-    const { word, start, end } = ts[i]!;
-    if (nameAlone) return /^[a-fo]$/.test(word);
-    if (word === "As" && /(?:^|[.!?।:\n])\s*$/.test(said.slice(0, start)) && /^ \p{L}/u.test(said.slice(end))) return /^(?:in|and)$/.test(ws[i + 1]!);
-    return /^(?![iI])\p{L}(?:['’]s)?$|^[A-HOS]s$/u.test(word);
+    const { word } = ts[i]!;
+    if (nameAlone) return /^(?:[a-foएईओ]|बी|सी|डी|एफ)$/.test(word);
+    return /^(?![iI])\p{L}(?:['’]s)?$|^[A-HOSa-hos]s$/u.test(word) || HINDI_GRADE.test(word);
   };
   // "XII marks", "XII out of XX", and not "Class XII" nor "I mark".
   const roman = (i: number) =>
@@ -169,7 +173,7 @@ export function withoutMarks(said: string, nameAlone = false): string {
   const endAt = (i: number) => {
     const number = numberAt(ws, i);
     if (number) return number.end;
-    if (/^(?:full|half)$/.test(ws[i]!) && /^(?:mark|score|point)s?$/.test(ws[i + 1] ?? "")) return i + 2;
+    if (PART_OF_A_MARK.test(ws[i]!)) return /^(?:mark|score|point)s?$/.test(ws[i + 1] ?? "") ? i + 2 : i + 1;
     if (/^(?:dozens?|centum)$/.test(ws[i]!)) return i + 1;
     if (ws[i] === "cent" && ws[i + 1] === "percent") return i + 2;
     if (ws[i] === "cent" && ws[i + 1] === "per" && ws[i + 2] === "cent") return i + 3;

@@ -116,14 +116,14 @@ const WITH_A_MARK: [string, string][] = [
   ["I gave Rohaan a plus.", "I gave Rohaan … plus."], ["I gave Rohaan Gupta a minus in Maths.", "I gave Rohaan Gupta … minus in Maths."],
   ["Rohaan was given a plus in Maths.", "Rohaan was given … plus in Maths."], ["Rohaan has a plus in Maths.", "Rohaan has … plus in Maths."],
   ["Rohaan passed with a plus.", "Rohaan passed with … plus."], ["Rohaan got a plus-minus grade.", "Rohaan got … plus-minus grade."], ["Rohaan's a plus in Maths made us proud.", "Rohaan's … plus in Maths made us proud."],
-  ["Rohaan got a as well.", "Rohaan got … as well."], ["Rohaan has a as his grade.", "Rohaan has … as his grade."], ["Rohaan got a so he smiled.", "Rohaan got … so he smiled."],
+  ["Rohaan got a as well.", "Rohaan got … … well."], ["Rohaan has a as his grade.", "Rohaan has … … his grade."], ["Rohaan got a so he smiled.", "Rohaan got … so he smiled."],
   ["Rohaan got a last term.", "Rohaan got … last term."], ["I gave Rohaan a last time.", "I gave Rohaan … last time."], ["His grade was a last year.", "His grade was … last year."],
-  ["Rohaan was given a next term as well.", "Rohaan was given … next term as well."], ["Rohaan got a twice.", "Rohaan got … twice."], ["Rohaan got a once more.", "Rohaan got … once more."],
+  ["Rohaan was given a next term as well.", "Rohaan was given … next term … well."], ["Rohaan got a twice.", "Rohaan got … twice."], ["Rohaan got a once more.", "Rohaan got … once more."],
   ["Rohaan got a three times.", "Rohaan got … … times."], ["Rohaan got a second time.", "Rohaan got … second time."], ["Rohaan got a every time.", "Rohaan got … every time."],
   ["Rohaan got a both times.", "Rohaan got … both times."], ["Rohaan got a each term.", "Rohaan got … each term."], ["Rohaan got a when he tried.", "Rohaan got … when he tried."],
   ["Rohaan got a after the retest.", "Rohaan got … after the retest."], ["Rohaan got a despite his fever.", "Rohaan got … despite his fever."], ["Rohaan got a he smiled.", "Rohaan got … he smiled."],
   ["Rohaan got straight a grades.", "Rohaan got straight … grades."], ["Rohaan is a straight a student.", "Rohaan is … straight … student."], ["Rohaan got all a grades.", "Rohaan got all … grades."],
-  ["I gave Rohaan a grade in Maths.", "I gave Rohaan … grade in Maths."], ["A as well for Rohaan.", "… as well for Rohaan."],
+  ["I gave Rohaan a grade in Maths.", "I gave Rohaan … grade in Maths."], ["A as well for Rohaan.", "… … well for Rohaan."],
   ["Rohaan managed a last Monday.", "Rohaan managed … last Monday."], ["His a last term made us proud.", "His … last term made us proud."], ["Rohaan got the a grade.", "Rohaan got the … grade."],
   ["Rohaan got his a back.", "Rohaan got his … back."], ["Rohaan's a made him happy.", "Rohaan's … made him happy."], ["Rohaan got a even though he was ill.", "Rohaan got … even though he was ill."],
   ["Rohaan got a easily.", "Rohaan got … easily."], ["Rohaan got a like his sister.", "Rohaan got … like his sister."], ["Rohaan got a instead of b.", "Rohaan got … instead of …."],
@@ -149,12 +149,17 @@ const WITH_A_MARK: [string, string][] = [
   ["Rohaan got a I am proud.", "Rohaan got … I am proud."], ["Rohaan got a you see.", "Rohaan got … you see."], ["Rohaan's friend got her a back.", "Rohaan's friend got her … back."],
   // Every letter by itself goes, whatever the words around it (#1805), so an "a" that is no grade goes with the grades.
   ["Rohaan obtained a twice.", "Rohaan obtained … twice."], ["Rohaan scores a twice.", "Rohaan scores … twice."], ["Rohaan passed with a grade.", "Rohaan passed with … grade."],
-  ["Rohaan's grade is always a plus.", "Rohaan's grade is always … plus."], ["Rohaan's grade has been a plus.", "Rohaan's grade has been … plus."], ["Rohaan was graded as a plus.", "Rohaan was graded as … plus."],
+  ["Rohaan's grade is always a plus.", "Rohaan's grade is always … plus."], ["Rohaan's grade has been a plus.", "Rohaan's grade has been … plus."], ["Rohaan was graded as a plus.", "Rohaan was graded … … plus."],
   ["Rohaan was a minus.", "Rohaan was … minus."], ["Rohaan got a last session.", "Rohaan got … last session."], ["Rohaan got a last exams.", "Rohaan got … last exams."],
   ["Rohaan got a last unit test.", "Rohaan got … last unit test."], ["Rohaan got a first term and b second term.", "Rohaan got … first term and … second term."], ["A last term for Rohaan.", "… last term for Rohaan."],
   ["A twice for Rohaan.", "… twice for Rohaan."], ["I gave Rohaan a while others got b.", "I gave Rohaan … while others got …."],
   ["Rohaan went from b-to-a-plus.", "Rohaan went from …-to-…-plus."], ["Rohaan went from e-to-d.", "Rohaan went from …-to-…."], ["Rohaan went from d-to-e.", "Rohaan went from …-to-…."], ["Rohaan got g in Art.", "Rohaan got … in Art."], ["Rohaan got s's and o's.", "Rohaan got … and …."],
   ["Rohaan got As this term.", "Rohaan got … this term."], ["Rohaan’s A’s and b’s came.", "Rohaan’s … and … came."], ["Rohaan got ए in Maths.", "Rohaan got … in Maths."], ["Rohaan and i read rules.", "Rohaan and i read rules."],
+  // "As", small plurals, the Hindi names of the letters, and a part of a mark (#1862).
+  ["As again for Rohaan.", "… again for Rohaan."], ["As this term for Rohaan.", "… this term for Rohaan."], ["Rohaan got two bs in Maths.", "Rohaan got … … in Maths."], ["Rohaan got as and bs.", "Rohaan got … and …."],
+  ["Rohaan got बी in Maths.", "Rohaan got … in Maths."], ["Rohaan got सी.", "Rohaan got …."], ["Rohaan got एफ and डी.", "Rohaan got … and …."],
+  ["Rohaan got half a mark in the test.", "Rohaan got … … mark in the test."], ["Rohaan got a quarter mark.", "Rohaan got … …."], ["Rohaan got half of the marks.", "Rohaan got … of the marks."], ["Rohaan got three quarters.", "Rohaan got … …."], ["Rohaan got full in Maths.", "Rohaan got … in Maths."],
+  ["As Rohaan said, it rained.", "… Rohaan said, it rained."], ["As for Rohaan, he sang.", "… for Rohaan, he sang."],
   // In single quotation marks as well, which look like the apostrophe a word can hold.
   ["Rohaan got an 'A' in Maths.", "Rohaan got an '…' in Maths."], ["Rohaan got ‘a’ in Maths.", "Rohaan got ‘…’ in Maths."], ["Rohaan got 'As' and ‘Bs’.", "Rohaan got '…' and ‘…’."], ["Rohaan got the 'A's.", "Rohaan got the '…."],
   ["Rohaan got 'thirty' in Maths.", "Rohaan got '…' in Maths."], ["Rohaan got ‘thirty-six’.", "Rohaan got ‘…’."], ["Rohaan got 'full marks' today.", "Rohaan got '…' today."], ["Rohaan got ‘XII marks’.", "Rohaan got ‘… marks’."],
@@ -175,7 +180,6 @@ const WITH_A_MARK: [string, string][] = [
   ["Rohaan's result is a surprise, and he got a star.", "Rohaan's result is … surprise, and he got … star."], ["Rohaan got a \"well done\" from me.", "Rohaan got … \"well done\" from me."],
   ["Rohaan went from c to a better mark.", "Rohaan went from … to … better mark."], ["Rohaan came to a in the end.", "Rohaan came to … in the end."],
   // No mark and no letter by itself, so nothing goes.
-  ["As Rohaan said, it rained.", "As Rohaan said, it rained."], ["As for Rohaan, he sang.", "As for Rohaan, he sang."],
   ["I sat with Rohaan.", "I sat with Rohaan."], ["Rohaan and I read Attendance rules.", "Rohaan and I read Attendance rules."],
 ];
 
