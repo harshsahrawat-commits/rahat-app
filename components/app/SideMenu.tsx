@@ -37,6 +37,7 @@ import {
   FolderOpen,
   GraduationCap,
   House,
+  LibraryBig,
   Luggage,
   Mail,
   Megaphone,
@@ -103,6 +104,8 @@ type SideMenuProps = {
   keepsFees: boolean;
   /** Someone who keeps transport, or the admin, at a school using Rahat's transport (schools_i_keep_transport()): Transport appears, the buses, their routes and the children on them (docs/transport.md). */
   keepsTransport: boolean;
+  /** Someone who keeps the library, or the admin, at a school using Rahat's library (schools_i_keep_library()): Library appears, the school's books and who has them (docs/library.md). */
+  keepsLibrary: boolean;
   /** Someone who arranges cover for a Section of this school (sections_i_arrange()): Cover appears, who is away and who covers (docs/timetable.md). */
   arrangesCover: boolean;
   /**
@@ -137,6 +140,7 @@ export default function SideMenu({
   looksAfterSalaries,
   keepsFees,
   keepsTransport,
+  keepsLibrary,
   arrangesCover,
   entersTimetable,
   isParent,
@@ -247,6 +251,11 @@ export default function SideMenu({
           {keepsTransport ? (
             <li>
               <MenuLink href={`/${school}/transport`} icon={BusFront} move="drive" label={MENU_COPY.transport} current={place === "transport"} />
+            </li>
+          ) : null}
+          {keepsLibrary ? (
+            <li>
+              <MenuLink href={`/${school}/library`} icon={LibraryBig} move="lift" label={MENU_COPY.library} current={place === "library"} />
             </li>
           ) : null}
           {isAdmin ? (

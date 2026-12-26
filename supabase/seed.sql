@@ -825,3 +825,31 @@ begin
   values (s, true, 'devschool@okaxis', 'Dev School');
 end
 $$;
+
+-- 12. The Library (docs/library.md; the owner, 22 December 2026): Dev School
+--     keeps its library in Rahat, so whoever keeps it, and the admin, have
+--     books to give and take back. A child may have 2 books for 14 days and
+--     renew once, a member of staff 5 books for 30 days. Five copies of three
+--     books, none given out; the encyclopedia is for reference. All made up.
+do $$
+declare
+  s uuid;
+begin
+  select id into strict s from public.schools where slug = 'dev-school';
+  insert into public.school_modules (school_id, module_key) values (s, 'library');
+  insert into public.library_rules (school_id, borrower, loan_days, books_at_once, renewals)
+  values (s, 'child', 14, 2, 1), (s, 'staff', 30, 5, 2);
+  with books as (
+    insert into public.library_books (school_id, title, author, publisher, subject, shelf)
+    values (s, 'The Blue Umbrella', 'Ruskin Bond', 'Rupa', 'Fiction', 'B-4'),
+           (s, 'Malgudi Days', 'R. K. Narayan', 'Indian Thought', 'Fiction', 'N-1'),
+           (s, 'Children''s Encyclopedia', 'Various', 'Dev Press', 'Reference', 'R-1')
+    returning id, title
+  )
+  insert into public.library_copies (school_id, book_id, accession_no, reference_only)
+  select s, b.id, v.number, v.reference
+    from (values ('1041', 'The Blue Umbrella', false), ('1042', 'The Blue Umbrella', false), ('1043', 'The Blue Umbrella', false),
+                 ('1050', 'Malgudi Days', false), ('R-7', 'Children''s Encyclopedia', true)) as v(number, title, reference)
+    join books b on b.title = v.title;
+end
+$$;

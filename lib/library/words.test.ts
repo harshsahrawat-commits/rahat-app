@@ -1,0 +1,44 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { LIBRARY_ERRORS, LIBRARY_WORDS as W, libraryDone, libraryError, libraryErrorOf } from "./words";
+
+const SQL = readFileSync(path.join(__dirname, "../../supabase/migrations/20261223210000_library_books_and_who_has_them.sql"), "utf8");
+const body = (name: string) => SQL.match(new RegExp(`function public\\.${name}\\([\\s\\S]*?\\n\\$\\$;`))?.[0] ?? "";
+
+describe("the Library page's words", () => {
+  it("has its own words for every refusal of giving, renewing, taking back and marking a copy", () => {
+    for (const name of ["library_issue", "library_renew", "library_return", "library_mark_copy", "library_give_by_title"]) {
+      const hints = [...body(name).matchAll(/hint = '([a-z_]+)'/g)].map((m) => m[1]!);
+      expect(hints.length, name).toBeGreaterThan(0);
+      for (const hint of hints) expect(libraryErrorOf({ code: "23514", hint }), `${name}: ${hint}`).not.toBe("try_again");
+    }
+  });
+
+  it("says try again for a failure it doesn't know, and never shows words from the address", () => {
+    expect(libraryErrorOf({ code: "57014", hint: null })).toBe("try_again");
+    expect(libraryErrorOf({ code: "42501", hint: null })).toBe("not_yours");
+    expect(libraryError("limit")).toBe(LIBRARY_ERRORS.limit);
+    expect(libraryError("Your account is closed")).toBeNull();
+    expect(libraryError("toString")).toBeNull();
+    expect(libraryError("")).toBeNull();
+  });
+
+  it("says what the last save did, and nothing for a word Rahat did not write", () => {
+    expect(libraryDone("given")).toBe("given");
+    expect(libraryDone("toString")).toBeNull();
+    expect(libraryDone("")).toBeNull();
+    expect(W.done.given("Godaan", "Aarav Mehta", "2027-01-11")).toBe("Godaan is given to Aarav Mehta, until 11 Jan 2027.");
+    expect(W.done.returned("Godaan", 7)).toBe("Godaan is back. It was 7 days late.");
+    expect(W.done.returned("Godaan", 0)).toBe("Godaan is back.");
+  });
+
+  it("check 1: says how many books a child has, how many the school allows, and how many were ever late", () => {
+    expect(W.has(0, null)).toBe("No book out");
+    expect(W.has(1, 2)).toBe("1 book out, of 2 allowed");
+    expect(W.lateBooks(0, 0)).toBe("No book was ever late");
+    expect(W.lateBooks(0, 1)).toBe("1 book was late before");
+    expect(W.lateBooks(1, 0)).toBe("1 book late now");
+    expect(W.lateBooks(1, 3)).toBe("1 book late now, 3 books were late before");
+  });
+});
