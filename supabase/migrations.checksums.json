@@ -335,6 +335,7 @@
     "20261227070000_a_late_fee_needs_the_librarians_word.sql": "sha256:9b1deaef48b2f8193c62767c01d50057d74ef5780d6cb7c7a3812d8e968f04a5",
     "20261227090000_tables_grant_only_what_the_app_uses.sql": "sha256:65abfebf4570912fbc0647667b60e6924459c184e31e345a23548e15ea363ba4",
     "20261227110000_last_admin_and_thanks_after_hand_on.sql": "sha256:c99845c8a0124c465a0ab466f6430001d9775372d104db716a5eb6f8469c560a",
+    "20261227120000_initials_tc_are_not_a_transfer_certificate.sql": "sha256:a3c119a47f21d5d47481ea9bd0c39475c761adafc3a03487873315480bb461b5",
     "20261227170000_section_allotment_holder_sees_incoming_childrens_published_marks.sql": "sha256:398a0c7f180f537f16c7b09916a8f322bdbe518492a7acaeaca7d8a746ec24e0"
   }
 }
