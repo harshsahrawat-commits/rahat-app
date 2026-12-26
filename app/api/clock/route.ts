@@ -12,7 +12,7 @@ import { noteLinesOutcome, runNoteLinesClock } from "@/lib/memory/note-lines-clo
 import { memoryCopy } from "@/lib/memory/operations";
 import { productKey } from "@/lib/memory/copy.mjs";
 import { creditHadWork, creditOutcome, readCredit, runCreditWatch } from "@/lib/memory/credit-watch";
-import { claudeCreditHadWork, claudeCreditOutcome, runClaudeCreditWatch, takeClaudeRefusals } from "@/lib/claude-credit";
+import { claudeCreditHadWork, claudeCreditOutcome, runClaudeCreditWatch, takeClaudeOrganizations, takeClaudeRefusals } from "@/lib/claude-credit";
 import { sendEmail } from "@/lib/email/resend";
 import { recheckOutcome, runRecheckClock } from "@/lib/recheck/clock";
 import { leaversOutcome, runLeaversClock } from "@/lib/leaving/clock";
@@ -23,7 +23,8 @@ import { rahatFileInput, uploadInput } from "@/lib/leaving/file-sort-input";
 import { fileServerPdf, printIssue } from "@/lib/documents/issuing";
 import { readDocumentLook } from "@/lib/documents/look-read";
 import { boardOutcome, runBoardClock } from "@/lib/board-circulars/watch";
-import { firecrawlFile, firecrawlPage } from "@/lib/board-circulars/firecrawl";
+import { firecrawlFile, firecrawlPage, takeFirecrawlRefusal } from "@/lib/board-circulars/firecrawl";
+import { firecrawlCreditHadWork, firecrawlCreditOutcome, firecrawlCreditToKeep, readFirecrawlCredit, runFirecrawlCreditWatch } from "@/lib/board-circulars/firecrawl-credit";
 import { readCircularPdf, readerOutcome, runReaderClock } from "@/lib/board-circulars/reader";
 import { jevAsker } from "@/lib/jev/system-one";
 import { boardCircularsEnabled, noteLinesEnabled } from "@/lib/feature-flags";
@@ -47,7 +48,8 @@ import { learnedOutcome, runLearnedClock } from "@/lib/staff-page/learned-clock"
  * (lib/agent/clock.ts), then requests' upkeep and counters
  * (lib/requests/clock.ts), then the cards raised when the calendar changed
  * under a cover (lib/recheck/clock.ts), then, once a day, CBSE's new
- * circulars (lib/board-circulars/watch.ts) and, in the morning's first
+ * circulars (lib/board-circulars/watch.ts), the credit that check runs on
+ * (lib/board-circulars/firecrawl-credit.ts) and, in the morning's first
  * hours, their two plain lines (lib/board-circulars/reader.ts), then the
  * fortnightly review of Feedback and ideas (lib/feedback/clock.ts), then
  * Rahat's sort of leavers' working files to the parts of their work
@@ -152,6 +154,24 @@ export async function POST(request: Request) {
   const board = circularsOn
     ? await runBoardClock(db, { fetchPage: firecrawlPage(), fetchFile: firecrawlFile(), now: () => new Date(), stopBy: runStarted + STOP_STARTING_MS })
     : { outcome: "skipped" as const, kept: 0, notFetched: 0 };
+  // The credit that check runs on, read once a day right after it, so a
+  // refusal or low credit is emailed the same morning.
+  const firecrawlCredit = await runFirecrawlCreditWatch(db, {
+    key: circularsOn ? process.env.FIRECRAWL_API_KEY?.trim() || null : null,
+    refusal: takeFirecrawlRefusal(),
+    now: new Date(),
+    env: process.env,
+    read: (key) => readFirecrawlCredit(key),
+    send: sendEmail,
+    stopBy: runStarted + STOP_STARTING_MS,
+  });
+  // Saved at once, as Supermemory's: CBSE's page is not asked for again today,
+  // so a run that dies later must not lose the refusal, nor email it twice.
+  const keptFirecrawl = firecrawlCreditToKeep(firecrawlCredit) ? { firecrawlCredit } : {};
+  if (started.data && firecrawlCreditToKeep(firecrawlCredit)) {
+    const kept = await db.from("clock_runs").update({ summary: { credit, ...keptFirecrawl } }).eq("id", started.data.id);
+    if (kept.error) console.error("[clock] recording the Firecrawl credit warning failed:", kept.error.code, kept.error.message);
+  }
   // Each new circular's two lines and judgments: a few Claude and JEV calls
   // in the morning's first hours, started only before the moment to stop.
   // JEV gets longer than a notice's five seconds: nobody waits on the clock.
@@ -168,7 +188,7 @@ export async function POST(request: Request) {
   // Saved at once, as the credit warning: later mornings count these tries, so
   // a run that dies later must not lose one Claude was paid for.
   if (started.data && Object.keys(boardReading.misses).length > 0) {
-    const kept = await db.from("clock_runs").update({ summary: { credit, boardReading } }).eq("id", started.data.id);
+    const kept = await db.from("clock_runs").update({ summary: { credit, ...keptFirecrawl, boardReading } }).eq("id", started.data.id);
     if (kept.error) console.error("[clock] recording the circulars' failed tries failed:", kept.error.code, kept.error.message);
   }
   // The fortnightly review of feedback: one quick call to Anthropic's batches at most, so last.
@@ -204,21 +224,29 @@ export async function POST(request: Request) {
   // Claude's refusals for want of credit, or of the key or the account,
   // whichever part met them, so after the last call to Claude: one email of
   // each kind to the Rahat team a day.
+  // Whose account answered is kept with the run, so a refusal is never put down to another account.
+  const claudeOrganizations = takeClaudeOrganizations();
   const claudeCredit = await runClaudeCreditWatch(db, {
     refused: takeClaudeRefusals(),
+    organizations: claudeOrganizations,
     now: new Date(),
     env: process.env,
     send: sendEmail,
     // Five seconds before the function is stopped, to record the run.
     endBy: runStarted + maxDuration * 1000 - 5_000,
   });
-  // The answer keeps counts only; the run's record keeps the circulars' ids.
+  // The answer keeps counts only; the run's record keeps the circulars' ids
+  // and those of the leavers' files Claude's service failed on.
   const boardCounts = { read: boardReading.read, failed: boardReading.failed, waiting: boardReading.waiting, trouble: boardReading.trouble };
+  const { listFailed, sorted, notSure, failed, callsFailed, waiting, inputTokens, outputTokens } = fileSort;
+  const fileSortCounts = { listFailed, sorted, notSure, failed, callsFailed, waiting, inputTokens, outputTokens };
+  const firecrawlCounts = { checked: firecrawlCredit.checked, remaining: firecrawlCredit.remaining, emailed: firecrawlCredit.emailed };
   const outcome = runOutcome(
     memoryOutcome(memory),
     // The credit warning counts only in an hour it did something: most hours it has nothing to read or send.
     ...(creditHadWork(credit) ? [creditOutcome(credit)] : []),
     ...(claudeCreditHadWork(claudeCredit) ? [claudeCreditOutcome(claudeCredit)] : []),
+    ...(firecrawlCreditHadWork(firecrawlCredit) ? [firecrawlCreditOutcome(firecrawlCredit)] : []),
     habitsOutcome(habits),
     // The checks count only in an hour they had children: after each child's
     // check for the day the list is empty, as the feedback review's idle hours.
@@ -259,14 +287,14 @@ export async function POST(request: Request) {
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort, fileCopy, claudeCredit } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort, fileCopy, claudeCredit, claudeOrganizations, firecrawlCredit } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, transfer, board, boardReading: boardCounts, feedback, fileSort, fileCopy, claudeCredit }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, transfer, board, boardReading: boardCounts, feedback, fileSort: fileSortCounts, fileCopy, claudeCredit, firecrawlCredit: firecrawlCounts }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";

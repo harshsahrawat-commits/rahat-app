@@ -27,6 +27,8 @@ export type Question = {
   requestKey: string;
   /** The bar says so when no word of the question was spoken: `spoken: "no"`. Anything else counts as spoken (#1550). */
   typed: boolean;
+  /** The request Rahat last answered with "Which Section?" in this bar (lib/agent/pages.ts, #1583); null when none. */
+  after: string | null;
   body: Record<string, unknown>;
 };
 
@@ -34,6 +36,9 @@ export type Question = {
 // retry or two, and a stop on a page or a script asking in a loop. One limit
 // across both sides, by the person.
 const limiter = createRateLimiter({ windowMs: 60_000, max: 20 });
+
+/** The longest request the bar sends back after Rahat's "Which Section?". */
+const MAX_AFTER = 300;
 
 /** The page the question was asked from, as the browser names it: a path, kept short. */
 function placeFrom(value: unknown): string | null {
@@ -54,7 +59,9 @@ export async function questionFrom(req: Request): Promise<{ ok: true; question: 
   if (!isUuid(body.requestKey) || (chatId !== null && !isUuid(chatId))) return { ok: false, response: barJson({ ok: false, error: BAR_WORDS.unreachable }, 400) };
   if (words.trim().length === 0) return { ok: false, response: barJson({ ok: false, error: BAR_WORDS.refused.empty }, 400) };
   if (words.trim().length > MAX_WORDS) return { ok: false, response: barJson({ ok: false, error: BAR_WORDS.refused.too_long }, 400) };
-  return { ok: true, question: { words, chatId: chatId as string | null, place: placeFrom(body.place), requestKey: body.requestKey, typed: body.spoken === "no", body } };
+  // Only a short request is ever asked about (pages.ts reads eight words at most), so anything longer is set aside.
+  const after = typeof body.after === "string" && body.after.trim().length > 0 && body.after.length <= MAX_AFTER ? body.after : null;
+  return { ok: true, question: { words, chatId: chatId as string | null, place: placeFrom(body.place), requestKey: body.requestKey, typed: body.spoken === "no", after, body } };
 }
 
 /** Null when the person may ask now; otherwise the 429 that says to wait. */
