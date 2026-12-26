@@ -69804,7 +69804,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 4b: once Anita's admin account is Kavita's, School Two cannot give that sign-in a place under Anita's address, or under none, as a teacher, as its bus marshal or as a mother; under Kavita's address, the one it signs in with now, it can", async () => {
+    it("check 4b: once Anita's admin account is Kavita's, School Two cannot give that sign-in a place under Anita's address, or under none, as a teacher, as its bus marshal or as a mother, new or already on its lists; under Kavita's address, the one it signs in with now, it can", async () => {
       // A school saving Anita at the very moment of the hand-over had looked
       // her address up before it: what it saves names Anita's address, but the
       // sign-in it carries is now Kavita's (part 68's second reading of #1571).
@@ -69819,6 +69819,45 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         for (const sql of [marshal, teacher, mother]) {
           expect(await hintFrom(sql, [S2, ADM, "adm@example.test"]), sql).toBe("admin_hand_on_moved");
           expect(await hintFrom(sql, [S2, ADM, null]), sql).toBe("admin_hand_on_moved");
+        }
+        // Someone already on School Two's lists with no sign-in yet, given
+        // that sign-in later: its marshal from Edit (#1886, part 68's third
+        // reading of #1571), a teacher, a mother. The same refusal; under
+        // Kavita's address the marshal and the teacher go in, and the mother
+        // is refused only because an admin's sign-in is never a parent's
+        // (20261005240000, parent_is_admin).
+        const already = [
+          {
+            table: "staff",
+            column: "bus_user_id",
+            asKavita: "no error",
+            id: await insId(
+              "insert into staff (school_id, kind_id, full_name) select $1, k.id, 'Anita, marshal at School Two' from staff_kinds k where k.school_id = $1 and k.built_in_key = 'marshal' returning id",
+              [S2],
+            ),
+          },
+          {
+            table: "staff",
+            column: "user_id",
+            asKavita: "no error",
+            id: await insId("insert into staff (school_id, role, full_name) values ($1, 'teacher', 'Anita at School Two') returning id", [S2]),
+          },
+          {
+            table: "guardians",
+            column: "user_id",
+            asKavita: "parent_is_admin",
+            id: await insId("insert into guardians (school_id, full_name) values ($1, 'Anita, a mother at School Two') returning id", [S2]),
+          },
+        ];
+        for (const { table, column, asKavita, id } of already) {
+          const signIn = `update ${table} set ${column} = $2, email = $3 where id = $1`;
+          expect(await hintFrom(signIn, [id, ADM, "adm@example.test"]), signIn).toBe("admin_hand_on_moved");
+          expect(await hintFrom(signIn, [id, ADM, null]), signIn).toBe("admin_hand_on_moved");
+          expect(await hintFrom(signIn, [id, ADM, KAVITA]), signIn).toBe(asKavita);
+          if (asKavita === "no error") {
+            expect((await client.query(`select ${column} as sign_in, email from ${table} where id = $1`, [id])).rows, signIn).toEqual([{ sign_in: ADM, email: KAVITA }]);
+          }
+          await client.query(`delete from ${table} where id = $1`, [id]);
         }
         expect(await hintFrom(teacher, [S2, ADM, KAVITA.toUpperCase()])).toBe("no error");
         // Mrs Sharma's sign-in was never handed on, so its places are as before.
