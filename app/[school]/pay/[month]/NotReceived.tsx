@@ -11,7 +11,9 @@
  * it went to (?sent=1), as the New message form does.
  *
  * Since D6 it goes to Finance while the school has it switched on, and to one
- * person who looks after salaries otherwise; the screen names whichever.
+ * person who looks after salaries otherwise; the screen names whichever, and
+ * the day it is needed by, which Rahat sets: once late it moves up the line,
+ * as far as the principal (audit F-034 b, migration 20261222220000).
  *
  * The request key is made once per place it goes to and kept while the page
  * is open (through Cancel too), so a second press, or a retry after an answer
@@ -25,11 +27,12 @@ import Button from "@/components/ui/Button";
 import { FormMessage, TextAreaField } from "@/app/[school]/admin/ui/fields";
 import { sayPayNotReceived, whomToAskAboutPay, type PayContact } from "@/app/actions/pay-ask";
 import { PROSE } from "@/lib/page-frame";
+import { dayWords } from "@/lib/pay/payslip";
 import { PAY_WORDS } from "@/lib/pay/words";
 
 const words = PAY_WORDS.notReceived;
 
-type Step = { at: "closed" } | { at: "nobody" } | { at: "ready"; contact: PayContact };
+type Step = { at: "closed" } | { at: "nobody" } | { at: "ready"; contact: PayContact; neededBy: string | null };
 
 export default function NotReceived({ school, month }: { school: string; month: string }) {
   const [step, setStep] = useState<Step>({ at: "closed" });
@@ -52,14 +55,14 @@ export default function NotReceived({ school, month }: { school: string; month: 
           setError(found.error);
           return;
         }
-        setStep(found.contact ? { at: "ready", contact: found.contact } : { at: "nobody" });
+        setStep(found.contact ? { at: "ready", contact: found.contact, neededBy: found.neededBy } : { at: "nobody" });
       } catch {
         setError(words.loadFailed);
       }
     });
   }
 
-  function send(contact: PayContact) {
+  function send(contact: PayContact, neededBy: string | null) {
     setError(null);
     const route = `${contact.kind}:${contact.id}`;
     const requestKey = keyFor(route);
@@ -71,7 +74,7 @@ export default function NotReceived({ school, month }: { school: string; month: 
           return;
         }
         // It goes somewhere else now: its name, and Send again.
-        if (result.contact) setStep({ at: "ready", contact: result.contact });
+        if (result.contact) setStep({ at: "ready", contact: result.contact, neededBy });
         setError(result.error);
       } catch {
         // The answer never came: the same key on the next press sends at most one request.
@@ -112,12 +115,13 @@ export default function NotReceived({ school, month }: { school: string; month: 
           className="mt-4 flex flex-col gap-5"
           onSubmit={(e) => {
             e.preventDefault();
-            send(step.contact);
+            send(step.contact, step.neededBy);
           }}
         >
           <p className={`text-[18px] leading-[1.55] text-text ${PROSE}`}>
             {step.contact.kind === "department" ? words.goesToDepartment(step.contact.name) : words.goesTo(step.contact.name)}
           </p>
+          {step.neededBy ? <p className={`-mt-2 text-[15px] leading-[1.55] text-muted ${PROSE}`}>{words.climbs(dayWords(step.neededBy))}</p> : null}
           <TextAreaField
             id="not-received-note"
             label={words.noteLabel}

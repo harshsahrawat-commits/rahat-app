@@ -216,6 +216,7 @@ export const removeDayChange: ChangeSpec<DayRemove> = {
     ...(d.tell ? [cap(`${told(d.day.classes)}: "${tellSentence({ change: "removed", day: tellDayOf(d.day) })}"`), TELL_LINE] : d.inWindow ? [NOT_TOLD_LINE] : []),
   ],
   fields: [],
+  deletes: (d) => ({ what: `${d.day.name.trim()} from the calendar`, note: d.tell ? TELL_LINE : undefined }),
 };
 
 // ── Titles and summaries ───────────────────────────────────────────────────

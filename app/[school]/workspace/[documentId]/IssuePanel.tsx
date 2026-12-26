@@ -94,6 +94,7 @@ export default function IssuePanel({
   documentId,
   mode = "issue",
   title: firstTitle,
+  note: firstNote = "",
   start,
   sent,
   replaceable = [],
@@ -113,6 +114,8 @@ export default function IssuePanel({
   /** Issue it (the principal and the admin), or send it to them to be issued (everyone else who may edit it). */
   mode?: "issue" | "send";
   title: string;
+  /** Send: the note it starts with, for a certificate a family asked for. */
+  note?: string;
   start: IssueStart;
   /** The kind the document was sent to be issued as, when it waits to be issued. */
   sent?: { kind: IssueKind } | null;
@@ -148,7 +151,7 @@ export default function IssuePanel({
   const [kind, setKind] = useState<IssueKind | "">(firstKind !== "" && offered.includes(firstKind) ? firstKind : "");
   const [picked, setPicked] = useState<FormatChild | null>(null);
   const [title, setTitle] = useState(firstTitle);
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(firstNote);
   const [showFamily, setShowFamily] = useState(true);
   const [replacing, setReplacing] = useState(true);
   const [asking, setAsking] = useState(false);
@@ -468,6 +471,7 @@ export default function IssuePanel({
               />
               {rows.length > (iSign ? 0 : 1) ? (
                 <div>
+                  {/* delete-confirm-allow: takes an unsaved signer row off the form; nothing saved is deleted. */}
                   <TextButton type="button" onClick={() => setRows((all) => all.filter((x) => x.key !== row.key))}>
                     {sw.remove}
                   </TextButton>

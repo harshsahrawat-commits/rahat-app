@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { fetchRemarks } from "./parent-api";
-import { meetingHeading, remarkTitle, type ChildRemarks } from "./remarks-view";
+import { meetingHeading, remarkByline, remarkTitle, type ChildRemarks } from "./remarks-view";
 import type { Loaded } from "./parent-view";
 import { PARENT_COPY } from "./copy";
 import { PROSE } from "@/lib/page-frame";
@@ -18,7 +18,7 @@ const COPY = PARENT_COPY.remarks;
  * Each remark is a card: its subject (or "About Aarav as a whole" for the
  * remark about the child as a whole, which comes first and takes the whole
  * row), the teacher's words as they wrote them, and their name beneath (a
- * decision of 21 September 2026). As many cards a row as the column has room
+ * decision of 21 September 2026) with the day they wrote it (audit F-267). As many cards a row as the column has room
  * for, measured on the column itself, since the menu and the rail take their
  * share (#94).
  */
@@ -65,7 +65,7 @@ export default function RemarksSection({ studentId, childName }: { studentId: st
                       <article aria-label={remarkTitle(remark, childName)} className="rounded-md border border-border bg-bg px-5 py-4">
                         <h4 className="font-heading font-semibold text-text text-[18px] leading-[1.3]">{remarkTitle(remark, childName)}</h4>
                         <p className="mt-2 max-w-[75ch] whitespace-pre-line text-text text-[18px] leading-[1.6]">{remark.body}</p>
-                        <p className="mt-3 text-muted text-[15px]">{COPY.by(remark.writtenBy)}</p>
+                        <p className="mt-3 text-muted text-[15px]">{remarkByline(remark)}</p>
                       </article>
                     </li>
                   ))}

@@ -19,7 +19,7 @@ vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin })
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
-import { removePassMark, saveClassWord, saveCoverRules, saveLateWorkStepDays, saveLongLeavePlanDays, saveNoticePeriod, saveParentsMayMessage, savePassMark, saveSchoolDetails, saveSectionWord, saveStandingAnswerHours } from "./setup-settings";
+import { removePassMark, saveClassWord, saveCoverRules, saveLateWorkStepDays, saveLongLeavePlanDays, saveNoticePeriod, saveEarlyCollection, saveParentsMayMessage, savePassMark, saveSchoolDetails, saveSectionWord, saveStandingAnswerHours } from "./setup-settings";
 
 const SCHOOL = "school-1";
 const STAFF = "staff-admin";
@@ -561,6 +561,73 @@ describe("saveParentsMayMessage", () => {
     mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
     expect(await saveParentsMayMessage("sunrise", "all_staff")).toEqual({ ok: false, error: NOT_ADMIN });
     expect(supabase.calls).toHaveLength(0);
+  });
+});
+
+describe("saveEarlyCollection: the admin names who may collect a child early (audit F-012 c, F-100 c)", () => {
+  it("refuses a choice that is not one of the three before asking the database anything", async () => {
+    setup();
+    expect(await saveEarlyCollection("sunrise", "anyone", "")).toEqual({ ok: false, error: "Choose one of the words offered.", field: "value" });
+    expect(await saveEarlyCollection("sunrise", "office_list", "anyone")).toEqual({ ok: false, error: "Choose one of the words offered.", field: "value" });
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("saves the office's list as the school's rule, records it and redraws the school's pages", async () => {
+    const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-9" }] } });
+    expect(await saveEarlyCollection("sunrise", "office_list", "")).toEqual({ ok: true, id: "set-9" });
+    expect(supabase.callsFor("school_settings").find((c) => c.method === "upsert")?.args[0]).toEqual({
+      school_id: SCHOOL,
+      key: "early_collection",
+      value: "office_list",
+    });
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "school_setting.updated", payload: { key: "early_collection", value: "office_list" } });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("turns early collection off again when Off is chosen, by removing the school's row", async () => {
+    const supabase = setup({
+      "school_settings.select": { data: { value: "parents_only" }, error: null },
+      "school_settings.delete": { data: [{ id: "set-9" }] },
+    });
+    expect(await saveEarlyCollection("sunrise", "", "parents_only")).toEqual({ ok: true });
+    // The present choice is read first, then the row removed: both this school's early collection row alone.
+    expect(supabase.callsFor("school_settings").filter((c) => c.method === "eq").map((c) => c.args)).toEqual([
+      ["school_id", SCHOOL],
+      ["key", "early_collection"],
+      ["school_id", SCHOOL],
+      ["key", "early_collection"],
+    ]);
+    expect(supabase.callsFor("school_settings").some((c) => c.method === "upsert")).toBe(false);
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "school_setting.removed", payload: { key: "early_collection", value: null } });
+  });
+
+  it("passes on the gate's refusal and writes nothing for anyone but the admin", async () => {
+    const supabase = setup();
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await saveEarlyCollection("sunrise", "parents_only", "")).toEqual({ ok: false, error: NOT_ADMIN });
+    expect(supabase.calls).toHaveLength(0);
+  });
+
+  it("saves nothing when another admin chose Family list since Anita's page opened on Parents only, and tells her page Family list, so her Save to Office list asks first", async () => {
+    const supabase = setup({ "school_settings.select": { data: { value: "family_list" }, error: null } });
+    expect(await saveEarlyCollection("sunrise", "office_list", "parents_only")).toEqual({
+      ok: false,
+      error: "Nothing was saved: this changed since the page opened, and it is now Family list. Save again if you still want your choice.",
+      present: "family_list",
+    });
+    expect(supabase.callsFor("school_settings").some((c) => c.method === "upsert" || c.method === "delete")).toBe(false);
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it("saves nothing when early collection was turned off since Anita's page opened on Office list, and tells her page Off", async () => {
+    setup({ "school_settings.select": { data: null, error: null } });
+    expect(await saveEarlyCollection("sunrise", "family_list", "office_list")).toMatchObject({ ok: false, present: null });
+  });
+
+  it("says try again and saves nothing when the present choice cannot be read", async () => {
+    const supabase = setup({ "school_settings.select": { data: null, error: { message: "timeout" } } });
+    expect(await saveEarlyCollection("sunrise", "office_list", "")).toEqual({ ok: false, error: "Couldn't save. Try again in a moment." });
+    expect(supabase.callsFor("school_settings").some((c) => c.method === "upsert")).toBe(false);
   });
 });
 

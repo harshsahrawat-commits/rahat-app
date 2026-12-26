@@ -82,19 +82,31 @@ export type CardTermChoice = { id: string; name: string; marks: boolean };
  * at: the latest term begun that has published marks, else the latest term
  * begun, else the first (the brief's "the latest term with marks comes
  * first"). No current session, or one without terms, gives none.
+ *
+ * For a child who has left (`leaver`), the terms are those they had a place in,
+ * of their last session: none of the next session's is theirs, nor a term that
+ * began after their last day, and their family still asks for a certificate
+ * for 90 days.
  */
-export async function readCardTerms(db: Db, schoolId: string, today: string): Promise<{ terms: CardTermChoice[]; first: string | null }> {
-  const school = readData(await db.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle());
-  if (!school?.current_session_id) return { terms: [], first: null };
-  const rows =
+export async function readCardTerms(db: Db, schoolId: string, today: string, leaver?: string): Promise<{ terms: CardTermChoice[]; first: string | null }> {
+  const places = leaver
+    ? (readData(
+        await db.from("enrollments").select("session_id, valid_from, valid_to").eq("school_id", schoolId).eq("student_id", leaver).lte("valid_from", today).order("valid_from", { ascending: false }),
+      ) ?? [])
+    : [];
+  const sessionId = places[0]?.session_id ?? readData(await db.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle())?.current_session_id;
+  if (!sessionId) return { terms: [], first: null };
+  const all =
     readData(
       await db
         .from("session_terms")
         .select("id, name, starts_on, ends_on")
         .eq("school_id", schoolId)
-        .eq("session_id", school.current_session_id)
+        .eq("session_id", sessionId)
         .order("starts_on"),
     ) ?? [];
+  // The terms they held a place in, as readCardRecords() asks: a card for any other has no place to print.
+  const rows = places.length > 0 ? all.filter((t) => places.some((p) => p.session_id === sessionId && p.valid_from <= t.ends_on && (p.valid_to === null || p.valid_to >= t.starts_on))) : all;
   const begun = rows.filter((t) => t.starts_on <= today);
   const counts = await Promise.all(
     begun.map(async (t) =>

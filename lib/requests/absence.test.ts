@@ -11,6 +11,7 @@ import {
   isAbsenceNote,
   isAbsenceReason,
   lastChangeableDay,
+  markedLine,
   noteWith,
   registerOffer,
   toldLine,
@@ -56,6 +57,7 @@ const note = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   expiresOn: "2026-11-17",
   closedAt: "2026-11-10T06:00:00Z",
   closedSide: "asker",
+  closedBy: null,
   declineReason: null,
   declineWords: null,
   closesBy: null,
@@ -164,10 +166,35 @@ describe("the Class teacher's register note", () => {
     expect(registerOffer({ ...fix, state: "done" }, { status: "absent", notes: null }, null, TODAY)).toEqual({ kind: "none" });
   });
 
+  it("tells a Class teacher who marked Aarav present to write to Sunita Mehta, who sent the correction", () => {
+    expect(markedLine("Aarav", { side: "recipient", askerName: "Sunita Mehta" })).toBe("Marked Aarav present. Write to Sunita Mehta below to say so.");
+  });
+
+  it("tells Ms Rao, who marked Kabir present on the correction she sent as his mother, to press Done, never to write to herself (#934)", () => {
+    expect(markedLine("Kabir", { side: "asker", askerName: "Meera Rao" })).toBe("Marked Kabir present. Press Done below to close it.");
+  });
+
   it("proposes nothing once the day has locked, and nothing to the asker or on any other conversation", () => {
     expect(registerOffer(note({ aboutOn: "2026-11-03" }), { status: "absent", notes: null }, "Unwell.", TODAY)).toEqual({ kind: "locked" });
     expect(registerOffer(note({ side: "asker" }), { status: "absent", notes: null }, "Unwell.", TODAY)).toEqual({ kind: "none" });
     expect(registerOffer(note({ aboutOn: null }), { status: "absent", notes: null }, "Unwell.", TODAY)).toEqual({ kind: "none" });
+  });
+
+  it("offers Ms Rao, the only Class teacher of 3-A, Add note on the reason she sent about Kabir, which Rahat sent to the office (#934)", () => {
+    // Rahat never offers a parent themselves, so her own reason went to the office; on the staff side she reads it as its
+    // asker. Whether she takes 3-A's attendance register that day is the database's to say (may_take_register(), asked by
+    // the page), not whom the note went to (the coordinator's choice of 22 December 2026, 13:32 UTC).
+    const office = { kind: "office" as const, staffId: null, studentId: null, name: "The office", label: null, departmentId: "office", claimedBy: null, handedAt: null, accepted: false, acceptedBy: null, firstReplyAt: null, reachedAt: "2026-11-10T06:00:00Z" };
+    const hers = note({ side: "asker", askerName: "Meera Rao", recipient: office });
+    expect(registerOffer(hers, { status: "absent", notes: null }, "Unwell.", TODAY, "t1")).toEqual({ kind: "add_note", note: "Unwell (Meera Rao)" });
+    expect(registerOffer({ ...hers, neededBy: "2026-11-16", state: "open" }, { status: "absent", notes: null }, "Kabir was at school", TODAY, "t1")).toEqual({ kind: "mark_present" });
+    // Kabir's father wrote to her by name, as Kabir's Class teacher: the same.
+    const byName = note({ side: "asker", askerName: "Vikram Rao" });
+    expect(registerOffer(byName, { status: "absent", notes: null }, "Unwell.", TODAY, "t1")).toEqual({ kind: "add_note", note: "Unwell (Vikram Rao)" });
+  });
+
+  it("offers no register note on the family side, where Ms Rao reads her own reason as Kabir's mother (#934)", () => {
+    expect(registerOffer(note({ side: "asker" }), { status: "absent", notes: null }, "Unwell.", TODAY)).toEqual({ kind: "none" });
   });
 
   it("says the child and the day above the register buttons, which only say Add note and Mark present", () => {

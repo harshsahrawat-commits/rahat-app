@@ -202,11 +202,14 @@ jobs:
         run: scripts/ci-runner/chromium.sh
 
       - name: Typecheck
-        # A whole check without the incremental cache needs about 2.3 to 2.7 GB
-        # (tsc --extendedDiagnostics, 9 November 2026), past Node's default heap
-        # on the runner: #665 ran out of memory here. 4 GB, as for the build.
+        # The only step that type-checks the test files: the build leaves them
+        # out (tsconfig.build.json). A whole check without the incremental
+        # cache needed about 3.8 GB on 23 December 2026 (tsc
+        # --extendedDiagnostics), just under the 4 GB it had (#1773). #665 ran
+        # out of Node's default heap here. 6 GB; GitHub's runner has 16 while the
+        # repository is public, 8 while it is private.
         env:
-          NODE_OPTIONS: --max-old-space-size=4096
+          NODE_OPTIONS: --max-old-space-size=6144
         run: npm run typecheck
 
       - name: Lint
@@ -216,10 +219,10 @@ jobs:
         run: npm test
 
       - name: Build
-        # next build type-checks the whole project again in a worker, which
-        # now needs about 2 GB: on 5 November 2026 it ran out of Node 22's
-        # default heap on #611 twice, and a 2 GB heap fails on main too (#613).
-        # 4 GB leaves room on the runner.
+        # next build type-checks the app again in a worker, without its tests
+        # (tsconfig.build.json, named in next.config.ts): about 2.8 GB on 23
+        # December 2026, where the whole project had stopped fitting (#1773).
+        # It ran out of Node 22's default heap before (#611, #613). 4 GB.
         #
         # --no-lint: next build would also run ESLint over app/, components/
         # and lib/, in a second worker beside that type check, each worker
@@ -264,8 +267,8 @@ jobs:
 
     env:
       RLS_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
-      # As in Quality gates. The slowest RLS test takes nearly 5 seconds even
-      # natively (#838), and one timeout fails the tests after it in its group.
+      # As in Quality gates. The Mac runs these several times slower than
+      # GitHub's machines, and a test past its limit fails the check (#838).
       TEST_TIME_SCALE: ${{ (vars.CI_RUNNER == 'mac' && github.event.repository.private && github.head_ref != 'shared-rules-copy') && '8' || '1' }}
 
     steps:
@@ -301,6 +304,24 @@ jobs:
               process.exit(1);
             });
           '
+
+      # A database change numbered below one already on main reaches production
+      # after it; supabase/production-order.integration.test.ts then compares
+      # that order with a fresh database's. The first parent of the commit
+      # checked out is main as this change found it. A run started by hand checks
+      # out the branch itself, whose first parent is only its own last commit, so
+      # there main's list is read from main.
+      - name: List the migrations main holds
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            git fetch --no-tags --depth=1 origin main
+            main=FETCH_HEAD
+          else
+            git fetch --no-tags --depth=2 origin "$GITHUB_SHA"
+            main=HEAD^1
+          fi
+          git ls-tree --name-only "$main" supabase/migrations/ > "$RUNNER_TEMP/main-migrations.txt"
+          echo "MAIN_MIGRATIONS_FILE=$RUNNER_TEMP/main-migrations.txt" >> "$GITHUB_ENV"
 
       - name: RLS integration tests
         run: npm run test:rls

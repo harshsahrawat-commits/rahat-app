@@ -18,7 +18,10 @@ import { MARKS_COPY } from "./copy";
 const COPY = MARKS_COPY.results;
 
 function cellText(mark: MarkValue | undefined): string {
-  if (!mark || mark.kind === "none") return COPY.dash;
+  // Not in the test's group on its day (or not in the person's reach).
+  if (!mark) return COPY.dash;
+  // In the group, published with this child blank: never a zero (Harsh, 22 December 2026, audit F-268).
+  if (mark.kind === "none") return COPY.noMark;
   return mark.kind === "absent" ? COPY.absent : formatMarks(mark.value);
 }
 

@@ -158,11 +158,14 @@ const CHILD_REMARKS = [
   { school_id: "school", student_id: "c2", subject_id: null, writer_staff_id: GUPTA, shared_at: null },
   { school_id: "school", student_id: "c3", subject_id: null, writer_staff_id: KAPOOR, shared_at: "2026-11-20T10:00:00Z" },
 ];
-// Notices: one to 6-B, one to Child c1, and one to a child of another Section, each due after today.
+// Notices: one to 6-B, one to Child c1, and one to a child of another Section, each due after today; and one to
+// c1's family asking for a reply, its deadline passed and its replies still open until 6 January, that Mrs Gupta
+// closed on 3 January (should-have a46), so no reply can come any more.
 const NOTICES = [
-  { school_id: "school", id: "n-sec", title: "Sports day kit", due_on: "2027-01-08", withdrawn_at: null, section_id: SIXB, student_id: null, teaching_group_id: null, sent_at: "2026-12-30T05:00:00Z", asks_reply: false },
-  { school_id: "school", id: "n-c1", title: "Fee receipt", due_on: "2027-01-06", withdrawn_at: null, section_id: null, student_id: "c1", teaching_group_id: null, sent_at: "2026-12-30T05:00:00Z", asks_reply: false },
-  { school_id: "school", id: "n-far", title: "Elsewhere", due_on: "2027-01-07", withdrawn_at: null, section_id: null, student_id: "far", teaching_group_id: null, sent_at: "2026-12-30T05:00:00Z", asks_reply: false },
+  { school_id: "school", id: "n-sec", title: "Sports day kit", due_on: "2027-01-08", withdrawn_at: null, closed_at: null, section_id: SIXB, student_id: null, teaching_group_id: null, sent_at: "2026-12-30T05:00:00Z", asks_reply: false },
+  { school_id: "school", id: "n-c1", title: "Fee receipt", due_on: "2027-01-06", withdrawn_at: null, closed_at: null, section_id: null, student_id: "c1", teaching_group_id: null, sent_at: "2026-12-30T05:00:00Z", asks_reply: false },
+  { school_id: "school", id: "n-far", title: "Elsewhere", due_on: "2027-01-07", withdrawn_at: null, closed_at: null, section_id: null, student_id: "far", teaching_group_id: null, sent_at: "2026-12-30T05:00:00Z", asks_reply: false },
+  { school_id: "school", id: "n-trip", title: "Trip consent", due_on: "2027-01-02", withdrawn_at: null, closed_at: "2027-01-03T05:00:00Z", section_id: null, student_id: "c1", teaching_group_id: null, sent_at: "2026-12-30T05:00:00Z", asks_reply: true },
 ];
 const MESSAGES = [
   { school_id: "school", id: "m1", title: "Bus timing", asker_name: "Anita Sharma", state: "open", last_message_at: "2026-12-30T10:00:00Z", about_student_id: "c2", about_section_id: null },
@@ -174,12 +177,12 @@ const REQUESTS = [
   { school_id: "school", id: "r3", title: "Answered", asker_name: "Mohan Das", sent_on: "2026-12-22", state: "done", "request_recipients.current": true, "request_recipients.department_id": DEPT },
 ];
 
-function partsActor(role: string, staffId: string): StaffActor {
+function partsActor(role: string, staffId: string, moreMessages: readonly Record<string, unknown>[] = []): StaffActor {
   const supabase = createMockSupabase({
     responses: {
       "remarks.select": (chain) => ({ data: filtered(CHILD_REMARKS, chain).map((r) => ({ student_id: r.student_id })), error: null }),
       "notices.select": (chain) => ({ data: filtered(NOTICES, chain), error: null }),
-      "requests.select": (chain) => ({ data: filtered([...MESSAGES, ...REQUESTS], chain), error: null }),
+      "requests.select": (chain) => ({ data: filtered([...MESSAGES, ...moreMessages, ...REQUESTS], chain), error: null }),
       "rpc.handover_section_tests": { data: [{ teaching_group_id: "Hindi, 6-B", held: 2, published: 1, to_come: 3 }], error: null },
     },
   });
@@ -194,7 +197,7 @@ describe("a Class teacher part", () => {
     expect(await ctItem(contentsViewer(partsActor("teacher", KAPOOR), GUPTA), "remarks")).toEqual(["4 of 5 children have no remark as a whole yet for the next parents' meeting."]);
   });
 
-  it("lists the notices to 6-B and to its children, never one to a child of another Section, and the families' messages", async () => {
+  it("lists the notices to 6-B and to its children, never one to a child of another Section or one closed past its deadline (should-have a46), and the families' messages", async () => {
     expect(await ctItem(contentsViewer(partsActor("teacher", KAPOOR), GUPTA), "open")).toEqual([
       "Notice: Fee receipt, due Wednesday, 6 January 2027",
       "Notice: Sports day kit, due Friday, 8 January 2027",
@@ -210,6 +213,25 @@ describe("a Class teacher part", () => {
       "Message: Bus timing, from Anita Sharma",
       "Messages sent to a teacher are seen only by that teacher.",
     ]);
+  });
+
+  it("names a substitution request nobody took by its day, never as today's: Take 6-B's attendance on Thursday, 31 December 2026 (#753)", async () => {
+    // Mrs Gupta (teacher; Class teacher of 6-B) asked a colleague on 31 December to take 6-B's attendance that day; nobody did.
+    const untaken = {
+      school_id: "school",
+      id: "m-sub",
+      title: "Take 6-B's attendance today",
+      asker_name: "Meena Gupta",
+      state: "open",
+      last_message_at: "2026-12-31T03:00:00Z",
+      about_student_id: null,
+      about_section_id: SIXB,
+      about_on: "2026-12-31",
+      closes_by: "register",
+      sent_on: "2026-12-31",
+    };
+    const lines = await ctItem(contentsViewer(partsActor("teacher", KAPOOR, [untaken]), GUPTA), "open");
+    expect(lines?.filter((t) => t.startsWith("Message: Take"))).toEqual(["Message: Take 6-B's attendance on Thursday, 31 December 2026, from Meena Gupta"]);
   });
 
   it("names the children below the Class's attendance rule as Your Class counts them over the school year, not by this term's figures", async () => {
@@ -229,7 +251,25 @@ describe("a Class teacher part", () => {
 
 describe("a department part", () => {
   it("lists the requests open with Finance now, never one moved on to someone else or one answered", async () => {
-    const items = await readDepartmentPart(contentsViewer(partsActor("teacher", KAPOOR), GUPTA), "ngps", { part: "head", ref: DEPT, deptId: null });
+    const items = await readDepartmentPart(contentsViewer(partsActor("teacher", KAPOOR), GUPTA), "ngps", { part: "head", ref: DEPT, deptId: null }, "2026-12-22");
     expect(items.find((i) => i.key === "requests")?.lines).toEqual([{ text: "Fee waiver, from Ravi Rao, sent Sunday, 20 December 2026", href: "/ngps/messages/r1" }]);
+  });
+
+  it("names a substitution request that moved to Finance from a colleague who left by its day: Take 6-B's attendance on Monday, 21 December 2026 (#753)", async () => {
+    // Mrs Gupta (teacher; Class teacher of 6-B) asked a colleague on 21 December to take 6-B's attendance that day; the colleague left, and Rahat moved it on.
+    const moved = {
+      school_id: "school",
+      id: "r-sub",
+      title: "Take 6-B's attendance today",
+      asker_name: "Meena Gupta",
+      sent_on: "2026-12-21",
+      about_on: "2026-12-21",
+      closes_by: "register",
+      state: "open",
+      "request_recipients.current": true,
+      "request_recipients.department_id": DEPT,
+    };
+    const items = await readDepartmentPart(contentsViewer(partsActor("teacher", KAPOOR, [moved]), GUPTA), "ngps", { part: "head", ref: DEPT, deptId: null }, "2026-12-22");
+    expect(items.find((i) => i.key === "requests")?.lines?.map((l) => l.text)).toContain("Take 6-B's attendance on Monday, 21 December 2026, from Meena Gupta, sent Monday, 21 December 2026");
   });
 });

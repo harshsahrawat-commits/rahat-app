@@ -1,14 +1,20 @@
 // The Rahat team's user journey (docs/user-journeys.md, journey 13): what a
 // teacher sends under Feedback and ideas reaches the Rahat team's case file
-// for the school, and the team, who are on no school's staff, never see the
-// school's own pages. What it expects comes from decisions already recorded
-// (docs/adapting-plan.md, section 5.1; supabase/seed.sql), never from what
-// the code happens to do.
+// for the school; what the admin asks under Fit my school and Rahat cannot
+// make reaches the team's list, whose question she answers on her own page;
+// and the team, who are on no school's staff, never see the school's own
+// pages. What it expects comes from decisions already recorded
+// (docs/adapting-plan.md, section 5.1; decision cards D-0010 to D-0012 and
+// docs/fit-my-school.md; supabase/seed.sql), never from what the code
+// happens to do.
 import { SCHOOL, expect, step, test, walks } from "./kit";
 
-test("13. Feedback reaches the Rahat team: Tarun sends an idea, and Tara finds it in Dev School's case file but cannot open the school's Students page", async ({ cast }) => {
-  walks("/[school]/feedback", "/sign-in/team/password", "/sign-in/team/code", "/team", "/team/[school]", "/team/[school]/feedback", "/[school]/students");
+test("13. Feedback reaches the Rahat team: Tarun sends an idea and Anita asks for a change under Fit my school; Tara finds the idea in Dev School's case file, asks Anita a question about her request, reads her answer, and cannot open the school's Students page", async ({ cast }) => {
+  walks("/[school]/feedback", "/[school]/fit", "/sign-in/team/password", "/sign-in/team/code", "/team", "/team/[school]", "/team/[school]/feedback", "/[school]/students");
   const idea = "The attendance register should open on my own Section first.";
+  const request = "Tarun should be able to mark 4-B's attendance register on Fridays, when its Class teacher teaches elsewhere.";
+  const question = "From which Friday should this start?";
+  const answer = "From the first Friday of January.";
 
   // Tarun (teacher; Class teacher of 4-A). Only the Rahat team reads it, nobody at his school.
   const tarun = await cast.as("tarun");
@@ -17,6 +23,20 @@ test("13. Feedback reaches the Rahat team: Tarun sends an idea, and Tara finds i
     await tarun.getByRole("textbox", { name: "Feedback" }).fill(idea);
     await tarun.getByRole("button", { name: "Send", exact: true }).click();
     await expect(tarun.getByRole("main").getByText(idea)).toBeVisible();
+  });
+
+  // Anita (admin) asks for a change in her own words. Rahat reads it at once; the
+  // test stack has no model key, so the reading cannot run and the request goes
+  // to the Rahat team, as any request Rahat cannot make does (decision card D-0011;
+  // docs/fit-my-school.md: a reading that fails leaves the request with the team).
+  const anita = await cast.as("anita");
+  const mine = anita.getByRole("listitem").filter({ hasText: request });
+  await step("Step 1b: Anita asks Rahat under Fit my school, and her request goes to the Rahat team with the morning it will be answered by", async () => {
+    await anita.goto(`${SCHOOL}/fit`);
+    await anita.getByRole("textbox", { name: "Your request" }).fill(request);
+    await anita.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(mine.getByText("Sent", { exact: true })).toBeVisible();
+    await expect(mine.getByText(/^With the Rahat team\. You'll have an answer by 8 AM on /)).toBeVisible();
   });
 
   // Tara (Rahat team; on no school's staff) signs in with her password on the team's own sign-in page,
@@ -31,6 +51,34 @@ test("13. Feedback reaches the Rahat team: Tarun sends an idea, and Tara finds i
     await tara.getByRole("link", { name: "Feedback and ideas" }).click();
     await expect(tara.getByRole("heading", { level: 1, name: "Feedback and ideas" })).toBeVisible();
     await expect(tara.getByRole("main").getByText(idea)).toBeVisible();
+  });
+
+  // The team answers what Rahat could not make, on its own home (docs/fit-my-school.md).
+  const theirs = tara.getByRole("listitem").filter({ hasText: request });
+  await step("Step 4: Tara finds Anita's request in the team's list of Fit my school requests and asks her a question back", async () => {
+    await tara.goto("/team");
+    await expect(tara.getByRole("heading", { level: 2, name: "Fit my school requests" })).toBeVisible();
+    await expect(theirs.getByText("Anita Admin Test, Dev School")).toBeVisible();
+    await theirs.getByRole("radio", { name: "Question", exact: true }).check();
+    await theirs.getByRole("textbox", { name: "Message" }).fill(question);
+    await theirs.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(theirs.getByText("Waiting for the admin's answer", { exact: true })).toBeVisible();
+  });
+
+  await step("Step 5: Anita reads the team's question on Fit my school and answers it, and her request is with the team again", async () => {
+    await anita.goto(`${SCHOOL}/fit`);
+    await expect(mine.getByText("Question", { exact: true })).toBeVisible();
+    await expect(mine.getByText(question)).toBeVisible();
+    await mine.getByRole("textbox", { name: "Your answer" }).fill(answer);
+    await mine.getByRole("button", { name: "Answer", exact: true }).click();
+    await expect(mine.getByText("Sent", { exact: true })).toBeVisible();
+    await expect(mine.getByText(answer)).toBeVisible();
+  });
+
+  await step("Step 6: Tara reads Anita's answer under what was said, and the request waits for the team's answer again", async () => {
+    await tara.goto("/team");
+    await expect(theirs.getByText("With the team", { exact: true })).toBeVisible();
+    await expect(theirs.getByText(answer)).toBeVisible();
   });
 
   await step("Finish: Tara cannot open Dev School's Students page, because she is on no school's staff", async () => {

@@ -5,8 +5,8 @@
  * Class teacher and for the admin (audit F-046; lib/attendance/naming.ts).
  * A colleague and a day (today or one of the next fourteen) go to the
  * database's name_register_teacher(), which decides and answers in words
- * when it refuses; the names still to come are listed beneath with "Remove"
- * (a two-step, like every removal). Naming again for the same day replaces
+ * when it refuses; the names still to come are listed beneath with "Remove",
+ * which asks first (components/app/ConfirmDelete.tsx). Naming again for the same day replaces
  * the name. The named teacher finds the attendance in their Waiting for you
  * that day (lib/waiting/register-item.ts). The Name button and each row's
  * Remove save on their own (lib/attendance/naming-box.ts; #1252).
@@ -22,11 +22,12 @@
 
 import { useEffect, useId, useReducer, useState } from "react";
 import { nameRegisterTeacher } from "@/app/actions/attendance-naming";
-import { ConfirmRemove, PrimaryButton } from "@/app/[school]/admin/ui/buttons";
+import { PrimaryButton } from "@/app/[school]/admin/ui/buttons";
 import { useRedrawNudge } from "@/app/[school]/admin/ui/useRedrawNudge";
 import { FormMessage, SelectField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import { NAMING_WORDS as W, canTakeNameAway, type ClassTeacherSpan, type Naming } from "@/lib/attendance/naming";
 import { initialNameBox, nameBoxReducer, nameButtonSaving, removeButtonSaving } from "@/lib/attendance/naming-box";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
 
 export type Colleague = { staffId: string; name: string };
 
@@ -176,13 +177,12 @@ export default function NameATeacher({
                 </span>
               </p>
               {canTakeNameAway(n, { classTeacherSpans, iAmAdmin }) ? (
-                <ConfirmRemove
+                <ConfirmDelete
                   label={W.takeAwayLabel}
                   ariaLabel={W.takeAway(n.staffName)}
-                  question={W.takeAwayQuestion(n.staffName, n.day)}
-                  confirmLabel={W.takeAwayLabel}
+                  what={W.takeAwayWhat(n.staffName, n.day)}
+                  verb="remove"
                   pendingLabel={W.pending}
-                  cancelLabel="Cancel"
                   pending={removeButtonSaving(box, n.day)}
                   error={box.removeError?.day === n.day ? box.removeError.text : null}
                   onConfirm={() => void takeAway(n)}

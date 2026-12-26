@@ -105,10 +105,8 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       ends: (name: string, department: string, day: string) => `${name} leaves ${department} after ${day}.`,
       remove: "Remove",
       removeAria: (name: string, department: string) => `Remove ${name} from ${department}`,
-      removeQuestion: (name: string, department: string) =>
-        `Remove ${name} from ${department}? Use this for someone put in by mistake: their place is taken off as if it was never there.`,
-      removeConfirm: "Remove",
-      removing: "Removing…",
+      removeWhat: (name: string, department: string) => `${name} from ${department}`,
+      removeNote: "Use this for someone put in by mistake: their place is taken off as if it was never there.",
       removed: (name: string, department: string) => `${name} removed from ${department}.`,
       /** The checkbox for the access a place carries (D5): ticked while it does. */
       access: (code: DepartmentAccessCode) => `Sees ${ACCESS_THING[code]}`,

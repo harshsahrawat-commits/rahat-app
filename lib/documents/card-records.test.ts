@@ -348,6 +348,43 @@ describe("readCardTerms", () => {
     ]);
   });
 
+  it("offers a child who has left the terms of their last session, once the school has moved to the next", async () => {
+    // Zoya left on 31 March 2027; in May her family asks for a character certificate, and the school is in 2027-28.
+    const db = createMockSupabase({
+      responses: { "schools.select": { data: { current_session_id: "sess-2" } }, "enrollments.select": { data: [{ session_id: "sess-1", valid_from: "2026-04-01", valid_to: "2027-03-31" }, { session_id: "sess-0", valid_from: "2025-04-01", valid_to: "2026-03-31" }] }, "session_terms.select": { data: TERMS }, "assessments.select": { count: 1 } },
+    });
+    expect((await readCardTerms(db as unknown as Db, SCHOOL, "2027-05-10", "zoya")).first).toBe("term-3");
+    expect(filters(db.callsFor("enrollments"))).toEqual(expect.arrayContaining([["eq", "student_id", "zoya"], ["lte", "valid_from", "2027-05-10"], ["order", "valid_from", { ascending: false }]]));
+    expect(filters(db.callsFor("session_terms"))).toContainEqual(["eq", "session_id", "sess-1"]);
+  });
+
+  // Part 60's review of #1822: Term 2 was offered first, and Make certificate then found no place for her in it.
+  it("offers Zoya, who left on 20 September in Term 1, that term alone in November, when Term 2 has begun and has marks", async () => {
+    const db = createMockSupabase({
+      responses: {
+        "schools.select": { data: { current_session_id: "sess-1" } },
+        "enrollments.select": { data: [{ session_id: "sess-1", valid_from: "2026-04-01", valid_to: "2026-09-20" }] },
+        "session_terms.select": { data: TERMS },
+        "assessments.select": { count: 1 },
+      },
+    });
+    expect(await readCardTerms(db as unknown as Db, SCHOOL, "2026-11-15", "zoya")).toEqual({ terms: [{ id: "term-1", name: "Term 1", marks: true }], first: "term-1" });
+  });
+
+  it("offers Zoya, who joined on 15 November in Term 2 and left in February, Terms 2 and 3 and not the one before she joined", async () => {
+    const db = createMockSupabase({
+      responses: {
+        "schools.select": { data: { current_session_id: "sess-1" } },
+        "enrollments.select": { data: [{ session_id: "sess-1", valid_from: "2026-11-15", valid_to: "2027-02-12" }] },
+        "session_terms.select": { data: TERMS },
+        "assessments.select": { count: 0 },
+      },
+    });
+    const got = await readCardTerms(db as unknown as Db, SCHOOL, "2027-03-01", "zoya");
+    expect(got.terms.map((t) => t.name)).toEqual(["Term 2", "Term 3"]);
+    expect(got.first).toBe("term-3");
+  });
+
   it("falls back to the latest term begun, then the first, and gives none without a current session", async () => {
     expect((await readCardTerms(terms({}), SCHOOL, "2026-11-03")).first).toBe("term-2");
     expect((await readCardTerms(terms({}), SCHOOL, "2026-03-01")).first).toBe("term-1");
