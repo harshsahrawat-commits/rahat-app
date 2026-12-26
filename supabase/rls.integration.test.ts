@@ -238,6 +238,20 @@ grant usage on schema public to anon, authenticated, service_role;
 -- server's own key, gets it too, as on hosted, so a revoke that forgets it
 -- fails here as well (#1416, migration 20261216190000).
 alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+
+-- With auto_expose_new_tables = false Supabase still leaves these rights on
+-- every new table and counter in public; only select, insert, update and
+-- delete are held back (Supabase, "Securing your API", Default privileges).
+-- MAINTAIN is new in Postgres 17, which hosted and CI run.
+alter default privileges in schema public grant truncate, references, trigger on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant update on sequences to anon, authenticated, service_role;
+do $$
+begin
+  if current_setting('server_version_num')::int >= 170000 then
+    execute 'alter default privileges in schema public grant maintain on tables to anon, authenticated, service_role';
+  end if;
+end
+$$;
 `;
 
 // ── Fixed identities (the JWT `sub` values RLS reads as auth.uid()) ───────────
@@ -83549,6 +83563,44 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "public.family_consent_kept()",
       ]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+    });
+  });
+
+  // The rights the app uses on a table are to read, add, change and delete
+  // rows, and row-level security decides which rows. Anything else on this list
+  // is a right nobody needs (#46, 20261227090000). A new table joins the check
+  // by itself. A migration that fails here grants less, or says why it cannot.
+  describe("tables and counters grant only what the app uses", () => {
+    const BEYOND_ROWS = `
+      select c.relname || ': ' || coalesce(nullif(a.grantee, 0)::regrole::text, 'public') || ' ' || lower(a.privilege_type) as has
+        from pg_class c
+        cross join lateral aclexplode(c.relacl) a
+       where c.relnamespace = 'public'::regnamespace
+         and c.relkind in ('r', 'p', 'v', 'm', 'f', 'S')
+         and a.grantee in (0, 'anon'::regrole, 'authenticated'::regrole, 'service_role'::regrole)
+         and (c.relkind = 'S' or a.privilege_type not in ('SELECT', 'INSERT', 'UPDATE', 'DELETE'))
+       order by 1`;
+    const beyondRows = async () => (await client.query<{ has: string }>(BEYOND_ROWS)).rows.map((r) => r.has);
+
+    it("no table lets a visitor, a signed-in person or the server's key do more than read and change rows, and no counter lets them move it", async () => {
+      expect(await beyondRows()).toEqual([]);
+    });
+
+    it("a table added tomorrow starts with no rights for any of the three, and so does its counter", async () => {
+      await client.query("begin");
+      try {
+        await client.query("create table public.added_tomorrow (id bigint generated always as identity primary key, words text)");
+        const { rows } = await client.query<{ name: string; who: string }>(
+          `select c.relname as name, a.grantee::regrole::text as who
+             from pg_class c cross join lateral aclexplode(c.relacl) a
+            where c.relname in ('added_tomorrow', 'added_tomorrow_id_seq')
+              and a.grantee <> c.relowner`,
+        );
+        expect(rows).toEqual([]);
+        expect(await beyondRows()).toEqual([]);
+      } finally {
+        await client.query("rollback");
       }
     });
   });

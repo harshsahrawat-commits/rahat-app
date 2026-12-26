@@ -47,6 +47,12 @@ export function migrationsOnMain(env: Record<string, string | undefined> = proce
 
 /** A list of grants in a fixed order: who was granted first is not a difference. */
 const GRANTS = (acl: string) => `(select string_agg(a::text, ' ' order by a::text) from unnest(${acl}) a)`;
+/**
+ * The grants a table or counter really has. A new one with no grants of its own
+ * holds an empty list, and one whose grants were taken away has its owner's
+ * rights written out: the same rights, so not a difference (20261227090000).
+ */
+const RELATION_ACL = `coalesce(c.relacl, acldefault(case when c.relkind = 'S' then 's'::"char" else 'r'::"char" end, c.relowner))`;
 /** Schemas that belong to Postgres itself. */
 const OURS = (schema: string) => `${schema} not in ('pg_catalog', 'information_schema') and ${schema} !~ '^pg_(toast|temp)'`;
 
@@ -62,7 +68,7 @@ select 'schema' as kind, n.nspname::text as name,
 union all
 select 'relation', c.oid::regclass::text,
        jsonb_build_array(c.relkind, c.relpersistence, c.relrowsecurity, c.relforcerowsecurity, c.relreplident, c.reloptions::text, pg_get_userbyid(c.relowner),
-                 ${GRANTS("c.relacl")}, obj_description(c.oid, 'pg_class'), pg_get_partkeydef(c.oid), pg_get_expr(c.relpartbound, c.oid),
+                 ${GRANTS(RELATION_ACL)}, obj_description(c.oid, 'pg_class'), pg_get_partkeydef(c.oid), pg_get_expr(c.relpartbound, c.oid),
                  case when c.relkind in ('v', 'm') then pg_get_viewdef(c.oid) end,
                  (select string_agg(i.inhparent::regclass::text, ' ' order by i.inhseqno) from pg_inherits i where i.inhrelid = c.oid))
   from pg_class c join pg_namespace n on n.oid = c.relnamespace where ${OURS("n.nspname")} and c.relkind in ('r', 'p', 'v', 'm', 'S', 'f', 'c')
