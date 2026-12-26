@@ -8,12 +8,14 @@
 -- it came with (20261201180000): the person who sent it opens it, while they
 -- are still on that side of that school, and the Rahat team does. Nobody else
 -- at the school does, the admin and the principal included, as nobody else
--- there reads the words. It is kept for a number of days counted from the day
--- it was sent, then erased; the words stay. The number is the app's
--- (FEEDBACK_PICTURE_DAYS in lib/feedback/picture.ts), sent with each picture
--- and saved on its row as its last day, so a later change of the number needs
--- no migration and never shortens or lengthens what an earlier sender was
--- told.
+-- there reads the words. Nor does the next holder of an admin account that was
+-- handed on (20261223150000): the sign-in is the same, but the words and the
+-- picture sent before are the person before's. It is kept for a number of days
+-- counted from the day it was sent, then erased; the words stay. The number is
+-- the app's (FEEDBACK_PICTURE_DAYS in lib/feedback/picture.ts), sent with each
+-- picture and saved on its row as its last day, so a later change of the
+-- number needs no migration and never shortens or lengthens what an earlier
+-- sender was told.
 --
 -- The bytes go in and out through Rahat's server alone, which holds the
 -- secret key: the bucket is private and has no policy, so no signed-in person
@@ -129,9 +131,14 @@ declare
   v_size bigint;
 begin
   -- A picture goes with the words its own sender has just sent: nobody adds
-  -- one to another person's piece, or to an old piece of their own.
+  -- one to another person's piece, or to an old piece of their own. A piece
+  -- sent from an admin account before it was handed on is another person's.
   select * into v_piece from public.feedback_to_rahat f
-   where f.id = p_feedback and f.written_by = p_writer and f.sent_at > now() - interval '1 hour';
+   where f.id = p_feedback and f.written_by = p_writer and f.sent_at > now() - interval '1 hour'
+     and not exists (
+       select 1 from public.staff st
+        where st.school_id = f.school_id and st.user_id = p_writer and f.sent_at < st.held_since
+     );
   if not found then
     raise exception 'a picture goes with the sender''s own feedback, within the hour'
       using errcode = 'insufficient_privilege', hint = 'feedback_picture_not_theirs';
@@ -167,7 +174,7 @@ $$;
 revoke execute on function public.record_feedback_picture(uuid, uuid, text, text, integer) from public, anon, authenticated;
 grant execute on function public.record_feedback_picture(uuid, uuid, text, text, integer) to service_role;
 comment on function public.record_feedback_picture(uuid, uuid, text, text, integer) is
-  'For Rahat''s server, once a picture of the screen has arrived in the bucket feedback-pictures: records it on the piece of feedback p_writer sent within the hour, with its fingerprint and the last India day it opens (p_days days, the day of sending being the first). Answers false, and writes nothing, when the piece already has a picture. Refuses another person''s piece or an older one (42501, hint feedback_picture_not_theirs), and a path, type or size that is not such a picture (feedback_picture_not_there). The service role only.';
+  'For Rahat''s server, once a picture of the screen has arrived in the bucket feedback-pictures: records it on the piece of feedback p_writer sent within the hour, with its fingerprint and the last India day it opens (p_days days, the day of sending being the first). Answers false, and writes nothing, when the piece already has a picture. Refuses another person''s piece (one sent before an admin account was handed on to p_writer included) or an older one (42501, hint feedback_picture_not_theirs), and a path, type or size that is not such a picture (feedback_picture_not_there). The service role only.';
 
 -- ─── §4 who opens one ───────────────────────────────────────────────────────
 
@@ -192,10 +199,13 @@ begin
          or (
            -- The sender, while they are still where they sent it from: on the
            -- school's staff today, or a parent who has said yes to a child
-           -- still there, as send_feedback() asks.
+           -- still there, as send_feedback() asks. On the staff's side only
+           -- what was sent in their own time on the account, as the words
+           -- are read (the policy feedback_to_rahat_own): what an admin sent
+           -- before the account was handed on is not its next holder's.
            f.written_by = v_me
            and case f.side
-             when 'staff' then public.is_school_staff(f.school_id)
+             when 'staff' then public.is_school_staff(f.school_id) and public.in_my_time(f.school_id, f.sent_at)
              else exists (
                select 1
                  from public.student_guardians sg
@@ -217,7 +227,7 @@ $$;
 revoke execute on function public.feedback_pictures_to_open(uuid[]) from public, anon, service_role;
 grant execute on function public.feedback_pictures_to_open(uuid[]) to authenticated;
 comment on function public.feedback_pictures_to_open(uuid[]) is
-  'Which of these pieces of feedback carry a picture of the screen the signed-in person may open today, with where its bytes are in the private bucket feedback-pictures and its last India day: every one for the Rahat team, and their own for the sender while they are still on the school''s staff, or a parent of a child still there. Anyone else, the school''s admin and principal included, gets nothing, and so does everyone after the last day.';
+  'Which of these pieces of feedback carry a picture of the screen the signed-in person may open today, with where its bytes are in the private bucket feedback-pictures and its last India day: every one for the Rahat team, and their own for the sender while they are still on the school''s staff, or a parent of a child still there. Anyone else, the school''s admin and principal and the next holder of a handed-on admin account included, gets nothing, and so does everyone after the last day.';
 
 -- ─── §5 for Rahat's clock ───────────────────────────────────────────────────
 
