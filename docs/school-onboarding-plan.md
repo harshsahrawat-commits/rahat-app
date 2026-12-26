@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-12-26 at 0ebb44ad
+verified: 2026-12-26 at 83409489
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -388,6 +388,7 @@ detail) wait for them.
 | 21 | How many days' notice does a family give before a child leaves? | `docs/leaving.md`, 5 Dec. A shorter notice warns and is never refused. | One number for the whole school (built). |
 | 22 | How many days can a leaver still open their own things after the last day? Staff: payslips, own files. Families: the child's pages and documents. | F-063 (staff), #1187 (families). Both built: the admin sets them in School set-up › Settings › Notice period, "Staff access" (0 to 14) and "Family access" (0 to 365, migration `20261223140000`); a dismissal or a sudden resignation uses the staff number (F-064). | Staff 2 days, families 90. |
 | 23 | Who moves children into next year's Sections, and who decides each child's Section? | F-172, 5 Dec. A teacher the admin chooses holds the allotment job. | No default: the admin names the teacher. |
+| 23a | On what date does your new session begin, and who starts it in Rahat: the admin or the principal? | Harsh, 22 Dec. No fixed 1 April, and one person starts it. | The dates of the session the admin adds; the admin starts it (setting `principal_starts_session` for the principal, who then has the button beside the admin). |
 
 #### Guide 3: Teachers, Class teachers and the timetable
 
