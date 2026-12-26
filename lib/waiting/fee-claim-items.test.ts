@@ -22,6 +22,7 @@ describe("a payment the school did not receive, in the family's For your informa
         arrivedAt: "2026-12-28T06:00:00Z",
         href: "/parent/fees",
         action: "Open fees",
+        keptByClearAll: true,
       },
     ]);
   });
