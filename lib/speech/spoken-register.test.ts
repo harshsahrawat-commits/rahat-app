@@ -182,20 +182,83 @@ describe("attendance spoken over a register", () => {
   it("gives the late line for the child whose status was just taken back, and never saves that status for them again (the review of #2000)", () => {
     expect(said("Riya absent, no, late. Absent: Harsh")).toEqual(["riya: absent", "undo riya", "late: riya kaur late", "unclear"]);
     expect(said("Riya absent, no, late. Harsh absent")).toEqual(["riya: absent", "undo riya", "late: riya kaur late", "harsh: absent"]);
-    // Across a pause in the speech too.
+    // After a full stop, or in the next piece of speech, a "late" may start
+    // the names after it ("Late: Harsh"), so it is read as said before them
+    // and nothing is saved for Riya (the second reading of #2000, comment
+    // 5063289151: a full stop or a new piece asks).
+    expect(said("Riya absent, no. Late: Harsh. Absent: Diya")).toEqual(["riya: absent", "undo riya", "late: late", "order"]);
     const taken = readSpokenRegister("Riya absent, no", REGISTER);
     const late = readSpokenRegister("late", REGISTER, taken.dictation);
-    expect(late.calls.map(short)).toEqual(["late: riya kaur late"]);
-    expect(readSpokenRegister("present", REGISTER, late.dictation).calls.map(short)).toEqual([]);
+    expect(late.calls.map(short)).toEqual(["late: late"]);
+    expect(readSpokenRegister("present", REGISTER, late.dictation).calls.map(short)).toEqual(["unclear"]);
   });
 
   it("takes a 'present' said straight after a late line as that child's, so nothing is saved for them and the children after it are read as usual (the review of #2000)", () => {
     expect(said("Harsh late, present. Sakshi absent, Riya present")).toEqual(["late: harsh late", "sakshi: absent", "riya: present"]);
     expect(said("Harsh is not late, present. Sakshi absent")).toEqual(["late: harsh not late", "sakshi: absent"]);
-    const late = readSpokenRegister("Harsh late", REGISTER);
-    expect(readSpokenRegister("present. Sakshi absent", REGISTER, late.dictation).calls.map(short)).toEqual(["sakshi: absent"]);
+    expect(said("Harsh late present. Sakshi absent")).toEqual(["late: harsh late", "sakshi: absent"]);
     // Any other status straight after a late line may start the names after it, so it is read as a status said first.
     expect(said("Harsh late. Absent: Sakshi and Riya. Present: Diya")).toEqual(["late: harsh late", "unclear", "order"]);
+  });
+
+  it("takes that 'present' as the late child's only straight after the late line, with a comma or nothing between, and asks after a full stop or in the next piece (the second reading of #2000)", () => {
+    // "Present: Meera" may start the names after it: Diya was said late and Riya absent, and nothing is saved.
+    expect(said("Harsh late. Present: Meera. Late: Diya. Absent: Riya")).toEqual(["late: harsh late", "unclear", "late: meera late", "order"]);
+    // #2033: Sakshi and Riya were said present, so they are asked about, never saved absent.
+    expect(said("Harsh late. Present: Sakshi and Riya. Absent: Diya")).toEqual(["late: harsh late", "unclear", "order"]);
+    expect(said("Harsh late! Present: Sakshi. Absent: Diya")).toEqual(["late: harsh late", "unclear", "order"]);
+    // A colon or a name straight after "present" says the names after it are the present ones, even with a comma before it.
+    expect(said("Harsh late, present: Sakshi. Absent: Diya")).toEqual(["late: harsh late", "unclear", "order"]);
+    expect(said("Harsh late, present Sakshi and Riya. Absent, Diya")).toEqual(["late: harsh late", "unclear", "order"]);
+    expect(said("Harsh late, present, Sakshi absent")).toEqual(["late: harsh late", "sakshi: absent"]);
+    // Once that "present" is taken as Harsh's, names whose status comes only after a pause may have been its
+    // list ("Present, Sakshi. Absent, Riya"), so they are asked about, and the names after are read as after a
+    // status said first.
+    expect(said("Harsh late, present, Sakshi. Absent, Riya")).toEqual(["late: harsh late", "order"]);
+    expect(said("Harsh late, present, Sakshi and Riya, absent, Diya")).toEqual(["late: harsh late", "order"]);
+    expect(said("Harsh late, present, Sakshi. Absent, Riya. Present, Diya")).toEqual(["late: harsh late", "order", "order"]);
+    expect(said("Harsh late, present, Sakshi, late Riya. Absent, Diya")).toEqual(["late: harsh late", "late: sakshi late", "order"]);
+    // The next piece of speech is read as after a full stop.
+    const late = readSpokenRegister("Harsh late", REGISTER);
+    expect(readSpokenRegister("present. Sakshi absent", REGISTER, late.dictation).calls.map(short)).toEqual(["unclear", "order"]);
+  });
+
+  it("takes a 'late' straight after a child's status, with a comma or nothing between, as how that child came, and after a full stop as said before the names (the second reading of #2000)", () => {
+    expect(said("Harsh present, late. Riya absent. Diya present. Sakshi absent")).toEqual(["harsh: present", "riya: absent", "diya: present", "sakshi: absent"]);
+    expect(said("Harsh present late. Riya absent")).toEqual(["harsh: present", "riya: absent"]);
+    expect(said("Harsh present. Late: Riya. Absent: Diya")).toEqual(["harsh: present", "late: late", "order"]);
+    expect(said("Harsh present. Came late: Riya. Absent: Diya")).toEqual(["harsh: present", "late: came late", "order"]);
+    // A colon or a name straight after "late" says the names after it are the late ones, even with a comma before it.
+    expect(said("Harsh present, late: Riya. Absent: Diya")).toEqual(["harsh: present", "late: late", "order"]);
+    expect(said("Harsh present, late Riya and Sakshi. Absent, Diya")).toEqual(["harsh: present", "late: late", "order"]);
+    expect(said("Harsh present, late, Riya absent")).toEqual(["harsh: present", "riya: absent"]);
+    // Once that "late" is taken as Harsh's, names whose status comes only after a pause may have been its list.
+    expect(said("Harsh present, late, Riya. Absent, Diya")).toEqual(["harsh: present", "order"]);
+    // Across a pause in the speech too: the next piece reads as after a full stop.
+    const present = readSpokenRegister("Harsh present", REGISTER);
+    expect(readSpokenRegister("late. Riya absent", REGISTER, present.dictation).calls.map(short)).toEqual(["late: late", "order"]);
+  });
+
+  it("reads a 'late' after a full stop as said before the names, even with a name waiting before it, so the names after it are asked about (the second reading of #2000)", () => {
+    expect(said("Harsh. Late: Riya. Absent: Diya")).toEqual(["late: harsh late", "order"]);
+    // A colon after "late" says the names after it are the late ones, so they are asked about too.
+    expect(said("Harsh, late: Riya. Absent: Diya")).toEqual(["late: harsh late", "order"]);
+    expect(said("Harsh, late, Riya absent")).toEqual(["late: harsh late", "riya: absent"]);
+    // Talk in the room before it is dropped, and the "late" still asks about the names after it.
+    expect(said("Quiet please. Late: Sakshi. Absent: Riya")).toEqual(["late: late", "order"]);
+  });
+
+  it("catches each mistake the second reading planted, none of which any test noticed (the second reading of #2000)", () => {
+    // 1. The late line forgotten after the next status.
+    expect(said("Harsh late. Riya absent. Present: Diya and Sakshi. Absent: Aarav Gupta")).toEqual(["late: harsh late", "riya: absent", "unclear", "order"]);
+    expect(said("Harsh late, Riya absent, present: Diya and Sakshi. Absent: Aarav Gupta")).toEqual(["late: harsh late", "riya: absent", "unclear", "order"]);
+    // 2. The late line forgotten after its own "present".
+    expect(said("Harsh late, present. Present: Diya. Absent: Aarav Gupta")).toEqual(["late: harsh late", "unclear", "order"]);
+    expect(said("Harsh late, present, present: Diya. Absent: Aarav Gupta")).toEqual(["late: harsh late", "unclear", "order"]);
+    // 3. How late, said before any name.
+    expect(said("Late by ten minutes: Harsh and Riya. Absent: Diya")).toEqual(["late: late by ten minutes", "order"]);
+    // 4. A "late" after a full stop taken as the child before it.
+    expect(said("Harsh present. Late: Riya. Absent: Diya")).toEqual(["harsh: present", "late: late", "order"]);
   });
 
   it("leaves out how late a child is however it is said, and keeps a roll number said before it (the review of #2000)", () => {

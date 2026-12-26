@@ -347,19 +347,31 @@ after a name ("Harsh late", "Harsh came late", "Harsh ten minutes late", "Harsh 
 for that child, since Rahat has no late mark (`docs/school-architecture.md`, "A school's own attendance marks"): a
 `late` call says so, how late is left out ("late ten minutes", "late for 10 minutes" and "late by 5" too; a number
 is part of how late only straight before its word of time, so the roll number in "12 half an hour late" stays the
-child's), and the child after it is read as usual. A "present" straight after it ("Harsh late, present") is that
-child's, so nothing is saved for it and the children after it are read as usual; any other status there may start
-the names after it, so it is read as a status said first. The words before "late" are dropped as talk in the room
-only when every one is an everyday word and none could be a child's name or a roll number ("the bus is running
-late", "sorry I'm late"); otherwise they go into the late line ("Harsh is running late", "Harsh a bit late", a
-misheard "Rohan late"). How late said straight after a child's status ("Harsh present, came late") is about that
-child, so the status stands. "Late" straight after a correction ("Riya absent, no, late") gives the late line for
-the corrected child, and the status taken back is not saved for them again. A "late" said before any name ("Late:
-Harsh and Riya") is read as a status said first: the names after it may be late or have the next status, so they
-are asked about and never marked. In a register read status first, every name still waiting for its status goes
-into the late line, so none is marked and each is named there, and the names after it are asked about as after a
-"Late:" (the coordinator, 26 December 2026, after the fresh voice test's lines showed "late" joined the next
-child's name; the review of #2000, which showed a "late" before the names could save the wrong status). Every child is named: "all present",
+child's), and the child after it is read as usual. Where "late" meets a status, a comma and a full stop read
+differently, because a full stop, a colon, a question mark and the gap between two pieces of speech may start a new
+list of names, and a comma does not (the second reading of #2000). A "present" straight after the late line, with a
+comma or nothing between and a pause after it ("Harsh late, present", "Harsh late present. Sakshi absent"), is that
+child's, so nothing is saved for it and the children after it are read as usual; after a full stop or in the next
+piece ("Harsh late. Present: Meera"), with a colon or a name straight after it ("Harsh late, present: Meera",
+"Harsh late, present Meera"), and any other status anywhere, it may start the names after it, so it is read as a
+status said first. How late said straight after a child's status, the same way ("Harsh present, late", "Harsh
+present, came late"), is about that child, so the status stands; after a full stop, in the next piece, or with a
+colon or a name straight after it ("Harsh present. Late: Riya", "Harsh present, late Riya"), it is a "Late:" said
+before the names. Once a "present" or a "late" was taken as the child's before it, names whose status comes only
+after a pause ("Harsh late, present, Meera. Absent, Riya") may have been its list, so they are asked about and the
+names after them are read as after a status said first. How late said at the start of the next piece ("Harsh late
+by" then "5, Riya absent") belongs to the late line, so no roll number comes of it. The words before "late" are
+dropped as talk in the room only when every one is an everyday word and none could be a child's name or a roll
+number ("the bus is running late", "sorry I'm late"); otherwise they go into the late line ("Harsh is running
+late", "Harsh a bit late", a misheard "Rohan late"). "Late" straight after a correction ("Riya absent, no, late")
+gives the late line for the corrected child, and the status taken back is not saved for them again. A "late" said
+before any name ("Late: Harsh and Riya"), after a full stop with a name waiting ("Harsh. Late: Riya"), or after
+talk ("Quiet please. Late: Sakshi") is read as a status said first: the names after it may be late or have the next
+status, so they are asked about and never marked. In a register read status first, every name still waiting for
+its status goes into the late line, so none is marked and each is named there, and the names after it are asked
+about as after a "Late:" (the coordinator, 26 December 2026, after the fresh voice test's lines showed "late"
+joined the next child's name; the review of #2000, which showed a "late" before the names could save the wrong
+status, and its second reading, which showed a comma and a full stop must read apart). Every child is named: "all present",
 "the rest are present" and a bare "present" mark nobody (`docs/school-architecture.md`: there is no "mark everyone
 present", a teacher calls each child's name), except a bare status straight after a correction ("Riya absent, no,
 present"), which is the corrected child's. A bare status may also mean the register is read status first ("Absent:

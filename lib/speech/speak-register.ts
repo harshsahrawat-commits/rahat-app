@@ -44,21 +44,24 @@ export type HeardOnRegister = {
 
 /** One piece's words read over the register's rows (in roll-number order), from where the dictation stands. */
 export function hearOnRegister(voice: RegisterVoice, words: string, children: readonly RegisterChild[]): HeardOnRegister {
-  let reading = readSpokenRegister(voice.leftover ? `${voice.leftover} ${words}` : words, children, voice.dictation);
+  let reading = voice.leftover
+    ? readSpokenRegister(`${voice.leftover} ${words}`, children, voice.dictation, wordsOf(voice.leftover).length)
+    : readSpokenRegister(words, children, voice.dictation);
   const first = reading.calls[0];
   if (voice.leftover && onlyTalk(voice.leftover, children)) {
     // Only when the piece itself names a child who fits: "Harsh" | "Kaur
     // absent" must not become Riya Kaur's absence, and "17" | "Riya absent"
     // keeps the roll number. Nor a bare status read on its own, which would
-    // be the corrected child's. A child said late at the piece's start
-    // ("quiet please" | "Harsh late") is read on its own too, so the late
-    // line names the child and not the talk; a "late" said before any name
-    // is not, since joined to the talk it is talk too ("quiet please" |
-    // "late").
+    // be the corrected child's. A "late" at the piece's start is read on its
+    // own too: after a child's name ("quiet please" | "Harsh late") the late
+    // line names the child and not the talk, and said before any name
+    // ("quiet please" | "Late: Sakshi. Absent: Riya") it may start the names
+    // after it, as after a full stop, so they are asked about rather than
+    // saved with the next status (the second reading of #2000).
     const alone = readSpokenRegister(words, children, voice.dictation);
     const own = alone.calls[0];
     const named = own?.kind === "status" && own.match.kind !== "none" && !own.byCorrection;
-    if ((namesNoChild(first) && named) || (own?.kind === "late" && !own.heading)) reading = alone;
+    if ((namesNoChild(first) && named) || own?.kind === "late") reading = alone;
   }
   const used =
     reading.presentForLate ||

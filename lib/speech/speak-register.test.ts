@@ -87,18 +87,36 @@ describe("the register heard piece by piece", () => {
     expect(pieces("quiet please", "Harsh late, Sakshi absent").calls).toEqual([[], ["late", "sakshi: absent"]]);
   });
 
-  it("takes a 'present' said in the piece after a late line as that child's, so nothing is saved for them and it still counts as words for the register (the review of #2000)", () => {
-    const read = pieces("Harsh late", "present", "Sakshi absent");
-    expect(read.calls).toEqual([["late"], [], ["sakshi: absent"]]);
-    expect(read.used).toEqual([true, true, true]);
+  it("asks about a 'present' said in the piece after a late line, since a new piece may start the names after it, and takes it as that child's in the same piece (the second reading of #2000)", () => {
+    expect(pieces("Harsh late", "present", "Sakshi absent").calls).toEqual([["late"], ["unclear"], ["order"]]);
+    const same = pieces("Harsh late, present", "Sakshi absent");
+    expect(same.calls).toEqual([["late"], ["sakshi: absent"]]);
+    expect(same.used).toEqual([true, true]);
+  });
+
+  it("keeps how late said at the start of the next piece out of the names, so no roll number comes of it (the second reading of #2000)", () => {
+    expect(pieces("Harsh late by", "5, Riya absent").calls).toEqual([["late"], ["riya: absent"]]);
+    expect(pieces("Harsh late", "by ten minutes. Riya absent").calls).toEqual([["late"], ["riya: absent"]]);
+    expect(pieces("Harsh late for", "10 minutes, Riya absent").calls).toEqual([["late"], ["riya: absent"]]);
+    expect(pieces("Harsh late by ten", "minutes, Riya absent").calls).toEqual([["late"], ["riya: absent"]]);
+    // A plain roll number after a late line is still a child's.
+    expect(pieces("Riya late", "3 absent").calls).toEqual([["late"], ["aarav-s: absent"]]);
+    // A name left at the end of a piece after a taken "present", then a status at the start of the next, may have been that "present"'s list.
+    expect(pieces("Harsh came late, present, Sakshi", "Absent, Riya").calls).toEqual([["late"], ["order"]]);
+    // The rest of her name, said in the next piece with her status, still saves it.
+    expect(pieces("Harsh late, present, Sakshi", "Iyer absent").calls).toEqual([["late"], ["sakshi: absent"]]);
+    // Talk at the end of one piece, then "Late:" at the start of the next, asks about the names after it.
+    expect(pieces("quiet please", "Late: Sakshi. Absent: Riya").calls).toEqual([[], ["late", "order"]]);
   });
 
   it("names only the child said late, never the talk left over from the piece before (the review of #2000)", () => {
     const quiet = hearOnRegister(NEW_REGISTER_VOICE, "quiet please", REGISTER);
     expect(hearOnRegister(quiet.voice, "Harsh late", REGISTER).calls).toEqual([{ kind: "late", heard: "harsh late" }]);
     expect(hearOnRegister(quiet.voice, "Harsh came late, Sakshi absent", REGISTER).calls.map(short)).toEqual(["late", "sakshi: absent"]);
-    // A "late" said before any name, after talk, keeps the talk dropped rather than ask about the next child.
-    expect(hearOnRegister(quiet.voice, "late. Sakshi absent", REGISTER).calls.map(short)).toEqual(["sakshi: absent"]);
+    // A "late" said before any name, after talk, may start the names after it, so Sakshi is asked about,
+    // never saved absent (the second reading of #2000, comment 5063289160: after a full stop or in a new
+    // piece, "late" is said before the names).
+    expect(hearOnRegister(quiet.voice, "late. Sakshi absent", REGISTER).calls.map(short)).toEqual(["late", "order"]);
   });
 
   it("forgets a status the register did not save, so 'undo' does not take it back", () => {
