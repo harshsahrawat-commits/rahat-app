@@ -34618,6 +34618,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const leaverOf = async (section: string) => {
         const child = await unplaced(s.lvl7);
         await place(child, section, -60, -5, "withdrawn");
+        await client.query(`update student_admissions set left_on = ${TODAYD} - 5, leaving_reason = 'Moving to Pune' where student_id = $1`, [child]);
         return child;
       };
       /** On the owner connection: "admit children" given or taken away for one Section. */
@@ -34763,6 +34764,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
              select $1, $2, a.id, $3, '2025-06-01', '2026-03-20', 'withdrawn' from student_admissions a where a.student_id = $2`,
             [S1, child, oldA],
           );
+          await client.query("update student_admissions set left_on = '2026-03-20', leaving_reason = 'Moving to Pune' where student_id = $1", [child]);
           const can: Record<string, boolean> = {};
           for (const [who, uid] of [["Mrs Iyer", TPRI], ["Mrs Rao", TSEC], ["Mrs Gupta", OFF], ["the admin", ADM]] as const) {
             await as(uid);
@@ -34790,6 +34792,48 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               expect([await admits(meera), await admits(left)]).toEqual([yes, yes]);
             }
           }
+        });
+      });
+
+      it("Five days after the session ended, with last year's places in 7-A still open, Mrs Iyer (teacher; Class teacher of 7-A), whose kind admits only her own children, and Mrs Rao (teacher), given \"admit children\" for 7-A alone, each record a child's leaving on the session's last day, and the whole leaving is saved", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await admitsOwnChildren(TPRI);
+          await nothingElse(TPRI);
+          await classTeacherOf(TPRI, s.secSec);
+          await admitForSection(TSEC, true, s.secSec);
+          const children = [[TPRI, await unplaced(s.lvl7)], [TSEC, await unplaced(s.lvl7)]] as const;
+          for (const [, child] of children) await place(child, s.secSec, -60, null, "active");
+          await client.query("set local session_replication_role = replica");
+          await client.query(`update academic_sessions set ends_on = ${TODAYD} - 5 where id = $1`, [s.sess1]);
+          await client.query("set local session_replication_role = origin");
+          const lastDay = await dayIs(-5);
+          for (const [uid, child] of children) {
+            await as(uid);
+            expect(await admits(child)).toBe(true);
+            expect(await leave(child, lastDay)).toBe("no error");
+            await as(null);
+            expect(await stands(child)).toEqual({ places: 0, admitted: false, told: 1 });
+          }
+        });
+      });
+
+      it("Mr Khan (teacher of a small group from 7-A), whose kind admits only his own children, records the leaving of a child who moved to 7-B and kept the place in his group, and the whole leaving is saved", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const club = await khansClub();
+          const child = await unplaced(s.lvl7);
+          await place(child, s.secSec, -60, -11, "completed");
+          await place(child, await sevenB(), -10, null, "active");
+          // As a move to 7-B leaves it when the child has a mark in the group: the group's place stays open.
+          await client.query("set local session_replication_role = replica");
+          await inClub(child, club, -50, null);
+          await client.query("set local session_replication_role = origin");
+          await as(CNS);
+          expect(await admits(child)).toBe(true);
+          expect(await leave(child, await dayIs(-1))).toBe("no error");
+          await as(null);
+          expect(await stands(child)).toEqual({ places: 0, admitted: false, told: 1 });
         });
       });
 

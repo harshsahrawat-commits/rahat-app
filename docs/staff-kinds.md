@@ -306,7 +306,8 @@ register opens for whoever takes that Section's attendance.
   children counts the Class teacher of that Section and whoever teaches a group the child was
   in on their last day there or, while still admitted, is in now; before a first Section, whoever is Class teacher
   of or teaches a Section of the Class admitted to. These, and the permission given for one
-  Section, last until that Section's session ends. A child's personal details are to be corrected by the parents alone, and
+  Section, last until that Section's session ends, except that a child who sat in the Section
+  and is still admitted can have their leaving recorded after that day too. A child's personal details are to be corrected by the parents alone, and
   blood group and health conditions also by the medical room's teacher, nurse or doctor (the
   owner, 5 December 2026, audit F-001, F-003, F-025). The database refuses everyone else
   since migration `20261221200000`; the parents' own screen is not built yet.

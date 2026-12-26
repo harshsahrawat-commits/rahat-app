@@ -46,7 +46,8 @@ language sql stable security definer set search_path = '' as $$
   my_groups as (select public.groups_i_teach() as id),
   -- The Sections whose session has not ended. A Class teacher post and a
   -- permission given for one Section are often given no last day, and the Class
-  -- goes on when the Section does not, so neither brings a child past that day.
+  -- goes on when the Section does not, so past that day neither brings a child
+  -- but one of that very Section who is still admitted.
   live as (
     select sec.id, sec.school_id, sec.class_level_id
       from public.sections sec
@@ -116,8 +117,11 @@ language sql stable security definer set search_path = '' as $$
                  select 1 from abil a
                   where a.school_id = r.school_id and a.given
                     and (a.scope = 'school' or r.class_level_id = any(a.class_level_ids)
-                         -- Given for one Section: the child's own, or, for a child with none
-                         -- yet, one of their Class, where they may still be placed.
+                         -- Given for one Section: the child's own, also past its session while the
+                         -- child is still admitted (a leaving of 31 March is typed in April, and
+                         -- withdraw_student() ends the place before the admission), or, for a child
+                         -- with none yet, one of their Class, where they may still be placed.
+                         or (a.section_id = r.section_id and r.left_on is null)
                          or exists (
                            select 1 from live l
                             where l.id = a.section_id and l.school_id = r.school_id
@@ -136,14 +140,16 @@ language sql stable security definer set search_path = '' as $$
                    else exists (
                        select 1 from resp x
                         where x.school_id = r.school_id and x.code = 'class_teacher' and x.section_id = r.section_id
-                          and x.section_id in (select l.id from live l))
+                          and (r.left_on is null or x.section_id in (select l.id from live l)))
                      or exists (
                        select 1 from public.subject_enrollments se
                         where se.student_id = r.id and se.school_id = r.school_id and se.status = 'active'
                           and se.teaching_group_id in (select g.id from my_groups g)
-                          -- A group of that Section: a leaving can leave an old place in a group open.
-                          and exists (select 1 from public.teaching_group_sections gs
-                                       where gs.teaching_group_id = se.teaching_group_id and gs.section_id = r.section_id)
+                          -- For a child still to join a Section, a group of that Section: an old place
+                          -- can stay open. One who sat here may have kept a group of an earlier Section.
+                          and (r.on_day <= (select t.day from today t)
+                               or exists (select 1 from public.teaching_group_sections gs
+                                           where gs.teaching_group_id = se.teaching_group_id and gs.section_id = r.section_id))
                           and (r.on_day between se.valid_from and coalesce(se.valid_to, r.on_day)
                                -- While the child is still admitted, one still open counts whatever its first
                                -- day: withdraw_student() ends the Section's place before the admission.
