@@ -12324,43 +12324,43 @@
      "label": "Add teaching",
      "does": "Gives the person the chosen Sections' group for the subject from the date, one by one, through the same action as Who teaches what; names any Section it could not",
      "calls": "app/actions/setup-teaching.assignTeacher",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:245"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:247"
     },
     {
      "label": "Ends on, then End it (teaching)",
      "does": "Ends the teaching on the chosen day; it moves under Earlier",
      "calls": "app/actions/setup-teaching.endAssignment",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:194"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:196"
     },
     {
      "label": "Make Class teacher, then Assign",
      "does": "Makes the person Class teacher of a Section that has none, from the date",
      "calls": "app/actions/setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:365"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:367"
     },
     {
      "label": "Add responsibility, then Assign",
      "does": "Gives the person a responsibility from the date, with its Classes or subject where it has them",
      "calls": "app/actions/setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:365"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:367"
     },
     {
      "label": "Ends on, then End it (Class teacher and responsibilities)",
      "does": "Ends it on the chosen day; it moves under Earlier",
      "calls": "app/actions/setup-responsibilities.endResponsibility",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:395"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:397"
     },
     {
      "label": "Record it (an ability)",
      "does": "Records an ability given or taken away, for the whole school, some Classes or one Section, from the date. It changes nothing a person can do until the access rule is rebuilt",
      "calls": "app/actions/setup-abilities.recordAbility",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:645"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:647"
     },
     {
      "label": "Ends on, then End it (an ability)",
      "does": "Ends the ability on the chosen day",
      "calls": "app/actions/setup-abilities.endAbility",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:695"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:697"
     },
     {
      "label": "Change, then Save (a working file's part)",
@@ -12405,7 +12405,7 @@
      "label": "After Remove",
      "to": "/[school]/admin/staff/people",
      "when": "After removing the person",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:138"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:140"
     },
     {
      "label": "The person's name",

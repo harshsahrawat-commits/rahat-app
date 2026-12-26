@@ -342,6 +342,7 @@
     "20261227120000_initials_tc_are_not_a_transfer_certificate.sql": "sha256:a3c119a47f21d5d47481ea9bd0c39475c761adafc3a03487873315480bb461b5",
     "20261227130000_uploads_that_were_never_recorded_are_found.sql": "sha256:3169aa564df594dde4041170bbed571b749c5766f3c600df6e1a1767b4d0528c",
     "20261227170000_section_allotment_holder_sees_incoming_childrens_published_marks.sql": "sha256:398a0c7f180f537f16c7b09916a8f322bdbe518492a7acaeaca7d8a746ec24e0",
+    "20261227180000_a_permissions_last_day_ahead_can_move_earlier.sql": "sha256:ed93b07647d348f6ca0d60c883931670d644afe738c94e10666e497c0949ce3b",
     "20261227210000_the_day_a_return_date_was_set.sql": "sha256:76183655db50ea7dcfba0347606b9fa67eebada89046acfd0e3c69ca33aa2b6d"
   }
 }
