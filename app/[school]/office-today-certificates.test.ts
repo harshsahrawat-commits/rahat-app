@@ -6,30 +6,35 @@ import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 /**
  * The certificates families asked for in "The office today" (should-have b50):
  * read for whoever admits children, and only those the office has still to
- * make (part 60's review of #1822).
+ * make (part 60's review of #1822). The box says what waits for the office, so
+ * an admin in it reads the same as the clerk, although "Waiting for you" asks
+ * them for none of it while the clerk can act (#1867).
  */
 
-const { readCertificateRequests, ownCodes } = vi.hoisted(() => ({ readCertificateRequests: vi.fn(), ownCodes: vi.fn() }));
+const { readCertificateRequests } = vi.hoisted(() => ({ readCertificateRequests: vi.fn() }));
 vi.mock("@/lib/documents/certificate-request-reads", () => ({ readCertificateRequests }));
-vi.mock("@/lib/school/staff-actor", () => ({ ownCodes }));
 vi.mock("@/lib/requests/read", async (original) => ({ ...(await original<object>()), staffMe: vi.fn(async () => ({})), readRequests: vi.fn(async () => []) }));
 
 import { readOfficeToday } from "./office-today-read";
 
 const request = (id: string, documentState: OfficeCertificateRequest["documentState"]) =>
   ({ id, documentState, closedAt: null, takenBackAt: null }) as OfficeCertificateRequest;
-/** Mrs Iyer, of the Office department. */
-const mrsIyer = () =>
+/** Someone in the Office department today, with two applications to decide and what the person holds (my_codes). */
+const inOffice = (codes: string[], role = "office") =>
   ({
     supabase: createMockSupabase({
       responses: {
         "department_members.select": { data: [{ department_id: "office", departments: { built_in_key: "office", is_on: true }, staff: { joined_on: null, left_on: null } }] },
-        "admission_applications.select": { count: 0 },
+        "admission_applications.select": { count: 2 },
         "enrollments.select": { data: [] },
+        // An admin is asked for none of the office's work while a clerk can act (#1025).
+        "rpc.my_own_codes": { data: [] },
       },
     }),
     schoolId: "s",
-    staffId: "mrs-iyer",
+    staffId: "me",
+    role,
+    codes,
   }) as unknown as StaffActor;
 
 beforeEach(() => {
@@ -39,14 +44,18 @@ beforeEach(() => {
 
 describe("Certificates families asked for in The office today", () => {
   it("shows Mrs Iyer the ones still to make, and leaves out those already waiting to be issued or signed", async () => {
-    ownCodes.mockResolvedValue(["pupils.admit"]);
-    const box = await readOfficeToday(mrsIyer(), "2026-12-07");
+    const box = await readOfficeToday(inOffice(["pupils.admit"]), "2026-12-07");
     expect((box as { certificates: OfficeCertificateRequest[] }).certificates.map((r) => r.id)).toEqual(["asked", "started"]);
   });
 
+  it("shows Anita, the admin, who is in the Office beside Mrs Iyer, the same applications and certificates as Mrs Iyer, not that nothing is waiting (#1867)", async () => {
+    const [clerk, admin] = await Promise.all([readOfficeToday(inOffice(["pupils.admit"]), "2026-12-07"), readOfficeToday(inOffice(["pupils.admit"], "admin"), "2026-12-07")]);
+    expect(admin).toMatchObject({ applications: 2, certificates: [{ id: "asked" }, { id: "started" }] });
+    expect(admin).toEqual(clerk);
+  });
+
   it("asks for none for a colleague in the office who doesn't admit children", async () => {
-    ownCodes.mockResolvedValue([]);
-    expect(await readOfficeToday(mrsIyer(), "2026-12-07")).toMatchObject({ certificates: [] });
+    expect(await readOfficeToday(inOffice([]), "2026-12-07")).toMatchObject({ applications: null, certificates: [] });
     expect(readCertificateRequests).not.toHaveBeenCalled();
   });
 });
