@@ -116,6 +116,9 @@ export const COVER_WORDS = {
     /** To someone not a teacher whom a request reached anyway (sent before they moved to another kind of account), in place of Accept. */
     notATeacher: (section: string) =>
       `Only a teacher can take ${section}'s attendance, so its register won't open to you. Decline this, and whoever asked can ask a teacher.`,
+    /** To a teacher who joins after that day or leaves before it: their days changed since the request reached them (#1616). */
+    notThatDay: (section: string) =>
+      `You don't work at this school on that day, so ${section}'s register won't open to you. Decline this, and whoever asked can ask someone else.`,
   },
   /**
    * On the register, for someone it is open to today only, by the way that
