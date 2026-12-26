@@ -4,6 +4,7 @@
  * copies. The page asks libraryForPage() first (lib/library/reads.ts).
  */
 
+import { everyRow } from "@/lib/fees/reads";
 import { literally, starless } from "@/lib/library/reads";
 import { libraryWords } from "@/lib/library/words-kept";
 import type { StaffActor } from "@/lib/school/staff-actor";
@@ -66,17 +67,19 @@ export async function readBook(actor: Reader, id: string): Promise<Book | null> 
   const { supabase, schoolId } = actor;
   const book = readData(await supabase.from("library_books").select("id, title, author, publisher, isbn, subject, shelf").eq("school_id", schoolId).eq("id", id).maybeSingle());
   if (!book) return null;
+  // Every copy, in pages: a textbook bank holds more of one title than one answer carries.
   // The rows library_loans holds open are the copies that are out.
-  const copies =
-    readData(
-      await supabase
-        .from("library_copies")
-        .select("id, accession_no, reference_only, standing, library_loans(ended_on)")
-        .eq("school_id", schoolId)
-        .eq("book_id", id)
-        .is("library_loans.ended_on", null)
-        .order("accession_no"),
-    ) ?? [];
+  const copies = await everyRow((from, to) =>
+    supabase
+      .from("library_copies")
+      .select("id, accession_no, reference_only, standing, library_loans(ended_on)")
+      .eq("school_id", schoolId)
+      .eq("book_id", id)
+      .is("library_loans.ended_on", null)
+      .order("accession_no")
+      .order("id")
+      .range(from, to),
+  );
   return {
     ...book,
     copies: copies.map((c) => ({

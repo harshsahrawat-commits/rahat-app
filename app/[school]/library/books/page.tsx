@@ -84,6 +84,8 @@ export default async function BooksPage({ params, searchParams }: { params: Prom
   };
   const typed = typedIn("new", NEW_BOOK_BOXES);
   const moreTyped = typedIn("more", COPY_BOXES);
+  // The copy whose own row was refused, with what stood in its two boxes.
+  const row = wrong && isUuid(first(asked.row)) ? { copy: first(asked.row).toLowerCase(), number: first(asked.row_number), reference: first(asked.row_reference) === "on" } : null;
   const kept = (
     <>
       {book ? <input type="hidden" name="book" value={book.id} /> : null}
@@ -102,6 +104,7 @@ export default async function BooksPage({ params, searchParams }: { params: Prom
       {wrong ? (
         <p role="alert" className="mt-4 text-[16px] text-error">
           {wrong}
+          {first(asked.list) === "long" ? ` ${W.listTooLong}` : null}
         </p>
       ) : done ? (
         <p role="status" className="mt-4 text-[16px] text-text">
@@ -172,7 +175,7 @@ export default async function BooksPage({ params, searchParams }: { params: Prom
                       <input type="hidden" name="copy" value={c.id} />
                       <input
                         name="number"
-                        defaultValue={c.number ?? ""}
+                        defaultValue={row?.copy === c.id ? row.number : (c.number ?? "")}
                         placeholder={c.number === null ? LIBRARY_WORDS.noNumber : undefined}
                         aria-label={W.numberOf(c.number)}
                         maxLength={30}
@@ -180,7 +183,7 @@ export default async function BooksPage({ params, searchParams }: { params: Prom
                         className="min-h-[44px] w-[9rem] rounded-md border border-edge bg-bg px-3 py-2 text-[17px] tabular-nums text-text"
                       />
                       <label className="flex items-center gap-2 text-[16px] text-text">
-                        <input type="checkbox" name="reference" defaultChecked={c.referenceOnly} aria-label={W.referenceOf(c.number)} className={TICK} />
+                        <input type="checkbox" name="reference" defaultChecked={row?.copy === c.id ? row.reference : c.referenceOnly} aria-label={W.referenceOf(c.number)} className={TICK} />
                         {W.reference}
                       </label>
                       <Button type="submit" variant="secondary" aria-label={W.saveOf(c.number)}>

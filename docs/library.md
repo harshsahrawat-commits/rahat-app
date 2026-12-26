@@ -131,7 +131,7 @@ still borrow: Rahat shows it and refuses nothing.
 | Piece | What it does |
 |---|---|
 | Books (`app/[school]/library/books/page.tsx`) | Finds a title by its words, its author or a copy's number, 50 at a time. The title opened is corrected there, and so is each copy's number and whether it is for reference. A copy given before it had a number shows so, and takes its number there. |
-| Add book, Add copies | By hand, through `library_add_books()`, which the sheet will use too: a number already in the library stays as it is. When one is refused, everything typed comes back with the reason, as it does when a title is corrected. |
+| Add book, Add copies | By hand, through `library_add_books()`, which the sheet will use too: a number already in the library stays as it is. When one is refused, everything typed comes back with the reason, as it does when a title or a copy is corrected; only a list of numbers too long for the page's address (3,000 letters) has to be pasted again, and the refusal says so. |
 | One way of writing a title | `libraryWords()` (`lib/library/words-kept.ts`) writes a book's words one way however they came in, so a Hindi title typed with ज़ as one character or as two is one title. |
 | Withdraw, Restore, Lost, Found | `library_mark_copy()`. No book and no copy is ever deleted, so who had it is kept; a copy that is out is taken back on the Library page first. |
 

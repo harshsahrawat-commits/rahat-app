@@ -12,6 +12,11 @@ const reader = (responses: MockResponses) => {
   return { supabase, schoolId: "nextgen" } as never as Parameters<typeof readBooks>[0] & { supabase: typeof supabase };
 };
 const row = (id: string, title: string, author: string | null = null) => ({ id, title, author, shelf: null, library_copies: [{ count: 2 }] });
+// Rows as the database hands them over: the asked page, never more than 1,000 at a time.
+const inPages = (rows: unknown[]) => (chain: CallRecord[]) => {
+  const [from, to] = (chain.find((c) => c.method === "range")?.args ?? [0, Infinity]) as [number, number];
+  return { data: rows.slice(from, Math.min(to + 1, from + 1000)) };
+};
 const asks = (chain: CallRecord[], method: string, column: string) => chain.some((c) => c.method === method && c.args[0] === column);
 
 describe("the titles Books lists", () => {
@@ -62,11 +67,21 @@ describe("one title opened", () => {
     const copy = (id: string, loans: { ended_on: null }[]) => ({ id, accession_no: id, reference_only: false, standing: "shelf", library_loans: loans });
     const actor = reader({
       "library_books.select": { data: { id: "1", title: "The Blue Umbrella", author: null, publisher: null, isbn: null, subject: null, shelf: null } },
-      "library_copies.select": { data: [copy("1041", [{ ended_on: null }]), copy("1042", [])] },
+      "library_copies.select": inPages([copy("1041", [{ ended_on: null }]), copy("1042", [])]),
     });
     expect((await readBook(actor, "1"))?.copies.map((c) => [c.number, c.isOut])).toEqual([["1041", true], ["1042", false]]);
     // Only open loans are asked for, so a copy taken back last week is not shown as out.
     expect(actor.supabase.callsFor("library_copies")).toContainEqual(expect.objectContaining({ method: "is", args: ["library_loans.ended_on", null] }));
+  });
+
+  it("a textbook bank of 1,200 copies of one title shows all 1,200, though the database hands over 1,000 at a time", async () => {
+    const bank = Array.from({ length: 1200 }, (_, i) => ({ id: `c${i}`, accession_no: String(5001 + i), reference_only: false, standing: "shelf", library_loans: [] }));
+    const actor = reader({
+      "library_books.select": { data: { id: "1", title: "Mathematics, Class 8", author: null, publisher: null, isbn: null, subject: null, shelf: null } },
+      "library_copies.select": inPages(bank),
+    });
+    const copies = (await readBook(actor, "1"))!.copies;
+    expect([copies.length, copies.at(-1)?.number]).toEqual([1200, "6200"]);
   });
 
   it("a title of another school is not found", async () => {

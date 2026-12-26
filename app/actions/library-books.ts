@@ -72,14 +72,15 @@ const NUMBERS_CARRIED = 3000;
 /**
  * A refused save with what was typed, which the page puts back into the boxes
  * of the form it came from (`new`, `more` or `edit`). A list of numbers longer
- * than an address carries is left out whole: cut short, it would lose copies
- * and end in part of a number.
+ * than an address carries is left out whole, because cut short it would lose
+ * copies and end in part of a number; `list=long` has the page say so.
  */
 function keeping(outcome: Outcome, form: FormData, of: "new" | "more" | "edit", boxes: readonly (typeof NEW_BOOK_BOXES)[number][]): Outcome {
   if (outcome.ok) return outcome;
   const numbers = numbersOf(form).join(", ");
   const back = (box: (typeof NEW_BOOK_BOXES)[number]) => (box !== "numbers" ? words(form, box).slice(0, 300) : numbers.length <= NUMBERS_CARRIED ? numbers : "");
-  return { ...outcome, typed: Object.fromEntries(boxes.map((box) => [`${of}_${box}`, back(box)] as const).filter(([, v]) => v)) };
+  const typed = Object.fromEntries(boxes.map((box) => [`${of}_${box}`, back(box)] as const).filter(([, v]) => v));
+  return { ...outcome, typed: of !== "edit" && numbers.length > NUMBERS_CARRIED ? { ...typed, list: "long" } : typed };
 }
 
 /** Adds copies of one book, all or none; the database joins them to the book with the same title, author and ISBN. */
@@ -139,16 +140,19 @@ export async function saveCopy(slug: string, form: FormData): Promise<string> {
     const id = words(form, "copy");
     if (!isUuid(id)) return { ok: false, error: "try_again" };
     const number = words(form, "number");
-    if (long(number, 30)) return { ok: false, error: "numbers" };
     const reference_only = form.get("reference") === "on";
+    // A refusal goes back to that copy's own row, with its number and its Reference tick as they were typed.
+    const no = (outcome: Outcome): Outcome =>
+      outcome.ok ? outcome : { ...outcome, typed: { row: id.toLowerCase(), row_number: number.slice(0, 300), ...(reference_only ? { row_reference: "on" } : {}) } };
+    if (long(number, 30)) return no({ ok: false, error: "numbers" });
     const copy = actor.supabase
       .from("library_copies")
       .update(number ? { accession_no: number, reference_only } : { reference_only })
       .eq("id", id)
       .eq("school_id", actor.schoolId);
     const { data, error } = await (number ? copy : copy.is("accession_no", null)).select("id");
-    if (error) return refused(error, "saving a copy");
-    if (!number && !data?.length) return { ok: false, error: "numbers" };
+    if (error) return no(refused(error, "saving a copy"));
+    if (!number && !data?.length) return no({ ok: false, error: "numbers" });
     return data?.length ? { ok: true, asked: { saved: "copy" } } : { ok: false, error: "not_yours" };
   });
 }

@@ -75,6 +75,7 @@ export const BOOKS_WORDS = {
   saveOf: (no: string | null) => `Save ${copyWords(no)}`,
   copiesNote: "Withdraw a copy that is torn or given away. It is never given out, and Restore puts it back.",
   addCopies: "Add copies",
+  listTooLong: "The list of numbers was too long to bring back. Paste it again.",
 
   done: {
     book: "The book is saved.",

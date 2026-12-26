@@ -81,14 +81,15 @@ describe("the Books page's saves", () => {
     expect(to.get("new_numbers")).toBe("1041, 1042, 1041");
   });
 
-  it("a list of numbers too long for the page's address comes back empty, never cut in the middle of a number", async () => {
+  it("a list of numbers too long for the page's address comes back empty and is said to, never cut in the middle of a number", async () => {
     setup({ "rpc.library_add_books": { error: { code: "23514", hint: "library_accession_twice", message: "twice" } } });
     const numbers = Array.from({ length: 200 }, (_, i) => String(10001 + i));
     const back = async (n: number) => new URL(await addBook("nextgen", form({ title: "Panchatantra", numbers: numbers.slice(0, n).join(", ") })), "https://rahat.test").searchParams;
     expect((await back(200)).get("new_numbers")).toBe(numbers.join(", "));
     numbers.push(...Array.from({ length: 400 }, (_, i) => String(20001 + i)));
     const long = await back(600);
-    expect([long.get("new_numbers"), long.get("new_title")]).toEqual([null, "Panchatantra"]);
+    expect([long.get("new_numbers"), long.get("new_title"), long.get("list")]).toEqual([null, "Panchatantra", "long"]); // the page says the list has to be pasted again
+    expect((await back(200)).get("list")).toBeNull();
   });
 
   it("more copies refused, or a book's corrections, keep what was typed too: 40 pasted numbers are never pasted twice", async () => {
@@ -136,7 +137,14 @@ describe("the Books page's saves", () => {
       ["select", "id"],
     ]);
     setup({ "library_copies.update": { data: [] } });
-    expect(await landing(saveCopy("nextgen", form({ copy: COPY, number: "" })))).toBe(`${PAGE}?error=numbers`);
+    expect(await landing(saveCopy("nextgen", form({ copy: COPY, number: "" })))).toBe(`${PAGE}?error=numbers&row=${COPY}&row_number=`);
+  });
+
+  it("copy 1041 corrected to 1042, which another copy has, comes back to its own row as typed, its Reference tick with it", async () => {
+    setup({ "library_copies.update": { error: { code: "23505", message: 'duplicate key value violates unique constraint "library_copies_accession_uq"' } } });
+    expect(await landing(saveCopy("nextgen", form({ copy: COPY, book: BOOK, number: "1042", reference: "on" })))).toBe(
+      `${PAGE}?book=${BOOK}&error=number_taken&row=${COPY}&row_number=1042&row_reference=on`,
+    );
   });
 
   it("a number another copy has, and a book the library already has, are refused in words", async () => {
@@ -144,7 +152,7 @@ describe("the Books page's saves", () => {
       "library_copies.update": { error: { code: "23505", message: 'duplicate key value violates unique constraint "library_copies_accession_uq"' } },
       "library_books.update": { error: { code: "23505", message: 'duplicate key value violates unique constraint "library_books_same_uq"' } },
     });
-    expect(await landing(saveCopy("nextgen", form({ copy: COPY, number: "1042" })))).toBe(`${PAGE}?error=number_taken`);
+    expect(await landing(saveCopy("nextgen", form({ copy: COPY, number: "1042" })))).toBe(`${PAGE}?error=number_taken&row=${COPY}&row_number=1042`);
     expect(await landing(saveBook("nextgen", form({ book: BOOK, title: "The Blue Umbrella" })))).toMatch(new RegExp(`\\?book=${BOOK}&error=same_book(&|$)`)); // what was typed comes back after it
   });
 
