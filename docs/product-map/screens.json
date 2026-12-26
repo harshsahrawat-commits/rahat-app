@@ -9565,7 +9565,7 @@
      "label": "Add in-charge, then Save",
      "does": "Puts a member of staff in charge from a day, through the responsibility House master or mistress (a house) or Club or activity in-charge (a club or a team)",
      "calls": "app/actions/setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:408"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:410"
     },
     {
      "label": "End, then End",

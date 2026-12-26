@@ -9,17 +9,18 @@ const runs = (staffId: string, to: string | null = null) => ({ staffId, to });
 
 describe("whom the form puts in charge of the Chess Club", () => {
   it("offers nobody while Sunita, the only one who can sign in, is in charge, and holds her once her time has an end", () => {
-    expect(whoCanLead([SUNITA], [runs("s1")], null)).toEqual({ offered: [], staffId: "" });
+    expect(whoCanLead([SUNITA], [runs("s1")], "")).toEqual({ offered: [], staffId: "" });
     // Her time ended with the form still open: it shows her name, so Save sends her.
-    expect(whoCanLead([SUNITA], [runs("s1", "2026-12-23")], null)).toEqual({ offered: [SUNITA], staffId: "s1" });
+    expect(whoCanLead([SUNITA], [runs("s1", "2026-12-23")], "")).toEqual({ offered: [SUNITA], staffId: "s1" });
   });
 
-  it("holds the first one offered until the admin picks, then the one picked", () => {
-    expect(whoCanLead([SUNITA, TARUN], [], null).staffId).toBe("s1");
-    expect(whoCanLead([SUNITA, TARUN], [], "s2").staffId).toBe("s2");
+  it("holds the first one offered, then the one shown or picked, also when someone before them in the list is offered again", () => {
+    expect(whoCanLead([SUNITA, TARUN], [], "").staffId).toBe("s1");
+    expect(whoCanLead([SUNITA, TARUN], [runs("s1")], "").staffId).toBe("s2");
+    expect(whoCanLead([SUNITA, TARUN], [runs("s1", "2026-12-23")], "s2").staffId).toBe("s2");
   });
 
-  it("goes back to the first one offered when the one picked is in charge meanwhile, as the box shows", () => {
+  it("goes back to the first one offered when the one shown is put in charge meanwhile", () => {
     expect(whoCanLead([SUNITA, TARUN], [runs("s2")], "s2")).toEqual({ offered: [SUNITA], staffId: "s1" });
   });
 });

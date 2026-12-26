@@ -506,6 +506,12 @@ describe("Rahat's School set-up, Class teachers and responsibilities", () => {
     // Also when what she holds ends by that day: she still holds it today.
     const ending = reads({ kinds, held: vi.fn(async () => [at(86, 62, "club_in_charge", { studentGroup: "Chess Club", to: "2026-12-31" })]) });
     expect((await run(asAdmin(ending), "change_responsibility", { ...end, studentGroup: "Robotics Club", on: "2026-12-31" })).output).toMatchObject({ notProposed: expect.stringContaining("holds Club or activity in-charge (Chess Club), not for Robotics Club") });
+    // Nor is one she ran until last month one she holds: it still names the club she runs now.
+    const before = reads({ kinds, held: vi.fn(async () => [at(86, 62, "club_in_charge", { studentGroup: "Robotics Club", to: "2026-09-30" }), at(87, 62, "club_in_charge", { studentGroup: "Chess Club" })]) });
+    expect((await run(asAdmin(before), "change_responsibility", { ...end, studentGroup: "Robotics Club" })).output).toEqual({ notProposed: "Sunita Teacher Test holds Club or activity in-charge (Chess Club), not for Robotics Club: ask the admin which they mean." });
+    // With none she runs now, she holds none.
+    const over = reads({ kinds, held: vi.fn(async () => [at(86, 62, "club_in_charge", { studentGroup: "Robotics Club", to: "2026-09-30" })]) });
+    expect((await run(asAdmin(over), "change_responsibility", { ...end, studentGroup: "Robotics Club" })).output).toMatchObject({ notProposed: expect.stringContaining("does not hold") });
     // Tarun, who runs none, holds none.
     expect((await run(asAdmin(clubs), "change_responsibility", { ...end, person: "Tarun", studentGroup: "Chess Club" })).output).toMatchObject({ notProposed: expect.stringContaining("does not hold") });
   });

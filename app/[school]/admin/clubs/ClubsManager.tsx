@@ -376,8 +376,10 @@ function InChargeForm({
   onClose: (message: string | null) => void;
 }) {
   const words = copy.lead;
-  const [picked, setPicked] = useState<string | null>(null);
-  const { offered, staffId } = whoCanLead(staff, g.inCharge, picked);
+  // The person the form shows, kept as the card's rows change beside it.
+  const [shown, setShown] = useState("");
+  const { offered, staffId } = whoCanLead(staff, g.inCharge, shown);
+  if (staffId !== shown) setShown(staffId);
   const [from, setFrom] = useState(() => todayInIndia());
   const [field, setField] = useState<SetupField | null>(null);
   const idBase = useId();
@@ -422,7 +424,7 @@ function InChargeForm({
         label={words.person}
         value={staffId}
         onChange={(e) => {
-          if (!action.pending) setPicked(e.target.value);
+          if (!action.pending) setShown(e.target.value);
         }}
         autoFocus
         error={field === "staff" ? action.error : null}

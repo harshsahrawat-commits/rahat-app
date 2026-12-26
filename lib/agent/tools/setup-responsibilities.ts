@@ -423,7 +423,8 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
         // name picks among them; the others are what they keep (#1811's review).
         const ofTheJob = r.held.filter((h) => h.staffId === p.id && h.code === k.code);
         const held = a.studentGroup ? running(ofTheJob, a.studentGroup) : ofTheJob;
-        if (a.studentGroup && held.length === 0) {
+        // One they ran before and not now is none they hold either.
+        if (a.studentGroup && !held.some((h) => runsOnOrAfter(h.to, ctx.today))) {
           const others = ofTheJob.filter((h) => runsOnOrAfter(h.to, ctx.today) && ofThisSession(h));
           if (others.length > 0) return not(`${p.name} holds ${andWords(others.map(r.what))}, not for ${a.studentGroup}: ask the admin which they mean.`, "Not that one");
         }
