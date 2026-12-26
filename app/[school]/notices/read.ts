@@ -8,7 +8,7 @@
  */
 
 import { cache } from "react";
-import { audienceKinds, reachesParents, targetsFor, type AudienceKind, type AudienceRow, type NoticeAudience } from "@/lib/notices/compose";
+import { audienceKinds, reachesAChild, reachesParents, targetsFor, type AudienceKind, type AudienceRow, type NoticeAudience } from "@/lib/notices/compose";
 import type { NoticeLevel } from "@/lib/notices/level";
 import { classFamilyNotices, waitingFamiliesOf, type ClassFamilyNotice, type WaitingFamily } from "@/lib/notices/waiting-families";
 import { can } from "@/lib/permissions/check";
@@ -18,15 +18,13 @@ import { readData } from "@/lib/supabase/read-guard";
 
 /**
  * What the person may write to, as the form offers it. "One child's parents"
- * is offered to whoever holds "Send notices to parents" and writes to some
- * parents already: a child within their reach is always among those. A house,
- * club or team is no such reach (send_notice() would refuse the child), so its
- * teacher in charge is offered it alone.
+ * is offered to whoever holds "Send notices to parents" and has a child
+ * within reach (reachesAChild()), so the teacher in charge of a house, club or
+ * team alone is offered that alone.
  */
 export const readAudienceKinds = cache(async (actor: StaffActor): Promise<AudienceKind[]> => {
   const rows: AudienceRow[] = readData(await actor.supabase.rpc("notice_audiences", { s: actor.schoolId })) ?? [];
-  const writesToParents = rows.some((r) => r.audience === "school" || r.audience === "classes" || r.audience === "section" || r.audience === "group");
-  return audienceKinds(rows, writesToParents && can(actor, "notices.send"));
+  return audienceKinds(rows, reachesAChild(rows) && can(actor, "notices.send"));
 });
 
 /**
