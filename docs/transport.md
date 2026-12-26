@@ -1,6 +1,6 @@
 ---
-purpose: Transport as built, part by part. The Transport in-charge's pages. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, Driver and Marshal as user types with a sign-in to their own bus and their one page, Your bus, the boarding record (each child who gets on and off, handing a small child over, Not riding), the checks, and what is not built yet
-read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes, bus_ride_changes, bus_journeys, bus_marks, bus_answers, bus_not_riding or staff.bus_user_id, the setting bus_handover_class, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
+purpose: Transport as built, part by part. The Transport in-charge's pages. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, Driver and Marshal as user types with a sign-in to their own bus and their one page, Your bus, the boarding record (each child who gets on and off, handing a small child over, Not riding), what is said about a bus that is late, early, stopped or needs help, the checks, and what is not built yet
+read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes, bus_ride_changes, bus_journeys, bus_marks, bus_answers, bus_not_riding, bus_messages, bus_message_children, bus_messages_not_saved or staff.bus_user_id, the settings bus_handover_class and bus_phone, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
 kind: living
 verified: 2026-12-26 at 0ebb44ad
 ---
@@ -41,7 +41,7 @@ place.
 | 5 | Aarav's last day at the school is 20 February, so his place ends that day, and one that was to begin later goes. Ramesh's (driver) last day ends his place on Bus 4 the same way. | Part 1 |
 | 6 | Aarav's place is read by his family, Mr Khan, the admin, the principal, his Class teacher Mrs Sharma (teacher; Class teacher of 6-B), and Kavita (marshal of Bus 4) if she signs in, on the days he rides her bus. The Class teacher of 4-A, another family, a marshal of another bus and another school do not read it. | Part 1 |
 | 7 | Aarav's mother sees his bus, his stop and the two times in her app, and nobody else's child, stop or phone number. | Parts 1 and 3 |
-| 8 | On a morning when Bus 4 is late, Mr Khan sends one notice, and it reaches the families whose children ride Bus 4 that day and nobody on Bus 7. | Not yet |
+| 8 | On a morning when Bus 4 is late, Mr Khan sends one notice, and it reaches the families whose children ride Bus 4 that day and nobody on Bus 7. | "Late, early, stopped, emergency": he says it once in place of a notice; the button, not yet |
 | 9 | Putting Aarav on a bus, moving him or taking him off changes nothing in his fees. | Part 1 |
 | 10 | A school that does not use Transport in Rahat sees it nowhere. | Part 1 |
 | 11 | The road to Sector 21 is dug up, so from Monday 11 to Friday 15 January the stop "Sector 21 market" is at 6:55 in place of 7:05. On Saturday 16 January it is 7:05 again and Mr Khan changes nothing. | Part 1 |
@@ -63,8 +63,10 @@ And of the driver and marshal (plan of 22 December 2026, its checks 6 to 8):
 | 13. Nobody comes for Diya. Kavita taps "Nobody came": she cannot be marked as got off at the stop, her family and Mr Khan are told, and she is later recorded back at school with Mrs Gupta (office). | "The boarding record" |
 | 14. Kavita cannot finish the journey while one child is still on board or before she taps "Bus empty". | "The boarding record" |
 
-The database holds 9 to 14 since `20261224030000`; the pages that show them
-are not built yet. The late and early messages (15) are not built yet either.
+| 15. Ramesh says Bus 4 is 20 minutes late. The families still waiting for Bus 4 this morning and Mr Khan are told, nobody on Bus 7 is, and a family whose child is already on board is not. | "Late, early, stopped, emergency"; the buttons, not yet |
+
+The database holds 9 to 14 since `20261224030000` and 15 since
+`20261224040000`; the pages that show them are not built yet.
 
 ## Part 1: buses, and which child boards where (20261223090000)
 
@@ -541,12 +543,82 @@ when it was the way to school. The record keeps the bus the journey started
 on, and `bus_day()` shows a past day with the bus's name, driver and marshal of
 that day.
 
+## Late, early, stopped, emergency (20261224040000)
+
+Bus 4 stands in the traffic at 6:50. Ramesh (its driver), standing at a stop,
+or Kavita (its marshal) says it once, "Running late", 20 minutes, and the
+families still waiting for that bus read it with their own stop and its time
+(the owner, 22 December 2026). Mr Khan (Transport in-charge) can say it too.
+The database part is built; the buttons and what each page shows are not yet.
+
+| What is said | With | Who is told |
+|---|---|---|
+| Late, early | How many minutes, 1 to 180 | The families still waiting for that bus, and whoever keeps transport |
+| Stopped | What happened, if they write it | The same |
+| On time again | | The same, only after something else was said |
+| Emergency | The child, if it was opened from the child's name; for a "Not listed" child, the name that was written down | Whoever keeps transport, the principal and the admin, at the same moment, with the phones of the driver and the marshal. No family: the school calls them. |
+
+**Still waiting** is, on the way to school, a child who is expected
+(`bus_day_list()`) and has no tap yet; on the way home, a child who is expected
+or on board and not yet off. A child who is Not riding, on leave, collected
+early or on another bus is not waiting. Whose families were told is written down
+with the message (`bus_message_children`, with the stop and its time that day),
+and is what the school reads as "3 families told".
+
+What a family reads is worked out when they open it: the newest thing said
+about the bus their child waits for now. So a child who was moved to Bus 7, or
+who rides after all, after Bus 7 was said to be late, reads that it is late, and
+no longer reads about Bus 4. Once the wait is over, the family reads what it read
+last: of the bus it waited for last, the newest thing said up to the minute the
+child got on, or on the way home got off. "40 minutes late" said after Diya is
+on board changes nothing for her family. Nor does what was said of a bus to
+school that she got on without having waited for it.
+
+- **The newest stands.** One held up on a phone with no signal, and older than
+  what was said since, is not told. The same thing said again is told once, also
+  when the driver and the marshal say it at the same moment.
+- **A message sent again gets the answer it had.** When the reply to "20 minutes
+  late" got lost and Bus 4 is 40 minutes late since, the phone sends the 20 once
+  more, and it is not taken for news. One that was not saved, because the same
+  thing stood or the journey was over, is remembered in `bus_messages_not_saved`.
+- **Only today, and until the bus is empty.** An emergency is taken the day
+  after too, and when the bus is empty already.
+- **An emergency is never refused for a detail.** A child or a time that cannot
+  be read is left out, a note over 200 letters is cut, and the message goes.
+- **Another bus takes over the route.** A message names the bus of whoever said
+  it, and what Mr Khan says names the bus that runs the route now. The two
+  people of the bus that stopped go on reading what Mr Khan answered and the
+  school's number, and can still call for help about that journey, also when the
+  bus was removed.
+- **The phones are those of the people who were there.** Beside "Stopped" and
+  "Emergency" the school reads who drove and who was marshal when it was said,
+  also after Mr Khan gave the bus to somebody else.
+- **It goes the way a tap goes** (`record_bus_taps()`, which hands it to
+  `bus_say()`), so a phone with no signal keeps it and sends it by itself. As
+  with a late tap, whose bus it was is then judged by how things stood at the
+  minute it was said, as well as now ("Late taps" above).
+- **Mr Khan writes back** about a bus that stopped ("Bus 9 is on its way"),
+  which those families, the driver and the marshal read, or about an emergency,
+  which only the school and that bus read (`answer_bus_message()`).
+
+| Function | For whom |
+|---|---|
+| `my_bus_messages()` | The driver and the marshal: what was said today about their own bus, by whom, how many children's families were told, and what was answered. |
+| `bus_messages_to_school(school, from)` | Whoever keeps transport everything, the principal emergencies only. |
+| `bus_messages_to_family()` | A family, about its own children, today's newest each way, and whether the wait is over. |
+| `child_bus_crew()` | The names of today's driver and marshal of a child's bus, for the people who see the child's bus (`child_bus()`). Never a phone. |
+| `bus_phone()` | The school's transport number (the setting `bus_phone`), for its families, staff, drivers and marshals. |
+
+`bus_messages`, `bus_message_children` and `bus_messages_not_saved` are read and
+written only through these functions, and nothing said is changed or deleted.
+
 ## Not built yet
 
 The pages of the boarding record: the marshal's page to tap each child, which
 keeps the taps while there is no signal, "Buses today" for Mr Khan (Transport
 in-charge) with the choice of `bus_handover_class`, the record and "Not
 riding" in the family's app, and the record on the child's page. After those:
-the late and early messages, a family asking for another stop, and the best
-routes Rahat works out, which write through the functions above. Left for
-later: the bus's live position.
+the buttons for late, early, stopped and emergency, and what the family and
+the school see of them, a family asking for another stop, and the best routes
+Rahat works out, which write through the functions above. Left for later: the
+bus's live position.

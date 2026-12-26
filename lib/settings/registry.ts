@@ -118,6 +118,7 @@ export const SETTING_KEYS = [
   "homework_hand_in",
   "next_year_sections_way",
   "bus_handover_class",
+  "bus_phone",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -245,6 +246,8 @@ export type SchoolSettings = {
   nextYearSectionsWay: NextYearSectionsWay;
   /** Up to this Class a child gets off the bus only by being handed to a named person. */
   busHandoverClass: number;
+  /** The number a family calls about the school bus, digits only; null until the school gives one. */
+  busPhone: string | null;
 };
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
@@ -270,6 +273,7 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   homeworkHandIn: "in_class",
   nextYearSectionsWay: "keep_together",
   busHandoverClass: 5,
+  busPhone: null,
 };
 
 function isWholePercent(value: unknown): value is number {
@@ -396,6 +400,9 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
       return (HOMEWORK_HAND_IN as readonly unknown[]).includes(value);
     case "next_year_sections_way":
       return (NEXT_YEAR_SECTIONS_WAY as readonly unknown[]).includes(value);
+    case "bus_phone":
+      // As staff.phone holds a number.
+      return typeof value === "string" && /^[0-9]{10,15}$/.test(value);
     default:
       return false;
   }
@@ -435,6 +442,7 @@ export function settingsFromRows(
     else if (key === "homework_hand_in") out.homeworkHandIn = value as HomeworkHandIn;
     else if (key === "next_year_sections_way") out.nextYearSectionsWay = value as NextYearSectionsWay;
     else if (key === "bus_handover_class") out.busHandoverClass = value as number;
+    else if (key === "bus_phone") out.busPhone = value as string;
   }
   return out;
 }
@@ -480,8 +488,8 @@ export function parseSettingInput(key: SettingKey, raw: string): SettingInput {
     if (!isCoverMaxADay(n)) return { ok: false, reason: "out_of_range" };
     return { ok: true, value: n };
   }
-  if (key === "early_collection") {
-    // Nothing chosen is "not named yet": the row is removed and early collection is off.
+  if (key === "early_collection" || key === "bus_phone") {
+    // Nothing chosen is "not named yet": the row is removed, and early collection is off or no number is shown.
     if (text === "") return { ok: true, value: null };
     return isValidSettingValue(key, text) ? { ok: true, value: text } : { ok: false, reason: "not_an_option" };
   }

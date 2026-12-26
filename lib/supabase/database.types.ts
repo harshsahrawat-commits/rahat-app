@@ -1804,6 +1804,220 @@ export type Database = {
           },
         ]
       }
+      bus_message_children: {
+        Row: {
+          message_id: string
+          school_id: string
+          stop: string | null
+          stop_at: string | null
+          student_id: string
+        }
+        Insert: {
+          message_id: string
+          school_id: string
+          stop?: string | null
+          stop_at?: string | null
+          student_id: string
+        }
+        Update: {
+          message_id?: string
+          school_id?: string
+          stop?: string | null
+          stop_at?: string | null
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_message_children_message_id_school_id_fkey"
+            columns: ["message_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "bus_messages"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_message_children_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bus_message_children_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      bus_messages: {
+        Row: {
+          answers_id: string | null
+          at: string
+          bus: string
+          bus_id: string
+          by_job: string
+          by_name: string
+          by_staff_id: string | null
+          child_name: string | null
+          driver_staff_id: string | null
+          id: string
+          marshal_staff_id: string | null
+          minutes: number | null
+          note: string | null
+          on_day: string
+          route_id: string
+          saved_at: string
+          school_id: string
+          seq: number
+          student_id: string | null
+          trip: string
+          what: string
+        }
+        Insert: {
+          answers_id?: string | null
+          at: string
+          bus: string
+          bus_id: string
+          by_job: string
+          by_name: string
+          by_staff_id?: string | null
+          child_name?: string | null
+          driver_staff_id?: string | null
+          id: string
+          marshal_staff_id?: string | null
+          minutes?: number | null
+          note?: string | null
+          on_day: string
+          route_id: string
+          saved_at?: string
+          school_id: string
+          seq?: never
+          student_id?: string | null
+          trip: string
+          what: string
+        }
+        Update: {
+          answers_id?: string | null
+          at?: string
+          bus?: string
+          bus_id?: string
+          by_job?: string
+          by_name?: string
+          by_staff_id?: string | null
+          child_name?: string | null
+          driver_staff_id?: string | null
+          id?: string
+          marshal_staff_id?: string | null
+          minutes?: number | null
+          note?: string | null
+          on_day?: string
+          route_id?: string
+          saved_at?: string
+          school_id?: string
+          seq?: never
+          student_id?: string | null
+          trip?: string
+          what?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_messages_answers_id_school_id_fkey"
+            columns: ["answers_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "bus_messages"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_messages_bus_id_school_id_fkey"
+            columns: ["bus_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "buses"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_messages_by_staff_id_school_id_fkey"
+            columns: ["by_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_messages_driver_staff_id_school_id_fkey"
+            columns: ["driver_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_messages_marshal_staff_id_school_id_fkey"
+            columns: ["marshal_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_messages_route_id_school_id_fkey"
+            columns: ["route_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "bus_routes"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_messages_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bus_messages_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      bus_messages_not_saved: {
+        Row: {
+          answer: string
+          answered_at: string
+          id: string
+          route_id: string
+          school_id: string
+        }
+        Insert: {
+          answer: string
+          answered_at?: string
+          id: string
+          route_id: string
+          school_id: string
+        }
+        Update: {
+          answer?: string
+          answered_at?: string
+          id?: string
+          route_id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_messages_not_saved_route_id_school_id_fkey"
+            columns: ["route_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "bus_routes"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_messages_not_saved_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bus_not_riding: {
         Row: {
           id: string
@@ -17989,6 +18203,10 @@ export type Database = {
         Args: { p_about?: string; p_answer: string | null; p_mark: string; p_not_known?: boolean; p_student?: string }
         Returns: undefined
       }
+      answer_bus_message: {
+        Args: { p_answer: string; p_message: string }
+        Returns: undefined
+      }
       answer_meeting: {
         Args: { p_cant_come?: boolean; p_meeting_id: string; p_on: string; p_student?: string }
         Returns: undefined
@@ -18331,6 +18549,63 @@ export type Database = {
         }[]
       }
       // Called only inside the transport functions (no grant to anyone).
+      bus_message_answers: {
+        Args: { p_message: string }
+        Returns: Json
+      }
+      // minutes is null but for late and early, and where nobody said for how long the bus stopped; stop and stop_at for a child with no place on that bus; answers is a list of {answer, by, at}.
+      bus_messages_to_family: {
+        Args: { p_school: string }
+        Returns: {
+          answers: Json
+          at: string
+          bus: string
+          child: string
+          is_over: boolean
+          message_id: string
+          minutes: number | null
+          note: string | null
+          stop: string | null
+          stop_at: string | null
+          student_id: string
+          trip: string
+          what: string
+        }[]
+      }
+      // The child only where an emergency names one, with no student_id while it is only the name that was written down; the driver and the marshal, who were on the bus then, only where it stopped or needs help; answers is a list of {answer, by, at}.
+      bus_messages_to_school: {
+        Args: { p_from: string; p_school: string }
+        Returns: {
+          answers: Json
+          at: string
+          bus: string
+          by_job: string
+          by_name: string
+          child: string | null
+          children: number
+          driver: string | null
+          driver_phone: string | null
+          finished_at: string | null
+          marshal: string | null
+          marshal_phone: string | null
+          message_id: string
+          minutes: number | null
+          note: string | null
+          on_day: string
+          route_id: string
+          section: string | null
+          stands: boolean
+          student_id: string | null
+          trip: string
+          what: string
+        }[]
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_mine_today: {
+        Args: { p_school: string }
+        Returns: string[]
+      }
+      // Called only inside the transport functions (no grant to anyone).
       bus_needs_person: {
         Args: { p_day: string; p_school: string; p_student: string }
         Returns: boolean
@@ -18377,6 +18652,11 @@ export type Database = {
       // Called only inside the transport functions (no grant to anyone). Null when no bus ran the route.
       bus_on_route: {
         Args: { p_at?: string | null; p_day: string; p_route: string; p_school: string }
+        Returns: string | null
+      }
+      // null while the school has given no number.
+      bus_phone: {
+        Args: { p_school: string }
         Returns: string | null
       }
       // Called only inside the transport functions (no grant to anyone).
@@ -18463,6 +18743,11 @@ export type Database = {
           phones: Json
           student_id: string
         }[]
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_say: {
+        Args: { p_said: Json; p_school: string }
+        Returns: string
       }
       bus_sign_in_address_moved: {
         Args: Record<PropertyKey, never>
@@ -18730,6 +19015,15 @@ export type Database = {
           trip: string
           valid_from: string
           valid_to: string | null
+        }[]
+      }
+      // driver and marshal are null when nobody is on that bus today.
+      child_bus_crew: {
+        Args: { p_school: string; p_student: string }
+        Returns: {
+          driver: string | null
+          marshal: string | null
+          trip: string
         }[]
       }
       // answers is a list of {answer, by, at}; stop is null at the school.
@@ -21293,6 +21587,25 @@ export type Database = {
           route_id: string
           started_at: string
           trip: string
+        }[]
+      }
+      // answers is a list of {answer, by, at}.
+      my_bus_messages: {
+        Args: { p_school: string }
+        Returns: {
+          answers: Json
+          at: string
+          by_job: string
+          by_name: string
+          child: string | null
+          children: number
+          finished_at: string | null
+          message_id: string
+          minutes: number | null
+          note: string | null
+          route_id: string
+          trip: string
+          what: string
         }[]
       }
       // Called only inside the transport functions (no grant to anyone).
