@@ -56,6 +56,8 @@ export const StaffAdd = z
     kindId: Id,
     kind: KindName,
     noSignIn: z.boolean(),
+    /** A driver or a marshal: the sign-in opens their own bus only, and may come later. */
+    ownBus: z.boolean().optional(),
     designationId: Id.nullable(),
     designation: TitleName.nullable(),
     joinedOn: Day.nullable(),
@@ -78,7 +80,12 @@ export const addStaffChange: ChangeSpec<StaffAdd> = {
     s.email ? `${s.name}, ${s.email}` : s.name,
     `Kind of account: ${s.kind}. Post title: ${titleWords(s.designation)}.`,
     ...(s.joinedOn ? [`Joined on ${formatDate(s.joinedOn)}`] : []),
-    s.noSignIn ? `${s.kind} has no sign-in, so nothing is emailed: they are on record only.` : WELCOME_LINE,
+    s.noSignIn
+      ? s.ownBus
+        ? "Nothing is emailed yet: they can sign in once you add their email on their page."
+        : `${s.kind} has no sign-in, so nothing is emailed: they are on record only.`
+      : WELCOME_LINE,
+    ...(s.ownBus && !s.noSignIn ? ["Their sign-in opens their own bus only."] : []),
   ],
   fields: (s) => [
     { key: "name", label: "Name", kind: "text" },

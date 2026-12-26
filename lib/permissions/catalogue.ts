@@ -106,9 +106,10 @@ export const PERMISSIONS = [
   },
   // Reach follows responsibility (docs/build-plan.md, decision 6): the whole
   // school for a kind that reaches every child, an in-charge's Classes, a
-  // Class teacher's Section, the teaching groups a teacher teaches, and one
-  // child's parents for anyone whose work reaches the child. Since migration
-  // 20261029180000; notices to staff need no tick (notice_audiences()).
+  // Class teacher's Section, the teaching groups a teacher teaches, the houses,
+  // clubs and teams a teacher is in charge of, and one child's parents for
+  // anyone whose work reaches the child. Since migration 20261029180000;
+  // notices to staff need no tick (notice_audiences()).
   // Written on "Write a notice" (app/[school]/notices/new).
   { code: "notices.send", sentence: "Send notices to parents.", byReach: true },
   // The paperwork pipeline these two belong to was parked on 2 October 2026

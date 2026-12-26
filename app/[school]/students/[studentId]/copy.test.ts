@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ERROR_DAYS } from "@/lib/admissions/entered-in-error";
 import { COULDNT_REACH } from "@/lib/documents/words";
+import { lateMonthsWords } from "@/lib/fees/not-paid";
+import { formatRupees } from "@/lib/pay/payslip";
 import { emergencyRows, ERROR_COPY, familyChangeLines, joinNames, LEAVING_COPY, listNotRead, relationWord, SIGN_IN_COPY } from "./copy";
 
 describe("the words of a child's parent sign-in", () => {
@@ -120,6 +122,22 @@ describe("what moves with a corrected last day, when it could not be read (#1871
   it("a day the school can't use is not a list that could not be read: it holds Save", () => {
     const refused = Object.entries(w).filter(([name]) => name !== "tryAgain" && name !== "signIn");
     expect(refused.map(([name, words]) => [name, listNotRead(words)])).toEqual(refused.map(([name]) => [name, null]));
+  });
+});
+
+describe("what Accounts reads about a leaving child's fees, and the note beside a dues row (audit F-021, item d55)", () => {
+  it("Kabir still owing ₹7,000 for December reads as the Fees pages write money and months", () => {
+    expect(LEAVING_COPY.fees.owed(formatRupees(7000), lateMonthsWords(["2026-12-01"]))).toBe("Fees still owed: ₹7,000 for Dec 2026.");
+    expect(LEAVING_COPY.fees.owed(formatRupees(10500), lateMonthsWords(["2026-12-01", "2027-01-01"]))).toBe("Fees still owed: ₹10,500 for Dec 2026 to Jan 2027.");
+  });
+
+  it("a family that owes nothing reads No fees owed, and the link to the child's fees is Open fees", () => {
+    expect(LEAVING_COPY.fees.none).toBe("No fees owed.");
+    expect(LEAVING_COPY.fees.open).toBe("Open fees");
+  });
+
+  it("the note never lets a dues row carry what the family still owes (Madras High Court, 19 July 2024)", () => {
+    expect(LEAVING_COPY.tc.duesNote).toBe("This certificate asks about school dues. Never write on it what the family still owes.");
   });
 });
 

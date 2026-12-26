@@ -24,9 +24,18 @@
  * #1871), for whoever records the leaving, and each correction stays under the
  * day with who made it and why.
  *
+ * Whoever keeps fees and sees this part (the admin; an office member who
+ * keeps fees too) also sees what the family still owes up to the last day,
+ * recorded or told, to follow it up during the notice period. Accounts alone
+ * never sees this part: a child's admission and the family's notice are not
+ * theirs to read. When the school's certificate asks about dues, a line
+ * beside Make certificate says never to write the family's arrears on it
+ * (audit F-021, item d55). Nothing here holds the certificate back.
+ *
  * The page leaves the part out when there is nothing here for the person.
  */
 
+import Link from "next/link";
 import { useState } from "react";
 import { createWorkspaceDocumentFromFormat } from "@/app/actions/documents";
 import { recordLeaving } from "@/app/actions/leaving";
@@ -35,6 +44,7 @@ import { addDays } from "@/lib/calendar/days";
 import { LEAVING_DAYS_AHEAD, LEAVING_REASON_MAX, type Leaving as LeavingState } from "@/lib/admissions/leaving";
 import type { CardTermChoice } from "@/lib/documents/card-records";
 import type { SchoolFormat } from "@/lib/documents/layouts";
+import type { LeaverOwed } from "@/lib/fees/owed";
 import { COULDNT_REACH, WORKSPACE_WORDS } from "@/lib/documents/words";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import { TextButton } from "../../admin/ui/buttons";
@@ -45,6 +55,8 @@ import { LEAVING_COPY as w } from "./copy";
 import { correctionLine, type AlreadyDone, type LastDayCorrection } from "@/lib/leaving/correct-last-day";
 import { FAMILY_NOTICE_WORDS, recordLeavingPrefill } from "@/lib/leaving/family-notice";
 import { noticeShortWords } from "@/lib/leaving/notice";
+import { lateMonthsWords } from "@/lib/fees/not-paid";
+import { formatRupees } from "@/lib/pay/payslip";
 
 /** The family's open notice, as the page read it. */
 export type FamilyTold = { lastDay: string; reason: string; newSchool: string | null; toldByName: string; toldOn: string };
@@ -62,6 +74,7 @@ export default function Leaving({
   today,
   told = null,
   noticeDays = 0,
+  owed = null,
   familyDays,
   corrections = [],
   correct = null,
@@ -81,6 +94,8 @@ export default function Leaving({
   told?: FamilyTold | null;
   /** The school's notice period for families, in days. */
   noticeDays?: number;
+  /** What the family still owes, for whoever keeps fees, once a last day is recorded or told (audit F-021, item d55); null for anyone else. */
+  owed?: LeaverOwed | null;
   /** How many days after the last day the family still reads the child: the school's number, 90 unless it chose another (#1187). */
   familyDays: number;
   /** The corrections made to the last day that stands, newest first (#1871). */
@@ -225,6 +240,17 @@ export default function Leaving({
         </>
       ) : null}
 
+      {owed ? (
+        <p className="mt-3 flex flex-wrap items-baseline gap-x-3 text-[15px] leading-[1.5] text-text">
+          <span>{owed.amount > 0 ? w.fees.owed(formatRupees(owed.amount), lateMonthsWords(owed.months)) : w.fees.none}</span>
+          {owed.onFeesPage ? (
+            <Link href={`/${school}/fees/children/${studentId}`} className="text-muted underline underline-offset-4 decoration-muted/40 hover:text-text">
+              {w.fees.open}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
+
       {news ? (
         <p role="status" className="mt-3 text-[15px] text-text">
           {news}
@@ -261,6 +287,7 @@ export default function Leaving({
                   ) : null}
                 </div>
               ) : null}
+              {format?.asksDues ? <p className="max-w-[70ch] text-[15px] leading-[1.55] text-text">{w.tc.duesNote}</p> : null}
               {format?.needs.term && terms.length === 0 ? (
                 <p className="text-[15px] leading-[1.5] text-text">{w.tc.noTerms}</p>
               ) : (
