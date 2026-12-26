@@ -482,6 +482,7 @@ A family's "90 days" in the rows below are the school's own number of days after
 | case_sources | removed_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | certificate_requests | student_id | child | kept | The certificates his family asked for are kept; the open ones stay in the office's list after his last day, and his family asks and reads for 90 days more. | `certificate_request_parent()` |
 | certificate_requests | asked_by_guardian_id | family | kept | A record of who did it, kept with their name. |  |
+| certificate_requests | asked_by_user_id | account | kept | The sign-in that sent the request, so its person never answers it as the office, their own parent sign-in taken away or not. | `certificate_request_left_to_others()` |
 | certificate_requests | taken_back_by_guardian_id | family | kept | A record of who did it. |  |
 | certificate_requests | made_by_staff_id | staff | kept | A record of who did it; another person in the office may start the certificate again. |  |
 | certificate_requests | closed_by_staff_id | staff | kept | A record of who did it. |  |

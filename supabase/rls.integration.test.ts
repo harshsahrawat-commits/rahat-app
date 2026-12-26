@@ -52093,6 +52093,143 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // Mr Khan as a member of staff too: the same sign-in is Zoya's father and this member of staff.
+    const alsoStaff = async (user: string) => {
+      await client.query("update guardians set user_id = $1 where user_id = $2 and school_id = $3", [user, GPAR, S1]);
+      await client.query("update student_guardians set confirmed_by = $1 where confirmed_by = $2 and school_id = $3", [user, GPAR, S1]);
+    };
+    it("someone in the office who is Zoya's parent reads, starts and answers no request of hers, and still does for other children; the admin answers hers", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await alsoStaff(OFF);
+        const other = await insId(
+          `insert into certificate_requests (school_id, student_id, certificate, purpose, asked_by_name, request_key)
+           values ($1, $2, 'Bonafide certificate', 'her passport', 'Another parent', gen_random_uuid()) returning id`,
+          [S1, s.stuPriB],
+        );
+        await as(OFF);
+        const request = await ask();
+        expect(await holdsItSomewhere()).toBe(true);
+        expect((await office()).map((r) => r.id)).toEqual([other]);
+        expect(await office(s.stuPriA)).toEqual([]);
+        expect(await makeHint(request, null)).toBe("certificate_not_office");
+        expect(await answerHint(request, "given")).toBe("certificate_not_office");
+        expect(await answerHint(request, "declined", "Please ask again.")).toBe("certificate_not_office");
+        expect((await family()).map((r) => r.id)).toEqual([request]);
+        await client.query(ANSWER, [other, "given", null]);
+        await as(ADM);
+        expect((await office()).map((r) => r.id)).toEqual([request]);
+        await client.query(ANSWER, [request, "given", null]);
+      });
+    });
+
+    it("a parent of Zoya who becomes the admin still reads, starts and answers her request", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        // A parent's sign-in is never put on an admin (guardians_user_id_privileged()),
+        // so this one way is left: a parent's sign-in that becomes the admin's.
+        await client.query("update staff set user_id = $1 where user_id = $2 and school_id = $3", [GPAR, ADM, S1]);
+        await as(GPAR);
+        const request = await ask();
+        expect((await office()).map((r) => r.id)).toEqual([request]);
+        expect((await office(s.stuPriA)).map((r) => r.id)).toEqual([request]);
+        await make(request, null);
+        await client.query(ANSWER, [request, "declined", "Please ask again."]);
+        expect((await family()).map((r) => r.outcome)).toEqual(["declined"]);
+      });
+    });
+
+    it("someone in the office who is Zoya's parent still answers no request of hers, her mother's included, on the 91st day after her last day", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await alsoStaff(OFF);
+        const mrsKhan = await mother();
+        await as(mrsKhan);
+        const request = await ask();
+        await as(ADM);
+        await client.query("select withdraw_student($1, (now() at time zone 'Asia/Kolkata')::date - 91, 'Moving to Pune')", [s.stuPriA]);
+        await as(OFF);
+        await refusedZoyasRequest(request);
+        await as(ADM);
+        expect((await office()).map((r) => r.id)).toEqual([request]);
+      });
+    });
+
+    it("someone in the office who takes their own parent sign-in off Zoya's record still answers no request they sent", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await alsoStaff(OFF);
+        await as(OFF);
+        const own = await ask();
+        // What Remove sign-in on the child's page does (lib/admissions/parent-sign-in.ts).
+        await client.query("update guardians set user_id = null where user_id = $1 and school_id = $2", [OFF, S1]);
+        await as(null);
+        expect((await client.query("select 1 from guardians where user_id = $1", [OFF])).rows).toEqual([]);
+        await as(OFF);
+        expect(await office()).toEqual([]);
+        expect(await makeHint(own, null)).toBe("certificate_not_office");
+        expect(await answerHint(own, "given")).toBe("certificate_not_office");
+        await as(ADM);
+        expect((await office()).map((r) => r.id)).toEqual([own]);
+      });
+    });
+
+    it("someone in the office whose sign-in was put on Zoya's record answers her mother's request until they confirm Zoya is their child", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await alsoStaff(OFF);
+        const mrsKhan = await mother();
+        await as(mrsKhan);
+        const request = await ask();
+        const link = "update student_guardians sg set confirmed_at = $1::timestamptz, confirmed_by = $2 from guardians g where g.id = sg.guardian_id and g.user_id = $3 and sg.student_id = $4";
+        // Nobody has confirmed; then only the person who held the sign-in before did; then they do.
+        for (const [at, by, reads] of [[null, null, [request]], ["2026-12-01", mrsKhan, [request]], ["2026-12-02", OFF, []]] as const) {
+          await as(null);
+          expect((await client.query(link, [at, by, OFF, s.stuPriA])).rowCount).toBe(1);
+          await as(OFF);
+          expect((await office()).map((r) => r.id)).toEqual(reads);
+        }
+      });
+    });
+
+    it("someone in the office who confirms Zoya is their child answers no request of her mother's, though the sign-in on their row before said she was not", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await alsoStaff(OFF);
+        const mrsKhan = await mother();
+        await as(mrsKhan);
+        const request = await ask();
+        await as(null);
+        // The wrong sign-in, on this row before, said "not my child"; that answer stays on the row (its sign-in stands in here).
+        const said = "update student_guardians set denied_at = now(), denied_by = $1, confirmed_at = null, confirmed_by = null where confirmed_by = $2 and student_id = $3";
+        expect((await client.query(said, [mrsKhan, OFF, s.stuPriA])).rowCount).toBe(1);
+        await as(OFF);
+        expect((await client.query("select parent_confirm_child($1,$2) ok", [S1, s.stuPriA])).rows[0].ok).toBe(true);
+        await refusedZoyasRequest(request);
+      });
+    });
+
+    it("someone in the office who said Zoya is not their child answers what her mother asked, never what they asked themselves", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await alsoStaff(OFF);
+        const mrsKhan = await mother();
+        await as(OFF);
+        const own = await ask();
+        await as(mrsKhan);
+        const hers = await ask({ certificate: "Character certificate" });
+        await as(OFF);
+        expect(await office()).toEqual([]);
+        await as(null);
+        await client.query("update student_guardians set denied_at = now(), denied_by = $1 where confirmed_by = $1 and student_id = $2", [OFF, s.stuPriA]);
+        await as(OFF);
+        expect((await office()).map((r) => r.id)).toEqual([hers]);
+        expect(await makeHint(own, null)).toBe("certificate_not_office");
+        expect(await answerHint(own, "given")).toBe("certificate_not_office");
+        await client.query(ANSWER, [hers, "given", null]);
+      });
+    });
+
     it("the office gives a certificate on paper, or declines it with a reason the family reads", async () => {
       await inTx(async (as) => {
         await as(GPAR);
