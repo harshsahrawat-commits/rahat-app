@@ -3539,7 +3539,7 @@
    "purpose": "One child's fees for the current session, month by month and head by head with what stands paid, their choices and concessions, recording a payment with its printed receipt, the session's payments, and the yearly fee certificate for income tax, for whoever keeps fees and the admin (docs/fees.md, parts 2, 4 and 9). From a child on a Section's fees, or from the child's record under Students, the way to a child who left.",
    "shows": [
     "'← Fees', the heading \"Kabir Mehta's fees\" and the admission number; after a save 'Saved.', after a payment 'Payment recorded. Receipt NGPS/FR/2026-27/0001 is in the child's documents, and the family sees it.' (or that its printing or showing failed), after 'Make certificate' 'Certificate NGPS/FT/2026-27/0001 is ready to download below.', each said at the top of the page, or the refusal in red",
-    "For a leaving child, under the admission number: 'Last day at school: 15 January 2027.' with 'Still owed up to then: \u20b97,000 for Dec 2026.' or 'Nothing is owed up to then.' (never why the child leaves or who told it)",
+    "For a leaving child, under the admission number: 'Last day at school: 15 January 2027.' with 'Still owed up to then: ₹7,000 for Dec 2026.' or 'Nothing is owed up to then.' (never why the child leaves or who told it)",
     "'Record payment': each month still owed with a tick that ticks its heads, each head with 'Owed ₹…', a tick and an amount starting at what is still owed, 'Total ticked: ₹…' as boxes are ticked, then 'Received on', 'Paid by', 'Reference', 'Received from' and 'Record'; with nothing owed 'Nothing is owed for this session just now.'",
     "'Choices': each choice the child holds ('Transport: Band 2 · From April 2026') with 'Remove', and for each head charged by choice a form with its choices and amounts, 'From', 'Until' and 'Add'; with none in the plan 'The fee plan has no head charged by choice.'",
     "'Concessions': each concession the child holds with its months and 'Remove', and a form with the plan's concessions, 'From', 'Until' and 'Add'; with none in the plan 'The fee plan has no concessions.'",
@@ -16429,7 +16429,7 @@
     "'A child's other details are for the staff who teach or look after them.' when a part is not shown",
     "'Remarks' with 'Write remark' for whoever writes remarks about the child: 'Not shared yet' ('For the next parent-teacher meeting. Only the writer and the Class teacher see these until they're shared.'), each remark with its writer, subject and the day it was written ('Ritu Verma · About the child as a whole · 10 Dec 2026' first) and 'Change' on the person's own, which opens that one; then each meeting's shared remarks under 'Shared after the meeting, 15 Nov 2026'. Left out when there is nothing to read or write",
     "'Leaving the school', for whoever admits children while the child is admitted: 'When Anika leaves, record the last day and why. Anika's place ends that day; nothing is deleted, and the family still sees Anika on Rahat for 90 days after it.' (the school's own days for families; 'the family sees Anika on Rahat up to that day only.' when it keeps none) with 'Record leaving'; asked in place: 'Last day' (a date box, today to two months ahead, with its weekday), 'Reason' ('As the transfer certificate should say it, for example \"Family moving to Pune\".') and 'This ends Anika's place and admission on that day. It can't be undone from this page.'; refusals in a red line such as 'That day is before the child's place or admission began. Choose a later day.' Once recorded, for everyone who may read the child's admission: 'Anika leaves the school on 29 November 2026.' up to and including the last day, and 'Anika left the school on 29 November 2026.' from the day after, and 'Reason: Family moving to Pune'; then, for the office and whoever may issue for the child, 'Transfer certificate': 'Rahat fills in the school's transfer certificate from Anika's record, as a new document in your Workspace. Check it there; the principal then sends it for signing, and the Class teacher, the person who checked it and the principal sign it in Rahat.', 'Certificate' when there are several (transfer certificates first), 'Attendance for' a term when the certificate names one, and 'Make certificate'; or 'The school hasn't shown Rahat its transfer certificate yet. The admin adds it under School set-up, Documents; then it can be made here.'",
-    "Under 'Leaving the school', for whoever keeps fees and sees that part (the admin; an office member who keeps fees too) once a last day is recorded or the family has told the school, counting months up to the last day's: 'Fees still owed: \u20b97,000 for Dec 2026.' (or 'No fees owed.') with 'Open fees' when the fees page holds every month counted; and beside 'Make certificate', when the school's certificate asks about school dues: 'This certificate asks about school dues. Never write on it what the family still owes.' (audit F-021, item d55)",
+    "Under 'Leaving the school', for whoever keeps fees and sees that part (the admin; an office member who keeps fees too) once a last day is recorded or the family has told the school, counting months up to the last day's: 'Fees still owed: ₹7,000 for Dec 2026.' (or 'No fees owed.') with 'Open fees' when the fees page holds every month counted; and beside 'Make certificate', when the school's certificate asks about school dues: 'This certificate asks about school dues. Never write on it what the family still owes.' (audit F-021, item d55)",
     "'Move to another Section', for whoever places children in the child's Section and in another Section of the same Class this session (the Class's Section allotment teacher, or the admin; never the office by default) while the child is admitted: 'Move'; asked in place: 'Choose the Section. Anika joins it from today; attendance, marks and notes from Anika's days in 4-A stay where they are. Move Anika before attendance is taken today.', 'Section' (each other Section of the Class with its children, '4-B · 31 of 40', and '4-B has the most free seats.' when there are several), a note when the Section is full ('4-B has 40 children and room for 40. Moving this child makes it 41. You can still go ahead.'), 'First day', from today up to 60 days ahead and starting on tomorrow (said and not asked when only one day can be chosen; none for a child whose place began today and no later day is left), 'Roll number' ('Optional'; 'Rahat suggests the next roll number in 4-B.'). Once a Section and a day are chosen, 'Checking which groups change…', then 'From <day>, Anika leaves these groups:' and 'From <day>, Anika joins these groups:' with each group listed (a group joined only later says ', from <day>'), or 'Anika's groups stay as they are.', 'Sanskrit stays among Anika's subjects with no group in 4-B yet. The office can give Anika one.' where a subject is left without a group, or in a red line the reason the move can't happen that day. For today: 'Anika then joins 4-B and its groups from today. 4-A's Class teacher, 4-B's Class teacher and the family are told. A move can't be taken back from this page.' and 'Confirm move'. For a later day: 'Anika stays in 4-A until then. Rahat moves Anika to 4-B and its groups at the start of <day>, and 4-A's Class teacher, 4-B's Class teacher and the family are told. Until then the move can be called off here.' and 'Plan move'. Both with 'Cancel'; refusals in a red line such as 'Only whoever places children in these Sections moves a child: the teacher the admin gave the Section allotment job for this Class, or the admin.', 'Attendance is already marked for this child in the old Section today. Move the child tomorrow morning, before attendance is taken.' or 'That day is today now. Open the record again and choose the day once more.' While a planned move waits, the form is replaced, for whoever could plan it, by 'Moves to 4-B from <day>.', the reason if Rahat could not make it yet, and 'Call off', which asks 'Call off Anika's move to 4-B on <day>? Anika stays in 4-A.' with 'Call off' and 'Keep move'. For everyone who reads the record, a line under the Class and Section: 'Moves to 4-B from 7 Dec 2026', with any reason a planned move waits, or for 30 days 'The move to 4-B planned for <day> was called off' and why, until another plan or a later move",
     "'Documents', for staff who may see the child's details and for the admin (and, to whoever issued one, their own): 'What the school issued for Aarav, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 · Issued 3 November 2026 by Anita Rao' (or 'by you'), 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002.', on a fee certificate for income tax that counted a payment since returned, greyed, a 'No longer valid' tag and 'A payment it counted was returned or cancelled.', 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Download PDF', and, for whoever may issue for the child, 'Correct it' on a copy not replaced yet; 'Nothing issued for Aarav yet. Documents are issued from the Workspace.' when there is none. A refusal of Show family in a red line under the part",
     "'—' for a blank detail",
@@ -18902,6 +18902,7 @@
     "'Homework' with 'What each subject's teacher set for the class, as families read it.': each piece under the day it is due ('Tomorrow, Friday 8 January 2027'), with its worksheets and photos to open, 'Set by Mrs Rao on 4 January' and 'Changed on 5 January' once it was changed, and 'Not done, marked on 7 January' when its teacher marked the child; 'Past' folds away the last 30 days; 'Nothing is due.' when there is none",
     "'Notices waiting on families' (requests, R10; decision 19) with 'Notices with a deadline sent to 4-A's families, by you or anyone else, and which families haven't done them yet.': each notice some of them haven't done, the soonest deadline first, with its title ('Urgent' when so), 'From Priya Principal, to Parents of the whole school · 2 November 2026 at 10:30 am', 'Deadline: 14 November 2026' or, once passed, 'Overdue: the deadline was 14 November 2026', '4 of 32 families in 4-A haven't done it', 'Priya Principal reminded the families who hadn't done it on 12 November 2026.' when reminded, 'Read notice' opening its words, and beside it each of those families by the child's name with 'Message family' or 'No parent on Rahat yet'. With none: 'No notice to 4-A's families is waiting on anyone.'",
     "'Remarks' with 'For the next parent-teacher meeting.', 'Your remark about the child as a whole: 12 of 35 written', 'From subject teachers: 40 remarks so far' and 'Open remarks' (for a Class teacher who writes remarks)",
+    "'Progress card', in a Class that keeps one (audit F-162), with 'Each child's level in six areas of growth this term, with your remarks. The families read it once you share it.' and 'Progress card'",
     "'Report cards' with 'Each child's card for the term, filled from the register, the published marks and the remarks.' and 'Report cards'",
     "'Results' with 'Every subject's published tests. A test shows here once its teacher publishes it.': one table per subject, a column per published test (its name opening the test, the day it was held and 'out of 25'), a row per child with their mark, 'Absent', 'No mark yet' for a child of the test's group left blank when it was published (audit F-268) or '—' for a child not in it, and a last row 'Class average' ('After 5 marks' below five marks). With none: 'No tests have been published for this class yet.'",
     "A Class teacher of two Sections first sees 'You're the Class teacher of more than one class. Which one?' with a button per Section",
@@ -18928,38 +18929,38 @@
      "label": "A Section's button (more than one)",
      "to": "/[school]/your-class",
      "when": "A Class teacher of two or more Sections",
-     "at": "app/[school]/your-class/page.tsx:114"
+     "at": "app/[school]/your-class/page.tsx:118"
     },
     {
      "label": "Take attendance / Attendance register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "When the Section has children today",
-     "at": "app/[school]/your-class/page.tsx:202"
+     "at": "app/[school]/your-class/page.tsx:208"
     },
     {
      "label": "A child's name in 'Away today'",
      "to": "/[school]/students/[studentId]",
      "when": "When a leave the school was told about keeps a child of the Section away today",
-     "at": "app/[school]/your-class/page.tsx:192",
+     "at": "app/[school]/your-class/page.tsx:198",
      "toNote": "/[school]/students/<the child>#leave"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:217"
+     "at": "app/[school]/your-class/page.tsx:223"
     },
     {
      "label": "A child's name in 'Attendance rules'",
      "to": "/[school]/students/[studentId]",
      "when": "Each child of the Section close to a rule's line or under it",
-     "at": "app/[school]/your-class/page.tsx:360"
+     "at": "app/[school]/your-class/page.tsx:380"
     },
     {
      "label": "Message family",
      "to": "/[school]/students/[studentId]/attendance-letter",
      "when": "Beside each child of the Section close to a rule's line or under it",
-     "at": "app/[school]/your-class/page.tsx:369",
+     "at": "app/[school]/your-class/page.tsx:389",
      "toNote": "/[school]/students/<the child>/attendance-letter?rule=<the rule>"
     },
     {
@@ -18973,19 +18974,25 @@
      "label": "A child's name in 'Parent-teacher meeting'",
      "to": "/[school]/students/[studentId]",
      "when": "When a parent-teacher meeting is coming for the Class and the school set times by roll number",
-     "at": "app/[school]/your-class/page.tsx:284"
+     "at": "app/[school]/your-class/page.tsx:304"
     },
     {
      "label": "Open remarks",
      "to": "/[school]/remarks/sections/[sectionId]",
      "when": "A Class teacher who writes remarks",
-     "at": "app/[school]/your-class/page.tsx:246"
+     "at": "app/[school]/your-class/page.tsx:252"
+    },
+    {
+     "label": "Progress card",
+     "to": "/[school]/your-class/progress-card",
+     "when": "A Section in a Class that keeps a progress card",
+     "at": "app/[school]/your-class/page.tsx:266"
     },
     {
      "label": "Report cards",
      "to": "/[school]/your-class/report-cards",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:258"
+     "at": "app/[school]/your-class/page.tsx:278"
     },
     {
      "label": "A child's name in the results",
@@ -19015,7 +19022,7 @@
      "label": "School set-up (Change this in School set-up.)",
      "to": "/[school]/admin/staff",
      "when": "The admin, who is the Class teacher of no Section (#1386)",
-     "at": "app/[school]/your-class/page.tsx:91"
+     "at": "app/[school]/your-class/page.tsx:95"
     },
     {
      "label": "Open (homework)",
@@ -19058,7 +19065,7 @@
      ],
      "result": "opens",
      "note": "A Class teacher today (the seeded teacher is Class teacher of 4-A): the Section's attendance, children and results, read through the table rules (a Class teacher sees every subject's published tests of her Section; #64)",
-     "at": "app/[school]/your-class/page.tsx:105",
+     "at": "app/[school]/your-class/page.tsx:109",
      "text": "if (!chosen) {"
     },
     {
@@ -19072,7 +19079,7 @@
      ],
      "result": "opens",
      "note": "Anyone on staff who is not a Class teacher today is told so on the page, beside the side menu; the side menu offers 'Your Class' only to a Class teacher. Any kind can be made a Class teacher in School set-up, the principal never (the owner, 28 October 2026)",
-     "at": "app/[school]/your-class/page.tsx:82",
+     "at": "app/[school]/your-class/page.tsx:86",
      "text": "if (sections.length === 0) {"
     }
    ],
@@ -19207,6 +19214,142 @@
    ],
    "differences": "Only a Class teacher has a Section here; everyone else on staff is told the page is for Class teachers. What fills a card is what the Class teacher's own sign-in reads.",
    "asBuilt": "lib/documents/section-cards.ts reads the Section's records together (in pieces of fifty children and pages of a thousand rows) and makes each card with cardRecordsOf, the code the admin's filled card uses; emptyPlaces() and fillLayout() (lib/documents/fill.ts) count and fill the places; stageForLevel() (lib/documents/hpc.ts) picks the stage from class_levels.standard_level. No database change."
+  },
+  {
+   "route": "/[school]/your-class/progress-card",
+   "name": "Your Class's progress card",
+   "area": "Staff",
+   "purpose": "In the youngest Classes, which keep a progress card in place of tests (audit F-162; Harsh, 22 December 2026: \"Mrs Das (UKG-A) opens Aarav's progress card, marks a level in each area, writes a remark, and the parents read it at the end of term. She never sees a marks screen.\"), the Class teacher marks each child's level in NCERT's six areas of the foundational stage each term, with an optional remark, and shares the term's cards with the families. Only while the Rahat team has the progress card module on for the school, in the Classes up to the school's choice (UKG, Class 1 or Class 2).",
+   "shows": [
+    "'Your Class' (back) and the heading 'Progress card: UKG-A'",
+    "'Term' with a button per term of the current session begun so far, the one shown marked; it starts at the latest",
+    "'35 children: 12 cards finished, 0 shared.', then 'Share sends this term's 12 finished cards to the families. A shared card can't be changed. 23 cards aren't finished yet: they stay open until each area has a level.' with 'Share', which asks 'Share 12 cards with the families?' with 'Share' and 'Back'; 'None is waiting to be shared.' when none is",
+    "'Children': a table of Roll, Name and Card for every child placed in the Section on a day of the term so far: 'Not started', '3 of 6 areas', 'All areas' or 'Shared on 30 Sept 2026'; the child on the right marked 'open'; a child who has since moved to another Section or left keeps a row, with 'No longer in UKG-A' under the name, since a term's card stays with the Section the child sat in",
+    "On the right, \"Aarav's card\": 'Each area is Beginner (Stream), Progressing (Mountain) or Proficient (Sky), NCERT's three levels.', then the six areas (Physical development; Socio-emotional and ethical development; Cognitive development; Language and literacy; Aesthetic and cultural development; Positive learning habits), each with 'Level' (None yet, Beginner, Progressing, Proficient, each with its NCERT word) and 'Remark' (optional, up to 1,000 characters, never where the child stands in the class), and 'Save'. A shared card reads 'Shared with the family on 30 Sept 2026 by Meena Das. A shared card is kept as it is.' with its levels and remarks, unchanged",
+    "A Class teacher whose Sections all keep marks: '1-A keeps marks, not a progress card. The progress card is for the youngest Classes, once the school has it.' (only Sections in a Class that keeps a card are listed); no terms yet: 'There are no terms in this session yet, so there's no card to fill. The admin adds the terms in School set-up.'; no children this term: 'No children have been in this class this term.'",
+    "Last year's Section, once that school year is over (for whoever was its Class teacher on the year's last day, or the admin): the heading 'Progress card: UKG-A, 2025-26' and '2025-26 is over. Its cards stay open so you can finish and share them; once shared, the families read them.'",
+    "A save after someone else saved the card since the page opened it: 'Someone saved this card after you opened it. Open it again to see what they saved, then make your changes.' with 'Open again'",
+    "A Class teacher of two Sections, or of one today and of last year's, first sees 'You're the Class teacher of more than one class. Which one?' with a button per Section, last year's named 'UKG-A, 2025-26'; someone who is not a Class teacher today is told the page is for Class teachers",
+    "The side menu, with 'Your Class' as the current place"
+   ],
+   "actions": [
+    {
+     "label": "Save",
+     "does": "Saves the child's card for the term: each area's level and remark; an area with no level is left out, and a remark needs a level. Refused once the card is shared, for anyone but the child's Class teacher, and in a Class that keeps marks",
+     "calls": "app/actions/progress-card.saveProgressCard",
+     "at": "app/[school]/your-class/progress-card/CardForm.tsx:82"
+    },
+    {
+     "label": "Share",
+     "does": "After asking once, shares the term's finished cards (a level in every area) of the Section's children for the term with their families; an unfinished card stays open, and a shared card is kept as it is",
+     "calls": "app/actions/progress-card.shareProgressCards",
+     "at": "app/[school]/your-class/progress-card/ShareCards.tsx:51"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Open again",
+     "to": "/[school]/your-class/progress-card",
+     "when": "Someone saved the card after the page opened it: the card as it now stands",
+     "at": "app/[school]/your-class/progress-card/CardForm.tsx:162"
+    },
+    {
+     "label": "Your Class",
+     "to": "/[school]/your-class",
+     "when": null,
+     "at": "app/[school]/your-class/progress-card/page.tsx:129"
+    },
+    {
+     "label": "A Section's button (more than one)",
+     "to": "/[school]/your-class/progress-card",
+     "when": "A Class teacher of two or more Sections",
+     "at": "app/[school]/your-class/progress-card/page.tsx:113"
+    },
+    {
+     "label": "A term's button",
+     "to": "/[school]/your-class/progress-card",
+     "when": "Two or more terms begun in the current session",
+     "at": "app/[school]/your-class/progress-card/page.tsx:176"
+    },
+    {
+     "label": "A child's name",
+     "to": "/[school]/your-class/progress-card",
+     "when": "Opens that child's card on the right",
+     "at": "app/[school]/your-class/progress-card/page.tsx:218"
+    },
+    {
+     "label": "Home",
+     "to": "/app",
+     "when": "Staff who get 'This page doesn't exist.' here",
+     "at": "components/app/NotFoundView.tsx:31"
+    },
+    {
+     "label": "Home",
+     "to": "/app",
+     "when": "A parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    },
+    {
+     "label": "School set-up (Change this in School set-up.)",
+     "to": "/[school]/admin/staff/class-teachers",
+     "when": "The admin, who is the Class teacher of no Section (#1386)",
+     "at": "app/[school]/your-class/progress-card/page.tsx:90"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:204",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:187",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:187",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "teacher"
+     ],
+     "result": "opens",
+     "note": "A Class teacher today of a Section in a Class that keeps a progress card: every child's card, open or shared, read through her own sign-in (only the child's Class teacher reads a card before it is shared); in a Class that keeps marks, a sentence saying so",
+     "at": "app/[school]/your-class/progress-card/page.tsx:104",
+     "text": "if (!chosen) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Anyone on staff who is not a Class teacher today is told the page is for Class teachers, beside the side menu",
+     "at": "app/[school]/your-class/progress-card/page.tsx:81",
+     "text": "if (sections.length === 0) {"
+    }
+   ],
+   "differences": "Only a Class teacher has a Section here; everyone else on staff is told the page is for Class teachers. The admin and the principal read a card only once it is shared, on the child's report card, and write none, as with marks and remarks.",
+   "asBuilt": "progress_card_classes() names the Classes that keep a card (none unless the Rahat team switched the progress_card module on; then up to the school's progress_card_up_to, UKG by default); write_progress_card() and share_progress_cards() write, for the Class teacher alone; progress_cards holds one card a child a term, its areas checked by progress_card_areas_ok() (migration 20261224080000). The words of the six areas and three levels are in lib/progress-card/areas.ts."
   },
   {
    "route": "/[school]/report-cards",

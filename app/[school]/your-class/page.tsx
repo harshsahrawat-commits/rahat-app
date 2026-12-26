@@ -24,7 +24,9 @@
  * When a parent-teacher meeting is coming for the Class, its day and, where
  * the school set times by roll number, which families come in each slot
  * (audit F-286; ./ptm.ts). Attendance across the session joins it as its
- * flow is built (step-1 marks plan, "Later builds").
+ * flow is built (step-1 marks plan, "Later builds"). In a Class that keeps a
+ * progress card in place of tests (audit F-162), the way into the progress
+ * card comes before the report cards (./progress-card).
  *
  * Only someone who is a Class teacher today has it; a person with two
  * Sections picks one (?section=). The school comes from the address (#34);
@@ -61,6 +63,8 @@ import { readSectionRules } from "./attendance-rules-read";
 import { schoolWords } from "../admin/school-words";
 import { childrenOnMeeting, meetingPart, nextSectionMeeting, type MeetingPart } from "./ptm";
 import { readMeetingPlaces } from "./ptm-read";
+import { PROGRESS_CARD_COPY } from "./progress-card/copy";
+import { readCardSetting } from "./progress-card/read";
 
 export const metadata: Metadata = { title: COPY.tabTitle };
 
@@ -125,7 +129,7 @@ export default async function YourClassPage({
 
   const { supabase, schoolId } = actor;
   const today = todayInIndia();
-  const [placesRes, marksRes, results, homework, familyNotices, leaves, ruleStandings, keeps, calendars, words, ahead] = await Promise.all([
+  const [placesRes, marksRes, results, homework, familyNotices, leaves, ruleStandings, keeps, calendars, words, ahead, cardSetting] = await Promise.all([
     supabase
       .from("enrollments")
       .select("student_id, roll_no, students(full_name)")
@@ -149,6 +153,8 @@ export default async function YourClassPage({
     schoolWords(schoolId),
     // The Section's school year and its places from today on, so the meeting lists who is in it on its day (./ptm-read.ts).
     readMeetingPlaces(actor, chosen.id, today),
+    // Whether the Class keeps a progress card in place of tests (audit F-162; progress_card_classes()).
+    readCardSetting(actor, chosen.id, today),
   ]);
   const rules = ruleStandings?.rules ?? [];
   // A child's worst band under the Class's rules, for the children's list: only close and below are shown.
@@ -248,6 +254,20 @@ export default async function YourClassPage({
           >
             {REMARKS_COPY.yourClassPart.open}
           </Link>
+        </section>
+      ) : null}
+
+      {cardSetting?.covered ? (
+        // Always names the Section: the progress card page also lists last year's Sections, so one Section here can be one of two there.
+        <section aria-label={PROGRESS_CARD_COPY.panel} className="mt-12">
+          <h2 className={H2}>{PROGRESS_CARD_COPY.panel}</h2>
+          <p className={`mt-1 text-muted text-[15px] ${PROSE}`}>{PROGRESS_CARD_COPY.panelHint}</p>
+          <a
+            href={`/${school}/your-class/progress-card?section=${chosen.id}`}
+            className="mt-4 inline-flex items-center justify-center bg-bg text-text border border-edge hover:border-muted font-medium rounded-md transition-colors duration-150 min-h-[44px] px-5 py-2.5 text-[18px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+          >
+            {PROGRESS_CARD_COPY.open}
+          </a>
         </section>
       ) : null}
 
