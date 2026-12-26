@@ -33,6 +33,8 @@ export type FitRequestView = {
   due: string | null;
   /** The Rahat team asked Rahat to prepare it: the page has Rahat read it again, under her sign-in, when she opens it. */
   preparing: boolean;
+  /** When the request last changed, as the database wrote it: the page reads a request to prepare again each time it changes. */
+  updatedAt: string;
   /**
    * Rahat's words on how it understood the request, once it reached Ready (and later Done or Not now) or
    * Not possible, whether or not its cards can still be read here: a second admin does not read the first
@@ -118,6 +120,7 @@ export async function readFitRequests(db: ServerSupabase, schoolId: string, now:
       shown: shownState(state),
       due: waitsForTeam ? (now.getTime() < due.getTime() ? FIT_WORDS.dueBy(dueWords(due)) : FIT_WORDS.late) : null,
       preparing: state === "to_prepare",
+      updatedAt: r.updated_at,
       rahatWords: UNDERSTOOD.has(state) || (state === "not_possible" && isFitRule(r.not_possible)) ? r.rahat_words : null,
       offersNotNow: shownCards.some((c) => c.state === "waiting"),
       rule: isFitRule(r.not_possible) ? r.not_possible : null,

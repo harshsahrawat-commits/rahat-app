@@ -39,11 +39,13 @@ describe("preparing replies on arrival", () => {
       {
         conversation: convo(1),
         requestKey: preparedReplyKey(convo(1).id, USER, convo(1).lastMessageAt),
-        words: 'Prepare my reply to Sunita Mehta on "Question 1".',
+        words: "Prepare my reply to this message.",
         title: "Reply to Sunita Mehta: Question 1",
         note: expect.stringContaining(`read_message (id ${convo(1).id})`),
       },
     ]);
+    const { words, note } = d.runs[0] as { words: string; note: string };
+    for (const asker of [convo(1).title, "Sunita", "Mehta"]) expect(`${words} ${note}`).not.toContain(asker);
   });
 
   it("starts nothing when nothing waits, reading no cards or runs", async () => {

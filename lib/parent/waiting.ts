@@ -31,8 +31,9 @@
  * reception, or said was a wrong entry (lib/waiting/family-collection-items.ts;
  * docs/early-collection.md), a change to the bus, the stop or the time a child rides,
  * with the days and the reason (lib/waiting/bus-change-item.ts;
- * docs/transport.md, part 3), and the school's answer to a certificate the
- * family asked for (lib/documents/family-certificates.ts; the office plan's A3). Today's meetings and classes also sit
+ * docs/transport.md, part 3), the school's answer to a certificate the
+ * family asked for (lib/documents/family-certificates.ts; the office plan's A3), and each visit of
+ * a child to the medical room (lib/waiting/family-visit-items.ts). Today's meetings and classes also sit
  * in "Waiting for you" until they end, unless every child invited can't come,
  * and come back with the lists for the bar ten minutes before (pull request
  * 5; lib/my-calendar/soon.ts). A teacher's questions add
@@ -44,6 +45,9 @@
  * A leave told on its first day without its reason waits as "Tell the school
  * why Aarav is away" until the reason is given (lib/waiting/leave-reason-items.ts;
  * docs/children-leave.md); nothing to clear, giving the reason takes it away.
+ * While the school asks its families to choose clubs, "Choose Aarav's clubs"
+ * waits the same way until the family answers, and the club the child got is
+ * for their information (lib/waiting/club-items.ts).
  *
  * Each piece of homework waits for each child it was set for, from the day it
  * was set until the parent clears it or its due day has passed
@@ -71,6 +75,8 @@ import { isAbsenceNote } from "@/lib/requests/absence";
 import { parentCalendarItems, type FamilyCalendarNews } from "@/lib/waiting/calendar-items";
 import { childChangeItems, type ChildChange } from "@/lib/waiting/child-changes";
 import { certificateAnswerItems, type FamilyCertificateRequest } from "@/lib/documents/family-certificates";
+import { clubChoiceWaiting, clubPlaceItems, type ClubPlaceRow } from "@/lib/waiting/club-items";
+import type { FamilyClubRound } from "@/lib/parent/club-choices";
 import { documentItems } from "@/lib/waiting/document-items";
 import { feeClaimItems, type NotReceivedClaim } from "@/lib/waiting/fee-claim-items";
 import { familyCollectionItems, type FamilyCollection } from "@/lib/waiting/family-collection-items";
@@ -78,6 +84,8 @@ import { familyBusItems } from "@/lib/waiting/bus-change-item";
 import type { RideChange } from "@/lib/transport/ride-changes";
 import { toldItems } from "@/lib/waiting/told-items";
 import { homeworkWaiting } from "@/lib/waiting/homework-items";
+import { familyVisitItems } from "@/lib/waiting/family-visit-items";
+import type { FamilyVisit } from "@/lib/parent/medical-visits";
 import { substitutionItems, type ChildSubstitution } from "@/lib/waiting/substitution-items";
 import type { ToldToFamily } from "@/lib/memory/tellings";
 import { infoInOrder, type InfoItem } from "@/lib/waiting/information";
@@ -176,6 +184,9 @@ export function familyLists(
   busChanges: readonly RideChange[] = [],
   certificates: ReadonlyMap<string, readonly FamilyCertificateRequest[]> = new Map(),
   homework: ReadonlyMap<string, readonly HomeworkRow[]> = new Map(),
+  visits: ReadonlyMap<string, readonly FamilyVisit[]> = new Map(),
+  clubRounds: ReadonlyMap<string, FamilyClubRound | null> = new Map(),
+  clubPlaces: ReadonlyMap<string, readonly ClubPlaceRow[]> = new Map(),
 ): FamilyLists {
   const waiting: (WaitingItem & Whose & AbsenceTag)[] = [];
   const information: (InfoItem & Whose & AbsenceTag)[] = [];
@@ -204,6 +215,8 @@ export function familyLists(
     for (const item of homeworkWaiting(child, homework.get(child.id) ?? [], today)) {
       if (!cleared.has(clearedName(child.schoolId, item.key))) waiting.push({ ...item, ...whose });
     }
+    // The clubs to choose: nothing to clear, answering takes the item away.
+    for (const item of clubChoiceWaiting(child, clubRounds.get(child.id) ?? null, today)) waiting.push({ ...item, ...whose });
     for (const item of [
       ...resultItems(child, results.get(child.id) ?? [], today),
       ...remarkItems(child, remarks.get(child.id) ?? [], today),
@@ -215,6 +228,8 @@ export function familyLists(
       ...familyCollectionItems(child, collections, today),
       ...familyBusItems(child, busChanges),
       ...certificateAnswerItems(child, certificates.get(child.id) ?? [], today),
+      ...familyVisitItems(child, visits.get(child.id) ?? [], today),
+      ...clubPlaceItems(child, clubPlaces.get(child.id) ?? [], today),
     ]) {
       if (!cleared.has(clearedName(child.schoolId, item.key))) information.push({ ...item, ...whose });
     }
@@ -279,6 +294,8 @@ export function possibleKeys(
   busChanges: readonly RideChange[] = [],
   certificates: ReadonlyMap<string, readonly FamilyCertificateRequest[]> = new Map(),
   homework: ReadonlyMap<string, readonly HomeworkRow[]> = new Map(),
+  visits: ReadonlyMap<string, readonly FamilyVisit[]> = new Map(),
+  clubPlaces: ReadonlyMap<string, readonly ClubPlaceRow[]> = new Map(),
 ): { schoolId: string; key: string }[] {
   const fromRegisters = children.flatMap((child) => {
     const own = marks.get(child.id) ?? [];
@@ -296,6 +313,8 @@ export function possibleKeys(
       ...familyCollectionItems(child, collections, today),
       ...familyBusItems(child, busChanges),
       ...certificateAnswerItems(child, certificates.get(child.id) ?? [], today),
+      ...familyVisitItems(child, visits.get(child.id) ?? [], today),
+      ...clubPlaceItems(child, clubPlaces.get(child.id) ?? [], today),
     ].map((i) => ({
       schoolId: child.schoolId,
       key: i.key,

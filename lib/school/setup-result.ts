@@ -43,6 +43,14 @@ export type SetupField =
   | "subject"
   // The house, club or team a teacher is in charge of (20261223080000)
   | "studentGroup"
+  // What a club is, before families choose (20261223230000)
+  | "about"
+  | "learns"
+  | "places"
+  // Asking the families to choose their clubs (20261223230000)
+  | "clubs"
+  | "lastDay"
+  | "placesBy"
   | "from"
   | "endsOn"
   | "label"
@@ -59,7 +67,10 @@ export type SetupField =
   | "prefix"
   // School set-up › Timetable (docs/timetable.md)
   | "times"
-  | "room";
+  | "room"
+  // Settings, parent-teacher meeting times by roll number (audit F-286); "from" is the first slot's box
+  | "perSlot"
+  | "minutes";
 
 export type SetupResult =
   | { ok: true; id?: string }

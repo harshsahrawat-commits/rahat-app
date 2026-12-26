@@ -58,7 +58,7 @@ export async function prepareAnswers(deps: PrepareAnswersDeps): Promise<PrepareA
     const runId = await deps.run({
       family: f,
       requestKey: key,
-      words: PREPARED_ANSWER_WORDS.question(f.child, f.reference),
+      words: PREPARED_ANSWER_WORDS.question(f.reference),
       title: PREPARED_ANSWER_WORDS.chatTitle(f.child, f.reference),
       note: preparedAnswerNote(f),
     });
