@@ -66843,7 +66843,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 2: with 2,000 books due as a 44-day holiday begins, Rahat looks at each of its days once for a Class, not once for every book, and every book is due the day the Class opens", async () => {
+    it("check 2: with 2,000 books due in the first ten days of a 44-day holiday, Rahat looks at each of its days once for a Class, not once for every book, and every book is due the day the Class opens", async () => {
       await inTx(async (as) => {
         await everyDayOpen();
         await library(as);
@@ -66859,7 +66859,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("insert into library_copies (school_id, book_id) select $1, id from library_books where school_id = $1 and title like 'Holiday book %'", [S1]);
         await client.query(
           `insert into library_loans (school_id, copy_id, student_id, issued_on, due_on, issued_by)
-           select $1, c.id, k.id, ${TODAY}, ${TODAY} + 5, $2
+           select $1, c.id, k.id, ${TODAY}, ${TODAY} + 5 + (c.n % 10)::integer, $2
              from (select c.id, row_number() over () as n from library_copies c join library_books b on b.id = c.book_id where b.title like 'Holiday book %') c
              join (select id, row_number() over () as n from students where full_name like 'Holiday reader %') k on k.n = (c.n - 1) % 400 + 1`,
           [S1, LIBN],
@@ -66879,7 +66879,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 2: in one list with other books, a child who moves from Class 3 to Class 7 in a holiday has their book due when Class 7 opens, their old classmate's when Class 3 opens, and a book of a child of Class 7 when Class 7 opens", async () => {
+    it("check 2: in one list with other books, a child who moves from Class 3 to Class 7 in a holiday has their book due when Class 7 opens, their old classmate's when Class 3 opens, and a child of Class 7's when Class 7 opens, although all three are due on the same closed day", async () => {
       await inTx(async (as) => {
         await everyDayOpen();
         await library(as);
@@ -66890,6 +66890,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(LIBN);
         await issue("1042", { child: mate }, null, await dayOf(5));
         await issue("1043", { child: s.stuSec }, null, await dayOf(15));
+        await add([{ accession_no: "1044", title: "Malgudi Days" }]);
+        await issue("1044", { child: s.stuSec }, null, await dayOf(5));
         await as(null);
         // Everyone is on holiday to day 20; Class 3 to day 30.
         await schoolDays("closed", await dayOf(5), await dayOf(20));
@@ -66900,12 +66902,78 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
            values ($1, $2, (select id from student_admissions where student_id = $2), $3, $4, $5)`,
           [S1, s.stuPriA, s.secSec, s.sess1, await dayOf(15)],
         );
+        // Back to Class 3 after the holiday: the next move counts, not the last one.
+        await client.query("update enrollments set valid_to = $2, status = 'section_changed' where student_id = $1 and valid_to is null", [s.stuPriA, await dayOf(39)]);
+        await client.query(
+          `insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from)
+           values ($1, $2, (select id from student_admissions where student_id = $2), $3, $4, $5)`,
+          [S1, s.stuPriA, s.secPriA, s.sess1, await dayOf(40)],
+        );
         expect((await loanNow(moving.loan_id)).due_on).toBe(await dayOf(21));
         await as(LIBN);
         const due = new Map((await out()).map((l) => [l.accession_no, l.due_on]));
         expect(due.get("1041")).toBe(await dayOf(21));
         expect(due.get("1042")).toBe(await dayOf(31));
         expect(due.get("1043")).toBe(await dayOf(21));
+        expect(due.get("1044")).toBe(await dayOf(21));
+      });
+    });
+
+    it("check 2: a book due with no open day in the year after it stays due on its own day, also in one list with a later book that has one", async () => {
+      await inTx(async () => {
+        // A year of its own, far from every other test's.
+        const year = one(await client.query<{ id: string }>("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2050-51', '2050-04-01', '2051-06-30') returning id", [S1])).id;
+        await client.query("insert into calendar_weeks (school_id, session_id, class_level_id, saturdays) values ($1, $2, null, 'all')", [S1, year]);
+        for (const [kind, from, to] of [["open", "2050-04-01", "2051-06-30"], ["closed", "2050-05-01", "2051-05-31"]] as const) {
+          await client.query("insert into calendar_days (school_id, session_id, kind, name, starts_on, ends_on, whole_school) values ($1, $2, $3, 'Holiday', $4, $5, true)", [S1, year, kind, from, to]);
+        }
+        const due = async (days: string[]) =>
+          (await client.query<{ d: string }>("select open_on::text as d from library_open_days($1, array_fill(null::uuid, array[cardinality($2::date[])]), $2::date[]) order by ord", [S1, days])).rows.map((row) => row.d);
+        expect(await due(["2050-05-01"])).toEqual(["2050-05-01"]);
+        // The first book's year ends on 2 May 2051, from which the second one's open day, 1 June, is known already.
+        expect(await due(["2050-05-01", "2051-05-02"])).toEqual(["2050-05-01", "2051-06-01"]);
+      });
+    });
+
+    it("check 2: a child who left Class 3 in a holiday and was admitted again into Class 7 later in it, with no Section yet, has the book due when Class 7 opened, not when Class 3 will", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        const child = one(await client.query<{ id: string }>("insert into students (school_id, full_name) values ($1, 'Back again') returning id", [S1])).id;
+        await client.query("insert into student_admissions (school_id, student_id, class_level_id, admitted_on) values ($1, $2, $3, '2025-04-01')", [S1, child, s.lvl3]);
+        await library(as);
+        const { loan_id } = await issue("1041", { child }, await dayOf(-20), await dayOf(-10));
+        await as(null);
+        await client.query("update student_admissions set left_on = $2, leaving_reason = 'Moved city' where student_id = $1", [child, await dayOf(-8)]);
+        await client.query("insert into student_admissions (school_id, student_id, class_level_id, admitted_on) values ($1, $2, $3, $4)", [S1, child, s.lvl7, await dayOf(-5)]);
+        await classClosed(s.lvl3, await dayOf(-12), await dayOf(5));
+        await classClosed(s.lvl7, await dayOf(-12), await dayOf(-3));
+        expect(await loanNow(loan_id)).toEqual({ due_on: await dayOf(-2), days_late: 2 });
+      });
+    });
+
+    it("check 7: with a book out at another school too, Mrs Joshi's list, and what the admin sees before a last day is saved, hold her own school's books alone", async () => {
+      await inTx(async (as) => {
+        await libraryOn(S2);
+        const staffOf = async (school: string, uid: string) => one(await client.query<{ id: string }>("select id from staff where school_id = $1 and user_id = $2", [school, uid])).id;
+        const sharma = await staffOf(S1, TPRI);
+        const principal = await staffOf(S2, P2);
+        await library(as);
+        await issue("1041", { child: s.stuPriA });
+        await issue("1042", { staff: sharma });
+        await as(null);
+        // The other school's book, one with a child and one with its principal.
+        const book = one(await client.query<{ id: string }>("insert into library_books (school_id, title) values ($1, 'The other school''s book') returning id", [S2])).id;
+        for (const [no, child, staff] of [["9001", s.stuS2, null], ["9002", null, principal]] as const) {
+          const c = one(await client.query<{ id: string }>("insert into library_copies (school_id, book_id, accession_no) values ($1, $2, $3) returning id", [S2, book, no])).id;
+          await client.query(`insert into library_loans (school_id, copy_id, student_id, staff_id, issued_on, due_on, issued_by) values ($1, $2, $3, $4, ${TODAY}, ${TODAY} + 7, $5)`, [S2, c, child, staff, P2]);
+        }
+        await as(LIBN);
+        expect((await out()).map((l) => l.accession_no).sort()).toEqual(["1041", "1042"]);
+        await as(ADM);
+        const LEFT = "select accession_no from library_leaving_books($1, $2, $3)";
+        expect((await client.query(LEFT, [S1, s.stuPriA, null])).rows).toEqual([{ accession_no: "1041" }]);
+        expect((await client.query(LEFT, [S1, null, sharma])).rows).toEqual([{ accession_no: "1042" }]);
+        expect((await client.query(LEFT, [S1, null, principal])).rows).toEqual([]);
       });
     });
 
