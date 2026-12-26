@@ -73,8 +73,11 @@ export const UPLOAD_WORDS = {
     noOne: (job: CrewJob, words: string) =>
       `${TRANSPORT_WORDS.job[job]}: nobody who works here today is called “${words}”. The admin adds staff in School set-up.`,
     sameName: (job: CrewJob, words: string) => `${TRANSPORT_WORDS.job[job]}: more than one colleague is called “${words}”. Write the email instead.`,
+    otherEmail: (job: CrewJob, words: string, name: string) => `${TRANSPORT_WORDS.job[job]}: the email in “${words}” is ${name}'s. Write the name and the email of one colleague.`,
     twoJobs: (job: CrewJob, words: string, row: number) =>
       `${TRANSPORT_WORDS.job[job]}: “${words}” is written for another job too, on row ${row}. A person has one job on one bus.`,
+    maybeTwoJobs: (job: CrewJob, words: string, row: number) =>
+      `${TRANSPORT_WORDS.job[job]}: row ${row} may give “${words}” another job. A person has one job on one bus, so put that row right first.`,
     jobPlanned: (job: CrewJob, bus: string) => `${TRANSPORT_WORDS.job[job]}: a change is planned on ${bus} for a later day. Look at it on the bus's own page.`,
     namedMeanwhile: (job: CrewJob) => `${TRANSPORT_WORDS.job[job]}: a colleague named someone on a page while the sheet was being saved. That stays as it is.`,
     jobTaken: (job: CrewJob, bus: string, name: string) => `${TRANSPORT_WORDS.job[job]}: ${bus} already has ${name}. Change it on the bus's own page.`,
@@ -88,7 +91,7 @@ export const UPLOAD_WORDS = {
     time: (column: string, words: string) => `${column}: “${words}” is not a time. Write it as 7:05 am.`,
     amOrPm: (column: string, words: string) => `${column}: is “${words}” in the morning or the afternoon? Write it as 2:35 pm or 14:35.`,
     noTime: "Pick-up and Drop are both empty.",
-    dropFirst: "The drop is before the pick-up. Write am or pm beside both.",
+    dropFirst: "The drop is not later than the pick-up. Write am or pm beside both.",
     stopDiffers: (stop: string, times: StopTimes) =>
       `Rahat has the stop ${stop} already, with ${(["to_school", "to_home"] as const)
         .flatMap((trip) => (times[trip] ? [`${TRANSPORT_WORDS.time[trip].toLowerCase()} at ${clockInWords(times[trip])}`] : []))
@@ -96,6 +99,7 @@ export const UPLOAD_WORDS = {
     stopPlanned: (stop: string) => `Rahat has another time planned for the stop ${stop} on a later day. Look at it on the route's own page.`,
     noNumber: "Write the admission number, or the child's name and Section.",
     noChildNumber: (words: string) => `No child in a Section today has the admission number ${words}.`,
+    longNumber: (words: string) => `The admission number ${words} is too long for Excel to keep as a number, so its last digits are lost. Write it as text, or write the child's name and Section instead.`,
     noChildName: (words: string, section: string) => `No child called “${words}” is in ${section} today.`,
     twoChildren: (words: string, section: string) => `More than one “${words}” is in ${section}. Write the admission number.`,
     otherChild: (number: string, name: string, section: string) => `The admission number ${number} is ${name}'s (${section}) in Rahat.`,
@@ -104,6 +108,7 @@ export const UPLOAD_WORDS = {
     unknownStop: (words: string, route: string) => `No stop “${words}” is on the route ${route}, nor on a line of the sheet Stops that Rahat could take.`,
     stopNotUsed: (stop: string, trip: Trip) => `The bus does not stop at ${stop} ${JOURNEY[trip]}.`,
     childTwice: (row: number) => `This child is on row ${row} too, for the same journey. Keep one line.`,
+    childMaybe: (row: number) => `Row ${row} may be about this child too, for the same journey, and says something else. Put that row right first.`,
     ridesAlready: (trip: Trip, stop: string) => `The child already has the stop ${stop} ${JOURNEY[trip]}. Change it on the child's own page if the sheet is right.`,
     ridesPlanned: (trip: Trip) => `Rahat has a change planned for the child's stop ${JOURNEY[trip]} on a later day. Look at it on the child's own page.`,
     placedMeanwhile: "A colleague gave the child a stop on a page while the sheet was being saved. That stays as it is.",

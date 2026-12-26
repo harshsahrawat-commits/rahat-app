@@ -4774,7 +4774,7 @@
     "'\u2190 Transport', the heading 'Upload sheet' and what it brings in",
     "'Template', with what its sheets are: Buses, Stops, Children with every child's name written already, and the school's staff",
     "The box 'Excel file'",
-    "After Check: 'Ready to save' with how many buses, drivers and marshals, routes, stops and children are new, how many lines are in Rahat already, how many children have no route written, and what the families read once it is saved; or 'Nothing new to save.'",
+    "After Check: 'Ready to save' with how many buses, drivers and marshals, routes, stops and children are new, how many lines are in Rahat already, how many children have no route written and no bus in Rahat, and what the families read once it is saved; or 'Nothing new to save.'",
     "'Left out': each line Rahat could not place, by its sheet and row, with why, such as 'Seats is empty.' or 'No child in a Section today has the admission number 9999.', and a route with more children than its bus has seats",
     "After Save: 'Saved' with the same counts, and 'Left out' stays, to be put right on the sheet",
     "A file that cannot be read, or a save that stopped midway, says so in words"
@@ -4829,6 +4829,7 @@
     },
     {
      "people": [
+      "admin",
       "principal",
       "teacher",
       "office",

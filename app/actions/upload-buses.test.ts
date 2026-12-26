@@ -30,8 +30,9 @@ const paged =
 const inSection = (id: string, name: string, number: string, section: string, level: string) => ({
   id: `enrolment-${id}`,
   student_id: id,
+  valid_to: null,
   students: { full_name: name, admission_no: number },
-  sections: { name: section, class_levels: { name: `Class ${level}`, short_name: level } },
+  sections: { name: section, class_levels: { name: `Class ${level}`, short_name: level }, academic_sessions: { ends_on: "2027-03-31" } },
 });
 
 /** A school with its staff and children in Rahat and no bus yet, whose database makes what it is asked for. */
@@ -71,7 +72,7 @@ const nothingSaved = (supabase: MockSupabase) => {
   for (const fn of ["set_bus_crew", "add_bus_route", "add_bus_stop", "place_children_on_buses"]) expect(asked(supabase, fn), fn).toEqual([]);
 };
 
-type Cell = string | number | Date | null;
+type Cell = string | number | Date | { formula: string; result: number } | null;
 const SHEET: Record<string, Cell[][]> = {
   Buses: [
     ["Bus", "Number plate", "Seats", "Driver", "Marshal"],
@@ -173,6 +174,46 @@ describe("check 19: Mr Khan (Transport in-charge) uploads the buses the school a
     ]);
   });
 
+  it("an admission number kept as a number is read in full, and one too long for Excel to keep is listed", async () => {
+    const school = { "enrollments.select": paged([inSection("aarav", "Aarav Sharma", "2026000001042", "B", "6"), inSection("diya", "Diya Nair", "2026000001040", "A", "1"), inSection("kabir", "Kabir Khan", "202600000104205", "B", "6")]) };
+    const line = (number: Cell) => [number, null, null, "Rohini Sector 21", "Sector 21 market", null];
+    const supabase = setup(school);
+    const got = await saveBusUpload("nextgen", await upload({ ...SHEET, Children: [SHEET.Children![0]!, line(2026000001042), line({ formula: "A1+1", result: 202600000104205 }), line(20260000010420512)] }));
+    expect(got).toMatchObject({ ok: true, counts: { children: 2 }, left: [{ where: "Children, row 4", words: why.longNumber("2.02600000104205E+16") }] });
+    expect((asked(supabase, "place_children_on_buses")[0] as { p_places: { student: string }[] }).p_places.map((p) => p.student)).toEqual(["aarav", "kabir"]);
+    // The noise a sum leaves behind is no part of a number: 40 seats stay 40.
+    setup();
+    expect(await checkBusUpload("nextgen", await upload({ Buses: [SHEET.Buses![0]!, ["Bus 4", null, { formula: "SUM(A1)", result: 40.000000000000007 }, null, null]] }))).toMatchObject({ ok: true, counts: { buses: 1 }, left: [] });
+  });
+
+  it("a child whose two journeys stand on two lines is one child, before the save and after it", async () => {
+    const market = "Sector 21 market";
+    const sheets = { ...SHEET, Children: [SHEET.Children![0]!, [1050, null, null, "Rohini Sector 21", market, null], [1050, null, null, "Rohini Sector 21", null, market], [1042, null, null, "Rohini Sector 21", market, market]] };
+    setup();
+    expect(await checkBusUpload("nextgen", await upload(sheets))).toMatchObject({ ok: true, counts: { children: 2 }, left: [] });
+    const supabase = setup();
+    expect(await saveBusUpload("nextgen", await upload(sheets))).toMatchObject({ ok: true, counts: { children: 2 }, left: [] });
+    expect((asked(supabase, "place_children_on_buses")[0] as { p_places: unknown[] }).p_places).toHaveLength(3);
+  });
+
+  it("a line below empty rows is listed with the number Excel shows beside it", async () => {
+    setup();
+    const book = bookOf({ ...SHEET, Children: [[], [], SHEET.Children![0]!, [], SHEET.Children![1]!] });
+    book.getWorksheet("Children")!.getRow(9).values = ["1999", "Riya Sen", "2-A", "Rohini Sector 21", "Shiv temple", ""];
+    expect(await checkBusUpload("nextgen", await formOf(book))).toMatchObject({ ok: true, counts: { children: 1 }, left: [{ where: "Children, row 9", words: why.noChildNumber("1999") }] });
+  });
+
+  it("a sheet hidden in the file, such as last year's buses, is not read", async () => {
+    setup();
+    const book = bookOf(SHEET);
+    book.getWorksheet("Buses")!.state = "hidden";
+    expect(await checkBusUpload("nextgen", await formOf(book))).toMatchObject({ ok: true, counts: { buses: 0, crew: 0 } });
+    for (const sheet of book.worksheets) sheet.state = "hidden";
+    // Excel keeps one sheet in sight.
+    book.addWorksheet("Notes");
+    expect(await checkBusUpload("nextgen", await formOf(book))).toEqual({ ok: false, error: errors.noSheets });
+  });
+
   it("a save that stops on the way says what was saved and what to do next", async () => {
     const supabase = setup({ "rpc.add_bus_stop": { error: { code: "23514", hint: "transport_removed" } } });
     expect(await saveBusUpload("nextgen", await upload())).toEqual({
@@ -221,10 +262,13 @@ describe("check 19: Mr Khan (Transport in-charge) uploads the buses the school a
     nothingSaved(supabase);
   });
 
-  it("a very large school's children are placed 500 lines at a time, so no one step runs out of time", async () => {
+  it("a very large school's children are placed 500 lines at a time, so no one step runs out of time, and what a colleague set before each part stays", async () => {
     const many = Array.from({ length: 95 }, (_, bus) => bus);
     const children = Array.from({ length: 600 }, (_, n) => n);
-    const supabase = setup({
+    // While the first 500 are placed, a colleague gives Child 599 a stop on the child's own page.
+    const elsewhere = { id: "p", student_id: "child-599", stop_id: "elsewhere", trip: "to_school", valid_from: "2026-12-22", valid_to: null };
+    const supabase: MockSupabase = setup({
+      "bus_places.select": (chain) => paged(asked(supabase, "place_children_on_buses").length ? [elsewhere] : [])(chain),
       "enrollments.select": paged(children.map((n) => inSection(`child-${n}`, `Child ${n}`, `A${n}`, "A", "1"))),
       "buses.insert": { data: many.map((n) => ({ id: `bus-id-${n}`, name: `Bus ${n}` })) },
       "rpc.add_bus_route": { data: "route-id" },
@@ -237,8 +281,8 @@ describe("check 19: Mr Khan (Transport in-charge) uploads the buses the school a
         Children: [SHEET.Children![0]!, ...children.map((n) => [`A${n}`, null, null, `Route ${n % 7}`, "Market", "Market"])],
       }),
     );
-    expect(got).toMatchObject({ ok: true, counts: { children: 600 } });
-    expect(asked(supabase, "place_children_on_buses").map((a) => (a as { p_places: unknown[] }).p_places.length)).toEqual([500, 100]);
+    expect(got).toMatchObject({ ok: true, counts: { children: 599 }, left: [{ where: "Children, row 601", words: why.placedMeanwhile }] });
+    expect(asked(supabase, "place_children_on_buses").map((a) => (a as { p_places: unknown[] }).p_places.length)).toEqual([500, 99]);
   });
 });
 

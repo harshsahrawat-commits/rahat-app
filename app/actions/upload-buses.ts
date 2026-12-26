@@ -22,6 +22,7 @@
  * address.
  */
 
+import type { CellValue } from "exceljs";
 import { revalidatePath } from "next/cache";
 import { todayInIndia } from "@/lib/attendance/register";
 import { cellWords, openWorkbook } from "@/lib/documents/reading/sheet";
@@ -29,7 +30,7 @@ import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
 import { nameKey } from "@/lib/timetable/upload";
 import { keepsTransportAt, readBuses, readHere, readPlaces } from "@/lib/transport/reads";
 import { placingRefusalOf, refusalOf } from "@/lib/transport/refusals";
-import { inSheetOrder, readBusSheet, SHEETS, stillFree, UPLOAD_MAX_BYTES, UPLOAD_MAX_COLUMNS, UPLOAD_MAX_LINES, type BusUpload, type Left, type SheetName, type Sheets } from "@/lib/transport/upload";
+import { inSheetOrder, numberInFull, readBusSheet, SHEETS, stillFree, UPLOAD_MAX_BYTES, UPLOAD_MAX_COLUMNS, UPLOAD_MAX_LINES, type BusUpload, type Left, type SheetName, type Sheets } from "@/lib/transport/upload";
 import { countsInWords, UPLOAD_WORDS as words, type UploadCounts } from "@/lib/transport/upload-words";
 import { TRANSPORT_ERRORS, type TransportError } from "@/lib/transport/words";
 
@@ -56,6 +57,12 @@ async function who(slug: string): Promise<{ ok: true; actor: StaffActor } | Refu
   }
 }
 
+/** A cell's words, with a whole number, also one a formula gives, in full. */
+function wordsOf(value: CellValue): string {
+  const shown = value !== null && typeof value === "object" && "result" in value ? value.result : value;
+  return (typeof shown === "number" ? numberInFull(shown) : null) ?? cellWords(value);
+}
+
 /** The file's sheets Buses, Stops and Children as rows of words, or why it cannot be read. */
 async function sheetsOf(file: unknown): Promise<{ ok: true; sheets: Sheets } | Refusal> {
   if (!(file instanceof File) || file.size === 0) return { ok: false, error: words.errors.noFile };
@@ -76,7 +83,7 @@ async function sheetsOf(file: unknown): Promise<{ ok: true; sheets: Sheets } | R
       // Blank rows count too, so each line keeps its number.
       while (rows.length < n - 1) rows.push([]);
       // A box that spans several rows, such as a route beside its stops, says its words on each of them.
-      const cells = Array.from({ length: width }, (_, c) => cellWords(row.getCell(c + 1).value));
+      const cells = Array.from({ length: width }, (_, c) => wordsOf(row.getCell(c + 1).value));
       rows.push(cells);
       if (cells.some((c) => c.trim() !== "")) filled += 1;
     });
@@ -106,7 +113,16 @@ function answerOf(upload: BusUpload, counts: UploadCounts): BusUploadAnswer {
   return { ok: true, counts, already: upload.already, noBus: upload.noBus, left };
 }
 
-const countsOf = (u: BusUpload): UploadCounts => ({ buses: u.buses.length, crew: u.crew.length, routes: u.routes.length, stops: u.stops.length, children: u.children.length });
+/** The children of these lines, each once: one line may hold the way to school and another the way home. */
+const studentsOf = (lines: BusUpload["children"]) => new Set(lines.map((c) => c.student));
+
+const countsOf = (u: BusUpload): UploadCounts => ({
+  buses: u.buses.length,
+  crew: u.crew.length,
+  routes: u.routes.length,
+  stops: u.stops.length,
+  children: studentsOf(u.children).size,
+});
 
 export async function checkBusUpload(slug: string, form: FormData): Promise<BusUploadAnswer> {
   const read = await readTheFile(slug, form);
@@ -179,6 +195,7 @@ export async function saveBusUpload(slug: string, form: FormData): Promise<BusUp
     made.set(s.ref, data);
     done.stops += 1;
   }
+  const placed: BusUpload["children"] = [];
   for (let at = 0; at < upload.children.length; at += CHILDREN_A_CALL) {
     const asked = upload.children.slice(at, at + CHILDREN_A_CALL);
     const places = await again(() => readPlaces(actor, { children: asked.map((c) => c.student) }, today));
@@ -192,7 +209,8 @@ export async function saveBusUpload(slug: string, form: FormData): Promise<BusUp
       p_from: today,
     });
     if (error) return stop(placingRefusalOf(error, "uploading the children"));
-    done.children += part.length;
+    placed.push(...part);
+    done.children = studentsOf(placed).size;
   }
 
   revalidatePath(`/${slug}/transport`, "layout");

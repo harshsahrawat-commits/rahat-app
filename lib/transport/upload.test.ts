@@ -129,6 +129,12 @@ describe("check 19: a new school's present buses come in from its own sheet", ()
     expect(read(file({ children: one }), january).children).toEqual([]);
   });
 
+  it("a route whose bus ends on 15 January takes no child for good, since no bus runs it after that day", () => {
+    const ends: Here = { ...running, routes: [{ ...ROHINI, route: { ...ROHINI.route, bus: ahead([{ from: "2026-04-01", to: "2027-01-15", value: "bus-4" }], TODAY) } }] };
+    const got = read(file({ children: [["1050", "Diya Nair", "1-A", ...AARAVS.slice(3)]] }), ends);
+    expect([got.children, got.left.map((l) => l.words)]).toEqual([[], [why.routeNoBus("Rohini Sector 21")]]);
+  });
+
   it("uploading the same sheet again adds nothing twice", () => {
     const got = read(file({ buses: [["bus 4", "dl 1p c 4321", "40", "Ramesh Kumar", ""]], stops: [MARKET], children: [AARAVS] }), running);
     expect([got.buses, got.crew, got.routes, got.stops, got.children, got.left]).toEqual([[], [], [], [], [], []]);
@@ -199,12 +205,90 @@ describe("a line that says something else than Rahat is listed, and Rahat stays 
   });
 });
 
+describe("two lines about the same one that do not agree are both left out, also when one of them has a mistake", () => {
+  const rows = (got: ReturnType<typeof read>) => got.left.map((l) => [l.sheet, l.row, l.words]);
+
+  it("Diya on two stops, one of them misspelt, is put on neither", () => {
+    const two = (first: string) => read(file({ children: [["1050", "Diya Nair", "1-A", "Rohini Sector 21", first, ""], ["1050", "Diya Nair", "1-A", "Rohini Sector 21", "Sector 21 market", ""]] }), running);
+    const got = two("Shiv templ");
+    expect(got.children).toEqual([]);
+    expect(rows(got)).toEqual([["children", 2, why.unknownStop("Shiv templ", "Rohini Sector 21")], ["children", 3, why.childTwice(2)]]);
+    // A route misspelt, and a route with no stop beside it, say something else about her too.
+    const route = (name: string, stop: string) => read(file({ children: [["1050", "", "", "Rohini Sector 21", "Sector 21 market", ""], ["1050", "", "", name, stop, ""]] }), running).children;
+    expect([route("Dwarka", "Metro"), route("Dwarka", ""), route("", "Shiv temple")]).toEqual([[], [], []]);
+  });
+
+  it("a mistake on the line of one journey does not hold back her line for the other", () => {
+    const got = read(file({ children: [["1050", "", "", "Rohini Sector 21", "Shiv templ", ""], ["1050", "", "", "Rohini Sector 21", "", "Sector 21 market"]] }), running);
+    expect(got.children.map((c) => [c.student, c.places])).toEqual([["diya", [{ stop: "market", trips: ["to_home"] }]]]);
+    expect(got.left.map((l) => l.row)).toEqual([2]);
+  });
+
+  it("a line that may be about Diya, by its name or its admission number, holds back her other line until it is put right", () => {
+    const market = ["1050", "Diya Nair", "1-A", "Rohini Sector 21", "Sector 21 market", ""];
+    const beside = (...who: [string, string, string]) => read(file({ children: [[...who, "Rohini Sector 21", "Shiv temple", ""], market] }), running);
+    for (const [who, reason] of [
+      [["1005", "Diya Nair", "1-A"], why.noChildNumber("1005")],
+      [["1061", "Diya Nair", "1-A"], why.otherChild("1061", "Kabir Khan", "6-B")],
+      [["", "Diya Nair", "2-A"], why.noChildName("Diya Nair", "2-A")],
+      [["", "Diya Nair", ""], why.noNumber],
+      [["1050", "Kabir Khan", ""], why.otherChild("1050", "Diya Nair", "1-A")],
+    ] as const) {
+      const got = beside(...(who as unknown as [string, string, string]));
+      expect(got.children, who.join(" ")).toEqual([]);
+      expect(rows(got), who.join(" ")).toEqual([["children", 2, reason], ["children", 3, why.childMaybe(2)]]);
+    }
+    // One that names the same stop, or somebody else, holds nothing back.
+    expect(read(file({ children: [["1005", "Diya Nair", "1-A", ...market.slice(3)], market] }), running).children.map((c) => c.student)).toEqual(["diya"]);
+    expect(beside("9999", "Riya Sen", "2-A").children.map((c) => c.student)).toEqual(["diya"]);
+  });
+
+  it("Bus 5 with 4O seats on one line and 30 on the next is not made", () => {
+    const got = read(file({ buses: [["Bus 5", "", "4O", "", ""], ["bus-5", "", "30", "", ""]] }));
+    expect(got.buses).toEqual([]);
+    expect(rows(got)).toEqual([["buses", 2, why.seats("4O")], ["buses", 3, why.differ(2)]]);
+  });
+
+  it("a stop at 7:05 am and at 7:75 am is not made", () => {
+    const got = read(file({ buses: [BUS_4], stops: [["Rohini", "Bus 4", "Gate", "7:05 am", ""], ["Rohini", "Bus 4", "Gate", "7:75 am", ""], ["Rohini", "Bus 4", "Metro gate", "7:20 am", ""]] }));
+    expect(got.stops.map((s) => s.name)).toEqual(["Metro gate"]);
+    expect(rows(got)).toEqual([["stops", 2, why.differ(3)], ["stops", 3, why.time("Pick-up", "7:75 am")]]);
+  });
+
+  it("Ramesh (driver) written for two buses drives neither, whatever else is wrong on one of the lines", () => {
+    const other = (line: string[]) => read(file({ buses: [line, ["Bus 6", "", "40", "Ramesh Kumar", ""]] }));
+    for (const line of [["Bus 5", "", "forty", "Ramesh Kumar", ""], ["Bus 5", "", "", "Ramesh Kumar", ""], ["", "", "40", "Ramesh Kumar", ""], ["Bus 5", "", "forty", "", "Ramesh Kumar"]]) {
+      const got = other(line);
+      expect([got.crew, got.buses.map((b) => b.name)], line.join("|")).toEqual([[], ["Bus 6"]]);
+      expect(rows(got).at(-1), line.join("|")).toEqual(["buses", 3, why.twoJobs("driver", "Ramesh Kumar", 2)]);
+    }
+    // Two lines of one bus that differ leave it out, and still say that he is written for it.
+    const twice = read(file({ buses: [["Bus 5", "", "40", "Ramesh Kumar", ""], ["Bus 5", "", "30", "Ramesh Kumar", ""], ["Bus 6", "", "40", "Ramesh Kumar", ""]] }));
+    expect([twice.crew, twice.buses.map((b) => b.name)]).toEqual([[], ["Bus 6"]]);
+    // The same line of one bus twice is one job.
+    expect(read(file({ buses: [BUS_4, BUS_4] })).crew.map((c) => c.staffId)).toEqual(["ramesh", "kavita"]);
+  });
+});
+
 describe("the driver and the marshal are found on the school's staff list, never guessed", () => {
   const crew = (driver: string, marshal: string, here?: Here) => read(file({ buses: [["Bus 9", "", "40", driver, marshal]] }), here);
 
   it("by name, by email, or as the template's list writes them", () => {
     expect(crew("ramesh kumar", "KAVITA@school.test").crew.map((c) => c.staffId)).toEqual(["ramesh", "kavita"]);
     expect(crew("Suresh Yadav (suresh@school.test)", "").crew.map((c) => c.staffId)).toEqual(["suresh"]);
+  });
+
+  it("a name written beside another colleague's email is listed with both, and neither becomes the driver", () => {
+    const got = crew("Kavita Devi (suresh@school.test)", "");
+    expect(got.crew).toEqual([]);
+    expect(got.left.map((l) => l.words)).toEqual([why.otherEmail("driver", "Kavita Devi (suresh@school.test)", "Suresh Yadav")]);
+    // A first name alone is still hers, and an email nobody has is nobody's.
+    expect(crew("", "Kavita (kavita@school.test)").crew.map((c) => c.staffId)).toEqual(["kavita"]);
+    expect(crew("", "Kavita Devi (kavita2@school.test)").left.map((l) => l.words)).toEqual([why.noOne("marshal", "Kavita Devi (kavita2@school.test)")]);
+    // Until that line is put right it may mean either of them, so neither gets a job on another line.
+    const two = read(file({ buses: [["Bus 5", "", "40", "Kavita Devi (suresh@school.test)", ""], ["Bus 6", "", "40", "Suresh Yadav", "Kavita Devi"], ["Bus 7", "", "40", "Ramesh Kumar", ""]] }));
+    expect(two.crew.map((c) => c.staffId)).toEqual(["ramesh"]);
+    expect(two.left.map((l) => [l.row, l.words]).slice(1)).toEqual([[3, why.maybeTwoJobs("driver", "Suresh Yadav", 2)], [3, why.maybeTwoJobs("marshal", "Kavita Devi", 2)]]);
   });
 
   it("a driver who is not on the staff list is listed, and the bus still comes in", () => {
@@ -231,6 +315,27 @@ describe("the driver and the marshal are found on the school's staff list, never
       ["buses", 2, why.jobTaken("driver", "Bus 4", "Ramesh Kumar")],
       ["buses", 3, why.elsewhere("marshal", "Ramesh Kumar", "Bus 4")],
     ]);
+  });
+});
+
+describe("what Rahat has already is compared with the sheet word by word", () => {
+  it("another number plate than Rahat's is listed", () => {
+    expect(left(file({ buses: [["Bus 4", "DL 1P C 9999", "40", "", ""]] }), running)).toEqual([["buses", 2, why.busDiffers("Bus 4", 40, "DL 1P C 4321")]]);
+  });
+
+  it("a driver whose first day is still to come is listed as planned, so Mr Khan knows that nobody drives the bus until then", () => {
+    const line = file({ buses: [["Bus 4", "", "", "Ramesh Kumar", ""]] });
+    const turns = (...of: [string, string, string | null][]): Here => ({ ...running, turns: of.map(([staffId, from, to]) => ({ busId: "bus-4", job: "driver" as const, staffId, from, to })) });
+    expect(left(line, turns(["ramesh", "2027-01-04", null]))).toEqual([["buses", 2, why.jobPlanned("driver", "Bus 4")]]);
+    // Suresh drives until then: he is the one Bus 4 has.
+    expect(left(line, turns(["ramesh", "2027-01-04", null], ["suresh", "2026-04-01", "2027-01-03"]))).toEqual([["buses", 2, why.jobTaken("driver", "Bus 4", "Suresh Yadav")]]);
+  });
+
+  it("with Bus 4 and Bus-4 both in Rahat, BUS 4. is asked about, and each name written exactly is itself", () => {
+    const here: Here = { ...joining, buses: [{ id: "bus-4", name: "Bus 4", numberPlate: null, seats: 40 }, { id: "bus-4b", name: "Bus-4", numberPlate: null, seats: 30 }] };
+    const crew = (bus: string) => read(file({ buses: [[bus, "", "", "Ramesh Kumar", ""]] }), here);
+    expect([crew("BUS 4.").crew, crew("BUS 4.").left.map((l) => l.words)]).toEqual([[], [why.many("BUS 4.")]]);
+    expect(crew("bus-4").crew.map((c) => c.bus)).toEqual(["bus-4b"]);
   });
 });
 
@@ -267,6 +372,17 @@ describe("a child is found by admission number, or by name and Section", () => {
     expect(child("1071", "Mohd", "", here).children.map((c) => c.student)).toEqual(["kaif"]);
   });
 
+  it("two family names that begin with the same letter are two children", () => {
+    expect(words(child("1042", "Aarav Singh", "6-B"))).toEqual([why.otherChild("1042", "Aarav Sharma", "6-B")]);
+    expect(words(child("1042", "Aarav Singh", ""))).toEqual([why.otherChild("1042", "Aarav Sharma", "6-B")]);
+  });
+
+  it("an admission number that Excel could not hold in full is listed, never matched to the child of a rounded one", () => {
+    const here = { ...running, children: [...running.children, { id: "riya", name: "Riya Sen", admissionNo: "2026000001042120", section: "2-A" }] };
+    expect(words(child("2.02600000104212E+15", "", "", here))).toEqual([why.longNumber("2.02600000104212E+15")]);
+    expect(child("2026000001042120", "", "", here).children.map((c) => c.student)).toEqual(["riya"]);
+  });
+
   it("admission numbers that differ only in where the slash stands are two children", () => {
     const here = { ...running, children: [...running.children, { id: "first", name: "Riya Sen", admissionNo: "12/3", section: "2-A" }, { id: "second", name: "Zoya Ali", admissionNo: "1/23", section: "2-B" }] };
     expect(child("12/3", "", "", here).children.map((c) => c.student)).toEqual(["first"]);
@@ -296,6 +412,30 @@ describe("a child is found by admission number, or by name and Section", () => {
     expect([got.children, got.left, got.noBus, got.already]).toEqual([[], [], 1, 0]);
   });
 
+  it("the children said to have no bus are those with no other line on the sheet and no place in Rahat, each counted once", () => {
+    const empty = (number: string, name: string, section: string) => [number, name, section, "", "", ""];
+    const noBus = (children: string[][], here = running) => read(file({ children }), here).noBus;
+    // Aarav rides already and keeps his bus, the template downloaded again lists him as it lists everyone.
+    expect(noBus([empty("1042", "Aarav Sharma", "6-B"), empty("1050", "Diya Nair", "1-A"), empty("1061", "Kabir Khan", "6-B")])).toBe(2);
+    expect(noBus([empty("1050", "Diya Nair", "1-A"), empty("1050", "", "")])).toBe(1);
+    // Diya's line was filled in below, rightly or with a mistake.
+    expect(noBus([empty("1050", "Diya Nair", "1-A"), ["1050", "", "", "Rohini Sector 21", "Sector 21 market", ""]])).toBe(0);
+    expect(noBus([empty("1050", "Diya Nair", "1-A"), ["1050", "", "", "Rohini Sector 21", "Shiv templ", ""]])).toBe(0);
+    // A place that begins on a later day is a place.
+    expect(noBus([empty("1050", "Diya Nair", "1-A")], { ...running, places: [{ studentId: "diya", stopId: "market", trip: "to_school", from: "2027-01-04", to: null }] })).toBe(0);
+  });
+
+  it("a stop whose time ends on a later day, or a new stop with no time for that journey, takes no child for it", () => {
+    const ends = ahead([{ from: "2026-04-01", to: "2027-01-15", value: "07:05" }], TODAY);
+    const market = { ...ROHINI.stops[0]!, times: { to_school: ends, to_home: always("14:35") } };
+    const line = (up: string, down: string) => file({ children: [["1050", "", "", "Rohini Sector 21", up, down]] });
+    const here: Here = { ...running, places: [], routes: [{ ...ROHINI, stops: [market] }] };
+    expect(left(line("Sector 21 market", ""), here)).toEqual([["children", 2, why.stopNotUsed("Sector 21 market", "to_school")]]);
+    expect(read(line("", "Sector 21 market"), here).children).toHaveLength(1);
+    const fresh = read({ ...file({ stops: [["Rohini Sector 21", "", "Metro gate", "7:20 am", ""]] }), ...line("", "Metro gate") }, running);
+    expect([fresh.stops.length, fresh.children, fresh.left.map((l) => l.words)]).toEqual([1, [], [why.stopNotUsed("Metro gate", "to_home")]]);
+  });
+
   it("a stop or a route that is not there, or a journey the bus does not stop on, is listed", () => {
     const one = (route: string, up: string, down: string) => left(file({ children: [["1050", "", "", route, up, down]] }), running).map((l) => l[2]);
     expect(one("Dwarka", "Metro", "")).toEqual([why.unknownRoute("Dwarka")]);
@@ -322,6 +462,17 @@ describe("the routes, their stops and times", () => {
     expect(got.left.map((l) => [l.row, l.words])).toEqual([[2, why.twoBuses("Rohini Sector 21")], [3, why.twoBuses("Rohini Sector 21")]]);
   });
 
+  it("a route Rahat has, given two buses by the sheet, takes none of the sheet's children", () => {
+    const sheets = file({
+      buses: [["Bus 9", "", "30", "", ""]],
+      stops: [["Rohini Sector 21", "Bus 4", "Metro gate", "7:20 am", ""], ["Rohini Sector 21", "Bus 9", "Sector 24 park", "7:30 am", ""]],
+      children: [["1050", "", "", "Rohini Sector 21", "Sector 21 market", ""]],
+    });
+    const got = read(sheets, running);
+    expect([got.stops, got.children]).toEqual([[], []]);
+    expect(got.left.at(-1)).toEqual({ sheet: "children", row: 2, words: why.twoBuses("Rohini Sector 21") });
+  });
+
   it("a stop on two lines with different times is left out, and the same line twice is taken once", () => {
     const other = [...MARKET.slice(0, 3), "7:15 am", "2:35 pm"];
     expect(stops([MARKET, other]).left.map((l) => [l.row, l.words])).toEqual([[2, why.differ(3)], [3, why.differ(2)]]);
@@ -343,6 +494,7 @@ describe("the routes, their stops and times", () => {
     expect(at("7:05", "2:35")).toEqual([why.amOrPm("Drop", "2:35")]);
     expect(at("7:05 am", "half past two")).toEqual([why.time("Drop", "half past two")]);
     expect(at("7:05 am", "6:10 am")).toEqual([why.dropFirst]);
+    expect(at("7:05 am", "7:05 am")).toEqual([why.dropFirst]);
     // A drop at half past five is the afternoon to a school, and 05:30 to a clock; the nursery's 11:30 is plain.
     expect(at("7:05", "5:30")).toEqual([why.amOrPm("Drop", "5:30")]);
     expect(at("", "5:30")).toEqual([why.amOrPm("Drop", "5:30")]);
@@ -351,10 +503,10 @@ describe("the routes, their stops and times", () => {
   });
 
   it("reads a time as people and Excel write it", () => {
-    for (const [words, time] of [["7:05 am", "07:05"], ["07:05", "07:05"], ["7.05", "07:05"], ["2:35 PM", "14:35"], ["2:35 p.m.", "14:35"], ["12:10 pm", "12:10"], ["14:35", "14:35"], ["7 am", "07:00"], ["30/12/1899 14:35", "14:35"], ["0.607638888889", "14:35"]] as const) {
+    for (const [words, time] of [["7:05 am", "07:05"], ["07:05", "07:05"], ["7.05", "07:05"], ["2:35 PM", "14:35"], ["2:35 p.m.", "14:35"], ["12:10 pm", "12:10"], ["14:35", "14:35"], ["7 am", "07:00"], ["5:00", "05:00"], ["30/12/1899 14:35", "14:35"], ["0.607638888889", "14:35"]] as const) {
       expect(sheetTime(words, "to_school"), words).toEqual({ time });
     }
-    for (const words of ["2:35", "02:35", "30/12/1899 02:35"]) expect(sheetTime(words, "to_school"), words).toBe("amOrPm");
+    for (const words of ["2:35", "02:35", "4:59", "30/12/1899 02:35"]) expect(sheetTime(words, "to_school"), words).toBe("amOrPm");
     for (const words of ["5:30", "09:45", "30/12/1899 05:30"]) expect(sheetTime(words, "to_home"), words).toBe("amOrPm");
     for (const [words, time] of [["5:30 am", "05:30"], ["17:30", "17:30"], ["10:15", "10:15"]] as const) expect(sheetTime(words, "to_home"), words).toEqual({ time });
     for (const words of ["7:5", "7.3", "25:00", "13:05 am", "soon", "7"]) expect(sheetTime(words, "to_school"), words).toBe("none");

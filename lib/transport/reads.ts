@@ -55,6 +55,17 @@ export type SchoolBuses = {
 /** Rows that hold today or on a day to come. */
 const fromTodayOn = (today: string) => `valid_to.is.null,valid_to.gte.${today}`;
 
+/**
+ * Whether a child is still in a Section on `today`, of the places that have
+ * begun: an open place lasts at most to its school year's last day
+ * (enrollments_guard()), so next year's can begin while this one is still open,
+ * and on 5 April a child is in 7-B, no longer in 6-B.
+ */
+function stillIn(place: { valid_to: string | null; sections: { academic_sessions: { ends_on: string } | null } | null }, today: string): boolean {
+  const lastDay = place.valid_to ?? place.sections?.academic_sessions?.ends_on ?? null;
+  return lastDay === null || lastDay >= today;
+}
+
 /** The school's buses in use, with their drivers' and marshals' turns from `today` on. A removed bus is left out. */
 export async function readBuses(actor: Reader, today: string): Promise<SchoolBuses> {
   const { supabase, schoolId } = actor;
@@ -216,11 +227,7 @@ export async function readChildren(actor: Reader, studentIds: readonly string[],
   const section = new Map(
     places.flatMap((p) => {
       const of = p.sections?.class_levels;
-      // An open place lasts at most to its school year's last day (enrollments_guard()), so next year's can begin while
-      // this one is still open: on 5 April a child is in 7-B, no longer in 6-B.
-      const lastDay = p.valid_to ?? p.sections?.academic_sessions?.ends_on ?? null;
-      if (lastDay !== null && lastDay < today) return [];
-      return of ? [[p.student_id, sectionLabel({ name: of.name, shortName: of.short_name }, p.sections!.name)] as const] : [];
+      return of && stillIn(p, today) ? [[p.student_id, sectionLabel({ name: of.name, shortName: of.short_name }, p.sections!.name)] as const] : [];
     }),
   );
   return new Map(children.map((c) => [c.id, { name: c.full_name, section: section.get(c.id) ?? null }]));
@@ -289,7 +296,7 @@ export async function readHere(actor: Reader, today: string): Promise<Here> {
     everyRow((from, to) =>
       supabase
         .from("enrollments")
-        .select("id, student_id, students!inner(full_name, admission_no), sections!inner(name, class_levels!inner(name, short_name))")
+        .select("id, student_id, valid_to, students!inner(full_name, admission_no), sections!inner(name, class_levels!inner(name, short_name), academic_sessions!inner(ends_on))")
         .eq("school_id", schoolId)
         .neq("status", "entered_in_error")
         .lte("valid_from", today)
@@ -305,7 +312,7 @@ export async function readHere(actor: Reader, today: string): Promise<Here> {
     routes,
     places,
     staff: staff.flatMap((p) => (p.full_name ? [{ id: p.id, name: p.full_name, email: p.email }] : [])),
-    children: enrolled.map((e) => ({
+    children: enrolled.filter((e) => stillIn(e, today)).map((e) => ({
       id: e.student_id,
       name: e.students.full_name,
       admissionNo: e.students.admission_no,

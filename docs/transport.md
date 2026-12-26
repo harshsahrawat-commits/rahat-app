@@ -216,15 +216,20 @@ checks the file, reads what is new and what is left out, and saves.
 
 | Sheet | A line holds | Left out, with why, when |
 |---|---|---|
-| Buses | bus, number plate, seats, driver, marshal | the seats are missing; nobody at work today, or more than one colleague, has the name; the person has another job on a bus, on the sheet or in Rahat |
-| Stops | route, bus, stop, pick-up, drop | the route names two buses or none, or another bus than Rahat has, and then none of its new stops and children goes in; the time could be the morning or the afternoon ("2:35", or a drop at "5:30"); the drop is before the pick-up |
-| Children | admission number, name, Section, route, pick-up stop, drop stop | no child in a Section has the number, or the name or Section beside it is another child's; the bus does not stop there on that journey; the child rides already; the route has more children than its bus has seats |
+| Buses | bus, number plate, seats, driver, marshal | the seats are missing; nobody at work today, or more than one colleague, has the name, or the email beside it is another colleague's; the person has another job on a bus, on the sheet or in Rahat |
+| Stops | route, bus, stop, pick-up, drop | the route names two buses or none, or another bus than Rahat has, and then none of its new stops and children goes in; the time could be the morning or the afternoon ("2:35", or a drop at "5:30"); the drop is not later than the pick-up |
+| Children | admission number, name, Section, route, pick-up stop, drop stop | no child in a Section has the number, or the name or Section beside it is another child's; the number is longer than Excel can hold; the bus does not stop there on that journey, or not on every day to come; the child rides already; the route has more children than its bus has seats |
 
 - **It only adds.** A line that says what Rahat holds is passed over, so the
   same sheet can be put right and uploaded again. One that says something else
   is listed and changed on its own page, never written over. So is a line that
   is right today but has another day's change planned in Rahat, since the sheet
   means it for good.
+- **Two lines that disagree hold each other back, a line with a mistake too.**
+  With "Metro gat" on one of Diya's lines and "Market" on the other she is put
+  at neither, and a driver written for two buses gets neither. A line whose
+  child is not certain holds back every child it can be about, by its number
+  or its name, until it is put right.
 - **What a colleague sets on a page during a save stays.** The drivers and the
   children's stops are read again just before each is written, and what is
   taken by then is listed. The database does not check this itself, so two
@@ -240,8 +245,13 @@ checks the file, reads what is new and what is left out, and saves.
 - **A save that stops on the way keeps what it wrote** and says how far it
   came; the same sheet goes on from there. The children go in 500 at a time,
   each part whole or not at all.
-- **The children are read through their Sections,** because the Transport kind
-  may not read the admissions themselves.
+- **The children are read through their Sections** (`readHere()`,
+  `lib/transport/reads.ts`), because the Transport kind may not read the
+  admissions themselves. On 5 April a child is in this year's Section, though
+  last year's place still stands open. One test on a real database compares
+  whom this matches with whom the database takes on a bus from today.
+- **An admission number Excel keeps as a number is read in full,** up to the
+  15 digits Excel itself holds. A child written on two lines is counted once.
 - One test on a real database loads check 19's whole school and compares it
   with the sheet.
 
