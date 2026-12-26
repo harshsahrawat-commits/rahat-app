@@ -7,8 +7,11 @@
  * 20261223080000), so a function that grows a column never widens what a
  * family is sent: each group the child is in today, its own name, a house's
  * colour, the school's line about it, the child's post, and who is in charge.
- * Never another child, and never how a house stands beside the others: only
- * the admin and the principal see every house's points (the owner, 22 December 2026).
+ * Beside it goes the total of the child's own house this year, which
+ * `parent_child_house_points()` (migration 20261224020000) answers a parent
+ * alone. Never another child, and never how a house stands beside the others:
+ * only the admin and the principal see every house's points (the owner, 22
+ * December 2026).
  */
 
 import {
@@ -33,10 +36,12 @@ export type FamilyGroup = {
   post: StudentGroupPost | null;
   /** The teachers in charge today, by name. */
   inCharge: string[];
+  /** A house's points this year; null for a club or a team. */
+  points: number | null;
 };
 
-/** In the function's order: the house, the clubs, the teams, each by name. */
-export function toFamilyGroups(rows: readonly GroupsRpcRow[]): FamilyGroup[] {
+/** In the function's order: the house, the clubs, the teams, each by name. `housePoints` is the total of the house the child is in. */
+export function toFamilyGroups(rows: readonly GroupsRpcRow[], housePoints: number | null): FamilyGroup[] {
   return rows.flatMap((r) =>
     isStudentGroupKind(r.kind)
       ? [
@@ -48,6 +53,7 @@ export function toFamilyGroups(rows: readonly GroupsRpcRow[]): FamilyGroup[] {
             note: r.note,
             post: isStudentGroupPost(r.post) ? r.post : null,
             inCharge: r.in_charge,
+            points: r.kind === "house" ? housePoints : null,
           },
         ]
       : [],

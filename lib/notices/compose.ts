@@ -273,6 +273,8 @@ export function noticesCopy(terms: Terms) {
   return {
     title: "Notices",
     intro: "Notices you send reach the families and staff you choose, on their home page and in their bell.",
+    /** In place of the line above for whoever may write to nobody any more, and still has what they sent (#1682). */
+    onlyOld: "The notices you sent or took over stay here. There is nobody you can send a new one to. If that's wrong, ask the admin to update it in School set-up.",
     write: "Write notice",
     sent: {
       heading: "Notices you sent",

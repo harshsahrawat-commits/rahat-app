@@ -26,7 +26,9 @@
  * (./shape.ts, PageLink).
  *
  * Where a child stands against the attendance rules of their Class, and what
- * a leave being thought of would do to it, is read in ./parent-rules.ts.
+ * a leave being thought of would do to it, is read in ./parent-rules.ts; the
+ * child's house, clubs and teams, and the school's asking the family to choose
+ * clubs, in ./parent-clubs.ts.
  *
  * The reads are handed in, so the tests run without a database.
  */
@@ -55,6 +57,7 @@ import { CARD_WAITING, dayInWords } from "../cards";
 import { PARENT_DIARY_TOOL, parentDiaryChange, ParentNote } from "../changes/parent-diary";
 import { notSetUpNote } from "./calendar";
 import { findChild, type Found } from "./parent-child";
+import { parentClubTools, REAL_PARENT_CLUB_READS, type ParentClubReads } from "./parent-clubs";
 import { parentMessageTools, REAL_FAMILY_REQUEST_READS, type FamilyRequestReads } from "./parent-messages";
 import { parentKeptTools, REAL_KEPT_READS, type KeptReads } from "./parent-kept";
 import { parentRuleTools, REAL_PARENT_RULE_READS, type ParentRuleReads } from "./parent-rules";
@@ -302,6 +305,7 @@ export function parentTools(
   requestReads: FamilyRequestReads = REAL_FAMILY_REQUEST_READS,
   keptReads: KeptReads = REAL_KEPT_READS,
   ruleReads: ParentRuleReads = REAL_PARENT_RULE_READS,
+  clubReads: ParentClubReads = REAL_PARENT_CLUB_READS,
 ): AnyRahatTool[] {
   /** The child the model named, or the output that asks which. */
   async function child(asked: string | null): Promise<Found> {
@@ -771,5 +775,5 @@ export function parentTools(
     },
   };
 
-  return [addNote, details, attendance, calendar, documents, leave, notices, guide, notes, remarks, results, ...parentMessageTools(ctx, requestReads), ...parentKeptTools(ctx, keptReads), ...parentRuleTools(ctx, ruleReads)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return [addNote, details, attendance, calendar, documents, leave, notices, guide, notes, remarks, results, ...parentMessageTools(ctx, requestReads), ...parentKeptTools(ctx, keptReads), ...parentRuleTools(ctx, ruleReads), ...parentClubTools(ctx, clubReads)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }

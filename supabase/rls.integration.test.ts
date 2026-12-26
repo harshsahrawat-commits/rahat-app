@@ -96,6 +96,7 @@ import { coverCopy } from "../app/[school]/cover/copy";
 import { DEFAULT_TERMS } from "../lib/terms";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { housesOn } from "../lib/school/house-places";
+import { HOUSE_POINTS_MAX, HOUSE_POINTS_REASON_MAX, typedPoints } from "../lib/school/house-points";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
 import { beforeLastDay } from "../lib/leaving/before-last-day";
@@ -70647,6 +70648,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await giveHint([[w.udaigiri, 1000]])).toBe("no error");
           expect(await giveHint([[w.udaigiri, -1000]])).toBe("no error");
           expect(await totals()).toEqual({ Udaigiri: 0, Nilgiri: 0 });
+        });
+      });
+
+      it("what the page takes for points, the database takes, and what the page refuses it refuses too: 1000 and -1000, not 1001, nor a line of 121 letters", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          for (const typed of ["1", "-1", "+20", String(HOUSE_POINTS_MAX), `-${HOUSE_POINTS_MAX}`]) {
+            const n = typedPoints(typed);
+            expect(typeof n, typed).toBe("number");
+            expect(await giveHint([[w.udaigiri, n as number]]), typed).toBe("no error");
+          }
+          for (const n of [HOUSE_POINTS_MAX + 1, -HOUSE_POINTS_MAX - 1]) {
+            expect(typedPoints(String(n)), String(n)).toBe("wrong");
+            expect(await giveHint([[w.udaigiri, n]]), String(n)).toBe("house_points_amount");
+          }
+          expect(await giveHint([[w.udaigiri, 5]], null, "x".repeat(HOUSE_POINTS_REASON_MAX))).toBe("no error");
+          expect(await giveHint([[w.udaigiri, 5]], null, "x".repeat(HOUSE_POINTS_REASON_MAX + 1))).toBe("house_points_reason");
         });
       });
 

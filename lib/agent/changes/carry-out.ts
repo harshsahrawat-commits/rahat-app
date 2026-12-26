@@ -42,6 +42,7 @@ import { registerRuntime } from "./register-run";
 import { setupListRuntimes } from "./setup-lists-run";
 import { setupKindRuntimes } from "./setup-kinds-run";
 import { setupCalendarRuntimes } from "./setup-calendar-run";
+import { setupClubRuntimes } from "./setup-clubs-run";
 import { setupDepartmentRuntimes } from "./setup-departments-run";
 import { setupSettingsRuntimes } from "./setup-settings-run";
 import { setupDutyRuntimes } from "./setup-responsibilities-run";
@@ -220,5 +221,5 @@ export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === REPORT_ABSENCE_TOOL) return reportAbsenceRuntime();
   if (tool === ARRANGE_COVER_TOOL) return arrangeCoverRuntime();
   if (tool === APPLY_LEAVE_TOOL) return applyLeaveRuntime();
-  return setupRuntimes()[tool] ?? setupListRuntimes()[tool] ?? setupStaffRuntimes()[tool] ?? setupTeachingRuntimes()[tool] ?? setupDutyRuntimes()[tool] ?? setupKindRuntimes()[tool] ?? setupSettingsRuntimes()[tool] ?? setupCalendarRuntimes()[tool] ?? setupDepartmentRuntimes()[tool] ?? scheduledRuntimes()[tool] ?? meetingRuntimes()[tool] ?? null;
+  return setupRuntimes()[tool] ?? setupListRuntimes()[tool] ?? setupStaffRuntimes()[tool] ?? setupTeachingRuntimes()[tool] ?? setupDutyRuntimes()[tool] ?? setupKindRuntimes()[tool] ?? setupSettingsRuntimes()[tool] ?? setupCalendarRuntimes()[tool] ?? setupDepartmentRuntimes()[tool] ?? setupClubRuntimes()[tool] ?? scheduledRuntimes()[tool] ?? meetingRuntimes()[tool] ?? null;
 }

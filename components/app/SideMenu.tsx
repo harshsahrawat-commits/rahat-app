@@ -95,8 +95,8 @@ type SideMenuProps = {
    * October 2026). The principal and counsellor write from a child's page.
    */
   writesRemarks: boolean;
-  /** Someone who may write a notice to anyone (notice_audiences()): Notices appears. */
-  writesNotices: boolean;
+  /** Someone who may write a notice to anyone, sent one in the last year or holds one from a colleague who left (#1682): Notices appears. */
+  opensNotices: boolean;
   /** Someone who looks after or sees salaries (schools_i_see_pay()): Salaries appears, every employee's pay (docs/pay.md). */
   looksAfterSalaries: boolean;
   /** Someone who keeps fees, or the admin, at a school using Rahat's fees (schools_i_keep_fees()): Fees appears, every child's fees by Class and the school's fee plan (docs/fees.md). */
@@ -133,7 +133,7 @@ export default function SideMenu({
   usesMarks,
   setsHomework,
   writesRemarks,
-  writesNotices,
+  opensNotices,
   looksAfterSalaries,
   keepsFees,
   keepsTransport,
@@ -194,7 +194,7 @@ export default function SideMenu({
               <MenuLink href={`/${school}/remarks`} icon={MessageSquareText} move="nod" label={MENU_COPY.remarks} current={place === "remarks"} />
             </li>
           ) : null}
-          {writesNotices ? (
+          {opensNotices ? (
             <li>
               <MenuLink href={`/${school}/notices`} icon={Megaphone} move="call" label={MENU_COPY.notices} current={place === "notices"} />
             </li>
