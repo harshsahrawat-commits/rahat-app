@@ -272,8 +272,8 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
 
 `service_role` (the role behind the server's secret key) reads no child's
 record. Of the school's data it may read only two columns of `guardians` (`id`,
-`user_id`; `20260920120000`). Supabase's leftover default privileges on older
-tables are #46.
+`user_id`; `20260920120000`). A table grants the three API roles nothing but
+row rights, and a new one starts with none (`20261227090000`, #46).
 
 ## ADR 0012: The self-verifying form reader
 
