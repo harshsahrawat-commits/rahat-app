@@ -24,6 +24,7 @@ import { shortTime } from "@/lib/timetable/times";
 import { CHANGES_A_PAGE, changesInWords, idsNamed, type ChangeNames, type ChangeStep } from "./changes";
 import { isCrewJob, isTrip, type Trip } from "./form";
 import { childRides, type ChildRides, type Place, type RouteWithStops } from "./riders";
+import type { Here } from "./upload";
 import { ahead, byBusName, staffToChoose, stopsInOrder, type BusStaff, type CrewTurn, type Route, type Stop } from "./view";
 
 type Reader = Pick<StaffActor, "supabase" | "schoolId">;
@@ -53,6 +54,17 @@ export type SchoolBuses = {
 
 /** Rows that hold today or on a day to come. */
 const fromTodayOn = (today: string) => `valid_to.is.null,valid_to.gte.${today}`;
+
+/**
+ * Whether a child is still in a Section on `today`, of the places that have
+ * begun: an open place lasts at most to its school year's last day
+ * (enrollments_guard()), so next year's can begin while this one is still open,
+ * and on 5 April a child is in 7-B, no longer in 6-B.
+ */
+function stillIn(place: { valid_to: string | null; sections: { academic_sessions: { ends_on: string } | null } | null }, today: string): boolean {
+  const lastDay = place.valid_to ?? place.sections?.academic_sessions?.ends_on ?? null;
+  return lastDay === null || lastDay >= today;
+}
 
 /** The school's buses in use, with their drivers' and marshals' turns from `today` on. A removed bus is left out. */
 export async function readBuses(actor: Reader, today: string): Promise<SchoolBuses> {
@@ -215,11 +227,7 @@ export async function readChildren(actor: Reader, studentIds: readonly string[],
   const section = new Map(
     places.flatMap((p) => {
       const of = p.sections?.class_levels;
-      // An open place lasts at most to its school year's last day (enrollments_guard()), so next year's can begin while
-      // this one is still open: on 5 April a child is in 7-B, no longer in 6-B.
-      const lastDay = p.valid_to ?? p.sections?.academic_sessions?.ends_on ?? null;
-      if (lastDay !== null && lastDay < today) return [];
-      return of ? [[p.student_id, sectionLabel({ name: of.name, shortName: of.short_name }, p.sections!.name)] as const] : [];
+      return of && stillIn(p, today) ? [[p.student_id, sectionLabel({ name: of.name, shortName: of.short_name }, p.sections!.name)] as const] : [];
     }),
   );
   return new Map(children.map((c) => [c.id, { name: c.full_name, section: section.get(c.id) ?? null }]));
@@ -259,6 +267,58 @@ export async function readInEmergency(actor: Reader, studentIds: readonly string
     });
   }
   return boxes;
+}
+
+/**
+ * What a school's sheet is matched to (readBusSheet()): the buses, routes,
+ * stops and everyone's place on them, the people who work here today, whom
+ * alone set_bus_crew() takes from today, and the children in a Section today.
+ * The children come from their Sections, since whoever keeps transport may not
+ * read the admissions themselves.
+ */
+export async function readHere(actor: Reader, today: string): Promise<Here> {
+  const { supabase, schoolId } = actor;
+  const [{ buses, turns }, routes, staff, enrolled] = await Promise.all([
+    readBuses(actor, today),
+    readRoutesWithStops(actor, today),
+    everyRow((from, to) =>
+      supabase
+        .from("staff")
+        .select("id, full_name, email")
+        .eq("school_id", schoolId)
+        // The admin is an account of its own, never a driver (the owner, 3 October 2026).
+        .neq("role", "admin")
+        .or(`joined_on.is.null,joined_on.lte.${today}`)
+        .or(`left_on.is.null,left_on.gte.${today}`)
+        .order("id")
+        .range(from, to),
+    ),
+    everyRow((from, to) =>
+      supabase
+        .from("enrollments")
+        .select("id, student_id, valid_to, students!inner(full_name, admission_no), sections!inner(name, class_levels!inner(name, short_name), academic_sessions!inner(ends_on))")
+        .eq("school_id", schoolId)
+        .neq("status", "entered_in_error")
+        .lte("valid_from", today)
+        .or(fromTodayOn(today))
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
+  const places = await readPlaces(actor, { stops: routes.flatMap((r) => r.stops.map((s) => s.id)) }, today);
+  return {
+    buses,
+    turns,
+    routes,
+    places,
+    staff: staff.flatMap((p) => (p.full_name ? [{ id: p.id, name: p.full_name, email: p.email }] : [])),
+    children: enrolled.filter((e) => stillIn(e, today)).map((e) => ({
+      id: e.student_id,
+      name: e.students.full_name,
+      admissionNo: e.students.admission_no,
+      section: sectionLabel({ name: e.sections.class_levels.name, shortName: e.sections.class_levels.short_name }, e.sections.name),
+    })),
+  };
 }
 
 /** Which lines of the log to read: every one, or those about one bus or one route, without the children's own moves. */

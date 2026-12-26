@@ -29,9 +29,10 @@
  * child's Section on its day, as a quiet line (lib/waiting/substitution-items.ts;
  * audit F-281), each child the office recorded collected early at
  * reception, or said was a wrong entry (lib/waiting/family-collection-items.ts;
- * docs/early-collection.md), and a change to the bus, the stop or the time a child rides,
+ * docs/early-collection.md), a change to the bus, the stop or the time a child rides,
  * with the days and the reason (lib/waiting/bus-change-item.ts;
- * docs/transport.md, part 3). Today's meetings and classes also sit
+ * docs/transport.md, part 3), and the school's answer to a certificate the
+ * family asked for (lib/documents/family-certificates.ts; the office plan's A3). Today's meetings and classes also sit
  * in "Waiting for you" until they end, unless every child invited can't come,
  * and come back with the lists for the bar ten minutes before (pull request
  * 5; lib/my-calendar/soon.ts). A teacher's questions add
@@ -65,6 +66,7 @@ import { isChangeable } from "@/lib/attendance/register";
 import { isAbsenceNote } from "@/lib/requests/absence";
 import { parentCalendarItems, type FamilyCalendarNews } from "@/lib/waiting/calendar-items";
 import { childChangeItems, type ChildChange } from "@/lib/waiting/child-changes";
+import { certificateAnswerItems, type FamilyCertificateRequest } from "@/lib/documents/family-certificates";
 import { documentItems } from "@/lib/waiting/document-items";
 import { feeClaimItems, type NotReceivedClaim } from "@/lib/waiting/fee-claim-items";
 import { familyCollectionItems, type FamilyCollection } from "@/lib/waiting/family-collection-items";
@@ -166,6 +168,7 @@ export function familyLists(
   details: ReadonlyMap<string, { confirmation: Confirmation | null; checks: readonly DetailCheck[] }> = new Map(),
   collections: readonly FamilyCollection[] = [],
   busChanges: readonly RideChange[] = [],
+  certificates: ReadonlyMap<string, readonly FamilyCertificateRequest[]> = new Map(),
 ): FamilyLists {
   const waiting: (WaitingItem & Whose & AbsenceTag)[] = [];
   const information: (InfoItem & Whose & AbsenceTag)[] = [];
@@ -201,6 +204,7 @@ export function familyLists(
       ...feeClaimItems(child, feeClaims, today),
       ...familyCollectionItems(child, collections, today),
       ...familyBusItems(child, busChanges),
+      ...certificateAnswerItems(child, certificates.get(child.id) ?? [], today),
     ]) {
       if (!cleared.has(clearedName(child.schoolId, item.key))) information.push({ ...item, ...whose });
     }
@@ -263,6 +267,7 @@ export function possibleKeys(
   feeClaims: readonly NotReceivedClaim[] = [],
   collections: readonly FamilyCollection[] = [],
   busChanges: readonly RideChange[] = [],
+  certificates: ReadonlyMap<string, readonly FamilyCertificateRequest[]> = new Map(),
 ): { schoolId: string; key: string }[] {
   const fromRegisters = children.flatMap((child) => {
     const own = marks.get(child.id) ?? [];
@@ -278,6 +283,7 @@ export function possibleKeys(
       ...feeClaimItems(child, feeClaims, today),
       ...familyCollectionItems(child, collections, today),
       ...familyBusItems(child, busChanges),
+      ...certificateAnswerItems(child, certificates.get(child.id) ?? [], today),
     ].map((i) => ({
       schoolId: child.schoolId,
       key: i.key,

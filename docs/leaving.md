@@ -570,6 +570,11 @@ whose access has closed.
 | habit_summaries | user_id | staff | erased | Her nightly habit summaries; read only by her while she is current staff; erased on the seventh day after her last day (`habits_nightly()`). | 20261101120000 |
 | habit_visits | user_id | staff | erased | The screens she opened, deleted after 90 days as everyone's are, and all of hers on the seventh day after her last day, with her summaries and arrangement (`habits_nightly()`; Harsh kept the seventh day on 5 December 2026, audit F-132); read only by her while she is current staff. | 20261101120000 |
 | habit_visits | subject_id | several | kept | A child's or a colleague's page someone opened, deleted after 90 days as every visit is. |  |
+| homework | set_by | staff | kept | Homework she set stays with its class, and its next teacher changes or deletes it (20261223110000). |  |
+| homework | changed_by | staff | kept | A record of who did it, kept with their name. |  |
+| homework | deleted_by | staff | kept | A record of who did it, kept with their name. |  |
+| homework_not_done | student_id | child | kept | That a piece was not done stays with it; his family reads it for as long as it reads his homework, the last 30 days before his last day. | `homework_for_child()` |
+| homework_not_done | marked_by | staff | kept | A record of who did it, kept with their name. |  |
 | identity_claims | student_id | child | kept | Where each fact about him came from; kept, never rewritten. |  |
 | identity_claims | verified_by | staff | kept | A record of who did it, kept with their name. |  |
 | import_records | rahat_id | several | kept | Which Rahat record an imported child or member of staff became; kept, so a second import does not add them again. |  |

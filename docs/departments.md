@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "Not received" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-23 at 4b65d8f
+verified: 2026-12-26 at 4e70fee
 ---
 # Departments
 
@@ -810,7 +810,11 @@ handling yet" view of Messages
 (`?view=waiting&from=families&to=` the Office's id, with "Show unhandled"
 back to the whole view) is no longer linked from the home
 page and stays at its address. After the messages come "2 applications to
-decide" for whoever admits children, as "Waiting for you" counts them, and
+decide" for whoever admits children, as "Waiting for you" counts them, one
+line for each certificate a family asked for that is still to be made
+("Bonafide certificate for Zoya Khan · Asked by Imran Khan", opening it on
+the child's record; eight, then "and 2 more certificates", opening "Waiting
+for you"; [documents](documents.md)), and
 "Riya Sharma joins 5-A on Monday 7
 December" for each child whose first place at the school begins in the next
 seven days ("tomorrow" for the next day), opening the record, read page by
