@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-26 at 44288352
+verified: 2026-12-26 at 6209647d
 ---
 # When someone leaves the school
 
@@ -603,7 +603,7 @@ A family's "90 days" in the rows below are the school's own number of days after
 | entry_twins | confirmed_by | staff | kept | A record of who did it, kept with their name. |  |
 | events | actor_id | staff | kept | The ledger is append-only: every line keeps who acted. |  |
 | events | entity_id | several | kept | The ledger is append-only: a line about Aarav or Mrs Sharma keeps naming them. |  |
-| family_confirm_asks | student_id | child | kept | The school's asks to confirm his details again, and Rahat's own before an official form (20261225040000), stay with his record; once he has left nobody asks again (`ask_families_to_confirm()`, `family_forms_due()`). | 20261222185000 |
+| family_confirm_asks | student_id | child | kept | The school's asks to confirm his details again, and Rahat's own before an official form (20261225040000) or a certificate (20261225060000), stay with his record; once he has left nobody asks again (`ask_families_to_confirm()`, `family_forms_due()`, `ask_family_before_certificate()`). | 20261222185000 |
 | family_confirm_asks | asked_by | account | kept | A record of who asked, kept with their name. | 20261222185000 |
 | family_confirmations | student_id | child | kept | When his family confirmed his details, kept with his record; once he has left his family confirms nothing more (`family_confirm_details()`). | 20261222185000 |
 | family_confirmations | confirmed_by_guardian_id | family | kept | A record of who confirmed, kept with their name. | 20261222185000 |
@@ -695,6 +695,7 @@ A family's "90 days" in the rows below are the school's own number of days after
 | library_loans | student_id | child | kept | A library book he still has stays open on the Library's list after his last day, with that day beside it; nothing is due later than it (`library_loans_out()`, 20261223210000), and it can still be returned or marked lost. | `docs/library.md` |
 | library_loans | staff_id | staff | kept | The same for a library book she still has. | `docs/library.md` |
 | library_loans | issued_by | account | kept | A record of who gave the book. |  |
+| library_loans | allowed_by | account | kept | A record of who allowed the book in spite of a late fee (20261227070000). |  |
 | library_loans | ended_by | account | kept | A record of who took the book back or marked it lost. |  |
 | marks | student_id | child | kept | His marks are kept. A test held after his last day with a mark for him refuses the leaving. | `withdraw_student()` |
 | medical_visits | student_id | child | kept | His visits to the medical room are kept with his record; none is written after his last day (`staff_may_add_medical_visit()`), and his family reads them for its 90 days. | 20261223200000 |
