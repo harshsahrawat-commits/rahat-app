@@ -1045,13 +1045,18 @@ never sees a marks screen."). The database part is migration
   shared a card is kept as it was, as a shared remark is.
 - **A save never wipes a colleague's.** The page sends the moment it read the
   card (`p_seen`); if the card has been saved since, the save is refused
-  (`progress_card_stale`) and the page reads the card again, so two Class
-  teachers of a split term, or two tabs, never overwrite each other unseen.
+  (`progress_card_stale`, raised as `check_violation`, because the server
+  in front of the database, PostgREST 14, runs a call refused with
+  `serialization_failure` again without end) and the page reads the card
+  again, so two Class teachers of a split term, or two tabs, never overwrite
+  each other unseen.
 - **Last year's cards stay open, as last year's report cards do.** Once the
   school year is over, whoever was a Section's Class teacher on its last day,
   while still at the school, or the admin, still finishes, reads and shares
   that year's cards (`progress_card_last_year`: only the year just before
-  stays open). She gets none of last year's other records back, and someone
+  stays open, once it has ended by India's date and while it is not archived;
+  the year still running is never "last year", even when the admin has made
+  the next one current early). She gets none of last year's other records back, and someone
   who has left the school gets nothing. This was the coordinator's choice of
   23 December 2026, following #1649, not Harsh's own words; the coordinator
   lists it for him.
