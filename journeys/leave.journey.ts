@@ -1,7 +1,9 @@
 // User journeys of a teacher's absence (docs/user-journeys.md, journeys 2,
-// 3 and 22): leave and its substitution, naming a teacher to take a Section's
-// attendance register for a day, and a Leave approver for a department. What each expects comes from decisions
+// 3, 22 and 49): leave and its substitution, naming a teacher to take a Section's
+// attendance register for a day, a Leave approver for a department, and the
+// plan for a long leave. What each expects comes from decisions
 // already recorded, never from what the code happens to do.
+import { addDays } from "../lib/calendar/days";
 import { PEOPLE, SCHOOL, expect, nextSchoolDay, spoken, step, test, today, walks } from "./kit";
 
 /** 8-A, Sunita's Section in the seed (supabase/seed.sql). */
@@ -183,5 +185,71 @@ test("22. A Leave approver for the Office: Anita gives Arun Leave approver for t
     await arun.getByRole("region", { name: "Waiting for you" }).getByRole("link", { name: `Decide: ${PEOPLE.omkar.name} asks for leave` }).click();
     await arun.getByRole("button", { name: `Approve ${PEOPLE.omkar.name}'s leave for ${said}` }).click();
     await expect(arun.getByRole("status").filter({ hasText: "Approved." })).toBeVisible();
+  });
+});
+
+// What Rahat's own plan may suggest is tested with the model itself (lib/leave/rahat-plan.live.test.ts). The test stack has
+// no model key, so this walks what a school sees whenever the model can't answer.
+test("49. A long leave's plan when Rahat can't write its own: Tarun applies for a long leave, and Priya sees the plan by the school's rules and may ask Rahat to write again", async ({ cast }) => {
+  walks("/[school]/leave", "/[school]/leave/plan");
+  // Three weeks, over the 15 days that make a leave long, from after journey 2's day.
+  const from = addDays(nextSchoolDay(), 1);
+  const to = addDays(from, 20);
+
+  const tarun = await cast.as("tarun");
+  const apply = tarun.getByRole("region", { name: "Apply for leave" });
+  await step(`Step 1: Tarun applies for three weeks of Leave without pay, from ${spoken(from)}`, async () => {
+    await tarun.goto(`${SCHOOL}/leave`);
+    await apply.getByLabel("Leave kind").selectOption({ label: "Leave without pay" });
+    await apply.getByLabel("From", { exact: true }).fill(from);
+    await apply.getByLabel("To", { exact: true }).fill(to);
+    await apply.getByRole("button", { name: "Apply" }).click();
+    await expect(apply.getByRole("status").filter({ hasText: "Sent." })).toBeVisible();
+  });
+
+  const priya = await cast.as("priya");
+  const rahat = priya.getByRole("region", { name: "Rahat's plan" });
+  const couldNot = "Rahat couldn't write its plan just now, so this is the plan by the school's rules.";
+  await step("Step 2: Priya opens the plan for Tarun's leave before deciding it; her connection drops, she asks again, and the page says Rahat couldn't write its own", async () => {
+    // Her connection drops as the page first asks Rahat for the plan: she can ask again from the page.
+    await priya.route("**/api/leave/plan", (route) => route.abort());
+    await priya.goto(`${SCHOOL}/leave`);
+    await priya.getByRole("region", { name: "Plans for long leave" }).getByRole("link", { name: `See Rahat's plan for ${PEOPLE.tarun.name}'s leave` }).click();
+    await expect(priya.getByRole("heading", { level: 1, name: `Plan for ${PEOPLE.tarun.name}'s leave` })).toBeVisible();
+    await expect(priya.getByText("Waiting for a decision. The plan is for if it is approved.")).toBeVisible();
+    await expect(rahat.getByRole("button", { name: "Write again" })).toBeVisible();
+    await expect(rahat.getByText(couldNot)).toHaveCount(0);
+    await priya.unroute("**/api/leave/plan");
+    await rahat.getByRole("button", { name: "Write again" }).click();
+    await expect(rahat.getByText(couldNot)).toBeVisible();
+  });
+
+  // In the seed's week Sunita teaches 8-A and is free in period 4, and nobody else teaches Tarun's subjects in 4-A
+  // (supabase/seed.sql, 5b). Where nobody is free the school decides (the owner, 22 December 2026).
+  await step("Step 3: the plan by the school's rules gives 8-A's Mathematics to Sunita, and leaves 4-A's to the school", async () => {
+    const classes = priya.getByRole("region", { name: "Their classes" });
+    const eight = classes.getByRole("row").filter({ has: priya.getByRole("rowheader", { name: /Mathematics.*8-A|8-A.*Mathematics/ }) });
+    await expect(eight.getByText(PEOPLE.sunita.name, { exact: true })).toBeVisible();
+    const four = classes.getByRole("row").filter({ has: priya.getByRole("rowheader", { name: /Mathematics.*4-A|4-A.*Mathematics/ }) });
+    await expect(four.getByText("Nobody", { exact: true })).toBeVisible();
+    await expect(four.getByText("The school decides who takes it.")).toBeVisible();
+    // It is only a suggestion until the leave is approved: nothing to apply yet.
+    await expect(priya.getByRole("heading", { name: "Apply the plan" })).toHaveCount(0);
+  });
+
+  await step("Step 4: Priya presses Write again; Rahat tries once more and says again that it couldn't", async () => {
+    const asked = priya.waitForResponse((r) => r.url().endsWith("/api/leave/plan") && r.request().method() === "POST");
+    await rahat.getByRole("button", { name: "Write again" }).click();
+    expect((await asked).status()).toBe(502);
+    await expect(rahat.getByText(couldNot)).toBeVisible();
+    await expect(rahat.getByRole("button", { name: "Write again" })).toBeVisible();
+  });
+
+  await step("Finish: Tarun takes his application back, and the plan is gone from Priya's Leave page", async () => {
+    await tarun.getByRole("region", { name: "Your leave" }).getByRole("listitem").filter({ hasText: "Leave without pay" }).getByRole("button", { name: /^Take back your application for / }).click();
+    await expect(tarun.getByRole("status").filter({ hasText: "Taken back." })).toBeVisible();
+    await priya.goto(`${SCHOOL}/leave`);
+    await expect(priya.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(priya.getByRole("region", { name: "Plans for long leave" })).toHaveCount(0);
   });
 });
