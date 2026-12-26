@@ -222,6 +222,17 @@ describe("what the staff menu holds", () => {
     expect(layouts[0]).toMatch(/looksAfterSalaries=\{looksAfterSalaries\}/);
   });
 
+  it("gives whoever sets homework today Homework, after Marks and before Remarks, as the database answers it (the owner, 22 December 2026)", () => {
+    expect(menu).toMatch(/\{setsHomework \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/homework`\}[^>]*label=\{MENU_COPY\.homework\}/);
+    expect(menu.indexOf("/homework`")).toBeGreaterThan(menu.indexOf("/marks`"));
+    expect(menu.indexOf("/homework`")).toBeLessThan(menu.indexOf("/remarks`"));
+    expect(reach).toMatch(/supabase\.rpc\("groups_i_set_homework"\)/);
+    expect(layouts[0]).toMatch(/setsHomework=\{setsHomework\}/);
+    expect(MENU_COPY.homework).toBe("Homework");
+    expect(currentPlace("/dev/homework", "dev")).toBe("homework");
+    expect(currentPlace("/dev/homework/piece-1", "dev")).toBe("homework");
+  });
+
   it("gives whoever keeps fees, and the admin, Fees after Salaries and before School set-up, as the database answers it (the owner, 21 December 2026)", () => {
     expect(menu).toMatch(/\{keepsFees \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/fees`\}[^>]*label=\{MENU_COPY\.fees\}/);
     expect(menu.indexOf("/fees`")).toBeGreaterThan(menu.indexOf("/salaries`"));
