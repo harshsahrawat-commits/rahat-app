@@ -90,13 +90,13 @@ const LEAVE_APPROVER_MIGRATION = readFileSync(
   "utf8",
 );
 const LEAVE_APPROVER_HINTS = ["responsibility_department_unknown"];
-// Putting someone in charge of a house, club or team meets two hints of the
-// migration that keeps them.
+// Putting someone in charge of a house, club or team, and giving children
+// their houses, meet these hints of the migration that keeps them.
 const STUDENT_GROUPS_MIGRATION = readFileSync(
   path.join(__dirname, "../../supabase/migrations", "20261223080000_clubs_houses_and_teams.sql"),
   "utf8",
 );
-const STUDENT_GROUP_HINTS = ["responsibility_group_wrong", "student_group_closed"];
+const STUDENT_GROUP_HINTS = ["responsibility_group_wrong", "student_group_closed", "student_group_gone", "student_group_child_gone"];
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
 ).join("\n");
