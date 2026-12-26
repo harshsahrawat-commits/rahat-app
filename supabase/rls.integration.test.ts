@@ -19420,12 +19420,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("a test's page leaves out nobody whose mark the person reads by a second job: Mrs Sharma, from whom entering marks was taken for 3-B, who is also the examination in-charge or the Class teacher of 3-B, is told of Meera until the test is published and of nobody after, unless seeing marks is taken from her for 3-B too", async () => {
+      it("a test's page leaves out nobody whose mark the person reads by a second job: Mrs Sharma, from whom entering marks was taken for 3-B, who is also the examination in-charge, the coordinator of English or the Class teacher of 3-B, is told of Meera until the test is published and of nobody after, unless seeing marks is taken from her for 3-B too", async () => {
+        // The last of each: whether she still reads Meera's published mark once Meera has left the school, as the examination in-charge and the coordinator of English do and a Class teacher does not.
         const jobs = [
-          ["examination in-charge", "insert into responsibility_assignments (school_id, staff_id, code, valid_from) values ($1, $2, 'examination_in_charge', '2026-04-01')", []],
-          ["Class teacher of 3-B", "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, '2026-04-01')", [s.secPriB]],
+          ["examination in-charge", "insert into responsibility_assignments (school_id, staff_id, code, valid_from) values ($1, $2, 'examination_in_charge', '2026-04-01')", [], true],
+          ["coordinator of English", "insert into responsibility_assignments (school_id, staff_id, code, subject_id, valid_from) values ($1, $2, 'subject_coordinator', $3, '2026-04-01')", [s.subjS1], true],
+          ["Class teacher of 3-B", "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, '2026-04-01')", [s.secPriB], false],
         ] as const;
-        for (const [job, sql, more] of jobs) {
+        for (const [job, sql, more, oncePast] of jobs) {
           await inTx(async (as) => {
             const { test } = await remedialEnglish();
             await client.query("delete from responsibility_assignments where code = 'class_teacher' and section_id = $1", [s.secPriB]);
@@ -19449,6 +19451,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             // She reads Meera's mark and still can't change it.
             expect(await changes(test, s.stuPriB, 1), job).toBe(0);
             await as(null);
+            await client.query("savepoint here");
+            await leaves(s.stuPriB);
+            expect(await seen(), job).toEqual(oncePast ? [] : [s.stuPriB]);
+            await as(null);
+            await client.query("rollback to savepoint here");
             await takeAway(TPRI, "marks.see_published", { section: s.secPriB });
             expect(await seen(), job).toEqual([s.stuPriB]);
           });
