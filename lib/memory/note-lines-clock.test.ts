@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { AnthropicError } from "@anthropic-ai/sdk";
+import { AnthropicError, APIError } from "@anthropic-ai/sdk";
 import type { Database } from "@/lib/supabase/database.types";
+import { takeClaudeRefusals } from "@/lib/claude-credit";
 import { claudeNoteLines, type NoteLinesClaude } from "./note-lines";
 import { NOTES_PER_RUN, noteLinesOutcome, runNoteLinesClock } from "./note-lines-clock";
 
@@ -57,6 +58,18 @@ describe("Rahat's lines on the clock", () => {
     const counts = await runNoteLinesClock(db, { reader });
     expect(counts).toMatchObject({ read: 1, failed: 1 });
     expect(noteLinesOutcome(counts)).toBe("partial");
+  });
+
+  it("counts a call Claude refused for want of credit, so the clock emails the Rahat team (#1812)", async () => {
+    const { db } = dbAnswering((fn) => (fn === "child_notes_to_read" ? { data: [raoNote], error: null } : { data: 1, error: null }));
+    const message = "Your credit balance is too low to access the Anthropic API.";
+    const parse = vi.fn(async () => {
+      throw APIError.generate(400, { type: "error", error: { type: "invalid_request_error", message } }, undefined, new Headers());
+    });
+    takeClaudeRefusals();
+    const counts = await runNoteLinesClock(db, { reader: claudeNoteLines({ messages: { parse } } as unknown as NoteLinesClaude) });
+    expect(counts).toMatchObject({ read: 0, unreadable: 0, failed: 1 });
+    expect(takeClaudeRefusals()).toEqual({ credit: 1, setup: 0 });
   });
 
   it("a note Claude answers with nothing readable is recorded with no lines, so it never comes back, and the notes after it are read", async () => {

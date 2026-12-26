@@ -153,6 +153,10 @@ const SHORT = {
   "/[school]/transport/buses/[busId]": "One bus",
   "/[school]/transport/routes/[routeId]": "One route",
   "/[school]/transport/changes": "Changes",
+  "/[school]/transport/children": "Children",
+  "/[school]/transport/children/[studentId]": "One child",
+  "/[school]/transport/routes/[routeId]/list": "Bus list",
+  "/[school]/bus-changes": "Bus changes",
   "/[school]/circulars": "Board circulars",
   "/[school]/salaries/[month]": "A month's salaries",
   "/[school]/salaries/[month]/[staffId]": "A person's month for Accounts",
@@ -214,6 +218,7 @@ const SHORT = {
   "/[school]/handover/[staffId]": "Handover package",
   "/[school]/staff": "People",
   "/[school]/staff/[staffId]": "A staff member's page",
+  "/[school]/admin/clubs": "Clubs, houses and teams",
 };
 const AREAS = [
   { id: "Public website", say: "What anyone can read" },

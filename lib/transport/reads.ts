@@ -15,13 +15,15 @@
  */
 
 import { cache } from "react";
+import { relationWord } from "@/app/[school]/students/[studentId]/copy";
 import { everyRow } from "@/lib/fees/reads";
 import { sectionLabel } from "@/lib/school/labels";
 import { staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { shortTime } from "@/lib/timetable/times";
 import { CHANGES_A_PAGE, changesInWords, idsNamed, type ChangeNames, type ChangeStep } from "./changes";
-import { isCrewJob, type Trip } from "./form";
+import { isCrewJob, isTrip, type Trip } from "./form";
+import { childRides, type ChildRides, type Place, type RouteWithStops } from "./riders";
 import { ahead, byBusName, staffToChoose, stopsInOrder, type BusStaff, type CrewTurn, type Route, type Stop } from "./view";
 
 type Reader = Pick<StaffActor, "supabase" | "schoolId">;
@@ -117,24 +119,10 @@ export async function readRoutes(actor: Reader, today: string): Promise<Route[]>
     .sort(byBusName);
 }
 
-/** The stops of one route in use, in the order the bus reaches them, with their times today and as planned. */
-export async function readStops(actor: Reader, routeId: string, today: string): Promise<Stop[]> {
-  const { supabase, schoolId } = actor;
-  const stops =
-    readData(await supabase.from("bus_stops").select("id, name").eq("school_id", schoolId).eq("route_id", routeId).is("removed_at", null)) ?? [];
-  if (stops.length === 0) return [];
-  const times =
-    readData(
-      await supabase
-        .from("bus_stop_times")
-        .select("stop_id, trip, at, valid_from, valid_to")
-        .eq("school_id", schoolId)
-        .in(
-          "stop_id",
-          stops.map((s) => s.id),
-        )
-        .or(fromTodayOn(today)),
-    ) ?? [];
+type TimeRow = { stop_id: string; trip: string; at: string; valid_from: string; valid_to: string | null };
+
+/** Stops with their times today and as planned, in the order the bus reaches them. */
+function withTimes(stops: readonly { id: string; name: string }[], times: readonly TimeRow[], today: string): Stop[] {
   const on = (stopId: string, trip: Trip) =>
     ahead(
       times.filter((t) => t.stop_id === stopId && t.trip === trip).map((t) => ({ from: t.valid_from, to: t.valid_to, value: shortTime(t.at) })),
@@ -143,32 +131,134 @@ export async function readStops(actor: Reader, routeId: string, today: string): 
   return stopsInOrder(stops.map((s) => ({ id: s.id, name: s.name, times: { to_school: on(s.id, "to_school"), to_home: on(s.id, "to_home") } })));
 }
 
+/** Every route in use with its stops, in the order the bus reaches them, with their times today and as planned. */
+export async function readRoutesWithStops(actor: Reader, today: string): Promise<RouteWithStops[]> {
+  const { supabase, schoolId } = actor;
+  const [routes, stops, times] = await Promise.all([
+    readRoutes(actor, today),
+    everyRow((from, to) =>
+      supabase.from("bus_stops").select("id, name, route_id").eq("school_id", schoolId).is("removed_at", null).order("id").range(from, to),
+    ),
+    everyRow((from, to) =>
+      supabase
+        .from("bus_stop_times")
+        .select("id, stop_id, trip, at, valid_from, valid_to")
+        .eq("school_id", schoolId)
+        .or(fromTodayOn(today))
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
+  return routes.map((route) => ({ route, stops: withTimes(stops.filter((s) => s.route_id === route.id), times, today) }));
+}
+
+/** The children's places at these stops, or these children's places anywhere, that hold today or on a day to come. */
+export async function readPlaces(actor: Reader, of: { stops: readonly string[] } | { children: readonly string[] }, today: string): Promise<Place[]> {
+  const { supabase, schoolId } = actor;
+  const [column, ids] = "stops" in of ? (["stop_id", of.stops] as const) : (["student_id", of.children] as const);
+  const rows = await inParts(ids, (part) =>
+    everyRow((from, to) =>
+      supabase
+        .from("bus_places")
+        .select("id, student_id, stop_id, trip, valid_from, valid_to")
+        .eq("school_id", schoolId)
+        .in(column, part)
+        .or(fromTodayOn(today))
+        .order("id")
+        .range(from, to),
+    ),
+  );
+  return rows.flatMap((r) => (isTrip(r.trip) ? [{ studentId: r.student_id, stopId: r.stop_id, trip: r.trip, from: r.valid_from, to: r.valid_to }] : []));
+}
+
+/** The places at one route's stops that hold on `from` or a later day. */
+export async function readPlacesOnRoute(actor: Reader, routeId: string, from: string): Promise<Place[]> {
+  const stops = readData(await actor.supabase.from("bus_stops").select("id").eq("school_id", actor.schoolId).eq("route_id", routeId)) ?? [];
+  return readPlaces(actor, { stops: stops.map((s) => s.id) }, from);
+}
+
+/** A child's bus, stop and time on each journey, today and as planned, as the family reads them (child_bus()). */
+export async function readChildRides(actor: Reader, studentId: string, today: string): Promise<ChildRides> {
+  return childRides(readData(await actor.supabase.rpc("child_bus", { p_school: actor.schoolId, p_student: studentId })) ?? [], today);
+}
+
+/** The ids one address can carry (#442), and the answers put together. */
+const IDS_A_READ = 50;
+async function inParts<T>(ids: readonly string[], read: (part: string[]) => Promise<T[]>): Promise<T[]> {
+  const parts = Array.from({ length: Math.ceil(ids.length / IDS_A_READ) }, (_, i) => ids.slice(i * IDS_A_READ, (i + 1) * IDS_A_READ));
+  return (await Promise.all(parts.map(read))).flat();
+}
+
+/** A child's name with the Section they are in on a day, null for none that day. */
+export type ChildHere = { name: string; section: string | null };
+
+/** These children, by id, each with the Section they are in on `today`; one who is not of this school is not in the answer. */
+export async function readChildren(actor: Reader, studentIds: readonly string[], today: string): Promise<Map<string, ChildHere>> {
+  const { supabase, schoolId } = actor;
+  const [children, places] = await Promise.all([
+    inParts(studentIds, async (part) => readData(await supabase.from("students").select("id, full_name").eq("school_id", schoolId).in("id", part)) ?? []),
+    inParts(
+      studentIds,
+      async (part) =>
+        readData(
+          await supabase
+            .from("enrollments")
+            .select("student_id, valid_to, sections(name, class_levels(name, short_name), academic_sessions(ends_on))")
+            .eq("school_id", schoolId)
+            .in("student_id", part)
+            .neq("status", "entered_in_error")
+            .lte("valid_from", today)
+            .or(fromTodayOn(today)),
+        ) ?? [],
+    ),
+  ]);
+  const section = new Map(
+    places.flatMap((p) => {
+      const of = p.sections?.class_levels;
+      // An open place lasts at most to its school year's last day (enrollments_guard()), so next year's can begin while
+      // this one is still open: on 5 April a child is in 7-B, no longer in 6-B.
+      const lastDay = p.valid_to ?? p.sections?.academic_sessions?.ends_on ?? null;
+      if (lastDay !== null && lastDay < today) return [];
+      return of ? [[p.student_id, sectionLabel({ name: of.name, shortName: of.short_name }, p.sections!.name)] as const] : [];
+    }),
+  );
+  return new Map(children.map((c) => [c.id, { name: c.full_name, section: section.get(c.id) ?? null }]));
+}
+
 /**
  * The names of these children, each with the Section they are in on `today`,
  * "Aarav Sharma (6-B)", so two of one name are told apart; one with no Section
  * that day has the name alone.
  */
 export async function readChildNames(actor: Reader, studentIds: readonly string[], today: string): Promise<Map<string, string>> {
-  if (studentIds.length === 0) return new Map();
-  const { supabase, schoolId } = actor;
-  const [children, places] = await Promise.all([
-    supabase.from("students").select("id, full_name").eq("school_id", schoolId).in("id", studentIds),
-    supabase
-      .from("enrollments")
-      .select("student_id, sections(name, class_levels(name, short_name))")
-      .eq("school_id", schoolId)
-      .in("student_id", studentIds)
-      .neq("status", "entered_in_error")
-      .lte("valid_from", today)
-      .or(fromTodayOn(today)),
-  ]);
-  const section = new Map(
-    (readData(places) ?? []).flatMap((p) => {
-      const of = p.sections?.class_levels;
-      return of ? [[p.student_id, sectionLabel({ name: of.name, shortName: of.short_name }, p.sections!.name)] as const] : [];
-    }),
-  );
-  return new Map((readData(children) ?? []).map((c) => [c.id, section.has(c.id) ? `${c.full_name} (${section.get(c.id)})` : c.full_name]));
+  const children = await readChildren(actor, studentIds, today);
+  return new Map([...children].map(([id, c]) => [id, c.section ? `${c.name} (${c.section})` : c.name]));
+}
+
+/** What the Bus list says beside a child, from the "In an emergency" box: the blood group and one family phone. */
+export type InEmergency = { bloodGroup: string | null; contact: string | null; phone: string | null };
+
+/** How many children's boxes are asked for at once. */
+const BOXES_AT_ONCE = 10;
+
+/**
+ * The blood group and the family's main contact of each child, for the Bus
+ * list kept on the bus (the owner, 14 December 2026). child_emergency_card()
+ * answers one child at a time, and only for staff of the child's own school;
+ * the health notes, conditions and allergies are not printed.
+ */
+export async function readInEmergency(actor: Reader, studentIds: readonly string[]): Promise<Map<string, InEmergency>> {
+  const boxes = new Map<string, InEmergency>();
+  for (let i = 0; i < studentIds.length; i += BOXES_AT_ONCE) {
+    const part = studentIds.slice(i, i + BOXES_AT_ONCE);
+    const answers = await Promise.all(part.map((id) => actor.supabase.rpc("child_emergency_card", { p_student: id })));
+    answers.forEach((answer, n) => {
+      const box = readData(answer)?.[0];
+      const contact = box?.contact_name ? `${box.contact_name} (${relationWord(box.contact_relation).toLowerCase()})` : null;
+      boxes.set(part[n]!, { bloodGroup: box?.blood_group ?? null, contact, phone: box?.contact_phone ?? null });
+    });
+  }
+  return boxes;
 }
 
 /** Which lines of the log to read: every one, or those about one bus or one route, without the children's own moves. */

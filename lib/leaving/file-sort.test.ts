@@ -23,6 +23,7 @@ vi.mock("@anthropic-ai/sdk", () => {
 });
 
 import { FILE_SORT_EFFORT, FILE_SORT_MODEL } from "@/lib/ai-models";
+import { takeClaudeRefusals } from "@/lib/claude-credit";
 import { checkSort, findPassage, SORT_SYSTEM_PROMPT, sortWorkingFile, type SortInput, type SortPart } from "./file-sort";
 
 const PARTS: SortPart[] = [
@@ -63,6 +64,15 @@ beforeEach(() => {
   vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
 });
 afterEach(() => vi.unstubAllEnvs());
+
+describe("no credit left at Anthropic", () => {
+  it("counts a call Claude refused for want of credit, so the clock emails the Rahat team (#1812)", async () => {
+    takeClaudeRefusals();
+    mockCreate.mockRejectedValueOnce(Object.assign(new MockAPIError("Your credit balance is too low to access the Anthropic API."), { status: 400 }));
+    await sortWorkingFile(LEAVER, PARTS, WORKSHEETS);
+    expect(takeClaudeRefusals()).toEqual({ credit: 1, setup: 0 });
+  });
+});
 
 describe("check 12: when Mrs Gupta's last day is saved, Rahat sorts each working file into one of her parts, with a reason the admin sees", () => {
   it("puts '6-A Hindi worksheets, Term 2' under Hindi, 6-A, with its one-line reason", async () => {

@@ -107,6 +107,11 @@ export function ahead<V>(spans: readonly Span<V>[], today: string): Ahead<V> {
   return { now, next };
 }
 
+/** What holds on one day from today on; null when nothing does. */
+export function onDay<V>(what: Ahead<V>, day: string): V | null {
+  return [what.now, ...what.next].find((s) => s.from <= day && (s.to === null || s.to >= day))?.value ?? null;
+}
+
 /** What holds first, today or on a day to come; null when nothing ever does. */
 export function firstOf<V>(what: Ahead<V>): V | null {
   return [what.now, ...what.next].find((s) => s.value !== null)?.value ?? null;
@@ -117,11 +122,13 @@ export type Stop = { id: string; name: string; times: Record<Trip, Ahead<string>
 
 /**
  * The stops in the order the bus reaches them on the way to school; a stop
- * used only on the way home comes after them, in the order of the way home. A
- * stop that is not used yet goes by its first planned time.
+ * used only on the way home comes after them, in the order of the way home.
+ * For one `day`, by that day's times: the days the road is dug up can swap two
+ * stops. With no day, a stop that is not used yet goes by its first planned
+ * time.
  */
-export function stopsInOrder(stops: readonly Stop[]): Stop[] {
-  const first = (stop: Stop, trip: Trip) => firstOf(stop.times[trip]);
+export function stopsInOrder(stops: readonly Stop[], day?: string): Stop[] {
+  const first = (stop: Stop, trip: Trip) => (day === undefined ? firstOf(stop.times[trip]) : onDay(stop.times[trip], day));
   const by = (a: string | null, b: string | null) => (a === b ? 0 : a === null ? 1 : b === null ? -1 : a.localeCompare(b));
   return [...stops].sort(
     (a, b) =>
