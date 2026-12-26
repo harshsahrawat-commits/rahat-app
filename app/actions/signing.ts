@@ -208,12 +208,6 @@ export async function withdrawDocumentSigning(slug: string, input: { signingId: 
 
 const photoWords = SIGNATURE_PHOTO_WORDS;
 
-/** Whether the bytes begin as a PNG or a JPEG file does, whatever the browser called them. */
-function looksLikePhoto(bytes: Uint8Array, type: "image/png" | "image/jpeg"): boolean {
-  if (type === "image/png") return [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((b, i) => bytes[i] === b);
-  return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-}
-
 /**
  * A one-time link to upload a photo of the person's handwritten signature
  * into their own folder of workspace-files, made with the secret key once

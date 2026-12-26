@@ -20,7 +20,7 @@
  */
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { photoKind, withoutHiddenData } from "./hidden-data";
+import { photoKind, placedKindWeCannotClean, withoutHiddenData } from "./hidden-data";
 import { arrivingPath, WORKSPACE_BUCKET } from "./rules";
 import { FAMILY_FILE_MAX_BYTES, type FamilyFileType } from "./signing/family-file-rules";
 import { looksLikeFamilyFile } from "./signing/family-files";
@@ -53,8 +53,9 @@ export type Arrival = {
   maxBytes?: number;
   /**
    * For an upload that takes other files too, such as Documents: nothing is
-   * refused for its kind; a photo, told by its own first bytes, is made clean
-   * and anything else is left as it is. It is kept as the kind it was sent
+   * refused for its kind. A photo, told by its own first bytes, is made clean,
+   * a camera's picture of a kind Rahat cannot clean is refused, and anything
+   * else is left as it is. It is kept as the kind it was sent
    * as, which is what its record and its name say.
    */
   anyFile?: boolean;
@@ -66,7 +67,8 @@ export type Arrival = {
 function clean(bytes: Uint8Array, type: string, anyFile: boolean): Uint8Array | null {
   if (!anyFile) return looksLikeFamilyFile(bytes, type as FamilyFileType) ? withoutHiddenData(bytes, type as FamilyFileType) : null;
   const kind = photoKind(bytes);
-  return kind ? withoutHiddenData(bytes, kind) : bytes;
+  if (kind) return withoutHiddenData(bytes, kind);
+  return placedKindWeCannotClean(bytes) ? null : bytes;
 }
 
 /** The file as it may be kept at `path`, or why it may not. */

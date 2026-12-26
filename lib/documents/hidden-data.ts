@@ -20,6 +20,17 @@ import type { FamilyFileType } from "./signing/family-file-rules";
 
 export type CleanedType = FamilyFileType | "image/webp";
 
+/**
+ * A camera's picture Rahat cannot take the place out of, whatever it is named:
+ * an iPhone's HEIC (and its HEIF and AVIF cousins) or a TIFF, which raw camera
+ * files are. Kept as sent, its place would stay in it, so it is refused.
+ */
+export function placedKindWeCannotClean(bytes: Uint8Array): boolean {
+  const at = (from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));
+  if (at(4, 8) === "ftyp" && /^(hei[cmsx]|hev[cmsx]|mif1|msf1|avi[fs])$/.test(at(8, 12))) return true;
+  return at(0, 4) === "II*\0" || at(0, 4) === "MM\0*";
+}
+
 /** The kind of photo a file's first bytes say it is, whatever it is called; null for anything else. */
 export function photoKind(bytes: Uint8Array): "image/jpeg" | "image/png" | "image/webp" | null {
   if (begins(bytes, "\xff\xd8\xff")) return "image/jpeg";

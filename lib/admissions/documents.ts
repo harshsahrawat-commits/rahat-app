@@ -114,3 +114,12 @@ export function checkDocuments(input: unknown, firstTimeInSchool: boolean, proof
 export function documentPath(schoolId: string, applicationId: string, doc: Pick<ChosenDocument, "kind" | "n" | "type">): string {
   return `${schoolId}/${applicationId}/${doc.kind}-${doc.n}.${FILE_TYPES[doc.type]}`;
 }
+
+/**
+ * The files whose upload links were used but that Rahat did not record: left
+ * out as unreadable, not put away, or the record never answered. The family is
+ * told about each and offered Retry.
+ */
+export function notRecorded<T extends { kind: DocumentKind; n: number }>(links: readonly T[], received: readonly { kind: DocumentKind; n: number }[] | null): T[] {
+  return links.filter((l) => !received?.some((r) => r.kind === l.kind && r.n === l.n));
+}

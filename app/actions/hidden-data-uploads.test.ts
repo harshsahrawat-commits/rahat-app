@@ -232,6 +232,21 @@ describe("A photo taken with the place switched on, wherever it goes into Rahat"
     expect(store.files.has(`${folder}/report_card-1.jpg`)).toBe(true);
   });
 
+  it("an iPhone's HEIC photo named .jpg, which Rahat can't take the place out of, is not kept, in Documents or with an admission form", async () => {
+    const heic = new Uint8Array(Buffer.from("\0\0\0\x18ftypheic\0\0\0\0mif1heic +28.6139+077.2090/", "latin1"));
+    store.files.set(arriving(`${UPLOADS}/${FILE}.jpg`), heic);
+    const db = signedIn({ "rpc.record_upload": { data: FILE } });
+    expect((await recordSlidePicture("sunrise", { fileId: FILE, type: "image/jpeg", name: "board.jpg" })).ok).toBe(false);
+    expect(db.callsFor("rpc.record_upload")).toHaveLength(0);
+    expect(store.files.size).toBe(0);
+    const folder = `admission-documents/${SCHOOL}/${id(11)}`;
+    store.files.set(arriving(`${folder}/birth_certificate-1.jpg`), heic);
+    await sent(`${folder}/photo-1.jpg`);
+    applicationFolder();
+    expect((await recordPapers()).status).toBe(200);
+    expect([...store.files.keys()]).toEqual([`${folder}/photo-1.jpg`]);
+  });
+
   it("a book list page or planner page that can't be read says so, not that it did not arrive", async () => {
     const words = "Couldn't read that photo. Save or take it again.";
     const broken = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00]);
