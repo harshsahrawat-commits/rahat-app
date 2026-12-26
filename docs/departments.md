@@ -873,7 +873,10 @@ for you"; [documents](documents.md)), and
 December" for each child whose first place at the school begins in the next
 seven days ("tomorrow" for the next day), opening the record, read page by
 page so the week before a session, when every promotion starts too, is read
-whole. Only what
+whole. An admin who is in the Office reads the same applications and
+certificates as the clerk beside them (#1867), and every certificate rather
+than eight, because "Waiting for you" asks the admin for that work only while
+nobody else in the Office can do it. Only what
 reached the office is counted: a parent's simple question is answered by
 Rahat from what the parent can already see and never becomes a message (the
 owner, 2 December 2026). Everything is read under the person's own sign-in.
