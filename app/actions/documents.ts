@@ -594,7 +594,9 @@ async function filledFormat(
       ? await readCardRecords(db, schoolId, { studentId: studentId!, termId: termId!, today })
       : needs.child || forRequest
         ? await readChildRecords(db, schoolId, { studentId: studentId!, today })
-        : await readSchoolRecords(db, schoolId, today);
+        : null;
+    // A child admitted but not yet placed in a Section has none; a page that names nothing of theirs needs only the school's.
+    if (!records && !needs.child && !needs.term) records = await readSchoolRecords(db, schoolId, today);
   } catch (error) {
     console.error("[documents] reading the records failed:", error);
     return failed("try_again");
