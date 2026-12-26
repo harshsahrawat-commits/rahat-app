@@ -36,6 +36,12 @@
  * uploads, with or without a form; it needs a deadline, and the notice waits
  * for each family's upload instead of Done.
  *
+ * FILES (Harsh, 22 December 2026): a notice to parents takes up to five PDFs
+ * or photos of the sender's own, such as a form also given out on paper
+ * (components/documents/AddFiles.tsx). Each is uploaded as it is chosen;
+ * families get them only when the notice is sent, and Send waits while one is
+ * still on its way.
+ *
  * A TEMPLATE TO FILL IN (S5): a notice to staff can attach one of the
  * sender's Workspace templates (lib/documents/notice-templates.ts); each
  * person it reaches gets their own copy and submits it as a PDF, which is
@@ -55,11 +61,13 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { keepNoticeFile, noticeFileLink } from "@/app/actions/notice-files";
 import { sendNotice, type SendNoticeField } from "@/app/actions/notices";
+import AddFiles, { type AddedFile, type AddFilesWords } from "@/components/documents/AddFiles";
 import type { AttachableTemplate } from "@/lib/documents/notice-templates";
 import type { AttachableForm } from "@/lib/documents/signing/notice-forms";
 import { ASKS_FILE_MAX } from "@/lib/documents/signing/notice-forms";
-import { NOTICE_FILE_WORDS, NOTICE_FORM_WORDS, NOTICE_TEMPLATE_WORDS } from "@/lib/documents/words";
+import { NOTICE_ADDED_FILES_WORDS, NOTICE_FILE_WORDS, NOTICE_FORM_WORDS, NOTICE_TEMPLATE_WORDS } from "@/lib/documents/words";
 import { formatDate } from "@/lib/dates";
 import {
   audienceLabel,
@@ -97,6 +105,8 @@ export type NoticeDraft = {
   carry?: { issueId: string | null; familiesSign: 1 | 2 | null; asksFile?: string | null } | null;
   /** The template the withdrawn notice carried, chosen again if it is still offered. */
   templateId?: string | null;
+  /** The files the withdrawn notice went with, which go with the corrected one too. */
+  files?: AddedFile[];
 };
 
 type Child = { id: string; name: string; admissionNo?: string | null; place?: string | null };
@@ -109,6 +119,25 @@ type Reach =
 const H2 = "font-heading font-semibold text-text text-[22px] leading-[1.25]";
 /** A notice's words name no one the speech service needs to spell. */
 const NO_NAMES: readonly string[] = [];
+/** The words of the sender's own files on a notice to parents; "Optional" is the form's own word. */
+const addFilesWords = (optional: string): AddFilesWords => {
+  const w = NOTICE_ADDED_FILES_WORDS;
+  return {
+    label: w.label,
+    optional,
+    hint: w.hint(NOTICE_LIMITS.files),
+    add: w.add,
+    addAria: w.add,
+    adding: w.adding,
+    remove: w.remove,
+    removeAria: w.removeAria,
+    tooMany: w.errors.tooMany(NOTICE_LIMITS.files),
+    type: w.errors.type,
+    size: w.errors.size,
+    empty: w.errors.empty,
+    failed: w.errors.failed,
+  };
+};
 const PANEL = "rounded-md border border-border bg-surface p-5 sm:p-6";
 
 export default function NoticeForm({
@@ -175,6 +204,8 @@ export default function NoticeForm({
   const [signs, setSigns] = useState<"0" | "1" | "2">(draft?.carry?.familiesSign ? (String(draft.carry.familiesSign) as "1" | "2") : "0");
   const [templateId, setTemplateId] = useState(draft?.templateId ?? "");
   const [asksFile, setAsksFile] = useState(draft?.carry?.asksFile ?? "");
+  const [files, setFiles] = useState<AddedFile[]>(draft?.files ?? []);
+  const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [field, setField] = useState<SendNoticeField | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -253,6 +284,10 @@ export default function NoticeForm({
   const familiesSign: 1 | 2 | null = !attached || signs === "0" ? null : signs === "2" ? 2 : 1;
   /** The file each family uploads: only on a notice to parents. */
   const asking = parents && audience !== "" ? asksFile.replace(/\s+/g, " ").trim() : "";
+  /** The sender's own files: only on a notice to parents. Nothing is sent while one is still on its way. */
+  const takesFiles = parents && audience !== "";
+  const going = takesFiles ? files : [];
+  const waitsForFile = takesFiles && adding;
   const carry =
     attached || asking
       ? { issueId: attached?.id ?? null, familiesSign, asksFile: asking || null }
@@ -294,7 +329,7 @@ export default function NoticeForm({
 
   function send() {
     startTransition(async () => {
-      const result = await sendNotice(school, requestKey, input(), carry);
+      const result = await sendNotice(school, requestKey, input(), carry, going.map((f) => f.fileId));
       if (result.ok) {
         window.location.assign(`/${school}/notices/${result.id}?sent=${result.recipients}`);
         return;
@@ -329,6 +364,8 @@ export default function NoticeForm({
           e.preventDefault();
           // Words still being written down go in first; the notice goes once they are there.
           if (spoken.stillHearing()) return;
+          // So does a file still being uploaded.
+          if (waitsForFile) return;
           if (confirming) send();
           else askToSend();
         }}
@@ -445,6 +482,31 @@ export default function NoticeForm({
             readOnly={pending}
             rows={8}
           />
+          {takesFiles ? (
+            // As wide as the form's own fields, so a name and its Remove stay together on a wide screen.
+            <div className="max-w-[36rem]">
+              <AddFiles
+                id="notice-files"
+                words={addFilesWords(copy.form.optional)}
+                max={NOTICE_LIMITS.files}
+                link={(f) => noticeFileLink(school, f)}
+                keep={(f) => keepNoticeFile(school, f)}
+                files={files}
+                onChange={(next) => {
+                  setFiles(next);
+                  setConfirming(false);
+                  if (field === "files") {
+                    setField(null);
+                    setError(null);
+                  }
+                }}
+                adding={adding}
+                onAdding={setAdding}
+                readOnly={pending}
+                error={errorFor("files")}
+              />
+            </div>
+          ) : null}
           <div className="flex flex-wrap gap-x-10 gap-y-6">
             <TextField
               id="notice-dueOn"
@@ -612,11 +674,14 @@ export default function NoticeForm({
                 {reach.state === "counted" ? copy.form.confirm(label, peopleCount(reach.count, parents)) : copy.form.confirmUncounted(label)}
               </p>
               {attached ? <p className="text-[18px] leading-[1.5] text-text">{NOTICE_FORM_WORDS.confirmCarries(attached.number, familiesSign)}</p> : null}
+              {going.length > 0 ? (
+                <p className="text-[18px] leading-[1.5] text-text [overflow-wrap:anywhere]">{NOTICE_ADDED_FILES_WORDS.confirmCarries(going.map((f) => f.name))}</p>
+              ) : null}
               {asking ? <p className="text-[18px] leading-[1.5] text-text">{NOTICE_FILE_WORDS.confirmAsks(asking)}</p> : null}
               {template ? <p className="text-[18px] leading-[1.5] text-text">{NOTICE_TEMPLATE_WORDS.confirmCarries(template.title)}</p> : null}
               <p className="text-[15px] leading-[1.5] text-muted">{copy.form.confirmNote}</p>
               <div className="flex flex-wrap items-center gap-3">
-                <PrimaryButton type="submit" busy={pending}>
+                <PrimaryButton type="submit" busy={pending || waitsForFile}>
                   {pending ? copy.form.sending : copy.form.sendNow}
                 </PrimaryButton>
                 <SecondaryButton type="button" busy={pending} onClick={() => setConfirming(false)}>
@@ -626,7 +691,7 @@ export default function NoticeForm({
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-4">
-              <PrimaryButton type="submit" busy={pending}>
+              <PrimaryButton type="submit" busy={pending || waitsForFile}>
                 {copy.form.send}
               </PrimaryButton>
               <Link

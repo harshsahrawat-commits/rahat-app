@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 import { createRateLimiter } from "@/lib/rate-limit";
+import { addedFilesOf } from "@/lib/notices/added-files";
 import { familyNotices } from "@/lib/notices/parent-items";
 import { familyCarries } from "@/lib/documents/signing/family-items";
 
@@ -29,6 +30,10 @@ const NOT_YOURS = "That notice wasn't sent to your family.";
  * never in the answer. And `photo`: while a form is still to sign, whether
  * the parent keeps a photo of their signature at the notice's school (My
  * details), so the signing card can offer to place it.
+ *
+ * And `files`: the PDFs and photos its sender added, such as a form the
+ * school also gave out on paper (lib/notices/added-files.ts), each opened at
+ * ./added-files/[fileId]. None for a withdrawn notice, whose text is gone too.
  *
  * Read through `parent_notices()`, which gives the caller only the notices
  * that reached a child they have confirmed (migration 20261029180000), so a
@@ -79,7 +84,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ noticeId
   }
   const carries = notice.withdrawnAt ? [] : familyCarries(items.data ?? [], notice.id);
   const photo = carries.some((c) => c.sign && !c.sign.completedAt) ? await keepsPhoto(session.supabase, notice.schoolId) : false;
-  return json({ ok: true, notice, carries, photo });
+  const files = notice.withdrawnAt ? { data: [], error: null } : await addedFilesOf(session.supabase, notice.id);
+  if (files.error) return failed(session.user.id, files.error);
+  return json({ ok: true, notice, carries, photo, files: files.data ?? [] });
 }
 
 type Client = NonNullable<Awaited<ReturnType<typeof resolveApiSession>>>["supabase"];

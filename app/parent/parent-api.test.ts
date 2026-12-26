@@ -330,11 +330,13 @@ describe("a form the family signs (the signing tail's S4b)", () => {
 
   it("reads the notice with what it carries for each child, and an empty list when the endpoint sends none", async () => {
     const carry = { studentId: STUDENT, document: { issueId: "i1", number: "DPS/CF/2026-27/0001", title: "Trip consent" }, sign: null, asksFile: null, fileGivenAt: null };
-    respond({ ok: true, notice: { id: "n1" }, carries: [carry], photo: true });
-    expect(await fetchNoticePage("n1")).toEqual({ ok: true, value: { notice: { id: "n1" }, carries: [carry], photo: true } });
+    // The photos and PDFs its sender added come with it (Harsh, 22 December 2026).
+    const file = { id: "f1", name: "Zoo trip form.pdf" };
+    respond({ ok: true, notice: { id: "n1" }, carries: [carry], photo: true, files: [file] });
+    expect(await fetchNoticePage("n1")).toEqual({ ok: true, value: { notice: { id: "n1" }, carries: [carry], photo: true, files: [file] } });
     expect(calls[0]!.url).toBe("/api/parent/notices/n1");
     respond({ ok: true, notice: { id: "n1" } });
-    expect(await fetchNoticePage("n1")).toEqual({ ok: true, value: { notice: { id: "n1" }, carries: [], photo: false } });
+    expect(await fetchNoticePage("n1")).toEqual({ ok: true, value: { notice: { id: "n1" }, carries: [], photo: false, files: [] } });
   });
 
   it("asks a code for one child's copy, and passes on the address it went to", async () => {

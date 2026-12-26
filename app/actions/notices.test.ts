@@ -221,6 +221,69 @@ describe("a notice asking each family for a file (the signing tail's S6)", () =>
   });
 });
 
+describe("a notice to families with files the sender added (Harsh, 22 December 2026)", () => {
+  const ZOO_FORM = "00000000-0000-4000-8000-0000000000a1";
+  const ZOO_MAP = "00000000-0000-4000-8000-0000000000a2";
+  const ISSUE = "00000000-0000-4000-8000-0000000000f1";
+  const sent = { data: [{ notice_id: NOTICE, recipient_count: 34, no_sign_in_count: 2 }] };
+
+  it("Mrs Rao's form and photo go with the notice, in the order she added them", async () => {
+    const supabase = asStaff({ "rpc.send_notice_with_files": sent });
+    expect(await sendNotice("sunrise", KEY, input, null, [ZOO_MAP, ZOO_FORM])).toEqual({ ok: true, id: NOTICE, recipients: 34, noSignIn: 2 });
+    expect(supabase.callsFor("rpc.send_notice")).toHaveLength(0);
+    expect(supabase.callsFor("rpc.send_notice_with_files")[0]?.args[0]).toEqual({
+      p_school_id: SCHOOL,
+      p_request_key: KEY,
+      p_audience: "section",
+      p_targets: [SECTION],
+      p_title: "Science fair",
+      p_body: "Bring your model.",
+      p_due_on: "2026-11-14",
+      p_lead_days: 3,
+      p_urgent: false,
+      p_asks_reply: false,
+      p_files: [ZOO_MAP, ZOO_FORM],
+    });
+  });
+
+  it("the same notice can also carry a document to sign and ask each family for a file, all sent as one", async () => {
+    const supabase = asStaff({ "rpc.send_notice_with_files": sent });
+    await sendNotice("sunrise", KEY, input, { issueId: ISSUE, familiesSign: 1, asksFile: "A photo of the Aadhaar card" }, [ZOO_FORM]);
+    expect(supabase.callsFor("rpc.send_notice_with_files")[0]?.args[0]).toMatchObject({
+      p_files: [ZOO_FORM],
+      p_issue_id: ISSUE,
+      p_families_sign: 1,
+      p_asks_file: "A photo of the Aadhaar card",
+    });
+    expect(supabase.callsFor("rpc.send_notice_carrying")).toHaveLength(0);
+  });
+
+  it("refuses files on a notice to staff, a sixth file, and one that names nothing, before asking who is asking", async () => {
+    expect(await sendNotice("sunrise", KEY, { ...input, audience: "staff", targets: [] }, null, [ZOO_FORM])).toEqual({
+      ok: false,
+      field: "files",
+      error: "Only a notice to parents takes files.",
+    });
+    const six = Array.from({ length: 6 }, (_, i) => `00000000-0000-4000-8000-0000000001a${i}`);
+    expect(await sendNotice("sunrise", KEY, input, null, six)).toEqual({ ok: false, field: "files", error: "A notice takes up to 5 files." });
+    expect(await sendNotice("sunrise", KEY, input, null, ["x"])).toEqual({
+      ok: false,
+      field: "files",
+      error: "One of the files can't go with this notice. Remove it, then add it again.",
+    });
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+  });
+
+  it("says the database's refusal of a file beside the files", async () => {
+    asStaff({ "rpc.send_notice_with_files": { error: { code: "23514", hint: "notice_added_files", message: "refused" } } });
+    expect(await sendNotice("sunrise", KEY, input, null, [ZOO_FORM])).toEqual({
+      ok: false,
+      field: "files",
+      error: "One of the files can't go with this notice. Remove it, then add it again.",
+    });
+  });
+});
+
 describe("a notice to staff carrying a template (the signing tail's S5)", () => {
   const TEMPLATE = "00000000-0000-4000-8000-0000000000e1";
   const toStaff = { ...input, audience: "staff", targets: [] };

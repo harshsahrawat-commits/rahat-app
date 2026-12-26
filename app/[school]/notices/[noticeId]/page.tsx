@@ -5,7 +5,9 @@ import { readMyCopy, readNoticeTemplate, STAFF_AUDIENCES, type MyCopy, type Noti
 import { readNoticeFamilyFiles } from "@/lib/documents/signing/family-file-reads";
 import { readNoticeConsents } from "@/lib/documents/signing/notice-forms";
 import { paperFormFamilies, type PaperFamilies } from "@/lib/documents/signing/paper-forms";
+import NoticeFiles from "@/components/notices/NoticeFiles";
 import { readData } from "@/lib/supabase/read-guard";
+import { addedFilesOf } from "@/lib/notices/added-files";
 import { noticesCopy, repliesCloseOn, sentInWords } from "@/lib/notices/compose";
 import { CLOSE_WORDS, offersClose, showsTheirReply } from "@/lib/notices/closing";
 import { REMINDER_WORDS, remindableCount } from "@/lib/notices/reminder";
@@ -81,6 +83,10 @@ export const maxDuration = 300;
  * file shows its sender and the admin how many have uploaded it and each
  * family's newest upload (NoticeFamilyFiles.tsx).
  *
+ * FILES ADDED (Harsh, 22 December 2026): the PDFs and photos its sender added
+ * to a notice to parents are listed under its words, for its sender, the
+ * principal and the admin to open as the families do.
+ *
  * A TEMPLATE TO FILL IN (S5): a notice to staff that carries a template
  * gives each person it reached a link to their own copy and "Submit your
  * copy" in place of Done (NoticeCopy.tsx), and its sender who has submitted,
@@ -130,7 +136,7 @@ export default async function NoticePage({
   const justSent = typeof sent === "string" && /^\d+$/.test(sent) && !n.withdrawnAt;
   // A family's deadline item: the families not done, as far as this person may read them.
   const familyItem = n.toParents && n.dueOn !== null && n.level !== "information" && !n.withdrawnAt;
-  const [waiting, consents, template, familyFiles, paper] = await Promise.all([
+  const [waiting, consents, template, familyFiles, paper, added] = await Promise.all([
     familyItem ? readWaitingFamilies(actor, n.id) : Promise.resolve([]),
     n.toParents ? readNoticeConsents(actor.supabase, n.id, (ids) => childNames(actor, ids)) : Promise.resolve(null),
     // The submissions are its sender's (notice_files_given()).
@@ -139,6 +145,7 @@ export default async function NoticePage({
     n.toParents ? readNoticeFamilyFiles(actor.supabase, n.id) : Promise.resolve(null),
     // The waiting families whose form signed on paper this person may record here (should-have a80).
     familyItem ? paperFormFamilies(actor.supabase, [n.id]) : Promise.resolve(new Map<string, PaperFamilies>()),
+    n.toParents ? addedFilesOf(actor.supabase, n.id).then((r) => readData(r) ?? []) : Promise.resolve([]),
   ]);
   // "Withdraw & edit" only while the corrected notice could be sent (#1683).
   const rewritable = n.mine && !n.takenOver && !n.withdrawnAt && (await mayWriteAgain(actor, n));
@@ -192,6 +199,7 @@ export default async function NoticePage({
           ) : (
             <p className="text-[18px] text-muted">{copy.page.noText}</p>
           )}
+          <NoticeFiles files={added} at={(id) => `/api/notices/${n.id}/added-files/${id}`} />
           {showsTheirReply(n) ? <TheirReply notice={n} copy={copy} /> : null}
           {consents ? <NoticeConsents consents={consents} schoolId={actor.schoolId} /> : null}
           {familyFiles ? <NoticeFamilyFiles files={familyFiles} noticeId={n.id} schoolId={actor.schoolId} recipients={n.recipients} /> : null}

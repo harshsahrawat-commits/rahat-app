@@ -1151,6 +1151,30 @@ export const NOTICE_FILE_WORDS = {
   },
 } as const;
 
+/** The PDFs and photos on a notice to families: a form given out on paper goes through Rahat as well (Harsh, 22 December 2026). */
+export const NOTICE_ADDED_FILES_WORDS = {
+  label: "Files",
+  hint: (max: number) => `PDFs or photos for families to open, such as a form you gave out on paper. Up to ${max}, each up to 10 MB.`,
+  add: "Add files",
+  adding: "Adding…",
+  remove: "Remove",
+  removeAria: (name: string) => `Remove ${name}`,
+  /** Added to "Send now"'s question. */
+  confirmCarries: (names: readonly string[]) => (names.length === 1 ? `This file goes with it: ${names[0]}.` : `These ${names.length} files go with it: ${names.join(", ")}.`),
+  errors: {
+    signIn: "Your sign-in has ended. Sign in again, then add it.",
+    toFamilies: "Only someone who writes to families can add files for them.",
+    onlyToParents: "Only a notice to parents takes files.",
+    tooMany: (max: number) => `A notice takes up to ${max} files.`,
+    type: "Choose a PDF or a photo (JPEG or PNG).",
+    size: "That file is larger than 10 MB. Choose a smaller one.",
+    empty: "That file is empty.",
+    notThat: "That file isn't the PDF or photo it says it is. Choose it again.",
+    failed: "Couldn't add that file. Try again.",
+    notKept: "One of the files can't go with this notice. Remove it, then add it again.",
+  },
+} as const;
+
 /** The parent's notice page: the file the school asks the family to upload (S6). */
 export const FAMILY_FILE_WORDS = {
   heading: (child: string | null) => (child ? `Upload for ${child}` : "Upload the file"),

@@ -35,7 +35,9 @@ export const metadata = { title: "Write a notice — Rahat" };
  * the school's issued documents, which each family signs once or twice, or
  * only reads (the signing tail's S4c); a notice to staff can carry one of the
  * sender's Workspace templates, which each person fills in and submits (S5).
- * A correction chooses either again while it is still offered.
+ * A correction chooses either again while it is still offered. A notice to
+ * parents also takes PDFs and photos of the sender's own (Harsh, 22 December
+ * 2026), which a correction brings along.
  *
  * For whoever may write a notice to anyone; everyone else is told who the
  * page is for (#228). The school is the one in the address (#34).
@@ -146,6 +148,10 @@ async function correcting(actor: NonNullable<Awaited<ReturnType<typeof staffForP
       .eq("notice_id", n.id)
       .maybeSingle(),
   );
+  // The files she added go with the corrected notice too, unless she takes one off.
+  const added = readData(
+    await actor.supabase.from("notice_added_files").select("file_id, name").eq("notice_id", n.id).order("position", { ascending: true }),
+  );
   const carry =
     attachment?.issue_id || attachment?.asks_file
       ? {
@@ -166,5 +172,6 @@ async function correcting(actor: NonNullable<Awaited<ReturnType<typeof staffForP
     asksReply: n.asksReply,
     carry,
     templateId: attachment?.template_document_id ?? null,
+    files: (added ?? []).map((f) => ({ fileId: f.file_id, name: f.name })),
   };
 }

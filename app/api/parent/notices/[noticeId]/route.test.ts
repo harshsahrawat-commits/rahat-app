@@ -105,7 +105,26 @@ describe("GET /api/parent/notices/[noticeId]", () => {
       },
       carries: [],
       photo: false,
+      files: [],
     });
+  });
+
+  it("lists the zoo trip's form and photo Mrs Rao added, in her order, never which upload or where it is kept (Harsh, 22 December 2026)", async () => {
+    const files = [
+      { id: "eeeeeeee-0000-4000-8000-0000000000f1", name: "Zoo trip form.pdf" },
+      { id: "eeeeeeee-0000-4000-8000-0000000000f2", name: "Zoo map.jpg" },
+    ];
+    const supabase = signedIn({ ...NAMES, "rpc.parent_notices": { data: [row()] }, "notice_added_files.select": { data: files } });
+    expect((await (await GET(req(), params(NOTICE))).json()).files).toEqual(files);
+    expect(supabase.callsFor("notice_added_files").find((c) => c.method === "select")!.args[0]).toBe("id, name");
+  });
+
+  it("a withdrawn notice lists no files, and a failed read of them is a 502, never a notice that seems to have none", async () => {
+    const files = { data: [{ id: "eeeeeeee-0000-4000-8000-0000000000f1", name: "Zoo trip form.pdf" }] };
+    signedIn({ ...NAMES, "rpc.parent_notices": { data: [row({ withdrawn_at: "2026-10-28T06:00:00Z" })] }, "notice_added_files.select": files });
+    expect((await (await GET(req(), params(NOTICE))).json()).files).toEqual([]);
+    signedIn({ ...NAMES, "rpc.parent_notices": { data: [row()] }, "notice_added_files.select": { error: { message: "timeout" } } });
+    expect((await GET(req(), params(NOTICE))).status).toBe(502);
   });
 
   it("says what the notice asks of the family for each child, and never where a file is kept", async () => {

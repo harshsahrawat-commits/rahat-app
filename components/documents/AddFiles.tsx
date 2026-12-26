@@ -29,6 +29,8 @@ export type AddedFile = { fileId: string; name: string };
 
 export type AddFilesWords = {
   label: string;
+  /** Said beside the label where the form's other fields say it too. */
+  optional?: string;
   hint: string;
   add: string;
   addAria: string;
@@ -47,6 +49,7 @@ export type AddFilesWords = {
 type Answer<T> = Promise<({ ok: true } & T) | { ok: false; error: string }>;
 
 export default function AddFiles({
+  id: anchor,
   words,
   max,
   link,
@@ -59,6 +62,8 @@ export default function AddFiles({
   error: refused = null,
   children,
 }: {
+  /** For the form to move the keyboard here when the files are why it was refused. */
+  id?: string;
   words: AddFilesWords;
   /** How many the form takes. */
   max: number;
@@ -124,9 +129,10 @@ export default function AddFiles({
 
   const wrong = errors.length > 0 ? errors : refused ? [refused] : [];
   return (
-    <div role="group" aria-labelledby={`${id}-label`} aria-describedby={`${id}-hint`}>
+    <div id={anchor} tabIndex={anchor ? -1 : undefined} role="group" aria-labelledby={`${id}-label`} aria-describedby={`${id}-hint`} className="focus:outline-none">
       <p id={`${id}-label`} ref={heading} tabIndex={-1} className="rounded text-[15px] font-medium text-text focus:outline-none">
         {words.label}
+        {words.optional ? <span className="ml-2 font-normal text-muted">{words.optional}</span> : null}
       </p>
       <p id={`${id}-hint`} className="mt-1 text-[15px] leading-[1.5] text-muted">
         {words.hint}

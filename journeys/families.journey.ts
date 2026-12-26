@@ -10,21 +10,28 @@ import { PEOPLE, SCHOOL, codeFor, expect, mailTo, nextSchoolDay, signIn, step, t
 /** 8-A, the Section whose families must not get 4-A's notice (supabase/seed.sql). */
 const SECTION_8A = "de000000-0000-4000-8000-000000000a81";
 
-test("5. A notice reaches the right families: Tarun asks 4-A's families to send colours, Pooja finds it waiting for her, 8-A's families never get it, and a notice that only gives news stays in Pooja's list until she clears it", async ({ cast }) => {
+test("5. A notice reaches the right families: Tarun asks 4-A's families to send colours and adds the list he gave out on paper, Pooja finds it waiting for her and opens the list, 8-A's families never get it, and a notice that only gives news stays in Pooja's list until she clears it", async ({ cast }) => {
   walks("/[school]/notices/new", "/[school]/notices/[noticeId]", "/parent/children/[studentId]", "/parent/notices/[noticeId]", "/parent/notices", "/[school]/classes/sections/[sectionId]/notices");
   const title = "Please send colours on the next school day";
   const news = "Gate 2 is closed today";
 
+  // The sheet also goes home on paper: "no matter if the student keeps … the physical piece of paper or not, the information is still
+  // sent to the parent" (Harsh, 22 December 2026).
+  const list = "Colours to bring.pdf";
+
   // Tarun (teacher; Class teacher of 4-A) writes once, for 4-A's families; a deadline puts it under Waiting for you.
   const tarun = await cast.as("tarun");
-  await step("Step 1: Tarun writes a notice to the parents of 4-A, with a deadline, and sends it", async () => {
+  await step("Step 1: Tarun writes a notice to the parents of 4-A, with a deadline, adds the list as a PDF, and sends it", async () => {
     await tarun.goto(`${SCHOOL}/notices/new`);
     await tarun.getByRole("radio", { name: "Parents of a Section" }).check();
     await tarun.getByRole("combobox", { name: "Which Section?" }).selectOption({ label: "4-A" });
     await tarun.getByRole("textbox", { name: "Title" }).fill(title);
     await tarun.getByRole("textbox", { name: /^The notice/ }).fill("Please send colours with your child for the art class.");
+    await tarun.getByLabel("Add files").setInputFiles({ name: list, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% Colours to bring\n%%EOF\n") });
+    await expect(tarun.getByRole("button", { name: `Remove ${list}` })).toBeVisible();
     await tarun.getByRole("textbox", { name: /^Deadline/ }).fill(nextSchoolDay());
     await tarun.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(tarun.getByText(`This file goes with it: ${list}.`)).toBeVisible();
     await tarun.getByRole("button", { name: "Send now" }).click();
     await expect(tarun.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(tarun.getByRole("status").filter({ hasText: /^Sent to \d+ families/ })).toBeVisible();
@@ -37,11 +44,15 @@ test("5. A notice reaches the right families: Tarun asks 4-A's families to send 
 
   // Pooja (parent; mother of Aarav in 4-A).
   const pooja = await cast.as("pooja");
-  await step("Step 3: Pooja finds the notice under Waiting for you on Aarav's page and opens it", async () => {
+  await step("Step 3: Pooja finds the notice under Waiting for you on Aarav's page, opens it and opens the list", async () => {
     await pooja.goto("/parent");
     await pooja.getByRole("region", { name: "Waiting for you" }).getByRole("link", { name: `Read notice: ${title}` }).click();
     await expect(pooja.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(pooja.getByRole("main").getByText("Please send colours with your child for the art class.")).toBeVisible();
+    const address = await pooja.getByRole("region", { name: "Files" }).getByRole("link", { name: list }).getAttribute("href");
+    const opened = await pooja.request.get(address!);
+    expect(opened.status()).toBe(200);
+    expect(await opened.text()).toContain("% Colours to bring");
   });
 
   // Harsh, 22 December 2026: nobody presses "I know" on a notice that only gives news, and a parent can clear it. Opening it stores

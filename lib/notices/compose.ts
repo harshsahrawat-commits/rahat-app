@@ -53,8 +53,8 @@ export function targetsFor(audience: NoticeAudience): "none" | "one" | "many" {
   return "one";
 }
 
-/** The limits send_notice() holds (migration 20261029180000). */
-export const NOTICE_LIMITS = { title: 120, body: 5000, leadDays: 60 } as const;
+/** The limits send_notice() holds (migration 20261029180000), and how many files a notice to families takes (20261224210000). */
+export const NOTICE_LIMITS = { title: 120, body: 5000, leadDays: 60, files: 5 } as const;
 
 /** One row of notice_audiences(): an audience, its target, its words and its place in the school's order. */
 export type AudienceRow = { audience: string; target_id: string | null; label: string; sort_order: number };

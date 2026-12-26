@@ -12,7 +12,9 @@ import { REMINDER_WORDS } from "@/lib/notices/reminder";
 import { CLOSE_WORDS } from "@/lib/notices/closing";
 import type { FamilyCarry } from "@/lib/documents/signing/family-items";
 import { FAMILY_SIGNING_SCREEN_WORDS } from "@/lib/documents/words";
-import { fetchNotice, fetchNoticePage, markNoticeDone, replyToNotice, type NoticePage } from "./parent-api";
+import NoticeFiles from "@/components/notices/NoticeFiles";
+import type { NoticeFile } from "@/lib/notices/added-files";
+import { fetchNotice, fetchNoticePage, markNoticeDone, noticeFileHref, replyToNotice, type NoticePage } from "./parent-api";
 import { failedHeading, type Loaded } from "./parent-view";
 import { PARENT_COPY } from "./copy";
 import { useParentLists } from "./ParentLists";
@@ -51,6 +53,10 @@ const PRESS =
  * (the signing tail's S4; NoticeCarries.tsx): then the document and a signing
  * card sit under its words, and Done waits for the signature instead of a
  * press, because the finished signed copy is what marks the family done.
+ *
+ * And the PDFs and photos its sender added, such as a form the child was also
+ * given on paper (Harsh, 22 December 2026), are listed right under its words,
+ * each opening in a tab of its own.
  *
  * Everything arrives through GET /api/parent/notices/[noticeId], like every
  * other parent page; an id that isn't the family's is answered in the
@@ -94,6 +100,7 @@ export default function ParentNotice({ noticeId }: { noticeId: string }) {
           notice={page.value.notice}
           carries={page.value.carries}
           photo={page.value.photo}
+          files={page.value.files}
           onChange={(n) => setPage({ ok: true, value: { ...page.value, notice: n } })}
           onPage={(p) => setPage({ ok: true, value: p })}
         />
@@ -106,12 +113,14 @@ function Notice({
   notice: n,
   carries,
   photo,
+  files,
   onChange,
   onPage,
 }: {
   notice: FamilyNotice;
   carries: FamilyCarry[];
   photo: boolean;
+  files: NoticeFile[];
   onChange: (n: FamilyNotice) => void;
   onPage: (p: NoticePage) => void;
 }) {
@@ -152,6 +161,7 @@ function Notice({
           ) : (
             <p className="text-[18px] text-muted">{COPY.noText}</p>
           )}
+          {n.withdrawnAt ? null : <NoticeFiles files={files} at={(id) => noticeFileHref(n.id, id)} />}
           {n.withdrawnAt ? null : <NoticeCarries notice={n} carries={carries} photo={photo} onChange={reload} />}
           {n.asksReply && !n.withdrawnAt ? <Reply notice={n} onChange={onChange} /> : null}
         </div>

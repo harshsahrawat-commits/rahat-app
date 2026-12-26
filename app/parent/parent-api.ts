@@ -3,6 +3,7 @@ import type { FamilyCalendar } from "@/lib/calendar/parent";
 import type { ShownRange } from "@/lib/my-calendar/build";
 import type { FamilyDay } from "@/lib/my-calendar/family";
 import type { FamilyCarry } from "@/lib/documents/signing/family-items";
+import type { NoticeFile } from "@/lib/notices/added-files";
 import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { FamilyLists } from "@/lib/parent/waiting";
 import type { FamilyMessage } from "@/lib/requests/family-messages";
@@ -367,18 +368,24 @@ export function fetchNotice(noticeId: string): Promise<Loaded<FamilyNotice>> {
 
 /**
  * One notice with what it carries for each child it reached: a document, a
- * form to sign, a file asked for (the signing tail's S4 and S6); and, when it
+ * form to sign, a file asked for (the signing tail's S4 and S6); when it
  * carries a form to sign, whether the parent keeps a photo of their signature
- * at its school (My details).
+ * at its school (My details); and the PDFs and photos its sender added.
  */
-export type NoticePage = { notice: FamilyNotice; carries: FamilyCarry[]; photo: boolean };
+export type NoticePage = { notice: FamilyNotice; carries: FamilyCarry[]; photo: boolean; files: NoticeFile[] };
 
 export function fetchNoticePage(noticeId: string): Promise<Loaded<NoticePage>> {
   return request(`/api/parent/notices/${encodeURIComponent(noticeId)}`, (b) => ({
     notice: b.notice as FamilyNotice,
     carries: (b.carries ?? []) as FamilyCarry[],
     photo: b.photo === true,
+    files: (b.files ?? []) as NoticeFile[],
   }));
+}
+
+/** Where a PDF or photo that came with a notice opens. */
+export function noticeFileHref(noticeId: string, fileId: string): string {
+  return `/api/parent/notices/${encodeURIComponent(noticeId)}/added-files/${encodeURIComponent(fileId)}`;
 }
 
 /** Where the document a notice carries downloads, for one of the children it reached. */

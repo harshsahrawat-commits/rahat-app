@@ -26,27 +26,30 @@
  * it goes through send_notice_carrying (migration 20261111060000), the same
  * send with the attachment in the same transaction. So does a notice to staff
  * that carries a template, copied into each person's Workspace for them to
- * fill in and submit (S5).
+ * fill in and submit (S5). A notice to families with PDFs or photos the
+ * sender added (the owner, 22 December 2026; ./notice-files.ts) goes through
+ * send_notice_with_files() (migration 20261224210000), which sends it either
+ * of those two ways and puts the files on it in the same transaction.
  */
 
 import { revalidatePath } from "next/cache";
 import { todayInIndia } from "@/lib/attendance/register";
 import { jevAsker } from "@/lib/jev/system-one";
-import { checkNotice, noticesCopy, type NoticeField, type NoticeInput } from "@/lib/notices/compose";
+import { checkNotice, noticesCopy, NOTICE_LIMITS, reachesParents, type NoticeAudience, type NoticeField, type NoticeInput } from "@/lib/notices/compose";
 import { CLOSE_REFUSALS, CLOSE_WORDS } from "@/lib/notices/closing";
 import { REMINDER_REFUSALS, REMINDER_WORDS } from "@/lib/notices/reminder";
 import { settleNoticeLevel } from "@/lib/notices/settle";
 import { checkTemplateCarry, type TemplateCarry, type TemplateRefusal } from "@/lib/documents/notice-templates";
 import { checkCarry, type CarryRefusal, type NoticeCarry } from "@/lib/documents/signing/notice-forms";
-import { NOTICE_FILE_WORDS, NOTICE_FORM_WORDS, NOTICE_TEMPLATE_WORDS } from "@/lib/documents/words";
+import { NOTICE_ADDED_FILES_WORDS, NOTICE_FILE_WORDS, NOTICE_FORM_WORDS, NOTICE_TEMPLATE_WORDS } from "@/lib/documents/words";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
 import { DEFAULT_TERMS } from "@/lib/terms";
 
 const words = noticesCopy(DEFAULT_TERMS).errors;
 
-/** A field of the form, or "form" (the attached document), "asksFile" (the file families upload) or "template" (the attached template). */
-export type SendNoticeField = NoticeField | "form" | "asksFile" | "template";
+/** A field of the form, or "form" (the attached document), "asksFile" (the file families upload), "template" (the attached template) or "files" (the sender's own). */
+export type SendNoticeField = NoticeField | "form" | "asksFile" | "template" | "files";
 
 export type SendNoticeResult =
   | { ok: true; id: string; recipients: number; noSignIn: number }
@@ -67,6 +70,15 @@ function templateRefusal(refusal: TemplateRefusal): SendNoticeResult {
   if (refusal === "needsDeadline") return { ok: false, error: NOTICE_TEMPLATE_WORDS.errors.needsDeadline, field: "dueOn" };
   if (refusal === "toStaff") return { ok: false, error: NOTICE_TEMPLATE_WORDS.errors.toStaff, field: "template" };
   return { ok: false, error: NOTICE_TEMPLATE_WORDS.errors.template, field: "template" };
+}
+
+/** What is wrong with the files the sender added, in words, before the database is asked; null for nothing. */
+function filesProblem(fileIds: readonly string[], audience: NoticeAudience): string | null {
+  const { errors } = NOTICE_ADDED_FILES_WORDS;
+  if (fileIds.length === 0) return null;
+  if (!reachesParents(audience)) return errors.onlyToParents;
+  if (fileIds.length > NOTICE_LIMITS.files) return errors.tooMany(NOTICE_LIMITS.files);
+  return fileIds.every(isUuid) ? null : errors.notKept;
 }
 
 export type WithdrawNoticeResult = { ok: true } | { ok: false; error: string };
@@ -95,6 +107,8 @@ function sendRefusal(error: DbError, carrying: "form" | "file" | "template" | nu
       return { ok: false, error: words.notStaff };
     case "notice_key_taken":
       return { ok: false, error: words.couldntSend };
+    case "notice_added_files":
+      return { ok: false, error: NOTICE_ADDED_FILES_WORDS.errors.notKept, field: "files" };
     case "notice_attachment":
       return carrying === "template" ? templateRefusal("template") : carryRefusal(carrying === "file" ? "file" : "form");
   }
@@ -109,13 +123,15 @@ function sendRefusal(error: DbError, carrying: "form" | "file" | "template" | nu
  * nothing more. `carry`, on a notice to families, attaches an issued form,
  * with whether each family signs it once, twice, or only reads it (null),
  * and/or names a file each family uploads; on a notice to staff, a template
- * from the sender's Workspace.
+ * from the sender's Workspace. `fileIds`, on a notice to families, are the
+ * sender's own uploads that go with it, in their order.
  */
 export async function sendNotice(
   slug: string,
   requestKey: string,
   input: NoticeInput,
   carry: NoticeCarry | TemplateCarry | null = null,
+  fileIds: string[] = [],
 ): Promise<SendNoticeResult> {
   const checked = checkNotice(input, todayInIndia(), words);
   if (!checked.ok) return checked;
@@ -125,6 +141,8 @@ export async function sendNotice(
   if (template && !template.ok) return templateRefusal(template.refusal);
   const carried = carry !== null && !template ? checkCarry(carry, where) : null;
   if (carried && !carried.ok) return carryRefusal(carried.refusal);
+  const wrongFiles = filesProblem(fileIds, where.audience);
+  if (wrongFiles) return { ok: false, error: wrongFiles, field: "files" };
 
   const gate = await staffForAction(slug);
   if (!gate.ok) {
@@ -145,16 +163,20 @@ export async function sendNotice(
     p_urgent: n.urgent,
     p_asks_reply: n.asksReply,
   };
+  const toFamilies = carried?.ok
+    ? {
+        ...(carried.carry.issueId !== null ? { p_issue_id: carried.carry.issueId } : {}),
+        ...(carried.carry.familiesSign !== null ? { p_families_sign: carried.carry.familiesSign } : {}),
+        ...(carried.carry.asksFile ? { p_asks_file: carried.carry.asksFile } : {}),
+      }
+    : null;
   const { data, error } = template?.ok
     ? await supabase.rpc("send_notice_carrying", { ...args, p_template_id: template.carry.templateId })
-    : carried?.ok
-      ? await supabase.rpc("send_notice_carrying", {
-          ...args,
-          ...(carried.carry.issueId !== null ? { p_issue_id: carried.carry.issueId } : {}),
-          ...(carried.carry.familiesSign !== null ? { p_families_sign: carried.carry.familiesSign } : {}),
-          ...(carried.carry.asksFile ? { p_asks_file: carried.carry.asksFile } : {}),
-        })
-      : await supabase.rpc("send_notice", args);
+    : fileIds.length > 0
+      ? await supabase.rpc("send_notice_with_files", { ...args, ...toFamilies, p_files: fileIds })
+      : toFamilies
+        ? await supabase.rpc("send_notice_carrying", { ...args, ...toFamilies })
+        : await supabase.rpc("send_notice", args);
   if (error) return sendRefusal(error, template ? "template" : carried?.ok ? (carried.carry.issueId === null ? "file" : "form") : null);
   const sent = data?.[0];
   if (!sent) return { ok: false, error: words.couldntSend };
