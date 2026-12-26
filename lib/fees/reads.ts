@@ -84,6 +84,8 @@ export async function readFeePlan(actor: Pick<StaffActor, "supabase" | "schoolId
       .select("id, name, charged_by, months, due_day, sort_order, created_at")
       .eq("school_id", schoolId)
       .eq("plan_id", plan.id)
+      // The Library's head (docs/library.md, part 3) is Rahat's own: it has no amounts to type and nobody may change it.
+      .neq("charged_by", "library")
       .order("sort_order")
       .order("created_at"),
     supabase.from("fee_concessions").select("id, name, percent, created_at").eq("school_id", schoolId).eq("plan_id", plan.id).order("created_at"),
@@ -400,6 +402,8 @@ export async function readTaxHeads(actor: Pick<StaffActor, "supabase" | "schoolI
         .from("fee_heads")
         .select("id, plan_id, name, counts_for_tax")
         .eq("school_id", schoolId)
+        // The Library's own head never counts (20261224220000), so there is nothing to mark.
+        .neq("charged_by", "library")
         .order("sort_order")
         .order("created_at")
         .order("id")

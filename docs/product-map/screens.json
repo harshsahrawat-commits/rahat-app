@@ -3966,59 +3966,72 @@
    "route": "/[school]/library",
    "name": "Library",
    "area": "Staff",
-   "purpose": "Where Mrs Joshi (Librarian) looks a child up first, sees the books they have and how many were late, and gives them a book with the day it is wanted back; and where a book is returned, renewed, or marked lost or found (docs/library.md, part 2; the owner, 22 December 2026).",
+   "purpose": "Where Mrs Joshi (Librarian) looks a child up first, sees the books they have, how many were late and the late fees they owe, and gives them a book with the day it is wanted back; and where a book is returned, renewed, or marked lost or found (docs/library.md, part 2; the owner, 22 December 2026).",
    "shows": [
-    "'← Home' and the heading 'Library'",
+    "'← Home', the heading 'Library', and the link 'Loan rules'",
     "'Find', one box for a child's name or admission number, a member of staff, or a book's number or title. One match opens by itself; several are listed, people first and then books, each with where they are or who has it. 'Nobody at the school and no book in the library matches …' when there is none",
-    "The person's card: name, Class and Section with the admission number (or their post), then one line such as '2 books out, of 2 allowed · 1 book late now, 2 books were late before', or 'No book was ever late'",
-    "Each book they have: title, number, 'Given', 'Renewed once', 'Due', '3 days late' and the person's last day, with 'Return', 'Renew' (which asks the new return date) and 'More' ('Returned on' an earlier day, and 'Mark lost')",
-    "'Give a book': 'Number', 'Title', 'Author', 'Return date' (filled from the school's own days, and changed freely) and 'Given on' and 'Give'. When the library has the title already, it asks which copy it is, or 'New copy'. Instead of the form: 'This person has as many books as the library allows. One has to come back first.' or 'Not at the school today, so no book can be given.'",
+    "The person's card: name, Class and Section with the admission number (or their post), then one line such as '2 books out, of 2 allowed · 1 book late now, 2 books were late before · Owes ₹50 in late fees', or 'No book was ever late'",
+    "Each book they have: title, number, 'Given', 'Renewed once', 'Due', '3 days late', 'Late fee so far ₹30' and the person's last day, with 'Return', 'Renew' (which asks the new return date) and 'More' ('Returned on' an earlier day, and 'Mark lost')",
+    "'Late fees', for a child who owes any: the book, '5 days late, until 18 Jan 2027' and the amount, or what is left of it; 'To be paid with the school fees' where the school keeps fees in Rahat, 'The family says it is paid. Accounts will confirm it.' while that waits, with 'Waive' and, where the library takes it, 'Paid'",
+    "'Give a book': 'Number', 'Title', 'Author', 'Return date' (filled from the school's own days, and changed freely) and 'Given on', what the family pays if a child's book comes back late, and 'Give'. When the library has the title already, it asks which copy it is, or 'New copy'. Instead of the form: 'This person has as many books as the library allows. One has to come back first.' or 'Not at the school today, so no book can be given.'",
     "A book's own card: author, number and shelf; 'With' the person who has it, 'Given' and 'Due', with 'Return' and 'Lost'; or 'On the shelf', 'Reference, stays in the library', 'Withdrawn', or 'Lost' with 'Found'",
     "'Books out': 'Late (3)' first, or 'All (41)', a table of the book and its number, who has it, and the day it is due with how late it is, with 'Return'",
-    "After a save, one line such as 'Malgudi Days is given to Aarav Test, until 5 Jan 2027.' or 'Malgudi Days is back. It was 3 days late.', or the refusal in words"
+    "After a save, one line such as 'Malgudi Days is given to Aarav Test, until 5 Jan 2027.' or 'Malgudi Days is back. It was 3 days late. The late fee is ₹30.', or the refusal in words"
    ],
    "actions": [
     {
      "label": "Give",
      "does": "Gives the book to that child or member of staff until the return date; a number or a title the library does not have yet is added to its books",
      "calls": "giveBook",
-     "at": "app/[school]/library/page.tsx:249"
+     "at": "app/[school]/library/page.tsx:326"
     },
     {
      "label": "Give (a copy asked about) / New copy",
      "does": "Says which copy of the title it is, or that it is another copy of it",
      "calls": "giveBook",
-     "at": "app/[school]/library/page.tsx:273"
+     "at": "app/[school]/library/page.tsx:351"
     },
     {
      "label": "Return",
-     "does": "Takes the book back today",
+     "does": "Takes the book back today; a late one makes the late fee it was given on",
      "calls": "returnBook",
-     "at": "app/[school]/library/page.tsx:67"
+     "at": "app/[school]/library/page.tsx:72"
     },
     {
      "label": "Return (under More)",
      "does": "Takes the book back on an earlier day",
      "calls": "returnBook",
-     "at": "app/[school]/library/page.tsx:138"
+     "at": "app/[school]/library/page.tsx:144"
     },
     {
      "label": "Renew",
      "does": "Moves the return date to the day chosen, as often as the school allows",
      "calls": "renewBook",
-     "at": "app/[school]/library/page.tsx:125"
+     "at": "app/[school]/library/page.tsx:131"
     },
     {
      "label": "Mark lost",
      "does": "Ends the loan, and the copy can't be given until it is found",
      "calls": "markBookLost",
-     "at": "app/[school]/library/page.tsx:79"
+     "at": "app/[school]/library/page.tsx:84"
     },
     {
      "label": "Found",
      "does": "Puts a lost copy back on the shelf",
      "calls": "markBookFound",
-     "at": "app/[school]/library/page.tsx:336"
+     "at": "app/[school]/library/page.tsx:414"
+    },
+    {
+     "label": "Waive",
+     "does": "Waives a late fee nothing has been paid of, with the reason, which stays on record",
+     "calls": "waiveLateFee",
+     "at": "app/[school]/library/page.tsx:176"
+    },
+    {
+     "label": "Paid / Mark paid",
+     "does": "Says the library has taken the late fee, only at a school whose fees are not in Rahat; it can't be changed afterwards",
+     "calls": "payLateFee",
+     "at": "app/[school]/library/page.tsx:187"
     }
    ],
    "leadsTo": [
@@ -4026,7 +4039,13 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/library/page.tsx:353"
+     "at": "app/[school]/library/page.tsx:431"
+    },
+    {
+     "label": "Loan rules",
+     "to": "/[school]/library/rules",
+     "when": null,
+     "at": "app/[school]/library/page.tsx:438"
     },
     {
      "label": "Opens this page again with what the save did, or the refusal",
@@ -4038,13 +4057,13 @@
      "label": "A book on the person's card",
      "to": "/[school]/library",
      "when": null,
-     "at": "app/[school]/library/page.tsx:108"
+     "at": "app/[school]/library/page.tsx:113"
     },
     {
      "label": "The person a book is with, a person or a book found, Late and All, and the books and people in the list",
      "to": "/[school]/library",
      "when": null,
-     "at": "app/[school]/library/page.tsx:307"
+     "at": "app/[school]/library/page.tsx:385"
     }
    ],
    "access": [
@@ -4064,7 +4083,7 @@
      ],
      "result": "opens",
      "note": "Whoever keeps the library at this school today (the Library and laboratory kind by default, anyone in the Library department, anyone given 'Keep the library'), and the admin, while the school uses Rahat's library. The page asks the database's own schools_i_keep_library() before it reads anything.",
-     "at": "app/[school]/library/page.tsx:168",
+     "at": "app/[school]/library/page.tsx:222",
      "text": "const actor = await libraryForPage(school);"
     },
     {
@@ -4077,7 +4096,95 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, and everyone while the school does not use Rahat's library: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/library/page.tsx:169",
+     "at": "app/[school]/library/page.tsx:223",
+     "text": "if (!actor) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "The same for whoever keeps the library and the admin. Staff pay no late fee, so a colleague's card has none.",
+   "asBuilt": "The books, copies and loans are read under their own rules and library_out() (lib/library/reads.ts); each save calls one database function (app/actions/library.ts), which holds every rule. Everything open is in the address, so Back shows the same thing."
+  },
+  {
+   "route": "/[school]/library/rules",
+   "name": "Loan rules",
+   "area": "Staff",
+   "purpose": "Where Mrs Joshi (Librarian) types the school's own loan rules and its own late fee (docs/library.md; the owner, 22 December 2026: each school decides its late fee). Rahat fills in none.",
+   "shows": [
+    "'← Library', the heading 'Loan rules' and how a row left empty is read",
+    "A table with a row for Staff, for Children in every Class, and for each Class: 'Days' a book may be kept, 'Books' at once and 'Renewals' of one book",
+    "'Late fee': 'Charged' None, Each day or Each book; then 'Amount' in rupees, and 'At most' for one book when it is charged by the day. Staff pay none, and books already out keep the late fee they were given on",
+    "After saving, 'The loan rules are saved.', or the row or box that is wrong, in words"
+   ],
+   "actions": [
+    {
+     "label": "Save",
+     "does": "Saves every row and the late fee",
+     "calls": "saveLoanRules",
+     "at": "app/[school]/library/rules/page.tsx:54"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Library",
+     "to": "/[school]/library",
+     "when": null,
+     "at": "app/[school]/library/rules/page.tsx:38"
+    },
+    {
+     "label": "Opens this page again saved, or with what is wrong",
+     "to": "/[school]/library/rules",
+     "when": "after Save",
+     "at": "components/app/SaveForm.tsx:35"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:204",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever keeps the library at this school today, and the admin, while the school uses Rahat's library, as on Library.",
+     "at": "app/[school]/library/rules/page.tsx:25",
+     "text": "const actor = await libraryForPage(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, and everyone while the school does not use Rahat's library: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/library/rules/page.tsx:26",
      "text": "if (!actor) notFound();"
     },
     {
@@ -4100,7 +4207,7 @@
     }
    ],
    "differences": "The same for whoever keeps the library and the admin.",
-   "asBuilt": "The books, copies and loans are read under their own rules and library_out() (lib/library/reads.ts); each save calls one database function (app/actions/library.ts), which holds every rule. Everything open is in the address, so Back shows the same thing."
+   "asBuilt": "A Class with no row of its own follows the row for every Class. Without any rule a book can still be given: there is no limit, and the return date is chosen by hand."
   },
   {
    "route": "/[school]/transport",

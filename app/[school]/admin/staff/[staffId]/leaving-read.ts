@@ -14,6 +14,7 @@
 
 import { dayInIndia } from "@/lib/attendance-rules/section";
 import { todayInIndia } from "@/lib/attendance/register";
+import { readLeavingBooks } from "@/lib/library/leaving";
 import { LOOSE_ORDER, type LooseEnd } from "@/lib/leaving/day-after-card";
 import { filesPassed, partChoices, workingFiles, type WorkingFilesView } from "@/lib/leaving/working-files";
 import { LEAVING_LIST_WORDS, type BackItem, type StandItem } from "@/lib/school/leaving-stands";
@@ -69,10 +70,15 @@ async function sectionNames(supabase: ServerSupabase, schoolId: string, ids: rea
  */
 export async function readLeavingStands(supabase: ServerSupabase, schoolId: string, staffId: string, day: string | null = null): Promise<StandItem[]> {
   const ask = { p_school: schoolId, p_staff: staffId, p_day: day };
-  const [standing, left] = await Promise.all([supabase.rpc("staff_leaving_stands", ask), supabase.rpc("bus_jobs_left_by", ask)]);
+  const [standing, left, books] = await Promise.all([
+    supabase.rpc("staff_leaving_stands", ask),
+    supabase.rpc("bus_jobs_left_by", ask),
+    // The library books they still have, whenever each is due (docs/library.md): none while the school does not use Rahat's library.
+    readLeavingBooks(supabase, schoolId, { staff: staffId }, day),
+  ]);
   const rows = readData(standing) ?? [];
   const busJobs = readData(left) ?? [];
-  if (rows.length === 0 && busJobs.length === 0) return [];
+  if (rows.length === 0 && busJobs.length === 0) return books;
   const people = [...new Set([...rows.flatMap((r) => [...r.takers, ...(r.person_id ? [r.person_id] : [])]), ...busJobs.flatMap((j) => (j.then_staff_id ? [j.then_staff_id] : []))])];
   const groupIds = [...new Set(rows.flatMap((r) => (r.group_id ? [r.group_id] : [])))];
   const periodIds = [...new Set(rows.flatMap((r) => (r.period_id ? [r.period_id] : [])))];
@@ -149,7 +155,7 @@ export async function readLeavingStands(supabase: ServerSupabase, schoolId: stri
     items.push({ kind: "bus", bus: j.bus, job: j.job, from: j.valid_from, to: j.valid_to, after: j.then_staff_id ? (names.get(j.then_staff_id) ?? SOMEONE) : null });
   }
   if (files.length > 0) items.push({ kind: "files", count: files.length, takers: who(files[0].takers) });
-  return items;
+  return [...items, ...books];
 }
 
 /**

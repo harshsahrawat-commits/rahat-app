@@ -3,11 +3,11 @@
 import { useId, useState, type ReactNode } from "react";
 
 /**
- * The buttons under one book on a person's card, on Library: Return acts at
- * once, and Renew and More each open one step below the row, one at a time, so
- * the buttons stay where they are when a step opens.
+ * The buttons under one book or one late fee on a person's card, on Library:
+ * Return acts at once, and Renew, More, Waive and Paid each open one step below
+ * the row, one at a time, so the buttons stay where they are when a step opens.
  */
-export function BookSteps({ children, steps }: { children: ReactNode; steps: { word: string; label: string; step: ReactNode }[] }) {
+export function BookSteps({ children, steps }: { children?: ReactNode; steps: { word: string; label: string; step: ReactNode }[] }) {
   const id = useId();
   const [open, setOpen] = useState<number | null>(null);
   return (

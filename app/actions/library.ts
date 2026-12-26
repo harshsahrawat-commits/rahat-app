@@ -2,10 +2,11 @@
 
 /**
  * The Library page's saves (docs/library.md, part 2): a book given to a child
- * or a member of staff, renewed, taken back, marked lost, and found again.
+ * or a member of staff, renewed, taken back, marked lost, and found again;
+ * and a late fee waived with its reason, or taken by the library (part 3).
  *
  * Each answers the address of Library, on the same person, with what happened
- * (?done= and the loan or copy it happened to) or ?error=<word>
+ * (?done= and the loan, copy or late fee it happened to) or ?error=<word>
  * (lib/library/words.ts), which the page's SaveForm opens as a full page load
  * (#252). The database holds every rule; the school comes from the address
  * (#34), and the person is re-read from their sign-in (staffForAction).
@@ -171,4 +172,32 @@ export async function markBookLost(slug: string, form: FormData): Promise<string
 
 export async function markBookFound(slug: string, form: FormData): Promise<string> {
   return standing(slug, form, "shelf");
+}
+
+/** The late fee, only if it is this school's. */
+async function feeHere(actor: StaffActor, id: string): Promise<{ ok: true; id: string } | Refused> {
+  if (!isUuid(id)) return { ok: false, error: "try_again" };
+  const { data, error } = await actor.supabase.from("library_late_fees").select("id").eq("id", id.toLowerCase()).eq("school_id", actor.schoolId).maybeSingle();
+  if (error) return refused(error, "reading a late fee");
+  return data ? { ok: true, id: data.id } : { ok: false, error: "not_yours" };
+}
+
+/** Waives a child's late fee, with the reason typed. */
+export async function waiveLateFee(slug: string, form: FormData): Promise<string> {
+  return saved(slug, form, async (actor) => {
+    const fee = await feeHere(actor, text(form, "fee"));
+    if (!fee.ok) return fee;
+    const { error } = await actor.supabase.rpc("library_waive_late_fee", { p_fee: fee.id, p_reason: text(form, "reason") });
+    return error ? refused(error, "waiving a late fee") : { ok: true, done: "waived", at: { fee: fee.id } };
+  });
+}
+
+/** Marks a child's late fee paid to the library, at a school whose fees are not in Rahat. */
+export async function payLateFee(slug: string, form: FormData): Promise<string> {
+  return saved(slug, form, async (actor) => {
+    const fee = await feeHere(actor, text(form, "fee"));
+    if (!fee.ok) return fee;
+    const { error } = await actor.supabase.rpc("library_late_fee_paid", { p_fee: fee.id });
+    return error ? refused(error, "marking a late fee paid") : { ok: true, done: "paid", at: { fee: fee.id } };
+  });
 }

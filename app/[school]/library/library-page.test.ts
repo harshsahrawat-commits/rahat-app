@@ -37,6 +37,18 @@ describe("the Library page", () => {
     expect(card.indexOf("<PersonBook")).toBeLessThan(card.indexOf("action={giveBook"));
   });
 
+  it("the child's card says what they owe in late fees before Give, and a book is never refused for it", () => {
+    const card = page.slice(page.indexOf("function personCard"), page.indexOf("function copyCard"));
+    expect(card.indexOf("W.owes(")).toBeGreaterThan(-1);
+    expect(card.indexOf("<OwedLateFee")).toBeLessThan(card.indexOf("action={giveBook"));
+    expect(card).toMatch(/\{!person\.atSchool \|\| full \? \(/);
+  });
+
+  it("Paid is offered only where the library itself takes the money and the family has not said it is paid in Fees, and Waive only for a late fee nothing is paid of", () => {
+    expect(page).toMatch(/fee\.inFees \|\| fee\.waiting \? \[\] : \[paid\]/);
+    expect(page).toMatch(/!fee\.waiting && fee\.owed === fee\.amount \? \[waive\] : \[\]/);
+  });
+
   it("Enter after a scanned number presses Give itself, never a copy in the list below it", () => {
     const give = page.match(/<SaveForm action=\{giveBook[\s\S]*?<\/SaveForm>/)![0];
     expect(give.match(/<Button type="submit"[^>]*>/)![0]).not.toMatch(/name=/);

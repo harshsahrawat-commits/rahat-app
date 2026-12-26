@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 vi.mock("server-only", () => ({}));
 
-import { copiesToGive, findBorrowers, findCopies, sameTitleAsked, whoOf } from "./reads";
+import { copiesToGive, findBorrowers, findCopies, readLateFee, readPerson, sameTitleAsked, whoOf } from "./reads";
 
 // What the Library page asks the database for, with Supabase mocked; who may
 // borrow is the database's own rule (library_issue(), the tenant-isolation suite).
@@ -72,5 +72,42 @@ describe("finding a book and a person", () => {
     expect(whoOf(`child:${id(4)}`)).toEqual({ kind: "child", id: id(4) });
     expect(whoOf(`staff:${id(5)}`)).toEqual({ kind: "staff", id: id(5) });
     for (const other of ["", "child", "child:", "parent:" + id(4), "child:4", `child:${id(4)}:x`]) expect(whoOf(other)).toBeNull();
+  });
+});
+
+describe("a child's late fees on their card", () => {
+  const book = (n: number, soFar: number) => ({ loan_id: id(n), late_fee_so_far: soFar });
+  const fee = (n: number, standing: string, owed: number, inFees = false) => ({
+    fee_id: id(n), title: "Godaan", accession_no: "2001", ended_on: "2027-01-05", days: 5, amount: 50, owed, standing, in_fees: inFees, waived_reason: null,
+  });
+  const card = (kind: "child" | "staff") => {
+    const actor = reader({
+      "rpc.library_borrower": { data: [{ at_school: true, loan_days: 14, books_at_once: 2, times_late: 1 }] },
+      "rpc.library_child_books": { data: [book(20, 30), book(21, 0)] },
+      "rpc.library_child_late_fees": { data: [fee(30, "owed", 50), fee(31, "owed", 20, true), fee(32, "waiting", 50, true), fee(33, "paid", 0), fee(34, "waived", 0)] },
+    });
+    return { actor, person: readPerson(actor as never, { kind, id: id(4) }, "2027-01-10") };
+  };
+
+  it("check 1: shows what Aarav still owes, part paid or waiting for Accounts too, and none that is paid or waived", async () => {
+    const person = (await card("child").person)!;
+    expect(person.lateFees.map((f) => [f.id, f.owed, f.amount, f.waiting, f.inFees])).toEqual([
+      [id(30), 50, 50, false, false],
+      [id(31), 20, 50, false, true],
+      [id(32), 50, 50, true, true],
+    ]);
+    expect([...person.feeSoFar]).toEqual([[id(20), 30]]);
+  });
+
+  it("asks for no late fee of Mrs Sharma (teacher): staff owe none", async () => {
+    const { actor, person } = card("staff");
+    expect((await person)!.lateFees).toEqual([]);
+    expect(actor.supabase.calls.some((c) => c.table.startsWith("rpc.library_child"))).toBe(false);
+  });
+
+  it("a school that charges none, or has typed none, has no late fee to say", async () => {
+    expect(await readLateFee(reader({ "library_late_fee_rules.select": { data: null } }))).toBeNull();
+    expect(await readLateFee(reader({ "library_late_fee_rules.select": { data: { charged: "none", amount: null, most: null } } }))).toBeNull();
+    expect(await readLateFee(reader({ "library_late_fee_rules.select": { data: { charged: "day", amount: 10, most: 100 } } }))).toEqual({ charged: "day", amount: 10, most: 100 });
   });
 });

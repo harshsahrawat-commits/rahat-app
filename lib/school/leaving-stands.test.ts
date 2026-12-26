@@ -30,7 +30,7 @@ describe("what stands on a person after their last day (#921)", () => {
   });
 
   it("orders every kind of item, each once", () => {
-    const kinds: StandItem["kind"][] = ["substitution", "meeting", "leave", "request", "handling", "job", "head", "lesson", "classTeacher", "bus", "signature", "notice", "files"];
+    const kinds: StandItem["kind"][] = ["substitution", "meeting", "leave", "request", "handling", "job", "head", "lesson", "classTeacher", "bus", "signature", "notice", "book", "files"];
     expect([...STAND_ORDER].sort()).toEqual([...kinds].sort());
   });
 
@@ -198,7 +198,7 @@ describe("the list before Save (L7b)", () => {
   });
 
   it("orders every kind of the child's list, each once, the test that refuses the save first", () => {
-    const kinds: ChildStandItem["kind"][] = ["group", "studentGroup", "test", "notice", "signing", "meeting", "request"];
+    const kinds: ChildStandItem["kind"][] = ["group", "studentGroup", "test", "book", "notice", "signing", "meeting", "request"];
     expect([...CHILD_STAND_ORDER].sort()).toEqual([...kinds].sort());
     expect(CHILD_STAND_ORDER[0]).toBe("test");
   });
@@ -222,6 +222,16 @@ describe("the list before Save (L7b)", () => {
   it("marks Mr Rao, chosen before he stopped being on offer, without promising him Mrs Sharma's files, and says when he would still receive them", () => {
     expect(LEAVING_LIST_WORDS.filesEarlier("Vikram Rao")).toBe("Vikram Rao (chosen before; no longer on offer)");
     expect(LEAVING_LIST_WORDS.filesEarlierStays("Vikram Rao")).toContain("only if still at the school, signing in, the day after this person's last day");
+  });
+
+  it("check 8 of the library's plan: the list says The Blue Umbrella, copy 1041, is still out, for Aarav and for Mrs Sharma (teacher), and the last day can still be saved", () => {
+    const book = { kind: "book", title: "The Blue Umbrella", number: "1041", due: "2027-01-18" } as const;
+    for (const line of [childStandLine(book), standLine(book)]) {
+      expect(line).toEqual({
+        what: "“The Blue Umbrella”, library copy 1041, is still out, due back on Monday, 18 January 2027",
+        then: "Nobody takes it over, so ask for it back. The last day can be saved all the same, and the book stays on the library's list until it comes back.",
+      });
+    }
   });
 
   it("tells the office that a test in Chess club it may not open yet holds Aarav's mark, without its name or day", () => {

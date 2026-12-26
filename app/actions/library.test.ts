@@ -14,7 +14,7 @@ vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("server-only", () => ({}));
 
-import { giveBook, markBookFound, markBookLost, renewBook, returnBook } from "./library";
+import { giveBook, markBookFound, markBookLost, payLateFee, renewBook, returnBook, waiveLateFee } from "./library";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -22,10 +22,12 @@ const COPY = id(2);
 const LOAN = id(3);
 const AARAV = id(4);
 const SHARMA = id(5);
+const FEE = id(6);
 
 const HERE: MockResponses = {
   "library_copies.select": { data: { id: COPY } },
   "library_loans.select": { data: { id: LOAN } },
+  "library_late_fees.select": { data: { id: FEE } },
 };
 
 function setup(responses: MockResponses = {}) {
@@ -165,12 +167,33 @@ describe("Library's saves", () => {
     expect(await landing(returnBook("nextgen", form({ loan: LOAN, on: "2026-01-15" })))).toBe("/nextgen/library?error=returned_day");
   });
 
-  it("changes nothing of a copy or a loan that is not this school's, even for someone who keeps both libraries", async () => {
-    const supabase = setup({ "library_copies.select": { data: null }, "library_loans.select": { data: null } });
+  it("waives a late fee with the reason Mrs Joshi typed, or marks it paid to the library, and Aarav's page stays open", async () => {
+    const supabase = setup({ "rpc.library_waive_late_fee": { data: null }, "rpc.library_late_fee_paid": { data: null } });
+    expect(await landing(waiveLateFee("nextgen", form({ person: CHILD, fee: FEE, reason: " He was in hospital " })))).toBe(`${AT}&done=waived&fee=${FEE}`);
+    expect(await landing(payLateFee("nextgen", form({ person: CHILD, fee: FEE })))).toBe(`${AT}&done=paid&fee=${FEE}`);
+    expect(asked(supabase)).toEqual([
+      ["rpc.library_waive_late_fee", { p_fee: FEE, p_reason: "He was in hospital" }],
+      ["rpc.library_late_fee_paid", { p_fee: FEE }],
+    ]);
+  });
+
+  it("a late fee already paid, one taken with the school fees, and a waiver with no reason are each refused in words", async () => {
+    const no = (hint: string) => ({ error: { code: "23514", hint, message: "refused" } });
+    setup({ "rpc.library_waive_late_fee": no("library_fee_settled"), "rpc.library_late_fee_paid": no("library_fee_in_fees") });
+    expect(await landing(waiveLateFee("nextgen", form({ fee: FEE, reason: "Ill" })))).toBe("/nextgen/library?error=fee_settled");
+    expect(await landing(payLateFee("nextgen", form({ fee: FEE })))).toBe("/nextgen/library?error=fee_in_fees");
+    setup({ "rpc.library_waive_late_fee": no("library_reason") });
+    expect(await landing(waiveLateFee("nextgen", form({ fee: FEE })))).toBe("/nextgen/library?error=reason");
+  });
+
+  it("changes nothing of a copy, a loan or a late fee that is not this school's, even for someone who keeps both libraries", async () => {
+    const supabase = setup({ "library_copies.select": { data: null }, "library_loans.select": { data: null }, "library_late_fees.select": { data: null } });
     expect(await landing(giveBook("nextgen", form({ person: CHILD, copy: COPY, due: "2027-01-11" })))).toContain("error=not_yours");
     expect(await landing(renewBook("nextgen", form({ loan: LOAN, due: "2027-01-11" })))).toBe("/nextgen/library?error=not_yours");
     expect(await landing(returnBook("nextgen", form({ loan: LOAN })))).toBe("/nextgen/library?error=not_yours");
     expect(await landing(markBookLost("nextgen", form({ copy: COPY })))).toBe("/nextgen/library?error=not_yours");
+    expect(await landing(waiveLateFee("nextgen", form({ fee: FEE, reason: "Ill" })))).toBe("/nextgen/library?error=not_yours");
+    expect(await landing(payLateFee("nextgen", form({ fee: FEE })))).toBe("/nextgen/library?error=not_yours");
     expect(asked(supabase)).toEqual([]);
   });
 
