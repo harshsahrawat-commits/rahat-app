@@ -42,6 +42,7 @@ import { childNoticeOpenUntil, opensTest } from "../lib/leaving/handover-content
 import { mayDownloadRegister } from "../lib/attendance/register-download";
 import { preparedReplyKey } from "../lib/agent/prepare";
 import { DEFAULT_KINDS, PERMISSION_CODES } from "../lib/permissions/catalogue";
+import { abilityLastDay } from "../lib/permissions/ability-days";
 import { seesFullHealth } from "../lib/school/health-readers";
 import { oneClassNamed } from "../lib/school/presets";
 import {
@@ -17397,6 +17398,201 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ).toMatchObject({ message: expect.stringMatching(/row-level security/i) });
         // Only 3-A: 3-B's children, in the same Class, do not come with it.
         expect((await rowOf<{ c: string[] }>("select codes_for_child($1, $2) as c", [S1, s.stuPriB])).c).not.toContain("health.see");
+      });
+    });
+
+    describe("an ability given for one Section once the school has started the next session (20261226190000; #1741)", () => {
+      /** Inside inTx, on the owner connection: 2026-27 ended so many days ago (0: today is its last day), and 2027-28, dated from the day after. */
+      const yearEnded = async (ago: number) => {
+        await client.query("set local session_replication_role = replica");
+        await client.query(`update academic_sessions set ends_on = ${TODAY} - $2::int where id = $1`, [s.sess1, ago]);
+        await client.query("delete from academic_sessions where school_id = $1 and id <> $2 and starts_on > (select starts_on from academic_sessions where id = $2)", [S1, s.sess1]);
+        await client.query("set local session_replication_role = origin");
+        return insId(
+          `insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2027-28 (#1741)', ${TODAY} - $2::int + 1, ${TODAY} + 300) returning id`,
+          [S1, ago],
+        );
+      };
+      /** The school works in this session from now on: "Start 2027-28", or "Reopen 2026-27". */
+      const start = async (as: (uid: string | null) => Promise<void>, session: string) => {
+        await as(null);
+        await client.query("update schools set current_session_id = $1 where id = $2", [session, S1]);
+      };
+      type Given = { given?: boolean; scope?: "school" | "classes" | "section"; from?: string; to?: string };
+      const giveSql = (o: Given) =>
+        `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, section_id, valid_from, valid_to)
+         values ($1, $2, 'health.see', ${o.given ?? true}, '${o.scope ?? "section"}', ${o.scope === "classes" ? "array[$3::uuid]" : "null"},
+                 ${o.scope === undefined || o.scope === "section" ? "$3::uuid" : "null"}, ${o.from ?? "'2026-04-01'"}, ${o.to ?? "null"})`;
+      /** Anita (admin) gives Mr Amit Kumar (teacher of 7-A) "See health", for 3-A unless said otherwise. */
+      const give = async (as: (uid: string | null) => Promise<void>, o: Given = {}, who = TSEC) => {
+        const staff = await staffOf(who);
+        await as(ADM);
+        const where = o.scope === "classes" ? [s.lvl3] : o.scope === "school" ? [] : [s.secPriA];
+        const hint = await hintFrom(giveSql(o), [S1, staff, ...where]);
+        await as(null);
+        return hint;
+      };
+      const seesAarav = async (as: (uid: string | null) => Promise<void>, who = TSEC) => {
+        await as(who);
+        const sees = (await idsNow("student_health")).includes(s.shPriA);
+        const has = (await rowOf<{ h: boolean }>("select has_ability($1, 'health.see') as h", [S1])).h;
+        await as(null);
+        // A teacher holds the tick for the children they teach; the ability adds 3-A's.
+        expect(has).toBe(true);
+        return sees;
+      };
+
+      it("Mr Amit Kumar (teacher), given 'See health' for 3-A of 2026-27, keeps it after the year's last day while nobody has started 2027-28, and has it no more once Anita (admin) starts it (#1741)", async () => {
+        await inTx(async (as) => {
+          const next = await yearEnded(3);
+          expect(await seesAarav(as)).toBe(false);
+          expect(await give(as)).toBe("no error");
+          expect(await seesAarav(as)).toBe(true);
+          await start(as, next);
+          expect(await seesAarav(as)).toBe(false);
+        });
+      });
+
+      it("when 2027-28 is started before 2026-27's last day is over, the ability holds through that day (#1741)", async () => {
+        await inTx(async (as) => {
+          const next = await yearEnded(0);
+          await give(as);
+          await start(as, next);
+          expect(await seesAarav(as)).toBe(true);
+        });
+      });
+
+      it("the day after 2026-27's last day it opens nothing more (#1741)", async () => {
+        await inTx(async (as) => {
+          const next = await yearEnded(1);
+          await give(as);
+          await start(as, next);
+          expect(await seesAarav(as)).toBe(false);
+        });
+      });
+
+      it("once 2027-28 is started, Anita can still give one from 2026-27's last day, and none from the day after (#1741)", async () => {
+        for (const ago of [0, 3]) {
+          await inTx(async (as) => {
+            await start(as, await yearEnded(ago));
+            expect(await give(as, { from: `${TODAY} - ${ago}` })).toBe("no error");
+            expect(await give(as, { from: `${TODAY} - ${ago} + 1` })).toBe("ability_session_over");
+          });
+        }
+      });
+
+      it("when Anita reopens 2026-27 he has it back, with the last day she gave it; someone whose last day at the school has passed has nothing back (#1741)", async () => {
+        await inTx(async (as) => {
+          const next = await yearEnded(3);
+          await give(as, { to: `${TODAY} + 9` });
+          await start(as, next);
+          expect(await seesAarav(as)).toBe(false);
+          await start(as, s.sess1);
+          expect(await seesAarav(as)).toBe(true);
+          expect((await rowOf<{ d: number }>(`select valid_to - ${TODAY} as d from staff_abilities where code = 'health.see' and section_id = $1`, [s.secPriA])).d).toBe(9);
+          await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TSEC, S1]);
+          await as(TSEC);
+          expect(await idsNow("student_health")).not.toContain(s.shPriA);
+        });
+      });
+
+      it("one that was to begin only after 2026-27 never opens 3-A once 2027-28 is started, and Anita can't give a new one from then (#1741)", async () => {
+        await inTx(async (as) => {
+          const next = await yearEnded(3);
+          expect(await give(as, { from: TODAY })).toBe("no error");
+          expect(await seesAarav(as)).toBe(true);
+          await start(as, next);
+          expect(await seesAarav(as)).toBe(false);
+          expect(await give(as, { from: TODAY })).toBe("ability_session_over");
+          expect(await give(as, { from: `${TODAY} + 5` })).toBe("ability_session_over");
+          // One from while the year still ran is a record of that time, and opens nothing now.
+          expect(await give(as)).toBe("no error");
+          expect(await seesAarav(as)).toBe(false);
+        });
+      });
+
+      it("when Anita corrects 2026-27's last day after the start, the ability goes by the corrected day (#1741)", async () => {
+        await inTx(async (as) => {
+          const next = await yearEnded(3);
+          await give(as);
+          await start(as, next);
+          await client.query("set local session_replication_role = replica");
+          await client.query(`update academic_sessions set ends_on = ${TODAY} where id = $1`, [s.sess1]);
+          await client.query("set local session_replication_role = origin");
+          expect(await seesAarav(as)).toBe(true);
+        });
+      });
+
+      it("one given for the whole school or for Class III runs on, and one taken away for 3-A of 2026-27 stays taken away (#1741)", async () => {
+        for (const scope of ["school", "classes"] as const) {
+          await inTx(async (as) => {
+            const next = await yearEnded(3);
+            expect(await give(as, { scope })).toBe("no error");
+            await start(as, next);
+            expect(await seesAarav(as), scope).toBe(true);
+          });
+        }
+        await inTx(async (as) => {
+          const next = await yearEnded(3);
+          // 3-A's Class teacher sees its children's health by their kind.
+          expect(await seesAarav(as, CT3)).toBe(true);
+          await give(as, { given: false }, CT3);
+          await as(CT3);
+          expect(await idsNow("student_health")).not.toContain(s.shPriA);
+          await start(as, next);
+          await as(CT3);
+          expect(await idsNow("student_health")).not.toContain(s.shPriA);
+        });
+      });
+
+      /** The last day the screens say for the one ability on 3-A, from the row as Anita (admin) reads it. */
+      const lastDaySaid = async (as: (uid: string | null) => Promise<void>) => {
+        await as(ADM);
+        const row = await rowOf<{ code: string; given: boolean; valid_to: string | null; section: { starts_on: string; ends_on: string }; now_from: string }>(
+          `select a.code, a.given, a.valid_to::text, json_build_object('starts_on', y.starts_on, 'ends_on', y.ends_on) as section, n.starts_on::text as now_from
+             from staff_abilities a join sections x on x.id = a.section_id join academic_sessions y on y.id = x.session_id
+             join schools c on c.id = a.school_id join academic_sessions n on n.id = c.current_session_id
+            where a.section_id = $1`,
+          [s.secPriA],
+        );
+        await as(null);
+        return abilityLastDay({ code: row.code, given: row.given, to: row.valid_to }, { startsOn: row.section.starts_on, endsOn: row.section.ends_on }, row.now_from);
+      };
+
+      it("the last day Anita reads on the person's page is the one the database goes by (#1741)", async () => {
+        await inTx(async (as) => {
+          const next = await yearEnded(3);
+          // Begun today, three days after the year's last day: the case where a first day could hide the end.
+          await give(as, { from: TODAY });
+          const today = (await rowOf<{ d: string }>(`select (${TODAY})::text as d`, [])).d;
+          for (const session of [s.sess1, next, s.sess1]) {
+            await start(as, session);
+            const db = await seesAarav(as);
+            const to = await lastDaySaid(as);
+            expect(to === null || to >= today).toBe(db);
+          }
+        });
+      });
+
+      it("with 2027-28 started early, five days before 2026-27 ends, the last day Anita reads is 2026-27's own, whether she gave a later one or none, and it is the last day the ability opens 3-A (#1741)", async () => {
+        for (const to of [undefined, `${TODAY} + 90`]) {
+          await inTx(async (as) => {
+            const next = await yearEnded(-5);
+            await give(as, { to });
+            await start(as, next);
+            const said = await lastDaySaid(as);
+            expect(said).toBe((await rowOf<{ d: string }>(`select (${TODAY} + 5)::text as d`, [])).d);
+            expect(await seesAarav(as)).toBe(true);
+            // As the days go by: with the year's last day (and so the day said) today it still opens 3-A, and with it yesterday it does not.
+            for (const [ends, opens] of [[0, true], [-1, false]] as const) {
+              await client.query("set local session_replication_role = replica");
+              await client.query(`update academic_sessions set ends_on = ${TODAY} + $2::int where id = $1`, [s.sess1, ends]);
+              await client.query("set local session_replication_role = origin");
+              expect(await lastDaySaid(as)).toBe((await rowOf<{ d: string }>(`select (${TODAY} + $1::int)::text as d`, [ends])).d);
+              expect(await seesAarav(as)).toBe(opens);
+            }
+          });
+        }
       });
     });
 
@@ -36980,6 +37176,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("In the Office, Mrs Rao (teacher), given \"admit children\" for last year's 7-A alone, and Mrs Gupta (office account), who had it taken away for that Section, both handle a child who left it in March 2026, whom neither handled before (#1826)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const old = await insId("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2025-26', '2025-04-01', '2026-03-31') returning id", [S1]);
+          const oldA = await insId("insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, 'A') returning id", [S1, old, s.lvl7]);
+          await admitForSection(TSEC, true, oldA);
+          await guptaOutOfOffice();
+          await admitForSection(OFF, false, oldA);
+          const child = await unplaced(s.lvl7, "2025-06-01");
+          await client.query(
+            `insert into enrollments (school_id, student_id, admission_id, section_id, valid_from, valid_to, status)
+             select $1, $2, a.id, $3, '2025-06-01', '2026-03-20', 'withdrawn' from student_admissions a where a.student_id = $2`,
+            [S1, child, oldA],
+          );
+          await client.query("update student_admissions set left_on = '2026-03-20', leaving_reason = 'Moving to Pune' where student_id = $1", [child]);
+          for (const uid of [TSEC, OFF]) {
+            await as(uid);
+            expect(await admits(child)).toBe(false);
+            await as(null);
+            await client.query(
+              `insert into department_members (school_id, department_id, staff_id, valid_from)
+               select $1, d.id, st.id, ${TODAYD} from departments d join staff st on st.school_id = d.school_id and st.user_id = $2
+                where d.school_id = $1 and d.built_in_key = 'office'`,
+              [S1, uid],
+            );
+            await as(uid);
+            expect(await admits(child)).toBe(true);
+          }
+        });
+      });
+
       it("On the session's last day Mrs Iyer (teacher; Class teacher of 7-A), whose kind admits only her own children, and Mrs Rao (teacher), given \"admit children\" for 7-A alone, still handle a child just admitted to Class VII and one who left 7-A; the day after, neither does", async () => {
         await inTx(async (as) => {
           await as(null);
@@ -37001,7 +37228,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("Five days after the session ended, with last year's places in 7-A still open, Mrs Iyer (teacher; Class teacher of 7-A), whose kind admits only her own children, and Mrs Rao (teacher), given \"admit children\" for 7-A alone, each record a child's leaving on the session's last day, and the whole leaving is saved", async () => {
+      it("Five days after the session ended, the next one started and last year's places in 7-A still open, Mrs Iyer (teacher; Class teacher of 7-A), whose kind admits only her own children, and Mrs Rao (teacher), given \"admit children\" for 7-A alone, each record a child's leaving on the session's last day, and the whole leaving is saved", async () => {
         await inTx(async (as) => {
           await as(null);
           await admitsOwnChildren(TPRI);
@@ -37012,7 +37239,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           for (const [, child] of children) await place(child, s.secSec, -60, null, "active");
           await client.query("set local session_replication_role = replica");
           await client.query(`update academic_sessions set ends_on = ${TODAYD} - 5 where id = $1`, [s.sess1]);
+          // The school has started the next session, and nobody has moved these children yet (#1741). With the checks off: other cases leave a 2027-28 behind.
+          const next = await insId(`insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, 'The next (#1741)', ${TODAYD} - 4, ${TODAYD} + 300) returning id`, [S1]);
           await client.query("set local session_replication_role = origin");
+          await client.query("update schools set current_session_id = $1 where id = $2", [next, S1]);
           const lastDay = await dayIs(-5);
           for (const [uid, child] of children) {
             await as(uid);

@@ -20991,6 +20991,9 @@ export type Database = {
         }[]
       }
       separate_entry_twins: { Args: { p_twin_set: string }; Returns: undefined }
+      // Called only inside my_abilities() and staff_abilities_guard() (no grant to anyone); nullable by hand:
+      // null while the Section's year is not over (#1741).
+      section_year_over: { Args: { p_section: string }; Returns: string | null }
       set_admission_code: {
         Args: { p_code_hash: string; p_reference: string; p_replace: boolean; p_slug: string }
         Returns: Json

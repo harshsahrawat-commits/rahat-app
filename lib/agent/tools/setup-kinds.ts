@@ -30,6 +30,7 @@
 
 import { z } from "zod";
 import { formatDate } from "@/lib/dates";
+import { withLastDays } from "@/lib/permissions/ability-read";
 import { DEFAULT_KIND_KEYS, defaultKind, permission, type KindReach } from "@/lib/permissions/catalogue";
 import {
   accessHasTick,
@@ -89,7 +90,18 @@ export type PersonAbility = {
   sectionId: string | null;
   from: string;
   to: string | null;
+  /** The session of its Section, when that is not the school's current one. */
+  year?: string | null;
+  /** It would only begin after that session was over, so it never opens anything (#1741). */
+  endedWithYear?: boolean;
+  /** Whether the admin can still give it a last day, where that differs from having none (#1741). */
+  canEnd?: boolean;
 };
+
+/** Running with no last day of the admin's own: one the year ends can still be ended sooner. */
+const endable = (x: PersonAbility) => x.canEnd ?? x.to === null;
+/** Held on the day or later. */
+const holdsFrom = (x: PersonAbility, day: string) => !x.endedWithYear && (x.to === null || x.to >= day);
 
 /** One person's place in a department that can carry access, with the department's name as the school has it. */
 export type DepartmentPlace = AccessPlace & {
@@ -128,7 +140,7 @@ export const REAL_SETUP_KIND_READS: SetupKindReads = {
     return rows.map((p) => ({ id: p.id, name: p.full_name ?? p.email ?? "", kindId: p.kind_id, signsIn: p.user_id !== null || p.bus_user_id !== null, left: p.left_on !== null && p.left_on < ctx.today }));
   },
   async abilities(ctx) {
-    const rows =
+    const held =
       readData(
         await ctx.db
           .from("staff_abilities")
@@ -136,6 +148,7 @@ export const REAL_SETUP_KIND_READS: SetupKindReads = {
           .eq("school_id", ctx.schoolId)
           .order("valid_from", { ascending: false }),
       ) ?? [];
+    const rows = await withLastDays(ctx.db, ctx.schoolId, ctx.today, held);
     return rows.map((a) => ({
       id: a.id,
       staffId: a.staff_id,
@@ -146,6 +159,9 @@ export const REAL_SETUP_KIND_READS: SetupKindReads = {
       sectionId: a.section_id,
       from: a.valid_from,
       to: a.valid_to,
+      year: a.year,
+      endedWithYear: a.endedWithYear,
+      canEnd: a.canEnd,
     }));
   },
   async departmentPlaces(ctx) {
@@ -241,7 +257,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
     const at = (a: PersonAbility) => ({
       scope: a.scope,
       classNames: (a.classIds ?? []).map((id) => classes.find((c) => c.id === id)?.name ?? "").filter(Boolean),
-      section: a.sectionId ? (sections.find((x) => x.id === a.sectionId)?.label ?? "a Section of another session") : null,
+      section: a.sectionId ? (sections.find((x) => x.id === a.sectionId)?.label ?? `a Section of ${a.year ?? "another session"}`) : null,
     });
     const words = (a: PersonAbility) => abilityWords({ code: a.code, given: a.given, ...at(a) });
     /** Where an ability applies: "across the school", "in Class I", "in 4-A". */
@@ -308,7 +324,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
         const k = r.kinds.find((x) => x.id === p.kindId) ?? null;
         const [all, at, inDepartments] = await Promise.all([reads.abilities(ctx), places(), reads.departmentPlaces(ctx)]);
         const theirs = all.filter((x) => x.staffId === p.id);
-        const inForce = (x: PersonAbility) => x.to === null || x.to >= ctx.today;
+        const inForce = (x: PersonAbility) => holdsFrom(x, ctx.today);
         const now = theirs.filter(inForce);
         const earlier = theirs.filter((x) => !inForce(x));
         // What a place in Finance, Medical or Transport gives them today; a take-away for the whole school wins over it
@@ -339,7 +355,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
               (x) =>
                 `${at.words(x)} (${x.to === null ? `from ${formatDate(x.from)}` : `${formatDate(x.from)} to ${formatDate(x.to)}`}${office && takesOfficeWork(x) ? `; ${officeOutweighsWords(office.department)}` : ""})`,
             ),
-            ...(earlier.length > 0 ? { abilitiesEarlier: earlier.slice(0, 30).map((x) => `${at.words(x)} (${formatDate(x.from)} to ${formatDate(x.to)})`) } : {}),
+            ...(earlier.length > 0 ? { abilitiesEarlier: earlier.slice(0, 30).map((x) => `${at.words(x)} (${x.endedWithYear ? `ended with ${x.year}` : `${formatDate(x.from)} to ${formatDate(x.to)}`})`) } : {}),
             ...(through.size > 0 ? { throughDepartments: [...through] } : {}),
             ...(k?.builtInKey === ADMIN_KEY ? { noAbilities: NOT_FOR_ADMIN } : !p.signsIn || k?.noSignIn ? { noAbilities: `${p.name} ${nothingToGive(k)}` } : {}),
             ...(p.left ? { left: "They have left the school." } : {}),
@@ -521,7 +537,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
         (a.where === null && !section && classes.length === 0) || (x.scope === scope && (scope !== "section" || x.sectionId === section?.id) && (scope !== "classes" || sameClasses(x)));
 
       if (a.do === "end") {
-        const running = all.filter((x) => x.staffId === p.id && x.code === code && x.to === null);
+        const running = all.filter((x) => x.staffId === p.id && x.code === code && endable(x));
         const theirs = running.filter(placeFits);
         if (theirs.length === 0) {
           return running.length > 0
@@ -564,8 +580,8 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
         );
       /** An ability of their own that gives a code on the day or later, one with no last day first (#1626's third review). */
       const ownOf = (c: string): PersonAbility | undefined => {
-        const mine = all.filter((x) => x.staffId === p.id && x.code === c && x.given && (x.to === null || x.to >= day));
-        return mine.find((x) => x.to === null) ?? mine[0];
+        const mine = all.filter((x) => x.staffId === p.id && x.code === c && x.given && holdsFrom(x, day));
+        return mine.find(endable) ?? mine[0];
       };
       /**
        * How an ability of their own stops: one with no last day, by an end the bar can propose; one with a last day runs
@@ -573,7 +589,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
        * away from a day, which wins over it (#1626's third review).
        */
       const ownStops = (x: PersonAbility): { end?: string; lasts?: string } =>
-        x.to === null
+        endable(x)
           ? { end: `end what they were given on its own (${at.words(x)})` }
           : { lasts: `what they were given on its own (${at.words(x)}) holds until its last day, ${formatDate(x.to)}, unless it is taken away from an earlier day on their page under Staff` };
       /**
@@ -654,7 +670,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
           x.staffId === p.id &&
           x.code === code &&
           x.given === given &&
-          (x.to === null || x.to >= day) &&
+          holdsFrom(x, day) &&
           x.scope === scope &&
           (scope !== "section" || x.sectionId === section?.id) &&
           (scope !== "classes" || sameClasses(x)),
