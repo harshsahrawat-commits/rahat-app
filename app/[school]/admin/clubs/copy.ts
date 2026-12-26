@@ -33,6 +33,9 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
       since: (day: string) => `since ${day}`,
       from: (day: string) => `from ${day}`,
       until: (from: string, to: string) => `${from} to ${to}`,
+      /** The link to its own page: its children, and its captains. */
+      page: "Children",
+      pageAria: (name: string) => `Children of ${name}`,
     },
     fields: {
       name: "Name",
