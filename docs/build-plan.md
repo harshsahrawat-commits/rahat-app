@@ -383,7 +383,7 @@ builds, with what changed on 25 October.
   Sonnet 5.5 at low for the yes-or-no checks, the paid bank run on its own
   budget line.
 
-The build order (one database change in flight at a time; each pull request on
+The build order (one database push at a time; each pull request on
 a fresh branch, a review by a session that did not write it, both checks green,
 merged by its thread):
 
@@ -545,11 +545,12 @@ new member of staff or parent adds a space.
 
 ## 5. How the work moves
 
-- **One migration at a time.** Well over ten migrations across the whole build
-  (one per capability and two for the helper, one for the access fix, one for
-  the loader, and each flow's own). Each touches the same shared files (the tenant-isolation suite, the
-  checksum manifest, the generated types) and reaches the hosted database in
-  order, one exact commit at a time (`CLAUDE.md`, "How a change moves"). While
+- **One database push at a time, a single change or one group.** Well over ten
+  migrations across the whole build (one per capability and two for the
+  helper, one for the access fix, one for the loader, and each flow's own).
+  Each touches the same shared files (the tenant-isolation suite, the
+  checksum manifest, the generated types) and reaches the hosted database as
+  part of one exact commit (`CLAUDE.md`, "How a change moves"). While
   production holds no real school data, the GitHub job "Promote migration"
   applies it by itself once its review is clean and its checks green, after
   the thread tested its reverse, with no line from the owner, and the thread
@@ -616,10 +617,11 @@ a time. A cook is a builder, a station is a lane, and the oven is the database.
   Code's worktree page; Claude Code starts one with `claude --worktree <name>`).
   The first build step (#294) stops the local checks reading another
   worktree's files, which made them fail before it.
-- **One database change at a time, queued.** A lane that needs a migration
-  waits its turn; the other lane carries on with work that needs none. Each
-  migration still reaches the hosted database one exact commit at a time, as
-  section 5 says.
+- **One database push at a time, queued; reviewed changes go in groups of up
+  to five** (`docs/operations.md`, "Several changes in one group"). A lane that
+  needs a migration waits its turn; the other lane carries on with work that
+  needs none. Each push still reaches the hosted database as one exact commit,
+  as section 5 says.
 - **Someone who did not write it reviews.** Every pull request gets a review
   under `CLAUDE.md`'s rules from a reviewer that wrote none of it: the
   project's reviewer thread, replaced regularly (`docs/code-review.md`; the
