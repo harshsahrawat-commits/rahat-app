@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 35c60623
+verified: 2026-12-26 at 0ebb44ad
 ---
 
 # How Rahat understands a school
@@ -634,7 +634,12 @@ owner chose on 5 December 2026 (audit F-105).
   Section's attendance (audit F-046, F-266; [part 9](#attendance); she names
   one on the class attendance page, "Name a teacher for a day"). School
   set-up no longer offers one, and since the access rule's tidy-up the
-  database knows no such responsibility (#198).
+  database knows no such responsibility (#198). A school may still name a
+  duty of its own "Co-class teacher", which is a plain duty like any other:
+  it reaches nothing a Class teacher reaches, neither the children's records
+  nor their fees, families are not offered its holder as their child's Class
+  teacher, and the Section's Teachers card does not list it (#1567,
+  `20261224170000_there_is_no_co_class_teacher.sql`).
 - A Section has **one Class teacher at a time** (the owner, 3 October 2026).
   Decided by Harsh on 5 Dec 2026 (audit F-127): one is the default; a school
   that really runs two equal Class teachers asks the Rahat team, which builds
