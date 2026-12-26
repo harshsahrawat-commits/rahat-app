@@ -9411,6 +9411,8 @@ export type Database = {
           school_id: string
           staff_id: string | null
           student_id: string | null
+          told_before: string[]
+          told_due: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -9435,6 +9437,8 @@ export type Database = {
           school_id: string
           staff_id?: string | null
           student_id?: string | null
+          told_before?: string[]
+          told_due?: string | null
           updated_at?: string
         }
         Update: {
@@ -9458,6 +9462,8 @@ export type Database = {
           school_id?: string
           staff_id?: string | null
           student_id?: string | null
+          told_before?: string[]
+          told_due?: string | null
           updated_at?: string
         }
         Relationships: [

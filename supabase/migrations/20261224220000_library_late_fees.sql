@@ -14,11 +14,12 @@
 --      nothing has no late fee.
 --   §2 The terms are copied onto each loan as the book is given to a child,
 --      because that is what the family was told: a school that changes its
---      late fee changes it for books given from then on.
+--      late fee changes it for books given from then on. The return date the
+--      family was told is kept beside them.
 --   §3 library_late_fees: when a child's late book comes back, or is marked
 --      lost, what it costs. Only days after the return date the family was
 --      told are charged: none before the loan was typed into Rahat, and none
---      because a last day was typed afterwards. Staff pay none.
+--      because a last day or the calendar changed afterwards. Staff pay none.
 --   §4 One place to pay. While the school's fee plan for its current session is in
 --      Rahat, the late fees of a month are one line of the child's fees,
 --      "Library late fee", under a head Rahat adds to the plan: paid,
@@ -85,6 +86,12 @@ alter table public.library_loans
   -- The day a loan was typed into Rahat, when the book was late already: the
   -- family was told of no late fee before it, so only days after it cost.
   add column late_from date,
+  -- The return date the family was told when the book was given or last
+  -- renewed, and beside each renewal the one told before it. due_before holds
+  -- the day a renewal found the book due by the calendar of that day, which
+  -- may have changed since the family was told.
+  add column told_due date,
+  add column told_before date[] not null default '{}',
   add constraint library_loans_late_fee_check check (
     (late_fee_charged is null) = (late_fee_amount is null)
     and (late_fee_charged is null or (late_fee_charged in ('day', 'book') and student_id is not null))
@@ -95,9 +102,9 @@ create or replace function public.library_loan_terms() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   update public.library_loans l
-     set late_fee_charged = r.charged, late_fee_amount = r.amount, late_fee_most = r.most,
-         late_from = (select (now() at time zone 'Asia/Kolkata')::date from public.library_loans_out(l.school_id, p_loan => l.id) o where o.days_late > 0)
-    from public.library_late_fee_rules r
+     set late_fee_charged = r.charged, late_fee_amount = r.amount, late_fee_most = r.most, told_due = o.due_on,
+         late_from = case when o.days_late > 0 then (now() at time zone 'Asia/Kolkata')::date end
+    from public.library_late_fee_rules r, public.library_loans_out(new.school_id, p_loan => new.id) o
    where l.id = new.id and r.school_id = l.school_id and r.charged <> 'none';
   return null;
 end;
@@ -107,15 +114,38 @@ create trigger library_loan_terms after insert on public.library_loans
   for each row when (new.student_id is not null and new.ended_on is null)
   execute function public.library_loan_terms();
 
+-- A new return date, by a renewal or set right by hand, is told as the first
+-- one was: the day library_renew() answers.
+create or replace function public.library_loan_told() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.library_loans l
+     set told_due = o.due_on,
+         told_before = case when cardinality(new.renewed_on) > cardinality(old.renewed_on) then l.told_before || old.told_due else l.told_before end
+    from public.library_loans_out(new.school_id, p_loan => new.id) o
+   where l.id = new.id;
+  return null;
+end;
+$$;
+revoke execute on function public.library_loan_told() from public, anon, authenticated, service_role;
+create trigger library_loan_told after update of due_on on public.library_loans
+  for each row when (new.late_fee_charged is not null and new.ended_on is null)
+  execute function public.library_loan_told();
+
 -- The days a loan is charged for by a day: past each return date it has had,
--- up to its renewal or that day. They are the dates the family was told, so a
--- last day typed afterwards, which makes the book due earlier, adds none.
+-- up to its renewal or that day. A return date is the one the family was told,
+-- so neither a last day typed nor a holiday opened afterwards adds a day; when
+-- it is later by the calendar and the last day as they stand now, the later
+-- one, because the school was closed or the child was admitted again.
 -- Callable by no one.
 create or replace function public.library_days_charged(p_loan uuid, p_on date) returns integer
 language sql stable security definer set search_path = '' as $$
-  select (coalesce((select sum(greatest(least(p_on, h.renewed) - greatest(h.due, l.late_from), 0)) from unnest(l.renewed_on, l.due_before) h(renewed, due)), 0)
-          + greatest(p_on - greatest((select o.open_on from public.library_open_days(l.school_id, array[l.student_id], array[l.due_on]) o), l.late_from), 0))::integer
+  select (coalesce((select sum(greatest(least(p_on, h.renewed) - greatest(h.due, h.told, l.late_from), 0))
+                      from unnest(l.renewed_on, l.due_before, l.told_before) h(renewed, due, told)), 0)
+          + greatest(p_on - greatest(least(o.open_on, a.left_on), l.told_due, l.late_from), 0))::integer
     from public.library_loans l
+    cross join lateral public.library_open_days(l.school_id, array[l.student_id], array[l.due_on]) o
+    left join lateral public.library_admission_on(l.school_id, l.student_id, (now() at time zone 'Asia/Kolkata')::date) a on true
    where l.id = p_loan;
 $$;
 revoke execute on function public.library_days_charged(uuid, date) from public, anon, authenticated, service_role;

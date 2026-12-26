@@ -82,11 +82,13 @@ none, and staff owe none.
 |---|---|
 | `library_late_fee_rules` | A school's own late fee: `charged` (`none`, `day`, `book`), `amount`, `most`. |
 | `library_loans.late_fee_charged`, `late_fee_amount`, `late_fee_most` | The terms a child's book was given on, because the family was told them: a later change is for books given after it. `late_from`: the day the loan was typed into Rahat, when the book was late already; the days before it are free. |
+| `library_loans.told_due`, `told_before` | The return date the family was told when the book was given or last renewed, and beside each renewal the one told before it. |
 | `library_late_fees` | What a late book cost, made when it comes back or is lost: the days, the amount, whether it was waived (who, when, why), and what the Library itself took of it (`taken`). |
 
-Every calendar day after the return date the family was told counts: a last day
-typed afterwards adds none, and with no most of its own a book never costs above
-₹1,00,000. A late fee joins the child's fees as Rahat's own
+Every calendar day after the return date the family was told counts
+(`library_days_charged()`): a last day typed or a holiday opened afterwards adds
+none, a day the school closes afterwards moves the first charged day on, and with
+no most of its own a book never costs above ₹1,00,000. A late fee joins the child's fees as Rahat's own
 head, "Library late fee", in the month the book came back, when the session has
 a fee plan and the school uses Fees (never counted on the fee certificate for
 income tax, and Accounts has nothing to mark): the family pays it there with the rest,

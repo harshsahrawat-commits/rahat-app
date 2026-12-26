@@ -70759,6 +70759,219 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    /** On the owner connection: moves a date the database fixes once recorded, to stand in for time that has passed. */
+    async function fixedDates(sql: string, params: unknown[]): Promise<void> {
+      await client.query("set local session_replication_role = replica");
+      await client.query(sql, params);
+      await client.query("set local session_replication_role = origin");
+    }
+    /** On the owner connection: the days an open loan would be charged for by a day still to come. */
+    const chargedOn = async (loan: string, day: string) => one(await client.query<{ n: number }>("select library_days_charged($1, $2) as n", [loan, day])).n;
+
+    /** On the owner connection: a holiday that began on a day is taken off the school calendar. */
+    const holidayTakenBack = (from: string) =>
+      client.query("update calendar_days set removed_at = now() where school_id = $1 and kind = 'closed' and starts_on = $2 and removed_at is null", [S1, from]);
+
+    it("late fee: Aarav's last day is saved already when Mrs Joshi asks for a book back ten days after it: his family is told his last day, and a week after that day he owes 7 days", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        await lateFee("day", 1);
+        await as(null);
+        const last = await dayOf(3);
+        await client.query("update enrollments set valid_to = $2, status = 'withdrawn' where student_id = $1 and valid_to is null", [s.stuPriA, last]);
+        await client.query("update student_admissions set left_on = $2, leaving_reason = 'Moved city' where student_id = $1", [s.stuPriA, last]);
+        await as(LIBN);
+        const given = await issue("1041", { child: s.stuPriA }, null, await dayOf(13));
+        expect(given.due_on).toBe(last);
+        await as(null);
+        expect(await chargedOn(given.loan_id, last)).toBe(0);
+        expect(await chargedOn(given.loan_id, await dayOf(10))).toBe(7);
+        // He left and is admitted again before the day she asked for: the book is due on that day, and only the days after it count.
+        await fixedDates("update student_admissions set left_on = $2 where student_id = $1", [s.stuPriA, await dayOf(-1)]);
+        await client.query("insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, $3, $4)", [S1, s.stuPriA, await dayOf(0), s.lvl3]);
+        expect(await chargedOn(given.loan_id, await dayOf(13))).toBe(0);
+        expect(await chargedOn(given.loan_id, await dayOf(14))).toBe(1);
+      });
+    });
+
+    it("late fee: a family told the next open day owes nothing when it brings the book back on that day, although the school has opened the holiday before it since; a day closed since is not charged either", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        const [fifth, sixth, seventh] = [await dayOf(5), await dayOf(6), await dayOf(7)];
+        await schoolDays("closed", fifth, sixth);
+        await library(as);
+        await lateFee("book", 10);
+        const given = await issue("1041", { child: s.stuPriA }, null, fifth);
+        expect(given.due_on).toBe(seventh);
+        await as(null);
+        await holidayTakenBack(fifth);
+        expect((await loanNow(given.loan_id)).due_on).toBe(fifth);
+        expect(await chargedOn(given.loan_id, seventh)).toBe(0);
+        expect(await chargedOn(given.loan_id, await dayOf(9))).toBe(2);
+        // The day they were told is closed too, after they were told: the next day is the first they can bring it.
+        await schoolDays("closed", fifth, seventh);
+        expect(await chargedOn(given.loan_id, await dayOf(8))).toBe(0);
+        expect(await chargedOn(given.loan_id, await dayOf(9))).toBe(1);
+      });
+    });
+
+    it("late fee: a book renewed on the very day the family was told costs nothing for the days before it that the school opened since", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        const [first, today] = [await dayOf(-2), await dayOf(0)];
+        await schoolDays("closed", first, await dayOf(-1));
+        await library(as);
+        await lateFee("day", 1);
+        const given = await issue("1041", { child: s.stuPriA }, await dayOf(-10), first);
+        expect(given.due_on).toBe(today);
+        await as(null);
+        await holidayTakenBack(first);
+        await as(LIBN);
+        await client.query("select library_renew($1, $2)", [given.loan_id, await dayOf(5)]);
+        await as(null);
+        expect(await chargedOn(given.loan_id, await dayOf(5))).toBe(0);
+        expect(await chargedOn(given.loan_id, await dayOf(7))).toBe(2);
+      });
+    });
+
+    it("late fee: a book already 3 days late when it was typed into Rahat, then renewed the same day, costs nothing for those 3 days", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        await lateFee("day", 1);
+        const typed = await issue("1041", { child: s.stuPriA }, await dayOf(-10), await dayOf(-3));
+        await client.query("select library_renew($1, $2)", [typed.loan_id, await dayOf(5)]);
+        await back(typed.loan_id);
+        expect(await lateFees()).toEqual([]);
+      });
+    });
+
+    it("late fee: a school's books cost its own late fee, never another school's: nothing while it has typed none, and ₹1 a day beside another's ₹5", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await client.query(RULE, [S2, "day", 5, null]);
+        await library(as);
+        await back(await lateBook(as, "1041", 7));
+        expect(await lateFees()).toEqual([]);
+        await lateFee("day", 1);
+        await back(await lateBook(as, "1042", 7));
+        expect((await lateFees()).map((f) => f.amount)).toEqual(["7.00"]);
+      });
+    });
+
+    /** On the owner connection: the session before the one running now, with Aarav's place in it. */
+    async function lastSession(): Promise<{ id: string; ends_on: string }> {
+      const before = one(
+        await client.query<{ id: string; ends_on: string }>(
+          `insert into academic_sessions (school_id, name, starts_on, ends_on)
+           select school_id, 'The session before', (starts_on - interval '1 year')::date, starts_on - 1 from academic_sessions where id = $1
+           returning id, ends_on::text`,
+          [s.sess1],
+        ),
+      );
+      await fixedDates("update student_admissions a set admitted_on = ses.starts_on from academic_sessions ses where ses.id = $1 and a.student_id = $2", [before.id, s.stuPriA]);
+      const section = await insSection(S1, before.id, s.lvl3, "A");
+      await client.query(
+        `insert into enrollments (school_id, student_id, admission_id, section_id, session_id, status, valid_from, valid_to)
+         select $1, $2, a.id, $3, ses.id, 'completed', ses.starts_on, ses.ends_on
+           from academic_sessions ses, student_admissions a where ses.id = $4 and a.student_id = $2`,
+        [S1, s.stuPriA, section, before.id],
+      );
+      return before;
+    }
+
+    it("late fee: a child in his second year has it in this session's fees; one left over from last session is not asked for in them", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        const { session } = await feesWithPlan();
+        const before = await lastSession();
+        await library(as);
+        await lateFee("day", 1);
+        await back(await lateBook(as, "1041", 7));
+        await as(null);
+        expect((await client.query("select session_id from library_late_fees")).rows).toEqual([{ session_id: session }]);
+        // That one was last session's, and he brings another back 3 days late now.
+        await client.query("update library_late_fees set session_id = $1, month = date_trunc('month', $2::date)::date", [before.id, before.ends_on]);
+        await as(LIBN);
+        await back(await lateBook(as, "1042", 3));
+        await as(FEEACC2);
+        expect(await inFees(session)).toMatchObject([{ month: await thisMonth(), due: "3.00" }]);
+      });
+    });
+
+    it("late fee: a place already typed for next session does not take it, nor does a place entered by mistake", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        const before = await lastSession();
+        await library(as);
+        await lateFee("day", 1);
+        await as(null);
+        // This session's place is there; the next one begins only tomorrow.
+        const today = await dayOf(0);
+        await client.query("update enrollments set valid_to = $2, status = 'completed' where student_id = $1 and session_id = $3", [s.stuPriA, today, s.sess1]);
+        await client.query("delete from academic_sessions where school_id = $1 and starts_on > $2 and not exists (select 1 from enrollments e where e.session_id = academic_sessions.id)", [S1, today]);
+        await client.query("update academic_sessions set ends_on = $2 where id = $1", [s.sess1, today]);
+        const next = one(
+          await client.query<{ id: string }>("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, 'The session after', $2, ($2::date + interval '1 year')::date) returning id", [S1, await dayOf(1)]),
+        ).id;
+        const section = await insSection(S1, next, s.lvl3, "A");
+        await client.query(
+          "insert into enrollments (school_id, student_id, admission_id, section_id, session_id, status, valid_from) select $1, $2, a.id, $3, $4, 'active', $5 from student_admissions a where a.student_id = $2",
+          [S1, s.stuPriA, section, next, await dayOf(1)],
+        );
+        await as(LIBN);
+        await back(await lateBook(as, "1041", 7));
+        await as(null);
+        const SESSIONS = "select session_id, month::text from library_late_fees where loan_id = $1";
+        expect((await client.query("select session_id from library_late_fees")).rows).toEqual([{ session_id: s.sess1 }]);
+        // His place this session was a mistake: he was last here in the session before.
+        await fixedDates("update enrollments set status = 'entered_in_error', valid_to = valid_from - 1 where student_id = $1 and session_id = $2", [s.stuPriA, s.sess1]);
+        await as(LIBN);
+        const second = await lateBook(as, "1042", 3);
+        await back(second);
+        await as(null);
+        expect((await client.query(SESSIONS, [second])).rows).toEqual([{ session_id: before.id, month: `${before.ends_on.slice(0, 7)}-01` }]);
+      });
+    });
+
+    it("late fee: waiving one and marking one paid each hold the child's fees until they are done, so neither can happen while Accounts records a payment of it", async () => {
+      // Another connection asks for the lock a payment in Fees takes, while the press is not yet committed (inTx never commits).
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const free = async () =>
+        one(await other.query<{ free: boolean }>("select pg_try_advisory_xact_lock(hashtextextended('fees.child:' || $1::text || ':' || $2::text, 0)) as free", [S1, s.stuPriA])).free;
+      try {
+        for (const [press, extra] of [[WAIVE, ["Was ill"]], [PAID, []]] as const) {
+          await inTx(async (as) => {
+            await everyDayOpen();
+            await library(as);
+            await lateFee("day", 1);
+            await back(await lateBook(as, "1041", 7));
+            const { fee_id } = (await lateFees())[0]!;
+            expect(await free(), press).toBe(true);
+            await client.query(press, [fee_id, ...extra]);
+            expect(await free(), press).toBe(false);
+          });
+        }
+        // The payment itself takes the same one.
+        await inTx(async (as) => {
+          await everyDayOpen();
+          const { session } = await feesWithPlan();
+          await library(as);
+          await lateFee("day", 1);
+          await back(await lateBook(as, "1041", 7));
+          await as(FEEACC2);
+          expect(await free()).toBe(true);
+          await client.query(PAY, payIt(session, (await inFees(session))[0]!, 7));
+          expect(await free()).toBe(false);
+        });
+      } finally {
+        await other.end();
+      }
+    });
+
     it("the Library's functions are for signed-in people, and the helpers that check no access are for nobody", async () => {
       const can = async (role: string, fn: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
@@ -70771,7 +70984,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await can("anon", fn), fn).toBe(false);
       }
       for (const fn of ["library_admission_on(uuid, uuid, date)", "library_class_on(uuid, uuid, date)", "library_open_days(uuid, uuid[], date[])", "library_rule_for(uuid, uuid, uuid, date)", "library_borrower_there(uuid, uuid, uuid, date)", "library_loans_out(uuid, uuid, uuid, uuid)", "library_sheet_rows(jsonb)",
-        "library_late_fee_for(text, numeric, numeric, integer)", "library_days_charged(uuid, date)", "library_loan_terms()", "library_loan_ended()", "library_fee_head(uuid, uuid)", "fee_plans_library_head()", "fee_heads_library_guard()", "library_fee_in_fees(uuid, uuid)", "library_late_fees_of(uuid, uuid)"]) {
+        "library_late_fee_for(text, numeric, numeric, integer)", "library_days_charged(uuid, date)", "library_loan_terms()", "library_loan_told()", "library_loan_ended()", "library_fee_head(uuid, uuid)", "fee_plans_library_head()", "fee_heads_library_guard()", "library_fee_in_fees(uuid, uuid)", "library_late_fees_of(uuid, uuid)"]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
       for (const table of ["library_books", "library_copies", "library_rules", "library_loans", "library_late_fee_rules", "library_late_fees"]) {

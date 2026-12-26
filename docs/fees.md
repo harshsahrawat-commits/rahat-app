@@ -2,7 +2,7 @@
 purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, the yearly fee certificate for income tax, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
 read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments, Payments to confirm, Fees not paid or the principal's fees tile, fee_child_months() or fee_school_months(), the fee certificate for income tax (fee_tax_certificates, fees_make_tax_certificate(), which heads count), the tick fees.manage, the parent fee endpoints, or any fees screen
 kind: living
-verified: 2026-12-22 at e1f0637
+verified: 2026-12-26 at d43897e7
 ---
 # Fees
 
@@ -39,8 +39,9 @@ Class teacher and the principal.
 
 `fee_child_months(school, child, session)` gives a child's lines, month by
 month and head by head: amount, concession, due, due date. A month counts from
-the month of admission to the month of the last day, while the child holds a
-place in a Section of that session (the place that month decides the Class).
+the month of admission to the month of the last day, except a library late fee,
+in the month the book came back, while the child holds a place in a Section of
+that session (the place that month decides the Class).
 `fee_school_months(school, session)` gives every child's monthly total, for
 whoever keeps fees and the principal. Both refuse anyone else with
 `fees_not_yours`.
