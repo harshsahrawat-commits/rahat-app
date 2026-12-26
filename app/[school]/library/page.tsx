@@ -149,7 +149,7 @@ function PersonBook({ school, loan, keep, today, days, feeSoFar, allowedBy, mrp,
             word: W.other,
             label: W.otherFor(loan.title),
             step: (
-              <div className="grid items-end gap-x-6 gap-y-5 sm:grid-cols-2">
+              <div className="grid items-start gap-x-6 gap-y-5 sm:grid-cols-2">
                 <SaveForm action={returnBook.bind(null, school)} className="flex flex-col items-start gap-3">
                   <input type="hidden" name="loan" value={loan.id} />
                   <Kept {...keep} />
