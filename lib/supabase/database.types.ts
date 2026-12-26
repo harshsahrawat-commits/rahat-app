@@ -7719,6 +7719,53 @@ export type Database = {
           },
         ]
       }
+      feedback_pictures: {
+        Row: {
+          created_at: string
+          erase_tries: number
+          erased_at: string | null
+          erasing_since: string | null
+          feedback_id: string
+          last_day: string
+          school_id: string
+          sha256: string
+          size_bytes: number
+          storage_path: string
+        }
+        Insert: {
+          created_at?: string
+          erase_tries?: number
+          erased_at?: string | null
+          erasing_since?: string | null
+          feedback_id: string
+          last_day: string
+          school_id: string
+          sha256: string
+          size_bytes: number
+          storage_path: string
+        }
+        Update: {
+          created_at?: string
+          erase_tries?: number
+          erased_at?: string | null
+          erasing_since?: string | null
+          feedback_id?: string
+          last_day?: string
+          school_id?: string
+          sha256?: string
+          size_bytes?: number
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_pictures_feedback_id_school_id_fkey"
+            columns: ["feedback_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "feedback_to_rahat"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       feedback_reviews: {
         Row: {
           batch_id: string | null
@@ -10004,6 +10051,7 @@ export type Database = {
       }
       library_loans: {
         Row: {
+          allowed_by: string | null
           copy_id: string
           created_at: string
           days_kept_late: number
@@ -10030,6 +10078,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          allowed_by?: string | null
           copy_id: string
           created_at?: string
           days_kept_late?: number
@@ -10055,6 +10104,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          allowed_by?: string | null
           copy_id?: string
           created_at?: string
           days_kept_late?: number
@@ -10891,6 +10941,51 @@ export type Database = {
             columns: ["student_id", "school_id"]
             isOneToOne: false
             referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      notice_added_files: {
+        Row: {
+          content_type: string
+          file_id: string
+          id: string
+          name: string
+          notice_id: string
+          position: number
+          school_id: string
+        }
+        Insert: {
+          content_type: string
+          file_id: string
+          id?: string
+          name: string
+          notice_id: string
+          position: number
+          school_id: string
+        }
+        Update: {
+          content_type?: string
+          file_id?: string
+          id?: string
+          name?: string
+          notice_id?: string
+          position?: number
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notice_added_files_file_id_school_id_fkey"
+            columns: ["file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_added_files_notice_id_school_id_fkey"
+            columns: ["notice_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "notices"
             referencedColumns: ["id", "school_id"]
           },
         ]
@@ -16130,6 +16225,74 @@ export type Database = {
           },
         ]
       }
+      student_last_days: {
+        Row: {
+          admission_id: string
+          ended: Json | null
+          id: string
+          last_day: string
+          recorded_at: string
+          recorded_by: string | null
+          school_id: string
+          student_id: string
+          was_last_day: string | null
+          why: string | null
+        }
+        Insert: {
+          admission_id: string
+          ended?: Json | null
+          id?: string
+          last_day: string
+          recorded_at?: string
+          recorded_by?: string | null
+          school_id: string
+          student_id: string
+          was_last_day?: string | null
+          why?: string | null
+        }
+        Update: {
+          admission_id?: string
+          ended?: Json | null
+          id?: string
+          last_day?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          school_id?: string
+          student_id?: string
+          was_last_day?: string | null
+          why?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_last_days_admission_id_student_id_school_id_fkey"
+            columns: ["admission_id", "student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "student_admissions"
+            referencedColumns: ["id", "student_id", "school_id"]
+          },
+          {
+            foreignKeyName: "student_last_days_recorded_by_school_id_fkey"
+            columns: ["recorded_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "student_last_days_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_last_days_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       student_leaves: {
         Row: {
           ends_on: string
@@ -18270,6 +18433,13 @@ export type Database = {
           title: string
         }[]
       }
+      claim_old_feedback_pictures: {
+        Args: { p_limit?: number }
+        Returns: {
+          feedback_id: string
+          storage_path: string
+        }[]
+      }
       claim_request: {
         Args: { p_request_id: string }
         Returns: {
@@ -18357,6 +18527,10 @@ export type Database = {
           version: number
           words: Json
         }[]
+      }
+      correct_last_day: {
+        Args: { p_from: string; p_on: string; p_student: string; p_why: string }
+        Returns: Json
       }
       correct_memory: {
         Args: { p_about_on?: string; p_body: string; p_due_on?: string; p_entry: string; p_key: string }
@@ -18990,6 +19164,17 @@ export type Database = {
           waiting: number
         }[]
       }
+      // Called only inside record_feedback_picture() (no grant to anyone).
+      feedback_picture_last_day: { Args: { p_days: number; p_sent_at: string }; Returns: string }
+      feedback_pictures_erased: { Args: { p_pieces: string[] }; Returns: number }
+      feedback_pictures_to_open: {
+        Args: { p_pieces: string[] }
+        Returns: {
+          feedback_id: string
+          last_day: string
+          storage_path: string
+        }[]
+      }
       feedback_piece_view: { Args: { p_piece: string }; Returns: Json }
       // Called only inside the review's functions (no grant to anyone).
       feedback_review_set_aside: {
@@ -19244,10 +19429,10 @@ export type Database = {
         Returns: undefined
       }
       first_school_day_from: { Args: { p_day: string; s: string }; Returns: string }
-      fit_reading_failed: { Args: { p_request: string; p_run: string }; Returns: string }
+      fit_reading_failed: { Args: { p_read_at?: string; p_request: string; p_run: string }; Returns: string }
       // Kept by hand: p_rule is null when the request goes against none of the three protective rules, p_words when Rahat wrote nothing.
       fit_request_read: {
-        Args: { p_cards: string[]; p_request: string; p_rule: string | null; p_run: string; p_words: string | null }
+        Args: { p_cards: string[]; p_read_at?: string; p_request: string; p_rule: string | null; p_run: string; p_words: string | null }
         Returns: string
       }
       forget_everything: { Args: { p_school_id: string }; Returns: undefined }
@@ -19926,6 +20111,7 @@ export type Database = {
       library_give_by_title: {
         Args: {
           p_accession_no: string | null
+          p_allow?: boolean
           p_author: string | null
           p_due?: string
           p_on?: string
@@ -19941,6 +20127,7 @@ export type Database = {
       }
       library_give_new_copy: {
         Args: {
+          p_allow?: boolean
           p_author: string | null
           p_due?: string
           p_on?: string
@@ -19956,6 +20143,7 @@ export type Database = {
       }
       library_issue: {
         Args: {
+          p_allow?: boolean
           p_copy: string
           p_due?: string
           p_on?: string
@@ -19972,6 +20160,7 @@ export type Database = {
         Returns: number
       }
       library_late_fee_paid: { Args: { p_fee: string }; Returns: undefined }
+      library_late_fee_unpaid: { Args: { s: string; stu: string }; Returns: boolean }
       library_late_fees_of: {
         Args: { s: string; stu: string }
         Returns: {
@@ -20748,6 +20937,14 @@ export type Database = {
         Args: { p_student: string; s: string }
         Returns: string
       }
+      notice_added_file: {
+        Args: { p_file: string; p_notice: string }
+        Returns: {
+          content_type: string
+          original_name: string
+          storage_path: string
+        }[]
+      }
       // Called only inside the notices' functions (no grant to anyone).
       notice_audience_label: {
         Args: { p_audience: string; p_targets: string[]; s: string }
@@ -20783,6 +20980,7 @@ export type Database = {
       choose_files_receiver: { Args: { p_school: string; p_staff: string; p_receiver: string | null }; Returns: undefined }
       // Rahat's server only (the service role).
       documents_pass_on_leavers: { Args: { p_limit: number }; Returns: number }
+      notice_files_open_to_me: { Args: { p_notice: string }; Returns: boolean }
       notice_files_given: {
         Args: { p_notice: string }
         Returns: {
@@ -20883,7 +21081,12 @@ export type Database = {
       open_next_year_list: { Args: { p_class_level: string; p_session: string }; Returns: string }
       paper_form_families: {
         Args: { p_notices: string[] }
-        Returns: { notice_id: string; signed_on: string | null; student_id: string }[]
+        Returns: {
+          notice_id: string
+          record_again: boolean
+          signed_on: string | null
+          student_id: string
+        }[]
       }
       // Called only inside record_signed_on_paper() (no grant to anyone).
       paper_form_follower: { Args: { p_notice: string; p_student: string }; Returns: boolean }
@@ -21473,6 +21676,10 @@ export type Database = {
           student_id: string
         }[]
       }
+      preview_last_day: {
+        Args: { p_from: string; p_on: string; p_student: string }
+        Returns: Json
+      }
       progress_card_areas_ok: { Args: { a: Json }; Returns: boolean }
       progress_card_children: { Args: { p_section: string; p_term: string }; Returns: string[] }
       progress_card_classes: { Args: { s: string }; Returns: string[] }
@@ -21646,6 +21853,10 @@ export type Database = {
       record_entry_originals: {
         Args: { p_application_id: string; p_kinds: string[] }
         Returns: number
+      }
+      record_feedback_picture: {
+        Args: { p_days: number; p_feedback: string; p_path: string; p_sha256: string; p_writer: string }
+        Returns: boolean
       }
       record_note_checks: {
         Args: { p_application: string; p_student: string; s: string }
@@ -22015,7 +22226,10 @@ export type Database = {
       }
       // Kept by hand: the day counted up to, "close" and the source may be
       // left empty (the school year's last day, 5 days, none).
-      salary_question_contact: { Args: { p_asker: string; s: string }; Returns: string }
+      salary_question_contact:
+        | { Args: { p_asker: string; s: string }; Returns: string }
+        | { Args: { p_asker: string; p_besides: string; s: string }; Returns: string }
+      salary_question_finance: { Args: { p_asker: string; p_besides: string; s: string }; Returns: string }
       // Kept by hand: empty for a caller who may not send a request at the school.
       salary_question_needed_by: { Args: { s: string }; Returns: string | null }
       save_attendance_rule: {
@@ -22219,6 +22433,14 @@ export type Database = {
       }
       send_notice_carrying: {
         Args: { p_asks_file?: string; p_asks_reply?: boolean; p_audience: string; p_body?: string; p_due_on?: string; p_families_sign?: number; p_issue_id?: string; p_lead_days?: number; p_request_key: string; p_school_id: string; p_targets: string[]; p_template_id?: string; p_title: string; p_urgent?: boolean }
+        Returns: {
+          no_sign_in_count: number
+          notice_id: string
+          recipient_count: number
+        }[]
+      }
+      send_notice_with_files: {
+        Args: { p_asks_file?: string; p_asks_reply?: boolean; p_audience: string; p_body?: string; p_due_on?: string; p_families_sign?: number; p_files: string[]; p_issue_id?: string; p_lead_days?: number; p_request_key: string; p_school_id: string; p_targets: string[]; p_title: string; p_urgent?: boolean }
         Returns: {
           no_sign_in_count: number
           notice_id: string
@@ -23044,6 +23266,7 @@ export type Database = {
       transport_on: { Args: { s: string }; Returns: boolean }
       unlock_document: { Args: { p_document: string }; Returns: undefined }
       unpin_page: { Args: { p_pin: string }; Returns: undefined }
+      unrecorded_feedback_pictures: { Args: { p_limit?: number }; Returns: string[] }
       unshare_document: { Args: { p_document: string; p_user: string }; Returns: undefined }
       verify_document: {
         Args: { p_code: string }

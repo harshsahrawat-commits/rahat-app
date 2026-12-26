@@ -3,7 +3,7 @@ purpose: The agreed plan for what Rahat does when a member of staff or a child l
 read_when: Building any part of someone leaving the school (the notice period, the plan for the notice period, the list before a last day is saved, the school transfer package, what a leaver or a family keeps afterwards, the relieving letter, the day-after card, the staff handover package, a leaver's working files and who receives them), or adding a table that names a member of staff, a child or a family
 kind: plan
 delete_when: Every pull request in section 6 has merged and a living document describes leaving as built
-verified: 2026-12-26 at 336cf02
+verified: 2026-12-26 at 1e683542
 ---
 # When someone leaves the school
 
@@ -60,7 +60,7 @@ Her page already shows a short list after the save: "Three things stand on Mrs S
 
 - #995: something due to start after her last day is kept as a one-day stub instead of removed.
 - #988: the list shows things she will settle herself before a far-off last day, and repeats a post held in several date ranges.
-- #860: while Finance is switched off, a salary question to a person who leaves goes to the admissions office.
+- #860: while Finance is switched off, a salary question to a person who leaves went to the admissions office. Fixed by migration `20261225100000`: it goes to Finance, else the person Rahat names for pay, else the admin.
 
 ## 3. What Rahat does today: a child and family
 
@@ -76,7 +76,8 @@ The office presses "Record leaving" on Aarav's page and types Tuesday 15 Decembe
 | New notices, registers, Section meetings | Stop reaching him, because they read who is placed today. | `audience_children()`, migration `20261029180000` |
 | Transfer certificate | Made from his page, with the Class teacher, "Checked by" and the principal as signers. | `docs/documents.md`, "A child leaving the school" |
 | His family writing to the school | They can still message the office and the principal, for example about the certificate. | `request_people()` |
-| Undoing a leaving recorded by mistake | Built. | #890, #904 |
+| Undoing an admission recorded by mistake | Built. | #890, #904 |
+| A wrong last day | The office corrects it on his page; what the old day ended moves to the right one. | #1871; `correct_last_day()` |
 | A sibling still at the school | The family stays for Diya. | links are per child |
 
 ### Not handled
