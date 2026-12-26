@@ -1,21 +1,25 @@
 -- An ability the admin gives one person for one Section ends with that
 -- Section's year, once the school has started the next session (#1741). Until
 -- now it ran on: Mr Amit Kumar, given "See health" for 3-A in 2026-27, still
--- reached every child whose last place was that 3-A after 2027-28 began, beside
--- the Class teacher, whose own job ends with the year (#1720, 20261225210000).
+-- reached every child whose last place was that 3-A after 2027-28 began. #1720
+-- asks the same of a Class teacher's own job; that is a change of its own.
 --
 -- The access rule works it out each time it asks, in the one list all its
 -- functions read (my_abilities()). Nothing is written on the row, so reopening
 -- 2026-27 gives the ability back by itself, with the last day the admin gave
 -- it; a corrected last day of the year holds at once; and one still to begin
 -- never opens a Section whose year is over. Someone whose last day at the
--- school has passed holds nothing either way (my_staffing()). As with the
--- jobs, the year ends only when someone starts the next session, never by the
--- calendar alone, and the ability holds through the year's own last day.
+-- school has passed holds nothing either way (my_staffing()). The year ends
+-- only when someone starts the next session, never by the calendar alone, and
+-- the ability holds through the year's own last day.
 --
 -- Not touched: an ability for the whole school or for some Classes, which is
--- for no one year; and one TAKEN AWAY for a Section, since ending that would
--- open the children again.
+-- for no one year; one TAKEN AWAY for a Section, since ending that would open
+-- the children again; and "admit children" (pupils.admit), because a leaving
+-- of 31 March is typed in April: children_i_admit() (20261223115000) already
+-- keeps it, past the Section's year, to a child of that very Section who is
+-- still admitted, and the guards and screens of a leaving ask for the
+-- permission itself. It holds until the admin ends it, as today.
 --
 --   1. section_year_over(): the last day of a Section's year, when the school
 --      has moved on from it.
@@ -55,8 +59,9 @@ create or replace function public.my_abilities(p_code text)
   where a.code = p_code
     and a.valid_from <= (now() at time zone 'Asia/Kolkata')::date
     and (a.valid_to is null or a.valid_to >= (now() at time zone 'Asia/Kolkata')::date)
-    -- One given for a Section ends with its year (#1741); one taken away stands.
-    and (not a.given or a.section_id is null
+    -- One given for a Section ends with its year (#1741); one taken away stands, and "admit
+    -- children" holds on for the children of that Section still to be recorded as left.
+    and (not a.given or a.section_id is null or p_code = 'pupils.admit'
          or coalesce(public.section_year_over(a.section_id) >= (now() at time zone 'Asia/Kolkata')::date, true))
     -- Being in the Office wins over "admit children" taken away on the Staff page.
     and (a.given or p_code <> 'pupils.admit' or not public.department_gives(a.school_id, a.staff_id, p_code))
@@ -124,7 +129,7 @@ begin
       using errcode = 'check_violation', hint = 'ability_class_unknown';
   end if;
   -- Said of this school's own Sections alone; another's is refused by the key.
-  if new.given and new.section_id is not null and new.valid_from > public.section_year_over(new.section_id)
+  if new.given and new.section_id is not null and new.code <> 'pupils.admit' and new.valid_from > public.section_year_over(new.section_id)
      and exists (select 1 from public.sections sec where sec.id = new.section_id and sec.school_id = new.school_id) then
     raise exception 'the Section''s year was over before this ability begins (staff %)', new.staff_id
       using errcode = 'check_violation', hint = 'ability_session_over';
@@ -134,4 +139,4 @@ begin
 end;
 $$;
 comment on function public.staff_abilities_guard() is
-  'An ability is given or taken from one person who signs in and is not the admin, for this school''s Classes or Section; once recorded only its end date (once) and note change; one given for a Section of a year the school has moved on from begins within that year (#1741); the admin who recorded it is stamped (#225).';
+  'An ability is given or taken from one person who signs in and is not the admin, for this school''s Classes or Section; once recorded only its end date (once) and note change; one given for a Section of a year the school has moved on from begins within that year, "admit children" apart (#1741); the admin who recorded it is stamped (#225).';

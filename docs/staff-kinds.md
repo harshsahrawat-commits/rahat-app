@@ -170,7 +170,10 @@ session, through the year's own last day, and is back when that year is reopened
 migration `20261226190000`): `my_abilities()` works it out each time and writes nothing, so
 the admin's screens take the day from `withLastDays()`, which `rls.integration.test.ts`
 compares with the database. One for the whole school or some Classes runs on, and so does one
-taken away for a Section, which would otherwise open its children again.
+taken away for a Section, which would otherwise open its children again. "Admit children"
+(`pupils.admit`) given for a Section holds on too, until the admin ends it, because a leaving of
+31 March is typed in April; past the year it brings only the children of that Section who are
+still admitted (`children_i_admit()`, below).
 Taken away wins over everything else; given comes next; then the kind's tick and reach; then
 responsibilities.
 

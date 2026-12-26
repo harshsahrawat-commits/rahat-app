@@ -52,7 +52,7 @@ export type AbilityView = {
   where: string;
   from: string;
   to: string | null;
-  /** Said in place of its two days when it only began after its Section's year was over (#1741). */
+  /** Said in place of its two days when it would only begin after its Section's year is over (#1741). */
   ended: string | null;
   /** Why it does nothing today, when their place in the Office outweighs it. */
   note?: string;
@@ -683,8 +683,9 @@ function AbilitiesPart({
   onSaid: (message: string) => void;
 }) {
   const words = copy.abilities;
-  const current = abilities.filter(isOpen);
-  const earlier = abilities.filter((a) => !isOpen(a));
+  const holds = (a: AbilityView) => a.ended === null && isOpen(a);
+  const current = abilities.filter(holds);
+  const earlier = abilities.filter((a) => !holds(a));
   const line = (a: AbilityView) => words.line(a.given ? words.given : words.takenAway, a.what, a.where);
   const [given, setGiven] = useState<"give" | "take">("give");
   const [code, setCode] = useState("");
