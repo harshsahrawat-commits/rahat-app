@@ -1,3 +1,4 @@
+import { PREPARED_REPLY_RULES } from "./chat-about";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { RAHAT_BAR_EFFORT, RAHAT_BAR_LIGHT_MODEL, RAHAT_BAR_MODEL } from "@/lib/ai-models";
@@ -507,6 +508,8 @@ describe("Rahat's socket", () => {
     await run({ words: "try again", chatId: mem.chats[0].id });
     const told = String(model.doStreamCalls[0].prompt[1].content);
     expect(told).toContain(`read_message (id ${about})`);
+    // As careful as the first time: the same rules for the reply.
+    expect(told).toContain(PREPARED_REPLY_RULES);
     // By id alone: the title and the name are the asker's words.
     expect(told).not.toContain("Meera");
     expect(told).not.toContain("Hindi test");
