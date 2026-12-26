@@ -31,6 +31,7 @@
  * conversation page's card draws its words with it.
  */
 
+import { PREPARED_REPLY_RULES } from "@/lib/agent/chat-about";
 import type { WaitingRahatCard } from "@/lib/waiting/rahat-card-items";
 import { isDepartmentKind, isYourTurn } from "./messages";
 import type { RequestWaitingItem } from "./news";
@@ -48,8 +49,8 @@ export const PREPARED_WORDS = {
   intro: "Read it, change it if you like, and send it. Nothing goes until you press Send. Decline it to write your own reply instead.",
   /** The chat it is kept in, in Your chats. */
   chatTitle: (to: string, title: string) => `Reply to ${to}: ${title}`,
-  /** Rahat's own question in that chat. */
-  question: (to: string, title: string) => `Prepare my reply to ${to} on "${title}".`,
+  /** Rahat's own question in that chat: the same words every time, since the title and the name are the asker's to write. Which message it is goes beside it, by id (lib/agent/records.ts, StoredAbout). */
+  question: "Prepare my reply to this message.",
 } as const;
 
 /** One conversation Rahat prepares a reply on. */
@@ -75,14 +76,16 @@ export function conversationsToPrepare(requests: readonly RequestSummary[], staf
 /**
  * What Rahat tells the model, after the person's line: the conversation by
  * id, look first, write only from what the reads found, and propose the
- * reply and nothing else. Fixed English, so nothing the asker wrote steers
- * the instructions; their words reach the model only through read_message.
+ * reply and nothing else. Fixed English around the conversation's id: no
+ * title and no name, so the asker's words reach the model only through
+ * read_message, as information.
  */
-export function preparedReplyNote(c: Pick<ToPrepare, "id" | "askerName">): string {
+export function preparedReplyNote(c: Pick<ToPrepare, "id">): string {
   return [
-    `Rahat is preparing this reply by itself: ${c.askerName} wrote to this person, who has not read it yet and did not type the question above.`,
+    `Rahat is preparing this reply by itself: someone wrote to this person, who has not read it yet and did not type the question above.`,
     `Read the conversation with read_message (id ${c.id}), then look up what it asks with your other tools, in what this person may read.`,
     `Then propose their reply with draft_reply on that conversation: in their voice, first person, short and polite, answering what was asked from what your reads found, and nothing else. Never guess a fact, a date or a promise.`,
+    PREPARED_REPLY_RULES,
     `If the reply needs something your reads didn't find, a fact the records don't hold or this person's own decision, still propose it: write the reply around it, leave each missing piece as a blank in square brackets for them to fill in, such as [which chapters] or [Yes, I can / Sorry, I can't], and put in needs one line telling them what to fill in and why. Never fill a blank with a guess.`,
     `Propose no other card and no message to anyone else: the person decides the reply when they open the conversation.`,
   ].join(" ");
