@@ -1952,6 +1952,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       ).rejects.toThrow(LAST);
     });
 
+    it("Anita (admin) is given a last day five days on because the counsellor, made a second admin, has none; the counsellor's account then cannot be made a teacher's, lose its sign-in or be removed, so the school is never left with no admin from Anita's last day; with her last day taken off, it can (#1968)", async () => {
+      const bothAdmins = async (c: Client) => {
+        await c.query("update staff set kind_id = $2 where user_id = $1", [CNS, kind.admin]);
+        await c.query("update staff set left_on = (now() at time zone 'Asia/Kolkata')::date + 5 where user_id = $1", [ADM]);
+      };
+      for (const step of [
+        "update staff set kind_id = $2 where user_id = $1",
+        "update staff set user_id = null where user_id = $1",
+        "delete from staff where user_id = $1",
+      ]) {
+        await expect(
+          asUser(ADM, async (c) => {
+            await bothAdmins(c);
+            await c.query(step, step.includes("$2") ? [CNS, kind.teacher] : [CNS]);
+          }),
+          step,
+        ).rejects.toThrow(LAST);
+      }
+      await asUser(ADM, async (c) => {
+        await bothAdmins(c);
+        await c.query("update staff set left_on = null where user_id = $1", [ADM]);
+        expect((await c.query("update staff set kind_id = $2 where user_id = $1", [CNS, kind.teacher])).rowCount).toBe(1);
+      });
+    });
+
     it("the Rahat team, with no signed-in caller, can still remove an admin; deleting the account cascades", async () => {
       await client.query("begin");
       try {
@@ -81493,6 +81518,45 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await thanked(S1, "staff")).toEqual([]);
         await as(GPAR);
         expect(await thanked(S1, "parent")).toEqual([]);
+      });
+    });
+
+    it("after Mrs Kapoor (principal) hands Anita's admin account to Kavita, the feedback Anita sent before is not Kavita's: Kavita reads no thank-you for it, the team counts nobody to thank for it and cannot link it to a new update, and what Kavita sends herself thanks her (#1985)", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(ADM);
+        const anitas = await send(S1, "staff", "I want attendance in each lesson.");
+        await as(null);
+        // Sent three days before the hand-over (a send in this test's own moment would share the hand-over's time).
+        await client.query("update feedback_to_rahat set sent_at = now() - interval '3 days' where id = $1", [anitas]);
+        const anitasGroup = await groupOf(as, [anitas], "build_for_this_school", S1);
+        await as(TEAM);
+        const attendance = await release(S1, "Attendance in every lesson");
+        await client.query(THANK, [attendance, anitasGroup]);
+        await as(ADM);
+        expect(await thanked(S1, "staff")).toEqual([attendance]);
+        await as(null);
+        const adm = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [ADM, S1])).id;
+        await as(P1);
+        await client.query("select hand_on_admin_account($1, $2, $3, $4)", [S1, adm, "Kavita Rao", "kavita.rao@example.test"]);
+        await as(ADM);
+        expect(await thanked(S1, "staff")).toEqual([]);
+        await as(TEAM);
+        expect((await client.query("select group_id, senders, linked from team_update_feedback($1)", [attendance])).rows).toEqual([
+          { group_id: anitasGroup, senders: 0, linked: true },
+        ]);
+        await as(ADM);
+        const kavitas = await send(S1, "staff", "Please keep the menus this clear.");
+        const kavitasGroup = await groupOf(as, [kavitas], "build_for_this_school", S1, "Clear menus");
+        await as(TEAM);
+        const menus = await release(S1, "Clear menus");
+        expect((await client.query("select group_id, senders, linked from team_update_feedback($1)", [menus])).rows).toEqual([
+          { group_id: kavitasGroup, senders: 1, linked: false },
+        ]);
+        expect(await hintFrom(THANK, [menus, anitasGroup])).toBe("rahat_thanks_group");
+        await client.query(THANK, [menus, kavitasGroup]);
+        await as(ADM);
+        expect(await thanked(S1, "staff")).toEqual([menus]);
       });
     });
 
