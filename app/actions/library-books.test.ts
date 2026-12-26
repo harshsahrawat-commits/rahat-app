@@ -45,7 +45,7 @@ beforeEach(() => {
 });
 
 describe("the Books page's saves", () => {
-  it("check 1: The Blue Umbrella typed with 1041, 1042 and 1043 is handed over as three copies of one book", async () => {
+  it("The Blue Umbrella typed with 1041, 1042 and 1043 is handed over as three copies of one book", async () => {
     const supabase = setup({ "rpc.library_add_books": { data: [{ books_added: 1, copies_added: 3, copies_already: 0 }] } });
     const typed = { title: " The Blue  Umbrella ", author: "Ruskin Bond", subject: "Fiction", shelf: "B2", numbers: "1041, 1042,\n1043" };
     expect(await landing(addBook("nextgen", form(typed)))).toBe(`${PAGE}?added=3&already=0`);
