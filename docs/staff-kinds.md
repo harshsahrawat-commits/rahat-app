@@ -304,8 +304,8 @@ register opens for whoever takes that Section's attendance.
   child sits in today, else the last one of their newest stay at the school, else the one they
   are to join, else the Class they were admitted to. A kind that reaches only its own
   children counts the Class teacher of that Section and whoever teaches a group the child was
-  in on their last day there; before a first Section, whoever is Class teacher of or teaches a
-  Section of the Class admitted to. A child's personal details are to be corrected by the parents alone, and
+  in on their last day there or is still in; before a first Section, whoever is Class teacher
+  of or teaches a Section of the Class admitted to, until that Section's session ends. A child's personal details are to be corrected by the parents alone, and
   blood group and health conditions also by the medical room's teacher, nurse or doctor (the
   owner, 5 December 2026, audit F-001, F-003, F-025). The database refuses everyone else
   since migration `20261221200000`; the parents' own screen is not built yet.

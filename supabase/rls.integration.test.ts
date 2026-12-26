@@ -34608,19 +34608,157 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           [S1, child, section, from, to, status],
         );
 
+      /** On the owner connection: a new Section of Class VII, beside 7-A. */
+      const sevenB = () => insId("insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, 'B9') returning id", [S1, s.sess1, s.lvl7]);
+      /** On the owner connection: a child of Class VII whose last day in this Section was five days ago. */
+      const leaverOf = async (section: string) => {
+        const child = await unplaced(s.lvl7);
+        await place(child, section, -60, -5, "withdrawn");
+        return child;
+      };
+      /** On the owner connection: "admit children" given or taken away for one Section. */
+      const admitForSection = (uid: string, given: boolean, section: string) =>
+        client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from)
+           select $1, st.id, 'pupils.admit', $3, 'section', $4, '2026-04-01' from staff st where st.user_id = $2 and st.school_id = $1`,
+          [S1, uid, given, section],
+        );
+      /** On the owner connection: this person holds no post and teaches nothing. */
+      const nothingElse = async (uid: string) => {
+        await client.query("delete from responsibility_assignments ra using staff st where st.id = ra.staff_id and st.user_id = $1", [uid]);
+        await client.query("update teaching_assignments ta set valid_to = ta.valid_from from staff st where st.id = ta.staff_id and st.user_id = $1", [uid]);
+      };
+      /** On the owner connection: this person is Class teacher of this Section, with no last day. */
+      const classTeacherOf = async (uid: string, section: string) => {
+        await client.query("delete from responsibility_assignments where section_id = $1 and code = 'class_teacher'", [section]);
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+           select $1, st.id, 'class_teacher', $3, '2026-04-01' from staff st where st.user_id = $2 and st.school_id = $1`,
+          [S1, uid, section],
+        );
+      };
+      /** On the owner connection: Mr Khan (teacher), whose kind admits only his own children, teaches a small group drawn from 7-A and nothing else. */
+      const khansClub = async () => {
+        await prefix();
+        await admitsOwnChildren(CNS);
+        const club = await insId("insert into teaching_groups (school_id, session_id, subject_id, kind, name) values ($1, $2, $3, 'custom', 'Chess club') returning id", [S1, s.sess1, s.subjS1]);
+        await client.query("insert into teaching_group_sections (school_id, teaching_group_id, session_id, section_id) values ($1, $2, $3, $4)", [S1, club, s.sess1, s.secSec]);
+        await client.query(
+          "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) select $1, st.id, $3, '2026-04-01' from staff st where st.user_id = $2 and st.school_id = $1",
+          [S1, CNS, club],
+        );
+        return club;
+      };
+      /** On the owner connection: a child in the group, from and to a day counted from today. */
+      const inClub = (child: string, club: string, from: number, to: number | null) =>
+        client.query(
+          `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from, valid_to)
+           values ($1, $2, $3, $4, $5, 'chosen', ${TODAYD} + $6::integer, ${TODAYD} + $7::integer)`,
+          [S1, child, s.sess1, s.subjS1, club, from, to],
+        );
+
+      it("Mrs Rao (teacher), who admits children for Section 7-A alone, still handles a child who left 7-A, and not one who left 7-B", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await admitForSection(TSEC, true, s.secSec);
+          const [ofA, ofB] = [await leaverOf(s.secSec), await leaverOf(await sevenB())];
+          await as(TSEC);
+          expect([await admits(ofA), await admits(ofB)]).toEqual([true, false]);
+        });
+      });
+
+      it("Mrs Gupta (office), who had \"admit children\" taken away for Section 7-A alone, no longer handles a child who left 7-A, and still handles one who left 7-B", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await admitForSection(OFF, false, s.secSec);
+          const [ofA, ofB] = [await leaverOf(s.secSec), await leaverOf(await sevenB())];
+          await as(OFF);
+          expect([await admits(ofA), await admits(ofB)]).toEqual([false, true]);
+        });
+      });
+
+      it("Mrs Gupta (office), who is also Class teacher of 7-A, still handles a child who left 3-A", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await classTeacherOf(OFF, s.secSec);
+          const child = await leaverOf(s.secPriA);
+          await as(OFF);
+          expect(await admits(child)).toBe(true);
+        });
+      });
+
+      it("Mrs Iyer (teacher; Class teacher of 7-A), whose kind admits only her own children, handles a child who left 7-A, and not one who left 7-B", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await admitsOwnChildren(TPRI);
+          await nothingElse(TPRI);
+          await classTeacherOf(TPRI, s.secSec);
+          const [ofA, ofB] = [await leaverOf(s.secSec), await leaverOf(await sevenB())];
+          await as(TPRI);
+          expect([await admits(ofA), await admits(ofB)]).toEqual([true, false]);
+        });
+      });
+
+      it("Mrs Iyer (teacher), Class teacher of a Class VII Section in the session that ended in March 2026 and of none now, does not handle Meera, just admitted to Class VII", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await admitsOwnChildren(TPRI);
+          await nothingElse(TPRI);
+          const old = await insId("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2025-26', '2025-04-01', '2026-03-31') returning id", [S1]);
+          await classTeacherOf(TPRI, await insId("insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, 'A') returning id", [S1, old, s.lvl7]));
+          const meera = await unplaced(s.lvl7);
+          await as(TPRI);
+          expect(await admits(meera)).toBe(false);
+          expect(await setPen(meera)).toBe("child_id_not_allowed");
+        });
+      });
+
+      it("Mr Khan (teacher of a small group from 7-A), whose kind admits only his own children, handles a child just admitted to Class VII, and neither one of Class III nor one who left his group long before leaving the school", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const club = await khansClub();
+          const [meera, kabir, gone] = [await unplaced(s.lvl7), await unplaced(s.lvl3), await leaverOf(s.secSec)];
+          await inClub(gone, club, -60, -30);
+          await as(CNS);
+          expect([await admits(meera), await admits(kabir), await admits(gone)]).toEqual([true, false, false]);
+        });
+      });
+
+      it("Mr Khan (teacher of a small group from 7-A), whose kind admits only his own children, records that a child who joined his group three days ago left ten days ago, and the whole leaving is saved", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await inClub(s.stuSec, await khansClub(), -3, null);
+          const last = await dayIs(-10);
+          await as(CNS);
+          expect(await leave(s.stuSec, last)).toBe("no error");
+          await as(null);
+          const left = await client.query<{ d: string }>("select left_on::text as d from student_admissions where student_id = $1", [s.stuSec]);
+          expect(left.rows.map((x) => x.d)).toEqual([last]);
+          expect((await client.query("select 1 from enrollments where student_id = $1 and valid_to is null", [s.stuSec])).rowCount).toBe(0);
+        });
+      });
+
+      it("When the last day Mr Khan (teacher) types would take the child out of his reach halfway, he is refused and nothing about the child changes", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await inClub(s.stuSec, await khansClub(), -3, 5);
+          const before = await stands(s.stuSec);
+          const last = await dayIs(-10);
+          await as(CNS);
+          expect(await admits(s.stuSec)).toBe(true);
+          expect(await leave(s.stuSec, last)).toBe("leaving_not_allowed");
+          await as(null);
+          expect(await stands(s.stuSec)).toEqual(before);
+        });
+      });
+
       it("Mrs Iyer (teacher; Class teacher of 7-A), whose kind admits only her own children, handles Meera, just admitted to Class VII, and not a child admitted to Class III", async () => {
         await inTx(async (as) => {
           await as(null);
           await admitsOwnChildren(TPRI);
           // Class teacher of 7-A and nothing else, so only that post can bring her Class VII.
-          await client.query("delete from responsibility_assignments ra using staff st where st.id = ra.staff_id and st.user_id = $1", [TPRI]);
-          await client.query("update teaching_assignments ta set valid_to = ta.valid_from from staff st where st.id = ta.staff_id and st.user_id = $1", [TPRI]);
-          await client.query("delete from responsibility_assignments where section_id = $1 and code = 'class_teacher'", [s.secSec]);
-          await client.query(
-            `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
-             select $1, st.id, 'class_teacher', $3, '2026-04-01' from staff st where st.user_id = $2 and st.school_id = $1`,
-            [S1, TPRI, s.secSec],
-          );
+          await nothingElse(TPRI);
+          await classTeacherOf(TPRI, s.secSec);
           const [meera, kabir] = [await unplaced(s.lvl7), await unplaced(s.lvl3)];
           await as(TPRI);
           expect([await admits(meera), await admits(kabir)]).toEqual([true, false]);
@@ -34633,21 +34771,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       it("Mr Khan (teacher), whose kind admits only his own children and who teaches a small group from 7-A, handles the group's child before and after he leaves, and Rohan of 7-A, who is not in the group, neither before nor after", async () => {
         await inTx(async (as) => {
           await as(null);
-          await prefix();
-          await admitsOwnChildren(CNS);
-          const club = await insId("insert into teaching_groups (school_id, session_id, subject_id, kind, name) values ($1, $2, $3, 'custom', 'Chess club') returning id", [S1, s.sess1, s.subjS1]);
-          await client.query("insert into teaching_group_sections (school_id, teaching_group_id, session_id, section_id) values ($1, $2, $3, $4)", [S1, club, s.sess1, s.secSec]);
-          await client.query(
-            "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) select $1, st.id, $3, '2026-04-01' from staff st where st.user_id = $2 and st.school_id = $1",
-            [S1, CNS, club],
-          );
+          const club = await khansClub();
           const rohan = await unplaced(s.lvl7);
           await place(rohan, s.secSec, -30, null, "active");
-          await client.query(
-            `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from)
-             values ($1, $2, $3, $4, $5, 'chosen', '2026-06-01')`,
-            [S1, s.stuSec, s.sess1, s.subjS1, club],
-          );
+          await inClub(s.stuSec, club, -30, null);
           await as(CNS);
           expect([await admits(s.stuSec), await admits(rohan)]).toEqual([true, false]);
           await as(ADM);

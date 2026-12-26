@@ -30,7 +30,7 @@ set lock_timeout = '10s';
 -- else the Class they were admitted to. For a kind of staff that reaches only
 -- its own children, that means the Class teacher of that Section and whoever
 -- teaches a group the child was in on their last day there (the first day, for
--- a place still to come), never the whole Section a group is drawn from; and
+-- a place still to come) or is still in, never the whole Section a group is drawn from; and
 -- for a child admitted to a Class with no Section yet, whoever is Class teacher
 -- of, or teaches, a Section of that Class.
 
@@ -41,13 +41,18 @@ language sql stable security definer set search_path = '' as $$
   abil as (select * from public.my_abilities('pupils.admit')),
   resp as (select * from public.my_responsibilities()),
   my_groups as (select public.groups_i_teach() as id),
-  -- The Classes of the Sections they are Class teacher of, or teach.
+  -- The Classes of the Sections they are Class teacher of, or teach, until the
+  -- Section's session ends: a Class teacher post is given no last day, and the
+  -- Class goes on when the Section does not.
   my_classes as (
     select sec.school_id, sec.class_level_id
       from public.sections sec
-     where sec.id in (select x.section_id from resp x where x.code = 'class_teacher')
-        or sec.id in (select gs.section_id from public.teaching_group_sections gs
-                       where gs.teaching_group_id in (select g.id from my_groups g))
+      join public.academic_sessions ses on ses.id = sec.session_id and ses.school_id = sec.school_id
+     cross join (select (now() at time zone 'Asia/Kolkata')::date as day) d
+     where d.day <= ses.ends_on
+       and (sec.id in (select x.section_id from resp x where x.code = 'class_teacher')
+            or sec.id in (select gs.section_id from public.teaching_group_sections gs
+                           where gs.teaching_group_id in (select g.id from my_groups g)))
   ),
   today as (select (now() at time zone 'Asia/Kolkata')::date as day),
   placed as (
@@ -127,7 +132,9 @@ language sql stable security definer set search_path = '' as $$
                        select 1 from public.subject_enrollments se
                         where se.student_id = r.id and se.school_id = r.school_id and se.status = 'active'
                           and se.teaching_group_id in (select g.id from my_groups g)
-                          and se.valid_from <= r.on_day and (se.valid_to is null or se.valid_to >= r.on_day))
+                          -- One still open counts whatever its first day: withdraw_student() ends the
+                          -- Section's place first, and the admission it writes next closes the group's.
+                          and (se.valid_to is null or r.on_day between se.valid_from and se.valid_to))
                  end)
                ))
              )
@@ -205,6 +212,12 @@ begin
   update public.enrollments set valid_to = p_on, status = 'withdrawn'
   where admission_id = v_adm.id and valid_to is null;
   update public.student_admissions set left_on = p_on, leaving_reason = btrim(p_reason) where id = v_adm.id;
+  -- Ending the place can take the child out of the person's reach, and the
+  -- table rule then passes over this row without a word: nothing is half saved.
+  if not found then
+    raise exception 'only whoever admits children for this child''s Class records them as leaving'
+      using errcode = 'insufficient_privilege', hint = 'leaving_not_allowed';
+  end if;
 
   select st.id into v_actor from public.staff st
   where st.user_id = (select auth.uid()) and st.school_id = v_adm.school_id;
