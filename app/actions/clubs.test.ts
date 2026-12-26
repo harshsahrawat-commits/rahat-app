@@ -85,8 +85,17 @@ describe("the children of a club or a team", () => {
     ]);
   });
 
+  /** So many children who join the club, each a different one. */
+  const children = (n: number) => Array.from({ length: n }, (_, i) => ({ student: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, joins: true }));
+
+  it("one save takes 500 children, as many as the database does", async () => {
+    expect(await saveGroupChildren("sunrise", CHESS, children(500))).toEqual({ ok: true, changed: 500 });
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+    expect(mockRpc.mock.calls[0]![1].p_changes).toHaveLength(500);
+  });
+
   it("sends nothing for a save with no child, one child twice, more children than one save takes, or a name that is not one", async () => {
-    const many = Array.from({ length: 501 }, (_, i) => ({ student: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, joins: true }));
+    const many = children(501);
     for (const bad of [[], [change[0]!, change[0]!], many, [{ student: "aarav", joins: true }], [{ student: AARAV } as never], null as never]) {
       expect(await saveGroupChildren("sunrise", CHESS, bad)).toEqual({ ok: false, error: E.tryAgain });
     }
