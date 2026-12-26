@@ -7,13 +7,15 @@
  * Class's list, for its holder to place) or Leaving; and Save, which the
  * database refuses while a child has no place, naming the child. Each child
  * shows this year's Section, the average of this year's published marks with
- * a link to the marks themselves, and what placed them: Rahat, with its
+ * a link to the marks themselves (on the child's page, or beside the list for
+ * someone who sees them only here), and what placed them: Rahat, with its
  * reason, or a person by name.
  *
  * Someone who only looks (the principal) gets the same table with nothing to
  * tick or press.
  */
 
+import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { saveNextYearList, setNextYearPlaces, type NextYearResult } from "@/app/actions/next-year-sections";
 import Button from "@/components/ui/Button";
@@ -31,6 +33,7 @@ const CELL = "px-3 py-2.5 align-middle";
 
 export default function ArrangeList({
   school,
+  yearId,
   listId,
   canChange,
   canSave,
@@ -40,6 +43,7 @@ export default function ArrangeList({
   terms,
 }: {
   school: string;
+  yearId: string;
   listId: string;
   canChange: boolean;
   canSave: boolean;
@@ -174,6 +178,7 @@ export default function ArrangeList({
               {shown.map((c) => {
                 const by = w.filledBy(c);
                 const marks = `/${school}/students/${c.studentId}#${CHILD_MARKS_ANCHOR}`;
+                const marksHere = `?${new URLSearchParams({ session: yearId, marks: c.studentId })}`;
                 return (
                   <tr key={c.studentId} className={`border-b border-border last:border-b-0 ${chosen.has(c.studentId) ? "bg-surface" : ""}`}>
                     {canChange ? (
@@ -209,6 +214,11 @@ export default function ArrangeList({
                         <span className="text-[15px] text-muted">{w.marksClosed}</span>
                       ) : c.average === null ? (
                         <span className="text-[15px] text-muted">{c.testsClosed ? w.testsClosed : w.noMarks}</span>
+                      ) : c.marksHere ? (
+                        // Beside the list, which keeps its ticks and its place on the page.
+                        <Link href={marksHere} scroll={false} prefetch={false} aria-label={`${w.average(c.average)}, ${w.marksOf(c.name)}`} className={`text-text ${LINK}`}>
+                          {w.average(c.average)}
+                        </Link>
                       ) : (
                         <a href={marks} aria-label={`${w.average(c.average)}, ${w.marksOf(c.name)}`} className={`text-text ${LINK}`}>
                           {w.average(c.average)}

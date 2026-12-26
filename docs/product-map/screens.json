@@ -17336,7 +17336,8 @@
     "The way back to 'Next year's Sections', the heading 'Class IV, 2027-28', and how the list stands: 'Not saved yet. Only a saved list moves children on the first day.', or 'Saved by Mrs Rao on 12 March 2027. The children move on the first day of the new year. The list can still be changed until then.', or that the places are made",
     "Before anyone starts it: 'The list for Class IV in 2027-28 hasn't been started.', and for whoever arranges it 'Start', which fills the list the school's way: kept together (3-A to 4-A) or spread by results",
     "'The new Sections': a column per Section with its children, 'Seats for 40', how many of them repeat the Class, and how many come from the top, middle and bottom third of the Class by this year's published marks, and those with no marks. A Section over its seats says '4-B: 41 children, seats for 40' and 'More children than seats. The list can still be saved.'",
-    "'The children': each child with this year's Section, the average of this year's published tests (a link to the child's marks), next year's Section, 'Leaving' or 'Not yet placed', and 'Placed by': 'Rahat' with 'kept together' or 'spread by results', or 'By hand' with the person's name. A child whose marks the person may not open says 'You can't open their marks', never 'No published marks'; one with a published test the person may not open, taken in another Class this year, says 'Some tests aren't open to you' and counts in no third",
+    "'The children': each child with this year's Section, the average of this year's published tests (a link that opens the child's marks), next year's Section, 'Leaving' or 'Not yet placed', and 'Placed by': 'Rahat' with 'kept together' or 'spread by results', or 'By hand' with the person's name. A child whose marks the person may not open says 'You can't open their marks', never 'No published marks'; one with a published test the person may not open, taken in another Class this year, says 'Some tests aren't open to you' and counts in no third",
+    "For whoever holds the Class's Section allotment, who can't open a coming child's marks on the child's own page: pressing the average opens 'Meera Nair's marks' beside the list, each published test of this year by subject with its day and '40 out of 50', 'Absent' or 'No mark yet', and 'Close'",
     "'Not coming up': the children marked to repeat, who are on their own Class's list, whose holder places them or marks them as leaving, each with 'Take back'",
     "A saved list a child joined afterwards says how many are not yet placed",
     "The principal sees the same page with nothing to tick or press"
@@ -17352,31 +17353,31 @@
      "label": "Move",
      "does": "Puts every ticked child in the chosen Section of next year, 'By hand' with the person's name",
      "calls": "app/actions/next-year-sections.setNextYearPlaces",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:130"
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:134"
     },
     {
      "label": "Repeat",
      "does": "Hands every ticked child to their own Class's list for next year, not yet placed, for whoever arranges it",
      "calls": "app/actions/next-year-sections.setNextYearPlaces",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:133"
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:137"
     },
     {
      "label": "Leaving",
      "does": "Marks every ticked child as leaving: they get no place next year",
      "calls": "app/actions/next-year-sections.setNextYearPlaces",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:136"
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:140"
     },
     {
      "label": "Take back",
      "does": "Puts a child marked to repeat back on this list, in the chosen Section",
      "calls": "app/actions/next-year-sections.setNextYearPlaces",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:289"
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:300"
     },
     {
      "label": "Save",
      "does": "Saves the list, which counts at once with no approval. While a child has no place it is refused, naming the child, who is ticked and brought into view",
      "calls": "app/actions/next-year-sections.saveNextYearList",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:140"
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:145"
     }
    ],
    "leadsTo": [
@@ -17389,8 +17390,8 @@
     {
      "label": "A child's average",
      "to": "/[school]/students/[studentId]",
-     "when": "Once the child has published marks this year that the person may open",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:213"
+     "when": "Once the child has published marks this year that the person sees on the child's page",
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:223"
     },
     {
      "label": "Home",
@@ -17440,7 +17441,7 @@
      ],
      "result": "opens",
      "note": "The principal looks, the admin may change. Without a next year, or with no Sections of this Class in it, the page says so",
-     "at": "app/[school]/next-year/[classId]/page.tsx:127",
+     "at": "app/[school]/next-year/[classId]/page.tsx:163",
      "text": "const list = shown && from ? await readClassList(actor, shown, from, classId.toLowerCase()) : null;"
     },
     {
@@ -17452,7 +17453,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds Section allotment for this Class arranges it here; anyone else on staff is told who the page is for",
-     "at": "app/[school]/next-year/[classId]/page.tsx:125",
+     "at": "app/[school]/next-year/[classId]/page.tsx:161",
      "text": "const opens = opensNextYear(actor);"
     }
    ]

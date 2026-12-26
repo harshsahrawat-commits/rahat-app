@@ -9,8 +9,11 @@
  * (next_year_seats(): the admin, the principal, and whoever holds Section
  * allotment for the Class) and which they may arrange (pupils.place for one
  * of the Class's Sections next year, sections_in_scope_list). Marks come back
- * through the everyday rules on tests and marks, so a child whose marks are
- * not open to the reader (one repeating, whom only their own Class's holder
+ * through the everyday rules on tests and marks, and for a child coming up to
+ * the list of whoever holds its Section allotment through one function of
+ * their own (incoming_published_marks_i_see(), migration 20261227170000): the
+ * published mark, its test and its date, never the child's page. A child
+ * whose marks are not open to the reader (one repeating, whom only their own Class's holder
  * places) is said to be so, never shown as a child with no marks.
  *
  * A failed read throws (readData), so a page shows "couldn't load", never an
@@ -34,6 +37,7 @@ import {
   type SectionBalance,
   type YearRow,
 } from "@/lib/school/next-year";
+import { markValue, type MarkValue } from "@/lib/marks/sheet";
 import { childrenInScope } from "@/lib/permissions/children-in-scope";
 import { isUuid } from "@/lib/school/sessions";
 import type { StaffActor } from "@/lib/school/staff-actor";
@@ -245,6 +249,43 @@ async function publishedMarks(actor: Reader, childIds: readonly string[], yearId
 }
 
 /**
+ * The published marks and blanks of this year of children coming up to the
+ * reader's own list, whom they reach only as its Section allotment holder:
+ * the database's one function for it, which names every published test.
+ */
+async function incomingMarks(actor: Reader, childIds: readonly string[], yearId: string) {
+  const pieces = await Promise.all(
+    inPieces(childIds).map((ids) =>
+      allRows((from, to) =>
+        actor.supabase.rpc("incoming_published_marks_i_see", { p_students: ids }).eq("session_id", yearId).order("student_id").order("test_id").range(from, to),
+      ),
+    ),
+  );
+  return pieces.flat();
+}
+
+/** One published test of a child coming up: the mark, absent, or left blank. */
+export type IncomingTest = { testId: string; name: string; on: string | null; max: number; mark: MarkValue };
+export type IncomingMarks = { studentId: string; subjects: { subject: string; tests: IncomingTest[] }[] };
+
+/** A child's published marks of the year before, by subject and latest first, for the list's holder who can't open them on the child's page. */
+export async function readIncomingMarks(actor: Reader, from: Pick<YearRow, "id">, studentId: string): Promise<IncomingMarks> {
+  const rows = await incomingMarks(actor, [studentId], from.id);
+  const wanted = [...new Set(rows.map((r) => r.subject_id))];
+  const names = new Map(
+    (wanted.length === 0 ? [] : (readData(await actor.supabase.from("subjects").select("id, name").eq("school_id", actor.schoolId).in("id", wanted)) ?? [])).map((s) => [s.id, s.name] as const),
+  );
+  const subjects = wanted.map((id) => ({
+    subject: names.get(id) ?? "",
+    tests: rows
+      .filter((r) => r.subject_id === id)
+      .sort((a, b) => (b.conducted_on ?? "").localeCompare(a.conducted_on ?? "") || a.test_name.localeCompare(b.test_name, "en-IN", { numeric: true }))
+      .map((r): IncomingTest => ({ testId: r.test_id, name: r.test_name, on: r.conducted_on, max: Number(r.max_marks), mark: r.status === null ? { kind: "none" } : markValue({ status: r.status, obtained_marks: r.obtained_marks }) })),
+  }));
+  return { studentId, subjects: subjects.sort((a, b) => a.subject.localeCompare(b.subject, "en-IN")) };
+}
+
+/**
  * The children with a published mark of this year whose test the reader can't
  * open: one taken in another Class before the child came to this one. The
  * mark opens with the child, the test only with its group, so the average on
@@ -353,16 +394,28 @@ export async function readClassList(actor: Reader, year: YearRow, from: YearRow,
   const away = below.filter((e) => !placedNext.has(e.student_id));
 
   const ids = lines.map((l) => l.student_id);
-  const [names, staff, open, marks, closed] = await Promise.all([
+  const [names, staff, reached, comingUp] = await Promise.all([
     childNames(actor, [...ids, ...away.map((e) => e.student_id)]),
     staffNames(actor, [...lines.map((l) => l.set_by), list?.saved_by ?? null]),
     // Each child whose published marks the reader may open.
     childrenInScope(actor.supabase, "marks.see_published", ids, async (id) =>
       (readData(await actor.supabase.rpc("codes_for_child", { s: actor.schoolId, p_student: id })) ?? []).includes("marks.see_published"),
     ),
-    publishedMarks(actor, ids, from.id),
-    testsClosed(actor, ids, from),
+    // Those coming up to the reader's own list, whose published marks open to them here alone.
+    ids.length === 0 ? [] : actor.supabase.rpc("incoming_children_i_see_published").then((r) => readData(r) ?? []),
   ]);
+  const hereOnly = new Set(comingUp.filter((id) => !reached.has(id)));
+  const open = new Set([...reached, ...hereOnly]);
+  const theOldWay = ids.filter((id) => !hereOnly.has(id));
+  const [marksReached, marksHere, closed] = await Promise.all([
+    publishedMarks(actor, theOldWay, from.id),
+    incomingMarks(actor, ids.filter((id) => hereOnly.has(id)), from.id),
+    testsClosed(actor, theOldWay, from),
+  ]);
+  const marks = [
+    ...marksReached,
+    ...marksHere.flatMap((m) => (m.status !== "submitted" || m.obtained_marks === null ? [] : [{ studentId: m.student_id, obtained: Number(m.obtained_marks), max: Number(m.max_marks) }])),
+  ];
   const label = new Map(nowSections.map((s) => [s.id, s.label] as const));
   const average = averages(marks);
   const known = lines.map((l) => ({
@@ -370,6 +423,7 @@ export async function readClassList(actor: Reader, year: YearRow, from: YearRow,
     repeating: l.this_year_class_level_id === classId,
     average: open.has(l.student_id) ? (average.get(l.student_id) ?? null) : null,
     marksOpen: open.has(l.student_id),
+    marksHere: hereOnly.has(l.student_id),
     testsClosed: open.has(l.student_id) && closed.has(l.student_id),
   }));
   // A child with a test closed to the reader is in no third: the average would place them wrongly.

@@ -163,6 +163,8 @@ export type NextYearChild = {
   setByName: string | null;
   average: number | null;
   marksOpen: boolean;
+  /** Open only because the child is coming up to the reader's list: their marks show beside the list, not on the child's page. */
+  marksHere: boolean;
   /** Some of the child's published tests are not open to the reader (taken in another Class), so the average leaves them out. */
   testsClosed: boolean;
   band: Band;

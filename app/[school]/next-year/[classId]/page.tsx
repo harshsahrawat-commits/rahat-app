@@ -12,6 +12,7 @@
  */
 
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { dayInWords } from "@/lib/school/dates";
@@ -22,7 +23,7 @@ import { readData } from "@/lib/supabase/read-guard";
 import { schoolWords } from "../../admin/school-words";
 import Crumbs from "../../classes/Crumbs";
 import { nextYearCopy } from "../copy";
-import { opensNextYear, readClassList, readYears } from "../read";
+import { opensNextYear, readClassList, readIncomingMarks, readYears, type IncomingMarks } from "../read";
 import ArrangeList from "./ArrangeList";
 import StartList from "./StartList";
 
@@ -109,12 +110,47 @@ function Balance({ sections, copy }: { sections: SectionBalance[]; copy: ReturnT
   );
 }
 
+/** The published marks of one child coming up, beside the list, for its holder, who can't open them on the child's page. */
+function ChildMarks({ name, year, marks, closeHref, copy }: { name: string; year: string; marks: IncomingMarks; closeHref: string; copy: ReturnType<typeof nextYearCopy> }) {
+  return (
+    <section aria-labelledby="child-marks" className="min-w-0 rounded-md border border-edge bg-bg px-5 py-4">
+      <div className="flex items-start justify-between gap-4">
+        <h2 id="child-marks" className={H2}>
+          {copy.marksOf(name)}
+        </h2>
+        <Link href={closeHref} scroll={false} prefetch={false} className="mt-1 shrink-0 text-[15px] font-medium text-text underline decoration-muted/40 decoration-1 underline-offset-4 hover:decoration-muted">
+          {copy.close}
+        </Link>
+      </div>
+      <p className="mt-1 text-[15px] leading-[1.5] text-muted">{copy.marksIn(year)}</p>
+      {marks.subjects.map((s) => (
+        <div key={s.subject} className="mt-4">
+          <h3 className="text-[16px] font-semibold text-text">{s.subject}</h3>
+          <ul className="mt-1 divide-y divide-border">
+            {s.tests.map((t) => (
+              <li key={t.testId} className="flex items-baseline justify-between gap-4 py-2 text-[15px]">
+                <span className="min-w-0 text-text">
+                  {t.name}
+                  {t.on ? <span className="block text-[14px] text-muted">{dayInWords(t.on)}</span> : null}
+                </span>
+                <span className={`shrink-0 tabular-nums ${t.mark.kind === "marks" ? "text-text" : "text-muted"}`}>
+                  {t.mark.kind === "marks" ? copy.outOf(t.mark.value, t.max) : t.mark.kind === "absent" ? copy.absent : copy.noMark}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export default async function NextYearClassPage({
   params,
   searchParams,
 }: {
   params: Promise<{ school: string; classId: string }>;
-  searchParams: Promise<{ session?: string | string[] }>;
+  searchParams: Promise<{ session?: string | string[]; marks?: string | string[] }>;
 }) {
   const [{ school, classId }, query] = await Promise.all([params, searchParams]);
   const actor = await staffForPage(school);
@@ -136,6 +172,9 @@ export default async function NextYearClassPage({
   }
 
   const unplaced = list.children.filter((c) => c.outcome === null).length;
+  // One child's marks beside the list (?marks=), only for a child whose marks open here and not on their own page.
+  const asked = list.children.find((c) => c.studentId === query.marks && c.marksHere);
+  const childMarks = asked && from ? await readIncomingMarks(actor, from, asked.studentId) : null;
   const canChange = list.arranges && (list.status === "open" || list.status === "saved");
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
@@ -172,6 +211,7 @@ export default async function NextYearClassPage({
               ) : (
                 <ArrangeList
                   school={school}
+                  yearId={shown.id}
                   listId={list.listId!}
                   canChange={canChange}
                   canSave={canChange && list.status === "open"}
@@ -182,7 +222,10 @@ export default async function NextYearClassPage({
                 />
               )}
             </div>
-            <div className="order-1 xl:order-2">
+            <div className="order-1 flex flex-col gap-8 xl:sticky xl:top-4 xl:order-2 xl:max-h-[calc(100vh-2rem)] xl:self-start xl:overflow-y-auto">
+              <div aria-live="polite" className={childMarks ? "" : "hidden"}>
+                {childMarks && asked && from ? <ChildMarks name={asked.name} year={from.name} marks={childMarks} closeHref={`?${new URLSearchParams({ session: shown.id })}`} copy={COPY} /> : null}
+              </div>
               <Balance sections={list.sections} copy={COPY} />
             </div>
           </div>

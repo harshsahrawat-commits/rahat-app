@@ -254,7 +254,6 @@ test("38. Next year's Sections: Anita gives Vikram, an accountant, Section allot
     "/[school]",
     "/[school]/next-year",
     "/[school]/next-year/[classId]",
-    "/[school]/students/[studentId]",
     "/[school]/classes",
     "/parent/children/[studentId]",
   );
@@ -312,11 +311,13 @@ test("38. Next year's Sections: Anita gives Vikram, an accountant, Section allot
     await expect(holder.getByRole("row", { name: /Aarav Test/ })).toContainText("kept together");
   });
 
-  await step("Step 4: Vikram opens Aarav's marks from his average", async () => {
+  await step("Step 4: Vikram opens Aarav's published marks beside the list, from his average", async () => {
     await holder.getByRole("row", { name: /Aarav Test/ }).getByRole("link", { name: /Aarav Test's marks/ }).click();
-    await expect(holder.getByRole("heading", { level: 1, name: /Aarav Test/ })).toBeVisible();
-    await expect(holder.locator("#child-marks")).toContainText("Mathematics");
-    await holder.goBack();
+    // Beside the list: Aarav's own page keeps its marks shut to Vikram, who sees them only while Aarav is coming up to his list.
+    const marks = holder.getByRole("region", { name: "Aarav Test's marks" });
+    await expect(marks).toContainText("Mathematics");
+    await marks.getByRole("link", { name: "Close", exact: true }).click();
+    await expect(marks).toHaveCount(0);
   });
 
   await step("Step 5: Vikram marks Kabir as repeating Class IV and saves the list", async () => {

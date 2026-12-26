@@ -76,6 +76,12 @@ export function nextYearCopy(t: Terms) {
     marksClosed: "You can't open their marks",
     testsClosed: "Some tests aren't open to you",
     marksOf: (name: string) => `${name}'s marks`,
+    /** A child's marks beside the list, for its holder. */
+    marksIn: (year: string) => `Published tests in ${year}`,
+    outOf: (marks: number, max: number) => `${marks} out of ${max}`,
+    absent: "Absent",
+    noMark: "No mark yet",
+    close: "Close",
     repeats: "Repeating",
     leaving: "Leaving",
     notPlaced: "Not yet placed",

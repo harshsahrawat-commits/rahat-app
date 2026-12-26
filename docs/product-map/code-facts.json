@@ -96925,15 +96925,29 @@
     },
     {
      "kind": "link",
+     "written": "?${new URLSearchParams({ session: yearId, marks: c.studentId })}",
+     "via": "marksHere",
+     "pattern": null,
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:219",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
      "written": "/${school}/students/${c.studentId}#${CHILD_MARKS_ANCHOR}",
      "via": "marks",
      "pattern": "/*/students/*",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:213",
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:223",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
       "/[school]/students/admit"
      ]
+    },
+    {
+     "kind": "link",
+     "computed": "closeHref",
+     "at": "app/[school]/next-year/[classId]/page.tsx:121",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -97469,22 +97483,22 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/next-year/[classId]/page.tsx:121",
+     "at": "app/[school]/next-year/[classId]/page.tsx:157",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/next-year/[classId]/page.tsx:124",
+     "at": "app/[school]/next-year/[classId]/page.tsx:160",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/next-year/[classId]/page.tsx:31",
+     "at": "app/[school]/next-year/[classId]/page.tsx:32",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/next-year/[classId]/page.tsx:120",
+     "at": "app/[school]/next-year/[classId]/page.tsx:156",
      "from": "screen"
     },
     {
@@ -97796,17 +97810,17 @@
    "actions": [
     {
      "action": "next-year-sections.saveNextYearList",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:18",
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:20",
      "from": "screen"
     },
     {
      "action": "next-year-sections.setNextYearPlaces",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:18",
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:20",
      "from": "screen"
     },
     {
      "action": "next-year-sections.NextYearResult",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:18",
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:20",
      "from": "screen"
     },
     {

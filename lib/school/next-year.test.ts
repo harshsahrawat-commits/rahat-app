@@ -23,6 +23,7 @@ const child = (n: number, more: Partial<NextYearChild> = {}): NextYearChild => (
   setByName: null,
   average: null,
   marksOpen: true,
+  marksHere: false,
   testsClosed: false,
   band: "none",
   ...more,
