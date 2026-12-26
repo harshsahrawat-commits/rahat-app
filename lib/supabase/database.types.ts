@@ -2227,6 +2227,7 @@ export type Database = {
           id: string
           position: number
           put_back: string | null
+          put_back_why: string | null
           row_key: NonNullable<Json>
           school_id: string
           summary: string
@@ -2242,6 +2243,7 @@ export type Database = {
           id?: string
           position: number
           put_back?: string | null
+          put_back_why?: string | null
           row_key: NonNullable<Json>
           school_id: string
           summary: string
@@ -2257,6 +2259,7 @@ export type Database = {
           id?: string
           position?: number
           put_back?: string | null
+          put_back_why?: string | null
           row_key?: NonNullable<Json>
           school_id?: string
           summary?: string

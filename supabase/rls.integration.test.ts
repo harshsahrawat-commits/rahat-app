@@ -54618,6 +54618,43 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("a record left on purpose when the plan is put back keeps the reason for good, and no other record carries one", async () => {
+        // #1116: a Finance member given the Payslips job since stays, and the case says why.
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await goAhead(as, c);
+          const { app, changes } = await applied(c);
+          const more = one(
+            await client.query<{ id: string }>(
+              `insert into case_applied_changes (case_id, school_id, application_id, position, table_name, row_key, summary, after)
+               values ($1, $2, $3, 98, 'staff', '{"id": "x"}', 'Put Mr Das in Finance', '{}') returning id`,
+              [c.id, S1, app],
+            ),
+          ).id;
+          const WHY = "holds one of its jobs now";
+          const set = (id: string, mark: string | null, why: string | null) => attempt("update case_applied_changes set put_back = $2, put_back_why = $3 where id = $1", [id, mark, why]);
+          // A reason comes with "kept" and nothing else, and "kept" never comes without one.
+          expect((await set(more, "kept", null))?.code).toBe("23514");
+          expect((await set(more, "kept", ""))?.code).toBe("23514");
+          expect((await set(more, "kept", " "))?.code).toBe("23514");
+          expect((await set(more, "kept", "w".repeat(501)))?.code).toBe("23514");
+          expect((await set(more, "put_back", WHY))?.code).toBe("23514");
+          expect((await set(more, "changed_since", WHY))?.code).toBe("23514");
+          expect((await set(more, null, WHY))?.code).toBe("23514");
+          expect(await set(more, "kept", WHY)).toBeNull();
+          expect(one(await client.query("select put_back, put_back_why from case_applied_changes where id = $1", [more]))).toEqual({ put_back: "kept", put_back_why: WHY });
+          // Written once: neither the mark nor its reason changes or goes.
+          expect(await hintFrom("update case_applied_changes set put_back_why = 'another reason' where id = $1", [more])).toBe("case_row_fixed");
+          expect(await hintFrom("update case_applied_changes set put_back = 'put_back', put_back_why = null where id = $1", [more])).toBe("case_row_fixed");
+          expect(await hintFrom("update case_applied_changes set put_back = null, put_back_why = null where id = $1", [more])).toBe("case_row_fixed");
+          // The marks from before stand as they were, with no reason.
+          expect(await set(changes[0]!, "put_back", null)).toBeNull();
+          // The Rahat team reads the reason with the rest of the case.
+          await as(TEAM);
+          expect((await rows("case_applied_changes", c.id)).find((r) => r.id === more)).toMatchObject({ put_back: "kept", put_back_why: WHY });
+        });
+      });
+
       it("the rulebook: the school's staff read it, the admin alone corrects it or takes a line out, and nobody else reads anything", async () => {
         await inTx(async (as) => {
           const line = async (school: string, place: string, words: string) =>
