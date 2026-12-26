@@ -9,7 +9,7 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
 const { mockStaffForPage } = vi.hoisted(() => ({ mockStaffForPage: vi.fn() }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForPage: mockStaffForPage }));
 
-import { keepsTransportAt, readBuses, readBusStaff, readChanges, readChildNames, readChildren, readChildRides, readInEmergency, readPlaces, readRoutes, readRoutesWithStops, transportForPage } from "./reads";
+import { keepsTransportAt, readBuses, readBusStaff, readChanges, readChildNames, readChildren, readChildRides, readHere, readInEmergency, readPlaces, readRoutes, readRoutesWithStops, transportForPage } from "./reads";
 
 const SCHOOL = "11111111-1111-1111-1111-111111111111";
 const OTHER = "22222222-2222-2222-2222-222222222222";
@@ -257,6 +257,51 @@ describe("the children on the buses", () => {
     await expect(readChildRides(actorWith({ "rpc.child_bus": down }), "child1", TODAY)).rejects.toThrow();
     // A blank blood group on paper would read as "not given".
     await expect(readInEmergency(actorWith({ "rpc.child_emergency_card": down }), ["child1"])).rejects.toThrow();
+  });
+});
+
+describe("check 19: whom a school's sheet is matched to", () => {
+  /** A table read page by page answers its rows on the first page only (everyRow()). */
+  const paged = (rows: unknown[]) => (chain: { method: string; args: unknown[] }[]) => ({ data: chain.some((c) => c.method === "range" && c.args[0] === 0) ? rows : [] });
+  const nothing: MockResponses = Object.fromEntries(
+    ["buses.select", "rpc.bus_crew_of", "bus_routes.select", "bus_route_buses.select", "bus_stops.select", "bus_stop_times.select", "bus_places.select"].map((key) => [key, { data: [] }]),
+  );
+  const inSection = (id: string, name: string, level: string, to: string | null, ends: string) => ({
+    student_id: id, valid_to: to, students: { full_name: name, admission_no: `N-${id}` },
+    sections: { name: "B", class_levels: { name: `Class ${level}`, short_name: level }, academic_sessions: { ends_on: ends } },
+  });
+
+  it("the colleagues who work here today and the children in a Section today are asked for: no admin, nobody who left or is yet to come, nobody of another school, no child entered in error", async () => {
+    const actor = actorWith({ ...nothing, "staff.select": paged([{ id: "ramesh", full_name: "Ramesh Kumar", email: null }]), "enrollments.select": paged([inSection("aarav", "Aarav Sharma", "6", null, "2027-03-31")]) });
+    const here = await readHere(actor, TODAY);
+    expect(here.staff).toEqual([{ id: "ramesh", name: "Ramesh Kumar", email: null }]);
+    expect(here.children).toEqual([{ id: "aarav", name: "Aarav Sharma", admissionNo: "N-aarav", section: "6-B" }]);
+    const filters = (table: string) => actor.mock.callsFor(table).filter((c) => !["select", "order", "range"].includes(c.method)).map((c) => [c.method, ...c.args]);
+    // The rows are asked for a page at a time, each page with the same filters.
+    expect(filters("staff").slice(0, 4)).toEqual([
+      ["eq", "school_id", SCHOOL],
+      ["neq", "role", "admin"],
+      ["or", `joined_on.is.null,joined_on.lte.${TODAY}`],
+      ["or", `left_on.is.null,left_on.gte.${TODAY}`],
+    ]);
+    expect(filters("enrollments").slice(0, 4)).toEqual([
+      ["eq", "school_id", SCHOOL],
+      ["neq", "status", "entered_in_error"],
+      ["lte", "valid_from", TODAY],
+      ["or", `valid_to.is.null,valid_to.gte.${TODAY}`],
+    ]);
+  });
+
+  it("around the new school year each child is matched once, in the Section of the day, and a child with no place for the new year is not matched", async () => {
+    const rows = [
+      inSection("aarav", "Aarav Sharma", "6", null, "2027-03-31"),
+      inSection("aarav", "Aarav Sharma", "7", null, "2028-03-31"),
+      inSection("diya", "Diya Nair", "4", null, "2027-03-31"),
+    ];
+    const on = async (day: string, begun: unknown[]) =>
+      (await readHere(actorWith({ ...nothing, "staff.select": paged([]), "enrollments.select": paged(begun) }), day)).children.map((c) => `${c.name} ${c.section}`);
+    expect(await on("2027-03-31", [rows[0], rows[2]])).toEqual(["Aarav Sharma 6-B", "Diya Nair 4-B"]);
+    expect(await on("2027-04-01", rows)).toEqual(["Aarav Sharma 7-B"]);
   });
 });
 
