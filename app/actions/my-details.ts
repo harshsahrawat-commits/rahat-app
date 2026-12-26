@@ -40,15 +40,19 @@ type Result = { ok: true; told?: boolean } | { ok: false; error: string; field?:
 /**
  * For the parent side's My details, which reads nothing itself: the address the
  * signed-in person signs in with (null for a phone sign-in or nobody), and
- * whether they change it there, as only a driver or a marshal does.
+ * whether they change it there, as only a driver or a marshal does. When that
+ * can't be read, `error` says so: the office must not be named for an address
+ * that may be theirs to change.
  */
-export async function parentSideSignIn(): Promise<{ email: string | null; mayChange: boolean }> {
+export async function parentSideSignIn(): Promise<{ email: string | null; mayChange: boolean; error?: string }> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { email: null, mayChange: false };
-  return { email: user.email ?? null, mayChange: (await worksOnABus(supabase)) === true };
+  const email = user.email ?? null;
+  const onABus = await worksOnABus(supabase);
+  return onABus === null ? { email, mayChange: false, error: COULDNT_REACH } : { email, mayChange: onABus };
 }
 
 /** Whether the signed-in account is a driver's or a marshal's who still works at a school; null when that can't be read. */

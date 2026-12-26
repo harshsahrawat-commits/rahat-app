@@ -142,6 +142,7 @@ describe("changing the sign-in email", () => {
     it("is told Rahat couldn't be reached, not that the office keeps her address, when her schools can't be read", async () => {
       from.mockReturnValue(answering({ data: [], error: null }));
       rpc.mockResolvedValue({ data: null, error: { message: "no answer" } });
+      expect(await parentSideSignIn()).toEqual({ email: "old@school.test", mayChange: false, error: COULDNT_REACH });
       expect(await requestEmailChange("new@school.test")).toEqual({ ok: false, error: COULDNT_REACH });
       expect(auth.updateUser).not.toHaveBeenCalled();
     });

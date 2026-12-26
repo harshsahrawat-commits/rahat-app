@@ -58,6 +58,15 @@ it("Kavita (marshal of Bus 4, also a parent) presses Change email, types the new
   expect(page.textContent).toContain(COPY.email.changed("kavita.new@mail.test", true));
 });
 
+it("Kavita reads that Rahat couldn't be reached, never that the office changes her address, when her schools can't be read", async () => {
+  parentSideSignIn.mockResolvedValue({ email: "kavita@mail.test", mayChange: false, error: "Couldn't reach Rahat just now. Try again." });
+  await open();
+  expect(page.textContent).toContain(COPY.email.current("kavita@mail.test"));
+  expect(page.querySelector('[role="alert"]')?.textContent).toContain("Couldn't reach Rahat just now. Try again.");
+  expect(page.textContent).not.toContain(COPY.email.officeKeeps);
+  expect(button(COPY.email.change)).toBeUndefined();
+});
+
 it("Pooja (parent) reads the address she signs in with and that the office changes it, with no Change email", async () => {
   parentSideSignIn.mockResolvedValue({ email: "pooja@mail.test", mayChange: false });
   await open();

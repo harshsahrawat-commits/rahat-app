@@ -5008,7 +5008,7 @@
     "Each route of the bus with '6 stops, 48 children', and each stop in the order the bus reaches it: the time, the stop, and each child with the Section; 'New' beside a child who joined this bus or this stop within the last week, unless every child on the route is new; 'No child at this stop.'",
     "'Joining and leaving': who joins the bus, leaves it or gets another stop on it, from a week ago to a week from now; children of the same days together, more than six folded under '48 children'",
     "'Coming': the other days the person is on a bus. On a day with none: 'You're not on a bus today.'",
-    "When the page stayed open overnight and there is no signal: 'No signal. This is the list for Monday, 21 December 2026, not today's.', until today's list is here"
+    "When the page stayed open overnight, with or without a signal: 'This is the list for Monday, 21 December 2026, not today's. Getting today's list…', until today's list is here"
    ],
    "actions": [],
    "leadsTo": [],
@@ -5514,13 +5514,13 @@
      "label": "Send code (a new email)",
      "does": "Sends a six-digit code to the new address only; nothing changes yet",
      "calls": "app/actions/my-details.requestEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:136"
+     "at": "components/app/MyDetailsForm.tsx:139"
     },
     {
      "label": "Change email",
      "does": "Checks the code; the sign-in and their staff rows take the new address; a notice goes to the old address and to the school's admins",
      "calls": "app/actions/my-details.confirmEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:147"
+     "at": "components/app/MyDetailsForm.tsx:150"
     },
     {
      "label": "Turn on (Let Rahat work while I'm gone)",
@@ -22339,6 +22339,7 @@
     "'Your name, phone and contact email are on your child's page, under Details, where you can change them.'",
     "'Your sign-in email': 'You sign in with \u2026' and 'Your school's office changes the email you sign in with. To change it, ask the office.', with no 'Change email' (audit F-011)",
     "For a driver or a marshal who is also a parent, until their last day: 'Change email' in place of that sentence, as other staff have it on the staff side, because no other My details opens for them (docs/transport.md)",
+    "When Rahat can't read whether the person is a driver or a marshal: 'Couldn't reach Rahat just now. Try again.', with neither that sentence nor 'Change email'",
     "'Your signature' (with more than one school, 'Your signature at Sunrise School' for each), 'A photo of your handwritten signature on plain white paper, cropped close. When you sign a form the school sends on a notice, you can choose to place it, with the time printed under it; without it, your typed name stands in.', then 'No photo of your signature yet.' or 'The photo Rahat places when you choose it:' with the photo, and 'Choose photo' or 'Replace photo' ('Saving\u2026'); once kept, 'Saved. Rahat places this photo when you sign and choose it.' Refusals in words, such as 'A signature photo is up to 5 MB.'"
    ],
    "actions": [
@@ -22346,19 +22347,19 @@
      "label": "(page opens, the sign-in email)",
      "does": "Reads the address the person signs in with, and whether they are a driver or a marshal who changes it here",
      "calls": "app/actions/my-details.parentSideSignIn",
-     "at": "components/app/MyDetailsForm.tsx:117"
+     "at": "components/app/MyDetailsForm.tsx:119"
     },
     {
      "label": "Send code (a new email; a driver or a marshal only)",
      "does": "Sends a six-digit code to the new address only; nothing changes yet. Anyone on no school's staff is refused, in words",
      "calls": "app/actions/my-details.requestEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:136"
+     "at": "components/app/MyDetailsForm.tsx:139"
     },
     {
      "label": "Change email (a driver or a marshal only)",
      "does": "Checks the code; the sign-in and their staff row take the new address; a notice goes to the old address and to the admins who work at the school",
      "calls": "app/actions/my-details.confirmEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:147"
+     "at": "components/app/MyDetailsForm.tsx:150"
     },
     {
      "label": "(page opens, the signature)",

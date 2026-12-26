@@ -110,6 +110,8 @@ function EmailPart({ email, isStaff }: { email: string | null | undefined; isSta
   const [code, setCode] = useState("");
   const [current, setCurrent] = useState<string | null | undefined>(email);
   const [canChange, setCanChange] = useState(isStaff);
+  // Whose the address is to change couldn't be read: say that, and name nobody.
+  const [unread, setUnread] = useState<string | null>(null);
 
   useEffect(() => {
     if (email !== undefined) return;
@@ -118,6 +120,7 @@ function EmailPart({ email, isStaff }: { email: string | null | undefined; isSta
       if (!live) return;
       setCurrent(found.email);
       setCanChange(found.mayChange);
+      setUnread(found.error ?? null);
     });
     return () => {
       live = false;
@@ -167,10 +170,10 @@ function EmailPart({ email, isStaff }: { email: string | null | undefined; isSta
         {current === undefined ? COPY.email.loading : current ? COPY.email.current(current) : COPY.email.none}
       </p>
       <div className="mt-2">
-        <FormMessage done={done} />
+        <FormMessage error={unread} done={done} />
       </div>
       {!canChange ? (
-        current === undefined ? null : <p className="mt-3 max-w-[60ch] text-[15px] text-muted">{COPY.email.officeKeeps}</p>
+        current === undefined || unread ? null : <p className="mt-3 max-w-[60ch] text-[15px] text-muted">{COPY.email.officeKeeps}</p>
       ) : step === "idle" ? (
         <div className="mt-3">
           <TextButton type="button" onClick={() => setStep("asking")}>
