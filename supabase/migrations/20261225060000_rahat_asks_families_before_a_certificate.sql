@@ -19,7 +19,9 @@
 -- WHAT IT DOES.
 --   §1 family_confirm_asks: a third form, "certificate", with the family's
 --      request or the document it is for; and certificate_ask_counts(),
---      whether that certificate is still to come.
+--      whether that certificate is still to come. An ask the family's
+--      confirmation found no longer needed stays answered, though its
+--      certificate comes back: family_confirmations.asks_set_aside.
 --   §2 ask_family_before_certificate(): the ask itself. None after the
 --      child's last day (the family can change nothing then) nor when the
 --      family confirmed in the 30 days before, as for the other forms, nor
@@ -29,7 +31,10 @@
 --      own; and as anyone else sends one to be issued. A teacher trying one
 --      in her own Workspace tells the family nothing. Never for the document
 --      that answers a family's open request, asked for already, nor for a
---      transfer certificate, which its last day asks for.
+--      transfer certificate, which its last day asks for. The family and the
+--      child's teachers read what it is for, so it is named only as one of
+--      the school's own certificates; one in the family's own words, or a page
+--      a colleague wrote herself, reads "Certificate".
 --   §4 family_confirm_state() again: such an ask counts only while its
 --      certificate is still to come, as #1639 settled for the transfer
 --      certificate; and it may leave one form's asks out, for §5.
@@ -37,8 +42,8 @@
 --      confirmed there when a certificate asks it to look once more.
 -- An unconfirmed child blocks nothing: his certificate can still be issued.
 --
--- Backward compatible: two new columns that may be empty, one more value the
--- form may take, new functions and triggers, and two functions that answer as
+-- Backward compatible: three new columns that fill themselves or may be empty,
+-- one more value the form may take, new functions and triggers, and two functions that answer as
 -- before until a certificate has asked somebody. A family sees the ask where
 -- it sees every other, "Needed for: Bonafide certificate"; no screen changes.
 -- Its reverse,
@@ -71,6 +76,14 @@ comment on column public.family_confirm_asks.document_id is
 create index family_confirm_asks_request_idx on public.family_confirm_asks (request_id) where request_id is not null;
 create index family_confirm_asks_document_idx on public.family_confirm_asks (document_id) where document_id is not null;
 
+-- Mr Khan's certificate is issued, so its check goes; two days later he
+-- confirms Zoya's details anyway, and the next day the office sends the same
+-- certificate again. His page showed no ask then, so asks_seen_until does not
+-- answer it: the confirmation keeps, by itself, which asks no longer counted.
+alter table public.family_confirmations add column asks_set_aside uuid[] not null default '{}';
+comment on column public.family_confirmations.asks_set_aside is
+  'Rahat''s asks for a certificate that was no longer to come when the family confirmed: this answers them too, should the certificate come back (certificate_ask_counts(), 20261225060000).';
+
 -- A request's certificate is to come while the request is open, and, taken
 -- back or not, while a document made for it is on its way. A document's own is
 -- until the document is deleted, issued, or sent for another child: the same
@@ -96,11 +109,33 @@ language sql stable security definer set search_path = '' as $$
           where q.document_id = k.document_id and q.student_id is distinct from k.student_id and q.sent_at >= k.asked_at
         )
     end
+    and not exists (
+      select 1 from public.family_confirmations c
+      where c.student_id = k.student_id and k.id = any (c.asks_set_aside)
+        and public.family_word_counts(k.student_id, c.confirmed_by_user)
+    )
   );
 $$;
 revoke execute on function public.certificate_ask_counts(uuid) from public, anon, authenticated, service_role;
 comment on function public.certificate_ask_counts(uuid) is
-  'Whether the certificate one of Rahat''s asks is for is still to come: the family''s request open or its document on its way, or the school''s own document not deleted, issued or sent for another child since. Asks nothing of the caller, so for the functions of 20261225060000 only.';
+  'Whether the certificate one of Rahat''s asks is for is still to come: the family''s request open or its document on its way, or the school''s own document not deleted, issued or sent for another child since; never again once the family confirmed while it was not. Asks nothing of the caller, so for the functions of 20261225060000 only.';
+
+create or replace function public.confirmation_sets_asks_aside() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  new.asks_set_aside := array(
+    select k.id from public.family_confirm_asks k
+    where k.student_id = new.student_id and k.form = 'certificate' and not public.certificate_ask_counts(k.id)
+  );
+  return new;
+end;
+$$;
+revoke execute on function public.confirmation_sets_asks_aside() from public, anon, authenticated, service_role;
+comment on function public.confirmation_sets_asks_aside() is
+  'As a family confirms a child''s details, the confirmation keeps which of Rahat''s asks for a certificate no longer counted, so one whose certificate comes back is not asked again. 20261225060000.';
+create trigger confirmation_sets_asks_aside
+  before insert on public.family_confirmations
+  for each row execute function public.confirmation_sets_asks_aside();
 
 -- ─── §2 the ask ──────────────────────────────────────────────────────────────
 create or replace function public.ask_family_before_certificate(
@@ -134,29 +169,41 @@ comment on function public.ask_family_before_certificate(uuid, uuid, text, uuid,
 -- ─── §3 when it asks ─────────────────────────────────────────────────────────
 -- Whether a document was started for a family's own request, still open, which
 -- asked then. One sent after its request was taken back or answered is the
--- school's own.
-create or replace function public.certificate_belongs_to_request(p_student uuid, p_document uuid) returns boolean
+-- school's own. The document names the request's child, and is sent for no
+-- other (send_document_to_be_issued()).
+create or replace function public.certificate_belongs_to_request(p_document uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from public.certificate_requests r
-    where r.student_id = p_student and r.taken_back_at is null and r.closed_at is null
+    where r.taken_back_at is null and r.closed_at is null
       and p_document = any (r.replaced_document_ids || r.document_id)
   );
 $$;
-revoke execute on function public.certificate_belongs_to_request(uuid, uuid) from public, anon, authenticated, service_role;
-comment on function public.certificate_belongs_to_request(uuid, uuid) is
+revoke execute on function public.certificate_belongs_to_request(uuid) from public, anon, authenticated, service_role;
+comment on function public.certificate_belongs_to_request(uuid) is
   'Whether a document was started for a certificate the child''s family asked for and still waits for, one it replaced included. For the triggers of 20261225060000 only.';
 
 create or replace function public.certificate_request_asks_family() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare
+  v_name text;
 begin
-  perform public.ask_family_before_certificate(new.school_id, new.student_id, new.certificate, new.id, null);
+  -- The request holds the family's own words, up to 100 letters, for whoever
+  -- admits children alone; the child's teachers read an ask's reason. So it
+  -- is one of the school's names, matched as the office's page matches them
+  -- (lib/documents/certificate-requests.ts; ask_for_certificate() has already
+  -- taken extra spaces out of the family's), or "Certificate".
+  select l.name into v_name from public.document_layouts l
+  where l.school_id = new.school_id and l.kind = 'certificate' and l.status = 'active'
+    and lower(btrim(regexp_replace(l.name, '\s+', ' ', 'g'))) = lower(new.certificate)
+  limit 1;
+  perform public.ask_family_before_certificate(new.school_id, new.student_id, coalesce(v_name, 'Certificate'), new.id, null);
   return null;
 end;
 $$;
 revoke execute on function public.certificate_request_asks_family() from public, anon, authenticated, service_role;
 comment on function public.certificate_request_asks_family() is
-  'As a family asks for a certificate, Rahat asks it to check the child''s details. 20261225060000.';
+  'As a family asks for a certificate, Rahat asks it to check the child''s details, naming the certificate only when it is one of the school''s in use. 20261225060000.';
 create trigger certificate_request_asks_family
   after insert on public.certificate_requests
   for each row execute function public.certificate_request_asks_family();
@@ -168,7 +215,7 @@ declare
 begin
   select l.name into v_name from public.document_layouts l
   where l.id = new.layout_id and l.kind = 'certificate' and not public.transfer_is_tc_title(l.name);
-  if v_name is null or public.certificate_belongs_to_request(new.student_id, new.id) then
+  if v_name is null or public.certificate_belongs_to_request(new.id) then
     return null;
   end if;
   -- Anyone else's waits until it is sent to be issued.
@@ -195,24 +242,33 @@ create or replace function public.certificate_sent_asks_family() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
   v_name text;
+  v_child text;
 begin
-  -- The title is the sender's own words, so a page she wrote herself is
-  -- named to the family only as a certificate.
   select l.name into v_name
   from public.workspace_documents d
   join public.document_layouts l on l.id = d.layout_id and l.kind = 'certificate'
   where d.id = new.document_id;
-  if public.transfer_is_tc_title(new.title) or public.transfer_is_tc_title(v_name)
-     or public.certificate_belongs_to_request(new.student_id, new.document_id) then
+  -- One of the school's own is what the school calls it. Its title ends with
+  -- the child's name ("Sports certificate, Arun T.C."), and the title is all
+  -- there is of a page somebody wrote herself; so his name is taken out of it
+  -- first, or his initials would read as a transfer certificate's.
+  if v_name is null then
+    select string_agg(w.word, '[^[:alnum:]]*' order by w.n) into v_child
+    from public.students s, regexp_split_to_table(s.full_name, '[^[:alnum:]]+') with ordinality w(word, n)
+    where s.id = new.student_id and w.word <> '';
+  end if;
+  if public.transfer_is_tc_title(coalesce(v_name, regexp_replace(new.title, '\m' || v_child || '\M', ' ', 'gi'), new.title))
+     or public.certificate_belongs_to_request(new.document_id) then
     return null;
   end if;
+  -- The title is the sender's own words, so her page is only a certificate.
   perform public.ask_family_before_certificate(new.school_id, new.student_id, coalesce(v_name, 'Certificate'), null, new.document_id);
   return null;
 end;
 $$;
 revoke execute on function public.certificate_sent_asks_family() from public, anon, authenticated, service_role;
 comment on function public.certificate_sent_asks_family() is
-  'As a certificate about a child is sent to be issued, Rahat asks his family to check his details, unless its ask for that document still counts; not for a transfer certificate, nor for one that answers the family''s request. 20261225060000.';
+  'As a certificate about a child is sent to be issued, Rahat asks his family to check his details, unless its ask for that document still counts; not for a transfer certificate, by the school''s name for it or, on a page somebody wrote herself, by its title without the child''s name; nor for one that answers the family''s request. 20261225060000.';
 create trigger certificate_sent_asks_family
   after insert on public.document_issue_requests
   for each row

@@ -7214,6 +7214,7 @@ export type Database = {
       family_confirmations: {
         Row: {
           asks_seen_until: string | null
+          asks_set_aside: string[]
           confirmed_at: string
           confirmed_by_guardian_id: string | null
           confirmed_by_name: string
@@ -7225,6 +7226,7 @@ export type Database = {
         }
         Insert: {
           asks_seen_until?: string | null
+          asks_set_aside?: string[]
           confirmed_at?: string
           confirmed_by_guardian_id?: string | null
           confirmed_by_name: string
@@ -7236,6 +7238,7 @@ export type Database = {
         }
         Update: {
           asks_seen_until?: string | null
+          asks_set_aside?: string[]
           confirmed_at?: string
           confirmed_by_guardian_id?: string | null
           confirmed_by_name?: string
@@ -16897,13 +16900,10 @@ export type Database = {
       calendar_started: { Args: { p_session: string }; Returns: boolean }
       cancel_cover: { Args: { p_substitution: string }; Returns: undefined }
       cancel_leave: { Args: { p_leave: string }; Returns: undefined }
-      // Called only inside family_confirm_state() and ask_family_before_certificate() (no grant to anyone).
+      // Called only inside family_confirm_state(), ask_family_before_certificate() and confirmation_sets_asks_aside() (no grant to anyone).
       certificate_ask_counts: { Args: { p_ask: string }; Returns: boolean }
       // Called only by the triggers of 20261225060000; nobody may call it directly.
-      certificate_belongs_to_request: {
-        Args: { p_document: string; p_student: string }
-        Returns: boolean
-      }
+      certificate_belongs_to_request: { Args: { p_document: string }; Returns: boolean }
       // Called only by the certificate request functions; nobody may call it directly.
       certificate_request_copy: {
         Args: { p_family: boolean; p_issued: string }
