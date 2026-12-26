@@ -74,8 +74,10 @@ export function fileAs(file: File, type: string): File {
 
 /**
  * Where a person's upload is stored, as record_upload() expects it:
- * <school>/uploads/<user>/<file>.<ending>. Only files under uploads/ are ever
- * erased, 30 days after nothing refers to them (Harsh, 1 November 2026).
+ * <school>/uploads/<user>/<file>.<ending>. Of the files kept at their own
+ * address, only those under uploads/ are ever erased: 30 days after nothing
+ * refers to them (Harsh, 1 November 2026), and 30 days after they arrived when
+ * they were never recorded (clock.ts).
  */
 export function uploadPath(schoolId: string, userId: string, fileId: string, type: UploadType): string {
   return `${schoolId}/uploads/${userId}/${fileId}.${UPLOAD_TYPES[type]}`;

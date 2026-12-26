@@ -18359,6 +18359,7 @@ export type Database = {
       // Called only inside the documents functions (no grant to anyone).
       documents_staff_check: { Args: { s: string }; Returns: string }
       // Rahat's server only (the service role).
+      documents_unrecorded_uploads: { Args: { p_limit?: number }; Returns: string[] }
       documents_uploads_erased: { Args: { p_files: string[] }; Returns: number }
       draw_club_round: { Args: { p_round: string }; Returns: boolean }
       drop_file_piece: {

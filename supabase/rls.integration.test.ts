@@ -25010,6 +25010,57 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a worksheet Mrs Rao's school could not write down is listed for the clock 30 days later, and nothing else is: not her recorded one, not one she may still be sending, one still coming up, a file of the school's own or another bucket's (#1950)", async () => {
+      await inTx(async (as) => {
+        const LIST = "select documents_unrecorded_uploads() as name";
+        const listed = async () => (await client.query<{ name: string }>(LIST)).rows.map((r) => r.name);
+        const put = (name: string, hoursAgo: number, bucket = "workspace-files") =>
+          client.query("insert into storage.objects (bucket_id, name, metadata, created_at) values ($1, $2, $3::jsonb, now() - make_interval(mins => $4))", [
+            bucket,
+            name,
+            JSON.stringify({ mimetype: "application/pdf", size: 1000 }),
+            Math.round(hoursAgo * 60),
+          ]);
+        await as(null);
+        const before = await listed();
+        const mrsRao = `${S1}/uploads/${TPRI}`;
+        const lost = `${mrsRao}/${randomUUID()}.pdf`;
+        await put(lost, 24 * 30 + 0.5);
+        // The same of a family's, in another school: the clock works for all of them.
+        const lostToo = `${S2}/uploads/${P2}/${randomUUID()}.jpg`;
+        await put(lostToo, 24 * 40);
+        // One still on its way to being recorded: come up this second, before her laptop was closed for two days, and on the 30th day.
+        for (const hours of [0, 48, 24 * 30 - 0.5]) await put(`${mrsRao}/${randomUUID()}.pdf`, hours);
+        // Recorded, whatever became of it since: kept, or being erased by the clock's other step.
+        const [kept, going] = [randomUUID(), randomUUID()];
+        for (const id of [kept, going]) {
+          await as(null);
+          await put(`${mrsRao}/${id}.pdf`, 24 * 40);
+          await as(TPRI);
+          await client.query("select record_upload($1, $2, 'page 12.pdf', $3)", [S1, id, sha(id)]);
+        }
+        await as(null);
+        await client.query("update files set erasing_since = now() where id = $1", [going]);
+        await put(`arriving/${mrsRao}/${randomUUID()}.pdf`, 24 * 40); // the clock reads that folder itself
+        // The school's own files, and a case's, whose record is in case_files and never in files.
+        await put(`${S1}/issued/${randomUUID()}.pdf`, 24 * 40);
+        await put(`${S1}/case/${randomUUID()}/${randomUUID()}.pdf`, 24 * 40);
+        await put(`${mrsRao}/${randomUUID()}.pdf`, 24 * 40, "documents");
+        expect((await listed()).filter((n) => !before.includes(n)).sort()).toEqual([lost, lostToo].sort());
+        // At most as many as asked for, and never none.
+        for (const [most, some] of [[1, 1], [0, 1]] as const) expect((await client.query("select documents_unrecorded_uploads($1)", [most])).rowCount).toBe(some);
+        // Recorded after all, or taken out through the Storage API, it is listed no more.
+        await client.query("delete from storage.objects where name = any($1)", [[lost, lostToo]]);
+        expect(await listed()).toEqual(before);
+        // An upload whose bytes the clock erased keeps its record, so it never comes back here.
+        await client.query("update files set erasing_since = now(), erased_at = now() where id = $1", [kept]);
+        expect(await listed()).toEqual(before);
+        // Nobody signed in asks for the list, the admin included.
+        await as(ADM);
+        expect((await attempt(LIST))?.message).toMatch(/permission denied/i);
+      });
+    });
+
     // The card filled for one child (lib/documents/card-records.ts) reads through
     // the admin's own sign-in, and its unit tests use a stand-in database, so
     // a column the admin may not select passed them and failed every child on
@@ -26091,6 +26142,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "verify_document(text)",
         "documents_claim_unused_uploads(integer)",
         "documents_uploads_erased(uuid[])",
+        "documents_unrecorded_uploads(integer)",
       ];
       const noOnes = [
         "documents_issue_code(text,boolean)",

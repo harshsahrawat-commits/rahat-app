@@ -3,10 +3,11 @@
 /**
  * PDFs or photos on a form a member of staff fills in for families: homework's
  * worksheets, and the files on a notice (the owner, 22 December 2026). Each is
- * sent as it is chosen, straight from the browser to the person's own upload
- * folder, then checked by Rahat's server (`link` and `keep`, the form's own
- * server actions; lib/documents/staff-files.ts). They reach families, and one
- * taken off here comes off, only when the form is saved or sent.
+ * sent as it is chosen, straight from the browser to the folder where files
+ * come up, then checked and kept by Rahat's server (`link` and `keep`, the
+ * form's own server actions; lib/documents/staff-files.ts). They reach
+ * families, and one taken off here comes off, only when the form is saved or
+ * sent.
  *
  * Several chosen at once are sent one after another, so they keep the order
  * they were chosen in; each one refused says why and the rest still go.
