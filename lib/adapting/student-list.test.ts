@@ -401,12 +401,14 @@ describe("readStudentList", () => {
   });
 
   it("writes each child with the days as dates, and a place from the later of the admission day and the session's first day", () => {
+    // Aarav, Diya and Rohan were admitted before this session and the list names no Class they joined, so the Class they are in
+    // now is marked as Rahat's own filling-in, which a certificate leaves empty (#1895, option B, the coordinator's choice of 26 December 2026).
     expect(reading.records.children).toEqual([
-      { id: "GV/2019/014", full_name: "Aarav Sharma", admission_no: "GV/2019/014", date_of_birth: "2013-05-12", father_name: "Mr. Rajesh Sharma", mother_name: "Mrs. Neha Sharma", admitted_on: "2019-04-01", class_on_admission: "class-8" },
-      { id: "GV/2021/101", full_name: "Diya Sharma", admission_no: "GV/2021/101", date_of_birth: "2016-09-03", father_name: "Mr. Rajesh Sharma", mother_name: "Mrs. Neha Sharma", admitted_on: "2021-04-05", class_on_admission: "class-5" },
+      { id: "GV/2019/014", full_name: "Aarav Sharma", admission_no: "GV/2019/014", date_of_birth: "2013-05-12", father_name: "Mr. Rajesh Sharma", mother_name: "Mrs. Neha Sharma", admitted_on: "2019-04-01", class_on_admission: "class-8", class_on_admission_filled_in: true },
+      { id: "GV/2021/101", full_name: "Diya Sharma", admission_no: "GV/2021/101", date_of_birth: "2016-09-03", father_name: "Mr. Rajesh Sharma", mother_name: "Mrs. Neha Sharma", admitted_on: "2021-04-05", class_on_admission: "class-5", class_on_admission_filled_in: true },
       { id: "GV/2026/007", full_name: "Kabir Khan", admission_no: "GV/2026/007", date_of_birth: "2013-11-30", father_name: "Imran Khan", admitted_on: "2026-04-06", class_on_admission: "class-8" },
       { id: "GV/2026/008", full_name: "Meera Nair", admission_no: "GV/2026/008", date_of_birth: "2021-01-01", mother_name: "Lakshmi Nair", admitted_on: "2026-04-06", class_on_admission: "class-0" },
-      { id: "GV/2024/050", full_name: "Rohan Das", admission_no: "GV/2024/050", father_name: "Sunil Das", mother_name: "Rina Das", admitted_on: "2024-07-10", class_on_admission: "class-8" },
+      { id: "GV/2024/050", full_name: "Rohan Das", admission_no: "GV/2024/050", father_name: "Sunil Das", mother_name: "Rina Das", admitted_on: "2024-07-10", class_on_admission: "class-8", class_on_admission_filled_in: true },
     ]);
     expect(reading.records.places).toEqual([
       { id: "place/GV/2019/014", child: "GV/2019/014", section: "class-8/b", from: "2026-04-01", roll_no: "1" },
@@ -497,6 +499,12 @@ describe("readStudentList, what it never makes up", () => {
       ["Ravi Kumar", "2026-04-06"],
     ]);
     expect(named.children.map((c) => c.admittedOnFrom)).toEqual(["chosen", "list", null]);
+    // Asha's day is the Rahat team's, and so is her Class: nothing says when she joined, so a certificate asks for both (#1895).
+    // Ravi's day is the list's own, in this session, so the Class he is in is the Class he joined.
+    expect(named.records.children.map((c) => [c.full_name, c.admitted_on_filled_in ?? false, c.class_on_admission_filled_in ?? false])).toEqual([
+      ["Asha Rani", true, true],
+      ["Ravi Kumar", false, false],
+    ]);
     expect(named.notes).toEqual([
       { kind: "admittedOnChosen", rows: [2] },
       // The list has no column for a parent, and says so for every child it wrote.
@@ -504,6 +512,22 @@ describe("readStudentList, what it never makes up", () => {
     ]);
     // A named day that is not a day is no day.
     expect(read(rows, { admittedOn: "1 April" }).problems).toContainEqual({ row: 2, kind: "noAdmissionDay" });
+  });
+
+  it("marks Kabir's day and Class as Rahat's own when a school made in Rahat on 10 March 2027 loads a list with no admission days, naming 1 April 2027, the session's first day (#1895)", () => {
+    // Kabir was admitted in 2019, but the list says neither when nor into which Class. The named day falls in the session, yet it is
+    // the Rahat team's, so the Class he is in now is no evidence of the Class he joined: both are marked, and his certificate asks for both.
+    const reading = read(
+      [
+        ["Name", "Class", "Section"],
+        ["Kabir Khan", "7", "A"],
+      ],
+      { session: { id: "2027-28", startsOn: "2027-04-01" }, admittedOn: "2027-04-01" },
+    );
+    expect(reading.problems).toEqual([]);
+    expect(reading.records.children.map((c) => [c.full_name, c.admitted_on, c.admitted_on_filled_in ?? false, c.class_on_admission_filled_in ?? false])).toEqual([
+      ["Kabir Khan", "2027-04-01", true, true],
+    ]);
   });
 
   it("writes the Class a child first joined only where the list says it, and lists the others admitted before this session", () => {
@@ -519,6 +543,12 @@ describe("readStudentList, what it never makes up", () => {
       ["Asha Rani", "class-2"],
       ["Ravi Kumar", "class-8"],
       ["Gopal Das", "class-8"],
+    ]);
+    // Only Ravi's Class is Rahat's guess, and it is marked so a certificate leaves it empty (#1895); no day is.
+    expect(reading.records.children.map((c) => [c.full_name, c.admitted_on_filled_in ?? false, c.class_on_admission_filled_in ?? false])).toEqual([
+      ["Asha Rani", false, false],
+      ["Ravi Kumar", false, true],
+      ["Gopal Das", false, false],
     ]);
     // Class II holds no child of this list today, and is still a Class of the school.
     expect(reading.records.classes.map((c) => c.id)).toEqual(["class-2", "class-8"]);

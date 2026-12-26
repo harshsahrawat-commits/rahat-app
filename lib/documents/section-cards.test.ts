@@ -49,8 +49,7 @@ function responses(overrides: MockResponses = {}): MockResponses {
               { student_id: NEW, section_id: SECTION, session_id: "sess-1", roll_no: null, valid_from: "2026-10-15", valid_to: null },
             ],
           },
-    // NextGen came to Rahat at 10 AM on 15 July 2026, India's time: an older admission came from its old list (#1873).
-    "schools.select": { data: { name: "NextGen Public School", created_at: "2026-07-15T04:30:00+00:00" } },
+    "schools.select": { data: { name: "NextGen Public School" } },
     "academic_sessions.select": { data: { name: "2026-27" } },
     "staff.select": { data: [{ full_name: "Anita Rao" }] },
     "responsibility_assignments.select": { data: [{ section_id: SECTION, valid_from: "2026-04-01", staff: { full_name: "Meena Iyer" } }] },
@@ -87,8 +86,9 @@ function responses(overrides: MockResponses = {}): MockResponses {
         { student_id: DIYA, assessment_id: "t2", status: "present", obtained_marks: 40 },
       ],
     },
-    // Aarav was admitted on 1 April 2019, from the school's old list: the date of admission his card prints, with no Class (#1873); Diya's admission is not read here.
-    "student_admissions.select": { data: [{ student_id: AARAV, admitted_on: "2019-04-01", class_level_id: "cl-1", left_on: null, leaving_reason: null, entered_in_error_at: null }] },
+    // Aarav was admitted on 1 April 2019, from the school's old list, which said nothing of the Class he joined: the date of admission his card prints,
+    // with no Class (#1873, #1895); Diya's admission is not read here.
+    "student_admissions.select": { data: [{ student_id: AARAV, admitted_on: "2019-04-01", class_level_id: "cl-1", left_on: null, leaving_reason: null, entered_in_error_at: null, admitted_on_filled_in: false, class_level_filled_in: true }] },
     "class_levels.select": { data: [{ id: "cl-1", short_name: "1" }] },
     "remarks.select": {
       data: [
@@ -177,11 +177,11 @@ describe("readSectionCards", () => {
     expect(db.callsFor("student_admissions").find((c) => c.method === "in")?.args[0]).toBe("student_id");
   });
 
-  it("prints each child's first real admission as the date of admission, with its Class only when Rahat recorded it: Diya, admitted in Rahat on 12 August 2026 into Class 6, and Aarav, on the old list since 2 April 2018 and admitted again (#1873)", async () => {
+  it("prints each child's first real admission as the date of admission, with its Class unless the list import filled it in: Diya, admitted in Rahat on 12 August 2026 into Class 6, and Aarav, on the old list since 2 April 2018 with no Class it named, and admitted again (#1873, #1895)", async () => {
     const admissions = [
-      { student_id: DIYA, admitted_on: "2026-08-12", class_level_id: "cl-6", left_on: null, leaving_reason: null, entered_in_error_at: null },
-      { student_id: AARAV, admitted_on: "2024-04-05", class_level_id: "cl-6", left_on: null, leaving_reason: null, entered_in_error_at: null },
-      { student_id: AARAV, admitted_on: "2018-04-02", class_level_id: "cl-3", left_on: "2021-03-31", leaving_reason: "Family moved to Jaipur", entered_in_error_at: null },
+      { student_id: DIYA, admitted_on: "2026-08-12", class_level_id: "cl-6", left_on: null, leaving_reason: null, entered_in_error_at: null, admitted_on_filled_in: false, class_level_filled_in: false },
+      { student_id: AARAV, admitted_on: "2024-04-05", class_level_id: "cl-6", left_on: null, leaving_reason: null, entered_in_error_at: null, admitted_on_filled_in: false, class_level_filled_in: true },
+      { student_id: AARAV, admitted_on: "2018-04-02", class_level_id: "cl-3", left_on: "2021-03-31", leaving_reason: "Family moved to Jaipur", entered_in_error_at: null, admitted_on_filled_in: false, class_level_filled_in: true },
       // An admission entered in error is never the first.
       { student_id: AARAV, admitted_on: "2017-06-01", class_level_id: "cl-1", left_on: null, leaving_reason: null, entered_in_error_at: "2017-06-02T10:00:00+05:30" },
     ];
@@ -192,8 +192,8 @@ describe("readSectionCards", () => {
     expect(aarav!.records!.values).toMatchObject({ "child.joined": "2 April 2018", "child.joined_class": null });
     // A Section's cards carry none of a certificate draft's notes for the office, his or hers.
     for (const child of [aarav, diya]) expect([child!.records!.whyEmpty, child!.records!.checkBeside]).toEqual([undefined, undefined]);
-    // The school's name and when it came to Rahat, then only the school's own Classes of first admissions made in Rahat.
-    expect(db.callsFor("schools").find((c) => c.method === "select")?.args[0]).toBe("name, created_at");
+    // The school's name alone, then only the school's own Classes of first admissions whose Class Rahat did not fill in (#1895).
+    expect(db.callsFor("schools").find((c) => c.method === "select")?.args[0]).toBe("name");
     const asked = db.callsFor("class_levels");
     expect(asked.some((c) => c.method === "eq" && c.args[0] === "school_id" && c.args[1] === SCHOOL)).toBe(true);
     expect(asked.find((c) => c.method === "in")?.args).toEqual(["id", ["cl-6"]]);
