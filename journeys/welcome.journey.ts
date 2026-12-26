@@ -1,11 +1,12 @@
 // User journeys of people joining, moving within and leaving the school
-// (docs/user-journeys.md, journeys 7, 11, 41, 35, 47 and 17): a new family applies
+// (docs/user-journeys.md, journeys 7, 11, 41, 47, 35, 48 and 17): a new family applies
 // on the public admission form and the office admits the child, the admin adds a
 // new teacher who signs in, a new family checks their child's details before an
 // official form, the admin adds a Section and plans a child's move into it from
-// tomorrow, families come to a parent-teacher meeting at their child's time, and
-// a leaving teacher's handover notes reach the admin and wait for the new teacher
-// who takes her work. What each expects comes from
+// tomorrow, families come to a parent-teacher meeting at their child's time, the
+// office records a child's leaving and corrects its last day, and a leaving
+// teacher's handover notes reach the admin and wait for the new teacher who takes
+// her work. What each expects comes from
 // decisions already recorded (docs/admissions.md, docs/staff-kinds.md,
 // docs/school-architecture.md, docs/leaving.md), never from what the code
 // happens to do.
@@ -13,7 +14,7 @@
 // This file runs last of all (Playwright takes the files in the order of
 // their names, and "welcome" comes after every other): it adds a child to 4-A,
 // a Section 9-B with a child, and teachers to the staff, makes the school a CBSE
-// school, and gives Sunita a last day, and the journeys
+// school, and gives Aarav and Sunita a last day, and the journeys
 // before it count the children of 4-A, the teachers free for a substitution
 // and Sunita's classes as the sample school has them; journey 35 adds 4-B and
 // plans Diya's move there for tomorrow, so it comes after 7, which admits
@@ -23,10 +24,11 @@
 // Journey 47 adds a parent-teacher meeting to the calendar, which the remarks
 // and report cards of journey 10 would otherwise see, so it runs here too,
 // before 17.
+import type { Page } from "@playwright/test";
 import { dayInWords } from "../lib/school/dates";
 import { testLimit } from "../lib/test-time";
 import { daysRahatAsksForCbse, rahatAsksFamiliesBeforeForms } from "./rahats-hour";
-import { SCHOOL, expect, nextSchoolDay, pdfWords, spoken, step, test, today, walks } from "./kit";
+import { PEOPLE, SCHOOL, expect, nextSchoolDay, pdfWords, spoken, step, test, today, walks } from "./kit";
 import { leavesWithinTwoWeeks } from "./school-day-rule";
 
 test("7. A new family applies and the office admits the child: Omkar opens admissions, the Guptas apply for Class IV, and Vihaan joins 4-A's attendance register", async ({ cast }) => {
@@ -484,6 +486,85 @@ test("35. A child's move to another Section is planned: Anita adds 4-B to Class 
 
   await step("Finish: Diya is still on today's 4-A class attendance page, since nothing about her place changes before the day", async () => {
     await tarun.getByRole("link", { name: "Take attendance: Your class: 4-A" }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: "Attendance, 4-A" })).toBeVisible();
+    await expect(tarun.getByRole("group", { name: `Attendance for ${child}` })).toBeVisible();
+  });
+});
+
+test("48. A child's wrong last day is corrected: Omkar records today as Aarav's last day, then corrects it to tomorrow, the day in the family's letter, seeing before he saves what moves with it; Aarav's record keeps the old day with who changed it and why, Pooja reads the right day, and Aarav stays on today's 4-A class attendance page", async ({ cast }) => {
+  walks("/[school]/students", "/[school]/students/[studentId]", "/parent", "/[school]/your-class", "/[school]/sections/[sectionId]/attendance");
+  const child = "Aarav Test";
+  const why = "The family's letter says tomorrow";
+  const tomorrow = dayAfter(today());
+  // A day as the pages say it: "27 December 2026", and with its weekday "Sunday, 27 December 2026".
+  const inWords = (day: string) => `${spoken(day).replace(/^\w+ /, "")} ${day.slice(0, 4)}`;
+  const withWeekday = (day: string) => `${spoken(day).replace(/^(\w+) /, "$1, ")} ${day.slice(0, 4)}`;
+  // The old day stays with who changed it, when and why (docs/leaving.md, "Correcting a child's last day").
+  const kept = `Changed from ${inWords(today())} to ${inWords(tomorrow)} by ${PEOPLE.omkar.name} on ${inWords(today())}: ${why}`;
+
+  /** Finds Aarav under Students and opens his record, as a person does. */
+  const openRecord = async (page: Page) => {
+    await page.goto(`${SCHOOL}/students`);
+    const find = page.getByRole("search").filter({ has: page.getByRole("searchbox", { name: "Find child" }) });
+    await find.getByRole("searchbox", { name: "Find child" }).fill("Aarav");
+    await find.getByRole("button", { name: "Find", exact: true }).click();
+    await page.getByRole("link", { name: `Open ${child}'s record` }).click();
+    await expect(page.getByRole("heading", { level: 1, name: child })).toBeVisible();
+  };
+
+  // Omkar (office; everyone in the Office admits children and records them leaving, Harsh, 26 December 2026).
+  const omkar = await cast.as("omkar");
+  const leaving = omkar.getByRole("region", { name: "Leaving the school" });
+  await step("Step 1: on Aarav's record, Omkar presses Record leaving and leaves today, the day the form starts with, as his last day", async () => {
+    await openRecord(omkar);
+    await leaving.getByRole("button", { name: "Record leaving", exact: true }).click();
+    await expect(leaving.getByLabel("Last day")).toHaveValue(today());
+    await leaving.getByRole("textbox", { name: "Reason" }).fill("Family moving to Pune");
+    await leaving.getByRole("button", { name: "Record it", exact: true }).click();
+    await expect(leaving.getByText(`Aarav leaves the school on ${inWords(today())}.`, { exact: true })).toBeVisible();
+    await expect(leaving.getByText("Reason: Family moving to Pune", { exact: true })).toBeVisible();
+  });
+
+  await step("Step 2: Omkar presses Correct and types tomorrow, and before Save the form says that Aarav's place in 4-A and his groups last until tomorrow, not today", async () => {
+    // What moves with the day is listed before anything is saved (docs/leaving.md; #1871).
+    await leaving.getByRole("button", { name: "Correct", exact: true }).click();
+    await leaving.getByLabel("Last day").fill(tomorrow);
+    await expect(leaving.getByText(`If ${withWeekday(tomorrow)} is Aarav's last day:`, { exact: true })).toBeVisible();
+    const moves = leaving.getByRole("listitem").filter({ hasText: `Until ${withWeekday(tomorrow)}, not ${withWeekday(today())}.` });
+    // Class IV's four subjects are each taught to the whole Section (supabase/seed.sql); his house and club come along when journey 25 has run.
+    for (const part of ["Their place in 4-A", "English", "EVS", "Hindi", "Mathematics"]) await expect(moves).toContainText(part);
+    await expect(leaving.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  });
+
+  await step("Step 3: he writes why and presses Save; Aarav's last day is tomorrow, and the old day stays under it with Omkar's name and the reason", async () => {
+    await leaving.getByRole("textbox", { name: "Reason" }).fill(why);
+    await leaving.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(leaving.getByText(`Aarav leaves the school on ${inWords(tomorrow)}.`, { exact: true })).toBeVisible();
+    await expect(leaving.getByText(kept, { exact: true })).toBeVisible();
+    await expect(leaving.getByText("Reason: Family moving to Pune", { exact: true })).toBeVisible();
+  });
+
+  const priya = await cast.as("priya");
+  await step("Step 4: Priya reads the right day and the change on Aarav's record, with no Correct, which is for whoever records a child leaving", async () => {
+    await openRecord(priya);
+    const part = priya.getByRole("region", { name: "Leaving the school" });
+    await expect(part.getByText(`Aarav leaves the school on ${inWords(tomorrow)}.`, { exact: true })).toBeVisible();
+    await expect(part.getByText(kept, { exact: true })).toBeVisible();
+    await expect(part.getByRole("button", { name: "Correct", exact: true })).toHaveCount(0);
+  });
+
+  const pooja = await cast.as("pooja");
+  await step("Step 5: on Aarav's page, Pooja reads that the school has recorded his leaving, with tomorrow as his last day", async () => {
+    await pooja.goto("/parent");
+    const part = pooja.getByRole("region", { name: "Leaving the school" });
+    await expect(part.getByText(`The school has recorded Aarav's leaving. Last day: ${withWeekday(tomorrow)}.`, { exact: true })).toBeVisible();
+  });
+
+  const tarun = await cast.as("tarun");
+  await step("Finish: Aarav is on today's 4-A class attendance page for Tarun, since his place lasts until tomorrow", async () => {
+    // From Your Class, which opens the page whether or not today is already saved (journey 1 saves it).
+    await tarun.goto(`${SCHOOL}/your-class`);
+    await tarun.getByRole("region", { name: "Today's attendance" }).getByRole("link", { name: /^(Take attendance|Attendance register)$/ }).click();
     await expect(tarun.getByRole("heading", { level: 1, name: "Attendance, 4-A" })).toBeVisible();
     await expect(tarun.getByRole("group", { name: `Attendance for ${child}` })).toBeVisible();
   });
