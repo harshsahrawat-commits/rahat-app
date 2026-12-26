@@ -51,3 +51,33 @@ export function owedMonths(lines: readonly FeeLine[]): OwedMonth[] {
     }))
     .filter((m) => m.lines.length > 0);
 }
+
+/** What a leaving child's family owes up to the last day (readLeaverOwed()), and whether the child's fees page shows every month of it. */
+export type LeaverOwed = { amount: number; months: string[]; onFeesPage: boolean };
+
+/**
+ * The last day a leaving child's fees are counted to on the child's page: the
+ * day the office recorded, or else the day the family told the school, so
+ * whoever keeps fees can follow it up during the notice period (audit F-021,
+ * item d55). None once the admission was taken back as a mistake.
+ */
+export function leaverOwedDay(child: { takenBack: boolean; leftOn: string | null; toldLastDay: string | null }): string | null {
+  return child.takenBack ? null : (child.leftOn ?? child.toldLastDay ?? null);
+}
+
+/**
+ * What a leaving child's family still owes, all months together, and which
+ * months: the sum of owedMonths(), so a month half paid counts only its
+ * unpaid half. What a family said it paid and waits for Accounts to confirm
+ * is still owed until Accounts confirms it, as on the child's fees page.
+ * Nothing after the month of the last day counts (CBSE Bye-Laws 7.4): the
+ * database stops charging there once the leaving is recorded
+ * (fee_months_of()), but a family that has only told the school is still
+ * charged to the end of the session, so the later months are dropped here.
+ */
+export function stillOwed(lines: readonly FeeLine[], lastDay: string): { amount: number; months: string[] } {
+  const until = lastDay.slice(0, 7);
+  const months = owedMonths(lines.filter((l) => l.month.slice(0, 7) <= until));
+  const amount = months.reduce((sum, m) => paise(sum + m.lines.reduce((s, l) => paise(s + l.owed), 0)), 0);
+  return { amount, months: months.map((m) => m.month) };
+}

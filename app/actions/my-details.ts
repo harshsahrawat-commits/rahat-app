@@ -16,6 +16,11 @@
  * child's record (audit F-011; the families plan, P4): a person with no staff
  * row is not sent a code here. A parent keeps a contact email of their own
  * on the child's page instead.
+ *
+ * A driver or a marshal is a member of staff too and changes their own, but
+ * their row holds its sign-in apart (staff.bus_user_id, docs/transport.md,
+ * "Driver and Marshal") and the school's own pages are closed to them. So one
+ * who is also a parent does it on the parent side's My details.
  */
 
 import { revalidatePath } from "next/cache";
@@ -32,13 +37,32 @@ import { todayInIndia } from "@/lib/attendance/register";
 
 type Result = { ok: true; told?: boolean } | { ok: false; error: string; field?: "name" | "phone" | "email" | "code" };
 
-/** The address the signed-in person signs in with (null for a phone sign-in or nobody). */
-export async function currentSignInEmail(): Promise<string | null> {
+/**
+ * For the parent side's My details, which reads nothing itself: the address the
+ * signed-in person signs in with (null for a phone sign-in or nobody), and
+ * whether they change it there, as only a driver or a marshal does. When that
+ * can't be read, `error` says so: the office must not be named for an address
+ * that may be theirs to change.
+ */
+export async function parentSideSignIn(): Promise<{ email: string | null; mayChange: boolean; error?: string }> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  return user?.email ?? null;
+  if (!user) return { email: null, mayChange: false };
+  const email = user.email ?? null;
+  const onABus = await worksOnABus(supabase);
+  return onABus === null ? { email, mayChange: false, error: COULDNT_REACH } : { email, mayChange: onABus };
+}
+
+/** Whether the signed-in account is a driver's or a marshal's who still works at a school; null when that can't be read. */
+async function worksOnABus(supabase: Awaited<ReturnType<typeof createClient>>): Promise<boolean | null> {
+  const { data, error } = await supabase.rpc("my_bus_schools");
+  if (error) {
+    console.error("[my-details] reading the driver's or marshal's schools failed:", error);
+    return null;
+  }
+  return (data ?? []).some((s) => !s.has_left);
 }
 
 /** Name and phone, on every staff row the person has. */
@@ -88,7 +112,11 @@ export async function requestEmailChange(newEmail: string): Promise<Result> {
     console.error("[my-details] reading the staff rows failed:", mine.error);
     return { ok: false, error: COULDNT_REACH };
   }
-  if (!mine.data || mine.data.length === 0) return { ok: false, error: COPY.email.officeKeeps };
+  if (!mine.data || mine.data.length === 0) {
+    const onABus = await worksOnABus(supabase);
+    if (onABus === null) return { ok: false, error: COULDNT_REACH };
+    if (!onABus) return { ok: false, error: COPY.email.officeKeeps };
+  }
 
   const { error } = await supabase.auth.updateUser({ email });
   if (error) return emailRefusal(error);
@@ -119,6 +147,10 @@ export async function confirmEmailChange(newEmail: string, code: string): Promis
   // The staff rows follow the sign-in address (the database allows exactly this).
   const rows = await supabase.from("staff").update({ email }).eq("user_id", user.id).select("id, school_id, full_name");
   if (rows.error) console.error("[my-details] staff email update failed:", rows.error);
+  // A driver's or a marshal's row holds its sign-in apart (staff.bus_user_id)
+  // and is closed to them: the database moves its address and names the admins.
+  const busRows = await supabase.rpc("bus_sign_in_address_moved");
+  if (busRows.error) console.error("[my-details] driver's or marshal's email update failed:", busRows.error);
 
   const day = dayInWords(todayInIndia()) ?? todayInIndia();
   // Whether the old address was told, so the page claims only what happened.
@@ -142,6 +174,10 @@ export async function confirmEmailChange(newEmail: string, code: string): Promis
       if (!admin.email || admin.user_id === user.id) continue;
       await sendEmail({ to: admin.email, subject: COPY.notice.adminSubject(name), text: COPY.notice.adminText(name, oldEmail, email, day) });
     }
+  }
+  for (const row of busRows.data ?? []) {
+    if (row.admin_email === email || row.admin_email === oldEmail) continue; // themselves, an admin elsewhere
+    await sendEmail({ to: row.admin_email, subject: COPY.notice.adminSubject(row.full_name), text: COPY.notice.adminText(row.full_name, oldEmail, email, day) });
   }
   revalidatePath("/", "layout");
   return { ok: true, told };

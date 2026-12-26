@@ -148,7 +148,8 @@ export const REMARKS_COPY = {
     hint: "To jog your memory: the child compared only with themselves, never with other children.",
     results: "Results",
     resultsYours: "In the subjects you teach this child.",
-    noResults: "No published results yet.",
+    // The list is also empty when the school has taken "See marks" away from the writer for this child (#1570), so it never says that nothing is published.
+    noResults: "No published results that you can see yet.",
     mark: (got: string, outOf: string) => `${got} of ${outOf}`,
     absent: "Absent",
     attendance: "Attendance this year",

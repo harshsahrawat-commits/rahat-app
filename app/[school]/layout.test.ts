@@ -68,6 +68,24 @@ describe("app/[school]/layout — a wrong school in the address", () => {
     expect(block).not.toMatch(/<SideMenu|<AskRahat|<VisitRecorder|<DueRunner/);
   });
 
+  it("shows Ramesh (driver) and Kavita (marshal) their own bus only: before the farewell and the refusal, with no side menu and no Rahat bar", () => {
+    // The database shows them nothing else of the school, so schoolBySlug()
+    // finds nothing for them; their own row, through my_bus_schools(), does.
+    const branch = layout.indexOf("if (!found)");
+    const bus = layout.indexOf("if (await schoolOfMyBus(school))", branch);
+    const left = layout.indexOf("await schoolLeft(school)", branch);
+    expect(bus).toBeGreaterThan(branch);
+    expect(bus).toBeLessThan(left);
+    expect(layout).toMatch(/s\.slug === slug && !s\.hasLeft/);
+    const block = layout.slice(bus, left);
+    expect(block).toMatch(/<YourBusOnly school=\{school\}>\{children\}<\/YourBusOnly>/);
+    expect(block).not.toMatch(/<SideMenu|<AskRahat|<VisitRecorder|<DueRunner|<ReminderBar/);
+  });
+
+  it("tells a driver or a marshal whose last day has passed so too, by the school's name", () => {
+    expect(layout).toMatch(/\[\.\.\.\(await mySchools\(\)\), \.\.\.\(await myBusSchools\(\)\)\]\.find\(\(s\) => s\.slug === slug && s\.hasLeft\)/);
+  });
+
   it("asks for the admin role in the school from the address, not any school", () => {
     expect(layout).toMatch(/staffRoleIn\(found\.id\)/);
   });

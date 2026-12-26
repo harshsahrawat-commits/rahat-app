@@ -115,6 +115,10 @@ describe("School set-up's cards for departments", () => {
       "Sunita Teacher joins Finance from 22 Nov 2026",
       "Sunita Teacher can't sign in to Rahat, so they won't see Finance's work, and Finance needs someone in it who can sign in as well.",
     ]);
+    // A driver does sign in, to their own bus (Harsh, 22 December 2026).
+    expect(addDepartmentMemberChange.lines({ ...ADD, person: "Ramesh Test", signsIn: false, ownBus: true })[1]).toBe(
+      "Ramesh Test signs in to their own bus only, so they won't see Finance's work, and Finance needs someone in it who can sign in as well.",
+    );
     expect(fieldsOf(addDepartmentMemberChange, ADD)).toEqual([{ key: "from", label: "From", kind: "date", hint: "Today or a later day, so Undo can take it back." }]);
     // A card with Undo keeps its place from today on, since the page removes only such a place.
     expect(editedVersion(addDepartmentMemberChange, ADD, { from: "2026-11-01" })).toBeNull();

@@ -36,7 +36,7 @@ import { formatMarks, type MarkValue } from "@/lib/marks/sheet";
 import { askMeant } from "@/lib/speech/ask-meant";
 import { nameHeard } from "@/lib/speech/doubtful-names";
 import { markOffer, stillOffered, type MarkOffer } from "@/lib/speech/meant-offers";
-import { NEW_SHEET_VOICE, freshNext, hearOnSheet, notSavedOnSheet, pickedOnSheet, type SheetVoice } from "@/lib/speech/speak-marks";
+import { NEW_SHEET_VOICE, freshNext, hearOnSheet, notSavedOnSheet, pickedOnSheet, pressedAgain, type SheetVoice } from "@/lib/speech/speak-marks";
 import type { SheetChild, SpokenEntry } from "@/lib/speech/spoken-marks";
 import type { SheetRow } from "../../read";
 import { MARKS_COPY } from "../../copy";
@@ -72,7 +72,7 @@ type Props = {
 };
 
 function childrenOf(rows: SheetRow[]): SheetChild[] {
-  return rows.map((r) => ({ studentId: r.studentId, name: r.name, rollNo: r.rollNo, hasMark: r.mark.kind !== "none" }));
+  return rows.map((r) => ({ studentId: r.studentId, name: r.name, rollNo: r.rollNo, hasMark: r.mark.kind !== "none", mark: markInput(r.mark) }));
 }
 
 /** A mark as the sheet shows it in words: "42" or "Absent". */
@@ -85,8 +85,9 @@ function markInput(mark: MarkValue): string {
   return mark.kind === "absent" ? "absent" : mark.kind === "marks" ? formatMarks(mark.value) : "";
 }
 
-function refusal(why: Extract<SpokenEntry, { kind: "mark" }>["problem"], outOf: string): string {
-  return why === "over_max" ? R.overMax(outOf) : why === "negative" ? R.negative : why === "too_precise" ? R.tooPrecise : R.notANumber;
+function refusal({ problem, mark }: Extract<SpokenEntry, { kind: "mark" }>, outOf: string): string {
+  if (problem === "not_whole") return S.notWhole(mark);
+  return problem === "over_max" ? R.overMax(outOf) : problem === "negative" ? R.negative : problem === "too_precise" ? R.tooPrecise : R.notANumber;
 }
 
 export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, maxMarks, save, onNext }: Props) {
@@ -98,6 +99,8 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
   /** The spoken marks saved and not taken back, newest last, with what each child had before (for "undo"). */
   const spoken = useRef<{ studentId: string; before: MarkValue }[]>([]);
   const lineId = useRef(0);
+  /** The line of the latest thing heard while it is a question or a refusal, whatever was written above it since. */
+  const latestAsked = useRef<number | null>(null);
   const outOf = formatMarks(maxMarks);
 
   const names = useMemo(() => rows.map((r) => r.name), [rows]);
@@ -148,8 +151,10 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
       const name = row?.name ?? "";
       void save(studentId, mark).then((error) => {
         if (!error) return;
+        // The marks spoken for the same child since stand: all there are, when she took this one back meanwhile.
+        const since = spoken.current.slice(spoken.current.indexOf(entry) + 1).filter((s) => s.studentId === studentId).length;
         spoken.current = spoken.current.filter((s) => s !== entry);
-        voice.current = notSavedOnSheet(voice.current, studentId);
+        voice.current = notSavedOnSheet(voice.current, studentId, since);
         showNext();
         add({ tone: "problem", text: S.notSaved(name, error) });
       });
@@ -166,17 +171,18 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
       for (const e of result.entries) {
         if (e.kind === "mark") {
           if (e.match.kind === "none") {
-            const line = add({ tone: "problem", text: S.notOnSheet(e.heard) });
+            latestAsked.current = add({ tone: "problem", text: S.notOnSheet(e.heard) });
             // A mark the sheet would refuse whoever it was for is not asked about.
-            if (!e.problem) askWho(line, e.heard, e.mark);
+            if (!e.problem) askWho(latestAsked.current, e.heard, e.mark);
           } else if (e.problem) {
             // Refused whoever it was for, so not asked about first.
-            add({ tone: "problem", text: S.refused(e.match.kind === "one" ? nameOf(e.match.studentId) : e.heard, refusal(e.problem, outOf)) });
+            latestAsked.current = add({ tone: "problem", text: S.refused(e.match.kind === "one" ? nameOf(e.match.studentId) : e.heard, refusal(e, outOf)) });
           } else if (e.match.kind === "one") {
+            latestAsked.current = null;
             saveSpoken(e.match.studentId, e.mark);
             add({ tone: "done", text: S.saved(nameOf(e.match.studentId), markText(e.mark)) });
           } else {
-            add({ tone: "ask", text: S.which(e.heard), ask: { studentIds: e.match.studentIds, mark: e.mark } });
+            latestAsked.current = add({ tone: "ask", text: S.which(e.heard), ask: { studentIds: e.match.studentIds, mark: e.mark } });
           }
         } else if (e.kind === "undo") {
           if (e.studentId) {
@@ -191,14 +197,16 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
             }
           } else {
             // The latest thing heard was a question or a refusal still showing: it goes.
-            const open = linesNow.current.find((l) => l.tone === "ask" || l.tone === "problem");
+            const open = linesNow.current.find((l) => l.id === latestAsked.current) ?? linesNow.current.find((l) => l.tone === "ask" || l.tone === "problem");
             if (open) change((ls) => ls.filter((l) => l.id !== open.id));
             add({ tone: "info", text: open ? S.cleared : S.nothingToUndo });
           }
+          latestAsked.current = null;
         } else if (e.kind === "roll order") {
+          latestAsked.current = null;
           add({ tone: "info", text: S.rollOrder });
         } else {
-          add({ tone: "problem", text: S.unclear(e.heard) });
+          latestAsked.current = add({ tone: "problem", text: S.unclear(e.heard) });
         }
       }
       if (result.entries.some((e) => e.kind === "roll order") && !result.voice.dictation.held) {
@@ -221,13 +229,13 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
     showNext();
   }, [rows, showNext]);
 
-  // A name left hanging when she stopped is not joined to what she says after pressing again.
+  // A name left hanging, or a mark's whole number, when she stopped is not joined to what she says after pressing again.
   useEffect(() => {
-    if (speak.state === "starting") voice.current = { ...voice.current, leftover: "" };
+    if (speak.state === "starting") voice.current = pressedAgain(voice.current);
   }, [speak.state]);
 
   function pick(line: Line, studentId: string, mark: string) {
-    const latest = linesNow.current[0]?.id === line.id;
+    const latest = latestAsked.current === line.id;
     voice.current = pickedOnSheet(voice.current, childrenOf(currentRows()), studentId, latest);
     saveSpoken(studentId, mark);
     change((ls) => ls.filter((l) => l.id !== line.id));

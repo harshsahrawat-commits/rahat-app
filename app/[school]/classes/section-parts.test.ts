@@ -187,7 +187,7 @@ describe("teachersOf and readSectionTeachers", () => {
     });
   });
 
-  it("reads the Section's groups, today's assignments on them and its co-class teacher", async () => {
+  it("reads the Section's groups and today's assignments on them, and lists no co-class teacher, since there is none (#198, #1567)", async () => {
     const { actor: a, supabase } = actor({
       "teaching_group_sections.select": { data: [{ teaching_group_id: "g1" }, { teaching_group_id: "g2" }, { teaching_group_id: "g1" }] },
       "teaching_groups.select": { data: groups.slice(0, 2) },
@@ -195,7 +195,6 @@ describe("teachersOf and readSectionTeachers", () => {
       "responsibility_assignments.select": { data: [{ valid_from: "2026-04-01", staff: { full_name: "Meera Nair" } }] },
     });
     expect(await readSectionTeachers(a, S4A, TODAY)).toEqual({
-      coClassTeachers: ["Meera Nair"],
       subjects: [
         { subject: "English", group: null, teachers: ["Anita Rao"] },
         { subject: "Mathematics", group: null, teachers: ["Anita Rao", "Tarun Mehta"] },
@@ -203,13 +202,13 @@ describe("teachersOf and readSectionTeachers", () => {
       teachers: 2,
       withoutTeacher: 0,
     });
-    expect(supabase.callsFor("responsibility_assignments").some((c) => c.method === "eq" && c.args[0] === "code" && c.args[1] === "co_class_teacher")).toBe(true);
+    expect(supabase.callsFor("responsibility_assignments")).toEqual([]);
     expect(supabase.callsFor("teaching_assignments").some((c) => c.method === "lte" && c.args[0] === "valid_from" && c.args[1] === TODAY)).toBe(true);
   });
 
   it("has nothing to list for a Section no group draws from, and throws when a read fails", async () => {
     const none = actor({ "teaching_group_sections.select": { data: [] }, "responsibility_assignments.select": { data: [] } });
-    expect(await readSectionTeachers(none.actor, S4A, TODAY)).toEqual({ coClassTeachers: [], subjects: [], teachers: 0, withoutTeacher: 0 });
+    expect(await readSectionTeachers(none.actor, S4A, TODAY)).toEqual({ subjects: [], teachers: 0, withoutTeacher: 0 });
     expect(none.supabase.callsFor("teaching_groups")).toEqual([]);
     const broken = actor({ "teaching_group_sections.select": { data: null, error: { message: "boom" } }, "responsibility_assignments.select": { data: [] } });
     await expect(readSectionTeachers(broken.actor, S4A, TODAY)).rejects.toThrow();
@@ -389,7 +388,8 @@ describe("the words of the new cards and pages", () => {
     expect(words.comingUpLine({ datesInWords: "1 to 5 November 2026" }, 2)).toBe("1 to 5 November 2026 · 2 more in 30 days");
     expect(words.comingUpLine({ datesInWords: "14 November 2026" }, 0)).toBe("14 November 2026");
     expect(words.comingUpLead(null)).toBe("Nothing in 30 days");
-    expect(words.coClassTeacher(["Meera Nair"])).toBe("Co-class teacher: Meera Nair");
+    // There is no co-class teacher (#198, #1567), so the card has no words for one.
+    expect("coClassTeacher" in words).toBe(false);
   });
 
   it("sum up the notices a Section's families were sent", () => {

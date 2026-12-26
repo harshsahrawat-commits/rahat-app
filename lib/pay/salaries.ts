@@ -15,6 +15,19 @@
 
 import { rupees } from "./payslip";
 
+/**
+ * Which holder of an admin account a month's payslip belongs to, given the
+ * first month of each holder after the first (admin_hand_over_months(),
+ * 20261223150000): 0 for the first holder, one more for each hand-over whose
+ * next holder's months had begun by then. pay_names_in_month() names the
+ * person before for exactly the months whose holder is not the last, and the
+ * pay sheet counts an employee code only from payslips of the same holder as
+ * the sheet's month, so Anita's code never means Kavita in Kavita's months.
+ */
+export function holderOf(firstMonths: readonly string[], month: string): number {
+  return firstMonths.filter((first) => first <= month).length;
+}
+
 /** At most this many months on Salaries' list; an older one opens by "Other month". */
 export const MONTHS_LISTED = 24;
 
