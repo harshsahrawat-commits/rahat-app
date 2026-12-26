@@ -50,6 +50,11 @@
 -- schools_i_keep_transport(), schools_i_keep_library()): an admin added with
 -- a joining day ahead sees a child's fees, bus place and library loans only
 -- from that day, issue #1925.
+--
+-- ORDER. fees_class_teacher_today() is built on 20261224170000's version
+-- (#1770, the Class teacher alone, without a school's own "Co-class teacher"
+-- duty), which goes live before this one; this change adds only the joining
+-- day to it, and the reverse gives back #1770's version.
 
 set lock_timeout = '10s';
 
@@ -125,6 +130,8 @@ $$;
 comment on function public.has_role(uuid, text[]) is
   'True when the signed-in person holds one of the given roles at school s today, from their joining day to their last day (#1580). An admin passes every list, from the day the account is added (step 2); health is the one exception, handled in student_health_rw.';
 
+-- Built on 20261224170000's version (#1770, the Class teacher alone, which goes
+-- live before this one), with the joining day added.
 create or replace function public.fees_class_teacher_today(s uuid, stu uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   with today as (select (now() at time zone 'Asia/Kolkata')::date as d)
@@ -134,7 +141,7 @@ language sql stable security definer set search_path = '' as $$
       cross join today
       join public.responsibility_assignments ra
         on ra.school_id = e.school_id and ra.section_id = e.section_id
-       and ra.code in ('class_teacher', 'co_class_teacher')
+       and ra.code = 'class_teacher'
        and ra.valid_from <= today.d and (ra.valid_to is null or ra.valid_to >= today.d)
       join public.staff st on st.id = ra.staff_id and st.school_id = ra.school_id
      where e.school_id = s and e.student_id = stu

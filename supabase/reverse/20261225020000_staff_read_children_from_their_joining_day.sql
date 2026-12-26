@@ -202,6 +202,7 @@ create policy students_select_staff on public.students
 
 -- ─── §2 what a kind, abilities and responsibilities give, as it was ─────────
 
+-- As 20261224170000 (#1770) left it.
 create or replace function public.fees_class_teacher_today(s uuid, stu uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   with today as (select (now() at time zone 'Asia/Kolkata')::date as d)
@@ -211,7 +212,7 @@ language sql stable security definer set search_path = '' as $$
       cross join today
       join public.responsibility_assignments ra
         on ra.school_id = e.school_id and ra.section_id = e.section_id
-       and ra.code in ('class_teacher', 'co_class_teacher')
+       and ra.code = 'class_teacher'
        and ra.valid_from <= today.d and (ra.valid_to is null or ra.valid_to >= today.d)
       join public.staff st on st.id = ra.staff_id and st.school_id = ra.school_id
      where e.school_id = s and e.student_id = stu
