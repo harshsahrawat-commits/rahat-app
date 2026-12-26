@@ -8,7 +8,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 const { batches, clients, MockAPIError } = vi.hoisted(() => {
-  class MockAPIError extends Error {}
+  class MockAPIError extends Error {
+    constructor(
+      message: string,
+      readonly status?: number,
+    ) {
+      super(message);
+    }
+  }
   return { batches: { create: vi.fn(), retrieve: vi.fn(), cancel: vi.fn(), results: vi.fn() }, clients: [] as unknown[], MockAPIError };
 });
 vi.mock("@anthropic-ai/sdk", () => {
@@ -86,6 +93,22 @@ describe("sending a fortnight's feedback to the model", () => {
 
   it("when the batch cannot be sent, the clock is told it failed instead of Rahat stopping with an error", async () => {
     batches.create.mockRejectedValue(new MockAPIError("overloaded"));
+    expect(await startReview("review-1", REVIEW)).toEqual({ ok: false, reason: "failed" });
+  });
+
+  it("when Claude answered that it could not take the batch (no credit, a bad key, too many calls, overloaded), the review waits; a lost reply or a refused request does not", async () => {
+    for (const [status, words] of [[400, "Your credit balance is too low to access the Anthropic API."], [401, "invalid x-api-key"], [429, "slow down"], [529, "Overloaded"]] as const) {
+      batches.create.mockRejectedValue(new MockAPIError(words, status));
+      expect(await startReview("review-1", REVIEW)).toEqual({ ok: false, reason: "waiting" });
+    }
+    // The batch may have been made: sending again could be paid for twice, so it counts.
+    for (const status of [500, 504]) {
+      batches.create.mockRejectedValue(new MockAPIError("Internal server error", status));
+      expect(await startReview("review-1", REVIEW)).toEqual({ ok: false, reason: "failed" });
+    }
+    batches.create.mockRejectedValue(new MockAPIError("Connection error."));
+    expect(await startReview("review-1", REVIEW)).toEqual({ ok: false, reason: "failed" });
+    batches.create.mockRejectedValue(new MockAPIError("requests.0.params: invalid", 400));
     expect(await startReview("review-1", REVIEW)).toEqual({ ok: false, reason: "failed" });
   });
 });

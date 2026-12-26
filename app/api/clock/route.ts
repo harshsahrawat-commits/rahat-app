@@ -212,8 +212,11 @@ export async function POST(request: Request) {
     // Five seconds before the function is stopped, to record the run.
     endBy: runStarted + maxDuration * 1000 - 5_000,
   });
-  // The answer keeps counts only; the run's record keeps the circulars' ids.
+  // The answer keeps counts only; the run's record keeps the circulars' ids
+  // and those of the leavers' files Claude's service failed on.
   const boardCounts = { read: boardReading.read, failed: boardReading.failed, waiting: boardReading.waiting, trouble: boardReading.trouble };
+  const { listFailed, sorted, notSure, failed, callsFailed, waiting, inputTokens, outputTokens } = fileSort;
+  const fileSortCounts = { listFailed, sorted, notSure, failed, callsFailed, waiting, inputTokens, outputTokens };
   const outcome = runOutcome(
     memoryOutcome(memory),
     // The credit warning counts only in an hour it did something: most hours it has nothing to read or send.
@@ -266,7 +269,7 @@ export async function POST(request: Request) {
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, transfer, board, boardReading: boardCounts, feedback, fileSort, fileCopy, claudeCredit }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, transfer, board, boardReading: boardCounts, feedback, fileSort: fileSortCounts, fileCopy, claudeCredit }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";
