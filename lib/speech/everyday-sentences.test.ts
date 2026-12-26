@@ -158,9 +158,12 @@ const WITH_A_MARK: [string, string][] = [
   // "As", small plurals, the Hindi names of the letters, and a part of a mark (#1862).
   ["As again for Rohaan.", "… again for Rohaan."], ["As this term for Rohaan.", "… this term for Rohaan."], ["Rohaan got two bs in Maths.", "Rohaan got … … in Maths."], ["Rohaan got as and bs.", "Rohaan got … and …."],
   ["Rohaan got बी in Maths.", "Rohaan got … in Maths."], ["Rohaan got सी.", "Rohaan got …."], ["Rohaan got एफ and डी.", "Rohaan got … and …."],
-  ["Rohaan got half a mark in the test.", "Rohaan got … … mark in the test."], ["Rohaan got a quarter mark.", "Rohaan got … …."], ["Rohaan got half of the marks.", "Rohaan got … of the marks."], ["Rohaan got three quarters.", "Rohaan got … …."], ["Rohaan got full in Maths.", "Rohaan got … in Maths."],
+  ["Rohaan got half a mark in the test.", "Rohaan got … … mark in the test."], ["Rohaan got a quarter mark.", "Rohaan got … …."], ["Rohaan got half of the marks.", "Rohaan got … of the marks."], ["Rohaan got three quarters.", "Rohaan got … …."], ["Rohaan got full in Maths.", "Rohaan got … in Maths."], ["Quarter marks for Rohaan.", "… for Rohaan."],
   ["Rohaan got जी, एच and एस.", "Rohaan got …, … and …."], ["Rohaan got two halves of a mark.", "Rohaan got … … of … mark."], ["Rohaan got two thirds of the marks.", "Rohaan got … … of the marks."], ["Rohaan came third in Class 3.", "Rohaan came third in Class …."],
   ["As Rohaan said, it rained.", "… Rohaan said, it rained."], ["As for Rohaan, he sang.", "… for Rohaan, he sang."],
+  // F in Hindi with its dot under it, in both ways of writing that, and a Hindi letter with an "'s".
+  ["Rohaan got \u090f\u092b\u093c in Maths.", "Rohaan got … in Maths."], ["Rohaan got \u090f\u095e.", "Rohaan got …."], ["Rohaan got two बी's.", "Rohaan got … …."], ["Rohaan got एफ’s and ए's.", "Rohaan got … and …."],
+  ["Rohaan got two es and three ds.", "Rohaan got … … and … …."], ["Rohaan got es in Hindi.", "Rohaan got … in Hindi."],
   // In single quotation marks as well, which look like the apostrophe a word can hold.
   ["Rohaan got an 'A' in Maths.", "Rohaan got an '…' in Maths."], ["Rohaan got ‘a’ in Maths.", "Rohaan got ‘…’ in Maths."], ["Rohaan got 'As' and ‘Bs’.", "Rohaan got '…' and ‘…’."], ["Rohaan got the 'A's.", "Rohaan got the '…."],
   ["Rohaan got 'thirty' in Maths.", "Rohaan got '…' in Maths."], ["Rohaan got ‘thirty-six’.", "Rohaan got ‘…’."], ["Rohaan got 'full marks' today.", "Rohaan got '…' today."], ["Rohaan got ‘XII marks’.", "Rohaan got ‘… marks’."],
@@ -211,6 +214,10 @@ describe("everyday sentences around a misheard name", () => {
 
   it("a grade is taken out also after a name of three words", () => {
     expect(withoutMarks("I gave Lal Rin Pui a twice.")).toBe("I gave Lal Rin Pui … twice.");
+  });
+
+  it.each(["Today Ram es sang.", "Rohaan and Dev es sang."])("a small \"es\" after a name can be the end of it (Ramesh, Devesh), and stays: \"%s\"", (said) => {
+    expect(withoutMarks(said)).toBe(said);
   });
 
   it("a number is never asked about as a child's name, also with a Neel, a Kirti and a Shivan in the Section", () => {

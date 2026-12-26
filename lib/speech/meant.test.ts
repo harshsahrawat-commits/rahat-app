@@ -102,7 +102,9 @@ describe("what is sent to the model", () => {
   // On a mark sheet only the name is sent, its mark already off, and a letter can be a piece of it.
   it.each([
     ["John V thirty", "john v"], ["S wavik thirty", "s wavik"], ["Yes a swee nineteen", "yes … swee"],
-    ["Rohaan b thirty", "rohaan …"], ["Rohaan A thirty", "rohaan …"], ["Rohaan a plus thirty", "rohaan … plus"], ["Rohaan a grade thirty", "rohaan … grade"], ["Rohaan a star thirty", "rohaan … star"], ["Rohaan o thirty", "rohaan …"], ["Rohaan बी thirty", "rohaan …"], ["Rohaan ए thirty", "rohaan …"], ["Rohaan सी thirty", "rohaan …"], ["Rohaan डी thirty", "rohaan …"], ["Rohaan ई thirty", "rohaan …"], ["Rohaan एफ thirty", "rohaan …"], ["Rohaan ओ thirty", "rohaan …"],
+    ["Rohaan b thirty", "rohaan …"], ["Rohaan A thirty", "rohaan …"], ["Rohaan a plus thirty", "rohaan … plus"], ["Rohaan a grade thirty", "rohaan … grade"], ["Rohaan a star thirty", "rohaan … star"], ["Rohaan o thirty", "rohaan …"], ["Rohaan बी thirty", "rohaan …"], ["Rohaan ए thirty", "rohaan …"], ["Rohaan सी thirty", "rohaan …"], ["Rohaan डी thirty", "rohaan …"], ["Rohaan ई thirty", "rohaan …"], ["Rohaan एफ thirty", "rohaan …"], ["Rohaan ओ thirty", "rohaan …"], ["Rohaan \u090f\u092b\u093c thirty", "rohaan …"], ["Rohaan \u090f\u095e thirty", "rohaan …"],
+    // "Quarter" is how Kartar is heard, and stands first; after the name it is a part of a mark.
+    ["Quarter Singh thirty", "quarter singh"], ["Quarter thirty", "quarter"], ["Rohaan quarter thirty", "rohaan …"], ["Rohaan three quarters thirty", "rohaan …"], ["Quarters Rohaan thirty", "… rohaan"],
   ])("keeps the letter that is a piece of a name on a mark sheet, and no grade: \"%s\"", (heard, sent) => {
     const name = nameHeard(heard)!;
     const prompt = meantPrompt({ ...SOUVIK, said: name, doubtful: [name] });
@@ -127,6 +129,11 @@ describe("what is sent to the model", () => {
     const prompt = meantPrompt({ ...REMARK, said: "Nine out of ten.", doubtful: ["Nine"] });
     expect(prompt).toContain("<said>\n… out of ….\n</said>");
     expect(prompt).toContain("<words_that_match_nobody>\n1. …\n</words_that_match_nobody>");
+  });
+
+  it("is not asked about a part of a mark with a capital, which would be sent as \"…\"", () => {
+    expect(doubtfulNames("In Quarters Rohaan ran.", ["Rohan Gupta", "Kartar Singh"])).toEqual({ said: "In Quarters Rohaan ran.", words: ["Rohaan"] });
+    for (const word of ["Halves", "Quarters", "Thirds"]) expect(doubtfulNames(`Today ${word} were hard.`, ["Rohan Gupta", "Kartar Singh"])).toBeNull();
   });
 
   it("cannot be broken out of by a name or by words with a tag in them", () => {

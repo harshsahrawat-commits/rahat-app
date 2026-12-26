@@ -37,6 +37,8 @@ function tokens(text: string): Token[] {
 }
 
 const capitalised = (word: string) => /^\p{Lu}/u.test(word);
+/** "Full in Maths", "half a mark", "three quarters", "two thirds". Not "third", which is a place in class as well. */
+const PART_OF_A_MARK = /^(?:full|half|halves|quarters?|thirds)$/;
 /** "VI", "PTM", "UT": a Class number or a short form, never a name as the speech service writes one. */
 const allCapitals = (word: string) => word.length > 1 && word === word.toUpperCase();
 /** "Nine", "thirty", and "thirtysix" run together. */
@@ -98,7 +100,8 @@ function nearlyAName(word: string, names: readonly string[]): boolean {
 /**
  * The capitalised words of a piece spoken into a box that may be a child's name written wrongly, after
  * `spellNamesAsTheSchoolDoes` has written the ones it is sure of; null when there are none. A word the page's names
- * hold as it stands is no doubt, nor an everyday word, nor the common words sentences begin with (`nearlyAName` but one).
+ * hold as it stands is no doubt, nor an everyday word, nor the common words sentences begin with (`nearlyAName` but one),
+ * nor a part of a mark, which is not sent.
  */
 export function doubtfulNames(text: string, known: readonly string[]): Doubt | null {
   const written = new Set(known.flatMap((n) => tokens(n).map((t) => t.base)));
@@ -107,7 +110,7 @@ export function doubtfulNames(text: string, known: readonly string[]): Doubt | n
   const said: string[] = [];
   for (const sentence of text.split(/(?<=[.!?।])\s+/)) {
     const here = tokens(sentence)
-      .filter(({ base: w }, i) => w.length >= MIN_LETTERS && capitalised(w) && !allCapitals(w) && !written.has(w) && (!ordinary(w) || nearlyAName(w, known)) && (i > 0 || somethingLike(w, known)))
+      .filter(({ base: w }, i) => w.length >= MIN_LETTERS && capitalised(w) && !allCapitals(w) && !written.has(w) && !PART_OF_A_MARK.test(w.toLowerCase()) && (!ordinary(w) || nearlyAName(w, known)) && (i > 0 || somethingLike(w, known)))
       .map((t) => t.base);
     if (here.length === 0) continue;
     said.push(sentence.trim());
@@ -142,10 +145,8 @@ export function nameHeard(heard: string): string | null {
 /** A word or a number of what she said, "28.5" whole. An apostrophe at its end is left out, for it can close a quotation: 'A', ‘thirty’. */
 const SAID = /\p{N}+(?:[.,]\p{N}+)*|\p{L}(?:[\p{L}\p{M}'’]*[\p{L}\p{M}])?/gu;
 
-/** The grades by their names in Hindi, where they are more than one letter: B, C, D and F, and G, H and S. */
-const HINDI_GRADE = /^(?:बी|सी|डी|एफ|जी|एच|एस)$/;
-/** "Full in Maths", "half a mark", "three quarters", "two thirds". Not "third", which is a place in class as well. */
-const PART_OF_A_MARK = /^(?:full|half|halves|quarters?|thirds)$/;
+/** The grades by their names in Hindi, where they are more than one letter: B, C, D and F (with its dot or without), and G, H and S. */
+const HINDI_GRADE = /^(?:बी|सी|डी|एफ\u093c?|जी|एच|एस)(?:['’]s)?$/;
 
 /**
  * What she said with every number and every letter by itself but "I" as "…", so that a mark said beside a name in a note or
@@ -154,7 +155,7 @@ const PART_OF_A_MARK = /^(?:full|half|halves|quarters?|thirds)$/;
  * a number is never in doubt (`ordinary`). Numbers are known in figures and in English words, as on the mark sheet.
  *
  * `nameAlone`: `said` is the name off a mark sheet (`nameHeard`), where a letter can be a piece of it ("john v" for Jahnavi).
- * There only the letters that are grades go, a to f and o.
+ * There only the letters that are grades go, a to f and o, and a "quarter" said first stays, for so Kartar is heard.
  */
 export function withoutMarks(said: string, nameAlone = false): string {
   const ts = [...said.matchAll(SAID)].map((m) => ({ start: m.index, end: m.index + m[0].length, word: m[0] }));
@@ -163,8 +164,11 @@ export function withoutMarks(said: string, nameAlone = false): string {
   // whole ("got a twice", "a straight-a-student", "from e-to-d"), and an "a" too many costs the model nothing ("made … card").
   // The plurals of the grades the same way, "A's", "Bs", "bs", and so the word "as" ("As again for Rohaan" is two grades A).
   const grade = (i: number) => {
-    const { word } = ts[i]!;
-    if (nameAlone) return /^(?:[a-foएईओ]|बी|सी|डी|एफ)$/.test(word);
+    // "एफ़" is written with its dot as one letter or as two.
+    const word = ts[i]!.word.normalize("NFC");
+    if (nameAlone) return /^(?:[a-foएईओ]|बी|सी|डी|एफ\u093c?)$/.test(word);
+    // "Ram es sang" is Ramesh.
+    if (word === "es" && capitalised(ts[i - 1]?.word ?? "")) return false;
     return /^(?![iI])\p{L}(?:['’]s)?$|^[A-HOSa-hos]s$/u.test(word) || HINDI_GRADE.test(word);
   };
   // "XII marks", "XII out of XX", and not "Class XII" nor "I mark".
@@ -173,7 +177,7 @@ export function withoutMarks(said: string, nameAlone = false): string {
   const endAt = (i: number) => {
     const number = numberAt(ws, i);
     if (number) return number.end;
-    if (PART_OF_A_MARK.test(ws[i]!)) return /^(?:mark|score|point)s?$/.test(ws[i + 1] ?? "") ? i + 2 : i + 1;
+    if (PART_OF_A_MARK.test(ws[i]!) && !(nameAlone && i === 0 && ws[i] === "quarter")) return /^(?:mark|score|point)s?$/.test(ws[i + 1] ?? "") ? i + 2 : i + 1;
     if (/^(?:dozens?|centum)$/.test(ws[i]!)) return i + 1;
     if (ws[i] === "cent" && ws[i + 1] === "percent") return i + 2;
     if (ws[i] === "cent" && ws[i + 1] === "per" && ws[i + 2] === "cent") return i + 3;
