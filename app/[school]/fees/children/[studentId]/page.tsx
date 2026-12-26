@@ -12,7 +12,9 @@ import {
   readChildPayments,
   readChildTaxYears,
   readCurrentSession,
+  readFeeLeavers,
   readFeePlan,
+  readLeaverOwed,
   type FeeIssue,
   type FeePayment,
 } from "@/lib/fees/reads";
@@ -29,6 +31,7 @@ import { makeChildTaxCertificate } from "@/app/actions/fees-tax";
 import { readSchoolSettings } from "@/lib/settings/read";
 import Outcome from "./Outcome";
 import RecordPayment from "./RecordPayment";
+import LeavingLine from "./LeavingLine";
 import { byMonth, owedMonths } from "@/lib/fees/owed";
 
 // One child's fees (docs/fees.md, parts 2 and 4; the office and Accounts
@@ -46,6 +49,10 @@ import { byMonth, owedMonths } from "@/lib/fees/owed";
 // SaveForm, which opens the page again as a full page load (#252) with
 // ?saved or ?error, a payment's with ?recorded, ?cancelled, ?printed,
 // ?shown_now or ?pay_error, a certificate's with ?tax_made or ?tax_error.
+//
+// A leaving child's page says their last day and what is still owed up to it
+// (fee_leavers() and readLeaverOwed(), audit d55), the same sum the child's
+// record shows the office; never why the child leaves or who told it.
 //
 // For whoever keeps fees and the admin only (feesForPage()); a child of
 // another school is not found. The family, the Class teacher and the
@@ -128,11 +135,14 @@ export default async function ChildFeesPage({
   const [found, plan] = await Promise.all([readChildFees(actor, session.id, studentId), readFeePlan(actor, session.id)]);
   if (!found) notFound();
   const child = onlyThisPlan(found, plan);
-  const [payments, years, settings] = await Promise.all([
+  const [payments, years, settings, leavers] = await Promise.all([
     readChildPayments(actor, session.id, studentId),
     readChildTaxYears(actor, studentId),
     readSchoolSettings(actor.supabase, actor.schoolId),
+    readFeeLeavers(actor),
   ]);
+  const lastDay = leavers.get(studentId) ?? null;
+  const leaverOwed = lastDay ? await readLeaverOwed(actor, studentId, lastDay) : null;
   const asked = await searchParams;
   const error = feesChildError(asked.error);
   const payError = feesPayError(asked.pay_error) ?? feesTaxError(asked.tax_error);
@@ -173,6 +183,7 @@ export default async function ChildFeesPage({
       </p>
       <h1 className="mt-3 font-heading font-semibold text-text text-[32px] leading-[1.15]">{words.childTitle(child.name)}</h1>
       {child.admissionNo ? <p className="mt-1 text-[16px] text-muted">{words.admissionNo(child.admissionNo)}</p> : null}
+      <LeavingLine lastDay={lastDay} owed={leaverOwed} />
       {error ? (
         <p role="alert" className="mt-4 text-[16px] text-error">
           {error}

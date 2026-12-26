@@ -36,6 +36,7 @@ const request = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   closedBy: null,
   declineReason: null,
   declineWords: null,
+  handedOnLine: null,
   ...over,
 });
 
@@ -204,6 +205,17 @@ describe("for your information", () => {
     expect(info(closed({ state: "done", closedSide: "rahat" }))[0]).toMatchObject({ what: "Rahat closed: Hindi test chapters", detail: "The register for that day was taken" });
     expect(info(closed({ state: "done", closedSide: "recipient" }))[0]).toMatchObject({ what: "Ritu Sharma marked it done: Hindi test chapters" });
     expect(info(closed({ state: "done", closedSide: "asker" }))).toEqual([]);
+  });
+
+  // 20261223150000: Tarun Sen (teacher) wrote to Anita Rao (the admin account) on 8 November, and the account was handed on
+  // to Kavita Rao on 9 November, which closed it with Rahat's line. Nobody stayed quiet for seven days.
+  it("tells Tarun Sen that the admin account was handed on to Kavita Rao, never that nobody wrote for seven days, when the hand-over closed his conversation with Anita Rao, as its asker or its recipient", () => {
+    const line = "Anita Rao no longer looks after the admin account, so Rahat closed this. Kavita Rao looks after it from today: write to them if this still needs the admin.";
+    const handedOn = { what: "Admin account handed on: Hindi test chapters", detail: line, key: "request:r1:expired", arrivedAt: "2026-11-09T06:00:00Z", fromRahat: true };
+    expect(info(closed({ state: "expired", closedSide: "rahat", handedOnLine: line }))).toEqual([expect.objectContaining(handedOn)]);
+    // Anita had asked him: seven quiet days tell the recipient nothing, as he let them pass, but a hand-over is news to him too.
+    expect(info(request({ state: "expired", closedSide: "rahat", closedAt: "2026-11-09T06:00:00Z", handedOnLine: line }))).toEqual([expect.objectContaining(handedOn)]);
+    expect(info(request({ state: "expired", closedSide: "rahat", closedAt: "2026-11-09T06:00:00Z" }))).toEqual([]);
   });
 
   it("tells the recipient the asker's Done or taking it back", () => {

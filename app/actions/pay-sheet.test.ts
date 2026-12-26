@@ -68,7 +68,7 @@ function setup(extra: MockResponses = {}, slips: unknown[] = [sunitaSlip]) {
       "rpc.schools_i_pay": { data: [SCHOOL] },
       "staff.select": { data: staff },
       "payslips.select": (chain) =>
-        isCodes(chain) ? { data: [{ id: id(90), staff_id: ASHA, sheet_code: "E-014" }] } : { data: slips },
+        isCodes(chain) ? { data: [{ id: id(90), staff_id: ASHA, month: "2026-10-01", sheet_code: "E-014" }] } : { data: slips },
       "pay_batches.select": { data: null },
       ...extra,
     },
@@ -492,6 +492,96 @@ describe("savePaySheet", () => {
       setup({ "rpc.record_pay_sheet": { error: { hint, code, message: "refused" } } });
       expect(await savePaySheet("sunrise", "2026-10", KEY, sheet(["Name,Net pay", "Asha Verma,1"]))).toEqual({ ok: false, error });
     }
+  });
+});
+
+describe("a sheet for a month before the admin account was handed on (20261223150000)", () => {
+  // Asha's row is the admin account, handed to Kavita Rao on 22 December: it carries Kavita's name and address now,
+  // and October was Anita Rao's, as the database says (pay_names_in_month(), tested on a real database, check 15).
+  const handedOn = () =>
+    setup({
+      "staff.select": { data: [{ ...staff[0], full_name: "Kavita Rao", email: "kavita@school.in" }, ...staff.slice(1)] },
+      "rpc.pay_names_in_month": { data: [{ staff_id: ASHA, name: "Anita Rao", email: "anita@school.in" }] },
+      // Kavita's months begin in December (admin_hand_over_months(), tested on a real database, check 20).
+      "rpc.admin_hand_over_months": { data: [{ staff_id: ASHA, first_month: "2026-12-01" }] },
+    });
+
+  it("matches October's row for Anita Rao at her own address to the account, and lists Anita, not Kavita, as not on a sheet without her", async () => {
+    const supabase = handedOn();
+    const check = await checkPaySheet("sunrise", "2026-10", sheet([HEADINGS, "1,Anita Rao,,anita@school.in,30000,,,30000,,30000,"]));
+    expect(check.ok && { ready: check.ready, problems: check.problems }).toEqual({ ready: 1, problems: [] });
+    expect(supabase.callsFor("rpc.pay_names_in_month")).toEqual([expect.objectContaining({ args: [{ p_school: SCHOOL, p_month: "2026-10-01" }] })]);
+    const without = await checkPaySheet("sunrise", "2026-10", sheet([HEADINGS, "1,Ravi Kumar,,,20000,,,20000,,20000,"]));
+    expect(without.ok && without.missing.names).toContain("Anita Rao");
+    expect(without.ok && without.missing.names).not.toContain("Kavita Rao");
+  });
+
+  it("gives October's template with Anita Rao's name and address on the account's row", async () => {
+    handedOn();
+    const made = await paySheetTemplate("sunrise", "2026-10");
+    const ExcelJS = (await import("exceljs")).default;
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(Buffer.from(made.ok ? made.base64 : "", "base64") as never);
+    const rows: unknown[][] = [];
+    book.getWorksheet(W.templateSheet)!.eachRow((row) => rows.push((row.values as unknown[]).slice(1, 4)));
+    expect(rows).toContainEqual(["Anita Rao", "E-014", "anita@school.in"]);
+    expect(rows.flat()).not.toContain("Kavita Rao");
+  });
+});
+
+describe("a sheet for a month after the admin account was handed on (20261223150000; review of #1571, finding 4)", () => {
+  // December is Kavita Rao's own month: the database names nobody before her (pay_names_in_month() answers no row),
+  // and E-014 is the code Anita's October payslip carried, so in December it is nobody's.
+  const kavitasMonth = () =>
+    setup({
+      "staff.select": { data: [{ ...staff[0], full_name: "Kavita Rao", email: "kavita@school.in" }, ...staff.slice(1)] },
+      "rpc.pay_names_in_month": { data: [] },
+      "rpc.admin_hand_over_months": { data: [{ staff_id: ASHA, first_month: "2026-12-01" }] },
+    });
+
+  it("reads December's row for Anita Rao with her old code E-014 and her address as not found, never as Kavita's pay", async () => {
+    const supabase = kavitasMonth();
+    const check = await checkPaySheet("sunrise", "2026-12", sheet([HEADINGS, "1,Anita Rao,E-014,anita@school.in,30000,,,30000,,30000,"]));
+    expect(check.ok && check.ready).toBe(0);
+    expect(check.ok && check.problems).toContainEqual({ row: 2, words: W.problems.notFound("Anita Rao", "December 2026") });
+    expect(supabase.callsFor("rpc.admin_hand_over_months")).toEqual([expect.objectContaining({ args: [{ p_school: SCHOOL }] })]);
+  });
+
+  it("gives December's template with Kavita Rao's name and address on the account's row and no code: E-014 was Anita's", async () => {
+    kavitasMonth();
+    const made = await paySheetTemplate("sunrise", "2026-12");
+    const ExcelJS = (await import("exceljs")).default;
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(Buffer.from(made.ok ? made.base64 : "", "base64") as never);
+    const rows: unknown[][] = [];
+    book.getWorksheet(W.templateSheet)!.eachRow((row) => rows.push((row.values as unknown[]).slice(1, 4)));
+    expect(rows).toContainEqual(["Kavita Rao", "", "kavita@school.in"]);
+    expect(rows.flat()).not.toContain("E-014");
+  });
+});
+
+describe("a sheet for a month of an admin account handed on twice (20261223150000; part 64's review of #1571)", () => {
+  // Anita Rao handed the account to Kavita Rao on 1 November and Kavita to Ravi Kumar on 15 December: November and
+  // December are Kavita's, January on Ravi's (admin_hand_over_months(), tested on a real database, check 20). E-014 is
+  // the code Anita's October payslip carried, so on December's sheet, Kavita's month, it is nobody's. (Months a sheet
+  // may be for have come already, so the two hand-overs are before today.)
+  const kavitasDecember = () =>
+    setup({
+      "staff.select": { data: [{ ...staff[0], full_name: "Ravi Kumar", email: "ravi@school.in" }, ...staff.slice(1)] },
+      "rpc.pay_names_in_month": { data: [{ staff_id: ASHA, name: "Kavita Rao", email: "kavita@school.in" }] },
+      "rpc.admin_hand_over_months": {
+        data: [
+          { staff_id: ASHA, first_month: "2026-11-01" },
+          { staff_id: ASHA, first_month: "2027-01-01" },
+        ],
+      },
+    });
+
+  it("reads December's row for Anita Rao with her old code E-014 as not found, never as Kavita's pay, counting both hand-overs", async () => {
+    kavitasDecember();
+    const check = await checkPaySheet("sunrise", "2026-12", sheet([HEADINGS, "1,Anita Rao,E-014,anita@school.in,30000,,,30000,,30000,"]));
+    expect(check.ok && check.ready).toBe(0);
+    expect(check.ok && check.problems).toContainEqual({ row: 2, words: W.problems.notFound("Anita Rao", "December 2026") });
   });
 });
 
