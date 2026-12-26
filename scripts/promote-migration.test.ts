@@ -244,7 +244,7 @@ describe("Check 4b: the job also stops unless User journeys is green on that com
 
   it("starts again when the journeys finish, not only when CI does", () => {
     const run = WORKFLOW.slice(WORKFLOW.indexOf("\n  workflow_run:"), WORKFLOW.indexOf("\n  public:"));
-    expect(run).toMatch(/workflows: \[CI, User journeys\]/);
+    expect(run).toMatch(/workflows: \[CI, User journeys, Marked ready\]/);
   });
 });
 
@@ -875,5 +875,42 @@ describe("Check 17: the last look before the push really stops it", () => {
     expect(script).not.toMatch(/const (waits|decision) =/);
     expect(script).toContain('if (decision === "stop") {\n    setOutput("waited", "true");\n    stop(waits);');
     expect(script).toContain("pullRequestsToWeigh(open, pr, repo.full_name)");
+  });
+});
+
+// #1866, 26 December 2026: #1857 had its review and its green checks, was
+// marked ready seven seconds after the timed look had read it as a draft, and
+// waited 23 minutes for the next one with main held.
+describe("Check 18: a pull request that already has its review and its checks starts as soon as it is marked ready", () => {
+  const MARKED_READY = readFileSync(path.join(__dirname, "..", ".github", "workflows", "marked-ready.yml"), "utf8");
+  const settings = MARKED_READY.split("\n").filter((line) => !line.trimStart().startsWith("#")).join("\n");
+
+  it("runs when a pull request into main that touches a migration is marked ready, and at no other moment", () => {
+    const on = settings.slice(settings.indexOf("\non:"), settings.indexOf("\npermissions:"));
+    expect([...on.matchAll(/\n {2}([a-z_]+):/g)].map((match) => match[1])).toEqual(["pull_request"]);
+    expect(on).toContain("branches: [main]");
+    expect(on).toContain("types: [ready_for_review]");
+    expect(on).toContain("paths:\n      - supabase/migrations/**");
+  });
+
+  it("is named exactly as the job that promotes waits for it", () => {
+    const name = /\nname: (.+)\n/.exec(settings)?.[1];
+    const listed = /workflows: \[(.+)\]/.exec(WORKFLOW)?.[1].split(", ");
+    expect(listed).toContain(name);
+  });
+
+  it("holds no permission, no secret and none of the pull request's code, because it runs from the pull request's own copy", () => {
+    expect(settings).toContain("\npermissions: {}\n");
+    expect(settings).not.toMatch(/secrets\.|uses:|github\.token|environment:/);
+  });
+
+  it("hands over #1857 when it is marked ready, and nothing while it is still a draft or when the repository is private", () => {
+    const announced = { event: "pull_request", conclusion: "success", head_sha: HEAD, pull_requests: [{ number: 1857, base: { ref: "main" } }] };
+    expect(pullRequestsFromRun({ workflow_run: announced })).toEqual({ sha: HEAD, prs: [1857] });
+    expect(pullRequestsFromRun({ workflow_run: { ...announced, conclusion: "skipped" } })).toBeNull();
+    const facts = readyToStartFacts();
+    expect(readyToStart(facts).ready).toBe(true);
+    facts.pull.draft = true;
+    expect(readyToStart(facts).ready).toBe(false);
   });
 });
