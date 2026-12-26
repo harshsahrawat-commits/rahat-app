@@ -206,6 +206,26 @@ describe("the marks tools, with children whose marks the person doesn't enter (#
     expect((await save("Aarav Mehta", spoken("Unit Test 2 marks: Aarav Mehta 18"), { groups: vi.fn(async () => [MATHS]) })).card?.proposal).toMatchObject({ marks: [{ name: "Aarav Mehta", mark: "18" }] });
   });
 
+  it("save_marks takes the answer to that question: roll 1 is Aarav Mehta's mark, and roll 8 makes no card for Aarav Nair", async () => {
+    const rahatAsked = "Did you mean Aarav Mehta (roll 1) or Aarav Nair (roll 8)?";
+    const answer = (words: string): ToolTurn => ({ heard: `Unit Test 2 marks: Aarav 18\n${words}`, typed: null, rahatAsked });
+    const groups = vi.fn(async () => [MATHS]);
+    expect((await save("Aarav", answer("roll 1"), { groups })).card?.proposal).toMatchObject({ marks: [{ name: "Aarav Mehta", mark: "18" }] });
+    for (const child of ["Aarav", "Aarav Nair"]) {
+      const done = await save(child, answer("roll 8"), { groups });
+      expect(done.card).toBeUndefined();
+      expect(JSON.stringify(done.output)).toContain(`Aarav Nair (roll 8)${NOT_HERS}`);
+    }
+  });
+
+  it("save_marks makes no card on a yes when Rahat's question offered both Aaravs", async () => {
+    for (const rahatAsked of ["Did you mean Aarav Mehta, Aarav Nair?", "Which Aarav do you mean?\n- Aarav Mehta\n- Aarav Nair"]) {
+      const done = await save("Aarav", { heard: "Unit Test 2 marks: Aarav 18\nyes", typed: null, rahatAsked }, { groups: vi.fn(async () => [MATHS]) });
+      expect(done.card).toBeUndefined();
+      expect(done.output).toMatchObject({ namesNotClear: [{ asked: "Aarav", children: ["Aarav Mehta (roll 1)", `Aarav Nair (roll 8)${NOT_HERS}`] }] });
+    }
+  });
+
   it("save_marks makes no card for Aarav Mehta when Rahat's model passes his whole name and she only said \"Aarav\"", async () => {
     const done = await save("Aarav Mehta", spoken("Unit Test 2 marks: Aarav 18"), { groups: vi.fn(async () => [MATHS]) });
     expect(done.card).toBeUndefined();

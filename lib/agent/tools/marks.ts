@@ -282,7 +282,7 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
       const wrong: { child: string; mark: string; why: string }[] = [];
       const asked = new Map<string, { child: RosterChild; mark: string; pick: PickedChild }>();
       for (const m of marks) {
-        const inChat = turn ? nameInChat(turn, m.child, labels, (pool?.children ?? ofGroup).map((c) => c.name)) : null;
+        const inChat = turn ? nameInChat(turn, m.child, labels, (pool?.children ?? roster).map((c) => c.name)) : null;
         const how: HowNamed = inChat?.how ?? { typed: null };
         const wide = pool !== null && inChat !== null && !page.group.sections.some((s) => inChat.sectionNamed(s.label)) ? pool : null;
         const among = wide?.children ?? ofGroup;
