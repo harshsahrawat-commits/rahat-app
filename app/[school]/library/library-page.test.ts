@@ -57,4 +57,19 @@ describe("the Library page", () => {
   it("names the book of the last save from the loan itself, never from the address", () => {
     expect(page).not.toMatch(/W\.done\.\w+\([^)]*(ask|query|typed)/);
   });
+
+  it("Mark lost sends the loan it stands beside, on a person's card and on a book's, and nothing else of the page marks a copy lost", () => {
+    const lost = page.match(/<SaveForm action=\{markBookLost[\s\S]*?<\/SaveForm>/g) ?? [];
+    expect(lost).toHaveLength(1);
+    expect(lost[0]).toMatch(/name="copy" value=\{loan\.copyId\}/);
+    expect(lost[0]).toMatch(/name="loan" value=\{loan\.id\}/);
+  });
+
+  it("a person the rules give no books reads that, never that one has to come back first", () => {
+    expect(page).toMatch(/person\.limit === 0 \? W\.noneAllowed : W\.full/);
+  });
+
+  it("Which copy is it? says when the library has more copies than it shows", () => {
+    expect(page).toMatch(/\{sameTitle\.more \? <li[^>]*>\{W\.whichMore\(which\.length\)\}<\/li> : null\}/);
+  });
 });
