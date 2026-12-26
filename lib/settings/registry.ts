@@ -111,6 +111,7 @@ export const SETTING_KEYS = [
   "progress_card_up_to",
   "ptm_times",
   "homework_hand_in",
+  "next_year_sections_way",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -181,6 +182,16 @@ export const PTM_MINUTES_RANGE = { min: 5, max: 240 } as const;
 export const HOMEWORK_HAND_IN = ["in_class", "online_too"] as const;
 export type HomeworkHandIn = (typeof HOMEWORK_HAND_IN)[number];
 
+/**
+ * How Rahat fills next year's Section lists (c46 + b52): keeping each Section
+ * together (3-A to 4-A, F-172 a), or spreading the children by this year's
+ * results so each Section has a like share of high, middle and low achievers
+ * (the owner, 22 December 2026). Set when the school is onboarded; School
+ * set-up has no switch for it.
+ */
+export const NEXT_YEAR_SECTIONS_WAY = ["keep_together", "spread_by_results"] as const;
+export type NextYearSectionsWay = (typeof NEXT_YEAR_SECTIONS_WAY)[number];
+
 /** Settings as the app uses them, defaults filled in. */
 export type SchoolSettings = {
   termForClass: ClassWord;
@@ -221,6 +232,8 @@ export type SchoolSettings = {
   ptmTimes: PtmTimes | null;
   /** How finished homework comes back. */
   homeworkHandIn: HomeworkHandIn;
+  /** How Rahat fills next year's Section lists. */
+  nextYearSectionsWay: NextYearSectionsWay;
 };
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
@@ -244,6 +257,7 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   progressCardUpTo: 0,
   ptmTimes: null,
   homeworkHandIn: "in_class",
+  nextYearSectionsWay: "keep_together",
 };
 
 function isWholePercent(value: unknown): value is number {
@@ -366,6 +380,8 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
       return isPtmTimes(value);
     case "homework_hand_in":
       return (HOMEWORK_HAND_IN as readonly unknown[]).includes(value);
+    case "next_year_sections_way":
+      return (NEXT_YEAR_SECTIONS_WAY as readonly unknown[]).includes(value);
     default:
       return false;
   }
@@ -403,6 +419,7 @@ export function settingsFromRows(
     else if (key === "progress_card_up_to") out.progressCardUpTo = value as number;
     else if (key === "ptm_times") out.ptmTimes = value as PtmTimes;
     else if (key === "homework_hand_in") out.homeworkHandIn = value as HomeworkHandIn;
+    else if (key === "next_year_sections_way") out.nextYearSectionsWay = value as NextYearSectionsWay;
   }
   return out;
 }

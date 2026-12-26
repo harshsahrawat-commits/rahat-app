@@ -878,12 +878,69 @@ from what it already holds.
 
 A child's current place is marked "active". Rahat never works out a child's next
 Class by adding one: when the school promotes children, it chooses each child's
-next Section. A year-end promotion screen is designed but not built yet
-([part 13](#13-built-now-and-later)). Decided by Harsh on 5 Dec 2026 (audit
-F-172): a teacher the admin chooses, who holds Section allotment for those
-Classes, moves each child into next year's Sections; Rahat starts by keeping
-each Section together (6-B to 7-B), and a school's own mixing rule is built
-after its onboarding week. Not built yet.
+next Section, on a list for next year (migration `20261224230000`; audit F-172,
+decided by Harsh on 5 December 2026, and his answers of 22 December 2026).
+There is one list for each Class of next year and that year. Whoever holds
+Section allotment for that Class arranges it, and so does the admin; that it is
+the new Class's holder (Class VI's, for the children coming up from Class V) is
+the coordinator's reading of Harsh's words. The principal and the admin read
+every list; next year's Class teachers, the office and families read none.
+
+- **Rahat fills a list the first time it is opened, the school's way.** The way
+  is the setting `next_year_sections_way`, written when the school is onboarded
+  and never a switch in School set-up. A school with none keeps each Section
+  together: 6-B to 7-B, by the Section's name, and a child whose Section has no
+  namesake next year is left not yet placed. Spread by results ranks the
+  children by this year's published marks (each test's mark as a share of its
+  maximum, every test counting once; draft tests and archived ones never count)
+  and deals them out band by band, the top, middle and bottom thirds and then
+  the children with no published marks, so every Section gets the same number
+  from each band and the same number of children, give or take one
+  (`open_next_year_list()`). It is plain code, with no model.
+- **A child starts on the list of the first Class after theirs that has a
+  Section next year.** The Class before or after a Class, in a year, is the
+  nearest in the school's order that has a Section in that year, so a Class
+  added between two others (a new Class V between IV and VI) takes Class IV's
+  children once its Sections are made. A child whose next Class this year
+  (Class V) has no Section next year yet waits on no list: Rahat neither skips
+  Class V nor marks them leaving on a guess, and the admin and the principal
+  see them as waiting for that Class (`next_year_children_waiting()`; the
+  coordinator's choice of 22 December 2026, from Harsh's word that a school
+  never starts a year without its Sections made). The school's last Class, with
+  no Class after it in either year, lists its own children as leaving, because
+  they have finished school; when a growing school makes a Class above it (a
+  new Class VIII next year), the leaving lines Rahat filled drop and those
+  children start on Class VIII's list, while a leaving a person marked by hand
+  stays.
+- **A line counts only while the child is still in the Class it was made
+  for**: on the list they start on, on their own Class's list when a person
+  marked them repeating there, or on any list when a person marked them leaving.
+  Each line keeps the child's Class this year, so a child whose Class is
+  corrected during the year leaves every old line behind and shows not yet
+  placed on the right list, for its holder to place, and a leaving a person
+  marked by hand stays when the school adds a Class between.
+- **The person changes any child**, with `set_next_year_place()`: to another
+  Section of the Class, leaving, or repeating. Repeating hands the child to
+  their own Class's list, not yet placed, for its holder to place, and is
+  refused while that Class has no Section next year (hint
+  `next_year_no_sections`); a child marked repeating by mistake is taken back
+  on the list they came from while their own Class's list is not done. Each
+  line says what filled it: Rahat (kept together, or spread by results), or a
+  person by hand, with their name and the time.
+- **Saving needs every child placed or leaving**, and no one's approval
+  (`save_next_year_list()`, hint `next_year_child_unplaced`, naming the child).
+  A child who joins the Class after the list was filled is on it, not yet
+  placed, and a child who leaves the school, or already has a place next year,
+  drops off it. A saved list can still be changed until the first day makes its
+  places. Whenever a child on a saved list becomes not yet placed again (marked
+  repeating onto it, or their Section removed from next year), the list goes
+  back to open, and the school's record says why (`next_year_list.reopened`).
+- **A Section over its seats is counted, never refused** (`next_year_seats()`).
+
+Nothing about a child's place changes until the new year's first day: only a
+saved list makes places, then (Harsh, 22 December 2026). Not built yet: the
+page that arranges a list, and the first day that makes the places
+([part 13](#13-built-now-and-later)).
 
 ## 9. Records: attendance, tests and marks
 
@@ -1471,7 +1528,7 @@ The owner decided on 23 September 2026 (issue #125):
 | See a member of staff's page: Part A, her work in the school's records, and Part B, what Rahat has learned about how she works | Every employee of the school, never her pay, why she was on leave or which kind, or a home address (Harsh, 14 December 2026, replacing audit F-089's "that person and the people above them"); only she deletes a Part B line, and only she has "Request change", which asks the admin to change Part A ([memory.md](memory.md), section 8) |
 | Set up admissions: which session takes applications, and each Class's waiting-list switch, new seats, streams and age rule | The office and the admin both (the owner, 5 October 2026), on the "Admissions settings" page ([admissions.md](admissions.md), step 2) |
 | Admit a new child and place them in a Section | The office (the owner, 3 October 2026), and the admin since #1025 (the owner, 21 November 2026), on the "Admit a child" page (Students). The rest of the paperless admissions journey, from the parent's QR form to the child's teachers, is planned in [admissions.md](admissions.md) |
-| Move children into the new year's Sections, or between Sections | Whoever holds the Section allotment responsibility for those Classes, a teacher the admin chooses (the owner, 3 October 2026), and the admin; "Move" on a child's record moves one to another Section of the Class mid-year (`MoveSection.tsx`, docs/build-plan.md, 4.1); no screen places children in the new year's Sections yet |
+| Move children into the new year's Sections, or between Sections | Whoever holds the Section allotment responsibility for those Classes, a teacher the admin chooses (the owner, 3 October 2026), and the admin; "Move" on a child's record moves one to another Section of the Class mid-year (`MoveSection.tsx`, docs/build-plan.md, 4.1); next year's lists are kept in the database (part 8, migration `20261224230000`), and no screen arranges them yet |
 | Record subject choices in Classes IX to XII | The child's Class teacher and the office, and the admin since #1025; no screen does it yet |
 | Take or correct a Section's attendance, for the last seven days | The Section's Class teacher and the admin; today only, the teacher named for the day (someone on the Teacher or the Principal kind of account), the teacher who took on the Class teacher's or the admin's cover request, and, while it is still not taken, the first teacher to teach the Section that day; a principal only as one of these (audit F-046, F-261, F-266, decided by Harsh on 5 and 8 December 2026; migrations 20261208100000 and 20261208190000; [part 9](#attendance)). Rahat records who marked each child |
 | Add tests and enter marks | Whoever teaches the group and holds "Enter marks": by default the Teacher kind, and since 20261128000000 the Principal kind for the groups she teaches (the owner, 27 November 2026); never the admin, who sees published marks only (the owner, 5 December 2026, audit F-028, F-073, in place of #1051; migration `20261208110000`) |
@@ -2379,7 +2436,7 @@ their intended shape.
 | **A CBSE Branch School, or any separately recognised branch or shift school** | A separate school in Rahat |
 | **Board registration and exam roll numbers** | The child's identifiers, for each board and each exam |
 | **Transfer certificates** | Admissions, places, subjects and attendance, which Rahat keeps since step 5a |
-| **Promotion rules and a year-end promotion screen** | Next session's places, made from this session's, with each child's next Section chosen by the school. Not in the build plan since 20 November 2026 (`docs/build-plan.md`, decision 13), and still not. The owner decided on 5 December 2026 (audit F-172) how it works: a teacher the admin chooses moves the children, starting by keeping each Section together, and a school's own mixing rule is built after its onboarding week |
+| **Promotion rules and a year-end promotion screen** | Next session's places, made from this session's, with each child's next Section chosen by the school. The owner decided on 5 December 2026 (audit F-172) how it works, and on 22 December 2026 that Rahat fills the lists the school's own way. Next year's lists are built in the database (part 8, migration `20261224230000`); the page that arranges them and the first day that makes the places are not built yet |
 | **Period-wise attendance** | The same attendance marks, with one mark for each period and the teaching group |
 | **Multigrade teaching** | A teaching group that draws from Sections of different Classes. The owner decided on 1 October 2026 that Rahat refuses one until multigrade teaching is designed, and on 5 December 2026 that a teaching group mixes Sections of the same Class only (Sanskrit for 9-A and 9-C, never 9-A and 10-A), so Rahat keeps refusing one (audit F-121); Who teaches what offers the Sections Class by Class and refuses a group of two Classes (#188) |
 | **Grade scales** | A school list. Since step 5a each test records how it is scored (`assessments.grading`); only marks so far, and grade scales widen it. |
@@ -2794,7 +2851,7 @@ Sketches only. Each is confirmed or corrected when it is built.
 | A house's points | Built as `house_points` (house, day, points up or down, what for, who gave them, and when and by whom they were taken back) |
 | Board registration and exam roll numbers | `identity_claims` rows with a claim type for each board and exam |
 | Transfer certificates | Built from `student_admissions`, `enrollments`, `subject_enrollments` and `attendance`; the issued certificate is kept as a write-once document |
-| Promotion | A year-end screen that ends this session's places (`promoted` or `repeated`) and creates the next session's places, with each child's next Section chosen by the school |
+| Promotion | `next_year_lists` (one for each Class of next year: open, saved or done) and `next_year_list_children` (one line for each child for next year: a Section, leaving, or not yet placed, and what filled it), built (migration `20261224230000`); a first-day step that ends this session's places (`promoted` or `repeated`) and makes the next session's from saved lists, not built yet |
 | Period-wise attendance | `attendance` rows with `slot` set to a period and `teaching_group_id` filled in |
 | A school's own attendance marks | `vocab` rows in `attendance_status` for the school, each with what it counts as (`present`, `absent` or `leave`); totals and `lib/parent/attendance.ts` fold by that instead of dropping an unknown code |
 | Multigrade teaching | `teaching_group_sections` rows drawn from Sections of different Classes, refused today by `teaching_group_sections_one_class` (hint `group_one_class`, migration `20261001130000_small_rules_before_the_first_school.sql`) and by `createGroup` and `addGroupSection` in `app/actions/setup-teaching.ts` (#188) |

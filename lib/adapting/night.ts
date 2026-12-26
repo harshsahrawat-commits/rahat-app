@@ -72,6 +72,7 @@ const SETTING_PLACES: Record<SettingKey, string> = {
   progress_card_up_to: "the highest Class that keeps a progress card in place of tests, once the Rahat team switches the card on: UKG unless the school takes Class 1 or Class 2 too",
   ptm_times: "the times families come to a parent-teacher meeting by their child's roll number: when the first slot starts, how many roll numbers each slot holds and how many minutes it lasts",
   homework_hand_in: "how finished homework comes back: on paper in class, or on paper or as photos and PDFs a family hands in through Rahat",
+  next_year_sections_way: "how the school arranges its children into next year's Sections: each Section kept together, or spread by this year's results so each has a like share of high, middle and low achievers",
 };
 
 /**
