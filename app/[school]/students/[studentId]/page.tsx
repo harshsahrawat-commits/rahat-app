@@ -163,7 +163,7 @@ export const metadata = { title: "Student — Rahat" };
  * Fees: whoever keeps fees and the admin open the child's fees page from
  * here. The Fees pages list only the children in a Section today, so this is
  * the way to a child who left, whose family asks for the yearly fee
- * certificate for income tax after their own 90 days are over
+ * certificate for income tax after the school's days for a family are over
  * (docs/fees.md, part 9).
  *
  * Moving to another Section (docs/build-plan.md, 4.1): whoever places
