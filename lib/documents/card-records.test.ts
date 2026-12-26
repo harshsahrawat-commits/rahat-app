@@ -44,6 +44,8 @@ function responses(overrides: MockResponses = {}): MockResponses {
       ],
     },
     "schools.select": { data: { name: "NextGen Public School" } },
+    // Aarav is at the school: his one admission is open (#749).
+    "student_admissions.select": { data: [{ admitted_on: "2019-04-01", left_on: null, leaving_reason: null, entered_in_error_at: null }] },
     // The child's first place in any session (one row, asked with a limit), and the session's places.
     "enrollments.select": (chain) =>
       chain.some((c) => c.method === "limit")
@@ -139,6 +141,9 @@ describe("readCardRecords", () => {
       "child.mother": "Meera Sharma",
       "child.class": "6",
       "child.joined": "1 April 2019",
+      // Still at the school, so no day or reason of leaving (#749).
+      "child.left_on": null,
+      "child.leaving_reason": null,
       "card.today": "3 November 2026",
       "card.school": "NextGen Public School",
       "words.class_teacher": "Aarav asks good questions.",
@@ -300,6 +305,10 @@ describe("readCardRecords", () => {
   it("throws on a failed read rather than fill an empty card", async () => {
     await expect(read(createMockSupabase({ responses: responses({ "marks.select": { error: { message: "boom" } } }) }))).rejects.toThrow();
     await expect(read(createMockSupabase({ responses: responses({ "rpc.child_record": { error: { message: "boom" } } }) }))).rejects.toThrow();
+    // A refused read of the child's admissions is an error, never an empty "Left the school" (#749).
+    await expect(
+      read(createMockSupabase({ responses: responses({ "student_admissions.select": { data: null, error: { code: "42501", message: "permission denied" } } }) })),
+    ).rejects.toThrow();
   });
 });
 
@@ -433,6 +442,7 @@ describe("one child's records as they stand today, for a document that needs no 
         "staff.select": { data: [{ full_name: "Anita Rao" }] },
         "sections.select": { data: { name: "B", class_levels: { name: "Class 7", short_name: "7" } } },
         "academic_sessions.select": { data: { name: "2026-27" } },
+        "student_admissions.select": { data: [{ admitted_on: "2026-10-01", left_on: null, leaving_reason: null, entered_in_error_at: null }] },
         ...overrides,
       },
     });
@@ -455,6 +465,8 @@ describe("one child's records as they stand today, for a document that needs no 
         "child.mother": "Meera Sharma",
         "child.class": "7",
         "child.joined": "1 October 2026",
+        "child.left_on": null,
+        "child.leaving_reason": null,
       },
       lists: { subjects: [], assessments: [], areas: [] },
     });
@@ -478,6 +490,44 @@ describe("one child's records as they stand today, for a document that needs no 
     const gone = await readChildRecords(left as unknown as Db, SCHOOL, { studentId: CHILD, today: "2026-11-03" });
     expect(gone?.values["child.roll_no"]).toBe("4");
     expect(filters(left.callsFor("academic_sessions"))).toContainEqual(["eq", "id", "sess-0"]);
+  });
+
+  it("fills Zoya's transfer certificate with the day and the reason the office recorded when she left, 20 September 2026 (#749)", async () => {
+    const zoya = { admitted_on: "2019-04-01", left_on: "2026-09-20", leaving_reason: "Family moving to Pune", entered_in_error_at: null };
+    const db = joinedLate({ "student_admissions.select": { data: [zoya] } });
+    const records = await readChildRecords(db as unknown as Db, SCHOOL, { studentId: CHILD, today: "2026-09-21" });
+    expect(records?.values["child.left_on"]).toBe("20 September 2026");
+    expect(records?.values["child.leaving_reason"]).toBe("Family moving to Pune");
+    const asked = db.callsFor("student_admissions");
+    expect(asked.find((c) => c.method === "select")?.args[0]).toBe("admitted_on, left_on, leaving_reason, entered_in_error_at");
+    expect(filters(asked)).toEqual(expect.arrayContaining([["eq", "school_id", SCHOOL], ["eq", "student_id", CHILD]]));
+    // On a page that also names a term (a transfer certificate's working days), the term's reader fills them the same way.
+    const term = createMockSupabase({ responses: responses({ "student_admissions.select": { data: [zoya] } }) });
+    const card = await read(term);
+    expect(card?.values["child.left_on"]).toBe("20 September 2026");
+    expect(card?.values["child.leaving_reason"]).toBe("Family moving to Pune");
+    // Only Zoya's own admissions at this school, never another child's leaving.
+    const termAsked = term.callsFor("student_admissions");
+    expect(termAsked.find((c) => c.method === "select")?.args[0]).toBe("admitted_on, left_on, leaving_reason, entered_in_error_at");
+    expect(filters(termAsked)).toEqual(expect.arrayContaining([["eq", "school_id", SCHOOL], ["eq", "student_id", CHILD]]));
+  });
+
+  it("leaves the day and the reason of leaving empty for a leaving entered in error, or for someone who may not read the child's admissions", async () => {
+    const mistaken = joinedLate({
+      "student_admissions.select": {
+        data: [
+          { admitted_on: "2019-04-01", left_on: null, leaving_reason: null, entered_in_error_at: null },
+          { admitted_on: "2026-09-01", left_on: "2026-09-02", leaving_reason: "Entered in error", entered_in_error_at: "2026-09-02T10:00:00+05:30" },
+        ],
+      },
+    });
+    const kept = await readChildRecords(mistaken as unknown as Db, SCHOOL, { studentId: CHILD, today: "2026-11-03" });
+    expect([kept?.values["child.left_on"], kept?.values["child.leaving_reason"]]).toEqual([null, null]);
+    const unseen = joinedLate({ "student_admissions.select": { data: [] } });
+    const blank = await readChildRecords(unseen as unknown as Db, SCHOOL, { studentId: CHILD, today: "2026-11-03" });
+    expect([blank?.values["child.left_on"], blank?.values["child.leaving_reason"]]).toEqual([null, null]);
+    const broken = joinedLate({ "student_admissions.select": { data: null, error: { code: "42501", message: "permission denied" } } });
+    await expect(readChildRecords(broken as unknown as Db, SCHOOL, { studentId: CHILD, today: "2026-11-03" })).rejects.toThrow();
   });
 
   it("gives nothing for a child who never had a place or isn't the school's, and throws on a failed read", async () => {
