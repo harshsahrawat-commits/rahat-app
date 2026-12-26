@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-26 at 62c64c89
+verified: 2026-12-26 at 35c60623
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -300,7 +300,8 @@ register opens for whoever takes that Section's attendance.
 `20261003230000_access_rule_tidy_up.sql`, #64):
 
 - **A child's row:** every member of staff reads every child's name, admission number and the
-  rest of the row, but no longer the date of birth or the parents' names: those come only
+  rest of the row, but not the date of birth, the Aadhaar number, the parents' names, the
+  gender or the category: those come only
   through `child_record`, by the rule above (the `class_roster` view no longer carries them
   either). Admitting a child, correcting a child's details and recording a child leaving need
   `pupils.admit`. Making the record, the admission and the first place needs it anywhere in

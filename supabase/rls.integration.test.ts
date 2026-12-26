@@ -17525,6 +17525,48 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
         });
 
+        it("Mrs Rao (teacher), who admits children for Class VII alone, reads none of Kabir's gender and category, their changes or their checks, though she reads the rest of his record; for his own Class III she reads all of it", async () => {
+          await inTx(async (as) => {
+            const mother = await family();
+            await holds(TSEC, ["pupils.details", "pupils.family"]);
+            const admitsFor = async (level: string) => {
+              await client.query("delete from staff_abilities where code = 'pupils.admit' and staff_id = (select id from staff where user_id = $1 and school_id = $2)", [TSEC, S1]);
+              await client.query(
+                `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from)
+                 values ($1, (select id from staff where user_id = $2 and school_id = $1), 'pupils.admit', true, 'classes', array[$3::uuid], '2026-04-01')`,
+                [S1, TSEC, level],
+              );
+            };
+            await admitsFor(s.lvl7);
+            await as(GPAR);
+            await change(s.stuPriA, "gender", "boy", mother);
+            await change(s.stuPriA, "social_category", "sc", mother);
+            await change(s.stuPriA, "mother_name", "Sunita Mehta", mother);
+            await as(OFF);
+            for (const field of ["gender", "social_category", "date_of_birth"]) {
+              await client.query("select ask_family_to_check($1, $2, null)", [s.stuPriA, field]);
+            }
+            const raoReads = async () => ({
+              ...(await rowOf("select sees_details, sees_family, sees_gender_and_category, gender, social_category from child_record($1)", [s.stuPriA])),
+              changes: (await linesOf(s.stuPriA)).map((l) => l.field),
+              checks: await checksOf(s.stuPriA),
+            });
+            await as(TSEC);
+            expect((await client.query<{ held: boolean }>("select has_ability($1, 'pupils.admit') as held", [S1])).rows[0].held).toBe(true);
+            expect(await raoReads()).toEqual({
+              sees_details: true, sees_family: true, sees_gender_and_category: false, gender: null, social_category: null,
+              changes: ["mother_name"], checks: ["date_of_birth"],
+            });
+            await as(null);
+            await admitsFor(s.lvl3);
+            await as(TSEC);
+            expect(await raoReads()).toEqual({
+              sees_details: true, sees_family: true, sees_gender_and_category: true, gender: "boy", social_category: "sc",
+              changes: ["mother_name", "social_category", "gender"], checks: ["date_of_birth", "gender", "social_category"],
+            });
+          });
+        });
+
         it("Mrs Gupta (office) asks Kabir's family to check his category; it stays open until Sunita changes it or confirms his details", async () => {
           await inTx(async (as) => {
             const mother = await family();
