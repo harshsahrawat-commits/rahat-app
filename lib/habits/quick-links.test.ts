@@ -242,6 +242,8 @@ describe("the pages Quick links can name", () => {
     // A bus's page is reached from Transport, which pins and lists every bus and route and opens the list of every
     // change. Its Upload sheet page is for the week a school joins, and opens from there too. Bus changes is one day's
     // changes, named by the day in its address (?on=), and is reached from "For your information" that day.
+    // Your bus is the driver's and the marshal's, who have no side menu; a teacher put on a bus has it only for those
+    // days (Harsh, 22 December 2026).
     // One piece of homework is changed or deleted and done with; Homework, which pins, lists them all.
     expect(unpinnable).toEqual([
       "/",
@@ -276,6 +278,7 @@ describe("the pages Quick links can name", () => {
       "/transport/routes/[routeId]/list",
       "/transport/upload",
       "/workspace/[documentId]",
+      "/your-bus",
       "/your-time",
       "/your-time/messages/[requestId]",
       "/your-time/pay/[month]",
