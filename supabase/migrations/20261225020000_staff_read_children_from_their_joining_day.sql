@@ -46,13 +46,14 @@
 --     or the principal, who decides a colleague's leave (leave_approvers(),
 --     leave_approvers_without()); not the Substitution in Charge who arranges
 --     a Class's substitutions (sections_i_arrange(),
---     sections_i_am_reminded_of()). Until they join, such work goes where it
---     would go if they held nothing, most often to the principal, and the
---     admin is reminded of a Class's substitutions that nobody who has joined
---     arranges. Before it a
---     person can open nothing, so work waiting on them would wait with nobody
---     able to act. The admin account counts from the day it is set up here
---     too.
+--     sections_i_am_reminded_of()). Until they join, a colleague's leave and
+--     a Class's substitutions go where they would go if they held nothing,
+--     most often to the principal, and the admin is reminded of a Class's
+--     substitutions that nobody who has joined arranges. Before it a person
+--     can open nothing, so such work would otherwise wait with nobody able to
+--     act. A signing already waiting on someone whose joining day the school
+--     then moves ahead waits for that day, with nobody told (issue #1980).
+--     The admin account counts from the day it is set up here too.
 -- From the joining day everything is as before. An account whose joining day
 -- is not set (joined_on null) is in force, as every existing account is.
 --
@@ -71,7 +72,7 @@
 -- that day, like one who has left. Their letter being signed then stops no
 -- other letter about that person, and if another is issued first, completing
 -- theirs is refused (documents_letter_standing), as for a sender who left and
--- came back (#1573): at most one letter still stands.
+-- came back (#1573): at most one letter still stands (issue #1980).
 -- Nor are the three keepers'
 -- checks already on main that count everyone from their joining day with no
 -- exception for the admin account (schools_i_keep_fees(),

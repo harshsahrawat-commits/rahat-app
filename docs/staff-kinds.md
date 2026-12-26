@@ -429,7 +429,9 @@ of a leaver's lessons (`cover_arrangers_on()`) still counts a Substitution in Ch
 principal who has not joined, until #1760. A signing's sender whose joining day the school moves
 ahead counts until then like one who has left, in the relieving-letter checks
 (`staff_letter_being_written()`): their letter being signed stops no other letter about that
-person, and completing it is refused if another was issued first.
+person, and completing it is refused if another was issued first. A signing already waiting on
+someone whose joining day the school then moves ahead waits for that day, with nobody told: both
+cases are issue #1980.
 
 **The tidy-up (`20261003230000_access_rule_tidy_up.sql`).** Column grants on `students` (all
 but `date_of_birth`, `father_name` and `mother_name`) and `class_roster` without them; table
