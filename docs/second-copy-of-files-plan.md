@@ -3,7 +3,7 @@ purpose: The plan for a second copy of every school's uploaded files, at Amazon 
 read_when: Building or changing the copy of uploaded files, or answering what happens to uploaded files if Supabase loses them
 kind: plan
 delete_when: The copy runs on hosted, a restore of a file from it has been tried, and "Backups and recovery" in docs/operations.md describes it as it is
-verified: 2026-12-22 at 939df48
+verified: 2026-12-26 at 9f28bdc
 ---
 # A second copy of uploaded files (checklist #135, from #42)
 
@@ -22,7 +22,7 @@ Supabase backs up the database every day, but not the files in Storage: a restor
 
 ## The design
 
-- **What copies it:** a step of Rahat's hourly clock (`lib/file-copy/clock.ts`; `docs/operations.md`, "Rahat's clock"), so there is no new server and no new schedule. Each run lists each of the five buckets in Supabase and the copy's bucket, and copies up to 40 files the copy lacks, newest first. A file's path in the copy is `<bucket>/<same path>`. Rahat never changes a file after it is stored, so a name already in the copy is already right. The clock's row in `clock_runs` holds counts only: no file or school names.
+- **What copies it:** a step of Rahat's hourly clock (`lib/file-copy/clock.ts`; `docs/operations.md`, "Rahat's clock"), so there is no new server and no new schedule. Each run lists each of the five buckets in Supabase and the copy's bucket, and copies up to 40 files the copy lacks, newest first. A file's path in the copy is `<bucket>/<same path>`. Rahat never changes a file once it is at its own address, so a name already in the copy is already right. A file that has only come up (the `arriving` folder, `lib/documents/rules.ts`) is left out, here and on the owner's drive: a photo there still holds the place it was taken, and what Rahat keeps of it is copied from its own address. The clock's row in `clock_runs` holds counts only: no file or school names.
 - **Nothing in the database:** the two listings are compared each run, so there is no migration and no database slot.
 - **Hard to delete:** Amazon lets a key write and read but not delete (no `s3:DeleteObject*`), and Object Lock keeps each object 60 days, so even a leaked key cannot erase the copy inside that window. Rahat's code only lists, reads and writes new names (`If-None-Match: *`). The keys sit only in Vercel's Production settings (`.env.example` names the nine; nothing is printed or logged).
 - **A file removed on purpose** (the 30-day erase of an unused working upload, `docs/operations.md`, "The workspace files bucket" and "Rahat's clock") stays in the copy. The copy step must not fail when bytes have gone from Supabase between listing and reading. Wiping test data works on the Supabase project only and never touches the copy.
@@ -54,5 +54,6 @@ Amazon S3 Standard in Asia Pacific costs about US$0.025 per GB-month, US$0.005 p
 - A failed copy of one file is counted and does not stop the others.
 - With the settings missing the step does nothing and says so, and never fails the clock.
 - The clock's row holds only counts, never a file name or a school.
+- A photo that has only come up, with the place it was taken still in it, is never copied.
 - The copy is never asked to delete or overwrite anything.
 - A file erased at Supabase after it was copied stays in the copy, and a file erased before it was copied is counted as vanished, not as a failure.
