@@ -6,7 +6,7 @@ import { CHILD_ID_WORDS } from "@/lib/admissions/child-ids";
 import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { confirmationLine, toConfirmation } from "@/lib/parent/confirmation";
-import { FIELD_LABELS } from "@/lib/parent/details";
+import { FIELD_LABELS, valueShown } from "@/lib/parent/details";
 import { dayWords, indianDay } from "@/lib/pay/payslip";
 import { can } from "@/lib/permissions/check";
 import { refusalWords } from "@/lib/school/refusal";
@@ -26,8 +26,8 @@ export const metadata: Metadata = { title: `${BOARD_REGISTRATION} — Rahat` };
  * Board registration (Harsh, 22 December 2026; the plan's checks 2, 7 and 8):
  * before the office registers Classes 9 to 12 with CBSE, each child's details
  * as the board takes them, whether the family confirmed them, and what is
- * missing or differs from the admission form. A name or a birth date is the
- * family's to change (audit F-004), so for those the office asks the family;
+ * missing or differs from the admission form. Everything but the
+ * APAAR ID is the family's to change (audit F-004), so the office asks the family;
  * an APAAR ID it types (audit F-006 a). Rahat asks the families by itself on
  * 1 September (lib/parent/forms-clock.ts). Nothing here blocks anything.
  *
@@ -83,6 +83,13 @@ function Child({ c, school, copy }: { c: BoardChildRow; school: string; copy: Bo
       </th>
       <td className={`${TD} tabular-nums`}>
         <Detail shown={c.sees_details} value={c.date_of_birth && dayWords(c.date_of_birth)} copy={copy} />
+      </td>
+      <td className={TD}>
+        {(["gender", "social_category"] as const).map((field) => (
+          <span key={field} className="block">
+            {c[field] ? valueShown(field, c[field]) : <span className="text-muted">{copy.noDetail(FIELD_LABELS[field])}</span>}
+          </span>
+        ))}
       </td>
       <td className={TD}>
         {c.sees_family ? (
@@ -152,15 +159,16 @@ function Section({ s, open, school, copy }: { s: BoardSection; open: boolean; sc
       </div>
       {open ? (
         <div className="mb-4 mt-2 overflow-x-auto rounded-xl border border-border">
-          {/* Both parents in one column, so all six fit beside the side menu on a 1440 px screen, To check with room for its forms. */}
+          {/* Gender and category in one column and both parents in another, so all seven fit beside the side menu on a 1440 px screen, To check with room for its forms. */}
           <table aria-label={s.label} className="w-full min-w-[1040px] table-fixed border-collapse text-left text-[16px] text-text">
             <thead className="bg-surface text-[15px] text-muted">
               <tr>
-                <th scope="col" className={`${TH} w-[16%]`}>{copy.head.child}</th>
-                <th scope="col" className={`${TH} w-[12.5%]`}>{FIELD_LABELS.date_of_birth}</th>
-                <th scope="col" className={`${TH} w-[19%]`}>{copy.head.parents}</th>
+                <th scope="col" className={`${TH} w-[14%]`}>{copy.head.child}</th>
+                <th scope="col" className={`${TH} w-[11%]`}>{FIELD_LABELS.date_of_birth}</th>
+                <th scope="col" className={`${TH} w-[12%]`}>{copy.head.genderCategory}</th>
+                <th scope="col" className={`${TH} w-[16.5%]`}>{copy.head.parents}</th>
                 <th scope="col" className={`${TH} w-[12.5%]`}>{CHILD_ID_WORDS.label.apaar}</th>
-                <th scope="col" className={`${TH} w-[14%]`}>{copy.head.confirmation}</th>
+                <th scope="col" className={`${TH} w-[13%]`}>{copy.head.confirmation}</th>
                 <th scope="col" className={TH}>{copy.head.toCheck}</th>
               </tr>
             </thead>
@@ -221,7 +229,7 @@ export default async function BoardRegistrationPage({
           ) : (
             <>
               <p className={`mt-3 text-[18px] leading-[1.55] text-muted ${PROSE}`}>
-                {copy.asks(days, todayInIndia())} {copy.notKept}
+                {copy.asks(days, todayInIndia())}
               </p>
               <a href={`/${school}/students#${CONFIRM_ANCHOR}`} className={`${TEXT_LINK} mt-2`}>
                 {copy.askAll}

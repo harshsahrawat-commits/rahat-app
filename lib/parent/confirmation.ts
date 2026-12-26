@@ -35,6 +35,8 @@ export type DetailCheck = { id: string; field: CheckField; note: string | null; 
 export const CHECK_FIELDS = [
   "full_name",
   "date_of_birth",
+  "gender",
+  "social_category",
   "father_name",
   "mother_name",
   "aadhaar",

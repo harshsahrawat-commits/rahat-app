@@ -24,8 +24,8 @@ type Params = { params: Promise<{ studentId: string }> };
 /**
  * GET /api/parent/children/[studentId]/details — the details the family
  * holds the pen on for one of their children (lib/parent/details.ts): the
- * child's name, date of birth, parents' names, Aadhaar and the family's
- * address (child_record()), each parent's name, phone, PAN and blood group
+ * child's name, date of birth, gender, category, parents' names, Aadhaar
+ * and the family's address (child_record()), each parent's name, phone, PAN and blood group
  * (child_family_contacts()), the emergency contacts, the child's standing
  * health facts (family_child_health(); never the school's dated notes), and
  * every change saved, newest first (child_detail_changes()); and whether
@@ -98,8 +98,8 @@ async function readDetails(session: Session, studentId: string) {
  * old value, who changed it and when (audit F-004, F-010). Body, one of:
  *
  *   `{ kind: "detail", field, value, who, parent? }` — `field` is the child's
- *   full_name, date_of_birth, father_name, mother_name, aadhaar or the
- *   family's address, or a parent's parent_name, parent_phone, parent_pan or
+ *   full_name, date_of_birth, gender, social_category, father_name,
+ *   mother_name, aadhaar or the family's address, or a parent's parent_name, parent_phone, parent_pan or
  *   parent_blood_group, which names the parent in `parent`; a blank value
  *   takes away a detail that may be left empty.
  *

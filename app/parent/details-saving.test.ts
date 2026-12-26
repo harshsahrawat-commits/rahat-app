@@ -20,7 +20,7 @@ import DetailsSection from "./DetailsSection";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const details: ChildDetails = {
-  fullName: "Aarav Test", dateOfBirth: null, fatherName: null, motherName: null, aadhaar: null, address: "12 Civil Lines, Jaipur",
+  fullName: "Aarav Test", dateOfBirth: null, fatherName: null, motherName: null, aadhaar: null, gender: null, socialCategory: null, address: "12 Civil Lines, Jaipur",
   parents: [{ id: "g-pooja", name: "Pooja Test", relation: "mother", phone: null, pan: null, bloodGroup: null, speaksFor: true, you: true, contactEmail: "pooja.work@mail.test" }],
   emergencyContacts: [{ position: 1, name: "Ramesh Test", relation: "uncle", phone: "98111 11111" }],
   health: { blood_group: null, conditions: null, allergies: null, medicines: null },
@@ -116,5 +116,42 @@ describe("a family's change while it is being saved (#1592)", () => {
     expect(page.querySelectorAll("form")).toHaveLength(1);
     await answer({ ok: true });
     expect(waits(confirm())).toBe(false);
+  });
+});
+
+describe("Aarav's gender and category (Harsh, 22 December 2026: his parents see and correct what goes on an official form)", () => {
+  const select = (name: string) => row(name).querySelector("select")!;
+  const pick = (name: string, value: string) =>
+    act(async () => {
+      const box = select(name);
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(box, value);
+      box.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+  it("Pooja picks each from a short list, never by typing, and it is saved in her name", async () => {
+    changeChildDetail.mockResolvedValue({ ok: true });
+    await press(inRow("Gender", "Change"));
+    expect([...select("Gender").options].map((o) => o.textContent)).toEqual(["Not recorded", "Girl", "Boy", "Transgender"]);
+    await pick("Gender", "boy");
+    await press(inRow("Gender", "Save"));
+    expect(changeChildDetail).toHaveBeenLastCalledWith("stu-aarav", { kind: "detail", field: "gender", value: "boy", who: "g-pooja" });
+
+    await press(inRow("Category", "Change"));
+    expect([...select("Category").options].map((o) => o.textContent)).toEqual(["Not recorded", "General", "SC", "ST", "OBC", "EWS"]);
+    await pick("Category", "general");
+    await press(inRow("Category", "Save"));
+    expect(changeChildDetail).toHaveBeenLastCalledWith("stu-aarav", { kind: "detail", field: "social_category", value: "general", who: "g-pooja" });
+  });
+
+  it("they stand right under his birth date, and Pooja reads who sees them: the family too, for his father reads them from a sign-in of his own", () => {
+    const labels = [...page.querySelectorAll("dt")].map((dt) => dt.textContent);
+    expect(labels.slice(0, 4)).toEqual(["Full name", "Birth date", "Gender", "Category"]);
+    expect(row("Category").textContent).toContain("Only the child's family, the school's admin and the staff who admit children see both.");
+  });
+
+  it("before she confirms, the box names what is still empty; Confirm works all the same", () => {
+    const box = [...page.querySelectorAll<HTMLElement>('[role="group"]')].find((g) => g.querySelector("h3")?.textContent === "Confirmation")!;
+    expect(box.textContent).toContain("Still empty: Birth date, Gender, Category");
+    expect(buttons("Confirm")).toHaveLength(1);
   });
 });

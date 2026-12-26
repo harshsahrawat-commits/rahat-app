@@ -65,8 +65,9 @@ import { SIGN_IN_ADDRESS_CASES } from "../lib/test-utils/sign-in-address-cases";
 import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
 import { saveDocument } from "../lib/documents/operations";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
+import { CATEGORIES, GENDERS } from "../lib/admissions/gender-category";
 import { speaksFor } from "../lib/parent/details";
-import { dueByAsk } from "../lib/parent/confirmation";
+import { CHECK_FIELDS, dueByAsk } from "../lib/parent/confirmation";
 import { confirmationBox, sessionBegun } from "../app/[school]/students/confirmation";
 import { claimLines, linesPaise } from "../lib/parent/fees";
 import { upiPayeeFrom } from "../lib/fees/upi";
@@ -17606,6 +17607,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await as(null);
             expect((await attempt("update students set gender = 'male' where id = $1", [s.stuPriA]))?.code).toBe("23514");
             expect((await attempt("update students set social_category = 'other' where id = $1", [s.stuPriA]))?.code).toBe("23514");
+          });
+        });
+
+        it("The pages offer exactly the genders, the categories and the details to check that the database takes (lib/admissions/gender-category.ts, lib/parent/confirmation.ts)", async () => {
+          const taken = async (constraint: string) => {
+            const { def } = await rowOf<{ def: string }>("select pg_get_constraintdef(oid) as def from pg_constraint where conname = $1 and connamespace = 'public'::regnamespace", [constraint]);
+            return [...def.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort();
+          };
+          expect([...GENDERS].sort()).toEqual(await taken("students_gender_check"));
+          expect([...CATEGORIES].sort()).toEqual(await taken("students_social_category_check"));
+          expect([...CHECK_FIELDS].sort()).toEqual(await taken("family_detail_checks_field_check"));
+          await inTx(async (as) => {
+            const mother = await family();
+            await as(GPAR);
+            for (const gender of GENDERS) await change(s.stuPriA, "gender", gender, mother);
+            for (const category of CATEGORIES) await change(s.stuPriA, "social_category", category, mother);
+            await as(OFF);
+            for (const field of CHECK_FIELDS) await client.query("select ask_family_to_check($1, $2, null)", [s.stuPriA, field]);
           });
         });
 

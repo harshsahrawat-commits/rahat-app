@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at fd3d3d75
+verified: 2026-12-27 at 6209647d
 ---
 
 # How Rahat understands a school
@@ -2268,16 +2268,14 @@ The owner's decisions:
   **Board registration** (`app/[school]/students/board-registration/`,
   opened from the Students page of a CBSE school) is where the office and the
   admin check Classes 9 to 12 before registering them: Section by Section,
-  each child's name, birth date, parents' names and APAAR ID, whether the
-  family has confirmed, and what is missing, differs from the admission form
+  each child's name, birth date, gender, category, parents' names and APAAR
+  ID, whether the family has confirmed, and what is missing, differs from the admission form
   or is not written as CBSE asks (initials, a title, "Late"). They add an
-  APAAR ID there; for a name or a birth date they can only ask the family. Only
+  APAAR ID there; for anything else they can only ask the family. Only
   whoever admits children, and the admin, may open it, for the children they
   admit (`board_registration()`). From 1 November the page says when Rahat asks
   next, for whoever is in those Classes then, and sets nobody apart as leaving:
-  this session's children are registered (`forThisSession()`). CBSE also asks
-  for gender and category; the page says Rahat does not keep them yet, until
-  the screens for the two details below are in.
+  this session's children are registered (`forThisSession()`).
   Any other certificate about a child asks at the moment it is wanted, with no
   clock (migration `20261225060000`): as his family asks for one, as somebody
   who admits children or issues certificates starts one for him, or as anyone
@@ -2304,8 +2302,9 @@ The owner's decisions:
   teacher and other staff do not, though they may read his date of birth: a
   category is a person's caste, and only whoever fills the forms needs it.
   `child_record()`, `child_detail_changes()` and `child_detail_checks()` keep
-  to that, and `board_registration()` gives both to the office. The screens
-  come with the app's next change.
+  to that, and `board_registration()` gives both to the office. The family
+  picks them in the child's Details on its page, after his birth date; his
+  record and Board registration show them, or that they are empty.
   The Students page counts who has not confirmed in each Section that person
   admits children for, names them with "Names", and has one "Ask families" for
   all families, a Class or a Section (`app/[school]/students/confirmation.ts`).

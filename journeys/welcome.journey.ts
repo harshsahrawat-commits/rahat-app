@@ -174,7 +174,7 @@ test("11. A new teacher joins and signs in: Anita adds Ravi Kumar as a TGT who t
   });
 });
 
-test("41. Parents check a child's details before an official form: Rahat asks Meera Nair by itself before Rohan's transfer certificate, Omkar asks her about his father's name on Board registration, and once she corrects it and confirms, Omkar reads who confirmed and when", async ({ cast }) => {
+test("41. Parents check a child's details before an official form: Rahat asks Meera Nair by itself before Rohan's transfer certificate, Omkar asks her about his father's name on Board registration, and once she corrects it, gives his gender and category and confirms, Omkar reads them, who confirmed and when", async ({ cast }) => {
   walks(
     "/[school]/admin/settings",
     "/[school]/admin/classes",
@@ -258,7 +258,7 @@ test("41. Parents check a child's details before an official form: Rahat asks Me
   // The office types the APAAR ID (audit F-006 a); a name is the family's to change, so Omkar can only ask (audit F-004).
   const nineB = omkar.getByRole("table", { name: "9-B" });
   const row = nineB.getByRole("row").filter({ hasText: child });
-  await step("Step 6: Omkar opens Board registration; a note he has begun to the family stays when he presses Add for the APAAR ID; he adds that ID, and asks the family about Rohan's father's name, which has an initial", async () => {
+  await step("Step 6: Omkar opens Board registration; a note he has begun to the family stays when he presses Add for the APAAR ID; he adds that ID, and asks the family about Rohan's father's name, which has an initial, and reads that his gender and category are empty", async () => {
     await omkar.goto(`${SCHOOL}/students`);
     await omkar.getByRole("link", { name: "Board registration", exact: true }).click();
     await expect(omkar.getByRole("heading", { level: 1, name: "Board registration" })).toBeVisible();
@@ -290,6 +290,8 @@ test("41. Parents check a child's details before an official form: Rahat asks Me
     await row.getByRole("button", { name: "Send", exact: true }).click();
     await expect(row.getByText(/^Asked on /).last()).toBeVisible();
     await expect(row.getByRole("button", { name: "Ask Rohan Nair's family: Father's name" })).toHaveCount(0);
+    await expect(row.getByText("Gender empty", { exact: true })).toBeVisible();
+    await expect(row.getByText("Category empty", { exact: true })).toBeVisible();
   });
 
   // Tarun (teacher; Class teacher of 4-A) admits nobody, so the page is not his (the plan's check 8).
@@ -306,7 +308,7 @@ test("41. Parents check a child's details before an official form: Rahat asks Me
   const details = parent.getByRole("region", { name: "Details" });
   const confirmation = details.getByRole("group", { name: "Confirmation" });
   const confirmed = /^Confirmed by Meera Nair \(mother\), \d{1,2} [A-Z][a-z]+ \d{4}$/;
-  await step("Step 8: Meera finds what Omkar asked, corrects the father's name to Suresh Nair and confirms, and the item goes", async () => {
+  await step("Step 8: Meera finds what Omkar asked, corrects the father's name to Suresh Nair, picks Rohan's gender and category, which were still empty, and confirms, and the item goes", async () => {
     await parent.reload();
     await expect(item.getByText("To check: Father's name")).toBeVisible();
     await item.getByRole("link", { name: /^Check/ }).click();
@@ -317,6 +319,17 @@ test("41. Parents check a child's details before an official form: Rahat asks Me
     await details.getByRole("radio", { name: "Meera Nair (mother)" }).check();
     await details.getByRole("button", { name: "Save", exact: true }).click();
     await expect(father.getByText("Suresh Nair")).toBeVisible();
+    // CBSE asks for both, and only the family gives them (Harsh, 22 December 2026).
+    await expect(confirmation.getByText("Still empty: Gender, Category")).toBeVisible();
+    for (const [detail, picked] of [["Gender", "Boy"], ["Category", "OBC"]]) {
+      const group = details.getByRole("group", { name: detail, exact: true });
+      await group.getByRole("button", { name: "Change" }).click();
+      await group.getByRole("combobox", { name: detail }).selectOption({ label: picked });
+      await group.getByRole("button", { name: "Save", exact: true }).click();
+      await expect(group.getByRole("button", { name: "Change" })).toBeVisible();
+      await expect(group.getByText(picked, { exact: true })).toBeVisible();
+    }
+    await expect(confirmation.getByText(/^Still empty/)).toHaveCount(0);
     await confirmation.getByRole("button", { name: "Confirm", exact: true }).click();
     await confirmation.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(confirmation.getByText(confirmed)).toBeVisible();
@@ -325,9 +338,11 @@ test("41. Parents check a child's details before an official form: Rahat asks Me
     await expect(item).toHaveCount(0);
   });
 
-  await step("Finish: on Board registration Omkar reads Suresh Nair, that Meera confirmed, with the date, and nothing left to check", async () => {
+  await step("Finish: on Board registration Omkar reads Suresh Nair, Boy and OBC, that Meera confirmed, with the date, and nothing left to check", async () => {
     await omkar.reload();
     await expect(row.getByText("Suresh Nair", { exact: true })).toBeVisible();
+    await expect(row.getByText("Boy", { exact: true })).toBeVisible();
+    await expect(row.getByText("OBC", { exact: true })).toBeVisible();
     await expect(row.getByText(confirmed)).toBeVisible();
     await expect(row.getByText("Nothing", { exact: true })).toBeVisible();
     await expect(omkar.getByText("All confirmed", { exact: true })).toBeVisible();

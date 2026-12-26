@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aadhaarShown, changeLabel, parentLabel, speaksFor, updatedBy, valueShown, whoKey, type FamilyParent } from "./details";
+import { aadhaarShown, changeLabel, isDetailHint, parentLabel, speaksFor, stillEmpty, toChildDetails, updatedBy, valueShown, whoKey, type FamilyParent } from "./details";
 
 /**
  * The words of the family's page for a child's details (the
@@ -53,6 +53,36 @@ describe("what a change was about", () => {
     expect(aadhaarShown("1234")).toBe("1234");
     expect(valueShown("address", "14 Civil Lines")).toBe("14 Civil Lines");
     expect(parentLabel("Sunita Mehta", " mother ")).toBe("Sunita Mehta (mother)");
+  });
+
+  it("Sunita picks Boy and OBC for Kabir; his changes read \"Gender: Boy\" and \"Category: OBC\", in the words she picked", () => {
+    expect(changeLabel({ field: "gender", parentId: null, position: null }, parents)).toBe("Gender");
+    expect(changeLabel({ field: "social_category", parentId: null, position: null }, parents)).toBe("Category");
+    expect(["girl", "boy", "transgender"].map((g) => valueShown("gender", g))).toEqual(["Girl", "Boy", "Transgender"]);
+    expect(["general", "sc", "st", "obc", "ews"].map((c) => valueShown("social_category", c))).toEqual(["General", "SC", "ST", "OBC", "EWS"]);
+    // A value the database takes later and this page does not know yet is shown as it stands, never hidden.
+    expect(valueShown("social_category", "other")).toBe("other");
+    expect(isDetailHint("gender") && isDetailHint("social_category")).toBe(true);
+  });
+});
+
+describe("a child's gender and category on the family's page", () => {
+  const record = {
+    student_id: "stu-kabir", sees_details: true, date_of_birth: "2018-03-21", sees_family: true, father_name: null, mother_name: null, aadhaar: null, address: null,
+    sees_gender_and_category: true, gender: "boy", social_category: "obc",
+  };
+  const kabir = (over: Partial<typeof record> | Record<string, null> = {}) => toChildDetails("Kabir Mehta", { ...record, ...over } as typeof record, [], [], [], null);
+
+  it("Kabir's are read with his other details, and are empty until his family picks them", () => {
+    expect(kabir()).toMatchObject({ gender: "boy", socialCategory: "obc" });
+    expect(kabir({ gender: null, social_category: null })).toMatchObject({ gender: null, socialCategory: null });
+  });
+
+  it("What Sunita has not given yet is named before she confirms: his birth date, gender and category, and nothing a family may not have", () => {
+    expect(stillEmpty(kabir({ date_of_birth: null, gender: null, social_category: null }))).toEqual(["Birth date", "Gender", "Category"]);
+    expect(stillEmpty(kabir({ social_category: null }))).toEqual(["Category"]);
+    // His father's name and his Aadhaar number are empty here too: not every family has them to give.
+    expect(stillEmpty(kabir())).toEqual([]);
   });
 });
 
