@@ -914,8 +914,8 @@ Dec 2026; [The owner's decisions](#the-owners-decisions)). The first lesson is
 the Section's earliest lesson of the weekday, in its dates and in a group not
 closed; its teacher is the substitute when a cover of it stands, and otherwise
 the lesson's own teacher unless she is away that day or that period. A teacher
-whose joining day is still ahead is passed over, and the next lesson counts
-(#1760, 20261226060000). Period 2
+whose joining day is still ahead is passed over, unless that is the admin
+account, and the next lesson counts (#1760, 20261226060000). Period 2
 counts when Period 1 has no lesson for the Section (Mr Arun, 3-A); a later
 teacher gets nothing (Ms Iyer, Period 5). Her own marks keep it open to her;
 once anyone else marks a child, it is theirs. `registers_open_on(day, clock)`

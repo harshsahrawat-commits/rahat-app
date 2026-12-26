@@ -38,8 +38,8 @@
 -- joins would keep them there for good; they go to the next Class teacher at
 -- once (the owner, 5 December 2026: they pass to whoever takes over her work).
 -- A file made for one child opens only from the joining day
--- (document_access(), #1580), and any other that passed from her does too
--- since the migration beside this one (20261227160000, #2011).
+-- (document_access(), #1580); any other that passed from her still opens at
+-- once here, which #2011 closes in a change of its own (20261227160000).
 -- Everything else in the six is word for word what it was (20261201150000, 20261225100000, 20261226010000).
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. Same functions, same inputs and
@@ -948,7 +948,7 @@ language sql stable security definer set search_path = '' as $$
       and exists (
         select 1 from public.staff jst
         where jst.id = coalesce(sub.staff_id, l.staff_id) and jst.school_id = l.school_id
-          and (jst.joined_on is null or jst.joined_on <= n.today)
+          and (jst.role = 'admin' or jst.joined_on is null or jst.joined_on <= n.today)
       )
       and (
         sub.id is not null

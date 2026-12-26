@@ -423,11 +423,8 @@ and their tellings, the emergency box `child_emergency_card()`, a note's lines t
 (`student_group_members`, `student_group_posts`, `student_group_children()`), and a move to
 another Section planned for a later day (`section_move_plans`)) ask `staff_has_joined(school)`
 in place of `is_school_staff`, and a working document made for a child (`student_id` set) opens
-to them only from that day (`document_access()`), as does a working file that passed to them from
-a colleague who left, whoever it is about (migration
-`20261227160000_a_leavers_files_open_from_the_new_teachers_joining_day.sql`, #2011): it is theirs
-before that day, and shut. One they made, their own copy of a document a notice carried, or one a
-colleague shared with them that names no child, opens as before. How many children each house, club or team holds (`student_group_sizes()`,
+to them only from that day (`document_access()`); one about nothing in particular opens as
+before. How many children each house, club or team holds (`student_group_sizes()`,
 `houses_by_section()`) stays open, since a count names no child. The admin account is the one
 exception: it reads every child from the day it is added, because it sets the school up before
 anyone's first day; only a child's fees, bus place and library loans still wait for its joining
