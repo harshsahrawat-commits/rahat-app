@@ -5,6 +5,7 @@
  * taking it away. Kept apart from the component so a test can read them.
  */
 
+import { COULDNT_REACH } from "@/lib/documents/words";
 import { changeLabel, updatedBy, valueShown } from "@/lib/parent/details";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
@@ -95,7 +96,7 @@ export const LEAVING_COPY = {
   lastDay: "Last day",
   reason: "Reason",
   reasonHint: "As the transfer certificate should say it, for example \"Family moving to Pune\".",
-  sure: (child: string) => `This ends ${child}'s place and admission on that day. It can't be undone from this page.`,
+  sure: (child: string) => `This ends ${child}'s place and admission on that day. The day can be corrected here later; the leaving itself can't be taken back from this page.`,
   recordYes: "Record it",
   recording: "Recording…",
   cancel: "Cancel",
@@ -114,6 +115,27 @@ export const LEAVING_COPY = {
     open: "Open fees",
   },
   recorded: "Recorded. Make the certificate below when you are ready.",
+  /** "Correct" beside the last day once it is recorded (#1871). */
+  correct: {
+    open: "Correct",
+    intro: (child: string) => `${child}'s leaving stays recorded; only the last day moves. The old day stays on this page, with your name and why it changed.`,
+    already: "Already done, and left as it is:",
+    printAgain: "Whoever issues certificates prints one again with the right day by Correct it, under Documents.",
+    signing: "One being signed keeps the last day it was sent with. If that is the old day, whoever sent it withdraws it and sends a new one.",
+    lastDay: "Last day",
+    why: "Reason",
+    whyHint: "Why the day changes, for example \"The family's letter says 20 January\".",
+    reading: "Reading what would change…",
+    notRead: "Rahat couldn't read what would change just now.",
+    retry: "Try again",
+    heading: (day: string, child: string) => `If ${day} is ${child}'s last day:`,
+    save: "Save",
+    saving: "Saving…",
+    cancel: "Cancel",
+    saved: (day: string) => `The last day is now ${day}.`,
+    notListed: (child: string) => `Something could not be given back, and Rahat couldn't list what just now. Look at ${child}'s groups, clubs, bus and any planned move to another Section.`,
+    done: "Done",
+  },
   tc: {
     heading: "Transfer certificate",
     intro: (child: string) =>
@@ -134,6 +156,12 @@ export const LEAVING_COPY = {
     reason: "Write why the child is leaving, in up to 200 characters.",
     notAdmitted: "This child's leaving is already recorded.",
     tooEarly: "That day is before the child's place or admission began. Choose a later day.",
+    attendanceAfter: "The child is marked in the attendance register after that day, so it can't be their last day. Choose a later day.",
+    nextSession: "That day is after the end of the session the child's groups belong to. Choose a day in that session.",
+    notRecorded: "This child has no last day recorded now. Open the page again.",
+    changedSince: "Someone changed this last day since you opened the page. Open it again to see the day that stands.",
+    sameDay: "That is the last day already recorded. Choose another day.",
+    why: "Write why the day changes, in up to 200 characters.",
     placeAfter: "The child has a place in a Section starting after that day. Choose a later day, or ask the admin about that place.",
     marksAfter: "The child has marks in a test held after that day. Choose a later day, or ask the teacher to correct the mark first.",
     marksUndated: "The child has a mark in a test with no date yet, in a group they joined after that day. Choose a later day, or ask the teacher to correct the mark first.",
@@ -142,6 +170,16 @@ export const LEAVING_COPY = {
     tryAgain: "Rahat couldn't record it just now. Try again in a moment.",
   },
 };
+
+/**
+ * What to say when what would change with a corrected last day could not be
+ * read (#1871), or null when the day itself was refused: only a refused day
+ * holds Save.
+ */
+export function listNotRead(error: string): string | null {
+  if (error === LEAVING_COPY.errors.tryAgain) return LEAVING_COPY.correct.notRead;
+  return error === COULDNT_REACH || error === LEAVING_COPY.errors.signIn ? error : null;
+}
 
 /**
  * The words of "Move to another Section" on a child's record (docs/build-plan.md,

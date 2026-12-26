@@ -30,7 +30,11 @@
  * school's latest save; else anyone who does. Never the person themselves;
  * nobody when no one on Rahat looks after salaries. It goes to that person
  * for the Payslips job too, so it is a salary question there as well
- * (send_request(), migration 20261222220000).
+ * (send_request(), migration 20261222220000). It stays theirs only while
+ * they look after salaries: once that work is taken away, or they leave,
+ * they stop reading it and the clock moves it by this same order, Finance
+ * first, else pay_contact()'s kind of person, else the admin
+ * (requests_upkeep(), migration 20261225100000; #1561, #860).
  *
  * It is needed by the first school day on or after the day it is sent
  * (salary_question_needed_by(), migration 20261222220000), a day Rahat sets
