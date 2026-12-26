@@ -883,13 +883,17 @@ every list; next year's Class teachers, the office and families read none.
   arranges the list only by an ability, or as an in-charge or a Class
   teacher, sees none. Never a test not yet published, never remarks, never
   another Class's children, and not a child marked as repeating into her own
-  Class, whose marks the page says she cannot open. Only the marks, the tests
-  and the blanks open (`marks_read`, `assessments_read`,
-  `blank_marks_i_see()`): the progress cards (a Class I list's UKG cards
-  too), homework, the other subjects' marks beside a remark, Rahat's
-  published-results tool and the child's record stay as they were. That she
-  may look is Harsh's (22 December 2026, 14:54Z); these limits are the
-  coordinator's (22 December 2026, 14:54Z, and 26 December 2026, 20:22Z).
+  Class, whose marks the page says she cannot open. She reads them through
+  one function of her own, `incoming_published_marks_i_see()`: each mark's
+  test, subject, date, full marks, status and marks, and each blank as "No
+  mark yet". No table's rule opens to her, so the marking teacher's private
+  note beside a mark, Rahat's own lines about a child's marks, who published
+  or took back a test, the Marks part of the child's page, the progress
+  cards (a Class I list's UKG cards too), homework, the other subjects'
+  marks beside a remark, Rahat's published-results tool and the child's
+  record stay as they were. That she may look is Harsh's (22 December 2026,
+  14:54Z); these limits are the coordinator's (22 December 2026, 14:54Z, and
+  26 December 2026, 20:22Z and 21:29Z).
 
 Nothing about a child's place changes until the new year's first day: only a
 saved list makes places, then (Harsh, 22 December 2026). Not built yet: the

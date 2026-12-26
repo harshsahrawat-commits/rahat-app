@@ -31401,14 +31401,29 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     describe("whoever arranges a list sees the published marks of the children coming up to it (20261225003000)", () => {
-      /** Inside inTx: which of the given marks whoever is signed in reads. */
+      // The holder reads the children coming up through one function of their
+      // own, never through the marks and tests tables (the coordinator, 26
+      // December 2026, 21:29Z: the mark, its test and its date, nothing else of
+      // the row).
+      /** Inside inTx: which of the given marks reach whoever is signed in through the lists of next year they arrange. */
       const marksSeen = async (ids: string[]) =>
-        (await client.query<{ id: string }>("select id from marks where id = any($1::uuid[]) order by id", [ids])).rows.map((r) => r.id);
-      /** Inside inTx: which of the given tests whoever is signed in reads. */
+        (
+          await client.query<{ id: string }>(
+            "select distinct mark_id as id from public.incoming_published_marks_i_see() where mark_id = any($1::uuid[]) order by 1",
+            [ids],
+          )
+        ).rows.map((r) => r.id);
+      /** Inside inTx: which of the given tests reach whoever is signed in through the lists of next year they arrange. */
       const testsSeen = async (ids: string[]) =>
-        (await client.query<{ id: string }>("select id from assessments where id = any($1::uuid[]) order by id", [ids])).rows.map(
-          (r) => r.id,
-        );
+        (
+          await client.query<{ id: string }>(
+            "select distinct test_id as id from public.incoming_published_marks_i_see() where test_id = any($1::uuid[]) order by 1",
+            [ids],
+          )
+        ).rows.map((r) => r.id);
+      /** Inside inTx: which of the given rows of a table whoever is signed in reads, by the table's own rule. */
+      const rowsSeen = async (table: "marks" | "assessments", ids: string[]) =>
+        (await client.query<{ id: string }>(`select id from ${table} where id = any($1::uuid[]) order by id`, [ids])).rows.map((r) => r.id);
 
       it("Mrs Rao (teacher; Section allotment for Class IV) sees Meera's published English mark in 3-A once Class IV's 2027-28 list is open, and that test, but never Meera's mark in a test not yet published, nor that test, and what reaches Meera for her elsewhere stays as it was", async () => {
         await inTx(async (as) => {
@@ -31422,8 +31437,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await open(fx.four, fx.next);
           expect(await marksSeen([s.mrkPubPriA, s.mrkPriA])).toEqual([s.mrkPubPriA]);
           expect(await testsSeen([s.asmPubPriA, s.asmPriA])).toEqual([s.asmPubPriA]);
-          // The marks open on the marks and tests rules alone (the coordinator, 26 December 2026, 20:22Z, after
-          // the first reading): Meera's record, her details, family, health, place and remarks gain nothing.
+          // Through her own function only: the marks and tests tables' rules give her no row of Meera's.
+          expect(await rowsSeen("marks", [s.mrkPubPriA, s.mrkPriA])).toEqual([]);
+          expect(await rowsSeen("assessments", [s.asmPubPriA, s.asmPriA])).toEqual([]);
+          // Meera's record, her details, family, health, place and remarks gain nothing (the coordinator, 26
+          // December 2026, 20:22Z, after the first reading).
           expect(await codes()).toEqual(before);
           expect(await seen(`public.remark_child_results('${s.stuPriA}')`)).toBe(0);
         });
@@ -31789,6 +31807,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
+      it("seeing published marks given to Mrs Rao for 3-B, as to a teacher there, takes nothing away: Next year's Sections still shows her Meera's and Kabir's published marks once Class IV's list is open", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          const { mark: kabirsMark } = await publishedTest(s.grpPriB, s.stuPriB);
+          await ability("marks.see_published", true, { section: s.secPriB });
+          await as(RAO);
+          await open(fx.four, fx.next);
+          expect(await marksSeen([s.mrkPubPriA, kabirsMark])).toEqual([s.mrkPubPriA, kabirsMark].sort());
+        });
+      });
+
       it("a published test of 3-C, a Section of Class III with no child coming up to Class IV, stays closed to Mrs Rao while 3-A's is open", async () => {
         await inTx(async (as) => {
           const fx = await sunrise();
@@ -31800,25 +31829,124 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("Mrs Rao is shown Meera's blank in a published test of 3-A as No mark yet once Class IV's list is open, and nothing of it before", async () => {
+      it("the note Mrs Sharma (teacher; English for 3-A) keeps beside Meera's mark, Rahat's line that Meera's English marks are falling, and who published the test stay shut to Mrs Rao once Class IV's list is open, though she sees the mark, its test and its date; Mrs Sharma still reads all three", async () => {
         await inTx(async (as) => {
           const fx = await sunrise();
-          const { test } = await publishedTest(s.grpPriA);
-          const blanks = async () =>
-            (await client.query<{ test_id: string; student_id: string }>("select * from blank_marks_i_see($1::uuid[])", [[s.stuPriA]])).rows.filter(
-              (r) => r.test_id === test,
-            );
+          const test = await insAssessment(S1, s.grpPriA);
+          const mark = await insMark(S1, test, s.stuPriA);
+          // The mark sheet tells her the note is hers alone ("Only you see it.").
+          await client.query("update marks set notes = 'was unwell, look again' where id = $1", [mark]);
+          await client.query("update assessments set published_at = now() where id = $1", [test]);
+          const line = await insId(
+            "insert into child_patterns (school_id, student_id, kind, key, facts, mark_ids) values ($1, $2, 'marks_falling', 'english', '{}', $3) returning id",
+            [S1, s.stuPriA, [mark]],
+          );
+          const telling = await insId(
+            `insert into pattern_tellings (school_id, pattern_id, student_id, kind, key, route, words, mark_ids, state)
+             values ($1, $2, $3, 'marks_falling', 'english', 'class_teacher', 'Meera''s English marks are falling.', $4, 'offered') returning id`,
+            [S1, line, s.stuPriA, [mark]],
+          );
+          const shut = async () => ({
+            note: (await client.query("select notes from marks where id = $1", [mark])).rows,
+            line: (await client.query("select id from child_patterns where id = $1", [line])).rows,
+            telling: (await client.query("select id from pattern_tellings where id = $1", [telling])).rows,
+            published: (await client.query("select step from assessment_releases where assessment_id = $1", [test])).rows,
+          });
+          await as(TPRI);
+          const hers = await shut();
+          expect(hers.note).toEqual([{ notes: "was unwell, look again" }]);
+          expect([hers.line.length, hers.telling.length, hers.published.length > 0]).toEqual([1, 1, true]);
           await as(RAO);
-          expect(await blanks()).toEqual([]);
           await open(fx.four, fx.next);
-          expect(await blanks()).toEqual([{ test_id: test, student_id: s.stuPriA }]);
-          expect(await testsSeen([test])).toEqual([test]);
+          expect(await shut()).toEqual({ note: [], line: [], telling: [], published: [] });
+          // What she does see of it: the mark, its test and its date.
+          const got = (
+            await client.query<{ test_name: string; conducted_on: string; max_marks: number; obtained_marks: number; status: string }>(
+              "select test_name, conducted_on::text, max_marks::float8 as max_marks, obtained_marks::float8 as obtained_marks, status from public.incoming_published_marks_i_see($1::uuid[]) where mark_id = $2",
+              [[s.stuPriA], mark],
+            )
+          ).rows;
+          expect(got).toEqual([{ test_name: "Unit test", conducted_on: "2026-05-01", max_marks: 100, obtained_marks: 80, status: "submitted" }]);
         });
       });
 
-      it("its inner helper is Rahat's own, which no signed-in person runs, and the two the rules on marks and tests ask are for signed-in staff alone", async () => {
+      it("Mrs Rao sees Meera absent from a published test, with no blank beside it; a mark holding only Mrs Sharma's note as No mark yet; nothing of a published test the school set aside; and, when the page names Kabir alone, only Kabir's", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          const absentFrom = await insAssessment(S1, s.grpPriA);
+          await client.query(
+            "insert into marks (school_id, assessment_id, student_id, obtained_marks, status) values ($1, $2, $3, null, 'absent')",
+            [S1, absentFrom, s.stuPriA],
+          );
+          const noteOnly = await insAssessment(S1, s.grpPriA);
+          await client.query(
+            "insert into marks (school_id, assessment_id, student_id, obtained_marks, status, notes) values ($1, $2, $3, null, 'submitted', 'look again')",
+            [S1, noteOnly, s.stuPriA],
+          );
+          await client.query("update assessments set published_at = now() where id = any($1::uuid[])", [[absentFrom, noteOnly]]);
+          const { test: setAside } = await publishedTest(s.grpPriA, s.stuPriA);
+          // Set-up only: a published test is frozen, so its guard steps aside while the school sets it aside.
+          await client.query("alter table assessments disable trigger assessments_guard");
+          await client.query("update assessments set archived_at = now() where id = $1", [setAside]);
+          await client.query("alter table assessments enable trigger assessments_guard");
+          const { test: kabirsTest } = await publishedTest(s.grpPriB, s.stuPriB);
+          await as(RAO);
+          await open(fx.four, fx.next);
+          const meeras = (
+            await client.query<{ test_id: string; has_mark: boolean; status: string | null; obtained_marks: string | null }>(
+              `select test_id, mark_id is not null as has_mark, status, obtained_marks from public.incoming_published_marks_i_see($1::uuid[])
+                where test_id = any($2::uuid[]) order by test_id, has_mark`,
+              [[s.stuPriA], [absentFrom, noteOnly, setAside]],
+            )
+          ).rows;
+          expect(meeras).toEqual(
+            [
+              { test_id: absentFrom, has_mark: true, status: "absent", obtained_marks: null },
+              { test_id: noteOnly, has_mark: false, status: null, obtained_marks: null },
+            ].sort((a, b) => a.test_id.localeCompare(b.test_id)),
+          );
+          const named = (
+            await client.query<{ student_id: string; test_id: string }>(
+              "select distinct student_id, test_id from public.incoming_published_marks_i_see($1::uuid[]) order by 1, 2",
+              [[s.stuPriB]],
+            )
+          ).rows;
+          expect(named.map((r) => r.student_id)).toEqual(named.map(() => s.stuPriB));
+          expect(named.map((r) => r.test_id)).toContain(kabirsTest);
+        });
+      });
+
+      it("Mrs Rao is shown Meera's blank in a published test of 3-A as No mark yet once Class IV's list is open, and nothing of it before, but never the blank of Dev, in 3-A too, once she marks him as repeating Class III, nor of Zara, who joined 3-A on 1 June, in the test held on 1 May", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          const dev = await insStudent(S1, "Dev");
+          await admitAndPlace(dev, s.secPriA);
+          const zara = await insStudent(S1, "Zara");
+          await client.query("select public.admit_student($1, null, '2026-06-01', $2, '2')", [zara, s.secPriA]);
+          const { test } = await publishedTest(s.grpPriA);
+          const blanks = async () =>
+            (
+              await client.query<{ student_id: string; mark_id: string | null; status: string | null; obtained_marks: string | null }>(
+                "select student_id, mark_id, status, obtained_marks from public.incoming_published_marks_i_see() where test_id = $1 order by student_id",
+                [test],
+              )
+            ).rows;
+          const blank = (child: string) => ({ student_id: child, mark_id: null, status: null, obtained_marks: null });
+          await as(RAO);
+          expect(await blanks()).toEqual([]);
+          const four = await open(fx.four, fx.next);
+          expect(await blanks()).toEqual([blank(s.stuPriA), blank(dev)].sort((a, b) => a.student_id.localeCompare(b.student_id)));
+          expect(one(await client.query<{ n: number }>("select count(*)::int as n from public.incoming_children_i_see_published() as k(id) where k.id = $1", [zara])).n).toBe(1);
+          expect(await hintFrom(SET, [four, dev, "repeats", null])).toBe("no error");
+          expect(await blanks()).toEqual([blank(s.stuPriA)]);
+          // The blanks function of the marks page tells her nothing of either: it is the tables' rules.
+          expect((await client.query("select * from blank_marks_i_see($1::uuid[])", [[s.stuPriA, dev]])).rows).toEqual([]);
+        });
+      });
+
+      it("its inner helper is Rahat's own, which no signed-in person runs, and the two Next year's Sections page asks are for signed-in staff alone", async () => {
         for (const role of ["anon", "authenticated", "service_role"]) {
-          for (const fn of ["next_year_incoming_children()", "incoming_children_i_see_published()", "incoming_groups_i_see_published()"]) {
+          for (const fn of ["next_year_incoming_children()", "incoming_children_i_see_published()", "incoming_published_marks_i_see(uuid[])"]) {
             const ok = one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn])).ok;
             expect([role, fn, ok]).toEqual([role, fn, role === "authenticated" && fn !== "next_year_incoming_children()"]);
           }
