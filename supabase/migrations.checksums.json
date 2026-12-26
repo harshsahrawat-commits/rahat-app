@@ -302,6 +302,7 @@
     "20261224160000_whoever_keeps_fees_sees_a_leaving_childs_last_day.sql": "sha256:ded8cacc3e04ac6b18c1f38f8b633bb7006b566661544b0f712821673991748a",
     "20261224170000_there_is_no_co_class_teacher.sql": "sha256:7f08f886f89079657bcdc5f3354a61fc3d1b847cda330c13806d4dc5967579d5",
     "20261224175000_families_come_to_ptm_by_roll_number.sql": "sha256:f01e0733e9f24256649a11c46bd597db385139e224f1300494b9deb2c32e2aeb",
+    "20261224175500_paper_slip_again_beside_a_standing_slip.sql": "sha256:f722735aee811f542d26c73dbc9ea0082e9fc24e6c42bdfd073ad13bc0956efe",
     "20261224180000_homework_handed_in_online.sql": "sha256:b9286ebd5aec873dcf7bf97bb6974c2ecb49139eae2fd3c9ec13bf6267e7e585",
     "20261224220000_library_late_fees.sql": "sha256:8c8878a351eb15d99382bae9335fc9835de5098c99847c94ca1ede48f1f2bfdd",
     "20261224230000_next_years_sections_are_listed_before_the_year_begins.sql": "sha256:101f3666c4cba169d1d970c8fc064206800d5f25096e8cd1340353fa9d48b77f",
