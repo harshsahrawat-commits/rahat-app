@@ -23,7 +23,9 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 60 });
  * WHOSE CHILDREN: the ones `parent_children_display()` names, as GET
  * /api/parent/calendar reads them, through the caller's own client, so
  * row-level security still applies underneath. Each child's school days come
- * from `parent_child_calendar()`, the notices from `parent_notices()` and the
+ * from `parent_child_calendar()`, with each place's roll number and the
+ * school's parent-teacher meeting times from `parent_child_ptm_times()`
+ * (migration 20261224175000), the notices from `parent_notices()` and the
  * meetings from `parent_meetings()` (migration 20261107150000), each of which
  * carries the confirmation gate: a child the parent has not confirmed, or has
  * denied, reaches nothing.
@@ -58,19 +60,21 @@ export async function GET(req: Request) {
   if (students.error) return failed(session.user.id, students.error);
   const kids = students.data ?? [];
 
-  const [calendars, sent, invited] = await Promise.all([
+  const [calendars, times, sent, invited] = await Promise.all([
     Promise.all(kids.map((c) => supabase.rpc("parent_child_calendar", { stu: c.id }))),
+    // Each place's roll number and the school's meeting times, where it gives them (audit F-286).
+    Promise.all(kids.map((c) => supabase.rpc("parent_child_ptm_times", { stu: c.id }))),
     kids.length > 0 ? supabase.rpc("parent_notices") : Promise.resolve({ data: [], error: null }),
     kids.length > 0 ? supabase.rpc("parent_meetings") : Promise.resolve({ data: [], error: null }),
   ]);
-  const broken = [...calendars, sent, invited].find((r) => r.error);
+  const broken = [...calendars, ...times, sent, invited].find((r) => r.error);
   if (broken) return failed(session.user.id, broken.error);
 
   const names = new Map(kids.map((c) => [c.id, c.full_name]));
   const days = familyCalendarDays(range, {
     today,
     now,
-    children: kids.map((c, i) => ({ id: c.id, fullName: c.full_name, places: childPlaces(calendars[i]!.data ?? []) })),
+    children: kids.map((c, i) => ({ id: c.id, fullName: c.full_name, places: childPlaces(calendars[i]!.data ?? [], times[i]!.data ?? []) })),
     notices: familyNotices(sent.data ?? [], names),
     meetings: familyMeetings((invited.data ?? []) as ParentMeetingRow[], names),
   });
