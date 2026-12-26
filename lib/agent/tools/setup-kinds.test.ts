@@ -700,3 +700,47 @@ describe("someone whose last day is still ahead has not left, to the Rahat bar (
     expect(people[0]!.left).toBe(left);
   });
 });
+
+describe("Rahat's answer about an ability for 3-A of 2026-27, once 2027-28 is started (#1741)", () => {
+  /** Sunita (teacher) was given "See health" for 3-A of 2026-27, read as the real reads read it. */
+  const about = async (today: string, over: { valid_from?: string; valid_to?: string | null } = {}) => {
+    const db = createMockSupabase({
+      responses: {
+        "staff_abilities.select": { data: [{ id: uid(51), staff_id: uid(62), code: "health.see", given: true, scope: "section", class_level_ids: null, section_id: uid(44), valid_from: "2026-06-01", valid_to: null, ...over }] },
+        "sections.select": { data: [{ id: uid(44), session_id: "y26" }] },
+        "academic_sessions.select": {
+          data: [
+            { id: "y26", name: "2026-27", starts_on: "2026-04-01", ends_on: "2027-03-31" },
+            { id: "y27", name: "2027-28", starts_on: "2027-04-01", ends_on: "2028-03-31" },
+          ],
+        },
+        "schools.select": { data: { current_session_id: "y27" } },
+      },
+    });
+    const ctx = { ...ctxFor(ADMIN), today, db: db as unknown as ServerSupabase };
+    return setupKindTools(ctx, reads({ abilities: REAL_SETUP_KIND_READS.abilities }));
+  };
+  const listed = async (tools: Awaited<ReturnType<typeof about>>) => (await run(tools, "kinds_of_account", { ...READ, person: "Sunita" })).output as Record<string, string[]>;
+  const end = async (tools: Awaited<ReturnType<typeof about>>, on: string) => run(tools, "change_ability", { ...ABILITY, do: "end", person: "Sunita", ability: "health.see", on });
+
+  it("says it ran until 31 March 2027, never that Sunita (teacher) still holds it, and offers no end for it", async () => {
+    const tools = await about("2027-04-05");
+    const out = await listed(tools);
+    expect(out.abilitiesNow).toEqual([]);
+    expect(out.abilitiesEarlier).toEqual([expect.stringContaining("(1 Jun 2026 to 31 Mar 2027)")]);
+    expect((await end(tools, "2027-04-05")).output).toMatchObject({ notProposed: expect.stringContaining("no ability to") });
+  });
+
+  it("with 2027-28 started early, says 31 March on 28 March, and can still end it sooner", async () => {
+    const tools = await about("2027-03-28");
+    expect((await listed(tools)).abilitiesNow).toEqual([expect.stringContaining("(1 Jun 2026 to 31 Mar 2027)")]);
+    expect((await end(tools, "2027-03-29")).card).toMatchObject({ tool: "end_ability", proposal: { on: "2027-03-29" } });
+    expect((await listed(await about("2027-03-28", { valid_to: "2027-06-30" }))).abilitiesNow).toEqual([expect.stringContaining("to 31 Mar 2027)")]);
+  });
+
+  it("says one to begin on 5 April 2027 ended with 2026-27, and never lists it as held", async () => {
+    const out = await listed(await about("2027-03-28", { valid_from: "2027-04-05" }));
+    expect(out.abilitiesNow).toEqual([]);
+    expect(out.abilitiesEarlier).toEqual([expect.stringContaining("(ended with 2026-27)")]);
+  });
+});

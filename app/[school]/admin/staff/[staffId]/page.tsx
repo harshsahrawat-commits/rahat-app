@@ -20,10 +20,11 @@ import type { KindOption, DesignationOption, StaffView } from "../StaffManager";
 import { doesLine, readStaffWork } from "../work-read";
 import { schoolCalendars } from "@/app/[school]/calendar-reads";
 import { readRelievingLetters } from "@/lib/leaving/relieving-letter-read";
+import { readAbilityViews } from "./ability-views";
 import { readFilesReceiver, readLeavingStands, readStillPointing, readWorkingFiles } from "./leaving-read";
 import NoticePlanSection, { type RestCandidate } from "./NoticePlan";
 import { readNoticePlan } from "./notice-plan-read";
-import PersonManager, { type AbilityView } from "./PersonManager";
+import PersonManager from "./PersonManager";
 import RelievingLetter from "./RelievingLetter";
 import { HANDOVER_WORDS } from "@/lib/leaving/handover-package";
 import { STAFF_PAGE_WORDS } from "@/lib/staff-page/words";
@@ -166,30 +167,22 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
   // Abilities in words: what, given or taken away, where.
   const classNames = new Map(roles.allClasses.map((c) => [c.id, c.name] as const));
   const sectionNames = new Map(roles.classes.flatMap((c) => c.sections.map((s) => [s.id, s.label] as const)));
+  const officePlaces = readData(officeRes) ?? [];
   // The catalogue's sentences end with a full stop; here each sits inside a line.
   const sentence = (code: string) => {
     const p = permission(code);
     return (p ? permissionSentence(p, terms) : code).replace(/\.$/, "");
   };
-  const officePlaces = readData(officeRes) ?? [];
-  const outweighed = (a: { code: string; given: boolean }) => {
-    const office = officeOutweighing(a, officePlaces, person, today);
-    return office === null ? undefined : copy.abilities.outweighed(office);
-  };
-  const abilities: AbilityView[] = (readData(abilitiesRes) ?? []).map((a) => ({
-    id: a.id,
-    what: sentence(a.code),
-    given: a.given,
-    where:
-      a.scope === "school"
-        ? copy.abilities.schoolWide
-        : a.scope === "classes"
-          ? copy.abilities.inClasses((a.class_level_ids ?? []).map((id) => classNames.get(id) ?? "").filter(Boolean).join(", "))
-          : copy.abilities.inSection(a.section_id ? (sectionNames.get(a.section_id) ?? "") : ""),
-    from: a.valid_from,
-    to: a.valid_to,
-    note: outweighed(a),
-  }));
+  const abilities = await readAbilityViews(supabase, found.id, today, readData(abilitiesRes) ?? [], {
+    copy,
+    sentence,
+    classNames,
+    sectionNames,
+    outweighed: (a) => {
+      const office = officeOutweighing(a, officePlaces, person, today);
+      return office === null ? undefined : copy.abilities.outweighed(office);
+    },
+  });
   // Never an admin-only code, nor one whose feature is not built yet.
   const abilityChoices = PERMISSIONS.filter((p) => !("adminOnly" in p) && !("notBuilt" in p)).map((p) => ({
     code: p.code,

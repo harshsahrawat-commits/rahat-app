@@ -171,6 +171,13 @@ describe("recordAbility", () => {
       ok: false,
       field: "classLevel",
     });
+    // The page was open since before "Start 2027-28" (#1741).
+    setup({ "staff_abilities.insert": { error: { code: "23514", hint: "ability_session_over" } } });
+    expect(await recordAbility("sunrise", { ...health, code: "health.see", scope: "section", sectionId: SECTION })).toEqual({
+      ok: false,
+      error: "That Section's year is over. Reload the page and choose one of this year's.",
+      field: "section",
+    });
   });
 });
 
