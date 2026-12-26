@@ -52,7 +52,7 @@ export function owedMonths(lines: readonly FeeLine[]): OwedMonth[] {
     .filter((m) => m.lines.length > 0);
 }
 
-/** What a leaving child's family owes up to the last day (readLeaverOwed()), and whether the child's fees page shows every month of it. */
+/** What a leaving child's family owes up to the last day (readLeaverOwed()), and whether the child's fees page reaches every month of it, this year's or, under Earlier years, an earlier year's (#1606). */
 export type LeaverOwed = { amount: number; months: string[]; onFeesPage: boolean };
 
 /**

@@ -16,6 +16,7 @@ import { readData } from "@/lib/supabase/read-guard";
 import { sectionLabel } from "@/lib/school/labels";
 import { everyRow, keepsFeesAt, readCurrentSession, readFeeLeavers, schoolMonths } from "./reads";
 import { notPaid, paidOfDue, type FamilyLink, type LateFamily } from "./not-paid";
+import { readEarlierYears } from "./earlier-years";
 
 type Actor = Pick<StaffActor, "supabase" | "schoolId">;
 
@@ -86,6 +87,29 @@ export async function readNotPaid(actor: Actor, sessionId: string, today: string
       .sort((a, b) => a.name.localeCompare(b.name)),
   });
   return { late: late.map(named), waiting: waiting.map(named) };
+}
+
+/** An earlier year with fees still owed (#1606): how much, and by how many families. */
+export type EarlierYearOwed = { id: string; name: string; owed: number; families: number };
+
+/**
+ * What is still owed from each earlier year, oldest first, for the line on
+ * Mr Arun's Fees page: last year's late families, worked out as this year's
+ * are (notPaid()), and kept apart from this year's figures. A year with
+ * nothing late is left out.
+ */
+export async function readEarlierYearsOwed(actor: Actor, today: string): Promise<EarlierYearOwed[]> {
+  const years = await readEarlierYears(actor);
+  if (years.length === 0) return [];
+  const links = await familyLinks(actor);
+  const owed = await Promise.all(
+    years.map(async (y) => {
+      const { late } = notPaid(await schoolMonths(actor, y.id), links, today);
+      const paise = late.reduce((sum, f) => sum + Math.round(f.owed * 100), 0);
+      return { id: y.id, name: y.name, owed: paise / 100, families: late.length };
+    }),
+  );
+  return owed.filter((y) => y.families > 0);
 }
 
 /** The principal's fees tile: what stands paid of what has fallen due, and how many families are late. */

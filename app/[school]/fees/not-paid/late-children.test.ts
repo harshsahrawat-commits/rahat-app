@@ -44,4 +44,10 @@ describe("a leaving child's last day on Fees not paid", () => {
     expect(meera).toContain("Meera Rao");
     expect(meera).not.toContain("Last day");
   });
+
+  it("under an earlier year, Kabir's name opens his fees for that year, so Mr Arun records last year's months there (#1606)", () => {
+    const LAST_YEAR = "55555555-5555-5555-5555-555555555555";
+    const html = renderToStaticMarkup(createElement(LateChildren, { family: sunitas, school: "dev-school", year: LAST_YEAR }));
+    expect(html).toContain(`href="/dev-school/fees/children/${KABIR}?year=${LAST_YEAR}"`);
+  });
 });

@@ -7,13 +7,14 @@ import type { NotPaidFamily } from "@/lib/fees/not-paid-read";
 import { FEES_NOT_PAID_WORDS as words } from "@/lib/fees/words";
 import { dayWords } from "@/lib/pay/payslip";
 
-export default function LateChildren({ family, school }: { family: NotPaidFamily; school: string }) {
+/** `year`: an earlier session's id, so each name opens that year's fees (#1606); none opens this year's. */
+export default function LateChildren({ family, school, year }: { family: NotPaidFamily; school: string; year?: string }) {
   return (
     <ul className="flex flex-col gap-1">
       {family.names.map((c) => (
         <li key={c.id}>
           <a
-            href={`/${school}/fees/children/${c.id}`}
+            href={`/${school}/fees/children/${c.id}${year ? `?year=${year}` : ""}`}
             aria-label={words.openChild(c.name || words.unnamed)}
             className="text-primary underline-offset-4 hover:text-primary-hover hover:underline"
           >
