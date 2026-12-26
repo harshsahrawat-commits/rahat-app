@@ -60,8 +60,9 @@ import { owedByYear, pickYear, readChildEarlierYears, type ShownYear } from "@/l
 // stay in reach (#1606, docs/fees.md, part 10): this year's page names each
 // earlier year Kabir held a place in with fees (fees_child_earlier_sessions())
 // under Earlier years, and ?year=<session> opens that year's page, marked with
-// its year, to record a payment for its months. Choices and concessions stay
-// on this year's page.
+// its year, to record a payment for its months. An earlier year's choices and
+// concessions are kept as they were and can no longer be changed: this year's
+// page offers only this year's plan's (the builder's choice, docs/fees.md).
 //
 // For whoever keeps fees and the admin only (feesForPage()); a child of
 // another school is not found. The family, the Class teacher and the

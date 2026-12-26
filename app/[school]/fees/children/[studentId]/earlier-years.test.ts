@@ -43,7 +43,10 @@ describe("the earlier years on Kabir's fees page", () => {
     const html = draw({ school: "dev-school", studentId: KABIR, year: { id: Y2025.id, name: Y2025.name, earlier: true }, owed: [] });
     expect(html).toContain("Session 2025-26, an earlier year");
     expect(html).toContain("choices and concessions are kept as they were and can no longer be changed.");
+    // The drawn page writes an apostrophe as &#x27;, so both spellings are looked for (the second review of #2010).
     expect(html).not.toContain("this year's page");
+    expect(html).not.toContain("this year&#x27;s page");
+    expect(html).toContain("2025-26&#x27;s choices and concessions are kept as they were");
     expect(html).toContain(`href="/dev-school/fees/children/${KABIR}"`);
     expect(html).toContain("This year");
     expect(html).not.toContain("Earlier years");

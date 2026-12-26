@@ -160,4 +160,24 @@ describe("the fee pages", () => {
     expect(notPaid).toMatch(/readNotPaid\(actor, session\.id, today\)/);
     expect(notPaid).toMatch(/readNotPaid\(actor, y\.id, today\)/);
   });
+
+  // The second review of #2010 planted these and every test passed: the parts themselves are drawn and tested in
+  // earlier-years-line.test.ts and earlier-year-lists.test.ts, and these hold that each page still uses them so.
+  it("on 2 April 2027 Fees not paid says 'No family is late for 2027-28.' when only 2026-27 has late families: the none line is told how many earlier years are listed", () => {
+    const notPaid = src(path.join("not-paid", "page.tsx"));
+    expect(notPaid).toMatch(/\{noneLateLine\(session\.name, earlier\.length\)\}/);
+    expect(notPaid).not.toMatch(/words\.none\b/);
+  });
+
+  it("the Fees page draws the line of what earlier years still owe, from the earlier years' own figures", () => {
+    const fees = src("page.tsx");
+    expect(fees).toMatch(/readEarlierYearsOwed\(actor, today\)/);
+    expect(fees).toMatch(/const \[classes, earlier\] = await Promise\.all\(/);
+    expect(fees).toMatch(/<EarlierYearsLine school=\{school\} years=\{earlier\} \/>/);
+  });
+
+  it("a Section's fees fills its Earlier years column with each child's sum across earlier years", () => {
+    const section = src(pages["a Section's fees"]);
+    expect(section).toMatch(/\{years\.length > 0 \? \(\s*<td [^>]*>\{earlier\.has\(c\.id\) \? formatRupees\(earlier\.get\(c\.id\)!\) : ""\}<\/td>/);
+  });
 });

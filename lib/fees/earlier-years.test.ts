@@ -111,6 +111,15 @@ describe("what each earlier year still owes, year by year", () => {
     ]);
     expect(asked.sort()).toEqual(["2024-25-id", "2025-26-id"]);
   });
+
+  it("a 2023-24 plan that never charged Kabir anything is left out, so his page never says 2023-24 was paid in full", async () => {
+    const Y2023: EarlierYear = { id: "2023-24-id", name: "2023-24", startsOn: "2023-04-01" };
+    const owed = await owedByYear([Y2023, Y2024, LAST_YEAR], async (id) => linesOf[id] ?? []);
+    expect(owed).toEqual([
+      { ...Y2024, owed: 0 },
+      { ...LAST_YEAR, owed: 4000 },
+    ]);
+  });
 });
 
 describe("a Section's Earlier years column", () => {

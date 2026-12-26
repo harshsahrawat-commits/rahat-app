@@ -360,10 +360,13 @@ Accounts' and the admin's screens (`lib/fees/earlier-years.ts`):
 | Fees not paid | Below this year's lists, "Still owed from 2025-26" for each earlier year with families late or waiting, each child opening that year's page. With nobody late this year while an earlier year lists families, the line says so of this year alone: "No family is late for 2027-28." |
 | The principal's tile | Unchanged: this year only. |
 
-Three choices were made by the builder, not the owner, and can be changed: an
+Four choices were made by the builder, not the owner, and can be changed: an
 earlier year's dues are shown first and marked but not required before this
 year's; the receipt is numbered in the new year's series and prints the old
-year as its session; the principal's tile counts this year only.
+year as its session; the principal's tile counts this year only; an earlier
+year's choices and concessions are kept as they were and can no longer be
+changed. A year with no fee line for the child (a plan that never charged his
+Class) is left out of Earlier years, so it never reads "Paid in full".
 
 Not built yet: the family's Fees page (the next pull request).
 

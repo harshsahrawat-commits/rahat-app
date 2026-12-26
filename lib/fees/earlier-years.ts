@@ -65,12 +65,18 @@ export function owedByChild(rows: readonly Pick<SchoolMonth, "student_id" | "due
   return new Map([...byChild].map(([id, p]) => [id, p / 100]));
 }
 
-/** What each earlier year still owes on a child's page: each year's own lines, read for that year alone (readLines). */
+/**
+ * What each earlier year still owes on a child's page: each year's own lines, read for that year alone (readLines).
+ * A year with no fee line for the child is left out: nothing was ever charged, so "Paid in full" would tell Accounts,
+ * and through them the family, of money that was never asked for (a plan begun with no amount for his Class;
+ * fee_months_of() leaves out a fee with no amount; the second review of #2010).
+ */
 export async function owedByYear(
   years: readonly EarlierYear[],
   readLines: (sessionId: string) => Promise<readonly Pick<FeeLine, "due" | "paid">[]>,
 ): Promise<(EarlierYear & { owed: number })[]> {
-  return Promise.all(years.map(async (y) => ({ ...y, owed: owedOf(await readLines(y.id)) })));
+  const read = await Promise.all(years.map(async (y) => ({ year: y, lines: await readLines(y.id) })));
+  return read.filter((r) => r.lines.length > 0).map((r) => ({ ...r.year, owed: owedOf(r.lines) }));
 }
 
 /** Each child's still owed across every earlier year together, added in paise: a Section's Earlier years column. */
