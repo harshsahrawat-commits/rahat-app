@@ -236,7 +236,7 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
 
   function pick(line: Line, studentId: string, mark: string) {
     const latest = latestAsked.current === line.id;
-    voice.current = pickedOnSheet(voice.current, childrenOf(currentRows()), studentId, latest);
+    voice.current = pickedOnSheet(voice.current, childrenOf(currentRows()), studentId, latest, mark);
     saveSpoken(studentId, mark);
     change((ls) => ls.filter((l) => l.id !== line.id));
     add({ tone: "done", text: S.saved(nameOf(studentId), markText(mark)) });
