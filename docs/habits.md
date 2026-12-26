@@ -2,7 +2,7 @@
 purpose: What habits are in Rahat as built (capability 4), the screens that learn each person's usual work, with the visit record, the nightly summary, Quick links, Recent, remembered choices, the two guesses, the habits page, the owner's decisions, how it is checked and the research behind it
 read_when: Changing anything that records a visit or reads habit_visits, habit_summaries or habit_arrangement, Quick links, a Recent list or a Last opened tag, a remembered choice, the class chooser, the order of Waiting for you, How Rahat arranges your screens or the nightly summary, or adding a page to the side menu
 kind: living
-verified: 2026-12-26 at 83409489
+verified: 2026-12-26 at b1b2baf4
 ---
 # Habits: screens that learn each person's usual work
 
@@ -137,15 +137,16 @@ first."). Rahat's suggestion fills only a place the pins leave empty: it shows
 with a bulb, the tag "Suggested", one line ("You open it most afternoons",
 "You open it most Tuesdays", never the hour itself), "Keep", which pins the
 page, and "Remove", which keeps it away for four weeks. Rahat never suggests a
-page the side menu already holds (Home, Your Class, Classes, Students, People, Marks, Homework,
-Remarks, Notices, Messages, Calendar, Workspace, Substitution, Timetable, Leave,
-School rules, Admissions, Salaries, Fees, Transport, Library, Medical room,
-School set-up, Fit my school, Your chats, My memory, My pay, Feedback and ideas,
-My details: `MENU_PLACES`), nor the day's register (a Class teacher's own waits in "Waiting for you" every morning, and any other is a
-choice in the class chooser); a person may still pin any of them. Each link is
-checked against what the person can open today; one they no longer can is set
-aside, not deleted, and returns when they can. Collapsed, the menu shows the
-links' icons alone, as it does the places.
+page the side menu already holds (Home, Your Class, Classes, Students, People,
+Marks, Homework, Remarks, Notices, Messages, Calendar, Workspace,
+Substitution, Timetable, Leave, School rules, Admissions, Salaries, Fees,
+Transport, Library, Medical room, School set-up, Fit my school, Your chats, My
+memory, My pay, Feedback and ideas, My details: `MENU_PLACES`), nor the day's
+register (a Class teacher's own waits in "Waiting for you" every morning, and
+any other is a choice in the class chooser); a person may still pin any of
+them. Each link is checked against what the person can open today; one they no
+longer can is set aside, not deleted, and returns when they can. Collapsed,
+the menu shows the links' icons alone, as it does the places.
 
 **Recent** (`lib/habits/recent.ts`, `components/app/RecentList.tsx`). A copy
 of the records of one kind the person opened last, newest first, each once,
