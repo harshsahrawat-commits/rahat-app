@@ -18,7 +18,8 @@ vi.mock("@/lib/email/resend", () => ({ sendEmail: mockSendEmail }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { MY_DETAILS_COPY as COPY } from "@/components/app/my-details-copy";
-import { confirmEmailChange, requestEmailChange, updateMyDetails } from "./my-details";
+import { COULDNT_REACH } from "@/lib/supabase/access";
+import { confirmEmailChange, parentSideSignIn, requestEmailChange, updateMyDetails } from "./my-details";
 
 /** A query that answers `result` however it is chained. */
 function answering(result: unknown) {
@@ -102,15 +103,53 @@ describe("changing the sign-in email", () => {
     expect(mockSendEmail.mock.calls[1]![0].text).toMatch(/Ritu Verma changed the email they sign in to Rahat with, from old@school.test to new@school.test/);
   });
 
-  it("a marshal who is also a parent changes their address on the parent side: their staff row follows and the school's admin is told", async () => {
-    auth.verifyOtp.mockResolvedValue({ error: null });
-    from.mockReturnValue(answering({ data: [], error: null })); // no row of the ordinary sign-in
-    rpc.mockResolvedValue({ data: [{ full_name: "Kavita", admin_email: "admin@school.test" }], error: null });
-    expect(await confirmEmailChange("new@school.test", "123456")).toEqual({ ok: true, told: true });
-    expect(rpc).toHaveBeenCalledWith("bus_sign_in_address_moved");
-    // Only once the address is theirs: the database brings the row up to the one they sign in with.
-    expect(rpc.mock.invocationCallOrder[0]!).toBeGreaterThan(auth.verifyOtp.mock.invocationCallOrder[0]!);
-    expect(mockSendEmail.mock.calls.map((c) => c[0].to)).toEqual(["old@school.test", "admin@school.test"]);
-    expect(mockSendEmail.mock.calls[1]![0].text).toMatch(/Kavita changed the email they sign in to Rahat with, from old@school.test to new@school.test/);
+  describe("Kavita (marshal of Bus 4, also a parent), whose school keeps her sign-in apart from other staff's", () => {
+    /** What the database answers her: the schools she is a marshal at, and whom to tell once her address has moved. */
+    const kavita = (hasLeft = false) => {
+      from.mockReturnValue(answering({ data: [], error: null })); // no row of the ordinary sign-in
+      rpc.mockImplementation(async (fn: string) =>
+        fn === "my_bus_schools"
+          ? { data: [{ school_id: "sch1", kind: "marshal", has_left: hasLeft }], error: null }
+          : { data: [{ full_name: "Kavita", admin_email: "admin@school.test" }], error: null },
+      );
+    };
+
+    it("changes the address she signs in with on the parent side, as other staff do: a code goes to the new address, and once she types it her staff row follows and the school's admin is told", async () => {
+      kavita();
+      auth.updateUser.mockResolvedValue({ error: null });
+      auth.verifyOtp.mockResolvedValue({ error: null });
+      expect(await parentSideSignIn()).toEqual({ email: "old@school.test", mayChange: true });
+
+      expect(await requestEmailChange("new@school.test")).toEqual({ ok: true });
+      expect(auth.updateUser).toHaveBeenCalledWith({ email: "new@school.test" });
+      expect(rpc).not.toHaveBeenCalledWith("bus_sign_in_address_moved");
+
+      expect(await confirmEmailChange("new@school.test", "123456")).toEqual({ ok: true, told: true });
+      // Only once the address is hers: the database brings the row up to the one she signs in with.
+      const moved = rpc.mock.calls.findIndex((c) => c[0] === "bus_sign_in_address_moved");
+      expect(rpc.mock.invocationCallOrder[moved]!).toBeGreaterThan(auth.verifyOtp.mock.invocationCallOrder[0]!);
+      expect(mockSendEmail.mock.calls.map((c) => c[0].to)).toEqual(["old@school.test", "admin@school.test"]);
+      expect(mockSendEmail.mock.calls[1]![0].text).toMatch(/Kavita changed the email they sign in to Rahat with, from old@school.test to new@school.test/);
+    });
+
+    it("after her last day is a parent like any other: the office keeps the address and no code is sent", async () => {
+      kavita(true);
+      expect(await parentSideSignIn()).toEqual({ email: "old@school.test", mayChange: false });
+      expect(await requestEmailChange("new@school.test")).toEqual({ ok: false, error: COPY.email.officeKeeps });
+      expect(auth.updateUser).not.toHaveBeenCalled();
+    });
+
+    it("is told Rahat couldn't be reached, not that the office keeps her address, when her schools can't be read", async () => {
+      from.mockReturnValue(answering({ data: [], error: null }));
+      rpc.mockResolvedValue({ data: null, error: { message: "no answer" } });
+      expect(await requestEmailChange("new@school.test")).toEqual({ ok: false, error: COULDNT_REACH });
+      expect(auth.updateUser).not.toHaveBeenCalled();
+    });
+  });
+
+  it("Aarav's mother, on no school's staff, is only shown the address she signs in with", async () => {
+    expect(await parentSideSignIn()).toEqual({ email: "old@school.test", mayChange: false });
+    auth.getUser.mockResolvedValue({ data: { user: null } });
+    expect(await parentSideSignIn()).toEqual({ email: null, mayChange: false });
   });
 });

@@ -5508,19 +5508,19 @@
      "label": "Save (name and phone)",
      "does": "Changes their name and phone on every staff row they have, at once",
      "calls": "app/actions/my-details.updateMyDetails",
-     "at": "components/app/MyDetailsForm.tsx:50"
+     "at": "components/app/MyDetailsForm.tsx:55"
     },
     {
      "label": "Send code (a new email)",
      "does": "Sends a six-digit code to the new address only; nothing changes yet",
      "calls": "app/actions/my-details.requestEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:112"
+     "at": "components/app/MyDetailsForm.tsx:136"
     },
     {
      "label": "Change email",
      "does": "Checks the code; the sign-in and their staff rows take the new address; a notice goes to the old address and to the school's admins",
      "calls": "app/actions/my-details.confirmEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:123"
+     "at": "components/app/MyDetailsForm.tsx:147"
     },
     {
      "label": "Turn on (Let Rahat work while I'm gone)",
@@ -9393,7 +9393,7 @@
      "label": "Edit, then Save",
      "does": "Changes a person's name, kind of account, post title, joined and left dates",
      "calls": "app/actions/setup-staff.updateStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:416"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:419"
     },
     {
      "label": "Sign out, then Sign out",
@@ -11199,7 +11199,7 @@
      "label": "Edit, then Save",
      "does": "Changes the person's name, kind of account, post title (this kind's or the school's own), joined and left dates",
      "calls": "app/actions/setup-staff.updateStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:416"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:419"
     },
     {
      "label": "Sign out, then Sign out",
@@ -22333,14 +22333,33 @@
    "route": "/parent/me",
    "name": "My details (parent side)",
    "area": "Parents",
-   "purpose": "The parent side's own details: the address they sign in with, which the school's office changes (audit F-011), and a photo of their handwritten signature for each school their children are at. A parent's name, phone and contact email are changed on their child's page, under Details.",
+   "purpose": "The parent side's own details: the address they sign in with, which the school's office changes (audit F-011), or which a driver or a marshal who is also a parent changes here, and a photo of their handwritten signature for each school their children are at. A parent's name, phone and contact email are changed on their child's page, under Details.",
    "shows": [
     "'\u2190 Back home', the heading 'My details' and one line on what it holds",
     "'Your name, phone and contact email are on your child's page, under Details, where you can change them.'",
     "'Your sign-in email': 'You sign in with \u2026' and 'Your school's office changes the email you sign in with. To change it, ask the office.', with no 'Change email' (audit F-011)",
+    "For a driver or a marshal who is also a parent, until their last day: 'Change email' in place of that sentence, as other staff have it on the staff side, because no other My details opens for them (docs/transport.md)",
     "'Your signature' (with more than one school, 'Your signature at Sunrise School' for each), 'A photo of your handwritten signature on plain white paper, cropped close. When you sign a form the school sends on a notice, you can choose to place it, with the time printed under it; without it, your typed name stands in.', then 'No photo of your signature yet.' or 'The photo Rahat places when you choose it:' with the photo, and 'Choose photo' or 'Replace photo' ('Saving\u2026'); once kept, 'Saved. Rahat places this photo when you sign and choose it.' Refusals in words, such as 'A signature photo is up to 5 MB.'"
    ],
    "actions": [
+    {
+     "label": "(page opens, the sign-in email)",
+     "does": "Reads the address the person signs in with, and whether they are a driver or a marshal who changes it here",
+     "calls": "app/actions/my-details.parentSideSignIn",
+     "at": "components/app/MyDetailsForm.tsx:117"
+    },
+    {
+     "label": "Send code (a new email; a driver or a marshal only)",
+     "does": "Sends a six-digit code to the new address only; nothing changes yet. Anyone on no school's staff is refused, in words",
+     "calls": "app/actions/my-details.requestEmailChange",
+     "at": "components/app/MyDetailsForm.tsx:136"
+    },
+    {
+     "label": "Change email (a driver or a marshal only)",
+     "does": "Checks the code; the sign-in and their staff row take the new address; a notice goes to the old address and to the admins who work at the school",
+     "calls": "app/actions/my-details.confirmEmailChange",
+     "at": "components/app/MyDetailsForm.tsx:147"
+    },
     {
      "label": "(page opens, the signature)",
      "does": "Reads the parent's signature photo at each school their children are at, each shown through a ten-minute link",
@@ -22396,7 +22415,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "A parent changes their name and phone, and keeps a contact email, on their child's page under Details (the families plan, P2 and P4). The email they sign in with is the school office's to change, on the child's record (audit F-011): the page shows it with no 'Change email', and requestEmailChange() sends no code to a person with no staff row."
+   "asBuilt": "A parent changes their name and phone, and keeps a contact email, on their child's page under Details (the families plan, P2 and P4). The email they sign in with is the school office's to change, on the child's record (audit F-011): the page shows it with no 'Change email', and requestEmailChange() sends no code to a person with no staff row. A driver or a marshal is on the staff and changes their own (my_bus_schools())."
   },
   {
    "route": "/parent/children/[studentId]",

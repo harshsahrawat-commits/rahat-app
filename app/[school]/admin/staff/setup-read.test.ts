@@ -82,3 +82,27 @@ describe("what the Staff pages say a responsibility reaches", () => {
     expect(work.get("sunita")!.duties.map((d) => [d.id, d.where])).toEqual(said);
   });
 });
+
+describe("what Your staff says of a person's sign-in", () => {
+  it("Ramesh (driver) has one, with the address he signs in to his own bus with; Suresh (driver), added before the school had his address, has none; and Mrs Sharma (teacher) has hers, with no such address", async () => {
+    const person = (id: string, over: object) => ({ id, full_name: id, email: null, user_id: null, bus_user_id: null, kind_id: null, designation_id: null, joined_on: null, left_on: null, ...over });
+    mockCreateClient.mockResolvedValue(
+      createMockSupabase({
+        user: { id: "admin-user" },
+        responses: {
+          "staff.select": paged([
+            person("Ramesh", { bus_user_id: "u-ramesh", email: "ramesh@mail.test" }),
+            person("Suresh", {}),
+            person("Mrs Sharma", { user_id: "u-sharma", email: "sharma@school.test" }),
+          ]),
+        },
+      }),
+    );
+    const found = await readStaffSetUp({ id: "school-1", slug: "sunrise" }, DEFAULT_TERMS, undefined);
+    expect(found.staff.map((s) => [s.name, s.signIn, s.busEmail])).toEqual([
+      ["Ramesh", true, "ramesh@mail.test"],
+      ["Suresh", false, null],
+      ["Mrs Sharma", true, null],
+    ]);
+  });
+});

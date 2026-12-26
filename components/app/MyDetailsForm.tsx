@@ -3,14 +3,15 @@
 /**
  * "My details" (#225): the person's name and phone (staff) and their sign-in
  * email (a code to the new address, then it changes; a parent's only shows,
- * because the school's office keeps it, audit F-011). Rahat is light only
+ * because the school's office keeps it, audit F-011, unless they are also a
+ * driver or a marshal, who changes it as other staff do). Rahat is light only
  * (the owner, 7 October 2026), so there is no light-or-dark choice. Used by /[school]/me and /parent/me; the server actions in
  * app/actions/my-details.ts re-check who is asking and write through their
  * own session.
  */
 
 import { useEffect, useId, useState, useTransition } from "react";
-import { confirmEmailChange, currentSignInEmail, requestEmailChange, updateMyDetails } from "@/app/actions/my-details";
+import { confirmEmailChange, parentSideSignIn, requestEmailChange, updateMyDetails } from "@/app/actions/my-details";
 import { PrimaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import { MY_DETAILS_COPY as COPY } from "./my-details-copy";
@@ -32,7 +33,7 @@ export default function MyDetailsForm({
   return (
     <div className="mt-8 grid gap-10 xl:grid-cols-2 xl:gap-16">
       {staff ? <YouPart staff={staff} /> : <p className="max-w-[60ch] text-[15px] text-muted">{COPY.you.parentNote}</p>}
-      <EmailPart email={email} canChange={staff !== null} />
+      <EmailPart email={email} isStaff={staff !== null} />
     </div>
   );
 }
@@ -100,19 +101,23 @@ function YouPart({ staff }: { staff: { name: string; phone: string | null } }) {
 
 /**
  * The sign-in email. A member of staff changes their own; a parent's is the
- * school office's to change (audit F-011), so the parent side only shows it.
+ * school office's to change (audit F-011), so the parent side only shows it,
+ * except to a driver or a marshal, whose one My details it is.
  */
-function EmailPart({ email, canChange }: { email: string | null | undefined; canChange: boolean }) {
+function EmailPart({ email, isStaff }: { email: string | null | undefined; isStaff: boolean }) {
   const [step, setStep] = useState<"idle" | "asking" | "code">("idle");
   const [newEmail, setNewEmail] = useState("");
   const [code, setCode] = useState("");
   const [current, setCurrent] = useState<string | null | undefined>(email);
+  const [canChange, setCanChange] = useState(isStaff);
 
   useEffect(() => {
     if (email !== undefined) return;
     let live = true;
-    void currentSignInEmail().then((found) => {
-      if (live) setCurrent(found);
+    void parentSideSignIn().then((found) => {
+      if (!live) return;
+      setCurrent(found.email);
+      setCanChange(found.mayChange);
     });
     return () => {
       live = false;
@@ -165,7 +170,7 @@ function EmailPart({ email, canChange }: { email: string | null | undefined; can
         <FormMessage done={done} />
       </div>
       {!canChange ? (
-        <p className="mt-3 max-w-[60ch] text-[15px] text-muted">{COPY.email.officeKeeps}</p>
+        current === undefined ? null : <p className="mt-3 max-w-[60ch] text-[15px] text-muted">{COPY.email.officeKeeps}</p>
       ) : step === "idle" ? (
         <div className="mt-3">
           <TextButton type="button" onClick={() => setStep("asking")}>

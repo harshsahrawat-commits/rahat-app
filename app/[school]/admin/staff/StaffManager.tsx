@@ -405,7 +405,10 @@ function StaffEditForm({
   const [designationId, setDesignationId] = useState(person.designationId ?? "");
   const [joinedOn, setJoinedOn] = useState(person.joinedOn ?? "");
   const [leftOn, setLeftOn] = useState(leftOnToSave ?? person.leftOn ?? "");
-  const [email, setEmail] = useState(person.busEmail ?? "");
+  // The address as the box opened: sent only once the admin changes it, so an old one is never put back over the one
+  // a driver or a marshal has meanwhile changed themselves.
+  const [emailAtOpen] = useState(person.busEmail ?? "");
+  const [email, setEmail] = useState(emailAtOpen);
   const [field, setField] = useState<StaffField | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const kindRef = useRef<HTMLSelectElement>(null);
@@ -450,7 +453,7 @@ function StaffEditForm({
           designationId: designationId || null,
           joinedOn: joinedOn || null,
           leftOn: leftOn || null,
-          ...(asksEmail ? { email } : {}),
+          ...(asksEmail && email !== emailAtOpen ? { email } : {}),
         });
         if (!result.ok) {
           const at = staffField(result.field);

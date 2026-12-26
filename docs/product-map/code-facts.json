@@ -83079,22 +83079,22 @@
     },
     {
      "action": "my-details.confirmEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:13",
+     "at": "components/app/MyDetailsForm.tsx:14",
      "from": "screen"
     },
     {
-     "action": "my-details.currentSignInEmail",
-     "at": "components/app/MyDetailsForm.tsx:13",
+     "action": "my-details.parentSideSignIn",
+     "at": "components/app/MyDetailsForm.tsx:14",
      "from": "screen"
     },
     {
      "action": "my-details.requestEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:13",
+     "at": "components/app/MyDetailsForm.tsx:14",
      "from": "screen"
     },
     {
      "action": "my-details.updateMyDetails",
-     "at": "components/app/MyDetailsForm.tsx:13",
+     "at": "components/app/MyDetailsForm.tsx:14",
      "from": "screen"
     },
     {
@@ -134990,22 +134990,22 @@
    "actions": [
     {
      "action": "my-details.confirmEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:13",
+     "at": "components/app/MyDetailsForm.tsx:14",
      "from": "screen"
     },
     {
-     "action": "my-details.currentSignInEmail",
-     "at": "components/app/MyDetailsForm.tsx:13",
+     "action": "my-details.parentSideSignIn",
+     "at": "components/app/MyDetailsForm.tsx:14",
      "from": "screen"
     },
     {
      "action": "my-details.requestEmailChange",
-     "at": "components/app/MyDetailsForm.tsx:13",
+     "at": "components/app/MyDetailsForm.tsx:14",
      "from": "screen"
     },
     {
      "action": "my-details.updateMyDetails",
-     "at": "components/app/MyDetailsForm.tsx:13",
+     "at": "components/app/MyDetailsForm.tsx:14",
      "from": "screen"
     },
     {
