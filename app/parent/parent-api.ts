@@ -22,6 +22,7 @@ import type { PackageRow } from "@/lib/leaving/transfer-package";
 import type { ChildRemarks } from "./remarks-view";
 import type { FamilyGroup } from "@/lib/parent/groups";
 import type { FamilyVisit } from "@/lib/parent/medical-visits";
+import type { FamilyClubRound } from "@/lib/parent/club-choices";
 import type { ChildFees } from "@/lib/parent/fees";
 import type { TaxYear } from "@/lib/fees/tax";
 import type { ChildHomework } from "@/lib/parent/homework";
@@ -218,6 +219,19 @@ export function fetchGroups(studentId: string): Promise<Loaded<FamilyGroup[]>> {
 /** One child's visits to the medical room, newest first (MedicalRoomSection.tsx). */
 export function fetchMedicalVisits(studentId: string): Promise<Loaded<FamilyVisit[]>> {
   return request(`/api/parent/children/${encodeURIComponent(studentId)}/medical-visits`, (b) => (b.visits ?? []) as FamilyVisit[]);
+}
+
+/** The clubs the school asks this child's family to choose from, and what it chose so far; null when it asks nothing (ClubChoices.tsx). */
+export function fetchClubChoices(studentId: string): Promise<Loaded<FamilyClubRound | null>> {
+  return request(
+    `/api/parent/children/${encodeURIComponent(studentId)}/club-choices`,
+    (b) => (b.round ?? null) as FamilyClubRound | null,
+  );
+}
+
+/** The child's clubs in order, the first choice first; none means no club this time. */
+export function saveClubChoices(studentId: string, choice: { round: string; clubs: string[] }): Promise<Loaded<null>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/club-choices`, () => null, post(choice));
 }
 
 /** A child's documents: what the school issued and showed the family (DocumentsSection.tsx). */

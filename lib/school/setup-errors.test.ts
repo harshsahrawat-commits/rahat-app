@@ -110,6 +110,9 @@ const ADMIN_HAND_ON_HINTS = ["admin_account_stays", "admin_hand_on_moved"];
 // Giving the houses points, and taking a mistake back, meets these.
 const HOUSE_POINTS_MIGRATION = readFileSync(path.join(__dirname, "../../supabase/migrations", "20261224020000_house_points.sql"), "utf8");
 const HOUSE_POINTS_HINTS = ["house_points_amount", "house_points_day", "house_points_reason", "house_points_saved", "house_points_gone"];
+// Writing what a club is, and asking the families to choose, meets these.
+const CLUB_CHOICES_MIGRATION = readFileSync(path.join(__dirname, "../../supabase/migrations", "20261223230000_club_choices.sql"), "utf8");
+const CLUB_CHOICES_HINTS = ["club_details_bad", "club_about_missing", "club_round_running", "club_round_clubs", "club_round_day", "club_round_over", "club_round_early", "club_places_bad", "club_round_undrawn", "club_round_drawn"];
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
 ).join("\n");
@@ -139,6 +142,7 @@ describe("setupErrorKind", () => {
     for (const hint of STUDENT_GROUP_HINTS) expect(STUDENT_GROUPS_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of ADMIN_HAND_ON_HINTS) expect(ADMIN_HAND_ON_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of HOUSE_POINTS_HINTS) expect(HOUSE_POINTS_MIGRATION).toContain(`hint = '${hint}'`);
+    for (const hint of CLUB_CHOICES_HINTS) expect(CLUB_CHOICES_MIGRATION).toContain(`hint = '${hint}'`);
     expect(
       new Set([
         ...raised,
@@ -152,6 +156,7 @@ describe("setupErrorKind", () => {
         ...STUDENT_GROUP_HINTS,
         ...ADMIN_HAND_ON_HINTS,
         ...HOUSE_POINTS_HINTS,
+        ...CLUB_CHOICES_HINTS,
       ]),
     ).toEqual(new Set(TRIGGER_HINTS));
   });

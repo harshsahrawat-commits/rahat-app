@@ -912,4 +912,39 @@ describe("GET /api/parent/waiting", () => {
     const text = await (await GET(req())).text();
     expect(text).not.toContain("STAFF-ONLY-NOTE");
   });
+
+  it("tells the family to choose clubs for the child the school asks about, until they have, and later which club the child got, through the gated functions, and leaves out what they cleared", async () => {
+    const club = (group_id: string, name: string, more: object = {}) => ({
+      round_id: "round-1", last_day: "2026-11-30", group_id, name, note: null, about: "a", learns: "b", places: null, in_charge: [], is_new: false,
+      choice: null, answered: false, chosen_at: null, chosen_by_name: null, chosen_by_relation: null, places_by: "draw", take_turns: false, ...more,
+    });
+    const asked = { [RIYA]: [club("chess", "Chess Club"), club("music", "Music"), club("robotics", "Robotics", { is_new: true })] };
+    const placed = { [ARJUN]: [{ round_id: "round-0", placed_at: "2026-10-28T09:00:00Z", group_id: "music", name: "Music", note: null, choice: 2 }] };
+    const supabase = signedIn({ ...family, "rpc.parent_club_choices": registers(asked), "rpc.parent_club_places": registers(placed) });
+    const body = await (await GET(req())).json();
+    expect(body.waiting).toEqual([
+      expect.objectContaining({ key: `club-choice:round-1:${RIYA}`, what: "Choose Riya's clubs", detail: "A first, a second and a third choice · New: Robotics", dueOn: "2026-11-30", studentId: RIYA, schoolId: SCHOOL_A, href: `/parent/children/${RIYA}/clubs` }),
+    ]);
+    expect(bellCount(body.waiting, TODAY)).toBe(1);
+    expect(body.information).toEqual([
+      expect.objectContaining({ key: `club-place:round-0:${ARJUN}`, what: "Arjun Sharma is in Music", detail: "Your second choice", studentId: ARJUN, schoolId: SCHOOL_B }),
+    ]);
+    for (const fn of ["parent_club_choices", "parent_club_places"]) {
+      expect(supabase.callsFor(`rpc.${fn}`).map((c) => (c.args[0] as { stu: string }).stu).sort(), fn).toEqual([RIYA, ARJUN].sort());
+    }
+
+    const said = { answered: true, chosen_at: "2026-10-29T06:00:00Z", chosen_by_name: "Pooja Sharma" };
+    signedIn({
+      ...family,
+      "rpc.parent_club_choices": registers({ [RIYA]: asked[RIYA]!.map((c, i) => ({ ...c, ...said, choice: i + 1 })) }),
+      "rpc.parent_club_places": registers(placed),
+      "cleared_items.select": { data: [{ item_key: `club-place:round-0:${ARJUN}` }] },
+    });
+    expect(await (await GET(req())).json()).toMatchObject({ waiting: [], information: [] });
+
+    for (const fn of ["parent_club_choices", "parent_club_places"]) {
+      signedIn({ ...family, [`rpc.${fn}`]: { error: { message: "down" } } });
+      expect((await GET(req())).status, fn).toBe(502);
+    }
+  });
 });
