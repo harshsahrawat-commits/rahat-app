@@ -45,6 +45,34 @@ describe("the parent's School calendar in words", () => {
     expect(familyComingUp(two).map((d) => d.facts[2])).toEqual(["For Arjun Sharma", "For Riya Sharma and Arjun Sharma"]);
   });
 
+  it("gives each child's time on a parent-teacher meeting day when the school gives times by roll number, and tells a family with no time to ask the Class teacher", () => {
+    const two: FamilyCalendar = {
+      ...one,
+      children: [...one.children, { studentId: "aarav", fullName: "Aarav Sharma", saturdays: "second_fourth_off" }],
+      days: [
+        {
+          id: "ptm",
+          kind: "ptm",
+          name: "Parent-teacher meeting",
+          startsOn: "2026-11-21",
+          endsOn: "2026-11-21",
+          studentIds: ["riya", "aarav"],
+          ptmTimes: [
+            { studentId: "riya", slot: { from: "09:00", to: "10:00", firstRoll: 1, lastRoll: 15 } },
+            { studentId: "aarav", slot: null },
+          ],
+        },
+      ],
+    };
+    expect(familyComingUp(two)[0]!.facts).toEqual([
+      "PTM",
+      "21 November 2026",
+      "For Riya Sharma and Aarav Sharma",
+      "Riya Sharma: 9 am to 10 am (roll numbers 1 to 15)",
+      "Aarav Sharma: no time by roll number. Ask the Class teacher.",
+    ]);
+  });
+
   it("says the Saturdays once when the children share them, for each child when not, and when a school has no calendar yet", () => {
     expect(saturdayLines(one)).toEqual(["Saturdays: second and fourth Saturdays off."]);
     expect(

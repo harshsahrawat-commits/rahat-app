@@ -470,9 +470,25 @@ A family's "90 days" in the rows below are the school's own number of days after
 | attendance_warnings | student_id | child | kept | Warnings sent about him are kept. |  |
 | attendance_warnings | sent_by_user_id | account | kept | A record of who did it, kept with their name. |  |
 | attendance_warnings | sent_by_staff_id | staff | kept | A record of who did it, kept with their name. |  |
+| bus_answers | student_id | child | kept | Which child one who was not on the bus's list turned out to be is kept. | 20261224030000 |
+| bus_answers | by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224030000 |
 | bus_changes | student_id | child | kept | The log of the changes to his bus is kept. |  |
 | bus_changes | changed_by | staff | kept | A record of who did it, kept with their name. |  |
 | bus_crew | staff_id | staff | ends | Driving a bus, or being its marshal, ends on their last day, and a turn still to begin is not theirs; a last day taken back gives it back. One who comes back on the same record has no bus until given one. | `bus_crew_dated()`, `staff_joining_day_moves_bus()`, `bus_jobs_left_by()` |
+| bus_journeys | started_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224030000 |
+| bus_journeys | finished_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224030000 |
+| bus_marks | student_id | child | kept | Each time he got on and off a bus is kept with his record; his family reads it for 90 days after his last day, as his other pages. | 20261224030000 |
+| bus_marks | to_guardian_id | family | kept | The parent he was handed to at the stop, kept with their name as it was then. | 20261224030000 |
+| bus_marks | by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224030000 |
+| bus_marks | undone_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224030000 |
+| bus_message_children | student_id | child | kept | Which messages about a late or stopped bus his family was told is kept. | 20261224040000 |
+| bus_messages | student_id | child | kept | An emergency on the bus that was about him is kept. | 20261224040000 |
+| bus_messages | by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224040000 |
+| bus_not_riding | student_id | child | kept | The days his family said he does not ride the bus are kept; nobody says a new one after his last day, when he has no place on a bus. | 20261224030000 |
+| bus_not_riding | told_by_guardian_id | family | kept | A record of who did it, kept with their name. | 20261224030000 |
+| bus_not_riding | told_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224030000 |
+| bus_not_riding | taken_back_by_guardian_id | family | kept | A record of who did it, kept with their name. | 20261224030000 |
+| bus_not_riding | taken_back_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224030000 |
 | bus_places | student_id | child | ends | His place on the bus ends on his last day, for the journey to school and home, and one still to begin goes. His fees are not touched. | `student_admissions_left_ends_bus()` |
 | bus_ride_changes | student_id | child | kept | What his family was told about his bus is kept. |  |
 | calendar_announcements | created_by | staff | kept | A record of who did it, kept with their name. |  |
@@ -612,6 +628,9 @@ A family's "90 days" in the rows below are the school's own number of days after
 | homework | set_by | staff | kept | Homework she set stays with its class, and its next teacher changes or deletes it (20261223110000). |  |
 | homework | changed_by | staff | kept | A record of who did it, kept with their name. |  |
 | homework | deleted_by | staff | kept | A record of who did it, kept with their name. |  |
+| homework_handed_in | student_id | child | kept | Finished work his family handed in through Rahat is kept; nothing more can be handed in for him after his last day (20261224180000). | `hand_in_homework()` |
+| homework_handed_in | handed_in_by | account | kept | A record of who did it, kept with their name. |  |
+| homework_handed_in_files | student_id | child | kept | The photos and PDFs of that work, kept with it until 30 days after the family replaced them or the homework was deleted. | `documents_file_in_use()` |
 | homework_not_done | student_id | child | kept | That a piece was not done stays with it; his family reads it for as long as it reads his homework, the last 30 days before his last day. | `homework_for_child()` |
 | homework_not_done | marked_by | staff | kept | A record of who did it, kept with their name. |  |
 | identity_claims | student_id | child | kept | Where each fact about him came from; kept, never rewritten. |  |
@@ -646,6 +665,10 @@ A family's "90 days" in the rows below are the school's own number of days after
 | library_loans | issued_by | account | kept | A record of who gave the book. |  |
 | library_loans | ended_by | account | kept | A record of who took the book back or marked it lost. |  |
 | marks | student_id | child | kept | His marks are kept. A test held after his last day with a mark for him refuses the leaving. | `withdraw_student()` |
+| medical_visits | student_id | child | kept | His visits to the medical room are kept with his record; none is written after his last day (`staff_may_add_medical_visit()`), and his family reads them for its 90 days. | 20261223200000 |
+| medical_visits | written_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261223200000 |
+| medical_visits | finished_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261223200000 |
+| medical_visits | in_error_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261223200000 |
 | meeting_cant_come | student_id | child | kept | A family's "I can't come", kept. |  |
 | meeting_cant_come | staff_id | staff | kept | Her "I can't come", kept. |  |
 | meeting_cant_come | answered_by | account | kept | A record of who did it, kept with their name. |  |
@@ -682,6 +705,10 @@ A family's "90 days" in the rows below are the school's own number of days after
 | personal_memory | owner_user_id | account | erased | A member of staff's diary is erased seven days after her last day. A family's diary is hidden from the day after their last child's last day there (`memory_side_open()`, 20261202200000) and erased seven days after their 90 days (`family_leaver_due()`, `memory_remove_family_leaver()`), with its Supermemory copy. | 20261202210000 |
 | personal_memory | student_id | child | kept | A note about him in someone's diary stays theirs. |  |
 | personal_memory | staff_id | staff | kept | A note about her in a colleague's diary stays the colleague's. |  |
+| progress_cards | student_id | child | kept | His progress cards are kept; permanent once shared. |  |
+| progress_cards | writer_staff_id | staff | kept | A record of who did it, kept with their name. |  |
+| progress_cards | writer_user_id | staff | kept | A record of who did it, kept with their name. |  |
+| progress_cards | shared_by | staff | kept | A record of who did it, kept with their name. |  |
 | rahat_away_switches | user_id | staff | stops | Nothing runs for her after her last day: her scheduled tasks stop. | `rahat_records_upkeep()` |
 | rahat_cards | user_id | account | erased | A member of staff's waiting cards are cancelled the day after her last day and erased seven days later; a family's are cancelled the day after their last child's last day there and erased seven days after their 90 days (`rahat_records_upkeep()`). | 20261202210000 |
 | rahat_chats | user_id | account | erased | A member of staff's chats are erased seven days after her last day; a family's are hidden from the day after their last child's last day there (`memory_side_open()`) and erased, with their steps, seven days after their 90 days (`rahat_records_upkeep()`). | 20261202210000 |
@@ -740,6 +767,7 @@ A family's "90 days" in the rows below are the school's own number of days after
 | signing_codes | user_id | account | kept | A signing code lasts ten minutes; nobody can choose her as a signer after her last day. | `signing_staff_today()` |
 | speech_uses | user_id | account | kept | Numbers only (seconds and cost). |  |
 | staff | user_id | staff | closes | From the day after her last day she reads nothing of the school but her own things on "Your time at the school" for the school's days after it ("A member of staff's last days"), and then sees only a page saying her time there has ended. | migration `20261026120000` |
+| staff | bus_user_id | staff | closes | A driver's or marshal's sign-in. From the day after their last day it opens no bus, no stop and no child, as from the day after their last turn on a bus; it finds only the school's name and that last day (`my_bus_schools()`). | `my_buses_today()`, 20261223130000 |
 | staff_abilities | staff_id | staff | kept | Abilities the admin gave her stay with their dates; they open nothing, since she reads nothing of the school after her last day but her own things in her last days. |  |
 | staff_abilities | created_by | staff | kept | A record of who did it, kept with their name. |  |
 | staff_absences | staff_id | staff | kept | Her absences are kept. |  |
