@@ -30,7 +30,7 @@
 import { z } from "zod";
 import { departmentsCopy } from "@/app/[school]/admin/departments/copy";
 import { formatDate } from "@/lib/dates";
-import { accessHasTick, DEPARTMENT_ACCESS_CODES, DEPARTMENT_JOB_MAX, DEPARTMENT_NAME_MAX, DEPARTMENT_PURPOSE_MAX, TICKED_ACCESS_CODES, type TickedAccessCode } from "@/lib/school/departments";
+import { accessHasTick, DEPARTMENT_ACCESS_CODES, DEPARTMENT_JOB_MAX, DEPARTMENT_NAME_MAX, DEPARTMENT_PURPOSE_MAX, OFFICE_STOP_TOO, TICKED_ACCESS_CODES, type TickedAccessCode } from "@/lib/school/departments";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { andWords, wasDue } from "./setup-teaching";
 import type { ChangeSpec } from "./spec";
@@ -250,6 +250,8 @@ export const MemberEnd = z
     headship: z.object({ from: Day, to: Day.nullable() }).nullable(),
     /** The named jobs they hold in it, which they stop holding then. */
     jobs: z.array(Job).max(20),
+    /** The Office, whose work ends with the place, except the admin's; a card made before this was asked says nothing of it. */
+    office: z.boolean().optional(),
   })
   .refine((m) => m.on >= m.from, { message: "a place cannot end before it began" });
 export type MemberEnd = z.infer<typeof MemberEnd>;
@@ -272,6 +274,7 @@ export const endDepartmentMemberChange: ChangeSpec<MemberEnd> = {
     ...(m.until ? [wasDue(m.until)] : []),
     ...headshipLines(m),
     ...(m.jobs.length > 0 ? [`They stop holding ${andWords(m.jobs)} then.`] : []),
+    ...(m.office ? [`They stop admitting children then. ${OFFICE_STOP_TOO}`] : []),
     DEPARTMENT_LINES.endedStays,
   ],
   fields: [{ key: "on", label: "Last day in it", kind: "date" }],

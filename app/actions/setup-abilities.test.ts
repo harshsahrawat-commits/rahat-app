@@ -101,7 +101,7 @@ describe("recordAbility", () => {
         expect(result).toEqual({
           ok: false,
           error:
-            "This person is in the Office, and everyone in the Office admits children and records a child leaving. To stop them, end their place in the Office on the Departments page. If their kind of account or an ability of their own gives it too, also take it away on their Staff page, from the day after their place ends.",
+            "This person is in the Office, and everyone in the Office admits children and records a child leaving. To stop them, end their place in the Office on the Departments page. If you also gave them \"admit children\" as an ability of their own, end that on their Staff page too.",
           field: "codes",
         });
         expect(written).toBe(0);

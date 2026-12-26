@@ -16,6 +16,7 @@ import { dayInIndia } from "@/lib/attendance-rules/section";
 import { todayInIndia } from "@/lib/attendance/register";
 import { LOOSE_ORDER, type LooseEnd } from "@/lib/leaving/day-after-card";
 import { filesPassed, partChoices, workingFiles, type WorkingFilesView } from "@/lib/leaving/working-files";
+import { isOperationsDepartment, keptOutByKind, OFFICE_KEY, officeInWords } from "@/lib/school/departments";
 import { LEAVING_LIST_WORDS, type BackItem, type StandItem } from "@/lib/school/leaving-stands";
 import type { createClient } from "@/lib/supabase/server";
 import { isCrewJob } from "@/lib/transport/form";
@@ -220,7 +221,7 @@ export async function readGivenBack(
     readData(
       await supabase
         .from("staff_leaving_ends")
-        .select("kind, row_id, last_change, head_stays_ended, removed_row")
+        .select("kind, row_id, last_change, head_stays_ended, ended_to, removed_row")
         .eq("school_id", schoolId)
         .eq("staff_id", staffId)
         .eq("changed_at", at)
@@ -258,16 +259,50 @@ export async function readGivenBack(
   for (const [place, department] of removedPlaces) {
     if (!deptOf.has(place) && departmentById.has(department)) deptOf.set(place, departmentById.get(department)!);
   }
+  const whyEnded = rows.some((r) => r.kind === "department" && r.last_change === "taken") ? await readPlacesNow(supabase, schoolId, staffId) : null;
   return rows.flatMap((r): BackItem[] => {
     const change = r.last_change as BackItem["change"];
     if (!CHANGES.has(change)) return [];
     if (r.kind === "department") {
       const dept = deptOf.get(r.row_id) ?? "a department";
-      return [{ label: `their place in ${dept}`, change, headStaysEnded: r.head_stays_ended, dept }];
+      const removed = (r.removed_row as { row?: { department_id?: string; valid_from?: string } } | null)?.row;
+      const why = change === "taken" && whyEnded ? whyEnded(r.row_id, r.ended_to, removed) : {};
+      return [{ label: `their place in ${dept}`, change, headStaysEnded: r.head_stays_ended, dept, ...why }];
     }
     const label = r.kind === "teaching" ? teaching.get(r.row_id) : duties.get(r.row_id);
     return [{ label: label ?? (r.kind === "teaching" ? "a class they teach" : "a responsibility"), change, headStaysEnded: false, ...(r.kind === "responsibility" && ofClosedGroup.has(r.row_id) ? { groupClosed: true as const } : {}) }];
   });
+}
+
+/**
+ * Why a department place stayed ended, asked in the order the database asks
+ * (department_members_guard()): nothing to add when they are in that
+ * department again, put back by hand; else their kind of account; else the
+ * other of the Office, Finance, HR and IT they have a place in.
+ */
+async function readPlacesNow(supabase: ServerSupabase, schoolId: string, staffId: string) {
+  const [person, held, all] = await Promise.all([
+    supabase.from("staff").select("role").eq("school_id", schoolId).eq("id", staffId).maybeSingle(),
+    supabase.from("department_members").select("id, department_id, valid_from, valid_to, departments(name, built_in_key)").eq("school_id", schoolId).eq("staff_id", staffId),
+    supabase.from("departments").select("id, built_in_key").eq("school_id", schoolId),
+  ]);
+  const role = readData(person)?.role ?? null;
+  const places = readData(held) ?? [];
+  const keys = new Map((readData(all) ?? []).map((d) => [d.id, d.built_in_key] as const));
+  return (row: string, endedTo: string, removed?: { department_id?: string; valid_from?: string }): Pick<BackItem, "keptOut" | "inOther"> => {
+    const place = places.find((p) => p.id === row);
+    const department = place?.department_id ?? removed?.department_id;
+    const key = place?.departments?.built_in_key ?? (department ? keys.get(department) : null) ?? null;
+    // On a day it would have come back for: after the day it was brought to, or from the first day of one removed whole.
+    const after = (to: string | null) => to === null || (removed?.valid_from ? to >= removed.valid_from : to > endedTo);
+    const others = places.filter((p) => p.id !== row && after(p.valid_to));
+    if (others.some((p) => p.department_id === department)) return {};
+    const kind = keptOutByKind(role, key);
+    if (kind !== null) return { keptOut: kind };
+    const other = isOperationsDepartment(key) ? others.find((p) => isOperationsDepartment(p.departments?.built_in_key)) : undefined;
+    if (!other) return {};
+    return { inOther: other.departments?.built_in_key === OFFICE_KEY ? officeInWords(other.departments.name) : (other.departments?.name ?? "another department") };
+  };
 }
 
 /** The admin's choice of who receives a leaver's working files (leaver_files, L7a), and the colleagues on offer. */

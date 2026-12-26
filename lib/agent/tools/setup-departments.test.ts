@@ -67,11 +67,13 @@ const LIBRARY = department({ id: uid(14), name: "Library", isOn: false, workGoes
 const PAGE: DepartmentsPage = {
   departments: [OFFICE, FINANCE, MEDICAL, LIBRARY],
   staff: [
-    { id: KAPOOR.staffId, name: "Neha Kapoor", signsIn: true, takenAway: [] },
-    { id: RAO.staffId, name: "Tarun Rao", signsIn: true, takenAway: [] },
-    { id: MEERA.staffId, name: "Meera Desk", signsIn: true, takenAway: [] },
-    { id: uid(204), name: "Sunita Teacher", signsIn: true, takenAway: ["pay.manage"] },
-    { id: uid(205), name: "Ram Driver", signsIn: false, takenAway: [] },
+    { id: KAPOOR.staffId, name: "Neha Kapoor", role: "accounts", signsIn: true, takenAway: [], operations: [{ departmentId: uid(12), name: "Finance", key: "finance", from: "2026-04-01", to: null }] },
+    { id: RAO.staffId, name: "Tarun Rao", role: "accounts", signsIn: true, takenAway: [], operations: [{ departmentId: uid(12), name: "Finance", key: "finance", from: "2026-12-01", to: null }] },
+    { id: MEERA.staffId, name: "Meera Desk", role: "office", signsIn: true, takenAway: [], operations: [{ departmentId: uid(11), name: "Office", key: "office", from: "2026-04-01", to: null }] },
+    { id: uid(204), name: "Asha Verma", role: "office", signsIn: true, takenAway: ["pay.manage"], operations: [] },
+    { id: uid(205), name: "Ram Driver", role: "support", signsIn: false, takenAway: [], operations: [] },
+    { id: uid(206), name: "Sunita Teacher", role: "teacher", signsIn: true, takenAway: [], operations: [] },
+    { id: uid(207), name: "Anita Admin", role: "admin", signsIn: true, takenAway: [], operations: [] },
   ],
   subjects: [{ subjectId: uid(60), subject: "Science", members: ["Sunita Teacher"], heads: ["Priya Iyer"] }],
 };
@@ -198,26 +200,54 @@ describe("change_department", () => {
 
 describe("change_department_member", () => {
   it("puts a member of staff in a department, with Undo only from today on", async () => {
-    const done = await tool("change_department_member").run(member({ person: "Sunita" }), undefined);
+    const done = await tool("change_department_member").run(member({ person: "Asha" }), undefined);
     expect(done.card).toMatchObject({
       tool: "add_department_member",
-      title: "Put Sunita Teacher in Finance",
+      title: "Put Asha Verma in Finance",
       cannotUndo: false,
-      proposal: { departmentId: FINANCE.id, staffId: uid(204), person: "Sunita Teacher", from: TODAY, today: TODAY, undo: true, access: "pay.manage", accessTaken: true, signsIn: true, isOn: true, office: false },
+      proposal: { departmentId: FINANCE.id, staffId: uid(204), person: "Asha Verma", from: TODAY, today: TODAY, undo: true, access: "pay.manage", accessTaken: true, signsIn: true, isOn: true, office: false },
     });
-    const earlier = await tool("change_department_member").run(member({ person: "Sunita", on: "2026-11-01" }), undefined);
+    const earlier = await tool("change_department_member").run(member({ person: "Asha", on: "2026-11-01" }), undefined);
     expect(earlier.card).toMatchObject({ cannotUndo: true, proposal: { undo: false } });
     expect((await tool("change_department_member").run(member({ person: "Kapoor" }), undefined)).output).toEqual({ notProposed: "Neha Kapoor is in Finance already." });
   });
 
-  it("puts Sunita in the Office with a card that says she admits children there, and tells everyone the Office's work is everyone's in it", async () => {
-    const done = await tool("change_department_member").run(member({ department: "Office", person: "Sunita" }), undefined);
+  it("puts Asha Verma (a clerk) in the Office with a card that says she admits children there, and tells everyone the Office's work is everyone's in it", async () => {
+    const done = await tool("change_department_member").run(member({ department: "Office", person: "Asha" }), undefined);
     expect(done.card).toMatchObject({ tool: "add_department_member", proposal: { departmentId: OFFICE.id, office: true, access: "pupils.admit", accessTaken: false } });
     for (const admin of [true, false]) {
       const read = await tool("school_departments", admin).run({ department: "Office", person: null }, undefined);
       expect(JSON.stringify(read.output)).toContain("everyone in it, whatever their Staff page took away; to stop someone, end their place in it");
       expect(JSON.stringify(read.output)).not.toContain("untick");
     }
+  });
+
+  // Harsh, 26 December 2026: a person is in only one of the Office, Finance, HR and IT, and a teacher in none of them.
+  it("proposes no place in Finance or the Office for a teacher, nor in Finance for the admin or a clerk of the Office, and any other department for a teacher", async () => {
+    const add = async (department: string, person: string, on: string | null = null) => tool("change_department_member").run(member({ department, person, on }), undefined);
+    const teacher = { notProposed: "A teacher can't be in the Office, Finance, HR or IT. They can be in any other department." };
+    for (const department of ["Finance", "Office"]) {
+      const done = await add(department, "Sunita");
+      expect(done.card, department).toBeUndefined();
+      expect(done.output, department).toEqual(teacher);
+    }
+    expect((await add("Library", "Sunita")).card).toMatchObject({ title: "Put Sunita Teacher in Library" });
+    expect((await add("Finance", "Anita")).output).toEqual({ notProposed: "The admin can't be in Finance, HR or IT. They can be in the Office and in any other department." });
+    expect((await add("Office", "Anita")).card).toMatchObject({ title: "Put Anita Admin in Office" });
+    expect((await add("Finance", "Meera")).output).toEqual({
+      notProposed: "Meera Desk is in the Office, and a person is in only one of the Office, Finance, HR and IT at a time. End that place first, then put them in this one from the day after.",
+    });
+    expect((await add("Medical", "Meera")).card).toMatchObject({ title: "Put Meera Desk in Medical" });
+    // Tarun Rao joins Finance on 1 December, so he is not put in the Office before it either.
+    expect((await add("Office", "Rao")).output).toMatchObject({ notProposed: expect.stringMatching(/^Tarun Rao is to be in Finance from 1 December 2026, and .* Remove that place first\.$/) });
+  });
+
+  it("says on the card that a clerk stops admitting children when their place in the Office ends, and not that the admin does", async () => {
+    const office = (members: typeof OFFICE.members) => reads({ ...PAGE, departments: [{ ...OFFICE, members }, FINANCE, MEDICAL, LIBRARY] });
+    const second = place({ id: uid(104), staffId: uid(207), name: "Anita Admin" });
+    const end = async (person: string) => (await tool("change_department_member", true, office([MEERA, second])).run(member({ do: "end", department: "Office", person, on: "2026-12-05" }), undefined)).card;
+    expect(await end("Meera")).toMatchObject({ proposal: { person: "Meera Desk", office: true } });
+    expect(await end("Anita")).toMatchObject({ proposal: { person: "Anita Admin", office: false } });
   });
 
   it("refuses to end or remove the place that keeps a switched-on department staffed, as the database would", async () => {
@@ -253,7 +283,7 @@ describe("change_department_member", () => {
     // The Office has no tick: everyone in it admits children (Harsh, 26 December 2026).
     const office = await tool("change_department_member").run(member({ do: "untick_access", department: "Office", person: "Meera" }), undefined);
     expect(office.card).toBeUndefined();
-    expect(office.output).toEqual({ notProposed: "Everyone in the Office does its work, so there is nothing to untick. To stop someone, end their place in it. If their kind of account or an ability of their own gives it too, also take it away on their Staff page, from the day after their place ends." });
+    expect(office.output).toEqual({ notProposed: "Everyone in the Office does its work, so there is nothing to untick. To stop someone, end their place in it. If you also gave them \"admit children\" as an ability of their own, end that on their Staff page too." });
   });
 
   it("unticks what a place in Transport lets a person see, also before the school uses Rahat's transport", async () => {

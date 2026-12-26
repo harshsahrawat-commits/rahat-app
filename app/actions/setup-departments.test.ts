@@ -222,6 +222,31 @@ describe("who is in a department", () => {
     });
   });
 
+  // Harsh, 26 December 2026: a person is in only one of the Office, Finance, HR and IT, and a teacher in none of them.
+  it("says why a teacher, the admin or a clerk of the Office can't be put in Finance", async () => {
+    const add = async (hint: string, details?: string) => {
+      setup({ "staff.select": { data: { id: PERSON } }, "department_members.insert": { error: { code: "23514", hint, details } } });
+      return addDepartmentMember("sunrise", FINANCE, { staffId: PERSON, from: "2026-11-21" });
+    };
+    expect(await add("department_not_for_teacher")).toEqual({ ok: false, error: "A teacher can't be in the Office, Finance, HR or IT. They can be in any other department.", field: "staff" });
+    expect(await add("department_not_for_admin")).toEqual({
+      ok: false,
+      error: "The admin can't be in Finance, HR or IT. They can be in the Office and in any other department.",
+      field: "staff",
+    });
+    expect(await add("department_one_of_operations", '{"key": "office", "department": "Office"}')).toEqual({
+      ok: false,
+      error: "They are in the Office, and a person is in only one of the Office, Finance, HR and IT at a time. End that place first, then put them in this one from the day after.",
+      field: "staff",
+    });
+    // A place there that has not begun can't be ended, only removed.
+    expect(await add("department_one_of_operations", '{"key": "office", "department": "Office", "from": "2026-12-01"}')).toEqual({
+      ok: false,
+      error: "They are to be in the Office from 1 December 2026, and a person is in only one of the Office, Finance, HR and IT at a time. Remove that place first.",
+      field: "staff",
+    });
+  });
+
   it("ends a place on its last day, never before it began, and says which day would be left with nobody", async () => {
     setup({ "department_members.select": member() });
     expect(await endDepartmentMember("sunrise", MEMBER, "2026-03-31")).toEqual({ ok: false, error: E.endBeforeStart, field: "endsOn" });

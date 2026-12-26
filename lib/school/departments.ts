@@ -20,6 +20,8 @@
  * Pure: no Supabase, no React.
  */
 
+import { dayInWords } from "./dates";
+
 /** A department Rahat ships: its fixed key, the name it starts with, and what it is for. */
 export type PresetDepartment = {
   /** departments.built_in_key: fixed, so a renamed department is still recognised. */
@@ -69,6 +71,73 @@ export function officeInWords(name: string | null | undefined): string {
 export function officeStartingSentence(name: string | null | undefined): string {
   const words = officeInWords(name);
   return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+// ─── one operations department for each person ──────────────────────────────
+
+/**
+ * The operations departments, by built-in key: a person is in only one of
+ * them on a day, a teacher in none, and the admin in the Office alone (Harsh,
+ * 26 December 2026). Anyone may be in any other department, beside these or
+ * not. The database decides it (is_operations_department() in
+ * supabase/migrations/20261226140000_one_operations_department_for_each_person.sql);
+ * a test keeps the two lists equal, so a later department is one word in each.
+ */
+export const OPERATIONS_DEPARTMENTS: readonly string[] = ["office", "finance", "hr", "it"];
+
+/** Whether a department, by its key, is one a person is in only one of. */
+export function isOperationsDepartment(key: string | null | undefined): boolean {
+  return key !== null && key !== undefined && OPERATIONS_DEPARTMENTS.includes(key);
+}
+
+/**
+ * Whether someone's kind of account keeps them out of a department, by
+ * staff.role: "teacher" out of all four, "admin" out of all but the Office;
+ * null when it does not.
+ */
+export function keptOutByKind(role: string | null | undefined, key: string | null | undefined): "teacher" | "admin" | null {
+  if (!isOperationsDepartment(key)) return null;
+  if (role === "teacher") return "teacher";
+  return role === "admin" && key !== OFFICE_KEY ? "admin" : null;
+}
+
+/** Someone's place in an operations department, running today or beginning later. */
+export type OperationsPlace = { departmentId: string; name: string; key: string; from: string; to: string | null };
+
+/** The other operations department someone is in on a day or after it, which keeps them out of this one from that day; null when none does. */
+export function otherOperationsPlace(places: readonly OperationsPlace[], department: { id: string; key: string | null }, from: string): OperationsPlace | null {
+  if (!isOperationsDepartment(department.key)) return null;
+  return places.find((p) => p.departmentId !== department.id && (p.to === null || p.to >= from)) ?? null;
+}
+
+/** The rule in a sentence's own words, as every refusal of it says it. */
+export const ONE_AT_A_TIME = "a person is in only one of the Office, Finance, HR and IT at a time";
+/** What a teacher's and the admin's kind of account keep them out of (keptOutByKind()). */
+export const KEPT_OUT: Readonly<Record<"teacher" | "admin", string>> = {
+  teacher: "teacher can't be in the Office, Finance, HR or IT",
+  admin: "admin can't be in Finance, HR or IT",
+};
+
+/**
+ * Why someone in one operations department can't be in another, and what lets
+ * them: on the Departments page and by the Rahat bar. `begins` is the first
+ * day (YYYY-MM-DD) of a place that has not begun, which can only be removed,
+ * since its last day can't be before its first.
+ */
+export function oneOperationsWords(person: string, other: { name: string | null; key: string | null }, begins: string | null = null): string {
+  const where = other.key === OFFICE_KEY ? officeInWords(other.name) : (other.name ?? "another of the school's operations departments");
+  const day = begins === null ? null : dayInWords(begins);
+  if (day !== null) {
+    return `${person} ${person === "They" ? "are" : "is"} to be in ${where} from ${day}, and ${ONE_AT_A_TIME}. Remove that place first.`;
+  }
+  return `${person} ${person === "They" ? "are" : "is"} in ${where}, and ${ONE_AT_A_TIME}. End that place first, then put them in this one from the day after.`;
+}
+
+/** Why a teacher, or the admin, can't be put in a department (keptOutByKind()). */
+export function keptOutWords(kind: "teacher" | "admin"): string {
+  return kind === "teacher"
+    ? `A ${KEPT_OUT.teacher}. They can be in any other department.`
+    : `The ${KEPT_OUT.admin}. They can be in the Office and in any other department.`;
 }
 
 /** A named job inside a department that Rahat ships: work Rahat can send to whoever holds it. */
@@ -133,11 +202,37 @@ export function accessHasTick(code: DepartmentAccessCode): code is TickedAccessC
 }
 
 /**
- * What stopping someone's Office work takes besides ending their place: the
- * Office kind of account gives "admit children" by itself, and so may an
- * ability of their own, and neither ends with the place.
+ * What stopping someone's Office work takes besides ending their place: only
+ * what the admin gave that person by name, which stays. What their kind of
+ * account gives ends with the place (officeEndedOn()).
  */
-export const OFFICE_STOP_TOO = "If their kind of account or an ability of their own gives it too, also take it away on their Staff page, from the day after their place ends.";
+export const OFFICE_STOP_TOO = "If you also gave them \"admit children\" as an ability of their own, end that on their Staff page too.";
+
+/** A place in a department as officeEndedOn() reads it. */
+type OfficePlaceDays = { key: string | null; from: string; to: string | null };
+
+/**
+ * The last day of someone's latest place in the Office, when it has ended
+ * before a day and they have none there on it; null for someone in the
+ * Office that day, or never in it. A kind of account that gives "admit
+ * children" does not give it to them then, as my_staffing() decides
+ * (migration 20261226140000): the Office's work ends with the place.
+ */
+export function officeEndedOn(places: readonly OfficePlaceDays[], day: string): string | null {
+  const office = places.filter((p) => p.key === OFFICE_KEY && p.from <= day);
+  if (office.some((p) => p.to === null || p.to >= day)) return null;
+  return office.reduce<string | null>((last, p) => (p.to !== null && (last === null || p.to > last) ? p.to : last), null);
+}
+
+/** Said of someone whose kind of account stopped giving "admit children" when their place in the Office ended: on their Staff page and by the Rahat bar. `day` is that last day in words. */
+export function officeEndedWords(person: string, office: string, day: string): string {
+  return `${person}'s place in ${officeInWords(office)} ended on ${day}, so their kind of account no longer lets them admit children or record a child leaving. If they still should, give them "admit children" as an ability of their own, or put them back in ${officeInWords(office)}.`;
+}
+
+/** The same of a place that has not ended yet but has a last day: said by the Rahat bar of a day after it. */
+export function officeEndsWords(person: string, office: string, day: string): string {
+  return `${person}'s place in ${officeInWords(office)} ends on ${day}, and from the day after their kind of account no longer lets them admit children or record a child leaving.`;
+}
 
 /** Said beside a take-away of "admit children" that someone's place in the Office outweighs: on their Staff page and in the Rahat bar. */
 export function officeOutweighsWords(office: string): string {

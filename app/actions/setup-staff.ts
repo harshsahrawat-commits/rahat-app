@@ -107,6 +107,12 @@ function staffRefusal(
           : copy.errors.departmentWouldBeEmpty(department, day, key === OFFICE_KEY);
       return emptiedBy ? { ok: false, error: words, field: emptiedBy } : { ok: false, error: words };
     }
+    case "staff_in_operations_department": {
+      // A teacher is in none of the Office, Finance, HR and IT, and the admin in the Office alone (Harsh, 26
+      // December 2026, 20261226140000): their place there ends before they move to such a kind.
+      const { department, key, from } = emptyDepartmentOf(error);
+      return { ok: false, error: copy.errors.kindNotInDepartment(department, key === OFFICE_KEY, from ? dayInWords(from) : null), field: "kind" };
+    }
     case "kind_required":
       return { ok: false, error: copy.errors.kindRequired, field: "kind" };
     case "kind_retired":

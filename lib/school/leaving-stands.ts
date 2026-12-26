@@ -15,6 +15,7 @@
 
 import type { CrewJob } from "@/lib/transport/form";
 import { dayInWords, dayWithWeekday } from "./dates";
+import { KEPT_OUT, ONE_AT_A_TIME } from "./departments";
 
 /** One thing that stands on a person after their last day, with names already read. */
 export type StandItem =
@@ -273,6 +274,10 @@ export type BackItem = {
   headStaysEnded: boolean;
   /** For a department place: its department's name. */
   dept?: string;
+  /** For a department place that stays ended because their kind of account can't be in that department (keptOutByKind()). */
+  keptOut?: "teacher" | "admin";
+  /** For one that stays ended because they are in another of the Office, Finance, HR and IT: that one, in words. */
+  inOther?: string;
   /** For a charge of a house, a club or a team: it has closed, so nobody can hold it. */
   groupClosed?: true;
 };
@@ -286,8 +291,9 @@ export function cameBackWords(items: readonly BackItem[]): string | null {
   const back = items.filter((i) => i.change === "back" || i.change === "partly_back");
   // A charge of a house, a club or a team that has closed stays ended for that alone.
   const closed = items.filter((i) => i.groupClosed && (i.change === "taken" || i.change === "changed_since"));
-  // A department place is refused only when the person is in that department
-  // again on those days, put back by hand: nobody else holds a place.
+  // Nobody else holds a department place: it is refused when the person is in
+  // that department again on those days, put back by hand, or by the rule on
+  // the Office, Finance, HR and IT (migration 20261226140000).
   const taken = items.filter((i) => i.change === "taken" && !i.dept && !i.groupClosed);
   const placedAgain = items.filter((i) => i.change === "taken" && i.dept);
   const changed = items.filter((i) => i.change === "changed_since" && !i.groupClosed);
@@ -297,7 +303,14 @@ export function cameBackWords(items: readonly BackItem[]): string | null {
   for (const i of notHead) out.push(`Their place in ${i.dept} came back without the headship, as someone else heads ${i.dept} now.`);
   if (taken.length > 0) out.push(`Stays ended, as someone else holds it now: ${andNames(taken.map((i) => i.label))}.`);
   if (closed.length > 0) out.push(`Stays ended, as that house, club or team has closed: ${andNames(closed.map((i) => i.label))}.`);
-  for (const i of placedAgain) out.push(`Their old place in ${i.dept} stays ended, as they were put back in ${i.dept} after their last day.`);
+  for (const i of placedAgain) {
+    const why = i.keptOut
+      ? `${i.keptOut === "teacher" ? "a" : "the"} ${KEPT_OUT[i.keptOut]}`
+      : i.inOther
+        ? `they have a place in ${i.inOther} and ${ONE_AT_A_TIME}`
+        : `they were put back in ${i.dept} after their last day`;
+    out.push(`Their old place in ${i.dept} stays ended, as ${why}.`);
+  }
   if (changed.length > 0) out.push(`Left as it was changed after their last day: ${andNames(changed.map((i) => i.label))}.`);
   return out.length > 0 ? out.join(" ") : null;
 }

@@ -51,7 +51,7 @@ describe("what a place in a department lets a person see, on the Departments pag
   it("says when the Staff page took the buses away from a person in Transport, and before he is put in it", async () => {
     const { departments, staff } = await page({});
     expect(departments.map((d) => [d.name, d.members[0]!.accessTaken])).toEqual([["Finance", false], ["Buses", true], ["Transport help", false]]);
-    expect(staff).toEqual([{ id: "dev", name: "Mr Dev", signsIn: true, takenAway: ["transport.manage"] }]);
+    expect(staff).toMatchObject([{ id: "dev", name: "Mr Dev", signsIn: true, takenAway: ["transport.manage"] }]);
   });
 
   it("shows its error when Rahat cannot read whether the school uses transport, never a department that looks to give nothing", async () => {

@@ -112,6 +112,13 @@ export const TRIGGER_HINTS = [
   "department_member_twice",
   "department_head_taken",
   "department_job_elsewhere",
+  // 20261226140000: a person is in only one of the Office, Finance, HR and
+  // IT, a teacher in none, the admin in the Office alone; and nobody in one
+  // of them moves to a kind of account that can't be in it.
+  "department_not_for_teacher",
+  "department_not_for_admin",
+  "department_one_of_operations",
+  "staff_in_operations_department",
   // 20261124010000: an account on the Rahat team is never a school's staff
   // or a parent, so the Staff page's "Add" refuses that email address.
   "rahat_team_account",

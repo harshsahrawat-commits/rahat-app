@@ -113,6 +113,15 @@ describe("what a last day moved later or cleared gave back (#921)", () => {
     );
   });
 
+  it("says why an old place in Finance stays ended when the rule on the Office, Finance, HR and IT refused it, not that they were put back in Finance", () => {
+    const place = (over: Partial<BackItem>) => cameBackWords([item("their place in Finance", "taken", { dept: "Finance", ...over })]);
+    expect(place({ keptOut: "teacher" })).toBe("Their old place in Finance stays ended, as a teacher can't be in the Office, Finance, HR or IT.");
+    expect(place({ keptOut: "admin" })).toBe("Their old place in Finance stays ended, as the admin can't be in Finance, HR or IT.");
+    expect(place({ inOther: "the Office" })).toBe(
+      "Their old place in Finance stays ended, as they have a place in the Office and a person is in only one of the Office, Finance, HR and IT at a time.",
+    );
+  });
+
   it("says Mrs Sharma's charge of the Chess Club stays ended because the club has closed, not that someone else holds it, whether it was refused or the closing had ended it (#1791)", () => {
     const charge = (change: BackItem["change"]) => item("Club or activity in-charge, Chess Club", change, { groupClosed: true });
     const said = "Stays ended, as that house, club or team has closed: Club or activity in-charge, Chess Club.";

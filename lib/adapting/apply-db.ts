@@ -41,6 +41,8 @@
  * NO MODEL. Plain code decides every row.
  */
 
+import { OFFICE_KEY, officeInWords } from "@/lib/school/departments";
+import { emptyDepartmentOf } from "@/lib/school/setup-errors";
 import type { PlanCase } from "@/app/team/[school]/plan/plan-view";
 import { batchForCase, countAfter, stillByHand, type Application, type Batch, type CountInput, type Counted, type ListTallies, type PlanVersion } from "./apply";
 import { loadCalendars, putBackCalendar } from "./apply-calendar-db";
@@ -70,6 +72,13 @@ export const APPLY_DB_WORDS = {
   financeTwice: (name: string) => `Two people on the school's staff are called ${name}. Rahat will not guess which one goes in Finance: say it in a new version of the plan.`,
   financeDated: (name: string) =>
     `${name} already has a place in Finance that starts later or ends on a set day, so Rahat will not add a second one. Change that place in School set-up, or name someone else in a new version of the plan.`,
+  /** A person is in only one of the Office, Finance, HR and IT, a teacher in none and the admin in the Office alone (Harsh, 26 December 2026). */
+  financeKind: (name: string, kind: "teacher" | "admin") =>
+    `${name} is ${kind === "teacher" ? "a teacher, and a teacher" : "the admin, who"} is never in Finance. Name someone else in a new version of the plan.`,
+  financeOther: (name: string, department: string | null, key: string | null) => {
+    const where = key === OFFICE_KEY ? officeInWords(department) : (department ?? "another department");
+    return `${name} is in ${where}, and nobody is in ${where} and Finance at the same time. End that place in School set-up, or name someone else in a new version of the plan.`;
+  },
   financeEmpty: (from: string) =>
     `Finance would have nobody in it from ${from}, for example because someone named for it leaves then. Name someone who stays in a new version of the plan.`,
   changedSince: "it changed since",
@@ -306,12 +315,23 @@ export async function applyPlan(
         );
         if (inIt.rows.some((r) => r.for_good === true)) continue;
         if (inIt.rows.length > 0) throw new Refused(APPLY_DB_WORDS.financeDated(person.name));
-        const row = (
-          await db.query(
-            "insert into public.department_members (school_id, department_id, staff_id, valid_from) values ($1, $2, $3, $4) returning to_jsonb(department_members.*) as row",
-            [schoolId, finance.id, person.id, today],
-          )
-        ).rows[0]!.row as Record<string, unknown>;
+        let row: Record<string, unknown>;
+        try {
+          row = (
+            await db.query(
+              "insert into public.department_members (school_id, department_id, staff_id, valid_from) values ($1, $2, $3, $4) returning to_jsonb(department_members.*) as row",
+              [schoolId, finance.id, person.id, today],
+            )
+          ).rows[0]!.row as Record<string, unknown>;
+        } catch (e) {
+          // A teacher and the admin are never in Finance, nor someone in the Office, HR or IT (department_members_guard, 20261226140000).
+          const err = e as { hint?: string; detail?: string };
+          if (err.hint === "department_not_for_teacher") throw new Refused(APPLY_DB_WORDS.financeKind(person.name, "teacher"));
+          if (err.hint === "department_not_for_admin") throw new Refused(APPLY_DB_WORDS.financeKind(person.name, "admin"));
+          if (err.hint !== "department_one_of_operations") throw e;
+          const other = emptyDepartmentOf({ details: err.detail });
+          throw new Refused(APPLY_DB_WORDS.financeOther(person.name, other.department, other.key));
+        }
         await record("department_members", row.id as string, `Put ${person.name} in Finance`, null, row);
       }
       if (!finance.is_on) {

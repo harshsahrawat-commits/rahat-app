@@ -10,7 +10,7 @@
  * (docs/school-architecture.md, part 7).
  */
 
-import { officeAdmitsWords, officeOutweighsWords, officeStartingSentence } from "@/lib/school/departments";
+import { officeAdmitsWords, officeEndedWords, officeInWords, officeOutweighsWords, officeStartingSentence } from "@/lib/school/departments";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 
@@ -226,6 +226,8 @@ export function staffCopy(t: Terms) {
       takenAway: "Taken away",
       /** Beside a take-away of "admit children" that their place in the Office outweighs. */
       outweighed: (office: string) => officeOutweighsWords(office),
+      /** Under the introduction, when their kind stopped giving "admit children" with their place in the Office. */
+      officeEnded: (person: string, office: string, day: string) => officeEndedWords(person, office, day),
       give: "Give ability",
       take: "Take away",
       ability: "Ability",
@@ -526,6 +528,12 @@ export function staffCopy(t: Terms) {
           ? "put someone else in it first, on the Departments page."
           : `put someone else in ${department ?? "it"} first, or switch it off, on the Departments page.`;
         return `That kind of account can't sign in, and a department that is switched on always has someone in it who can. ${where} would have nobody who can sign in${from ? ` from ${from}` : ""}: ${way}`;
+      },
+      /** Moving someone in the Office, Finance, HR or IT to Teacher, or to Admin outside the Office. `begins` is the first day of a place that has not begun, which can only be removed. */
+      kindNotInDepartment: (department: string | null, isOffice: boolean, begins: string | null) => {
+        const where = isOffice ? officeInWords(department) : (department ?? "a department");
+        if (begins !== null) return `They are to be in ${where} from ${begins}, and someone on that kind of account can't be. Remove that place on the Departments page first.`;
+        return `They are in ${where}, and someone on that kind of account can't be. End their place in ${where} on the Departments page first, with today or an earlier day as its last day.`;
       },
       badDate: "Give the date as a full date.",
       designationRequired: "Give the post title.",

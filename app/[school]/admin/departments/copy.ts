@@ -25,6 +25,8 @@ import {
   accessHasTick,
   officeInWords,
   OFFICE_STOP_TOO,
+  keptOutWords,
+  oneOperationsWords,
   officeStartingSentence,
   type DepartmentAccessCode,
   type TickedAccessCode,
@@ -160,6 +162,11 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       button: "Put in",
       adding: "Putting in…",
       added: (name: string, department: string) => `${name} is in ${department}.`,
+      /** Under the picker of the Office, Finance, HR and IT, when it leaves someone out (keptOutByKind()). */
+      keptOut: (department: string, office: boolean) =>
+        office ? `Teachers aren't listed, because a teacher can't be in ${officeInWords(department)}.` : `Teachers and the admin aren't listed, because they can't be in ${department}.`,
+      /** Under it, when the person chosen is in another of the four on the day chosen. */
+      inAnother: (name: string, other: { name: string; key: string; from: string }, today: string) => oneOperationsWords(name, other, other.from > today ? other.from : null),
       noStaff: "Add your staff on the Staff page first.",
       /** Under the picker when the person chosen cannot sign in (#901). */
       noSignInNote: (name: string, department: string) =>
@@ -301,6 +308,10 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       takesWork: "Another department's work comes here while that one is off. Send that work elsewhere first.",
       memberLeft: "Their last day at the school is before that day.",
       memberTwice: "They are already in this department on those days.",
+      /** One operations department for each person (Harsh, 26 December 2026). */
+      notForTeacher: keptOutWords("teacher"),
+      notForAdmin: keptOutWords("admin"),
+      oneOfOperations: (other: string | null, key: string | null, begins: string | null) => oneOperationsWords("They", { name: other, key }, begins),
       headTaken: "Someone else is its head on those days. Press \"Remove head\" on them first.",
       placeEnded: "Their place in it has ended, so they can't be its head.",
       startedAlready: "Their place began before today, so it stays on record: end it instead.",

@@ -22,11 +22,13 @@ import {
   firstEmptyDay,
   headDays,
   headshipOn,
+  isOperationsDepartment,
   jobHoldersOn,
   OFFICE_KEY,
   subjectDepartments,
   type DepartmentAccessCode,
   type HeldJob,
+  type OperationsPlace,
 } from "@/lib/school/departments";
 import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
@@ -100,9 +102,12 @@ export type DepartmentView = {
 /**
  * A member of staff who can be put in a department: still at the school
  * today, with the department access the Staff page took away from them
- * (staff_abilities, given false), which a place would not give back.
+ * (staff_abilities, given false), which a place would not give back; their
+ * role (staff.role) and their places in the Office, Finance, HR and IT, which
+ * decide the ones of those four they can be put in (keptOutByKind(),
+ * otherOperationsPlace()).
  */
-export type StaffChoice = { id: string; name: string; signsIn: boolean; takenAway: DepartmentAccessCode[] };
+export type StaffChoice = { id: string; name: string; signsIn: boolean; takenAway: DepartmentAccessCode[]; role: string | null; operations: OperationsPlace[] };
 
 /** A subject department: whoever teaches the subject today, and its heads (who may teach none of it); a subject may have more than one. */
 export type SubjectDepartmentView = { subjectId: string; subject: string; members: string[]; heads: string[] };
@@ -130,7 +135,7 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
       .eq("school_id", schoolId),
     supabase.from("department_jobs").select("id, department_id, built_in_key, name, retired_at").eq("school_id", schoolId),
     supabase.from("department_member_jobs").select("member_id, job_id").eq("school_id", schoolId),
-    supabase.from("staff").select("id, full_name, email, kind_id, joined_on, left_on").eq("school_id", schoolId),
+    supabase.from("staff").select("id, full_name, email, role, kind_id, joined_on, left_on").eq("school_id", schoolId),
     supabase.from("staff_kinds").select("id, no_sign_in").eq("school_id", schoolId),
     supabase.from("subjects").select("id, name").eq("school_id", schoolId),
     supabase.rpc("subject_department_staff", { s: schoolId }),
@@ -155,6 +160,7 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
       s.id,
       {
         name: s.full_name || s.email || "",
+        role: s.role,
         joinedOn: s.joined_on,
         leftOn: s.left_on,
         signsIn: s.kind_id !== null && !noSignIn.has(s.kind_id),
@@ -247,9 +253,15 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
     };
   });
 
+  // Places in the Office, Finance, HR and IT that hold today or later: a person is in only one of the four.
+  const operationsOf = new Map<string, OperationsPlace[]>();
+  for (const d of departments) {
+    if (!isOperationsDepartment(d.builtInKey)) continue;
+    for (const m of d.members) operationsOf.set(m.staffId, [...(operationsOf.get(m.staffId) ?? []), { departmentId: d.id, name: d.name, key: d.builtInKey!, from: m.from, to: m.to }]);
+  }
   const staff = [...people.entries()]
     .filter(([, p]) => p.leftOn === null || p.leftOn >= today)
-    .map(([id, p]) => ({ id, name: p.name, signsIn: p.signsIn, takenAway: takenFrom.get(id) ?? [] }))
+    .map(([id, p]) => ({ id, name: p.name, signsIn: p.signsIn, takenAway: takenFrom.get(id) ?? [], role: p.role, operations: operationsOf.get(id) ?? [] }))
     .sort(byName);
 
   const subjectName = new Map((readData(subjectsRes) ?? []).map((s) => [s.id, s.name] as const));

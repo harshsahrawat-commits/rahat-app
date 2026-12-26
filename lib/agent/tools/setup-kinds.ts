@@ -36,6 +36,9 @@ import {
   departmentAccess,
   OFFICE_KEY,
   officeAdmitsWords,
+  officeEndedOn,
+  officeEndedWords,
+  officeEndsWords,
   officeOutweighsWords,
   officeInWords,
   placeGives,
@@ -325,6 +328,12 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
         }
         // A take-away of "admit children" does nothing while a place in the Office gives it.
         const office = usesPlaces ? inDepartments.find((d) => d.staffId === p.id && d.key === OFFICE_KEY && placeGives(d, "pupils.admit", ctx.today)) : undefined;
+        // What their kind stopped giving them when their place in the Office ended (my_staffing(), 20261226140000).
+        const admits = departmentAccess(OFFICE_KEY)!;
+        const theirPlaces = inDepartments.filter((d) => d.staffId === p.id);
+        const ended =
+          usesPlaces && k?.codes.includes(admits) && !now.some((x) => x.code === admits && x.given && x.from <= ctx.today) ? officeEndedOn(theirPlaces, ctx.today) : null;
+        const endedIn = theirPlaces.find((d) => d.key === OFFICE_KEY)?.department ?? "";
         return {
           output: {
             person: p.name,
@@ -335,6 +344,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
             ),
             ...(earlier.length > 0 ? { abilitiesEarlier: earlier.slice(0, 30).map((x) => `${at.words(x)} (${formatDate(x.from)} to ${formatDate(x.to)})`) } : {}),
             ...(through.size > 0 ? { throughDepartments: [...through] } : {}),
+            ...(ended !== null ? { noLongerAdmits: officeEndedWords(p.name, endedIn, formatDate(ended)) } : {}),
             ...(k?.builtInKey === ADMIN_KEY ? { noAbilities: NOT_FOR_ADMIN } : !p.signsIn || k?.noSignIn ? { noAbilities: `${p.name} ${NO_SIGN_IN}` } : {}),
             ...(p.left ? { left: "They have left the school." } : {}),
           },
@@ -532,7 +542,10 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
 
       if (p.left) return not(`${p.name} has left the school.`, "Has left");
       const given = a.do === "give";
-      const kindGives = k !== null && k.codes.includes(code);
+      // The Office's work ends with the place, whatever their kind gives (my_staffing(), 20261226140000), so from then it
+      // can be given to them by name, and there is nothing of their kind's to take away. A day before today is asked about today: the place may have ended since.
+      const officeEnded = code === departmentAccess(OFFICE_KEY) && k?.codes.includes(code) ? officeEndedOn(inDepartments.filter((d) => d.staffId === p.id), day > ctx.today ? day : ctx.today) : null;
+      const kindGives = k !== null && k.codes.includes(code) && officeEnded === null;
       // A place in Finance, Medical or Transport gives its access for the whole school, as a kind would, and a take-away wins over it
       // from its first day, so a place that begins after that day counts too (#967).
       // A place in the Office is no such source: no take-away wins over it, so the card is refused below. One dated
@@ -630,6 +643,10 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
           return not(`${payBy(paidBy, false)} (${FINANCE_GIVES}), so taking away only seeing them (${SEES_PAY}) would not stop it: ${stopThrough(FINANCE_GIVES, paidBy, own)}.`, "Shown another way");
         }
         const stops = own ? ownStops(own) : undefined;
+        if (officeEnded !== null && !own) {
+          const office = inDepartments.find((d) => d.staffId === p.id && d.key === OFFICE_KEY)!.department;
+          return not(`${officeEnded < ctx.today ? officeEndedWords(p.name, office, formatDate(officeEnded)) : officeEndsWords(p.name, office, formatDate(officeEnded))} So there is nothing to take away.`, "Nothing to take away");
+        }
         return not(
           `${k ? `${p.name}'s kind of account, ${k.name},` : "Their kind of account"} doesn't give that, so there is nothing to take away${stops?.end ? `: they were given it on its own, so end that instead (${at.words(own!)})` : stops?.lasts ? `: ${stops.lasts}` : ""}.`,
           "Nothing to take away",

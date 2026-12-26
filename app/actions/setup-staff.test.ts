@@ -385,6 +385,27 @@ describe("updateStaffMember", () => {
     });
   });
 
+  // Harsh, 26 December 2026: a teacher is in none of the Office, Finance, HR and IT, and the admin in the Office alone.
+  it("puts the words under the kind when a clerk still in the Office would become a teacher", async () => {
+    const refused = { code: "23514", hint: "staff_in_operations_department", details: '{"key": "office", "department": "Office"}' };
+    setup({ "staff.update": { error: refused }, "staff.select": { data: { kind_id: SUPPORT_KIND } }, "staff_kinds.select": teacherKind });
+    expect(await updateStaffMember("sunrise", PERSON, edit)).toEqual({
+      ok: false,
+      error: "They are in the Office, and someone on that kind of account can't be. End their place in the Office on the Departments page first, with today or an earlier day as its last day.",
+      field: "kind",
+    });
+  });
+
+  it("tells the admin to remove a place that has not begun, when a clerk joining Finance on 1 December would become a teacher", async () => {
+    const refused = { code: "23514", hint: "staff_in_operations_department", details: '{"key": "finance", "department": "Finance", "from": "2026-12-01"}' };
+    setup({ "staff.update": { error: refused }, "staff.select": { data: { kind_id: SUPPORT_KIND } }, "staff_kinds.select": teacherKind });
+    expect(await updateStaffMember("sunrise", PERSON, edit)).toEqual({
+      ok: false,
+      error: "They are to be in Finance from 1 December 2026, and someone on that kind of account can't be. Remove that place on the Departments page first.",
+      field: "kind",
+    });
+  });
+
   it("puts the words under the kind when a kind with no sign-in would leave a department with nobody who can sign in (#901)", async () => {
     const refused = { code: "23514", hint: "department_would_be_empty", details: '{"department_id": "d1", "department": "Finance", "from": "2026-11-21"}' };
     const toSupport = { ...edit, kindId: SUPPORT_KIND };

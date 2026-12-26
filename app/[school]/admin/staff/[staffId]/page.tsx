@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { permission, permissionSentence, PERMISSIONS } from "@/lib/permissions/catalogue";
-import { OFFICE_KEY, officeOutweighing } from "@/lib/school/departments";
+import { dayInWords } from "@/lib/school/dates";
+import { departmentAccess, OFFICE_KEY, officeEndedOn, officeOutweighing } from "@/lib/school/departments";
 import { isUuid } from "@/lib/school/sessions";
 import { schoolBySlug } from "@/lib/supabase/access";
 import { createClient } from "@/lib/supabase/server";
@@ -69,7 +70,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
       .eq("id", staffId)
       .eq("school_id", found.id)
       .maybeSingle(),
-    supabase.from("staff_kinds").select("id, name, built_in_key, no_sign_in, status, notice_days").eq("school_id", found.id).order("name"),
+    supabase.from("staff_kinds").select("id, name, codes, built_in_key, no_sign_in, status, notice_days").eq("school_id", found.id).order("name"),
     supabase
       .from("staff_designations")
       .select("id, name, kind_id, archived_at")
@@ -175,6 +176,14 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
     const office = officeOutweighing(a, officePlaces, person, today);
     return office === null ? undefined : copy.abilities.outweighed(office);
   };
+  // Their kind gives "admit children", and stopped giving it to them when their place in the Office ended; nothing to
+  // say once the admin has given it to them by name.
+  const admits = departmentAccess(OFFICE_KEY)!;
+  const byName = (readData(abilitiesRes) ?? []).some((a) => a.code === admits && a.given && a.valid_from <= today && (a.valid_to === null || a.valid_to >= today));
+  const officeEnded =
+    kind !== null && kind.built_in_key !== "admin" && kind.codes.includes(admits) && !byName
+      ? officeEndedOn(officePlaces.map((m) => ({ key: m.departments.built_in_key, from: m.valid_from, to: m.valid_to })), today)
+      : null;
   const abilities: AbilityView[] = (readData(abilitiesRes) ?? []).map((a) => ({
     id: a.id,
     what: sentence(a.code),
@@ -229,6 +238,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
         abilities={abilities}
         abilityChoices={abilityChoices}
         abilitiesOpen={abilitiesOpen}
+        abilitiesNote={officeEnded ? copy.abilities.officeEnded(view.name, officePlaces[0]!.departments.name, dayInWords(officeEnded) ?? officeEnded) : null}
         stands={stands}
         files={files}
         workingFiles={workingFiles}

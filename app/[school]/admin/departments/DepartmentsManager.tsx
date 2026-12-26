@@ -39,7 +39,7 @@ import {
   takeBackDepartmentJob,
 } from "@/app/actions/setup-departments";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
-import { accessHasTick, OFFICE_KEY } from "@/lib/school/departments";
+import { accessHasTick, keptOutByKind, OFFICE_KEY, otherOperationsPlace } from "@/lib/school/departments";
 import type { SetupResult } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
 import { ADMIN_COPY } from "../copy";
@@ -435,7 +435,10 @@ function AddMemberForm({
 }) {
   const words = copy.add;
   // Someone already in it on a day ahead is not offered again.
-  const choices = staff.filter((s) => !d.members.some((m) => m.staffId === s.id));
+  const free = staff.filter((s) => !d.members.some((m) => m.staffId === s.id));
+  // Nor someone whose kind of account keeps them out of it: a teacher, and the admin outside the Office.
+  const choices = free.filter((s) => keptOutByKind(s.role, d.builtInKey) === null);
+  const keptOut = choices.length < free.length ? <p className="text-[15px] leading-[1.5] text-muted">{words.keptOut(d.name, d.builtInKey === OFFICE_KEY)}</p> : null;
   const [staffId, setStaffId] = useState(choices[0]?.id ?? "");
   const [from, setFrom] = useState(() => todayInIndia());
   const [field, setField] = useState<"staff" | "from" | null>(null);
@@ -447,7 +450,8 @@ function AddMemberForm({
   const chosenPerson = choices.find((s) => s.id === chosen);
 
   if (staff.length === 0) return <p className="text-[15px] text-muted">{words.noStaff}</p>;
-  if (choices.length === 0) return null;
+  if (choices.length === 0) return keptOut;
+  const inAnother = chosenPerson === undefined ? null : otherOperationsPlace(chosenPerson.operations, { id: d.id, key: d.builtInKey }, from);
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -508,10 +512,15 @@ function AddMemberForm({
           frameClassName="w-full sm:w-auto"
         />
       </div>
+      {keptOut}
+      {/* The refusal under Person says the same words. */}
+      {chosenPerson !== undefined && inAnother !== null && field !== "staff" ? (
+        <p className="text-[15px] leading-[1.5] text-muted">{words.inAnother(chosenPerson.name, inAnother, todayInIndia())}</p>
+      ) : null}
       {chosenPerson !== undefined && !chosenPerson.signsIn ? (
         <p className="text-[15px] leading-[1.5] text-muted">{words.noSignInNote(chosenPerson.name, d.name)}</p>
       ) : null}
-      {chosenPerson !== undefined && chosenPerson.signsIn && d.access !== null ? (
+      {chosenPerson !== undefined && chosenPerson.signsIn && inAnother === null && d.access !== null ? (
         <p className="text-[15px] leading-[1.5] text-muted">
           {accessHasTick(d.access) && chosenPerson.takenAway.includes(d.access)
             ? words.accessTakenNote(chosenPerson.name, d.name, d.access)
