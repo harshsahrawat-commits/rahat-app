@@ -70,7 +70,11 @@ export const HOMEWORK_COPY = {
     removeAria: "Delete this homework",
     /** The box every delete opens first (components/app/ConfirmDelete.tsx): what goes, and what goes with it. */
     removeWhat: (label: string) => `the homework for ${label}`,
-    removeNote: (label: string) => `It goes from the page of every child in ${label}, and it can't be brought back.`,
+    /** `families`: how many handed something in for it through Rahat. */
+    removeNote: (label: string, families: number) =>
+      families === 0
+        ? `It goes from the page of every child in ${label}, and it can't be brought back.`
+        : `It goes from the page of every child in ${label}, with what ${families === 1 ? "one family" : `${families} families`} handed in, and it can't be brought back.`,
   },
 
   /** The children a piece is for, beside its form (HomeworkChildren.tsx). */

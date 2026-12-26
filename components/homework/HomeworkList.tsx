@@ -8,12 +8,16 @@
  * class's homework changes it and marks who did not do it, or null for one
  * the reader may only read; a family is given none. `fileAt` gives the address a
  * worksheet opens at, which differs between staff and a family; it opens in a
- * tab of its own, so the list stays where it was.
+ * tab of its own, so the list stays where it was. On one child's page
+ * `handedInFileAt` does the same for the photos his family handed in, and
+ * `foot` draws what stands under a piece there: the family's "Hand in".
  *
  * No hooks, so it renders on the server and in the family's pages alike.
  */
 
-import { homeworkByDay, notDoneLine, setLine, type HomeworkDay, type HomeworkItem } from "@/lib/homework/by-day";
+import type { ReactNode } from "react";
+import { HOMEWORK_LINK, HomeworkFileLinks } from "@/components/homework/HomeworkFileLinks";
+import { handedInLine, homeworkByDay, notDoneLine, setLine, type HomeworkDay, type HomeworkItem } from "@/lib/homework/by-day";
 import { HOMEWORK_PAST_DAYS } from "@/lib/homework/rules";
 import { PROSE } from "@/lib/page-frame";
 import { dayNamed } from "@/lib/recheck/copy";
@@ -21,12 +25,12 @@ import { dayNamed } from "@/lib/recheck/copy";
 type Shown<T> = {
   open?: (item: T) => string | null;
   fileAt: (fileId: string) => string;
+  /** Only where the list is one child's, since only then does a piece carry what was handed in. */
+  handedInFileAt?: (fileId: string) => string;
+  foot?: (item: T) => ReactNode;
   /** As many days a row as there is room for, measured on the list's own column (#94). */
   wide?: boolean;
 };
-
-const LINK =
-  "inline-flex min-h-[44px] items-center rounded text-[15px] underline decoration-1 underline-offset-4 hover:decoration-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
 
 export default function HomeworkList<T extends HomeworkItem>({
   items,
@@ -54,7 +58,7 @@ export default function HomeworkList<T extends HomeworkItem>({
   );
 }
 
-function Days<T extends HomeworkItem>({ days, open, fileAt, wide = false }: { days: readonly HomeworkDay<T>[] } & Shown<T>) {
+function Days<T extends HomeworkItem>({ days, open, fileAt, handedInFileAt, foot, wide = false }: { days: readonly HomeworkDay<T>[] } & Shown<T>) {
   const list = (
     <ul className={`mt-4 grid items-start gap-x-6 gap-y-8 ${wide ? "@3xl:grid-cols-2 @6xl:grid-cols-3" : ""}`}>
       {days.map((d) => (
@@ -68,25 +72,22 @@ function Days<T extends HomeworkItem>({ days, open, fileAt, wide = false }: { da
                   <div className="min-w-0 flex-1 basis-[16rem]">
                     <p className="text-[18px] font-medium text-text">{item.title}</p>
                     <p className={`mt-1 whitespace-pre-line break-words text-[18px] leading-[1.55] text-text ${PROSE}`}>{item.body}</p>
-                    {item.files.length > 0 ? (
-                      <ul aria-label={`Worksheets for ${item.title}`} className="flex flex-wrap gap-x-5">
-                        {item.files.map((f) => (
-                          <li key={f.id} className="min-w-0">
-                            <a href={fileAt(f.id)} target="_blank" rel="noreferrer" className={`${LINK} max-w-full [overflow-wrap:anywhere] text-text decoration-muted/60`}>
-                              {f.name}
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
+                    <HomeworkFileLinks label={`Worksheets for ${item.title}`} files={item.files} at={fileAt} />
+                    {item.handedIn && handedInFileAt ? (
+                      <div className="mt-1">
+                        <p className="text-[15px] font-medium text-text">{handedInLine(item.handedIn)}</p>
+                        <HomeworkFileLinks label={`Handed in for ${item.title}`} files={item.handedIn.files} at={handedInFileAt} />
+                      </div>
                     ) : null}
                     {notDoneLine(item) ? <p className="mt-1 text-[15px] font-medium text-text">{notDoneLine(item)}</p> : null}
                     <p className="mt-1 text-[15px] text-muted">{setLine(item)}</p>
+                    {foot?.(item)}
                   </div>
                   {href ? (
                     <a
                       href={href}
                       aria-label={`Open ${item.title} homework due ${dayNamed(item.dueOn)}`}
-                      className={`${LINK} text-muted decoration-muted/40 hover:text-text`}
+                      className={`${HOMEWORK_LINK} text-muted decoration-muted/40 hover:text-text`}
                     >
                       Open
                     </a>

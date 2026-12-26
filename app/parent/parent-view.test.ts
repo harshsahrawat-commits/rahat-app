@@ -576,6 +576,9 @@ describe("the parent surface's data path", () => {
       "parent_child_remarks",
       "parent_child_homework",
       "homework_files",
+      "parent_child_handed_in",
+      "hand_in_homework",
+      "homework_handed_in",
       "parent_child_documents",
       "issued_documents",
     ];

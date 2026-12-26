@@ -1,6 +1,6 @@
 ---
-purpose: Homework as built. A teacher sets a class homework with the day it is due and up to five worksheets or photos, and every family of the class has one notification for it and reads it on their child's page. Once it is due the teacher can mark who did not do it. The tables and functions, who sets, changes, deletes, marks and reads what, how long it shows, the screens, and what is not built
-read_when: Changing the homework, homework_files or homework_not_done tables, set_homework(), change_homework(), delete_homework(), mark_homework_not_done(), homework_class(), groups_i_set_homework(), parent_child_homework(), child_homework(), homework_file(), who sets or reads homework, a homework notification or Clear all, the Homework page or its side-menu row, the Homework part of a child's page or of Your Class, or the homework endpoints
+purpose: Homework as built. A teacher sets a class homework with the day it is due and up to five worksheets or photos, and every family of the class has one notification for it and reads it on their child's page. Once it is due the teacher can mark who did not do it. Where the school chooses it, a family can also hand the finished work in as photos or a PDF. The tables and functions, who sets, changes, deletes, marks, hands in and reads what, how long it shows, the screens, and what is not built
+read_when: Changing the homework, homework_files, homework_not_done, homework_handed_in or homework_handed_in_files tables, the homework_hand_in setting, hand_in_homework(), set_homework(), change_homework(), delete_homework(), mark_homework_not_done(), homework_class(), groups_i_set_homework(), parent_child_homework(), child_homework(), homework_file(), who sets or reads homework, a homework notification or Clear all, the Homework page or its side-menu row, the Homework part of a child's page or of Your Class, or the homework endpoints
 kind: living
 verified: 2026-12-26 at 9f28bdc
 ---
@@ -15,7 +15,9 @@ of his own, so his family reads it for him.
 
 **Paper and Rahat go together** (the owner, 22 December 2026): the teacher
 still hands the sheet over in class, and also adds it here, so the family has
-it even if the child loses the paper.
+it even if the child loses the paper. How the finished work comes back is each
+school's choice, "On paper" or "Online too"
+([Handing it in](#handing-it-in)).
 
 The owner asked for it on 22 December 2026 ("build transport and homework
 now"; trips come later). "Class" on these screens is the word a teacher uses
@@ -24,8 +26,8 @@ and "French, 7-A and 7-B" are each one.
 
 ## The rules
 
-The database holds every one of them (`20261223110000_homework.sql`); the
-screens say the same thing earlier and in words.
+The database holds every one of them (`20261223110000_homework.sql`, and
+`20261224180000_homework_handed_in_online.sql` for handing it in); the screens say the same thing earlier and in words.
 
 | Rule | Where |
 |---|---|
@@ -71,6 +73,10 @@ opened before shows the mark. It waits with that while a homework form holds
 words, a day or worksheets that are not saved, because a read that fails would
 take them away (`app/[school]/homework/read-again.ts`).
 
+**What a family handed in** is read by the same people: that child's own
+family, the staff who read the child's homework, and, for the whole class
+beside the piece, whoever may change it.
+
 There is no list of homework teacher by teacher for the principal or the
 admin: Rahat never watches a teacher's work item by item. They meet homework on
 a child's own page.
@@ -96,25 +102,58 @@ day, and opens the child's page at Homework.
   absent today and a leave corrected after its month was paid. Clearing takes
   the notification away and nothing else: the homework stays on the child's
   page, and the notice on Notices.
-- **It goes by itself** once the due day is over or the piece is deleted.
+- **It goes by itself** once the due day is over, the piece is deleted, or the
+  family has handed it in through Rahat.
 - **A changed piece does not come back** as a second notification; the child's
   page says when it was changed.
+
+## Handing it in
+
+Every school starts on **"On paper"**: finished homework comes back on paper.
+The admin can choose **"Online too"** in School set-up, Settings, under
+Homework (`homework_hand_in`). It is never online only, and either way the
+family has the homework itself in Rahat (the owner, 22 December 2026).
+
+On Wednesday Aarav's mother photographs his page and presses "Hand in" under
+the piece on his page. Mrs Rao opens the piece and reads "Handed in on 6
+January" beside Aarav, with the photo to open. Dev hands his in on paper.
+
+- **Who and when:** the child's confirmed family, for a piece on the child's
+  page, so up to 30 days after its due day, until the child has left the
+  school (`hand_in_homework()`).
+- **What:** one to five photos (JPEG or PNG) or PDFs of up to 10 MB each,
+  uploaded by the parent handing it in.
+- **Handing in again** ("Change") puts the new list in place of the old one,
+  and the page says "Changed on 7 January".
+- **Neither parent undoes the other's by accident.** When Aarav's father handed
+  in a photo while his mother had the page open, hers is not put in its place:
+  her list takes his in, says so, and waits for another press.
+- **A "Not done" mark comes off** once a photo or PDF that was not there before
+  comes in, since there is new work to look at; the teacher can put it back.
+  A new order, or one photo less, leaves the mark.
+- **Nobody is ever called missing.** Rahat cannot know what came back on
+  paper, so no screen or function lists who has not handed in.
+- **The teacher is not told of each one.** They find them beside the names, also
+  before the due day.
+- **A school that goes back to "On paper"** keeps what was handed in, readable
+  as before; families only stop handing in.
 
 ## The screens
 
 | Screen | For | File |
 |---|---|---|
 | Homework, a row of the side menu | Whoever sets some class homework today | `app/[school]/homework/page.tsx` |
-| Change homework, with the class's children and "Not done" beside each | A teacher of the class, its substitute today, the admin | `app/[school]/homework/[homeworkId]/page.tsx` |
+| Change homework, with the class's children, "Not done" beside each and what was handed in under the name | A teacher of the class, its substitute today, the admin | `app/[school]/homework/[homeworkId]/page.tsx` |
 | Homework, on a child's page | The readers above, once there is some | `app/[school]/students/[studentId]/page.tsx` |
 | Homework, in Your Class | The Class teacher | `app/[school]/your-class/page.tsx` |
-| Homework, on the family's page of the child | The family | `app/parent/HomeworkSection.tsx` |
+| Homework, on the family's page of the child, with "Hand in" under each piece where the school takes it online too | The family | `app/parent/HomeworkSection.tsx`, `app/parent/HandIn.tsx` |
+| Homework, in School set-up, Settings: "On paper" or "Online too" | The admin | `app/[school]/admin/settings/SettingsManager.tsx` |
 
 The family's page reads `GET /api/parent/children/[studentId]/homework`
 (`lib/parent/homework.ts` is its contract), so the phone apps can use the same
 endpoint.
 
-## The worksheets
+## The files
 
 `homework_files` holds what is on a piece now, with its name and place, and
 keeps the row of one taken off (`removed_at`). A worksheet goes on in two
@@ -139,18 +178,29 @@ teacher has just taken off, the new tab says why in words
 shared with whatever else staff add for families: `components/documents/AddFiles.tsx`,
 `lib/documents/staff-files.ts` and `lib/documents/serve-upload.ts`.
 
+A family's photo or PDF of finished work takes the same two steps
+(`lib/homework/hand-in.ts`, with the upload a notice's asked-for file uses,
+`lib/documents/signing/family-files.ts`): `POST …/hand-in/files/link`, then
+`…/hand-in/files`, which takes the place it was taken out of a photo as for a
+worksheet, and `…/hand-in` gives the whole list to the teacher. A photo is made
+smaller in the browser first, unless the browser cannot redraw it
+(`app/parent/hand-in-photo.ts`). It is measured by its shorter side, so several
+pages joined into one long picture stay readable. It opens through
+`/api/homework/handed-in/[fileId]` for staff and
+`/api/parent/children/[studentId]/homework/handed-in/[fileId]` for the family,
+both asking `homework_handed_in_file()`.
+
 A file that is refused leaves the store at once, and one that came up and was
 never kept, because the page was closed first, goes a day later. The clock
 erases an upload no piece has used, 30 days after it arrived, and a
-worksheet's bytes 30 days after it was taken off or its piece was deleted
+worksheet's or a handed-in file's bytes 30 days after it was taken off or
+replaced, or its piece was deleted
 (`documents_file_in_use()`), as it does the Workspace's uploads.
 
 ## What is not built
 
-- Handing finished homework in through Rahat, where a school takes it online
-  too: the database keeps it (`homework_hand_in`, `hand_in_homework()`,
-  migration 20261224180000) and the screens come next.
-- Marking homework.
+- Marks or comments on finished homework in Rahat, or a list of who has not
+  handed in.
 - Asking Rahat about homework in the bar, beyond opening the page ("open
   homework").
 - A stop for Classes 1 and 2, for which the national School Bag Policy 2020

@@ -1,6 +1,6 @@
 /**
  * What a child's page and Your Class show of homework: who gets "Change" on a
- * piece, and whose name stands under it. Who may read which piece is the
+ * piece, whose name stands under it, and what a family handed in for it. Who may read which piece is the
  * database's rule, tested on a real one (supabase/rls.integration.test.ts).
  */
 import { describe, expect, it } from "vitest";
@@ -56,6 +56,14 @@ describe("a child's homework on the staff side", () => {
     expect(read.map((p) => p.notDoneAt)).toEqual(["2027-01-07T04:30:00Z", null]);
   });
 
+  it("hands on what Aarav's family handed in and when, and says nothing of the piece they did not", async () => {
+    const handedIn = [{ homework_id: "h1", handed_in_at: "2027-01-06T14:00:00Z", changed_at: null, files: [{ id: "g1", file: "u1", name: "Page 12.jpg", type: "image/jpeg" }] }];
+    const { actor, supabase } = as("teacher", "staff-rao", [HINDI], { "rpc.child_handed_in": { data: handedIn } });
+    const read = await readChildHomework(actor, "aarav");
+    expect(read.map((p) => p.handedIn)).toEqual([{ at: "2027-01-06T14:00:00Z", changedAt: null, files: [{ id: "g1", name: "Page 12.jpg" }] }, null]);
+    expect(supabase.callsFor("rpc.child_handed_in").map((c) => c.args[0])).toEqual([{ stu: "aarav" }]);
+  });
+
   it("lets the principal read and change nothing", async () => {
     const read = await readChildHomework(as("principal", "staff-principal", []).actor, "aarav");
     expect(read.map((p) => p.mayChange)).toEqual([false, false]);
@@ -80,8 +88,10 @@ describe("a child's homework on the staff side", () => {
   });
 
   it("says a failed read is a failure, never an empty list", async () => {
-    const { actor } = as("teacher", "staff-rao", [HINDI], { "rpc.child_homework": { data: null, error: { message: "boom" } } });
-    await expect(readChildHomework(actor, "aarav")).rejects.toThrow();
+    for (const broken of ["rpc.child_homework", "rpc.child_handed_in"]) {
+      const { actor } = as("teacher", "staff-rao", [HINDI], { [broken]: { data: null, error: { message: "boom" } } });
+      await expect(readChildHomework(actor, "aarav"), broken).rejects.toThrow();
+    }
   });
 });
 
@@ -97,10 +107,23 @@ describe("a piece's children, for its own teacher", () => {
       },
     });
     expect(await readHomeworkChildren(actor, "h1")).toEqual([
-      { id: "s-dev", name: "Dev Kumar", rollNo: "2", notDone: true },
-      { id: "s-aarav", name: "Aarav Mehta", rollNo: "10", notDone: false },
-      { id: "s-new", name: "Anya Bose", rollNo: null, notDone: false },
+      { id: "s-dev", name: "Dev Kumar", rollNo: "2", notDone: true, handedIn: null },
+      { id: "s-aarav", name: "Aarav Mehta", rollNo: "10", notDone: false, handedIn: null },
+      { id: "s-new", name: "Anya Bose", rollNo: null, notDone: false, handedIn: null },
     ]);
+  });
+
+  it("puts what Aarav's family handed in under his name, and nothing under Dev's, who handed his in on paper", async () => {
+    const responses = {
+      "rpc.homework_class": { data: [{ student_id: "s-aarav", full_name: "Aarav Mehta", roll_no: "1", not_done_at: null }, { student_id: "s-dev", full_name: "Dev Kumar", roll_no: "2", not_done_at: null }] },
+      "rpc.homework_class_handed_in": { data: [{ student_id: "s-aarav", handed_in_at: "2027-01-06T14:00:00Z", changed_at: null, files: [{ id: "g1", file: "u1", name: "Page 12.jpg", type: "image/jpeg" }] }] },
+    };
+    const { actor, supabase } = as("teacher", "staff-rao", [HINDI], responses);
+    expect((await readHomeworkChildren(actor, "h1")).map((c) => [c.name, c.handedIn])).toEqual([
+      ["Aarav Mehta", { at: "2027-01-06T14:00:00Z", changedAt: null, files: [{ id: "g1", name: "Page 12.jpg" }] }],
+      ["Dev Kumar", null],
+    ]);
+    expect(supabase.callsFor("rpc.homework_class_handed_in").map((c) => c.args[0])).toEqual([{ p_homework: "h1" }]);
   });
 });
 

@@ -85,6 +85,7 @@ async function request<T>(
 
   if (body?.ok !== true) {
     const error = typeof body?.error === "string" ? body.error : UNREACHABLE;
+    if (body?.moved === true) return { ok: false, error, moved: true };
     // The endpoints answer 404 only when the address isn't the family's; the page then says so, not "Couldn't load" (#419).
     return status === 404 && error !== UNREACHABLE ? { ok: false, error, notYours: true } : { ok: false, error };
   }
@@ -188,6 +189,33 @@ export function fetchHomework(studentId: string): Promise<Loaded<ChildHomework>>
 /** Where a worksheet or photo on a piece of the child's homework opens. */
 export function homeworkFileAt(studentId: string, fileId: string): string {
   return `/api/parent/children/${encodeURIComponent(studentId)}/homework/files/${encodeURIComponent(fileId)}`;
+}
+
+/** Where a photo or PDF the family handed in for the child opens. */
+export function handedInFileAt(studentId: string, fileId: string): string {
+  return `/api/parent/children/${encodeURIComponent(studentId)}/homework/handed-in/${encodeURIComponent(fileId)}`;
+}
+
+const handInAt = (studentId: string, homeworkId: string) =>
+  `/api/parent/children/${encodeURIComponent(studentId)}/homework/${encodeURIComponent(homeworkId)}/hand-in`;
+
+/** A one-time link to upload one photo or PDF of finished homework; the bytes then go with sendFileBytes. */
+export function askHandInLink(studentId: string, homeworkId: string, input: { type: string; size: number }): Promise<Loaded<{ fileId: string; url: string }>> {
+  return request(`${handInAt(studentId, homeworkId)}/files/link`, (b) => ({ fileId: String(b.fileId), url: String(b.url) }), post(input));
+}
+
+/** Keeps the file just sent with that link as the parent's; the teacher gets it only with handInHomework. */
+export function keepHandInFile(
+  studentId: string,
+  homeworkId: string,
+  input: { fileId: string; type: string; name: string },
+): Promise<Loaded<{ fileId: string; name: string }>> {
+  return request(`${handInAt(studentId, homeworkId)}/files`, (b) => ({ fileId: String(b.fileId), name: String(b.name) }), post(input));
+}
+
+/** Hands the child's homework in with these files, in this order, in place of the ones the page showed as handed in; refused with `moved` when others are there now. */
+export function handInHomework(studentId: string, homeworkId: string, files: readonly string[], shown: readonly string[]): Promise<Loaded<null>> {
+  return request(handInAt(studentId, homeworkId), () => null, post({ files, shown }));
 }
 
 /** One child's results: every test the school has shared, in every session, newest first. */

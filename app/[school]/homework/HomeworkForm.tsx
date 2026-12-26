@@ -46,8 +46,8 @@ type Props = {
   back: string;
 } & (
   | { mode: "set"; classes: HomeworkClass[] }
-  /** One piece, in the class it was set for. */
-  | { mode: "change"; of: HomeworkClass; piece: { id: string; body: string; dueOn: string; changedAt: string | null; files: AddedFile[] } }
+  /** One piece, in the class it was set for, and how many families handed something in for it. */
+  | { mode: "change"; of: HomeworkClass; piece: { id: string; body: string; dueOn: string; changedAt: string | null; files: AddedFile[] }; handedIn: number }
 );
 
 export default function HomeworkForm(props: Props) {
@@ -226,7 +226,7 @@ export default function HomeworkForm(props: Props) {
             label={ONE.remove}
             ariaLabel={ONE.removeAria}
             what={ONE.removeWhat(props.of.label)}
-            note={ONE.removeNote(props.of.label)}
+            note={ONE.removeNote(props.of.label, props.handedIn)}
             pending={busy}
             error={deleteError}
             onConfirm={() => run(() => deleteHomework(slug, props.piece.id), setDeleteError)}

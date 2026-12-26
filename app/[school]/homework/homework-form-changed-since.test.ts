@@ -41,6 +41,7 @@ const drawn = (piece: { body: string; dueOn: string; changedAt: string }) =>
         mode: "change",
         of: { id: "g-hindi-4a", label: "Hindi, 4-A", days },
         piece: { id: "h-1", files: [], ...piece },
+        handedIn: 0,
       }),
     ),
   );

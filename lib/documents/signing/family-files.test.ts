@@ -7,17 +7,21 @@
 // give_notice_file(), notice_files_read), proven in the tenant-isolation
 // suite.
 
+import { createHash } from "node:crypto";
+import sharp from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
-const { mockSignedUpload, mockDownload, mockList } = vi.hoisted(() => ({
+const { mockSignedUpload, mockDownload, mockUpload, mockRemove, mockList } = vi.hoisted(() => ({
   mockSignedUpload: vi.fn(),
   mockDownload: vi.fn(),
+  mockUpload: vi.fn(),
+  mockRemove: vi.fn(),
   mockList: vi.fn(),
 }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
-    storage: { from: () => ({ createSignedUploadUrl: mockSignedUpload, download: mockDownload, list: mockList }) },
+    storage: { from: () => ({ createSignedUploadUrl: mockSignedUpload, download: mockDownload, upload: mockUpload, remove: mockRemove, list: mockList }) },
   }),
 }));
 
@@ -42,12 +46,15 @@ const item = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 const db = (responses: MockResponses) => createMockSupabase({ user: { id: ME }, responses });
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+/** A plain picture with nothing written beside it. */
+const PNG = new Uint8Array(await sharp({ create: { width: 4, height: 3, channels: 3, background: "#f4f1e8" } }).png({ palette: false }).toBuffer());
 const blob = (bytes: Uint8Array) => ({ arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) });
 
 beforeEach(() => {
   mockSignedUpload.mockReset();
   mockDownload.mockReset();
+  mockUpload.mockReset().mockResolvedValue({ data: {}, error: null });
+  mockRemove.mockReset().mockResolvedValue({ data: [], error: null });
   mockList.mockReset();
 });
 
@@ -76,13 +83,13 @@ describe("the rules for a family's file", () => {
 describe("familyFileLink", () => {
   const input = { noticeId: NOTICE, studentId: CHILD, userId: ME, type: "image/png", size: 2048 };
 
-  it("makes a one-time link into the parent's own folder for a notice that asks the family for a file", async () => {
+  it("makes a one-time link to where the parent's files come up, never to the file's own address, for a notice that asks the family for a file", async () => {
     mockSignedUpload.mockImplementation(async (path: string) => ({ data: { token: "tok", signedUrl: `https://store.test/${path}?token=tok` }, error: null }));
     const out = await familyFileLink(db({ "rpc.family_notice_items": { data: [item()] } }) as never, input, COULDNT);
     expect(out).toMatchObject({ ok: true });
     const { fileId, url } = out as { fileId: string; url: string };
-    expect(url).toBe(`https://store.test/${SCHOOL}/uploads/${ME}/${fileId}.png?token=tok`);
-    expect(mockSignedUpload).toHaveBeenCalledWith(`${SCHOOL}/uploads/${ME}/${fileId}.png`);
+    expect(url).toBe(`https://store.test/arriving/${SCHOOL}/uploads/${ME}/${fileId}.png?token=tok`);
+    expect(mockSignedUpload).toHaveBeenCalledWith(`arriving/${SCHOOL}/uploads/${ME}/${fileId}.png`);
   });
 
   it("refuses a wrong kind or size, a notice that asks nothing of the family, and a withdrawn one, making no link", async () => {
@@ -104,15 +111,48 @@ describe("familyFileLink", () => {
 describe("giveFamilyFile", () => {
   const input = { noticeId: NOTICE, studentId: CHILD, userId: ME, fileId: FILE.toUpperCase(), type: "image/png", name: "aadhaar.png" };
 
-  it("reads the stored bytes, fingerprints them, and records and gives the file as the parent", async () => {
+  it("reads the stored bytes where they came up, keeps them in the parent's own folder, fingerprints them, and records and gives the file as the parent", async () => {
     mockDownload.mockResolvedValue({ data: blob(PNG), error: null });
     const supabase = db({ "rpc.family_notice_items": { data: [item()] }, "rpc.record_family_upload": { data: FILE }, "rpc.give_notice_file": { data: id(60) } });
     expect(await giveFamilyFile(supabase as never, input, COULDNT)).toEqual({ ok: true });
-    expect(mockDownload).toHaveBeenCalledWith(`${SCHOOL}/uploads/${ME}/${FILE}.png`);
+    expect(mockDownload.mock.calls).toEqual([[`arriving/${SCHOOL}/uploads/${ME}/${FILE}.png`]]);
+    expect(mockUpload.mock.calls[0]![0]).toBe(`${SCHOOL}/uploads/${ME}/${FILE}.png`);
+    expect(mockRemove.mock.calls).toEqual([[[`arriving/${SCHOOL}/uploads/${ME}/${FILE}.png`]]]);
     const recorded = supabase.callsFor("rpc.record_family_upload")[0]!.args[0] as Record<string, string>;
     expect(recorded).toMatchObject({ p_school_id: SCHOOL, p_file_id: FILE, p_original_name: "aadhaar.png" });
     expect(recorded.p_sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(supabase.callsFor("rpc.give_notice_file")[0]!.args[0]).toEqual({ p_notice: NOTICE, p_student: CHILD, p_file: FILE });
+  });
+
+  it("a photo Aarav's mother took at home reaches the school without the place it was taken, upright, and is fingerprinted as it is kept", async () => {
+    const taken = new Uint8Array(
+      await sharp({ create: { width: 40, height: 30, channels: 3, background: "#f4f1e8" } })
+        .withExif({ IFD3: { GPSLatitudeRef: "N", GPSLatitude: "28/1 36/1 50/1" } })
+        .withMetadata({ orientation: 6 })
+        .jpeg()
+        .toBuffer(),
+    );
+    expect(Buffer.from((await sharp(taken).metadata()).exif!).toString("latin1")).toContain("N\0");
+    mockDownload.mockResolvedValue({ data: blob(taken), error: null });
+    const supabase = db({ "rpc.family_notice_items": { data: [item()] }, "rpc.record_family_upload": { data: FILE }, "rpc.give_notice_file": { data: id(60) } });
+    expect(await giveFamilyFile(supabase as never, { ...input, type: "image/jpeg", name: "aadhaar.jpg" }, COULDNT)).toEqual({ ok: true });
+    const [path, kept, options] = mockUpload.mock.calls[0]! as [string, Uint8Array, unknown];
+    expect(path).toBe(`${SCHOOL}/uploads/${ME}/${FILE}.jpg`);
+    expect(options).toEqual({ contentType: "image/jpeg" });
+    const after = await sharp(kept).metadata();
+    expect(after.orientation).toBe(6);
+    expect(Buffer.from(after.exif!).toString("latin1")).not.toContain("N\0");
+    const recorded = supabase.callsFor("rpc.record_family_upload")[0]!.args[0] as Record<string, string>;
+    expect(recorded.p_sha256).toBe(createHash("sha256").update(kept).digest("hex"));
+  });
+
+  it("gives nothing when the clean copy of her photo could not be kept", async () => {
+    const noted = new Uint8Array(await sharp({ create: { width: 4, height: 3, channels: 3, background: "#f4f1e8" } }).withMetadata({ orientation: 6 }).jpeg().toBuffer());
+    mockDownload.mockResolvedValue({ data: blob(noted), error: null });
+    mockUpload.mockResolvedValue({ data: null, error: new Error("store down") });
+    const supabase = db({ "rpc.family_notice_items": { data: [item()] } });
+    expect(await giveFamilyFile(supabase as never, { ...input, type: "image/jpeg" }, COULDNT)).toEqual({ ok: false, error: COULDNT });
+    expect(supabase.callsFor("rpc.record_family_upload")).toHaveLength(0);
   });
 
   it("refuses bytes that aren't the photo they claim to be, recording nothing", async () => {

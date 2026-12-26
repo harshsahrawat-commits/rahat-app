@@ -2,12 +2,14 @@
  * A family's upload in answer to a notice that names the file (the signing
  * tail's S6; docs/documents.md, section 4, "A file families upload": parents
  * upload only what the school asks for). A confirmed parent asks for a one-time link,
- * their browser or phone sends the file straight to their own folder of
+ * their browser or phone sends the file straight to where files come up in
  * workspace-files with it, and Rahat's server then reads the stored bytes,
- * checks they are the photo or PDF they claim to be, fingerprints them, has
- * the database record the file as theirs (record_family_upload()) and gives it
- * to the notice for that child (give_notice_file()), which marks the family
- * done unless they also have a form to sign.
+ * checks they are the photo or PDF they claim to be, takes the place a photo
+ * was taken out of it and keeps what is left in the parent's own folder
+ * (../arrived-file.ts), fingerprints that, has the database record the file as
+ * theirs (record_family_upload()) and gives it to the notice for that child
+ * (give_notice_file()), which marks the family done unless they also have a
+ * form to sign.
  *
  * Every read and write that decides who may do what runs as the parent; the
  * secret-key client only makes the upload link and reads the bytes back,
@@ -21,10 +23,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/database.types";
 import { isUuid } from "@/lib/school/sessions";
-import { WORKSPACE_BUCKET } from "../rules";
+import { arrivedFile } from "../arrived-file";
+import { arrivingPath, WORKSPACE_BUCKET } from "../rules";
 import { FAMILY_FILE_WORDS } from "../words";
 import { CLOSE_WORDS } from "@/lib/notices/closing";
-import { FAMILY_FILE_MAX_BYTES, FAMILY_FILE_TYPES, familyFileProblem, isFamilyFileType, type FamilyFileType } from "./family-file-rules";
+import { FAMILY_FILE_TYPES, familyFileProblem, isFamilyFileType, type FamilyFileType } from "./family-file-rules";
 
 export { FAMILY_FILE_TYPES, type FamilyFileType } from "./family-file-rules";
 
@@ -71,12 +74,53 @@ async function findAsk(db: Db, noticeId: string, studentId: string, couldnt: str
 /** The link: the file's id, and the address its bytes go to with a plain PUT (Supabase Storage's signed upload). */
 export type FamilyFileLink = { ok: true; fileId: string; url: string };
 
+/** A one-time link that takes one file of that type to where the parent's files come up; null when it can't be made. The caller first decides whether anything is asked of them. */
+export async function familyUploadLink(schoolId: string, userId: string, type: FamilyFileType): Promise<FamilyFileLink | null> {
+  try {
+    const fileId = randomUUID();
+    const signed = await createAdminClient().storage.from(WORKSPACE_BUCKET).createSignedUploadUrl(arrivingPath(familyUploadPath(schoolId, userId, fileId, type)));
+    if (signed.error || !signed.data) throw signed.error ?? new Error("no upload link");
+    return { ok: true, fileId, url: signed.data.signedUrl };
+  } catch (error) {
+    console.error("[family-files] couldn't make an upload link:", error);
+    return null;
+  }
+}
+
+/**
+ * Checks what a parent sent with that link, takes the place it was taken out
+ * of a photo and keeps what is left in their own folder (arrived-file.ts),
+ * fingerprints that, and has the database record the file as the parent's
+ * (record_family_upload()). Gives the name it is kept under, or why not, for
+ * the caller's own words.
+ */
+export async function recordFamilyFile(
+  db: Db,
+  input: { schoolId: string; userId: string; fileId: string; type: FamilyFileType; name: unknown },
+): Promise<{ ok: true; name: string } | { ok: false; why: "couldnt" | "size" | "notThat" | "notYours" }> {
+  const arrived = await arrivedFile(familyUploadPath(input.schoolId, input.userId, input.fileId, input.type), input.type);
+  if (!arrived.ok) return { ok: false, why: arrived.why === "failed" ? "couldnt" : arrived.why };
+
+  const name = familyFileName(input.name, input.type);
+  const recorded = await db.rpc("record_family_upload", {
+    p_school_id: input.schoolId,
+    p_file_id: input.fileId,
+    p_original_name: name,
+    p_sha256: createHash("sha256").update(arrived.bytes).digest("hex"),
+  });
+  if (recorded.error) {
+    console.error("[family-files] recording the upload failed:", recorded.error);
+    return { ok: false, why: recorded.error.code === "42501" ? "notYours" : "couldnt" };
+  }
+  return { ok: true, name };
+}
+
 /**
  * A one-time link to upload the file a notice asks of the family for one
- * child, into the parent's own folder, made with the secret key once their
- * own read finds the notice asks it. The parent's page and the phone apps send
- * the bytes to its address with a plain PUT, holding no Supabase client of
- * their own, and then give the file with giveFamilyFile().
+ * child, made with the secret key once their own read finds the notice asks
+ * it. The parent's page and the phone apps send the bytes to its address with
+ * a plain PUT, holding no Supabase client of their own, and then give the file
+ * with giveFamilyFile().
  */
 export async function familyFileLink(
   db: Db,
@@ -87,16 +131,7 @@ export async function familyFileLink(
   if (problem) return { ok: false, error: FAMILY_FILE_WORDS.errors[problem] };
   const ask = await findAsk(db, input.noticeId, input.studentId, couldnt);
   if (!ask.ok) return ask;
-  try {
-    const fileId = randomUUID();
-    const path = familyUploadPath(ask.schoolId, input.userId, fileId, input.type as FamilyFileType);
-    const signed = await createAdminClient().storage.from(WORKSPACE_BUCKET).createSignedUploadUrl(path);
-    if (signed.error || !signed.data) throw signed.error ?? new Error("no upload link");
-    return { ok: true, fileId, url: signed.data.signedUrl };
-  } catch (error) {
-    console.error("[family-files] couldn't make an upload link:", error);
-    return { ok: false, error: couldnt };
-  }
+  return (await familyUploadLink(ask.schoolId, input.userId, input.type as FamilyFileType)) ?? { ok: false, error: couldnt };
 }
 
 /**
@@ -118,29 +153,8 @@ export async function giveFamilyFile(
   const ask = await findAsk(db, input.noticeId, input.studentId, couldnt);
   if (!ask.ok) return ask;
 
-  let bytes: Uint8Array;
-  try {
-    const got = await createAdminClient().storage.from(WORKSPACE_BUCKET).download(familyUploadPath(ask.schoolId, input.userId, fileId, type));
-    if (got.error || !got.data) throw got.error ?? new Error("nothing there");
-    bytes = new Uint8Array(await got.data.arrayBuffer());
-  } catch (error) {
-    console.error("[family-files] the upload did not arrive:", error);
-    return { ok: false, error: couldnt };
-  }
-  if (bytes.length > FAMILY_FILE_MAX_BYTES) return { ok: false, error: FAMILY_FILE_WORDS.errors.size };
-  if (!looksLikeFamilyFile(bytes, type)) return { ok: false, error: FAMILY_FILE_WORDS.errors.notThat };
-
-  const sha256 = createHash("sha256").update(bytes).digest("hex");
-  const recorded = await db.rpc("record_family_upload", {
-    p_school_id: ask.schoolId,
-    p_file_id: fileId,
-    p_original_name: familyFileName(input.name, type),
-    p_sha256: sha256,
-  });
-  if (recorded.error) {
-    console.error("[family-files] recording the upload failed:", recorded.error);
-    return { ok: false, error: recorded.error.code === "42501" ? FAMILY_FILE_WORDS.errors.notYours : couldnt };
-  }
+  const kept = await recordFamilyFile(db, { schoolId: ask.schoolId, userId: input.userId, fileId, type, name: input.name });
+  if (!kept.ok) return { ok: false, error: kept.why === "couldnt" ? couldnt : FAMILY_FILE_WORDS.errors[kept.why] };
   const given = await db.rpc("give_notice_file", { p_notice: input.noticeId, p_student: input.studentId, p_file: fileId });
   if (given.error) {
     console.error("[family-files] giving the file failed:", given.error);
