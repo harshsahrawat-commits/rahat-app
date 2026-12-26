@@ -16,7 +16,7 @@
 
 import { ALSO_NAMES, COMMON_WORDS, MORE_COMMON_WORDS } from "./common-words";
 import { ASKS, DOERS, DOES, EVENTS, HOW_OFTEN, canMeet, everydayPiece, pieceBeforeSurname, isVerb, type Piece } from "./everyday-piece";
-import { aTown, everydayWord } from "./everyday-words";
+import { aTown, everydayWord, namesakeOfATown } from "./everyday-words";
 import { FILLER, nameKey, numberAt, words } from "./spoken-marks";
 
 /** The most words of one piece asked about at once: a sentence about three classmates and one more. */
@@ -245,13 +245,13 @@ const EVERYDAY_TOGETHER = 1 / 3;
 const FIRST_OF_TWO = new Set([...EVENTS, ..."roll spelling world talent story quiz flag folk premier asia drawing singing prize street stage".split(" ")]);
 /** Of these, the subjects, which stand alone as well: "In Maths Call Yan helped" is Kalyan. */
 const STANDS_ALONE = /^(?:maths|mathematics|science|hindi|sanskrit|music|dance|yoga|library)$/;
+/** What a park or a zoo is called with, besides these: "Theme Park", "Children's Zoo". "At Assembly Zoo Bin cried" is Jubin. */
+const KIND_OF_PARK = /^(?:national|state|children|theme|nature|play|technology|business|food|family|freedom|garden|wildlife|community|petting|solar|traffic)$/;
 /** Whether two words with a capital may be one thing: "Roll Call" and "Swimming Cup", and not "In Sports Call Yan won". */
 const firstOfTwo = (first: string, second: string, before: string) =>
   second === "call"
     ? /^(?:roll|phone|video|parents?|conference)$/.test(first) || (/^(?:on|during)$/.test(before) && /^(?:group|class|school|office|home|family)$/.test(first))
-    : /^(?:zoo|park)$/.test(second)
-      ? /^(?:national|state|children)$/.test(first)
-      : FIRST_OF_TWO.has(first) && !STANDS_ALONE.test(first);
+    : (/^(?:zoo|park)$/.test(second) && KIND_OF_PARK.test(first)) || (second !== "zoo" && FIRST_OF_TWO.has(first) && !STANDS_ALONE.test(first));
 /** Places a class goes to that are on no list of everyday words, because half of a name may be heard as one: "Shop Alini" for Shalini. */
 const A_PLACE = new Set("city mall shop store market bank beach river lake hill valley island tower port hotel fort mandir masjid campus ride".split(" "));
 /** What is named after a town or a person: "Delhi Zoo", "Lodhi Park". */
@@ -286,7 +286,7 @@ const PRAISE = /(?:^|[^\p{L}])(?:well done|good (?:job|work)|great (?:job|work)|
 const SAID_TO = /(?:^|[.!?।:\n]["”’')]*[^\S\n]*)["“‘'(]?(?:notes?|reminder|message|request|dear|hi|hello|hey|please|if|when|once|unless)(?!\p{L})[^.!?।:\n]*$/iu;
 /** What is asked for with the call: "Aarav, Call Yan and ask for the form", "Aarav, Call Yan, tell him". */
 const AND_ASK =
-  /^(?:,|[^\S\n]+and(?!\p{L})|,[^\S\n]+and(?!\p{L}))[^\S\n]+(?:then[^\S\n]+)?(?:ask|tell|say|remind|inform|check|find|give|send|get|take|let|make|see|show|speak|talk|discuss|share|collect|confirm|explain|request|thank|wish|invite|bring|write|note|fix|help|please)(?!\p{L})/u;
+  /^(?:,|[^\S\n]+and(?!\p{L})|,[^\S\n]+and(?!\p{L}))[^\S\n]+(?:(?:then|also|\p{L}+ly)[^\S\n]+)?(?:ask|tell|say|remind|inform|check|find|give|send|get|take|let|make|see|show|speak|talk|discuss|share|collect|confirm|explain|request|thank|wish|invite|bring|write|note|fix|help|please|leave|arrange|schedule|reschedule|wait|remember|report|update|have|fill|set|book|plan|prepare|follow|meet|visit|come|go|keep|submit|finish|complete|pick|fetch|ensure|contact|consult|message|email|text|reply|offer|praise|congratulate|warn|assure|advise|counsel|apologise|record|mark)(?!\p{L})/u;
 /** What stands before the first word of a sentence, a line, what follows a colon, or what somebody says (and not `We praised "Sat Vik"`). */
 const BEGINS = /(?:^|[.!?।:\n])[\s"“‘'(]*(?:(?:[-–—•*]|\p{N}{1,2}\))\s+)?$|(?:^|[,(]\s*|(?:^|\s)(?:said|says|asked|shouted|wrote|replied)\s+)["“]$/iu;
 
@@ -630,12 +630,15 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
   // Kumar" when Kunal Verma was meant). A capital is enough, also at the start of a sentence, where only an everyday
   // word ("Watching Swavik", "Annual Day") is known to be no name.
   const own = new Set(tokens(child).map((t) => t.base));
-  /** Whether the word at `k` ends any other place's name: "At Phoenix Mall Swavik ran", "At New Phoenix Mall Swavik ran", and not "At Rohan Mall Kumar's house". */
+  /**
+   * Whether the word at `k` ends any other place's name: "At Phoenix Mall Swavik ran", "At New Phoenix Mall Swavik ran", and
+   * not "At Rohan Mall Kumar's house". Its name is one word, right after the "at": in "In Maths Rohan Mall Kumar did well" and
+   * "The Captain Raj Hill Kumar led us" it is a child's.
+   */
   const atAPlace = (k: number) => {
-    if (!hasAName(wordAt(k)) || !isAName(ts, k - 1) || !theyDo(text, ts, best!.to + 1)) return false;
-    let where = k - 2;
-    while (where >= 0 && capitalised(ts[where]!.base) && !NO_PERSON.test(wordAt(where))) where--;
-    return NO_PERSON.test(wordAt(where));
+    if (!hasAName(wordAt(k)) || !(isAName(ts, k - 1) || aTown(wordAt(k - 1))) || !/^(?:['’]s)? $/.test(between(k - 1) ?? "") || !theyDo(text, ts, best!.to + 1)) return false;
+    const where = wordAt(k - 2) === "new" && between(k - 2) === " " ? k - 3 : k - 2;
+    return NO_PERSON.test(wordAt(where)) && between(where) === " ";
   };
   const half = (gap: number, k: number) => {
     const t = ts[k];
@@ -654,7 +657,7 @@ function changeAt(text: string, ts: Token[], at: number, child: string): Place |
     if (first && wordAt(k - 1) === "the" && between(k - 1) === " " && !NAMED_AFTER.has(wordAt(best!.to + 1))) return false;
     // "At Kumar Park Aarav ran" is a place called after somebody, and "At Phoenix Mall Swavik ran" is Swavik at one.
     if (!first && hasAName(w)) return straight;
-    if (inATown(k) || atAPlace(k)) return false;
+    if ((inATown(k) && !namesakeOfATown(wordAt(k - 1))) || atAPlace(k)) return false;
     // "At the Fashion Gala Swavik sang" and "At the Zonal Meet Swavik won", and not "The Captain Meet Kumar led".
     if (first && w === "gala" && between(k - 1) === " " && (EVENTS.has(wordAt(k - 1)) || (wordAt(k - 2) === "the" && capitalised(ts[k - 1]!.base)))) return false;
     if (first && w === "meet" && between(k - 1) === " " && aMeet(wordAt(k - 1), wordAt(k - 2), wordAt(k - 3), capitalised(ts[k - 1]!.base))) return false;

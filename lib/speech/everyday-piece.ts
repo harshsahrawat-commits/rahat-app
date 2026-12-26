@@ -77,7 +77,9 @@ const DONE_TO_IT = /^(?:the|an?|his|her|their|our|my|your|its|us|me|him|them|it|
 /** How somebody was, with no "is" said: "Met Ali excited about the trip", and not "Met Ali excited the class". */
 const HOW_THEY_WERE = set(
   "excited interested scared bored delighted confused distracted disappointed dedicated devoted determined motivated inclined attached blessed reserved admired seated injured hurt accompanied " +
-    "surrounded pleased surprised annoyed puzzled frightened shocked exhausted",
+    "surrounded pleased surprised annoyed puzzled frightened shocked exhausted worried concerned stressed tensed frustrated irritated agitated troubled disturbed alarmed terrified " +
+    "embarrassed ashamed depressed overwhelmed discouraged demotivated relieved satisfied amused thrilled fascinated inspired impressed convinced obsessed addicted absorbed engrossed immersed " +
+    "engaged involved occupied prepared unprepared dressed drenched soaked bruised wounded trapped stuck isolated bullied",
 );
 const AFTER_HOW = set("about by with of to at in on for as after before near from and but because when while today yesterday again outside inside");
 /** Something done to a child, after which an "is" is hers: "Har is liked by all", "Har is advised to read more". "Haris helped by carrying books" is not. */

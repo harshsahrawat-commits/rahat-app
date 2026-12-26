@@ -62,3 +62,11 @@ const TOWNS: ReadonlySet<string> = new Set(PLACES);
 export function aTown(word: string): boolean {
   return TOWNS.has(word.toLowerCase());
 }
+
+/** Of these, what people are called as well: "Bharat Mall", "Kashmir Hill" and "Punjab Singh" may be somebody's name. */
+const NAMESAKES: ReadonlySet<string> = new Set("bharat kashmir punjab nepal bhopal surat himachal japan china asia india tripura".split(" "));
+
+/** Whether a town, a state or a country listed here is also what people are called. */
+export function namesakeOfATown(word: string): boolean {
+  return NAMESAKES.has(word.toLowerCase());
+}
