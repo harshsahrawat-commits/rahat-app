@@ -21,6 +21,7 @@ import type { FamilyCertificateRequest } from "@/lib/documents/family-certificat
 import type { PackageRow } from "@/lib/leaving/transfer-package";
 import type { ChildRemarks } from "./remarks-view";
 import type { FamilyGroup } from "@/lib/parent/groups";
+import type { ChildBook, OwedFee } from "@/lib/library/child-books";
 import type { ChildFees } from "@/lib/parent/fees";
 import type { TaxYear } from "@/lib/fees/tax";
 import type { ChildHomework } from "@/lib/parent/homework";
@@ -823,6 +824,14 @@ export function fetchFees(studentId: string): Promise<Loaded<{ today: string; fe
     today: typeof b.today === "string" ? b.today : "",
     fees: (b.fees ?? null) as ChildFees | null,
   }));
+}
+
+/** The school library's books one child has now and what is still to be paid for books back late or lost (docs/library.md, part 10). */
+export type FamilyBooks = { books: ChildBook[]; lateFees: OwedFee[] };
+
+/** Null when the school does not keep its library in Rahat. */
+export function fetchBooks(studentId: string): Promise<Loaded<FamilyBooks | null>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/books`, (b) => (Array.isArray(b.books) ? { books: b.books as ChildBook[], lateFees: b.lateFees as OwedFee[] } : null));
 }
 
 /** The note a payment for these months carries, such as NG4127-DEC, from the database. */

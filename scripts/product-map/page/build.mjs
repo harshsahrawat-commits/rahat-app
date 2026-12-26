@@ -148,6 +148,7 @@ const SHORT = {
   "/[school]/library": "Library",
   "/[school]/library/books": "Books",
   "/[school]/library/rules": "Loan rules",
+  "/parent/library": "Library (parent)",
   "/[school]/fees/ways": "Online payments",
   "/[school]/fees/children/[studentId]": "A child's fees",
   "/[school]/fees/plan": "Fee plan",

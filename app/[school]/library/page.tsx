@@ -29,8 +29,8 @@ import {
   type Borrower,
   type Copy,
   type Loan,
-  type OwedFee,
 } from "@/lib/library/reads";
+import type { OwedFee } from "@/lib/library/child-books";
 import { atLimit, needsAllow } from "@/lib/library/may-give";
 import { LIBRARY_WORDS as W, libraryDone, libraryError } from "@/lib/library/words";
 import { PAGE_GUTTER } from "@/lib/page-frame";

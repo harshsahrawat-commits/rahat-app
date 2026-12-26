@@ -19,6 +19,7 @@ import { cache } from "react";
 import { readChildrenByIds, searchChildren } from "@/app/[school]/students/read";
 import type { Place } from "@/app/[school]/students/place";
 import { everyRow } from "@/lib/fees/reads";
+import { readLateFeesOwed, type OwedFee } from "@/lib/library/child-books";
 import type { LateFee } from "@/lib/library/late-fee";
 import { canBeGiven } from "@/lib/library/may-give";
 import { keyOf, type Rule, type RuleKey } from "@/lib/library/rules";
@@ -274,24 +275,6 @@ export type Person = {
   allowedBy: Map<string, string>;
 };
 
-export type OwedFee = {
-  id: string;
-  /** A late fee, or the MRP of a book the child lost. */
-  kind: ChargeKind;
-  title: string;
-  /** The days counted; null for a lost book. */
-  days: number | null;
-  /** The day the book came back or was marked lost. */
-  until: string;
-  amount: number;
-  /** What is left of the amount: a payment in Fees may have paid a part. */
-  owed: number;
-  /** The family says it has paid, and Accounts has not confirmed it. */
-  waiting: boolean;
-  /** Paid with the school fees, not at the library. */
-  inFees: boolean;
-};
-
 /** Who allowed each book a child has that was given in spite of a late fee. */
 async function readAllowedBy(actor: Reader, student: string): Promise<Map<string, string>> {
   const loans =
@@ -307,27 +290,15 @@ async function readAllowedBy(actor: Reader, student: string): Promise<Map<string
 
 /** What one child owes the library in late fees and for lost books, what the late books they have now come to, and who allowed a book in spite of them. */
 async function readChildFees(actor: Reader, student: string): Promise<Pick<Person, "feeSoFar" | "lateFees" | "allowedBy">> {
-  const [allowedBy, books, fees] = await Promise.all([
+  const [allowedBy, books, lateFees] = await Promise.all([
     readAllowedBy(actor, student),
     actor.supabase.rpc("library_child_books", { p_school: actor.schoolId, p_student: student }),
-    actor.supabase.rpc("library_child_late_fees", { p_school: actor.schoolId, p_student: student }),
+    readLateFeesOwed(actor.supabase, actor.schoolId, student),
   ]);
   return {
     allowedBy,
     feeSoFar: new Map((readData(books) ?? []).flatMap((b) => (Number(b.late_fee_so_far) > 0 ? [[b.loan_id, Number(b.late_fee_so_far)] as const] : []))),
-    lateFees: (readData(fees) ?? [])
-      .filter((f) => f.standing === "owed" || f.standing === "waiting")
-      .map((f) => ({
-        id: f.fee_id,
-        kind: f.kind === "lost" ? ("lost" as const) : ("late" as const),
-        title: f.title,
-        days: f.days,
-        until: f.ended_on,
-        amount: Number(f.amount),
-        owed: Number(f.owed),
-        waiting: f.standing === "waiting",
-        inFees: f.in_fees,
-      })),
+    lateFees,
   };
 }
 

@@ -11,6 +11,7 @@ import {
   groupPending,
   guideParts,
   homeModel,
+  libraryChildren,
   menuChildren,
   opensAfterConfirming,
   parentPlace,
@@ -342,6 +343,15 @@ describe("the side menu", () => {
       childRow({ id: "c3" }),
     ];
     expect(menuChildren(rows).map((c) => c.id)).toEqual(["c1", "c3", "c2"]);
+  });
+
+  it("asks for a child's books on the Library page unless their school is known to keep no library", () => {
+    const rows = [
+      childRow({ id: "c1", library: true }),
+      childRow({ id: "c2", library: false }),
+      childRow({ id: "c3", library: null }),
+    ];
+    expect(libraryChildren(rows).map((c) => c.id)).toEqual(["c1", "c3"]);
   });
 });
 

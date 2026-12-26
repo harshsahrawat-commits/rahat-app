@@ -103,6 +103,7 @@ describe("GET /api/parent/children", () => {
           readsUntil: null,
           atSchool: true,
           fees: false,
+          library: false,
         },
         {
           id: "stu-2",
@@ -116,6 +117,7 @@ describe("GET /api/parent/children", () => {
           readsUntil: "2027-03-15",
           atSchool: false,
           fees: false,
+          library: false,
         },
       ],
     });
@@ -130,6 +132,27 @@ describe("GET /api/parent/children", () => {
     const body = await (await GET(req())).json();
     expect(body.children[0].fees).toBe(true);
     expect(supabase.callsFor("rpc.fees_on")[0]!.args[0]).toEqual({ s: SCHOOL });
+  });
+
+  it("says which children's schools keep their library in Rahat, so Library shows in the side menu only then", async () => {
+    const supabase = signedIn({
+      "students.select": { data: [row()] },
+      "rpc.parent_children_display": { data: [label()] },
+      "rpc.library_on": { data: true },
+    });
+    const body = await (await GET(req())).json();
+    expect(body.children[0]).toMatchObject({ library: true, fees: false });
+    expect(supabase.callsFor("rpc.library_on")[0]!.args[0]).toEqual({ s: SCHOOL });
+  });
+
+  it("answers null, never that the school keeps no library, when that can't be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    signedIn({
+      "students.select": { data: [row()] },
+      "rpc.parent_children_display": { data: [label()] },
+      "rpc.library_on": { error: { message: "boom" } },
+    });
+    expect((await (await GET(req())).json()).children[0].library).toBeNull();
   });
 
   it("hides Fees when the school's fees can't be read, and still lists the children", async () => {

@@ -24,6 +24,8 @@ import HomeworkList from "@/components/homework/HomeworkList";
 import { HOMEWORK_COPY } from "../../homework/copy";
 import { readChildHomework, staffHomeworkFile } from "../../homework/read";
 import CertificateRequests from "./CertificateRequests";
+import { readChildBooks } from "@/lib/library/child-books";
+import ChildBooks from "./ChildBooks";
 import ChildDocuments from "./ChildDocuments";
 import TeacherToldNote from "../TeacherToldNote";
 import ParentSignIn, { type RecordParent } from "./ParentSignIn";
@@ -253,7 +255,7 @@ export default async function StudentRecordPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [settings, codes, record, place, homework, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild, keepsFees, childCollect, bus, groups] = await Promise.all([
+  const [settings, codes, record, place, homework, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild, keepsFees, childCollect, bus, groups, books] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     codesForChild(actor, studentId),
     supabase.rpc("child_record", { p_student: studentId }),
@@ -291,6 +293,8 @@ export default async function StudentRecordPage({
     readChildBus(supabase, { schoolId, studentId, today }).then(readData),
     // The house, clubs and teams the child is in today, which every member of staff reads.
     readChildGroups(supabase, schoolId, studentId, today),
+    // The library books the child has now; null for whoever may not see them, and while the library is off.
+    readChildBooks(supabase, schoolId, studentId),
   ]);
   const placeNow = readData(place);
   // One row for a member of staff of the child's school (the page found the child, so they are).
@@ -856,6 +860,8 @@ export default async function StudentRecordPage({
         {results.length > 0 ? <ChildMarks school={school} results={results} /> : null}
 
         <ChildRemarks school={school} studentId={studentId} remarks={remarks} writes={codes.includes("remarks.write")} />
+
+        <ChildBooks books={books} />
 
         {conversationsShown ? (
           <ChildConversations

@@ -30,14 +30,14 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowLeftRight, Backpack, BookMarked, BookOpen, CalendarDays, CircleUserRound, House, Mail, Megaphone, MessageSquareHeart, MessagesSquare, ReceiptIndianRupee } from "lucide-react";
+import { ArrowLeftRight, Backpack, BookMarked, BookOpen, CalendarDays, CircleUserRound, House, LibraryBig, Mail, Megaphone, MessageSquareHeart, MessagesSquare, ReceiptIndianRupee } from "lucide-react";
 import MenuFrame, { MenuLink } from "@/components/app/MenuFrame";
 import Bell from "@/components/app/Bell";
 import { MENU_COPY } from "@/components/app/side-menu";
 import { SIGN_OUT_COPY } from "@/components/app/sign-out-copy";
 import { PARENT_COPY } from "./copy";
 import { FAMILY_READ, fetchChildren, type FamilyRead } from "./parent-api";
-import { CALENDAR_PATH, CHATS_PATH, childPath, FEEDBACK_PATH, FEES_PATH, GUIDE_PATH, MEMORY_PATH, menuChildren, MESSAGES_PATH, NOTICES_PATH, parentPlace, rahatOn, type ChildRow } from "./parent-view";
+import { CALENDAR_PATH, CHATS_PATH, childPath, FEEDBACK_PATH, FEES_PATH, GUIDE_PATH, LIBRARY_PATH, MEMORY_PATH, menuChildren, MESSAGES_PATH, NOTICES_PATH, parentPlace, rahatOn, type ChildRow } from "./parent-view";
 import ListClearButton, { ListClearAllButton } from "./ListClearButton";
 import { useParentLists } from "./ParentLists";
 
@@ -117,6 +117,12 @@ export default function ParentSideMenu({ name, startCollapsed }: { name: string;
           {family.children.some((c) => c.fees) ? (
             <li>
               <MenuLink href={FEES_PATH} icon={ReceiptIndianRupee} move="count" label={PARENT_COPY.fees.menu} current={place?.kind === "fees"} />
+            </li>
+          ) : null}
+          {/* Only once a child's school keeps its library in Rahat (library_on(); docs/library.md, part 10). */}
+          {family.children.some((c) => c.library) ? (
+            <li>
+              <MenuLink href={LIBRARY_PATH} icon={LibraryBig} move="lift" label={PARENT_COPY.library.menu} current={place?.kind === "library"} />
             </li>
           ) : null}
           {family.children.length > 0 ? (

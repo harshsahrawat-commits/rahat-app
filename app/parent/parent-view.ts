@@ -44,6 +44,8 @@ export type ChildRow = {
   atSchool: boolean;
   /** The child's school keeps fees in Rahat (fees_on()), so Fees shows in the side menu (docs/fees.md, part 6). */
   fees?: boolean;
+  /** The child's school keeps its library in Rahat (library_on()), so Library shows in the side menu (docs/library.md, part 10); null when that couldn't be read. */
+  library?: boolean | null;
 };
 
 export type ChildRecord = {
@@ -264,6 +266,7 @@ export type ParentPlace =
   | { kind: "chats" }
   | { kind: "feedback" }
   | { kind: "fees" }
+  | { kind: "library" }
   | { kind: "me" };
 
 /**
@@ -284,6 +287,7 @@ export function parentPlace(pathname: string): ParentPlace | null {
   if (path === CHATS_PATH) return { kind: "chats" };
   if (path === FEEDBACK_PATH) return { kind: "feedback" };
   if (path === FEES_PATH) return { kind: "fees" };
+  if (path === LIBRARY_PATH) return { kind: "library" };
   if (path === "/parent/me") return { kind: "me" };
   const child = /^\/parent\/children\/([^/]+)$/.exec(path);
   if (child) {
@@ -453,3 +457,8 @@ export const FEEDBACK_PATH = "/parent/feedback";
 
 /** The family's Fees: each child's fees and Pay (docs/fees.md, part 6). */
 export const FEES_PATH = "/parent/fees";
+
+/** The family's Library: the school library's books each child has (docs/library.md, part 10). */
+export const LIBRARY_PATH = "/parent/library";
+/** The children the Library page asks about: all but those whose school is known to keep no library in Rahat. */
+export const libraryChildren = (children: ChildRow[]): ChildRow[] => menuChildren(children).filter((c) => c.library !== false);

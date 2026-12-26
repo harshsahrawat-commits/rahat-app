@@ -204,11 +204,35 @@ Save then adds every copy or none (`app/actions/library-sheet.ts`,
 
 The file itself is never stored, and no AI model reads it.
 
+## Part 9: what the family is told
+
+In "For your information", for every child they have confirmed
+(`lib/waiting/library-items.ts`, read by `GET /api/parent/waiting`). A line can
+be cleared, stays 30 days, and asks for nothing else.
+
+| When | What the line says |
+|---|---|
+| A book is given | The book, the return date, and the school's own late fee, with what it already comes to when a late book was renewed. A school with no late fee sends it without money. |
+| It is renewed, or its return date is changed by hand | The new return date and the late fee, on the day it was set (`library_loans.due_set_on`), also when the first line was cleared or had gone |
+| The day after it was due | It is late, the day it was due, and what the late fee comes to so far, or what it is while nothing is charged yet |
+| A week after that, if it is still out | The same once more, in place of the first. There is no third. |
+
+A book shows one line at a time, and none once it is back or lost. A book
+renewed and late again is told again. A book given before Rahat is told from
+the day it was typed in, never from an earlier day.
+
+## Part 10: what the family and the child's page show
+
+| Piece | What it does |
+|---|---|
+| Library in the family's menu (`app/parent/FamilyLibrary.tsx`) | Shown once a child's school keeps its library in Rahat. For each such child: the books they have now, each copy's number, the day it is due, how late it is, and the school's late fee (what it would be, or what it comes to so far); then To pay: the late fees for books already back and the MRP of a book the child lost, and where to pay, with the school fees or at the library. Read from `GET /api/parent/children/[studentId]/books`. |
+| Library books on the child's page (`app/[school]/students/[studentId]/ChildBooks.tsx`) | The same books, for whoever keeps the library, the principal, the admin and the child's Class teacher today; left out when there is none. No money is shown here. |
+
+Both ask `library_child_books()`, which refuses everyone else. Nothing can be
+changed on either.
+
 ## Not built yet
 
-- What a family and a Class teacher see.
 - The photo that fills in a book's title and author.
-- Telling the family of a book given, with its return date and the late fee,
-  then when it is late, and once more a week later (the owner, 22 December 2026).
 - Left out of the first size: reserving a book, families looking through the
   catalogue, barcode labels, buying books.

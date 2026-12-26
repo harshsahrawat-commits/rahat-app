@@ -902,6 +902,36 @@ describe("GET /api/parent/waiting", () => {
     expect((await (await GET(req())).json()).information).toEqual([]);
   });
 
+  it("check 5: tells the family of the library book their child was given, until they clear it, and asks only a school whose library is on", async () => {
+    const loan = {
+      loan_id: "l1", accession_no: "1041", title: "The Blue Umbrella", author: "Ruskin Bond", issued_on: TODAY, due_on: "2026-11-12", days_late: 0,
+      late_fee_charged: "day", late_fee_amount: "1.00", late_fee_most: null, late_fee_so_far: "0", typed_on: TODAY, due_set_on: TODAY,
+    };
+    const reads: MockResponses = {
+      ...family,
+      "rpc.library_on": (chain: CallRecord[]) => ({ data: (chain[0]?.args[0] as { s: string }).s === SCHOOL_A }),
+      "rpc.library_child_books": { data: [loan] },
+    };
+    const supabase = signedIn(reads);
+    const body = await (await GET(req())).json();
+    expect(body.information).toEqual([
+      expect.objectContaining({
+        key: "library:l1:given:2026-11-12",
+        what: "Riya Sharma borrowed The Blue Umbrella from the school library",
+        detail: "Return it by 12 Nov 2026. After that the late fee is ₹1 a day.",
+        studentId: RIYA,
+        schoolId: SCHOOL_A,
+      }),
+    ]);
+    expect(supabase.callsFor("rpc.library_child_books").map((c) => c.args[0])).toEqual([{ p_school: SCHOOL_A, p_student: RIYA }]);
+
+    signedIn({ ...reads, "cleared_items.select": { data: [{ item_key: "library:l1:given:2026-11-12" }] } });
+    expect((await (await GET(req())).json()).information).toEqual([]);
+
+    signedIn({ ...reads, "rpc.library_child_books": { error: { message: "boom" } } });
+    expect((await GET(req())).status).toBe(502);
+  });
+
   it("is a 502, never empty lists, when any read fails", async () => {
     for (const broken of [
       "rpc.parent_children_display",
@@ -921,6 +951,7 @@ describe("GET /api/parent/waiting", () => {
       "fee_pay_claims.select",
       "early_collections.select",
       "rpc.bus_rides_changed",
+      "rpc.library_on",
       "cleared_items.select",
       "rpc.child_details_confirmation",
       "rpc.child_detail_checks",

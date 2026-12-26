@@ -104,18 +104,23 @@ export async function GET(req: Request) {
     .order("full_name", { ascending: true });
   if (error) return failed(session.user.id, error);
 
-  // Whether each child's school keeps fees in Rahat, so the side menu shows
-  // Fees only then (docs/fees.md, part 6; check 10). A failed read hides it.
+  // Whether each child's school keeps fees, and its library, in Rahat, so the
+  // side menu shows Fees and Library only then (docs/fees.md, part 6, check 10;
+  // docs/library.md, part 10). A failed read hides the row;
+  // for the library it is null, so the Library page asks again instead of
+  // saying the school keeps none.
   const schools = [...new Set((data ?? []).map((row) => row.school_id))];
-  const feesOn = new Map(
-    await Promise.all(
-      schools.map(async (school) => {
-        const { data: on, error: feesError } = await session.supabase.rpc("fees_on", { s: school });
-        if (feesError) console.error("[parent/children] fees read failed:", feesError);
-        return [school, on === true] as const;
-      }),
-    ),
-  );
+  const onAt = async (module: "fees_on" | "library_on") =>
+    new Map(
+      await Promise.all(
+        schools.map(async (school) => {
+          const { data: on, error: onError } = await session.supabase.rpc(module, { s: school });
+          if (onError) console.error(`[parent/children] ${module} read failed:`, onError);
+          return [school, onError ? null : on === true] as const;
+        }),
+      ),
+    );
+  const [feesOn, libraryOn] = await Promise.all([onAt("fees_on"), onAt("library_on")]);
 
   return json({
     ok: true,
@@ -138,6 +143,7 @@ export async function GET(req: Request) {
       readsUntil: labels.get(row.id)?.readsUntil ?? null,
       atSchool: labels.get(row.id)?.atSchool ?? true,
       fees: feesOn.get(row.school_id) ?? false,
+      library: libraryOn.get(row.school_id) ?? null,
     })),
   });
 }

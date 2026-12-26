@@ -18,6 +18,11 @@
  * Values are plain strings, never functions, so the walk can reach all of them.
  * A sentence that needs a school's name is split at the seam and joined in JSX.
  */
+
+import { formatDate } from "@/lib/dates";
+import type { LateFee } from "@/lib/library/late-fee";
+import { lateFeeWords } from "@/lib/library/words";
+import { formatRupees } from "@/lib/pay/payslip";
 export const PARENT_COPY = {
   /** The name at the foot of the side menu when a parent's sign-in has no email (a phone sign-in). */
   menuName: "Your account",
@@ -186,6 +191,30 @@ export const PARENT_COPY = {
     withdrawn: "Withdrawn",
     /** A notice its sender closed after its deadline before the family did it (should-have a46). */
     closed: "Closed",
+  },
+  library: {
+    /** A row in the side menu once a child's school keeps its library in Rahat (docs/library.md, part 10). */
+    menu: "Library",
+    heading: "Library",
+    intro: "The school library's books each child has now, and the day each is due back.",
+    off: "The school doesn't keep its library in Rahat.",
+    none: "No library books out now.",
+    copy: (number: string) => `Copy ${number}`,
+    due: (day: string) => `Due ${day}`,
+    late: (days: number) => `${days} ${days === 1 ? "day" : "days"} late`,
+    /** Under a book not late yet: the late fee it was given on. */
+    ifLate: (fee: LateFee) => `Late fee: ${lateFeeWords(fee)}`,
+    soFar: (amount: number) => `Late fee so far ${formatRupees(amount)}`,
+    /** The heading over what is still to be paid for books already back, or lost. */
+    toPay: "To pay",
+    /** The days that count, which can be fewer than the days late: days before the book was typed into Rahat are free. */
+    feeDays: (days: number, until: string) => `Late fee, ${days} ${days === 1 ? "day" : "days"} counted, until ${formatDate(until)}`,
+    /** A book the child lost is paid at the price printed on it. */
+    lostOn: (day: string) => `Lost on ${formatDate(day)}, to be paid at its MRP`,
+    feeOwed: (owed: number, amount: number) => (owed < amount ? `${formatRupees(owed)} left of ${formatRupees(amount)}` : formatRupees(amount)),
+    payInFees: "Pay it with the school fees.",
+    payAtLibrary: "Pay it at the library.",
+    waiting: "You have said it is paid. The school will confirm it.",
   },
   fees: {
     /** A row in the side menu once a child's school keeps fees in Rahat (docs/fees.md, part 6). */

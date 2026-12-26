@@ -119,6 +119,7 @@ export const LIBRARY_WORDS = {
   with: "With",
   given: "Given",
   due: "Due",
+  childBooks: "Library books",
   late: (days: number) => `${days} day${s(days)} late`,
   renewed: (times: number) => `Renewed ${times === 1 ? "once" : times === 2 ? "twice" : `${times} times`}`,
   leaves: (day: string) => `Last day ${formatDate(day)}`,

@@ -32,7 +32,9 @@
  * docs/early-collection.md), a change to the bus, the stop or the time a child rides,
  * with the days and the reason (lib/waiting/bus-change-item.ts;
  * docs/transport.md, part 3), and the school's answer to a certificate the
- * family asked for (lib/documents/family-certificates.ts; the office plan's A3). Today's meetings and classes also sit
+ * family asked for (lib/documents/family-certificates.ts; the office plan's A3), and a
+ * library book a child was given, one that is late, and one still out a week
+ * later (lib/waiting/library-items.ts). Today's meetings and classes also sit
  * in "Waiting for you" until they end, unless every child invited can't come,
  * and come back with the lists for the bar ten minutes before (pull request
  * 5; lib/my-calendar/soon.ts). A teacher's questions add
@@ -72,6 +74,8 @@ import { parentCalendarItems, type FamilyCalendarNews } from "@/lib/waiting/cale
 import { childChangeItems, type ChildChange } from "@/lib/waiting/child-changes";
 import { certificateAnswerItems, type FamilyCertificateRequest } from "@/lib/documents/family-certificates";
 import { documentItems } from "@/lib/waiting/document-items";
+import { libraryItems } from "@/lib/waiting/library-items";
+import type { ChildBook } from "@/lib/library/child-books";
 import { feeClaimItems, type NotReceivedClaim } from "@/lib/waiting/fee-claim-items";
 import { familyCollectionItems, type FamilyCollection } from "@/lib/waiting/family-collection-items";
 import { familyBusItems } from "@/lib/waiting/bus-change-item";
@@ -176,6 +180,7 @@ export function familyLists(
   busChanges: readonly RideChange[] = [],
   certificates: ReadonlyMap<string, readonly FamilyCertificateRequest[]> = new Map(),
   homework: ReadonlyMap<string, readonly HomeworkRow[]> = new Map(),
+  books: ReadonlyMap<string, readonly ChildBook[]> = new Map(),
 ): FamilyLists {
   const waiting: (WaitingItem & Whose & AbsenceTag)[] = [];
   const information: (InfoItem & Whose & AbsenceTag)[] = [];
@@ -215,6 +220,7 @@ export function familyLists(
       ...familyCollectionItems(child, collections, today),
       ...familyBusItems(child, busChanges),
       ...certificateAnswerItems(child, certificates.get(child.id) ?? [], today),
+      ...libraryItems(child, books.get(child.id) ?? [], today),
     ]) {
       if (!cleared.has(clearedName(child.schoolId, item.key))) information.push({ ...item, ...whose });
     }
@@ -279,6 +285,7 @@ export function possibleKeys(
   busChanges: readonly RideChange[] = [],
   certificates: ReadonlyMap<string, readonly FamilyCertificateRequest[]> = new Map(),
   homework: ReadonlyMap<string, readonly HomeworkRow[]> = new Map(),
+  books: ReadonlyMap<string, readonly ChildBook[]> = new Map(),
 ): { schoolId: string; key: string }[] {
   const fromRegisters = children.flatMap((child) => {
     const own = marks.get(child.id) ?? [];
@@ -296,6 +303,7 @@ export function possibleKeys(
       ...familyCollectionItems(child, collections, today),
       ...familyBusItems(child, busChanges),
       ...certificateAnswerItems(child, certificates.get(child.id) ?? [], today),
+      ...libraryItems(child, books.get(child.id) ?? [], today),
     ].map((i) => ({
       schoolId: child.schoolId,
       key: i.key,
