@@ -16308,6 +16308,7 @@ export type Database = {
         }[]
       }
       children_i_admit: { Args: Record<PropertyKey, never>; Returns: string[] }
+      children_i_admit_among: { Args: { p_students: string[] }; Returns: string[] }
       children_i_class_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_may_read: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_read_leave_of: { Args: Record<PropertyKey, never>; Returns: string[] }

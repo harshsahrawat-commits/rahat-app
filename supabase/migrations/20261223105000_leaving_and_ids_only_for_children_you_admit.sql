@@ -27,14 +27,28 @@ set lock_timeout = '10s';
 -- the Class they left the day before; and to nobody who holds it for one Class,
 -- who could then not send the package of a child they had just recorded. So
 -- such a child is judged by where they last sat, else where they are to sit,
--- else the Class they were admitted to.
+-- else the Class they were admitted to. For a kind of staff that reaches only
+-- its own children, that means the Class teacher of that Section and whoever
+-- teaches a group the child was in on their last day there (the first day, for
+-- a place still to come), never the whole Section a group is drawn from; and
+-- for a child admitted to a Class with no Section yet, whoever is Class teacher
+-- of, or teaches, a Section of that Class.
 
 create or replace function public.children_i_admit()
 returns setof uuid
 language sql stable security definer set search_path = '' as $$
   with me as (select * from public.my_staffing()),
   abil as (select * from public.my_abilities('pupils.admit')),
-  resp as (select * from public.my_responsibilities() r where r.code = 'in_charge'),
+  resp as (select * from public.my_responsibilities()),
+  my_groups as (select public.groups_i_teach() as id),
+  -- The Classes of the Sections they are Class teacher of, or teach.
+  my_classes as (
+    select sec.school_id, sec.class_level_id
+      from public.sections sec
+     where sec.id in (select x.section_id from resp x where x.code = 'class_teacher')
+        or sec.id in (select gs.section_id from public.teaching_group_sections gs
+                       where gs.teaching_group_id in (select g.id from my_groups g))
+  ),
   today as (select (now() at time zone 'Asia/Kolkata')::date as day),
   placed as (
     select distinct e.student_id
@@ -47,7 +61,8 @@ language sql stable security definer set search_path = '' as $$
   -- belong: the open or newest one, one entered in error only when there is
   -- no other.
   rest as (
-    select stu.id, stu.school_id, me.codes, me.reach, me.is_admin, adm.class_level_id as admitted_to, place.section_id
+    select stu.id, stu.school_id, me.codes, me.reach, me.is_admin, place.section_id, place.on_day,
+           coalesce(place.class_level_id, adm.class_level_id) as class_level_id
       from public.students stu
       join me on me.school_id = stu.school_id
      cross join today
@@ -59,8 +74,10 @@ language sql stable security definer set search_path = '' as $$
          limit 1
       ) adm on true
       left join lateral (
-        select e.section_id
+        select e.section_id, sec.class_level_id,
+               case when e.valid_from <= today.day then e.valid_to else e.valid_from end as on_day
           from public.enrollments e
+          join public.sections sec on sec.id = e.section_id and sec.school_id = e.school_id
          where e.admission_id = adm.id and e.school_id = stu.school_id
          -- The last Section they sat in; before their first day, the first
          -- one they are to join.
@@ -77,28 +94,42 @@ language sql stable security definer set search_path = '' as $$
   select r.id from rest r
    where r.is_admin
       or case
-           when r.section_id is not null then
-             r.section_id in (select public.sections_in_scope('pupils.admit'))
-           when r.admitted_to is not null then
+           when r.class_level_id is not null then
              not exists (
                select 1 from abil a
                 where a.school_id = r.school_id and not a.given
-                  and (a.scope = 'school' or r.admitted_to = any(a.class_level_ids)))
+                  and (a.scope = 'school' or r.class_level_id = any(a.class_level_ids) or a.section_id = r.section_id))
              and (
                exists (
                  select 1 from abil a
                   where a.school_id = r.school_id and a.given
-                    and (a.scope = 'school' or r.admitted_to = any(a.class_level_ids)
-                         -- Given for one Section: the child may still be placed in it.
-                         or exists (select 1 from public.sections sec
-                                     where sec.id = a.section_id and sec.school_id = r.school_id
-                                       and sec.class_level_id = r.admitted_to)))
+                    and (a.scope = 'school' or r.class_level_id = any(a.class_level_ids)
+                         or a.section_id = r.section_id
+                         -- Given for one Section, and the child has none yet: they may still be placed in it.
+                         or (r.section_id is null and exists (
+                               select 1 from public.sections sec
+                                where sec.id = a.section_id and sec.school_id = r.school_id
+                                  and sec.class_level_id = r.class_level_id))))
                or ('pupils.admit' = any(r.codes) and (
-                 (r.reach = 'school' and not exists (select 1 from resp x where x.school_id = r.school_id))
+                 (r.reach = 'school' and not exists (
+                   select 1 from resp x where x.school_id = r.school_id and x.code = 'in_charge'))
                  or exists (
                    select 1 from resp x
-                    where x.school_id = r.school_id
-                      and (x.class_level_ids is null or r.admitted_to = any(x.class_level_ids)))))
+                    where x.school_id = r.school_id and x.code = 'in_charge'
+                      and (x.class_level_ids is null or r.class_level_id = any(x.class_level_ids)))
+                 or (r.reach = 'own' and case
+                   when r.section_id is null then exists (
+                     select 1 from my_classes c where c.school_id = r.school_id and c.class_level_id = r.class_level_id)
+                   else exists (
+                       select 1 from resp x
+                        where x.school_id = r.school_id and x.code = 'class_teacher' and x.section_id = r.section_id)
+                     or exists (
+                       select 1 from public.subject_enrollments se
+                        where se.student_id = r.id and se.school_id = r.school_id and se.status = 'active'
+                          and se.teaching_group_id in (select g.id from my_groups g)
+                          and se.valid_from <= r.on_day and (se.valid_to is null or se.valid_to >= r.on_day))
+                 end)
+               ))
              )
            else r.school_id in (select public.schools_i_hold('pupils.admit'))
          end;
@@ -117,6 +148,20 @@ revoke execute on function public.i_admit_child(uuid) from public, anon;
 grant execute on function public.i_admit_child(uuid) to authenticated;
 comment on function public.i_admit_child(uuid) is
   'Whether the signed-in person admits this child (children_i_admit()); false for a child who is not there. The child''s page asks it before it offers Record leaving, the APAAR ID and PEN, and the transfer package (#1814).';
+
+-- The families' leaving notices a principal reads are the whole school's, but
+-- Waiting for you asks a person only about the children they admit.
+create or replace function public.children_i_admit_among(p_students uuid[])
+returns uuid[]
+language sql stable security definer set search_path = '' as $$
+  select coalesce(array_agg(c.id order by c.id), '{}'::uuid[])
+    from public.children_i_admit() as c(id)
+   where c.id = any(p_students);
+$$;
+revoke execute on function public.children_i_admit_among(uuid[]) from public, anon;
+grant execute on function public.children_i_admit_among(uuid[]) to authenticated;
+comment on function public.children_i_admit_among(uuid[]) is
+  'Those of these children the signed-in person admits (children_i_admit()), as one array: which families'' leaving notices are their work in Waiting for you (#1814).';
 
 -- ─── §2 recording a child as left ──────────────────────────────────────────────
 

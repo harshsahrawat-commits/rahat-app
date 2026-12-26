@@ -120,7 +120,8 @@ migration `20261130120000_notice_period.sql`:
   leaving (`pupils.admit`: the
   office, and the admin) reads the notice of every child they admit
   (`children_i_admit()`, #1814: somebody given it for Class VII alone sees none
-  of 3-A's), and the admin and the principal read every family's; his parents read their own
+  of 3-A's), and the admin and the principal read every family's, though Waiting for you
+  lists a notice only for whoever admits the child; his parents read their own
   through `parent_child_leaving_notices()`.
 
 Every giving, taking back and settling is in the events ledger, and nothing

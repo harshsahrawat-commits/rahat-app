@@ -34595,6 +34595,151 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      /** On the owner connection: a kind of staff with "admit children" that reaches only one's own children, given to this person. */
+      const admitsOwnChildren = async (uid: string) => {
+        const kind = await insId("insert into staff_kinds (school_id, name, codes, reach) values ($1, 'Class admissions', array['pupils.admit'], 'own') returning id", [S1]);
+        await client.query("update staff set kind_id = $3 where user_id = $1 and school_id = $2", [uid, S1, kind]);
+      };
+      /** On the owner connection: a place in a Section, from and to a day counted from today. */
+      const place = (child: string, section: string, from: number, to: number | null, status: string) =>
+        client.query(
+          `insert into enrollments (school_id, student_id, admission_id, section_id, valid_from, valid_to, status)
+           select $1, $2, a.id, $3, ${TODAYD} + $4::integer, ${TODAYD} + $5::integer, $6 from student_admissions a where a.student_id = $2 and a.entered_in_error_at is null`,
+          [S1, child, section, from, to, status],
+        );
+
+      it("Mrs Iyer (teacher; Class teacher of 7-A), whose kind admits only her own children, handles Meera, just admitted to Class VII, and not a child admitted to Class III", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await admitsOwnChildren(TPRI);
+          // Class teacher of 7-A and nothing else, so only that post can bring her Class VII.
+          await client.query("delete from responsibility_assignments ra using staff st where st.id = ra.staff_id and st.user_id = $1", [TPRI]);
+          await client.query("update teaching_assignments ta set valid_to = ta.valid_from from staff st where st.id = ta.staff_id and st.user_id = $1", [TPRI]);
+          await client.query("delete from responsibility_assignments where section_id = $1 and code = 'class_teacher'", [s.secSec]);
+          await client.query(
+            `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+             select $1, st.id, 'class_teacher', $3, '2026-04-01' from staff st where st.user_id = $2 and st.school_id = $1`,
+            [S1, TPRI, s.secSec],
+          );
+          const [meera, kabir] = [await unplaced(s.lvl7), await unplaced(s.lvl3)];
+          await as(TPRI);
+          expect([await admits(meera), await admits(kabir)]).toEqual([true, false]);
+          expect(await setPen(meera)).toBe("no error");
+          expect(await leave(meera, await dayIs(0))).toBe("no error");
+          expect(await leave(kabir, await dayIs(0))).toBe("leaving_not_allowed");
+        });
+      });
+
+      it("Mr Khan (teacher), whose kind admits only his own children and who teaches a small group from 7-A, handles the group's child before and after he leaves, and Rohan of 7-A, who is not in the group, neither before nor after", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await admitsOwnChildren(CNS);
+          const club = await insId("insert into teaching_groups (school_id, session_id, subject_id, kind, name) values ($1, $2, $3, 'custom', 'Chess club') returning id", [S1, s.sess1, s.subjS1]);
+          await client.query("insert into teaching_group_sections (school_id, teaching_group_id, session_id, section_id) values ($1, $2, $3, $4)", [S1, club, s.sess1, s.secSec]);
+          await client.query(
+            "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) select $1, st.id, $3, '2026-04-01' from staff st where st.user_id = $2 and st.school_id = $1",
+            [S1, CNS, club],
+          );
+          const rohan = await unplaced(s.lvl7);
+          await place(rohan, s.secSec, -30, null, "active");
+          await client.query(
+            `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from)
+             values ($1, $2, $3, $4, $5, 'chosen', '2026-06-01')`,
+            [S1, s.stuSec, s.sess1, s.subjS1, club],
+          );
+          await as(CNS);
+          expect([await admits(s.stuSec), await admits(rohan)]).toEqual([true, false]);
+          await as(ADM);
+          for (const child of [s.stuSec, rohan]) expect(await leave(child, await dayIs(-1))).toBe("no error");
+          await as(CNS);
+          expect([await admits(s.stuSec), await admits(rohan)]).toEqual([true, false]);
+          expect(await setPen(rohan)).toBe("child_id_not_allowed");
+          expect(await packageOf(rohan)).toBe("transfer_not_allowed");
+          expect(await packageOf(s.stuSec)).toBe("no error");
+        });
+      });
+
+      it("Dev, admitted to no Class and in no Section, is recorded as left by Mrs Rao (teacher), who admits children for Class VII, and never by a teacher who admits nobody", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const dev = await unplaced(null);
+          await raoAdmits(s.lvl7);
+          await as(TPRI);
+          expect(await admits(dev)).toBe(false);
+          // She does not read his admission either, so she is told he is not admitted.
+          expect(await leave(dev, await dayIs(0))).toBe("not_admitted");
+          expect(await setPen(dev)).toBe("child_id_not_allowed");
+          await as(TSEC);
+          expect(await admits(dev)).toBe(true);
+          expect(await leave(dev, await dayIs(0))).toBe("no error");
+        });
+      });
+
+      it("A child who sat in 3-A until last week and joins 7-A next month is judged by 3-A until then", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const child = await unplaced(null);
+          await place(child, s.secPriA, -60, -7, "section_changed");
+          await place(child, s.secSec, 30, null, "active");
+          await raoAdmits(s.lvl7);
+          await guptaLoses(s.lvl7);
+          await as(TSEC);
+          expect(await admits(child)).toBe(false);
+          await as(OFF);
+          expect(await admits(child)).toBe(true);
+        });
+      });
+
+      it("A newer admission to Class VII entered in error does not decide for a child whose real admission was to Class III", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const child = await unplaced(s.lvl3);
+          await client.query(`update student_admissions set left_on = ${TODAYD} - 10, leaving_reason = 'Moving to Pune' where student_id = $1`, [child]);
+          await client.query(
+            `insert into student_admissions (school_id, student_id, admitted_on, class_level_id, left_on, leaving_reason, entered_in_error_at)
+             values ($1, $2, ${TODAYD} - 5, $3, ${TODAYD} - 5, 'Entered in error', now())`,
+            [S1, child, s.lvl7],
+          );
+          await raoAdmits(s.lvl7);
+          await guptaLoses(s.lvl7);
+          await as(TSEC);
+          expect(await admits(child)).toBe(false);
+          await as(OFF);
+          expect(await admits(child)).toBe(true);
+        });
+      });
+
+      it("A newer place in 7-A entered in error does not decide for a child who last sat in 3-A", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const child = await unplaced(null);
+          await place(child, s.secPriA, -60, -20, "section_changed");
+          await place(child, s.secSec, -10, null, "active");
+          await client.query("update enrollments set valid_to = valid_from - 1, status = 'entered_in_error' where student_id = $1 and valid_to is null", [child]);
+          await raoAdmits(s.lvl7);
+          await guptaLoses(s.lvl7);
+          await as(TSEC);
+          expect(await admits(child)).toBe(false);
+          await as(OFF);
+          expect(await admits(child)).toBe(true);
+        });
+      });
+
+      it("Of the families' notices the principal reads, Rahat asks him to act only on those of children he admits: Aarav of 3-A's is not his work when he admits children for Class VII alone", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await admitFor(P1, true, [s.lvl7]);
+          const among = async () => one(await client.query<{ ids: string[] }>("select children_i_admit_among($1::uuid[]) as ids", [[s.stuPriA, s.stuSec]])).ids;
+          await as(P1);
+          expect(await among()).toEqual([s.stuSec]);
+          await as(OFF);
+          expect([...(await among())].sort()).toEqual([s.stuPriA, s.stuSec].sort());
+          await as(TPRI);
+          expect(await among()).toEqual([]);
+        });
+      });
+
       it("Mrs Rao (teacher), who admits children for Class VII alone, still admits a new child and gives them their first Section", async () => {
         await inTx(async (as) => {
           await as(null);
@@ -64835,6 +64980,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // The children a person admits (#1814): each answers for the caller alone.
         "children_i_admit()",
         "i_admit_child(uuid)",
+        "children_i_admit_among(uuid[])",
         // Admissions settings (docs/admissions.md, step 2).
         "admission_seats(uuid,uuid)",
         "admission_streams_ok(text[])",

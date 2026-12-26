@@ -1,8 +1,10 @@
 -- The way back from 20261223105000_leaving_and_ids_only_for_children_you_admit.sql:
 -- puts back the ten functions and five table rules as they were, then drops
--- children_i_admit() and i_admit_child(). It brings #1814 back. Revert the
--- child's page first (app/[school]/students/[studentId]/page.tsx), which asks
--- i_admit_child().
+-- the three children_i_admit helpers. It brings #1814 back. Revert the app
+-- first, all three places that ask them: the child's page
+-- (app/[school]/students/[studentId]/page.tsx), Email school
+-- (app/actions/transfer-package.ts) and the families' leaving notices in
+-- Waiting for you (app/[school]/leaving-notice-reads.ts).
 
 set lock_timeout = '10s';
 
@@ -618,5 +620,6 @@ alter policy transfer_package_sends_read on public.transfer_package_sends
 alter policy child_leaving_notices_staff_read on public.child_leaving_notices
   using (school_id in (select public.schools_i_read_leaving_children()));
 
+drop function public.children_i_admit_among(uuid[]);
 drop function public.i_admit_child(uuid);
 drop function public.children_i_admit();

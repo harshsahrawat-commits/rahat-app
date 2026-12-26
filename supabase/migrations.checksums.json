@@ -280,6 +280,6 @@
     "20261223090000_buses_and_which_child_boards_where.sql": "sha256:f2d23373be9fbd4cb00283d2c410476280289612fb1e0da6edc913683acb6515",
     "20261223095000_notice_to_a_house_club_or_team.sql": "sha256:00dacbc3848095a149994af005b5542f668638950b7b74a45783b2134dae0bcb",
     "20261223100000_families_ask_for_a_certificate.sql": "sha256:0b016615fcd71d4b2fc157649bb515c654faaaba2328ef5bb133b9e8495c8ea4",
-    "20261223105000_leaving_and_ids_only_for_children_you_admit.sql": "sha256:b0f734acd69951cb57ec5a6fd43a6966ddc45f006e5900df66cfbd61f7cf2595"
+    "20261223105000_leaving_and_ids_only_for_children_you_admit.sql": "sha256:95ea78b46595b244c61a5ad9ed51418cb952e67cc919043175428a72cd07ab18"
   }
 }
