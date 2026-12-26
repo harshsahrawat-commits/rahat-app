@@ -5,7 +5,9 @@ import { LIBRARY_ERRORS, LIBRARY_WORDS as W, libraryDone, libraryError, libraryE
 
 const SQL = readFileSync(path.join(__dirname, "../../supabase/migrations/20261223210000_library_books_and_who_has_them.sql"), "utf8");
 const FEES_SQL = readFileSync(path.join(__dirname, "../../supabase/migrations/20261224220000_library_late_fees.sql"), "utf8");
-const body = (name: string) => (SQL + FEES_SQL).match(new RegExp(`function public\\.${name}\\([\\s\\S]*?\\n\\$\\$;`))?.[0] ?? "";
+// It makes the giving functions again, so their refusals are read from it first.
+const ALLOW_SQL = readFileSync(path.join(__dirname, "../../supabase/migrations/20261227070000_a_late_fee_needs_the_librarians_word.sql"), "utf8");
+const body = (name: string) => (ALLOW_SQL + SQL + FEES_SQL).match(new RegExp(`function public\\.${name}\\([\\s\\S]*?\\n\\$\\$;`))?.[0] ?? "";
 
 describe("the Library page's words", () => {
   it("has its own words for every refusal of giving, renewing, taking back and marking a copy, and of settling a late fee", () => {

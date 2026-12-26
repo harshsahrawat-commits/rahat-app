@@ -75166,6 +75166,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await client.query("select 1 from library_books where title = 'Godaan'")).rowCount).toBe(0);
         // Another child, who owes nothing, is not asked about it.
         expect(await allowedBy((await issue("1043", { child: s.stuPriB }, null, day)).loan_id)).toBeNull();
+        // No answer to whether she allows it is no.
+        expect(await hintFrom("select loan_id from library_issue($1, $2, null, null, $3, null)", [await copy("1042"), s.stuPriA, day])).toBe("library_late_fee");
         // Mrs Joshi allows it, each way a book is given.
         const second = one(await client.query<{ loan_id: string }>(ALLOWED, [await copy("1042"), s.stuPriA, null, day])).loan_id;
         expect(await allowedBy(second)).toBe(LIBN);
@@ -75228,6 +75230,29 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("late fee and a book out: Aarav's late book, and the ₹7 he then owes, hold up nobody but Aarav: another child with a book out is given one more with nobody's word", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        await client.query("update library_rules set books_at_once = 3 where borrower = 'child'");
+        await lateFee("day", 1, 20);
+        const day = await dayOf(5);
+        await issue("1042", { child: s.stuPriB }, null, day);
+        const his = await lateBook(as, "1041", 7);
+        const another = async (label: string) => {
+          await client.query("savepoint before_giving");
+          expect(await issueHint("1043", { child: s.stuPriA }, null, day), `Aarav, ${label}`).toBe("library_late_fee");
+          await client.query("rollback to savepoint before_giving");
+          expect(await issueHint("1043", { child: s.stuPriB }, null, day), `the other child, ${label}`).toBe("no error");
+          await client.query("rollback to savepoint before_giving");
+        };
+        await another("his book is late now");
+        await back(his);
+        await client.query(ALLOWED, [await copy("1041"), s.stuPriA, null, day]);
+        await another("he owes for the one he brought back");
+      });
+    });
+
     it("late fee and a book out: Mrs Sharma (teacher) with a late book is given another with nobody's word, and a word given when nothing stands against the borrower is not kept", async () => {
       await inTx(async (as) => {
         await everyDayOpen();
@@ -75244,9 +75269,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("the Library page asks for the librarian's word exactly when the database would: with and without a book out, a late fee owed, one running, both and neither", async () => {
+    it("the Library page asks for the librarian's word exactly when the database would: with and without a book out, a late fee owed, one running, one the family says it has paid, and neither", async () => {
       await inTx(async (as) => {
         await everyDayOpen();
+        const { session } = await feesWithPlan();
+        await client.query("insert into fee_pay_settings (school_id, upi_on, upi_id, upi_name) values ($1, true, 'school@okbank', 'NextGen')", [S1]);
         await library(as);
         await client.query("delete from library_rules");
         await lateFee("day", 1, 20);
@@ -75272,9 +75299,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await compare("a late fee owed, nothing out");
         await client.query(ALLOWED, [await copy("1041"), s.stuPriA, null, day]);
         await compare("a late fee owed and a book out");
+        // His family says it has paid; Accounts has not confirmed it.
+        await client.query("savepoint said");
+        await as(GPAR);
+        const line = (await inFees(session))[0]!;
+        await client.query(`select * from fees_claim_payment($1, $2, $3, 'upi', '412345678901', ${TODAY}, $4::jsonb)`, [S1, s.stuPriA, session, JSON.stringify([{ head_id: line.head_id, month: line.month, amount: 3 }])]);
+        await as(LIBN);
+        expect((await lateFees())[0]!.standing).toBe("waiting");
+        await compare("a late fee the family says it has paid, the book still out");
+        await client.query("rollback to savepoint said");
+        await as(LIBN);
         await client.query(WAIVE, [(await lateFees())[0]!.fee_id, "Was ill"]);
         await compare("the late fee waived, the book still out");
-        expect(asks).toEqual([false, false, true, false, true, false]);
+        expect(asks).toEqual([false, false, true, false, true, false, false]);
       });
     });
 

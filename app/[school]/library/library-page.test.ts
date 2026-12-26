@@ -44,7 +44,8 @@ describe("the Library page", () => {
     expect(card.indexOf("W.owes(")).toBeGreaterThan(-1);
     expect(card.indexOf("<OwedLateFee")).toBeLessThan(card.indexOf("action={giveBook"));
     expect(card).toMatch(/\{!person\.atSchool \|\| full \? \(/);
-    expect(card).toMatch(/const word = needsAllow\(/);
+    // The books they have, the late fees running now, and those still owed: leaving one out would never ask.
+    expect(card).toMatch(/const word = needsAllow\(theirs\.length, person\.feeSoFar\.size, person\.lateFees\);/);
     expect(card.indexOf("W.needsWord")).toBeGreaterThan(-1);
     expect(card.indexOf("W.needsWord")).toBeLessThan(card.indexOf("<GiveDays"));
   });
@@ -56,6 +57,17 @@ describe("the Library page", () => {
     expect(allow).not.toMatch(/<TextField|<GiveDays/);
     expect(allow).toMatch(/\{W\.allow\}/);
     expect(page).toMatch(/const refused = word && ask\("error"\) === "late_fee"/);
+  });
+
+  it("Allow gives the very book that was refused: its number, title and author, the copy that was picked, the days typed, and New copy when that was pressed", () => {
+    const allow = page.match(/<SaveForm action=\{giveBook[\s\S]*?<\/SaveForm>/g)!.find((f) => /name="allow"/.test(f))!;
+    expect(allow).toMatch(/Object\.entries\(\{ \.\.\.typed, due: givenDays\.due, on: givenDays\.on, copy: refusedCopy\?\.id \?\? "", fresh: ask\("fresh"\) === "1" \? "1" : "" \}\)/);
+    expect(allow).toMatch(/value \? <input key=\{name\} type="hidden" name=\{name\} value=\{value\} \/> : null/);
+  });
+
+  it("a book given with the librarian's word says who allowed it, on the card of the child who has it", () => {
+    expect(page).toMatch(/<PersonBook key=\{l\.id\} [^\n]*allowedBy=\{person\.allowedBy\.get\(l\.id\)\}/);
+    expect(page).toMatch(/allowedBy \? W\.allowedBy\(allowedBy\) : null/);
   });
 
   it("Owes adds up what is left of each late fee, and what a late book comes to so far stands on that very book", () => {
