@@ -47,6 +47,11 @@ export const PLAN_REMINDER_DAYS = 7;
 /** The owner's address, which already receives replies to Rahat's emails (lib/email/resend.ts). */
 const OWNER_EMAIL = "harsh@userahat.com";
 
+/** Where the clock's warnings to the Rahat team go. */
+export function teamEmail(env: Record<string, string | undefined>): string {
+  return env.RAHAT_TEAM_EMAIL?.trim() || OWNER_EMAIL;
+}
+
 /**
  * Each plan's monthly credit in US dollars (Supermemory's "Billing & usage"
  * page, 21 December 2026). Product ids carry an "api_" in front.
@@ -208,7 +213,7 @@ export async function runCreditWatch(db: Db, deps: CreditWatchDeps): Promise<Cre
       : fresh.includes("cannot_read")
         ? "Rahat cannot read Supermemory's credit"
         : `Supermemory's plan ends on ${planEndsOn}`;
-  const to = deps.env.RAHAT_TEAM_EMAIL?.trim() || OWNER_EMAIL;
+  const to = teamEmail(deps.env);
   const sent = await deps.send({
     to,
     subject,
