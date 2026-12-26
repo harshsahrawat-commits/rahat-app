@@ -76482,8 +76482,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await as(KAVITA);
             expect(await list()).toEqual(["Aarav, absent, on", "Diya", "Kabir, other_bus"]);
             // Nor does a child nobody knows on Bus 4 itself bring him back to its list.
-            expect(await send(tap(r, "not_listed", undefined, { note: "A boy" }))).toEqual(["saved"]);
-            expect(await list()).toEqual(["A boy, not_listed", "Aarav, absent, on", "Diya", "Kabir, other_bus"]);
+            expect(await send(tap(r, "not_listed", undefined, { note: "Boy of 4-A" }))).toEqual(["saved"]);
+            expect(await list()).toEqual(["Aarav, absent, on", "Boy of 4-A, not_listed", "Diya", "Kabir, other_bus"]);
           });
         });
 
@@ -76520,15 +76520,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await as(KHAN);
             await client.query(PLACE, [r.kabir, r.metro, BOTH, day(0)]);
             await as(KAVITA);
-            const [boy, girl] = [tap(r, "not_listed", undefined, { note: "Rohan, 3-B" }), tap(r, "not_listed", undefined, { note: "A girl" })];
+            const [boy, girl] = [tap(r, "not_listed", undefined, { note: "Rohan, 3-B" }), tap(r, "not_listed", undefined, { note: "Girl of 4-A" })];
             expect(await send(tap(r, "start"), boy, girl, tap(r, "start", undefined, up))).toEqual(Array(4).fill("saved"));
             const beside = async (trip: string) => {
               await as(KAVITA);
               return (await client.query("select child, not_listed as unlisted, is_new as new, needs_person as handed from my_bus_day($1) where trip = $2 order by child", [S1, trip])).rows.map((c) => [c.child, c.unlisted, c.new, c.handed]);
             };
-            const listed = [["Aarav", false, false, false], ["Diya", false, false, true], ["Kabir", false, true, true]];
-            expect(await beside(HOME)).toEqual([["A girl", true, false, false], ...listed, ["Rohan, 3-B", true, false, false]]);
-            expect(await beside(SCHOOL)).toEqual(listed.map(([child, , isNew]) => [child, false, isNew, false]));
+            const [aarav, diya, kabir] = [["Aarav", false, false, false], ["Diya", false, false, true], ["Kabir", false, true, true]];
+            expect(await beside(HOME)).toEqual([aarav, diya, ["Girl of 4-A", true, false, false], kabir, ["Rohan, 3-B", true, false, false]]);
+            expect(await beside(SCHOOL)).toEqual([aarav, diya, kabir].map(([child, , isNew]) => [child, false, isNew, false]));
             await as(KHAN);
             await client.query(WHO, [boy.id, rohan]);
             expect((await beside(HOME)).at(-1)).toEqual(["Rohan", true, false, true]);
@@ -76549,7 +76549,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             const people = async (...trips: (string | null)[]) =>
               (await Promise.all(trips.map((trip) => client.query("select child, stop_id is null as nowhere, state, mark_id from bus_day_children($1, $2, $3, $4)", [S1, day(0), r.four.route, trip])))).flatMap((q) => q.rows.map((c) => Object.values(c).join(", "))).sort();
             expect(await people(null)).toEqual(await people(SCHOOL, HOME));
-            expect((await people(null)).map((line) => line.split(", ")[0])).toEqual(["A girl", "Aarav", "Aarav", "Diya", "Diya", "Kabir", "Kabir", "Rohan", "Rohan"]);
+            expect((await people(null)).map((line) => line.split(", ")[0])).toEqual(["Aarav", "Aarav", "Diya", "Diya", "Girl of 4-A", "Kabir", "Kabir", "Rohan", "Rohan"]);
             // Both journeys, the way to school first.
             await as(KAVITA);
             expect([...new Set((await client.query("select trip from my_bus_day($1)", [S1])).rows.map((row) => row.trip))]).toEqual(BOTH);
