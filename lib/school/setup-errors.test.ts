@@ -96,7 +96,7 @@ const STUDENT_GROUPS_MIGRATION = readFileSync(
   path.join(__dirname, "../../supabase/migrations", "20261223080000_clubs_houses_and_teams.sql"),
   "utf8",
 );
-const STUDENT_GROUP_HINTS = ["responsibility_group_wrong", "student_group_closed", "student_group_gone", "student_group_child_gone"];
+const STUDENT_GROUP_HINTS = ["responsibility_group_wrong", "student_group_closed", "student_group_gone", "student_group_child_gone", "student_group_not_yours"];
 // The admin account handed on (audit F-039): of the re-poured staff guard's
 // hints, the Staff page can meet the one that keeps a school's last admin
 // account without a last day.

@@ -131,6 +131,8 @@ export const TRIGGER_HINTS = [
   // 20261223150000: a school's last admin account is never given a last day
   // on the Staff page; it is handed on to the next person instead (audit F-039).
   "admin_account_stays",
+  // Naming a captain, by someone no longer in charge (app/actions/clubs.ts).
+  "student_group_not_yours",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

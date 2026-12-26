@@ -56,6 +56,14 @@ export function studentGroupCalled(all: readonly { kind: string; name: string }[
   return shared && !name.endsWith(` ${g.kind}`) ? `${g.name} ${g.kind}` : g.name;
 }
 
+/** What a child may be in a house, a club or a team, beside being in it (set_student_group_post()). */
+export const STUDENT_GROUP_POSTS = ["captain", "vice_captain"] as const;
+export type StudentGroupPost = (typeof STUDENT_GROUP_POSTS)[number];
+
+export function isStudentGroupPost(value: unknown): value is StudentGroupPost {
+  return typeof value === "string" && (STUDENT_GROUP_POSTS as readonly string[]).includes(value);
+}
+
 export type StudentGroupDetails = { name: string; colour: HouseColour | null; note: string | null };
 
 /** What the admin typed, tidied and checked as the database will check it. */
