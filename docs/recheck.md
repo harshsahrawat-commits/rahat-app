@@ -342,7 +342,7 @@ after it was sent. A notice is never changed, so nothing is asked: its
 sender gets a note in "For your information", tagged "From Rahat":
 
 > **From Rahat** The calendar now closes Friday 27 November, the deadline of Science fair consent
-> Diwali break · Parents of 4-A still see that deadline. To give another, use Withdraw & edit on the notice.
+> Diwali break · Parents of 4-A still see that deadline. To give another, open the notice and use Withdraw & edit while you can still write to them.
 > [Open notice]
 
 The Classes it reached are those whose families it names, its Section's

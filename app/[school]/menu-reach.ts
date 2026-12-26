@@ -17,6 +17,7 @@
 import type { QuickLinkReach } from "@/lib/habits/quick-links";
 import { isAdminRole } from "@/lib/roles";
 import { isCbse } from "@/lib/attendance-rules/setup";
+import { isNoticeAudience } from "@/lib/notices/compose";
 import type { createClient } from "@/lib/supabase/server";
 import { seesClasses as classesFor } from "./classes/read";
 import { entersTimetableAt } from "./admin/timetable/access";
@@ -102,7 +103,8 @@ export async function readMenuReach(
   ]);
   const held: readonly string[] | null = codes ?? (read && !read.error ? (read.data ?? []) : null);
   const runsAdmissions = isAdmin || Boolean(held?.includes("pupils.admit"));
-  const writesNotices = !audiences.error && (audiences.data ?? []).length > 0;
+  // An audience the database offers before this app has its words is left out, as the Notices page leaves it out.
+  const writesNotices = !audiences.error && (audiences.data ?? []).some((a) => isNoticeAudience(a.audience));
   const isClassTeacher = !classTeacher.error && (classTeacher.data ?? []).length > 0;
   // The principal and the admin reach every Section's results through
   // Classes, so Marks is theirs only when they keep a group's marks

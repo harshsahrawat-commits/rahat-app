@@ -30,6 +30,9 @@ import RahatLines from "@/components/memory/RahatLines";
 import { readChildPageLines } from "@/lib/memory/child-page-lines";
 import { mayMarkFromAnswer } from "@/lib/memory/shouldnt-have-gone";
 import ScrollToHash from "@/components/app/ScrollToHash";
+import ChildRides from "@/components/transport/ChildRides";
+import { readChildBus } from "@/lib/transport/child-bus";
+import { TRANSPORT_WORDS } from "@/lib/transport/words";
 import { NOTES_COPY } from "@/components/memory/copy";
 import { aboutChild, childTimeline, placeAsOf } from "@/lib/memory/operations";
 import { readToldAboutChild } from "@/lib/memory/tellings";
@@ -141,6 +144,11 @@ export const metadata = { title: "Student — Rahat" };
  * and the admin also record one for a parent who phoned and take one back
  * (ChildLeaves.tsx). The part is left out for everyone else.
  *
+ * School bus (docs/transport.md, part 3): which bus takes the child to school
+ * and home, for whoever keeps transport, the principal, the admin and the
+ * child's Class teacher, as child_bus() answers them. Left out when there is
+ * nothing to show (readChildBus()), as at a school that uses no transport.
+ *
  * Leaving the school (the documents' signing tail, S3): whoever admits
  * children records the last day and the reason, and once recorded, the
  * office and whoever may issue for the child make the transfer certificate
@@ -230,7 +238,7 @@ export default async function StudentRecordPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [settings, codes, record, place, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild, keepsFees, childCollect] = await Promise.all([
+  const [settings, codes, record, place, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild, keepsFees, childCollect, bus] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     codesForChild(actor, studentId),
     supabase.rpc("child_record", { p_student: studentId }),
@@ -263,6 +271,8 @@ export default async function StudentRecordPage({
     keepsFeesAt(actor),
     // Early collection: the school's rule, the child's list and his collections, for whoever reads them (docs/early-collection.md).
     readChildCollect(supabase, { schoolId, studentId }).then(readData),
+    // The child's bus, for whoever may read it, at a school that uses transport (docs/transport.md, part 3).
+    readChildBus(supabase, { schoolId, studentId, today }).then(readData),
   ]);
   const placeNow = readData(place);
   // One row for a member of staff of the child's school (the page found the child, so they are).
@@ -645,6 +655,17 @@ export default async function StudentRecordPage({
             <Panel heading={EMERGENCY_COPY.heading} rows={emergencyRows(emergency)} />
             <p className="mt-2 text-[15px] text-muted">{EMERGENCY_COPY.hint(first)}</p>
           </>
+        ) : null}
+
+        {bus ? (
+          <section id="bus" aria-labelledby="bus-heading" className="mt-10 scroll-mt-6">
+            <h2 id="bus-heading" className={H2}>
+              {TRANSPORT_WORDS.childBus}
+            </h2>
+            <div className="mt-4">
+              <ChildRides rides={bus} />
+            </div>
+          </section>
         ) : null}
 
         {memoryShown ? (
