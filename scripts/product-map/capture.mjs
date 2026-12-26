@@ -414,6 +414,8 @@ async function sampleIds(contexts, args) {
   ids.testAddress = await teacherPage.$$eval("a[href*='/marks/tests/']", (as) =>
     as.map((a) => a.getAttribute("href") ?? "").find((h) => /\/marks\/tests\/[0-9a-f-]{36}$/.test(h)) ?? null,
   );
+  // A piece of homework the teacher set, from the list on her Homework page.
+  ids.homeworkAddress = pickLink(await linksOn(teacherPage, `${args.base}/${SCHOOL}/homework`), /\/homework\/[0-9a-f-]{36}$/);
   // A Workspace document and a meeting are seen only by the person who made them (and whom they share them with).
   ids.documentAddress = pickLink(await linksOn(teacherPage, `${args.base}/${SCHOOL}/workspace`), /\/workspace\/[0-9a-f-]{36}$/);
   ids.meetingAddress = await ownMeeting(teacherPage, `${args.base}/${SCHOOL}/calendar`);
@@ -508,6 +510,7 @@ export function visitsFor(routes, ids) {
     // The teacher's Marks group is one she teaches, so it is hers in Remarks too.
     "/[school]/remarks/groups/[groupId]": `/${SCHOOL}/remarks/groups/${ids.groupId}`,
     "/[school]/marks/tests/[testId]": ids.testAddress ?? `/${SCHOOL}/marks/tests/${NOWHERE}`,
+    "/[school]/homework/[homeworkId]": ids.homeworkAddress ?? `/${SCHOOL}/homework/${NOWHERE}`,
     // Always found: without it the run stops, as the teacher's Section is read from it (#1388).
     "/[school]/classes/[classId]": ids.classPageAddress,
     "/[school]/classes/sections/[sectionId]/analytics/subjects/[subjectId]":
@@ -527,6 +530,8 @@ export function visitsFor(routes, ids) {
     "/[school]/admin/timetable/teachers/[staffId]": `/${SCHOOL}/admin/timetable/teachers/${ids.staffId}`,
     // The sample teacher, who is not leaving: the page opens and the database shows nothing for anyone (#1388).
     "/[school]/handover/[staffId]": `/${SCHOOL}/handover/${ids.staffId}`,
+    // The seed holds no house, club or team: the page's "doesn't exist" for everyone.
+    "/[school]/clubs/[studentGroupId]": `/${SCHOOL}/clubs/${NOWHERE}`,
     // The sample teacher's page, which every member of staff opens.
     "/[school]/staff/[staffId]": `/${SCHOOL}/staff/${ids.staffId}`,
     "/[school]/classes/attendance-rules/[ruleId]": ids.ruleAddress ?? `/${SCHOOL}/classes/attendance-rules/${NOWHERE}`,

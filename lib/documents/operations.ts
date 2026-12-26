@@ -42,6 +42,7 @@ export type DocumentsRefusal =
   | "waiting"
   | "signing"
   | "picture"
+  | "letter_being_written"
   | "try_again";
 
 export type DocumentsResult<T> = { ok: true; value: T } | { ok: false; refusal: DocumentsRefusal };
@@ -64,6 +65,8 @@ const HINTS: Record<string, DocumentsRefusal> = {
   documents_waiting: "waiting",
   documents_signing: "signing",
   documents_picture: "picture",
+  // Restoring a relieving letter while a colleague writes one about the same person (restore_document(), audit F-062).
+  documents_letter_being_written: "letter_being_written",
 };
 
 type DbError = { code?: string; hint?: string | null; message?: string };
@@ -175,12 +178,13 @@ function mayBeLocked(until: string | null): boolean {
  * offers "Save as a copy" (saveAsCopy), so nothing is lost. Answers the new
  * version's number.
  *
- * The version is read before the save, because save_document() refuses a stale
- * one with the code 40001, and the hosted API server (PostgREST 14) repeats a
- * call that fails with it without end: the person would get no answer at all,
- * and the database would stay busy (#1817). The database still decides. Only a
- * save made under the same person's lock between the read and the save (their
- * other tab, or Rahat's edit for them) can still reach its refusal.
+ * The version is read before the save, so a save the database would refuse as
+ * stale is answered at once and not sent. It began because save_document()
+ * refused one with the code 40001, which the hosted API server (PostgREST 14)
+ * repeats without end (#1817); since 20261226080000 it is an ordinary refusal.
+ * The database still decides: a save made under the same person's lock between
+ * the read and the save (their other tab, or Rahat's edit for them) reaches
+ * its refusal, and says the same.
  */
 export async function saveDocument(
   db: Db,
@@ -191,7 +195,7 @@ export async function saveDocument(
   if (now.error) return refused(now.error, "reading the version before save_document");
   if (now.data && now.data.version_no !== s.seenVersion && mayBeLocked(now.data.locked_until)) {
     // save_document() asks for the lock before it compares versions, so it
-    // reaches 40001 only for the lock's holder. Asking for the lock tells who
+    // says stale only to the lock's holder. Asking for the lock tells who
     // that is: it renews the person's own, and refuses with the same reasons
     // the save would (a colleague editing, waiting to be issued, deleted, only
     // to view). With no lock held the save is sent: the database answers "not

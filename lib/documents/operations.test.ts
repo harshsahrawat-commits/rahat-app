@@ -8,6 +8,7 @@ import {
   lockDocument,
   recordUpload,
   refusalFor,
+  restoreDocument,
   saveAsCopy,
   saveDocument,
   schoolSlidesTemplate,
@@ -50,6 +51,19 @@ describe("refusalFor", () => {
       expect(reason).toBe(hint);
       expect(DOCUMENTS_WORDS.refusals[reason]).toBeTruthy();
     }
+  });
+});
+
+describe("restoreDocument", () => {
+  it("brings the document back, and answers the admin's relieving letter for Mr Khan, while Mr Verma (office) writes his, as a colleague now writing one (#1573 review)", async () => {
+    const ok = db({ "rpc.restore_document": { data: null, error: null } });
+    expect(await restoreDocument(ok as never, DOC)).toEqual({ ok: true, value: null });
+    expect(ok.callsFor("rpc.restore_document").map((c) => c.args[0])).toEqual([{ p_document: DOC }]);
+    const refused = db({ "rpc.restore_document": { data: null, error: { code: "23505", hint: "documents_letter_being_written", message: "someone else is now writing" } } });
+    expect(await restoreDocument(refused as never, DOC)).toEqual({ ok: false, refusal: "letter_being_written" });
+    expect(DOCUMENTS_WORDS.refusals.letter_being_written).toBe(
+      "Someone else is now writing a relieving letter about this person, so this one can't come back. Ask them to share theirs with you.",
+    );
   });
 });
 
@@ -134,7 +148,7 @@ describe("the lock and saving", () => {
 
   it("answers a save behind someone else's as stale, and keeps the words as a copy", async () => {
     const supabase = db({
-      "rpc.save_document": { error: { hint: "documents_stale", code: "40001" } },
+      "rpc.save_document": { error: { hint: "documents_stale", code: "P0001" } },
       "rpc.create_document": { data: id(7) },
     });
     const body = { type: "doc", content: [{ type: "paragraph" }] };
@@ -145,8 +159,8 @@ describe("the lock and saving", () => {
 
   const LOCKED = new Date(Date.now() + 60_000).toISOString();
 
-  // The database refuses a stale save with 40001, which PostgREST 14 repeats
-  // without end, so the save must not be sent at all (#1817).
+  // The database refused a stale save with 40001 until 20261226080000, which
+  // PostgREST 14 repeats without end, so the save is not sent at all (#1817).
   it.each([
     ["document", { type: "doc", content: [] }],
     ["sheet", { type: "sheet", version: 1, tabs: [] }],
