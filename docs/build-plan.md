@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the capability plans together, lists everythi
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow, departments, the re-check layer, adapting to a school or the NextGen loader, or asking what is built next
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-12-26 at 9f28bdc1
+verified: 2026-12-26 at 0ebb44ad
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -245,7 +245,7 @@ the table, with where each piece went.
 | Moving and withdrawing children | Withdrawing is built: "Record leaving" on the child's record (`app/[school]/students/[studentId]/Leaving.tsx`). Moving a child to another Section mid-year is built, from today for now (a later day waits for the database change that makes it safe): "Move" on the child's record, for whoever places children in both Sections (the Section allotment teacher of the Class, or the admin; never the office by default, the owner's rule of 3 October 2026 and F-172), with the old Class teacher told in "For your information" (`MoveSection.tsx`, `app/actions/section-move.ts`, `lib/school/moved-out-of-my-class.ts`). What a move does to the child's groups is #1001's (migration 20261216220000) |
 | Attendance across Sections | Removed as a flow. The tick stays in the catalogue. Whether the principal's home page shows today's attendance picture is settled in the principal's plan (step 9) |
 | Teaching-group pages | Removed. A Section's pages in Classes, which the owner did ask for (built 3 November 2026), cover much of the same ground |
-| PTM: slots, bookings, the day's list | Removed. The owner never asked for bookings. The meeting stays what it is in Rahat today: a date on the school calendar, with remarks and report cards shared after it |
+| PTM: slots, bookings, the day's list | Bookings removed: the owner never asked for them. Times by roll number are built (Harsh, 5 December 2026, audit F-286; migration `20261224175000`): the admin sets them on Settings, each family sees its child's time on its calendars, and the Class teacher sees the day's list on Your Class. Otherwise the meeting is a date on the school calendar, with remarks and report cards shared after it |
 | Clubs, houses and teams | Kept ("an important part of a school"), and being built now, ahead of the specialist departments' turn (step 9), as the owner asked on 22 December 2026; the database has them since `20261223080000` and the admin makes them in School set-up and gives each Section its houses there; each has its own page, which the teacher in charge opens from her home page to name the captains and choose a club's or a team's children; the child's page shows every member of staff the ones a child is in, and the family's app shows the family; a notice may go to the families of one of them, written from its own page (migration `20261223095000`); the families' choice of clubs and the houses' points come next. The design is unchanged: one table of groups with dated memberships (`student_groups`, `docs/school-architecture.md`, "Houses, clubs and teams"), the existing "Club or activity in-charge" responsibility (`club_in_charge`, migration `20261003120000`), NextGen's four houses in the loader's second half |
 
 **Later in version 1:** fees, transport, homework, trips, each planned with the

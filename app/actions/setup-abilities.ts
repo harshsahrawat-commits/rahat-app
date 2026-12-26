@@ -63,6 +63,9 @@ function abilityRefusal(error: { code?: string; message?: string; hint?: string 
       return { ok: false, error: copy.abilities.errors.noSignIn, field: "staff" };
     case "ability_class_unknown":
       return { ok: false, error: copy.errors.classesUnknown, field: "classLevel" };
+    case "ability_session_over":
+      // The school has started a later session since the page was opened.
+      return { ok: false, error: copy.abilities.errors.sectionYearOver, field: "section" };
     case "ability_moves":
     case "ability_is_dated":
       return { ok: false, error: copy.abilities.errors.alreadyEnded };

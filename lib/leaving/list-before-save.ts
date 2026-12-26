@@ -55,6 +55,7 @@ export const CHILD_LIST_COVERS: Readonly<Record<string, readonly ChildStandItem[
   "enrollments.student_id": { noLine: "His place in his Section ends with the save itself." },
   "guardians.user_id": { noLine: "His family's sign-in stays open (L10)." },
   "meeting_invites.targets": ["meeting"],
+  "next_year_list_children.student_id": { noLine: "His line on next year's list of his Class drops off it as his leaving is recorded (20261224230000); nothing waits on anyone." },
   "notice_recipients.student_id": ["notice"],
   "notices.student_id": ["notice"],
   "rahat_reminders.student_id": { noLine: "A teacher's own reminder about him is hers alone (L14)." },

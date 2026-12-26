@@ -123,3 +123,36 @@ describe("the Settings page's words", () => {
     expect(note).not.toMatch(/analysis page|remark draft|40%|33%/);
   });
 });
+
+describe("Parent-teacher meetings on Settings (audit F-286)", () => {
+  const words = settingsCopy(termsFor({ termForClass: "Class", termForSection: "Section" })).ptmTimes;
+
+  // The second sentence of each line was added for part 67's finding on #1891 (26 Dec 2026): a roll number whose
+  // turn falls after midnight gets no time, so Settings says where the times stop.
+  it("Mrs Rao (admin) reads her school's times as the first two slots: 9 am for roll numbers 1 to 15, then 10 am for 16 to 30, and up to which roll number they reach", () => {
+    expect(words.current({ from: "09:00", per_slot: 15, minutes: 60 })).toBe(
+      "9 am to 10 am (roll numbers 1 to 15), then 10 am to 11 am (roll numbers 16 to 30), and so on. The times reach roll number 210 before midnight; a later roll number gets no time.",
+    );
+  });
+
+  it("A school with no times reads that families aren't given a time", () => {
+    expect(words.current(null)).toBe("No times by roll number: families aren't given a time.");
+  });
+
+  it("A first slot whose next one would run past midnight shows the first alone, and that the times reach roll number 10", () => {
+    expect(words.current({ from: "22:00", per_slot: 10, minutes: 90 })).toBe(
+      "10 pm to 11:30 pm (roll numbers 1 to 10). The times reach roll number 10 before midnight; a later roll number gets no time.",
+    );
+  });
+
+  it("Times that reach every roll number a school can type say nothing about midnight", () => {
+    expect(words.current({ from: "00:00", per_slot: 100, minutes: 5 })).toBe(
+      "12 am to 12:05 am (roll numbers 1 to 100), then 12:05 am to 12:10 am (roll numbers 101 to 200), and so on.",
+    );
+  });
+
+  it("The note gives 15 a slot as an example, not as the school's own times, and says a slot after midnight gets no time", () => {
+    expect(words.note).toMatch(/^With 15 roll numbers a slot, /);
+    expect(words.note).toMatch(/after midnight/);
+  });
+});

@@ -32,6 +32,13 @@ export const YOUR_CLASS_COPY = {
   results: "Results",
   resultsHint: "Every subject's published tests. A test shows here once its teacher publishes it.",
   dash: "—",
+  /** The next parent-teacher meeting, with the times families come by roll number (audit F-286; ./ptm.ts). */
+  ptm: "Parent-teacher meeting",
+  ptmWhen: (when: string) => `Next meeting: ${when}`,
+  ptmHint: "Each family comes at the time for their child's roll number, set by the school in Settings, and sees the same time on their calendar.",
+  ptmNoTimes: "The school hasn't set times by roll number in Settings, so families aren't given a time.",
+  ptmNoTime: "No time",
+  ptmNoTimeHint: "Their roll number is missing, isn't a whole number, or comes after the last slot before midnight. Tell their families when to come.",
   reportCards: "Report cards",
   reportCardsHint: "Each child's card for the term, filled from the register, the published marks and the remarks.",
   openReportCards: "Report cards",
