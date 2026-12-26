@@ -33602,6 +33602,73 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Mrs Rao is shown no blank for Meera in 3-A's published English test held on 1 May once Meera has left that English group on 30 April, since she never sat it", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          const { test } = await publishedTest(s.grpPriA);
+          // Her place in the group ends the day before the test (the trigger
+          // that guards the group's dates is set aside for this one step).
+          await client.query("alter table subject_enrollments disable trigger user");
+          await client.query(
+            "update subject_enrollments set valid_from = '2026-04-01', valid_to = '2026-04-30' where student_id = $1 and teaching_group_id = $2",
+            [s.stuPriA, s.grpPriA],
+          );
+          await client.query("alter table subject_enrollments enable trigger user");
+          await as(RAO);
+          await open(fx.four, fx.next);
+          expect((await client.query("select student_id from public.incoming_published_marks_i_see($1::uuid[]) where test_id = $2", [[s.stuPriA], test])).rows).toEqual([]);
+        });
+      });
+
+      it("each published mark Mrs Rao sees names its own test, teaching group, subject, year and term: Meera's English mark in 3-A comes with 3-A's English group, English, this year and the test's term", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          await client.query("alter table session_terms disable trigger session_terms_guard");
+          const term = await insId(
+            "insert into session_terms (school_id, session_id, name, starts_on, ends_on) values ($1, $2, 'Term 1', '2026-04-01', '2026-09-30') returning id",
+            [S1, s.sess1],
+          );
+          await client.query("alter table session_terms enable trigger session_terms_guard");
+          await client.query("alter table assessments disable trigger assessments_guard");
+          await client.query("update assessments set term_id = $2 where id = $1", [s.asmPubPriA, term]);
+          await client.query("alter table assessments enable trigger assessments_guard");
+          await as(RAO);
+          await open(fx.four, fx.next);
+          expect(
+            (
+              await client.query(
+                "select test_id, teaching_group_id, subject_id, session_id, term_id from public.incoming_published_marks_i_see() where mark_id = $1",
+                [s.mrkPubPriA],
+              )
+            ).rows,
+          ).toEqual([{ test_id: s.asmPubPriA, teaching_group_id: s.grpPriA, subject_id: s.subjS1, session_id: s.sess1, term_id: term }]);
+        });
+      });
+
+      it("Mrs Iyer (teacher), holding Section allotment for the whole of Sunrise and only given putting children into Sections at a second school, reads no published mark of that school's children while its Class IV list of next year is open", async () => {
+        await inTx(async (as) => {
+          await sunrise();
+          await responsibility(IYER, S1, "section_allotment", {});
+          // At the second school: next year, its Class IV with one Section,
+          // and Mrs Iyer on its staff with putting children into Sections alone.
+          const thisYear = await insId("select session_id as id from sections where id = $1", [s.secS2]);
+          const next2 = await nextYearOf(S2, thisYear);
+          const four2 = await newClass(S2, "Class IV", "4", 14, 4);
+          await insSection(S2, next2, four2, "A");
+          await client.query(
+            "insert into staff (school_id, user_id, role, kind_id, full_name, email) values ($1, $2, 'custom', (select id from staff_kinds where school_id = $1 and built_in_key = 'teacher'), 'iyer', 'iyer@example.test')",
+            [S2, IYER],
+          );
+          await client.query(
+            "insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pupils.place', true, 'school', '2026-04-01')",
+            [S2, await staffOf(IYER, S2)],
+          );
+          await as(IYER);
+          await open(four2, next2);
+          expect(await marksSeen([s.mrkPubS2])).toEqual([]);
+        });
+      });
+
       it("its inner helper is Rahat's own, which no signed-in person runs, and the two Next year's Sections page asks are for signed-in staff alone", async () => {
         for (const role of ["anon", "authenticated", "service_role"]) {
           for (const fn of ["next_year_incoming_children()", "incoming_children_i_see_published()", "incoming_published_marks_i_see(uuid[])"]) {
