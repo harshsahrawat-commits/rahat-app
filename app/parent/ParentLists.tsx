@@ -8,8 +8,8 @@
  * as any staff page does (GET /api/parent/waiting).
  *
  * A read that failed is kept as a failure, never as empty lists: a parent
- * must not be told nothing waits when Rahat does not know. Clear takes the item
- * out here as soon as the endpoint has stored the clear, so the
+ * must not be told nothing waits when Rahat does not know. Clear and Clear all
+ * take their items out here as soon as the endpoint has stored the clear, so the
  * bell and the page drop it together; so does Done on a notice's own page,
  * which stores itself (ParentNotice.tsx).
  *
@@ -19,14 +19,14 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { BELL_COPY, bellCount } from "@/lib/waiting/items";
-import { clearListItem, fetchWaiting, type ParentLists } from "./parent-api";
+import { clearListItem, clearListItems, fetchWaiting, type ParentLists } from "./parent-api";
 import type { Loaded } from "./parent-view";
 
 type ListsContext = {
   /** Null while the first read is on its way. */
   lists: Loaded<ParentLists> | null;
-  /** Stores the clear; the endpoint's refusal in its own words, or null once done. */
-  clear: (item: { schoolId: string; key: string }) => Promise<string | null>;
+  /** Stores the clear of one item, or of several together; the endpoint's refusal in its own words, or null once done. */
+  clear: (items: readonly { schoolId: string; key: string }[]) => Promise<string | null>;
   /** Takes an item out of both lists once something else has stored that it is done. */
   drop: (item: { schoolId: string; key: string }) => void;
   /**
@@ -89,11 +89,13 @@ export default function ParentListsProvider({ children }: { children: React.Reac
   }, []);
 
   const clear = useCallback(
-    async (item: { schoolId: string; key: string }) => {
-      // delete-confirm-allow: hides the item from this parent's own list; nothing is deleted.
-      const done = await clearListItem(item.schoolId, item.key);
+    async (items: readonly { schoolId: string; key: string }[]) => {
+      const [first] = items;
+      if (!first) return null;
+      // delete-confirm-allow: hides the items from this parent's own list; nothing is deleted.
+      const done = items.length === 1 ? await clearListItem(first.schoolId, first.key) : await clearListItems(items);
       if (!done.ok) return done.error;
-      drop(item);
+      items.forEach(drop);
       return null;
     },
     [drop],
