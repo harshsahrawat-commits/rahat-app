@@ -1486,7 +1486,8 @@ the hour. A picture can show children's names, so it opens for exactly the
 people who read the words on a page today: `feedback_pictures_to_open()`
 answers the Rahat team, and the sender while they are still on the school's
 staff or a parent of a child still there, and nobody else at the school, the
-admin and the principal included. The app says how many days a picture is kept
+admin and the principal included, nor the next holder of an admin account
+handed on after it was sent. The app says how many days a picture is kept
 and the row holds its last day, so changing the number needs no migration and
 keeps what earlier senders were told. From the day after, Rahat's clock erases
 the bytes (`claim_old_feedback_pictures()`, `feedback_pictures_erased()`), and

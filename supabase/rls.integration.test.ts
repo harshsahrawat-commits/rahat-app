@@ -80288,6 +80288,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       return path;
     };
 
+    /** As the database's owner: a piece sent this long ago (one sent in the test's own moment would share the hand-over's time). */
+    const sentBefore = async (as: As, piece: string, ago: string) => {
+      await as(null);
+      await client.query("update feedback_to_rahat set sent_at = now() - $2::interval where id = $1", [piece, ago]);
+    };
+    /** Mrs Kapoor (principal) hands Anita's admin account on to Kavita (20261223150000). */
+    const handOn = async (as: As) => {
+      await as(P1);
+      await client.query(
+        "select hand_on_admin_account($1, (select id from staff where user_id = $2 and school_id = $1), 'Kavita Rao', 'kavita.rao@example.test')",
+        [S1, ADM],
+      );
+      await as(null);
+    };
+
     it("the teacher who sent it and Tara (Rahat team) open the picture; the admin, the principal, a colleague, a parent and another school's principal get nothing, even with the piece's own number", async () => {
       await inTx(async (as) => {
         await makeTeam(as);
@@ -80420,6 +80435,57 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("update students set archived_at = now() where id = $1", [s.stuPriB]);
         await as(GPAR2);
         expect((await opens(left, stays)).map((r) => r.feedback_id)).toEqual([stays]);
+      });
+    });
+
+    it("Anita (admin) sends a picture and her admin account is then handed on to Kavita: Kavita gets nothing for it, even with the piece's own number, and opens the one she sends herself, while the Rahat team opens both and Mrs Sharma (teacher) and a parent keep theirs", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        const sent = async (uid: string, side: string) => {
+          await as(uid);
+          const piece = await send(S1, side);
+          await picture(as, uid, S1, piece);
+          return piece;
+        };
+        const mine = async (uid: string, ...pieces: string[]) => {
+          await as(uid);
+          return (await opens(...pieces)).map((r) => r.feedback_id);
+        };
+        const anitas = await sent(ADM, "staff");
+        const sharmas = await sent(TPRI, "staff");
+        const parents = await sent(GPAR, "parent");
+        await sentBefore(as, anitas, "3 days");
+        await sentBefore(as, sharmas, "3 days");
+        await sentBefore(as, parents, "3 days");
+        expect(await mine(ADM, anitas)).toEqual([anitas]);
+        await handOn(as);
+        expect(await mine(ADM, anitas)).toEqual([]);
+        const kavitas = await sent(ADM, "staff");
+        expect(await mine(ADM, anitas, kavitas)).toEqual([kavitas]);
+        expect((await mine(TEAM, anitas, kavitas)).sort()).toEqual([anitas, kavitas].sort());
+        expect(await mine(TPRI, sharmas)).toEqual([sharmas]);
+        expect(await mine(GPAR, parents)).toEqual([parents]);
+      });
+    });
+
+    it("an admin account handed on within the hour adds no picture to what the person before sent from it, and does to what its present holder sends, while a teacher's piece from before that moment still takes hers", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const anitas = await send(S1, "staff");
+        await sentBefore(as, anitas, "10 minutes");
+        await as(TPRI);
+        const sharmas = await send(S1, "staff");
+        await sentBefore(as, sharmas, "10 minutes");
+        const late = await arrive(nameFor(S1, anitas));
+        await handOn(as);
+        await picture(as, TPRI, S1, sharmas);
+        await asServer(as);
+        expect(await hintFrom(RECORD, [anitas, ADM, late, PRINT, 90])).toBe("feedback_picture_not_theirs");
+        await as(ADM);
+        const kavitas = await send(S1, "staff");
+        await picture(as, ADM, S1, kavitas);
+        await as(ADM);
+        expect((await opens(kavitas)).length).toBe(1);
       });
     });
 
