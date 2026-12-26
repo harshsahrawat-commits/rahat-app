@@ -185,11 +185,12 @@ run started by hand, and runs the verdict's own script for each result.
 On the local stack and a production build on port 3000. The kit stands in
 for Cloudflare's robot check on the sign-in page; Auth accepts the stand-in's
 token through the always-pass test secret in `supabase/config.toml`, which
-needs the internet. On a machine that cannot reach Cloudflare (a cloud
-container), start the stack from a copy of `supabase/` whose
-`[auth.captcha]` has `enabled = false`, never by changing the repository's
-own file (the runs on GitHub switch it off in their throwaway checkout, so a
-run never waits on Cloudflare).
+needs the internet. In a Claude cloud thread,
+`.claude/skills/verify/start-in-the-cloud.sh` starts the stack and the app; on
+any other machine that cannot reach Cloudflare, start the stack from a copy of
+`supabase/` whose `[auth.captcha]` has `enabled = false`, as that script does,
+never by changing the repository's own file (the runs on GitHub switch it off
+in their throwaway checkout, so a run never waits on Cloudflare).
 
 ```sh
 supabase db reset          # a fresh Dev School: journeys change it as they go
