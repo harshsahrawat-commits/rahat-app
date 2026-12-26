@@ -10,7 +10,8 @@
 import { leaveTypeFromRow, type LeaveType } from "@/lib/leave/types";
 import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
-import { readAllStaff, readResponsibilities } from "../staff/read";
+import { hasJoined } from "@/lib/school/joined";
+import { readAllStaff, readResponsibilities, type ResponsibilityRow, type StaffRow } from "../staff/read";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -44,9 +45,38 @@ export type ApproverView = {
   name: string;
   /** The Classes' names it is held for, then its departments' (audit F-059); null for the whole school. */
   places: string[] | null;
+  /** The holder's first day while it is still to come: they approve from that day, not today (#1580). */
+  from?: string;
 };
 
-/** Whoever holds "Leave approver" today, and for which Classes and departments. */
+/**
+ * The "Leave approver" holdings in force on a day, each with its holder's
+ * first day while that is still to come (null once they have started): a
+ * holding counts on its days for someone who has not left, from their joining
+ * day, the admin account from the day it is set up (#1580). Until then the
+ * leave it would approve goes where it would if they held nothing, most often
+ * to the principal. leave_approvers() decides the same (migration
+ * 20261225020000), and supabase/rls.integration.test.ts compares the two.
+ */
+export function approverHoldings<R extends Pick<ResponsibilityRow, "code" | "staff_id" | "valid_from" | "valid_to">>(
+  held: readonly R[],
+  staff: readonly Pick<StaffRow, "id" | "role" | "joined_on" | "left_on">[],
+  day: string,
+): { holding: R; from: string | null }[] {
+  const person = new Map(staff.map((s) => [s.id, s] as const));
+  return held.flatMap((r) => {
+    const who = person.get(r.staff_id);
+    if (r.code !== "leave_approver" || r.valid_from > day || (r.valid_to !== null && r.valid_to < day)) return [];
+    if (!who || (who.left_on !== null && who.left_on < day)) return [];
+    return [{ holding: r, from: hasJoined(who, day) ? null : who.joined_on }];
+  });
+}
+
+/**
+ * Whoever holds "Leave approver" today, and for which Classes and
+ * departments; a holder whose first day is still to come carries it in
+ * `from`, so the page says they approve from then.
+ */
 export async function readLeaveApprovers(supabase: ServerSupabase, schoolId: string, today: string): Promise<ApproverView[]> {
   const [held, staff, levelsRes, departmentsRes] = await Promise.all([
     readResponsibilities(supabase, schoolId),
@@ -58,18 +88,11 @@ export async function readLeaveApprovers(supabase: ServerSupabase, schoolId: str
   const levelOf = new Map(levels.map((l) => [l.id, l] as const));
   const departments = readData(departmentsRes) ?? [];
   const nameOf = new Map(staff.map((s) => [s.id, s.full_name ?? s.email ?? ""] as const));
-  const leftOf = new Map(staff.map((s) => [s.id, s.left_on] as const));
-  return held
-    .filter(
-      (r) =>
-        r.code === "leave_approver" &&
-        r.valid_from <= today &&
-        (r.valid_to === null || r.valid_to >= today) &&
-        ((leftOf.get(r.staff_id) ?? null) === null || leftOf.get(r.staff_id)! >= today),
-    )
-    .map((r) => ({
+  return approverHoldings(held, staff, today)
+    .map(({ holding: r, from }) => ({
       id: r.id,
       name: nameOf.get(r.staff_id) ?? "",
+      ...(from === null ? {} : { from }),
       places:
         r.class_level_ids === null && (r.department_ids ?? null) === null
           ? null

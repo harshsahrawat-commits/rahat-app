@@ -13,6 +13,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
 import { todayInIndia } from "@/lib/attendance/register";
+import { hasJoined } from "@/lib/school/joined";
 import { DELETED_DAYS, type CommentAnchor, type ShareAccess } from "./rules";
 
 type Db = SupabaseClient<Database>;
@@ -425,29 +426,40 @@ export type Colleague = { userId: string; name: string };
  * again when the share is made.
  */
 export async function shareCandidates(db: Db, c: { schoolId: string; userId: string; now?: Date }): Promise<Colleague[]> {
-  return (await currentStaff(db, c)).filter((x) => x.userId !== c.userId);
+  return (await currentStaff(db, c)).filter((x) => x.userId !== c.userId).map(({ userId, name }) => ({ userId, name }));
 }
+
+/** A colleague on the school's current staff, and whether they can be asked to sign today. */
+export type StaffNow = Colleague & { signs: boolean };
 
 /**
  * The school's current staff with a sign-in, the person included, by name:
- * whom a document can be shared with (the person left out, above), and who
- * can be asked to sign an issue (the signing tail's S2), which
- * send_for_signing() checks again.
+ * whom a document can be shared with (the person left out, above) and whom
+ * "@" offers, and, among them, who can be asked to sign an issue (the
+ * signing tail's S2): everyone who has started at the school. Before their
+ * joining day a colleague can be shared with, but is not asked to sign
+ * (#1580): send_for_signing() refuses them through signing_staff_today(),
+ * which supabase/rls.integration.test.ts compares with this list.
  */
-export async function currentStaff(db: Db, c: { schoolId: string; now?: Date }): Promise<Colleague[]> {
+export async function currentStaff(db: Db, c: { schoolId: string; now?: Date }): Promise<StaffNow[]> {
   const today = todayInIndia(c.now);
   const rows =
     readData(
       await db
         .from("staff")
-        .select("user_id, full_name, email, left_on")
+        .select("user_id, full_name, email, role, joined_on, left_on")
         .eq("school_id", c.schoolId)
         .not("user_id", "is", null)
         .or(`left_on.is.null,left_on.gte.${today}`),
     ) ?? [];
   return rows
     .filter((r) => r.user_id)
-    .map((r) => ({ userId: r.user_id as string, name: nameOf(r) }))
+    .map((r) => ({ userId: r.user_id as string, name: nameOf(r), signs: hasJoined(r, today) }))
     .sort((a, b) => a.name.localeCompare(b.name, "en-IN"));
+}
+
+/** Whom an issuer can ask to sign today, out of the school's current staff (currentStaff). */
+export function signersAmong(staff: readonly StaffNow[]): Colleague[] {
+  return staff.filter((x) => x.signs).map(({ userId, name }) => ({ userId, name }));
 }
 

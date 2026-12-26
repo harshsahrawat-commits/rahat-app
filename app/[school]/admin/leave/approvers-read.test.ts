@@ -24,6 +24,8 @@ const STAFF = [
   { id: "rao", full_name: "Mr Rao", email: null, role: "teacher", user_id: "u-rao", kind_id: null, designation_id: null, joined_on: null, left_on: null },
   { id: "gupta", full_name: "Mrs Gupta", email: null, role: "teacher", user_id: "u-gupta", kind_id: null, designation_id: null, joined_on: null, left_on: null },
   { id: "verma", full_name: "Mrs Verma", email: null, role: "teacher", user_id: "u-verma", kind_id: null, designation_id: null, joined_on: null, left_on: null },
+  { id: "kumar", full_name: "Mr Kumar", email: null, role: "teacher", user_id: "u-kumar", kind_id: null, designation_id: null, joined_on: "2027-01-05", left_on: null },
+  { id: "admin", full_name: "School admin", email: null, role: "admin", user_id: "u-admin", kind_id: null, designation_id: null, joined_on: "2027-01-05", left_on: null },
 ];
 
 function approver(id: string, staffId: string, classLevelIds: string[] | null, departmentIds: string[] | null) {
@@ -66,5 +68,25 @@ describe("who holds Leave approver, as School set-up > Leave lists them", () => 
   it("Mrs Verma, Leave approver with no Classes and no departments, is listed for the whole school", async () => {
     const list = await readLeaveApprovers(school([approver("a3", "verma", null, null)]) as never, SCHOOL, TODAY);
     expect(list).toEqual([{ id: "a3", name: "Mrs Verma", places: null }]);
+  });
+});
+
+// Before their first day a colleague approves nobody's leave: leave_approvers() passes them by, and the leave
+// goes where it would if they held nothing, most often to the principal (#1580, Harsh, 22 December 2026).
+// supabase/rls.integration.test.ts compares these lists with leave_approvers() on a real database.
+describe("a Leave approver added before their first day", () => {
+  it("Mr Kumar, Leave approver for the whole school from his first day on 5 January, approves from that day and not today", async () => {
+    const list = await readLeaveApprovers(school([approver("a4", "kumar", null, null)]) as never, SCHOOL, TODAY);
+    expect(list).toEqual([{ id: "a4", name: "Mr Kumar", places: null, from: "2027-01-05" }]);
+  });
+
+  it("on 5 January, his first day, Mr Kumar approves like any other holder", async () => {
+    const list = await readLeaveApprovers(school([approver("a4", "kumar", null, null)]) as never, SCHOOL, "2027-01-05");
+    expect(list).toEqual([{ id: "a4", name: "Mr Kumar", places: null }]);
+  });
+
+  it("the admin account approves from the day it is set up, whatever its joining day says", async () => {
+    const list = await readLeaveApprovers(school([approver("a5", "admin", null, null)]) as never, SCHOOL, TODAY);
+    expect(list).toEqual([{ id: "a5", name: "School admin", places: null }]);
   });
 });

@@ -15,7 +15,8 @@ import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { OTHERS_PAGE, studentsCopy } from "./copy";
-import { readChildrenByIds, readOthers, readOverview, readSectionChildren, searchChildren } from "./read";
+import { dayInWords } from "@/lib/school/dates";
+import { readChildrenByIds, readFirstDayAhead, readOthers, readOverview, readSectionChildren, searchChildren } from "./read";
 import Confirmations from "./Confirmations";
 import { CONFIRM_ANCHOR, UNPLACED } from "./confirmation";
 
@@ -61,6 +62,10 @@ export const metadata = { title: "Students — Rahat" };
  *
  * Whoever holds "admit children" (pupils.admit; the office by default) has
  * an "Admit child" button here (docs/admissions.md, step 1).
+ *
+ * Before a colleague's first day at the school the database shows them no
+ * child (#1580), so the page says on which day the children open, in place
+ * of "No students on the register yet." and the search.
  */
 
 /** `names`: the Section whose families not confirmed are listed by name, or "none" for the children in no Section yet. */
@@ -132,14 +137,24 @@ export default async function StudentsPage({
     names: isUuid(namesAsked) || namesAsked === UNPLACED ? namesAsked : null,
   };
 
-  const [settings, overview, found, recentIds] = await Promise.all([
+  const [settings, firstDay, overview, found, recentIds] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
+    // Before their first day a member of staff reads no child (#1580): the page says when they open.
+    readFirstDayAhead(actor, today),
     readOverview(actor, today),
     view.q ? searchChildren(actor, view.q, today) : null,
     // No Recent while searching, nor ever for the admin, whose screens Rahat does not arrange (audit F-254).
     view.q || !screensAdapt(actor.role) ? [] : readRecent(supabase, schoolId, "child"),
   ]);
   const copy = studentsCopy(termsFor(settings));
+  if (firstDay) {
+    return (
+      <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
+        <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{copy.title}</h1>
+        <p className={`mt-2 text-muted text-[18px] ${PROSE}`}>{copy.firstDay(dayInWords(firstDay) ?? firstDay)}</p>
+      </section>
+    );
+  }
   const admits = can(actor, "pupils.admit");
   const { registerCount, classes, placedIds } = overview;
   const othersCount = Math.max(0, registerCount - placedIds.size);
