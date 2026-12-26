@@ -10605,12 +10605,17 @@ export type Database = {
           filled_by: string
           from_class_level_id: string
           id: string
+          last_refusal: string | null
+          last_tried_at: string | null
           list_id: string
           outcome: string | null
+          placed_from: string | null
+          result: string | null
           school_id: string
           session_id: string
           set_at: string
           set_by: string | null
+          settled_at: string | null
           student_id: string
           to_section_id: string | null
         }
@@ -10620,12 +10625,17 @@ export type Database = {
           filled_by: string
           from_class_level_id: string
           id?: string
+          last_refusal?: string | null
+          last_tried_at?: string | null
           list_id: string
           outcome?: string | null
+          placed_from?: string | null
+          result?: string | null
           school_id: string
           session_id: string
           set_at?: string
           set_by?: string | null
+          settled_at?: string | null
           student_id: string
           to_section_id?: string | null
         }
@@ -10634,12 +10644,17 @@ export type Database = {
           filled_by?: string
           from_class_level_id?: string
           id?: string
+          last_refusal?: string | null
+          last_tried_at?: string | null
           list_id?: string
           outcome?: string | null
+          placed_from?: string | null
+          result?: string | null
           school_id?: string
           session_id?: string
           set_at?: string
           set_by?: string | null
+          settled_at?: string | null
           student_id?: string
           to_section_id?: string | null
         }
@@ -10700,6 +10715,8 @@ export type Database = {
           class_level_id: string
           filled_at: string | null
           id: string
+          last_refusal: string | null
+          last_tried_at: string | null
           opened_at: string
           opened_by: string | null
           saved_at: string | null
@@ -10713,6 +10730,8 @@ export type Database = {
           class_level_id: string
           filled_at?: string | null
           id?: string
+          last_refusal?: string | null
+          last_tried_at?: string | null
           opened_at?: string
           opened_by?: string | null
           saved_at?: string | null
@@ -10725,6 +10744,8 @@ export type Database = {
           class_level_id?: string
           filled_at?: string | null
           id?: string
+          last_refusal?: string | null
+          last_tried_at?: string | null
           opened_at?: string
           opened_by?: string | null
           saved_at?: string | null
@@ -17809,6 +17830,10 @@ export type Database = {
       cancel_meeting: { Args: { p_meeting_id: string }; Returns: undefined }
       cancel_meeting_day: { Args: { p_meeting_id: string; p_on: string }; Returns: undefined }
       call_off_section_move: { Args: { p_plan_id: string }; Returns: undefined }
+      carry_out_next_year_lists: {
+        Args: { p_for?: unknown; p_now?: string; p_session?: string }
+        Returns: Json
+      }
       carry_out_section_moves: { Args: { p_now?: string }; Returns: Json }
       // case_rows, case_add, case_change and case_unlink are the Rahat team's
       // only way to a school's case file: nobody holds a right on a case
@@ -18558,6 +18583,10 @@ export type Database = {
           relation: string | null
         }[]
       }
+      final_cards_not_sent: {
+        Args: { p_school: string }
+        Returns: { cards: number; class_name: string; class_short_name: string; section_id: string; section_name: string }[]
+      }
       handed_over_periods: {
         Args: { p_from: string; p_school: string; p_to: string }
         Returns: {
@@ -18568,6 +18597,25 @@ export type Database = {
           lesson_ids: string[]
           teaching_group_id: string
           to_on: string
+        }[]
+      }
+      // Kept by hand: a child can have no roll number.
+      last_years_card_places: {
+        Args: { p_school: string; p_section?: string; p_students?: string[] }
+        Returns: { roll_no: string | null; section_id: string; student_id: string }[]
+      }
+      last_years_cards_to_show: {
+        Args: { p_school: string }
+        Returns: {
+          cards: number
+          class_name: string
+          class_short_name: string
+          section_id: string
+          section_name: string
+          session_ends_on: string
+          session_name: string
+          term_id: string
+          term_name: string
         }[]
       }
       leave_corrections_after_pay: {
@@ -20082,6 +20130,7 @@ export type Database = {
         Args: { p_school: string; p_student: string }
         Returns: boolean
       }
+      may_start_session: { Args: { p_school: string }; Returns: boolean }
       may_take_register: {
         Args: { p_day: string; p_section: string }
         Returns: boolean
@@ -20309,6 +20358,7 @@ export type Database = {
         Returns: { entry: Json; rahat_table: string }[]
       }
       move_club_round: { Args: { p_last_day: string; p_round: string }; Returns: undefined }
+      move_into_saved_sections: { Args: { p_session: string }; Returns: Json }
       move_preview: {
         Args: { p_enrollment_id: string; p_on: string; p_to_section_id: string }
         Returns: Json
@@ -20594,6 +20644,10 @@ export type Database = {
           student_id: string
           waits_for_class_level_id: string | null
         }[]
+      }
+      new_year_classes_not_ready: {
+        Args: { p_session: string }
+        Returns: { class_level_id: string; name: string }[]
       }
       // For the admin and the principal: children waiting on no list because
       // the Class they go into has no Section next year yet.
@@ -21700,6 +21754,9 @@ export type Database = {
         }
         Returns: undefined
       }
+      // Kept by hand: null when no year is behind the current one.
+      report_card_last_year: { Args: { p_school: string }; Returns: string | null }
+      report_card_term_open: { Args: { p_term: string; s: string }; Returns: boolean }
       schedule_entry_draws:
         | {
             Args: { p_at: string; p_class_level_id: string; p_place: string; p_scheme_id: string }
@@ -22367,6 +22424,8 @@ export type Database = {
         Args: { p_section: string; p_term?: string }
         Returns: { shared_remarks: number; shown_cards: number }[]
       }
+      show_last_years_report_cards: { Args: { p_section: string; p_term: string }; Returns: number }
+      shows_last_years_cards: { Args: { p_section: string }; Returns: boolean }
       signed_copy_readable: {
         Args: { p_copy: string }
         Returns: boolean
@@ -22648,6 +22707,7 @@ export type Database = {
           number: string
         }[]
       }
+      start_session: { Args: { p_session: string }; Returns: undefined }
       start_signed_copy: {
         Args: { p_notice: string; p_student: string }
         Returns: string

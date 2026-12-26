@@ -112,6 +112,7 @@ export const SETTING_KEYS = [
   "ptm_times",
   "homework_hand_in",
   "next_year_sections_way",
+  "principal_starts_session",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -234,6 +235,8 @@ export type SchoolSettings = {
   homeworkHandIn: HomeworkHandIn;
   /** How Rahat fills next year's Section lists. */
   nextYearSectionsWay: NextYearSectionsWay;
+  /** Whether the principal starts a new session too; the admin always can. Written at onboarding, no switch in School set-up. */
+  principalStartsSession: boolean;
 };
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
@@ -258,6 +261,7 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   ptmTimes: null,
   homeworkHandIn: "in_class",
   nextYearSectionsWay: "keep_together",
+  principalStartsSession: false,
 };
 
 function isWholePercent(value: unknown): value is number {
@@ -382,6 +386,8 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
       return (HOMEWORK_HAND_IN as readonly unknown[]).includes(value);
     case "next_year_sections_way":
       return (NEXT_YEAR_SECTIONS_WAY as readonly unknown[]).includes(value);
+    case "principal_starts_session":
+      return typeof value === "boolean";
     default:
       return false;
   }
@@ -420,6 +426,7 @@ export function settingsFromRows(
     else if (key === "ptm_times") out.ptmTimes = value as PtmTimes;
     else if (key === "homework_hand_in") out.homeworkHandIn = value as HomeworkHandIn;
     else if (key === "next_year_sections_way") out.nextYearSectionsWay = value as NextYearSectionsWay;
+    else if (key === "principal_starts_session") out.principalStartsSession = value as boolean;
   }
   return out;
 }

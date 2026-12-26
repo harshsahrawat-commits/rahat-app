@@ -35,6 +35,7 @@ describe("the settings registry", () => {
       "ptm_times",
       "homework_hand_in",
       "next_year_sections_way",
+      "principal_starts_session",
     ]);
   });
 
@@ -43,7 +44,7 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, to a family told of every visit to the medical room, to a progress card, once switched on, from Nursery to UKG, to no parent-teacher meeting times until the admin sets them, to finished homework handed in on paper in class, and to keeping each Section together into next year", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, to a family told of every visit to the medical room, to a progress card, once switched on, from Nursery to UKG, to no parent-teacher meeting times until the admin sets them, to finished homework handed in on paper in class, to keeping each Section together into next year, and to the admin alone starting a new session", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
@@ -66,6 +67,7 @@ describe("the settings registry", () => {
       ptmTimes: null,
       homeworkHandIn: "in_class",
       nextYearSectionsWay: "keep_together",
+      principalStartsSession: false,
     });
   });
 });
@@ -261,6 +263,8 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
   it("takes one of two ways to fill next year's Sections, keep together or spread by results, and no other", () => {
     for (const v of ["keep_together", "spread_by_results"]) expect(isValidSettingValue("next_year_sections_way", v), v).toBe(true);
     for (const v of ["mix_evenly", "", null, 1]) expect(isValidSettingValue("next_year_sections_way", v), String(v)).toBe(false);
+    for (const v of [true, false]) expect(isValidSettingValue("principal_starts_session", v), String(v)).toBe(true);
+    for (const v of ["true", 1, null]) expect(isValidSettingValue("principal_starts_session", v), String(v)).toBe(false);
   });
 
   it("refuses a setting it does not know", () => {
@@ -297,6 +301,7 @@ describe("settingsFromRows", () => {
         { key: "ptm_times", value: { from: "09:00", per_slot: 15, minutes: 60 } },
         { key: "homework_hand_in", value: "online_too" },
         { key: "next_year_sections_way", value: "spread_by_results" },
+        { key: "principal_starts_session", value: true },
       ]),
     ).toEqual({
       termForClass: "Grade",
@@ -320,6 +325,7 @@ describe("settingsFromRows", () => {
       ptmTimes: { from: "09:00", per_slot: 15, minutes: 60 },
       homeworkHandIn: "online_too",
       nextYearSectionsWay: "spread_by_results",
+      principalStartsSession: true,
     });
   });
 

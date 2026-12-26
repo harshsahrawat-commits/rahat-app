@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 0ebb44ad
+verified: 2026-12-26 at 83409489
 ---
 
 # How Rahat understands a school
@@ -651,6 +651,20 @@ owner chose on 5 December 2026 (audit F-105).
 - If the Class teacher changes mid-session, the old assignment ends and the new
   one begins. Both stay on record, so Rahat can always say who was responsible
   for 8-B on any date.
+- **The job ends with its Section's year, once the next session is started**
+  (#1720, migration `20261225210000`). The Class teacher of 3-A in 2026-27,
+  given no last day, gets that year's when the session after it is started;
+  until then she keeps 3-A, even once the year is over. So does every other
+  responsibility for one Section. One given a later last day ends then too, and
+  one that was to begin after the year (coming back from a long leave) never
+  does. Going back to 2026-27 gives the jobs back as they ran
+  (`section_jobs_ended_by_session` keeps what changed; `section_jobs_back()`),
+  never past the last day of someone who leaves, and a corrected last day of the
+  year moves them with it. Readers only go by a job's last day, with one
+  exception: a Class teacher whose kind of account admits its own children
+  still records, in the new session, that a child of that Section left
+  (`children_i_admit()`), while the child is still admitted and sits in no
+  newer Section.
 - **A last day still ahead can be moved earlier, never later.** A Class
   teacher, a subject teacher or another responsibility holds through its last
   day, so one whose last day is today or still ahead is current. A school's
@@ -958,16 +972,57 @@ every list; next year's Class teachers, the office and families read none.
   (`save_next_year_list()`, hint `next_year_child_unplaced`, naming the child).
   A child who joins the Class after the list was filled is on it, not yet
   placed, and a child who leaves the school, or already has a place next year,
-  drops off it. A saved list can still be changed until the first day makes its
-  places. Whenever a child on a saved list becomes not yet placed again (marked
+  drops off it. A saved list can still be changed until its children
+  have moved. Whenever a child on a saved list becomes not yet placed again (marked
   repeating onto it, or their Section removed from next year), the list goes
   back to open, and the school's record says why (`next_year_list.reopened`).
 - **A Section over its seats is counted, never refused** (`next_year_seats()`).
 
-Nothing about a child's place changes until the new year's first day: only a
-saved list makes places, then (Harsh, 22 December 2026). Not built yet: the
-page that arranges a list, and the first day that makes the places
+Not built yet: the page that arranges a list
 ([part 13](#13-built-now-and-later)).
+
+**Starting the new session** (migration `20261225010000`). One person starts it
+and Rahat never does by itself; it begins on the school's own date, never a
+fixed 1 April (Harsh, 22 December 2026). That person is the admin, always, and
+the principal too where the school gave them the job when it was onboarded (the
+setting `principal_starts_session`, no switch in School set-up;
+`may_start_session()`). The database is built; the button "Start 2027-28" and
+the reminders come with the screens, and until then the admin's "Make current"
+on Session and terms does it.
+
+The press (`start_session()`) makes it the current session and records who
+pressed it. It works from that session's first day only, and the database
+refuses it sooner (`schools_current_session_guard()`, hint
+`session_not_begun`), because the families' pages, notices, Classes, fees and
+report cards all follow the current session. Everything for the new year can be
+set up before it except the fee amounts, which need it current (#1675). An
+earlier session that has begun can be made current again, and children who moved
+stay in their new Sections. Lists saved for the later session then wait until it
+is started again.
+
+Only a saved list makes places (Harsh, 22 December 2026). Right after the press
+`move_into_saved_sections()` checks each child on every saved list again: this
+year's place ends on that year's last day (promoted, repeated, or completed for
+a child leaving) and the new one starts on the new year's first day. A list
+saved later moves its children within the hour, from the day it was saved. If
+the step fails the session is still started, and the hourly job tries again
+(`carry_out_next_year_lists()`). A child the rules on places refuse keeps this
+year's place, and the list keeps the reason, as it keeps what became of a child
+who left, already had a place or has no place this year. A child whose leaving
+is recorded for a day after the new year begins gets no place in it (#1667). A
+list is done, and closed to changes, only when nobody is left on it and no child
+of its own Class or the Class below could still join it. One run works for at
+most 45 seconds before it leaves the next school to the next hour. A Class whose
+list isn't saved keeps its children in last year's Sections, so until it is
+saved they and their families see no Section and get no notices sent to a Class
+or Section. `new_year_classes_not_ready()` names those Classes to whoever may
+start the session.
+
+Last year's report cards don't close with the year (#1649, migration
+`20261225120000`; [documents.md](documents.md), section 5): the database lets
+whoever issues them still issue last year's, and last year's Class teacher of
+the Section, or the admin, show them to the families. The screens that offer it
+are not built yet.
 
 ## 9. Records: attendance, tests and marks
 
@@ -1044,6 +1099,12 @@ page that arranges a list, and the first day that makes the places
   within its deadline; `lib/attendance/school-today.ts`, read in
   `app/[school]/attendance-today-read.ts`). For the principal as the
   database knows them (`schools_i_principal()`), as the other tiles are.
+- **A person marks a Section only on a day of its own session** (hint
+  `attendance_outside_session`, migration `20261225010000`). Between 2026-27's
+  last day and the press that starts 2027-28, a mark in this year's 3-A would
+  hold the child there, because a place can't end before its last mark. A day
+  before the last one can still be corrected for its seven days, by the admin
+  also after the press.
 - **Only the last seven days can be changed**: today and the six days before
   it, by the date in India. An older day is never changed through Rahat, and
   a day still to come is not marked. Only the Rahat team, working directly on
@@ -2483,7 +2544,7 @@ their intended shape.
 | **A CBSE Branch School, or any separately recognised branch or shift school** | A separate school in Rahat |
 | **Board registration and exam roll numbers** | The child's identifiers, for each board and each exam |
 | **Transfer certificates** | Admissions, places, subjects and attendance, which Rahat keeps since step 5a |
-| **Promotion rules and a year-end promotion screen** | Next session's places, made from this session's, with each child's next Section chosen by the school. The owner decided on 5 December 2026 (audit F-172) how it works, and on 22 December 2026 that Rahat fills the lists the school's own way. Next year's lists are built in the database (part 8, migration `20261224230000`); the page that arranges them and the first day that makes the places are not built yet |
+| **Promotion rules and a year-end promotion screen** | Next session's places, made from this session's, with each child's next Section chosen by the school. The owner decided on 5 December 2026 (audit F-172) how it works, and on 22 December 2026 that Rahat fills the lists the school's own way. Next year's lists are built in the database (part 8, migration `20261224230000`); starting the session makes the places from the saved lists (migration `20261225010000`); the page that arranges the lists is not built yet |
 | **Period-wise attendance** | The same attendance marks, with one mark for each period and the teaching group |
 | **Multigrade teaching** | A teaching group that draws from Sections of different Classes. The owner decided on 1 October 2026 that Rahat refuses one until multigrade teaching is designed, and on 5 December 2026 that a teaching group mixes Sections of the same Class only (Sanskrit for 9-A and 9-C, never 9-A and 10-A), so Rahat keeps refusing one (audit F-121); Who teaches what offers the Sections Class by Class and refuses a group of two Classes (#188) |
 | **Grade scales** | A school list. Since step 5a each test records how it is scored (`assessments.grading`); only marks so far, and grade scales widen it. |
@@ -2898,7 +2959,7 @@ Sketches only. Each is confirmed or corrected when it is built.
 | A house's points | Built as `house_points` (house, day, points up or down, what for, who gave them, and when and by whom they were taken back) |
 | Board registration and exam roll numbers | `identity_claims` rows with a claim type for each board and exam |
 | Transfer certificates | Built from `student_admissions`, `enrollments`, `subject_enrollments` and `attendance`; the issued certificate is kept as a write-once document |
-| Promotion | `next_year_lists` (one for each Class of next year: open, saved or done) and `next_year_list_children` (one line for each child for next year: a Section, leaving, or not yet placed, and what filled it), built (migration `20261224230000`); a first-day step that ends this session's places (`promoted` or `repeated`) and makes the next session's from saved lists, not built yet |
+| Promotion | `next_year_lists` (one for each Class of next year: open, saved or done) and `next_year_list_children` (one line for each child for next year: a Section, leaving, or not yet placed, and what filled it), built (migration `20261224230000`); starting the session (`start_session()`, `move_into_saved_sections()`, `carry_out_next_year_lists()`; migration `20261225010000`) ends this session's places (`promoted` or `repeated`) and makes the next session's from saved lists |
 | Period-wise attendance | `attendance` rows with `slot` set to a period and `teaching_group_id` filled in |
 | A school's own attendance marks | `vocab` rows in `attendance_status` for the school, each with what it counts as (`present`, `absent` or `leave`); totals and `lib/parent/attendance.ts` fold by that instead of dropping an unknown code |
 | Multigrade teaching | `teaching_group_sections` rows drawn from Sections of different Classes, refused today by `teaching_group_sections_one_class` (hint `group_one_class`, migration `20261001130000_small_rules_before_the_first_school.sql`) and by `createGroup` and `addGroupSection` in `app/actions/setup-teaching.ts` (#188) |
