@@ -19,11 +19,13 @@
 --
 -- A leave year month changed while leave is counted waits for a day
 -- (leave_year_rules.from_day), worked out from the sessions recorded then. A
--- session recorded or re-dated afterwards to begin less than six months
--- before that day would leave a stretch of a few days with a full year's
--- days in it, so the change then holds from that session's first day: one
--- short year, with days in proportion, and the days already saved for the
--- year that waited go with it.
+-- session recorded or re-dated afterwards can leave less than six months
+-- between the start of the sessions' own year and that day, a stretch of a
+-- few days with a full year's days in it. The change then holds from that
+-- year's first day: one short year, with days in proportion, and the days
+-- already saved stay with the leave year that holds the day that waited. A
+-- year that had already begun when the change was made is never moved, and
+-- saving a session without moving its dates moves nothing.
 --
 -- leave_session_year_start() and leave_session_year_end() keep their shapes,
 -- so everything that counts leave follows with no other change.
@@ -93,38 +95,56 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.leave_session_year_end(uuid, date) from public, anon, authenticated, service_role;
 
--- A waiting change of the leave year's month follows a session that now begins
--- shortly before it. Only while the years before it are counted by the sessions.
+-- A waiting change of the leave year's month follows a session saved so that
+-- its own year begins shortly before it. Only while the years before it are
+-- counted by the sessions.
 create function public.leave_year_change_follows_session() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
   w record;
   v_before record;
+  v_start date;
 begin
-  select y.id, y.from_day into w from public.leave_year_rules y
+  if tg_op = 'UPDATE' then
+    if new.starts_on = old.starts_on and new.ends_on = old.ends_on then
+      return null;
+    end if;
+  end if;
+  select y.id, y.from_day, (y.set_at at time zone 'Asia/Kolkata')::date as made into w from public.leave_year_rules y
    where y.school_id = new.school_id and y.starts_month is not null
      and y.from_day > (now() at time zone 'Asia/Kolkata')::date
-     and y.from_day > new.starts_on and y.from_day < (new.starts_on + interval '6 months')::date
    order by y.from_day limit 1;
   if not found then
+    return null;
+  end if;
+  -- The sessions' year the day before falls in: the change waits at its end.
+  v_start := public.leave_session_year_start(new.school_id, w.from_day - 1);
+  if w.from_day >= (v_start + interval '6 months')::date or v_start <= w.made then
+    return null;
+  end if;
+  -- Only when that year is one the saved session's dates give.
+  if new.id is distinct from (select a.id from public.academic_sessions a
+                               where a.school_id = new.school_id and a.starts_on <= v_start
+                               order by a.starts_on desc, a.ends_on limit 1) then
     return null;
   end if;
   select y.from_day, y.starts_month into v_before from public.leave_year_rules y
    where y.school_id = new.school_id and y.from_day < w.from_day
    order by y.from_day desc limit 1;
-  if v_before.starts_month is not null or v_before.from_day >= new.starts_on then
+  if v_before.starts_month is not null or v_before.from_day >= v_start then
     return null;
   end if;
-  update public.leave_year_rules set from_day = new.starts_on where id = w.id;
-  update public.leave_staff_days d set year_starts_on = new.starts_on
+  update public.leave_year_rules set from_day = v_start where id = w.id;
+  update public.leave_staff_days d set year_starts_on = public.leave_year_start(new.school_id, w.from_day)
    where d.school_id = new.school_id and d.year_starts_on = w.from_day
      and not exists (select 1 from public.leave_staff_days o
-                      where o.staff_id = d.staff_id and o.leave_type_id = d.leave_type_id and o.year_starts_on = new.starts_on);
+                      where o.staff_id = d.staff_id and o.leave_type_id = d.leave_type_id
+                        and o.year_starts_on = public.leave_year_start(new.school_id, w.from_day));
   return null;
 end;
 $$;
 revoke execute on function public.leave_year_change_follows_session() from public, anon, authenticated, service_role;
 
 create trigger leave_year_change_follows_session
-  after insert or update of starts_on on public.academic_sessions
+  after insert or update of starts_on, ends_on on public.academic_sessions
   for each row execute function public.leave_year_change_follows_session();
