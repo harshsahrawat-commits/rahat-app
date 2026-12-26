@@ -25,6 +25,9 @@ export function closingEnds(children: number, teachers: readonly string[]): stri
   return leave && end ? `${leave}, and ${end}.` : leave || end ? `${leave ?? end}.` : null;
 }
 export const CLOSED_COMES_BACK = "You can open it again later; it then starts empty.";
+/** The same on Rahat's card, which is the whole question: Approve closes it with no second box, so it also says that nobody comes back by themselves. */
+export const closedComesBack = (children: number) =>
+  children === 0 ? CLOSED_COMES_BACK : `You can open it again later, but it then starts empty: ${children === 1 ? "the child doesn't" : "its children don't"} come back by themselves.`;
 
 export function clubsCopy(t: Terms = DEFAULT_TERMS) {
   const kinds: Record<StudentGroupKind, { heading: string; one: string; none: string; add: string; example: string }> = {
