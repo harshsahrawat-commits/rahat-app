@@ -74936,6 +74936,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const other = new Client({ connectionString: DB_URL });
           assertLocalDatabase(other);
           await other.connect();
+          // A third one asks the database who waits: neither of the two can, inside its own transaction.
+          const watch = new Client({ connectionString: DB_URL });
+          assertLocalDatabase(watch);
+          await watch.connect();
+          const { pid } = one(await client.query<{ pid: number }>("select pg_backend_pid() as pid"));
           const signIn = async (c: Client, uid: string) => {
             await c.query("begin");
             await c.query("set local role authenticated");
@@ -74961,8 +74966,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                 done = true;
                 return rows;
               });
-              await new Promise((resolve) => setTimeout(resolve, 200));
-              expect(done, what).toBe(false);
+              let waits = false;
+              while (!done && !waits) {
+                waits = one(await watch.query<{ held: boolean }>("select coalesce(wait_event_type = 'Lock', false) as held from pg_stat_activity where pid = $1", [pid])).held;
+                if (!waits) await new Promise((resolve) => setTimeout(resolve, 20));
+              }
+              expect(waits, what).toBe(true);
               await other.query("commit");
               expect(await second, what).toEqual([{ answer: "already" }]);
               await client.query("commit");
@@ -74983,6 +74992,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await client.query("delete from auth.users where id = any($1::uuid[])", [[KHAN, RAMESH, KAVITA, LATA]]);
             await client.query("commit");
             await other.end();
+            await watch.end();
           }
         });
 
@@ -78656,7 +78666,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               await as(KHAN);
               await client.query(PLACE, [r.kabir, r.market, [HOME], day(-5)]);
               await as(null);
-              await client.query("update bus_places set valid_to = $2 where student_id = $1", [r.kabir, day(-1)]);
+              await client.query("update bus_places set valid_to = $2 where student_id = $1 and valid_to is null", [r.kabir, day(-1)]);
               // Kavita was unwell yesterday, as Mr Khan wrote it the day before.
               await client.query("update bus_changes set changed_at = now() - interval '3 days'");
               await client.query("update bus_crew set valid_to = $2 where staff_id = any ($1)", [[r.kavita, r.lata], day(-2)]);
