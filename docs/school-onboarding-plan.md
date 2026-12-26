@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-12-26 at 4e70fee
+verified: 2026-12-26 at 23e61ea
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -504,7 +504,8 @@ six sessions, with correct responsibilities and authorised views.
 - [ ] Add school-defined house lists with editable names/colours, dated memberships,
   activities, council appointments and event participation. NextGen's four houses
   are configuration data; they do not determine another school's house list.
-  The lists and dated memberships are in the database (`20261223080000`); the
+  The lists and dated memberships are in the database (`20261223080000`) and the
+  admin makes the lists in School set-up; the children's
   screens, activities, councils and events are not built yet.
 - [ ] Add fee schedules, concessions, charges, payments, allocations and corrections
   with school-configured values; use NextGen as the first full dataset and model

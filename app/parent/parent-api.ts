@@ -7,6 +7,7 @@ import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { FamilyLists } from "@/lib/parent/waiting";
 import type { FamilyMessage } from "@/lib/requests/family-messages";
 import type { RequestPerson, RequestSummary } from "@/lib/requests/read";
+import type { ChildRides } from "@/lib/transport/riders";
 import type { ChildLeave } from "@/lib/children-leave/leave";
 import type { ChildCollect } from "@/lib/early-collection/read";
 import type { ChildDetails } from "@/lib/parent/details";
@@ -16,6 +17,7 @@ import type { ChildTest } from "./attendance-rule-view";
 import { NO_ANSWER } from "@/components/app/save-form";
 import type { ChildAttendance } from "./attendance-view";
 import type { ChildDocuments } from "./documents-view";
+import type { FamilyCertificateRequest } from "@/lib/documents/family-certificates";
 import type { PackageRow } from "@/lib/leaving/transfer-package";
 import type { ChildRemarks } from "./remarks-view";
 import type { ChildFees } from "@/lib/parent/fees";
@@ -195,6 +197,11 @@ export function fetchDocuments(studentId: string): Promise<Loaded<ChildDocuments
     `/api/parent/children/${encodeURIComponent(studentId)}/documents`,
     (b) => ({ documents: (b.documents ?? []) as ChildDocuments["documents"], signed: (b.signed ?? []) as ChildDocuments["signed"] }),
   );
+}
+
+/** A child's bus to school and home; null when there is nothing to show (BusSection.tsx). */
+export function fetchBus(studentId: string): Promise<Loaded<ChildRides | null>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/bus`, (b) => (b.bus ?? null) as ChildRides | null);
 }
 
 /** A leaving child's school transfer package: each part and its standing issue; empty when the child is not leaving (L8c). */
@@ -705,6 +712,28 @@ export function tellSchoolLeaving(studentId: string, telling: { requestKey: stri
 /** Takes the family's notice back, until the office records the leaving. */
 export function takeBackLeaving(studentId: string, noticeId: string): Promise<Loaded<null>> {
   return request(`/api/parent/children/${encodeURIComponent(studentId)}/leaving/${encodeURIComponent(noticeId)}/take-back`, () => null, post({}));
+}
+
+// ── Ask for a certificate (the office plan's A3; docs/documents.md) ──
+
+/** The certificates the family can ask for about the child, by name, and what they asked for, newest first. */
+export type ChildCertificates = { certificates: string[]; requests: FamilyCertificateRequest[] };
+
+export function fetchChildCertificates(studentId: string): Promise<Loaded<ChildCertificates>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/certificates`, (b) => ({
+    certificates: Array.isArray(b.certificates) ? (b.certificates as string[]) : [],
+    requests: Array.isArray(b.requests) ? (b.requests as FamilyCertificateRequest[]) : [],
+  }));
+}
+
+/** Asks the school for a certificate: a refusal names its field, as a leave's telling does. */
+export function askForCertificate(studentId: string, ask: { requestKey: string; certificate: string; purpose: string }): Promise<LeaveTold> {
+  return postLeave(`/api/parent/children/${encodeURIComponent(studentId)}/certificates`, ask, "asking the school for a certificate");
+}
+
+/** Takes the family's request back, until the school answers it. */
+export function takeBackCertificate(studentId: string, requestId: string): Promise<Loaded<null>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/certificates/${encodeURIComponent(requestId)}/take-back`, () => null, post({}));
 }
 
 // ── My memory: the parent's own diary at each school (the memory plan, pull request 5) ──

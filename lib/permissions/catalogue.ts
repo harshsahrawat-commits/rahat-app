@@ -189,13 +189,13 @@ export const PERMISSIONS = [
   },
   // Transport (20261223090000; docs/transport.md): the school's buses and
   // which child boards which. The school's, as fees are, so with the same two
-  // limits; its pages are still to come.
+  // limits. It opens the Transport pages once the school's transport module is
+  // on (transport part 2).
   {
     code: "transport.manage",
     sentence: "Keep routes, vehicles and which children ride which service.",
     wholeSchool: true,
     everyChild: true,
-    notBuilt: "Not in Rahat yet.",
   },
   { code: "library.manage", sentence: "Keep the library's books and loans.", notBuilt: "Not in Rahat yet." },
 ] as const satisfies readonly Permission[];

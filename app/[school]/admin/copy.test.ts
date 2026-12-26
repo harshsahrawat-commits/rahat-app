@@ -17,6 +17,7 @@ import { timetableCopy } from "./timetable/copy";
 import { leaveSetupCopy } from "./leave/copy";
 import { welcomeGuideCopy } from "./guide/copy";
 import { documentsCopy } from "./documents/copy";
+import { clubsCopy } from "./clubs/copy";
 import { departmentsCopy } from "./departments/copy";
 import { attendanceRulesCopy } from "./attendance/copy";
 
@@ -42,6 +43,7 @@ const AREA_COPY: Record<string, (t: Terms) => unknown> = {
   subjects: subjectsCopy,
   staff: staffCopy,
   departments: departmentsCopy,
+  clubs: clubsCopy,
   teaching: teachingCopy,
   timetable: timetableCopy,
   leave: leaveSetupCopy,
@@ -221,6 +223,7 @@ describe("the set-up areas", () => {
       "Who teaches what",
       "Timetable",
       "Attendance rules",
+      "Clubs, houses and teams",
       "Settings",
       "Documents",
       "Welcome guide",
@@ -245,6 +248,7 @@ describe("the set-up areas", () => {
       "teaching",
       "timetable",
       "attendance",
+      "clubs",
       "settings",
       "documents",
       "guide",
@@ -257,7 +261,7 @@ describe("the set-up areas", () => {
       ["Classes", ["classes", "subjects"]],
       ["Your staff", ["staff", "departments", "leave"]],
       ["Teaching", ["teaching", "timetable", "attendance"]],
-      ["Your school", ["settings", "documents", "guide"]],
+      ["Your school", ["clubs", "settings", "documents", "guide"]],
     ]);
   });
 
@@ -265,10 +269,10 @@ describe("the set-up areas", () => {
     expect(setUpGroups(termsFor({ termForClass: "Standard", termForSection: "Division" }))[1].title).toBe("Standards");
   });
 
-  it("puts every area in exactly one group, and the steps run 1 to 13 across them", () => {
+  it("puts every area in exactly one group, and the steps run 1 to 14 across them", () => {
     const grouped = setUpGroups(DEFAULT_TERMS).flatMap((g) => g.areas.map((a) => a.slug));
     expect(grouped).toEqual(setUpAreas(DEFAULT_TERMS).map((a) => a.slug));
-    expect(new Set(grouped).size).toBe(13);
+    expect(new Set(grouped).size).toBe(14);
     for (const name of readdirSync(HERE)) {
       if (name.startsWith("[") || !statSync(path.join(HERE, name)).isDirectory()) continue;
       let page = false;

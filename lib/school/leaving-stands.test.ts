@@ -113,6 +113,17 @@ describe("what a last day moved later or cleared gave back (#921)", () => {
     );
   });
 
+  it("says Mrs Sharma's charge of the Chess Club stays ended because the club has closed, not that someone else holds it, whether it was refused or the closing had ended it (#1791)", () => {
+    const charge = (change: BackItem["change"]) => item("Club or activity in-charge, Chess Club", change, { groupClosed: true });
+    const said = "Stays ended, as that house, club or team has closed: Club or activity in-charge, Chess Club.";
+    expect(cameBackWords([charge("taken")])).toBe(said);
+    expect(cameBackWords([charge("changed_since")])).toBe(said);
+    expect(cameBackWords([charge("back")])).toBe("Given back: Club or activity in-charge, Chess Club.");
+    expect(cameBackWords([item("Class teacher, 3-A", "taken"), charge("taken")])).toBe(
+      `Stays ended, as someone else holds it now: Class teacher, 3-A. ${said}`,
+    );
+  });
+
   it("says a department place came back without the headship when someone else heads it now", () => {
     expect(cameBackWords([item("their place in Finance", "back", { headStaysEnded: true, dept: "Finance" })])).toBe(
       "Given back: their place in Finance. Their place in Finance came back without the headship, as someone else heads Finance now.",

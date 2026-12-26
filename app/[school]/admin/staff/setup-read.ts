@@ -19,7 +19,7 @@ import type { ResponsibilityView } from "./ClassTeachersManager";
 import { staffCopy } from "./copy";
 import type { DesignationView } from "./DesignationsManager";
 import type { KindView } from "./KindsManager";
-import { readAllStaff, readOpenNotices, readResponsibilities, readResponsibilityKinds } from "./read";
+import { readAllStaff, readOpenNotices, readResponsibilities, readResponsibilityKinds, readStudentGroups } from "./read";
 import type { DutyOption, TitleOption } from "./options";
 import { readRolesContext } from "./roles-read";
 import { doesLine, readStaffWork } from "./work-read";
@@ -116,9 +116,10 @@ export async function readStaffSetUp(found: { id: string; slug: string }, terms:
   const kindName = new Map(kinds.map((k) => [k.id, k.name] as const));
   const designationName = new Map(designations.map((d) => [d.id, d.name] as const));
   const currentSession = sessions.sessions.find((x) => x.id === sessions.currentId) ?? null;
-  const [roles, work] = await Promise.all([
+  const [roles, work, studentGroups] = await Promise.all([
     readRolesContext(supabase, found.id, currentSession),
     readStaffWork(supabase, found.id, new Map(responsibilityKinds.map((k) => [k.code, k.label] as const))),
+    readStudentGroups(supabase, found.id, responsibilities),
   ]);
   const doesWords = { teaches: copy.person.summaryTeaches, classTeacherOf: copy.add.classTeacherOf };
   const titles: TitleOption[] = designationRows.map((d) => ({
@@ -174,6 +175,7 @@ export async function readStaffSetUp(found: { id: string; slug: string }, terms:
         : (className.get(oneClassNamed(r) ?? "") ?? null),
     subjectId: r.subject_id,
     subjectName: r.subject_id ? (subjectName.get(r.subject_id) ?? null) : null,
+    studentGroupName: r.student_group_id ? (studentGroups.called.get(r.student_group_id) ?? null) : null,
     from: r.valid_from,
     to: r.valid_to,
   }));
