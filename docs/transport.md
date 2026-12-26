@@ -329,7 +329,7 @@ the many rules that open it ask who is signed in and find nobody.
 | `my_bus_stops(school)`, `my_bus_children(school)` | Today's stops with the two times, and the children at them on each journey: name and Section. No phone and no word of who collects. |
 | `my_bus_joining_leaving(school)` | A child who joins the bus, leaves it or gets another stop on it, from a week back to a week ahead. When Aarav moves from Bus 4 to Bus 7, both buses are told, Bus 4 only that he leaves: never where to or why. |
 | `my_bus_schools()` | The schools the account is a driver or marshal at, with their name, user type and last day, also after that day, so the app can say so. |
-| `bus_sign_in_address_moved()` | A driver or a marshal who is also a parent changes the address they sign in with under "My details": their staff row gets the new one, and the school's admins are told, as for any other member of staff. From the day after their last day at a school, its record stays as it was and nobody there is told. |
+| `bus_sign_in_address_moved()` | A driver or a marshal who is also a parent changes the address they sign in with under "My details": their staff row gets the new one, and the admins who work at the school are told, not one whose last day has passed. From the day after their last day at a school, its record stays as it was and nobody there is told. |
 | `stops_i_ride()`, `schools_i_ride_for()` | For the rules of the map: the stops of their route today, and the schools whose gate they need. |
 
 One test signs Ramesh in and asks every table and every function a signed-in
