@@ -2074,7 +2074,11 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   whatever the state of the link and however long ago the child left
   (`linked_to_child()`), except from the nurse who wrote it, who has to finish
   it. It knows a parent by the sign-in on the child's guardian record: a parent
-  on the staff whose record carries no sign-in is not recognised. A visit changes nothing in the attendance register. No screen uses these yet.
+  on the staff whose record carries no sign-in is not recognised. A visit
+  changes nothing in the attendance register. The family reads each visit as a
+  line under "For your information" and under "Medical room" on the child's
+  page of its app (`GET /api/parent/children/[studentId]/medical-visits`). The
+  school's own page is not built yet, so no visit is written.
   Decided by Harsh on 14 Dec 2026 (the memory page plan): every member of
   staff of the school sees an "In an emergency" box at the top of each child's
   page, with the child's blood group, conditions, allergies and the family's

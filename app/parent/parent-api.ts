@@ -21,6 +21,7 @@ import type { FamilyCertificateRequest } from "@/lib/documents/family-certificat
 import type { PackageRow } from "@/lib/leaving/transfer-package";
 import type { ChildRemarks } from "./remarks-view";
 import type { FamilyGroup } from "@/lib/parent/groups";
+import type { FamilyVisit } from "@/lib/parent/medical-visits";
 import type { ChildFees } from "@/lib/parent/fees";
 import type { TaxYear } from "@/lib/fees/tax";
 import type { ChildHomework } from "@/lib/parent/homework";
@@ -207,6 +208,11 @@ export function fetchGroups(studentId: string): Promise<Loaded<FamilyGroup[]>> {
     `/api/parent/children/${encodeURIComponent(studentId)}/groups`,
     (b) => (b.groups ?? []) as FamilyGroup[],
   );
+}
+
+/** One child's visits to the medical room, newest first (MedicalRoomSection.tsx). */
+export function fetchMedicalVisits(studentId: string): Promise<Loaded<FamilyVisit[]>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/medical-visits`, (b) => (b.visits ?? []) as FamilyVisit[]);
 }
 
 /** A child's documents: what the school issued and showed the family (DocumentsSection.tsx). */

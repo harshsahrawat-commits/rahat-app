@@ -44,6 +44,7 @@ import { preparedReplyKey } from "../lib/agent/prepare";
 import { DEFAULT_KINDS, PERMISSION_CODES } from "../lib/permissions/catalogue";
 import { seesFullHealth } from "../lib/school/health-readers";
 import { oneClassNamed } from "../lib/school/presets";
+import { VISIT_OUTCOMES, VISIT_REASONS } from "../lib/medical-room/visits";
 import {
   CLASS_WORDS,
   DEFAULT_SETTINGS,
@@ -14999,6 +15000,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const toldNow = async () => (await client.query<Told>("select * from medical_visits_to_tell_me(now() - interval '7 days')")).rows;
         const thisMinute = async () => (await rowOf<{ t: Date }>("select date_trunc('minute', now()) as t")).t;
         const staffIdOf = async (uid: string) => (await rowOf<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [uid, S1])).id;
+
+        it("each reason and each ending Rahat has words for is one the database takes, and it takes no other", async () => {
+          // The words live in lib/medical-room/visits.ts; the table's own checks decide.
+          const listed = async (column: string) => {
+            const { def } = await rowOf<{ def: string }>(
+              `select string_agg(pg_get_constraintdef(oid), ' ') as def from pg_constraint
+                where conrelid = 'medical_visits'::regclass and contype = 'c' and conname = $1`,
+              [`medical_visits_${column}_check`],
+            );
+            return [...def.matchAll(/'([a-z_]+)'::text/g)].map((m) => m[1]).sort();
+          };
+          expect(await listed("reason")).toEqual([...VISIT_REASONS].sort());
+          expect(await listed("outcome")).toEqual([...VISIT_OUTCOMES].sort());
+        });
 
         it("Ms Joseph writes Kabir's headache, water and rest, back to class: it is saved with the time and her name, and his mother reads it at once; no other family does", async () => {
           await inTx(async (as) => {

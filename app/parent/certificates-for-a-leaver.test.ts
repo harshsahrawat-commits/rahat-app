@@ -23,6 +23,7 @@ vi.mock("./EarlyCollectionSection", nothing);
 vi.mock("./HomeworkSection", nothing);
 vi.mock("./DocumentsSection", nothing);
 vi.mock("./RemarksSection", nothing);
+vi.mock("./MedicalRoomSection", nothing);
 vi.mock("./ResultsSection", nothing);
 vi.mock("./FamilyLists", nothing);
 vi.mock("@/components/app/ScrollToHash", nothing);
