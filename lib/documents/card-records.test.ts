@@ -44,19 +44,16 @@ function responses(overrides: MockResponses = {}): MockResponses {
       ],
     },
     "schools.select": { data: { name: "NextGen Public School" } },
-    // Aarav is at the school: his one admission is open (#749).
-    "student_admissions.select": { data: [{ admitted_on: "2019-04-01", left_on: null, leaving_reason: null, entered_in_error_at: null }] },
-    // The child's first place in any session (one row, asked with a limit), and the session's places.
-    "enrollments.select": (chain) =>
-      chain.some((c) => c.method === "limit")
-        ? { data: [{ valid_from: "2019-04-01" }] }
-        : {
-            data: [
-              // A place in the next term only, and the place held during Term 1.
-              { section_id: "sec-7b", roll_no: 9, valid_from: "2026-10-01", valid_to: null },
-              { section_id: "sec-6b", roll_no: 4, valid_from: "2026-04-01", valid_to: "2026-09-30" },
-            ],
-          },
+    // Aarav is at the school: his one admission is open (#749), into Class 1, his date of admission (#1873).
+    "student_admissions.select": { data: [{ admitted_on: "2019-04-01", class_level_id: "cl-1", left_on: null, leaving_reason: null, entered_in_error_at: null }] },
+    "class_levels.select": { data: { name: "Class 1" } },
+    // The session's places: one in the next term only, and the place held during Term 1. The date of admission no longer comes from a place (#1873).
+    "enrollments.select": {
+      data: [
+        { section_id: "sec-7b", roll_no: 9, valid_from: "2026-10-01", valid_to: null },
+        { section_id: "sec-6b", roll_no: 4, valid_from: "2026-04-01", valid_to: "2026-09-30" },
+      ],
+    },
     "sections.select": { data: { name: "B", class_levels: { name: "Class 6", short_name: "6" } } },
     "responsibility_assignments.select": { data: [{ valid_from: "2026-04-01", staff: { full_name: "Ritu Sharma" } }] },
     "staff.select": { data: [{ full_name: "Anita Rao" }] },
@@ -140,7 +137,9 @@ describe("readCardRecords", () => {
       "child.father": "Rohit Sharma",
       "child.mother": "Meera Sharma",
       "child.class": "6",
+      // His first real admission, and the Class it was into (#1873).
       "child.joined": "1 April 2019",
+      "child.joined_class": "Class 1",
       // Still at the school, so no day or reason of leaving (#749).
       "child.left_on": null,
       "child.leaving_reason": null,
@@ -442,7 +441,8 @@ describe("one child's records as they stand today, for a document that needs no 
         "staff.select": { data: [{ full_name: "Anita Rao" }] },
         "sections.select": { data: { name: "B", class_levels: { name: "Class 7", short_name: "7" } } },
         "academic_sessions.select": { data: { name: "2026-27" } },
-        "student_admissions.select": { data: [{ admitted_on: "2026-10-01", left_on: null, leaving_reason: null, entered_in_error_at: null }] },
+        "student_admissions.select": { data: [{ admitted_on: "2026-10-01", class_level_id: "cl-7", left_on: null, leaving_reason: null, entered_in_error_at: null }] },
+        "class_levels.select": { data: { name: "Class 7" } },
         ...overrides,
       },
     });
@@ -465,6 +465,7 @@ describe("one child's records as they stand today, for a document that needs no 
         "child.mother": "Meera Sharma",
         "child.class": "7",
         "child.joined": "1 October 2026",
+        "child.joined_class": "Class 7",
         "child.left_on": null,
         "child.leaving_reason": null,
       },
@@ -480,7 +481,11 @@ describe("one child's records as they stand today, for a document that needs no 
       { section_id: "sec-6b", session_id: "sess-0", roll_no: 4, valid_from: "2025-04-01", valid_to: "2026-03-31" },
       { section_id: "sec-7b", session_id: "sess-1", roll_no: 9, valid_from: "2026-04-01", valid_to: "2027-03-31" },
     ];
-    const today = joinedLate({ "enrollments.select": { data: places } });
+    // The date of admission is the admission's own day (#1873), here the day the earlier place began.
+    const today = joinedLate({
+      "enrollments.select": { data: places },
+      "student_admissions.select": { data: [{ admitted_on: "2025-04-01", class_level_id: "cl-6", left_on: null, leaving_reason: null, entered_in_error_at: null }] },
+    });
     const now = await readChildRecords(today as unknown as Db, SCHOOL, { studentId: CHILD, today: "2026-11-03" });
     expect(now?.values["child.roll_no"]).toBe("9");
     expect(now?.values["child.joined"]).toBe("1 April 2025");
@@ -499,7 +504,7 @@ describe("one child's records as they stand today, for a document that needs no 
     expect(records?.values["child.left_on"]).toBe("20 September 2026");
     expect(records?.values["child.leaving_reason"]).toBe("Family moving to Pune");
     const asked = db.callsFor("student_admissions");
-    expect(asked.find((c) => c.method === "select")?.args[0]).toBe("admitted_on, left_on, leaving_reason, entered_in_error_at");
+    expect(asked.find((c) => c.method === "select")?.args[0]).toBe("admitted_on, class_level_id, left_on, leaving_reason, entered_in_error_at");
     expect(filters(asked)).toEqual(expect.arrayContaining([["eq", "school_id", SCHOOL], ["eq", "student_id", CHILD]]));
     // On a page that also names a term (a transfer certificate's working days), the term's reader fills them the same way.
     const term = createMockSupabase({ responses: responses({ "student_admissions.select": { data: [zoya] } }) });
@@ -508,7 +513,7 @@ describe("one child's records as they stand today, for a document that needs no 
     expect(card?.values["child.leaving_reason"]).toBe("Family moving to Pune");
     // Only Zoya's own admissions at this school, never another child's leaving.
     const termAsked = term.callsFor("student_admissions");
-    expect(termAsked.find((c) => c.method === "select")?.args[0]).toBe("admitted_on, left_on, leaving_reason, entered_in_error_at");
+    expect(termAsked.find((c) => c.method === "select")?.args[0]).toBe("admitted_on, class_level_id, left_on, leaving_reason, entered_in_error_at");
     expect(filters(termAsked)).toEqual(expect.arrayContaining([["eq", "school_id", SCHOOL], ["eq", "student_id", CHILD]]));
   });
 
@@ -528,6 +533,76 @@ describe("one child's records as they stand today, for a document that needs no 
     expect([blank?.values["child.left_on"], blank?.values["child.leaving_reason"]]).toEqual([null, null]);
     const broken = joinedLate({ "student_admissions.select": { data: null, error: { code: "42501", message: "permission denied" } } });
     await expect(readChildRecords(broken as unknown as Db, SCHOOL, { studentId: CHILD, today: "2026-11-03" })).rejects.toThrow();
+  });
+
+  // A certificate's "Date of admission" is the child's first real admission, with the Class it was into when Rahat knows it
+  // (#1873; the coordinator's decision of 26 December 2026, from CBSE's "Date of first admission in the school with Class").
+  const CLASS_OF: Record<string, string> = { "cl-1": "Class 1", "cl-3": "Class 3", "cl-6": "Class 6" };
+  const classLevels = (chain: CallRecord[]) => {
+    const id = chain.find((c) => c.method === "eq" && c.args[0] === "id")?.args[1] as string | undefined;
+    return { data: id && CLASS_OF[id] ? { name: CLASS_OF[id] } : null };
+  };
+
+  it("gives Meera, admitted on 12 August 2026 in the middle of the session and placed in 6-B two days later, 12 August 2026 and Class 6 as her date of admission (#1873)", async () => {
+    const db = joinedLate({
+      "enrollments.select": { data: [{ section_id: "sec-6b", session_id: "sess-1", roll_no: 41, valid_from: "2026-08-14", valid_to: null }] },
+      "student_admissions.select": { data: [{ admitted_on: "2026-08-12", class_level_id: "cl-6", left_on: null, leaving_reason: null, entered_in_error_at: null }] },
+      "class_levels.select": classLevels,
+    });
+    const records = await readChildRecords(db as unknown as Db, SCHOOL, { studentId: CHILD, today: "2026-11-03" });
+    expect([records?.values["child.joined"], records?.values["child.joined_class"]]).toEqual(["12 August 2026", "Class 6"]);
+    // The school's own Class, by its id.
+    expect(filters(db.callsFor("class_levels"))).toEqual(expect.arrayContaining([["eq", "school_id", SCHOOL], ["eq", "id", "cl-6"]]));
+  });
+
+  it("gives Ishaan, on the school's old list since 4 April 2019 in Class 1, that day and Class 1, not 1 April 2026 when his first place in Rahat began (#1873)", async () => {
+    const db = joinedLate({
+      "enrollments.select": { data: [{ section_id: "sec-7b", session_id: "sess-1", roll_no: 12, valid_from: "2026-04-01", valid_to: null }] },
+      "student_admissions.select": { data: [{ admitted_on: "2019-04-04", class_level_id: "cl-1", left_on: null, leaving_reason: null, entered_in_error_at: null }] },
+      "class_levels.select": classLevels,
+    });
+    const records = await readChildRecords(db as unknown as Db, SCHOOL, { studentId: CHILD, today: "2026-11-03" });
+    expect([records?.values["child.joined"], records?.values["child.joined_class"]]).toEqual(["4 April 2019", "Class 1"]);
+  });
+
+  it("gives Zoya, admitted on 2 April 2018 into Class 3 and admitted again on 5 April 2024, her first admission: 2 April 2018 and Class 3 (#1873)", async () => {
+    const db = joinedLate({
+      "enrollments.select": { data: [{ section_id: "sec-7b", session_id: "sess-1", roll_no: 7, valid_from: "2026-04-01", valid_to: null }] },
+      "student_admissions.select": {
+        data: [
+          { admitted_on: "2024-04-05", class_level_id: "cl-6", left_on: null, leaving_reason: null, entered_in_error_at: null },
+          { admitted_on: "2018-04-02", class_level_id: "cl-3", left_on: "2021-03-31", leaving_reason: "Family moved to Jaipur", entered_in_error_at: null },
+        ],
+      },
+      "class_levels.select": classLevels,
+    });
+    const records = await readChildRecords(db as unknown as Db, SCHOOL, { studentId: CHILD, today: "2026-11-03" });
+    expect([records?.values["child.joined"], records?.values["child.joined_class"]]).toEqual(["2 April 2018", "Class 3"]);
+    // She is at the school again, so her earlier leaving is not on the certificate.
+    expect(records?.values["child.left_on"]).toBeNull();
+  });
+
+  it("leaves the date of admission empty for someone who may not read the child's admissions, and the Class empty when the admission names none, never a guess (#1873)", async () => {
+    const unseen = joinedLate({ "student_admissions.select": { data: [] } });
+    const blank = await readChildRecords(unseen as unknown as Db, SCHOOL, { studentId: CHILD, today: "2026-11-03" });
+    expect([blank?.values["child.joined"], blank?.values["child.joined_class"]]).toEqual([null, null]);
+    const noClass = joinedLate({
+      "student_admissions.select": { data: [{ admitted_on: "2026-10-01", class_level_id: null, left_on: null, leaving_reason: null, entered_in_error_at: null }] },
+    });
+    const day = await readChildRecords(noClass as unknown as Db, SCHOOL, { studentId: CHILD, today: "2026-11-03" });
+    expect([day?.values["child.joined"], day?.values["child.joined_class"]]).toEqual(["1 October 2026", null]);
+    expect(noClass.callsFor("class_levels")).toEqual([]);
+    // A report card fills the same day from the same admissions, never from the first place.
+    const term = createMockSupabase({
+      responses: responses({
+        "student_admissions.select": { data: [{ admitted_on: "2019-04-04", class_level_id: "cl-1", left_on: null, leaving_reason: null, entered_in_error_at: null }] },
+        "class_levels.select": classLevels,
+      }),
+    });
+    const card = await read(term);
+    expect([card?.values["child.joined"], card?.values["child.joined_class"]]).toEqual(["4 April 2019", "Class 1"]);
+    const hidden = await read(createMockSupabase({ responses: responses({ "student_admissions.select": { data: [] } }) }));
+    expect([hidden?.values["child.joined"], hidden?.values["child.joined_class"]]).toEqual([null, null]);
   });
 
   it("gives nothing for a child who never had a place or isn't the school's, and throws on a failed read", async () => {

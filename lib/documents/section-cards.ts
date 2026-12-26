@@ -24,7 +24,8 @@
  * Server-only.
  */
 
-import { LEAVING_COLUMNS, cardRecordsOf, groupsOfTerm, testsOfTerm } from "./card-records";
+import { ADMISSION_COLUMNS, cardRecordsOf, groupsOfTerm, testsOfTerm, type AdmissionRow } from "./card-records";
+import { firstAdmission } from "@/lib/admissions/first-admission";
 import type { CardRecords } from "./fill";
 import { bandsFor, readSchoolGrades } from "./grade-bands";
 import { stageForLevel } from "./hpc";
@@ -137,7 +138,7 @@ export async function readSectionCards(
         return [id, rows[0] ?? null] as const;
       }),
     ),
-    // Every place the children have held, in any session: the day each joined, and the place held during the term.
+    // Every place the children have held in this session or any other: the place each held during the term.
     forChildren(ids, (piece, from, to) =>
       db
         .from("enrollments")
@@ -190,11 +191,11 @@ export async function readSectionCards(
         .order("id")
         .range(from, to),
     ),
-    // Each child's admissions: the day and the reason of their leaving, as readCardRecords reads them (#749).
+    // Each child's admissions, as readCardRecords reads them: the date of admission and its Class (#1873), the day and the reason of their leaving (#749).
     forChildren(ids, (piece, from, to) =>
       db
         .from("student_admissions")
-        .select(`student_id, ${LEAVING_COLUMNS}`)
+        .select(`student_id, ${ADMISSION_COLUMNS}`)
         .eq("school_id", schoolId)
         .in("student_id", piece)
         .order("id")
@@ -204,12 +205,9 @@ export async function readSectionCards(
   const sessionName = readData(sessionRead)?.name ?? "";
   const detailsOf = new Map(details);
 
-  // Each child's place during the term, the latest if they moved Section in it, and the day they joined.
+  // Each child's place during the term, the latest if they moved Section in it.
   const heldOf = new Map<string, { section_id: string; roll_no: string | null; valid_from: string }>();
-  const joinedOf = new Map<string, string>();
   for (const p of places) {
-    const first = joinedOf.get(p.student_id);
-    if (first === undefined || p.valid_from < first) joinedOf.set(p.student_id, p.valid_from);
     if (p.session_id !== term.session_id || p.valid_from > term.ends_on || (p.valid_to !== null && p.valid_to < term.starts_on)) continue;
     const held = heldOf.get(p.student_id);
     if (!held || p.valid_from > held.valid_from) heldOf.set(p.student_id, p);
@@ -217,7 +215,16 @@ export async function readSectionCards(
 
   // The Sections those places are in (nearly always this one), and each one's Class teacher during the term.
   const sectionIds = [...new Set([...heldOf.values()].map((p) => p.section_id))];
-  const [sectionsRead, teachersRead] = await Promise.all([
+  const byChild = <T extends { student_id: string }>(rows: readonly T[]) => {
+    const map = new Map<string, T[]>();
+    for (const r of rows) map.set(r.student_id, [...(map.get(r.student_id) ?? []), r]);
+    return (id: string) => map.get(id) ?? [];
+  };
+  const admissionsOf = byChild<AdmissionRow & { student_id: string }>(admissions);
+
+  // The Classes the children's first real admissions were into, for the date of admission (#1873).
+  const joinedClassIds = [...new Set(ids.map((id) => firstAdmission(admissionsOf(id))?.classLevelId).filter((id): id is string => !!id))];
+  const [sectionsRead, teachersRead, classNamesRead] = await Promise.all([
     db.from("sections").select("id, name, class_levels(name, short_name)").eq("school_id", schoolId).in("id", sectionIds),
     db
       .from("responsibility_assignments")
@@ -227,7 +234,9 @@ export async function readSectionCards(
       .in("section_id", sectionIds)
       .lte("valid_from", term.ends_on)
       .or(`valid_to.is.null,valid_to.gte.${term.starts_on}`),
+    joinedClassIds.length > 0 ? db.from("class_levels").select("id, name").eq("school_id", schoolId).in("id", joinedClassIds) : null,
   ]);
+  const classNames = new Map((classNamesRead ? (readData(classNamesRead) ?? []) : []).map((c) => [c.id, c.name] as const));
   const sectionOf = new Map((readData(sectionsRead) ?? []).map((s) => [s.id, s] as const));
   const teacherOf = new Map<string, { valid_from: string; name: string | null }>();
   for (const t of readData(teachersRead) ?? []) {
@@ -274,17 +283,11 @@ export async function readSectionCards(
     )
   ).flat();
 
-  const byChild = <T extends { student_id: string }>(rows: readonly T[]) => {
-    const map = new Map<string, T[]>();
-    for (const r of rows) map.set(r.student_id, [...(map.get(r.student_id) ?? []), r]);
-    return (id: string) => map.get(id) ?? [];
-  };
   const linksOf = byChild(links);
   const attendanceOf = byChild(attendance);
   const studiesOf = byChild(studies);
   const remarksOf = byChild(remarks);
   const marksOf = byChild(marks);
-  const admissionsOf = byChild(admissions);
 
   const children = placed.map((c): SectionCard => {
     const held = heldOf.get(c.studentId);
@@ -300,8 +303,8 @@ export async function readSectionCards(
         schoolName,
         child: { full_name: c.name, admission_no: c.admissionNo },
         details: detailsOf.get(c.studentId) ?? null,
-        joined: joinedOf.get(c.studentId) ?? null,
         admissions: admissionsOf(c.studentId),
+        classNames,
         rollNo: held.roll_no,
         section: at ? { name: at.name, classLevel: at.class_levels as { name: string; short_name: string } | null } : null,
         classTeacher: teacherOf.get(held.section_id)?.name ?? null,

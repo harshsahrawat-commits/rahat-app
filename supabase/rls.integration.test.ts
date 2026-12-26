@@ -80,6 +80,7 @@ import { todayInIndia } from "../lib/attendance/register";
 import { MOVE_DAYS_AHEAD, moveDays } from "../lib/school/section-move";
 import { placesHaveHistory } from "../lib/admissions/entered-in-error";
 import { recordedLeaving, type AdmissionLeaving } from "../lib/admissions/leaving";
+import { firstAdmission, type AdmissionStart } from "../lib/admissions/first-admission";
 import { markTemporary, weighAgainstWeek, type UploadLesson } from "../lib/timetable/upload";
 import { groupIsMine } from "../lib/timetable/holder";
 import { groupsTaughtOn, type TaughtRow } from "../lib/school/new-in-my-classes";
@@ -19561,6 +19562,38 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a child on the school's old list since 4 April 2019, placed in 3-A this session, has the admission's own day and Class as the date of admission, never the place's 1 April 2026 (#1873)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const child = await insId("insert into students (school_id, full_name) values ($1, 'Ishaan, on the old list') returning id", [S1]);
+        // The office admits him as the admission form says, by the function the screens use; his place starts with the session.
+        await as(ADM);
+        await client.query("select public.admit_student($1, null, '2019-04-04', $2, '9')", [child, s.secPriA]);
+        const place = one(await client.query<{ valid_from: string }>("select valid_from::text from enrollments where student_id = $1", [child]));
+        expect(place.valid_from).toBe("2026-04-01");
+        // What a certificate reads, through each reader's own sign-in (lib/documents/card-records.ts).
+        const readAs = async (who: string) => {
+          await as(who);
+          const rows = (
+            await client.query<AdmissionStart>(
+              "select admitted_on::text, class_level_id, entered_in_error_at::text from student_admissions where school_id = $1 and student_id = $2",
+              [S1, child],
+            )
+          ).rows;
+          const first = firstAdmission(rows);
+          const level = first?.classLevelId
+            ? (await client.query<{ name: string }>("select name from class_levels where school_id = $1 and id = $2", [S1, first.classLevelId])).rows[0]
+            : undefined;
+          return { day: first?.admittedOn ?? null, klass: level?.name ?? null };
+        };
+        // The admin, and the teacher of his Section, read 4 April 2019 and Class III.
+        expect(await readAs(ADM)).toEqual({ day: "2019-04-04", klass: "Class III" });
+        expect(await readAs(TPRI)).toEqual({ day: "2019-04-04", klass: "Class III" });
+        // A teacher who teaches no Class of his reads no admission, so no date at all, and never a guess.
+        expect(await readAs(TSEC)).toEqual({ day: null, klass: null });
+      });
+    });
+
     it("nobody signed in reaches remarks or their functions", async () => {
       const someone = "00000000-0000-0000-0000-000000000000";
       for (const sql of [
@@ -22519,8 +22552,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "select id, name, conducted_on, max_marks, teaching_group_id, term_id, published_at, archived_at from assessments where school_id = $1",
         ],
         ["marks", "select assessment_id, status, obtained_marks from marks where school_id = $1 and student_id = $2"],
-        // The day and the reason of the child's leaving, for a transfer certificate (#749).
-        ["student_admissions", "select admitted_on, left_on, leaving_reason, entered_in_error_at from student_admissions where school_id = $1 and student_id = $2"],
+        // The date of admission and its Class (#1873), the day and the reason of the child's leaving, for a transfer certificate (#749).
+        ["student_admissions", "select admitted_on, class_level_id, left_on, leaving_reason, entered_in_error_at from student_admissions where school_id = $1 and student_id = $2"],
+        ["class_levels", "select name from class_levels where school_id = $1"],
       ];
       await inTx(async (as) => {
         await as(ADM);

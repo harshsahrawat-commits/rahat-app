@@ -7,7 +7,8 @@
  * added for them (today's date, the school's name, each parent's name, the
  * Class alone, the day the child joined) serve report cards too, as do the
  * two a transfer certificate needs (the day the child left and the reason,
- * #749). The admin
+ * #749) and the Class the child was first admitted into, beside the day of
+ * that admission (#1873). The admin
  * puts them on the page with "Put a record here" while changing a layout;
  * the label is what the chip shows until it is filled.
  *
@@ -49,7 +50,9 @@ export const FIELDS: readonly FieldDef[] = [
   { key: "child.father", label: "Father's name", group: "child" },
   { key: "child.mother", label: "Mother's name", group: "child" },
   { key: "child.class", label: "Class", group: "child" },
+  // The child's first real admission, and the Class it was into, as CBSE's "Date of first admission in the school with Class" asks (#1873).
   { key: "child.joined", label: "Joined the school", group: "child" },
+  { key: "child.joined_class", label: "Class joined", group: "child" },
   // For a transfer certificate: the last day and the reason the office recorded when the child left (#749).
   { key: "child.left_on", label: "Left the school", group: "child" },
   { key: "child.leaving_reason", label: "Reason for leaving", group: "child" },

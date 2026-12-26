@@ -86,6 +86,9 @@ function responses(overrides: MockResponses = {}): MockResponses {
         { student_id: DIYA, assessment_id: "t2", status: "present", obtained_marks: 40 },
       ],
     },
+    // Aarav was admitted on 1 April 2019 into Class 1, the date of admission his card prints (#1873); Diya's admission is not read here.
+    "student_admissions.select": { data: [{ student_id: AARAV, admitted_on: "2019-04-01", class_level_id: "cl-1", left_on: null, leaving_reason: null, entered_in_error_at: null }] },
+    "class_levels.select": { data: [{ id: "cl-1", name: "Class 1" }] },
     "remarks.select": {
       data: [
         { student_id: AARAV, subject_id: null, body: "Aarav asks good questions.", written_at: "2026-09-20T10:00:00+00:00" },
@@ -141,6 +144,7 @@ describe("readSectionCards", () => {
       "child.date_of_birth": "12 March 2014",
       "child.father": "Rohit Sharma",
       "child.joined": "1 April 2019",
+      "child.joined_class": "Class 1",
       "card.class_teacher": "Meena Iyer",
       "card.principal": "Anita Rao",
       "card.session": "2026-27",
@@ -152,6 +156,8 @@ describe("readSectionCards", () => {
     expect(aarav!.records!.lists.subjects.map((s) => [s["subjects.name"], s["subjects.marks"]])).toEqual([["Mathematics", "17 / 20"]]);
     expect(aarav!.records!.lists.assessments).toHaveLength(1);
     expect(diya!.records!.values).toMatchObject({ "child.date_of_birth": null, "child.guardians": "Sunita Kapoor", "attendance.school_days": "1", "words.class_teacher": null });
+    // No admission of Diya's could be read, so no date of admission: never her first place's day (#1873).
+    expect(diya!.records!.values).toMatchObject({ "child.joined": null, "child.joined_class": null });
     expect(diya!.records!.lists.subjects.map((s) => [s["subjects.name"], s["subjects.marks"], s["subjects.remark"]])).toEqual([
       ["Mathematics", "12 / 20", "Diya works carefully."],
       ["Sanskrit", "40 / 50", null],
@@ -168,6 +174,28 @@ describe("readSectionCards", () => {
     expect(diya!.records!.values).toMatchObject({ "child.left_on": "20 September 2026", "child.leaving_reason": "Family moving to Pune" });
     expect(aarav!.records!.values).toMatchObject({ "child.left_on": null, "child.leaving_reason": null });
     expect(db.callsFor("student_admissions").find((c) => c.method === "in")?.args[0]).toBe("student_id");
+  });
+
+  it("prints each child's first real admission as the date of admission: Diya, on the old list since 4 April 2019 in Class 1, and Aarav, admitted again, from 2 April 2018 in Class 3 (#1873)", async () => {
+    const admissions = [
+      { student_id: DIYA, admitted_on: "2019-04-04", class_level_id: "cl-1", left_on: null, leaving_reason: null, entered_in_error_at: null },
+      { student_id: AARAV, admitted_on: "2024-04-05", class_level_id: "cl-6", left_on: null, leaving_reason: null, entered_in_error_at: null },
+      { student_id: AARAV, admitted_on: "2018-04-02", class_level_id: "cl-3", left_on: "2021-03-31", leaving_reason: "Family moved to Jaipur", entered_in_error_at: null },
+      // An admission entered in error is never the first.
+      { student_id: AARAV, admitted_on: "2017-06-01", class_level_id: "cl-1", left_on: null, leaving_reason: null, entered_in_error_at: "2017-06-02T10:00:00+05:30" },
+    ];
+    const classLevels = [
+      { id: "cl-1", name: "Class 1" },
+      { id: "cl-3", name: "Class 3" },
+    ];
+    const db = createMockSupabase({ responses: responses({ "student_admissions.select": { data: admissions }, "class_levels.select": { data: classLevels } }) });
+    const [diya, aarav] = (await read(db))!.children;
+    expect(diya!.records!.values).toMatchObject({ "child.joined": "4 April 2019", "child.joined_class": "Class 1" });
+    expect(aarav!.records!.values).toMatchObject({ "child.joined": "2 April 2018", "child.joined_class": "Class 3" });
+    // Only the school's own Classes, only those the first admissions name.
+    const asked = db.callsFor("class_levels");
+    expect(asked.some((c) => c.method === "eq" && c.args[0] === "school_id" && c.args[1] === SCHOOL)).toBe(true);
+    expect(asked.find((c) => c.method === "in")?.args).toEqual(["id", ["cl-1", "cl-3"]]);
   });
 
   it("asks for the children in pieces and pages, and for the term's own days, tests and remarks", async () => {

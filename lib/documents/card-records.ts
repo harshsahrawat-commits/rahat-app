@@ -42,6 +42,7 @@ import { gradeOn, markNumber, marksInWords, termMarks, type GradeBand, type Test
 import type { CardRecords, FilledValue } from "./fill";
 import { bandsFor, readSchoolGrades } from "./grade-bands";
 import { stageForLevel, type HpcStage } from "./hpc";
+import { firstAdmission, type AdmissionStart } from "@/lib/admissions/first-admission";
 import { recordedLeaving, type AdmissionLeaving } from "@/lib/admissions/leaving";
 import { percentDown, shownPercent } from "@/lib/attendance-rules/count";
 import { collapseToDays } from "@/lib/parent/attendance";
@@ -155,8 +156,14 @@ function parentsOf(details: AdmissionParents, links: GuardianLink[]): { guardian
   };
 }
 
-/** The child's leaving as recordedLeaving() reads it: one row for each of their admissions. */
-export const LEAVING_COLUMNS = "admitted_on, left_on, leaving_reason, entered_in_error_at";
+/**
+ * One row for each of the child's admissions: their leaving as
+ * recordedLeaving() reads it (#749), and their first real admission with the
+ * Class it was into, as firstAdmission() reads it (#1873).
+ */
+export const ADMISSION_COLUMNS = "admitted_on, class_level_id, left_on, leaving_reason, entered_in_error_at";
+
+export type AdmissionRow = AdmissionLeaving & AdmissionStart;
 
 /**
  * The day and the reason the office recorded when the child left, for a
@@ -167,6 +174,32 @@ export const LEAVING_COLUMNS = "admitted_on, left_on, leaving_reason, entered_in
 function leavingValues(rows: readonly AdmissionLeaving[]): Record<"child.left_on" | "child.leaving_reason", FilledValue> {
   const leaving = recordedLeaving(rows);
   return { "child.left_on": leaving ? dayInWords(leaving.leftOn) : null, "child.leaving_reason": leaving?.reason ?? null };
+}
+
+/**
+ * The date of admission and the Class it was into, from the child's first
+ * real admission (#1873), in words as a certificate prints them. `classNames`
+ * holds the school's Classes by id, as read for that admission; a Class it
+ * does not hold, or an admission that names none, leaves the Class empty.
+ * Both empty for someone who may not read the child's admissions.
+ */
+export function joinedValues(
+  rows: readonly AdmissionStart[],
+  classNames: ReadonlyMap<string, string>,
+): Record<"child.joined" | "child.joined_class", FilledValue> {
+  const first = firstAdmission(rows);
+  return {
+    "child.joined": first ? dayInWords(first.admittedOn) : null,
+    "child.joined_class": first?.classLevelId ? (classNames.get(first.classLevelId) ?? null) : null,
+  };
+}
+
+/** The school's Class of a child's first real admission, by its id, when the admission names one (#1873). */
+async function readJoinedClass(db: Db, schoolId: string, rows: readonly AdmissionStart[]): Promise<Map<string, string>> {
+  const id = firstAdmission(rows)?.classLevelId;
+  if (!id) return new Map();
+  const level = readData(await db.from("class_levels").select("name").eq("school_id", schoolId).eq("id", id).maybeSingle());
+  return level ? new Map([[id, level.name]]) : new Map();
 }
 
 /**
@@ -184,13 +217,11 @@ export async function readCardRecords(
     await db.from("session_terms").select("id, name, starts_on, ends_on, session_id").eq("school_id", schoolId).eq("id", input.termId).maybeSingle(),
   );
   if (!term) return null;
-  const [session, school, student, record, first, places, admissions] = await Promise.all([
+  const [session, school, student, record, places, admissions] = await Promise.all([
     db.from("academic_sessions").select("name").eq("school_id", schoolId).eq("id", term.session_id).maybeSingle(),
     db.from("schools").select("name").eq("id", schoolId).maybeSingle(),
     db.from("students").select("full_name, admission_no").eq("school_id", schoolId).eq("id", input.studentId).maybeSingle(),
     db.rpc("child_record", { p_student: input.studentId }),
-    // The child's first place in any session: the day they joined the school.
-    db.from("enrollments").select("valid_from").eq("school_id", schoolId).eq("student_id", input.studentId).order("valid_from").limit(1),
     db
       .from("enrollments")
       .select("section_id, roll_no, valid_from, valid_to")
@@ -198,13 +229,13 @@ export async function readCardRecords(
       .eq("student_id", input.studentId)
       .eq("session_id", term.session_id)
       .order("valid_from", { ascending: false }),
-    // The child's admissions: the day and the reason of their leaving, once the office has recorded it.
-    db.from("student_admissions").select(LEAVING_COLUMNS).eq("school_id", schoolId).eq("student_id", input.studentId),
+    // The child's admissions: the date of admission and its Class (#1873), and the day and the reason of their leaving, once the office has recorded it.
+    db.from("student_admissions").select(ADMISSION_COLUMNS).eq("school_id", schoolId).eq("student_id", input.studentId),
   ]);
   const child = readData(student);
   // The date of birth and the admission's parents, each only when the access rule shows it (the admin sees both).
   const details = (readData(record) ?? [])[0] ?? null;
-  const joined = (readData(first) ?? [])[0]?.valid_from ?? null;
+  const admissionRows = readData(admissions) ?? [];
   // The place the child held during the term, the latest if they moved Section in it.
   const held = (readData(places) ?? []).filter((p) => p.valid_from <= term.ends_on && (p.valid_to === null || p.valid_to >= term.starts_on));
   const place = held[0];
@@ -213,7 +244,7 @@ export async function readCardRecords(
   // The term so far: a card looked at mid-term counts the days marked until today.
   const until = input.today < term.ends_on ? input.today : term.ends_on;
 
-  const [section, teacher, principal, links, marked, studies, remarks, grades] = await Promise.all([
+  const [section, teacher, principal, links, marked, studies, remarks, grades, classNames] = await Promise.all([
     db.from("sections").select("name, class_levels(name, short_name, standard_level)").eq("school_id", schoolId).eq("id", place.section_id).maybeSingle(),
     db
       .from("responsibility_assignments")
@@ -259,6 +290,7 @@ export async function readCardRecords(
       .gte("written_at", `${term.starts_on}T00:00:00+05:30`)
       .lte("written_at", `${term.ends_on}T23:59:59+05:30`),
     readSchoolGrades(db, schoolId),
+    readJoinedClass(db, schoolId, admissionRows),
   ]);
 
   const sectionRow = readData(section);
@@ -299,8 +331,8 @@ export async function readCardRecords(
     schoolName: readData(school)?.name ?? null,
     child,
     details,
-    joined,
-    admissions: readData(admissions) ?? [],
+    admissions: admissionRows,
+    classNames,
     rollNo: place.roll_no ?? null,
     section: sectionRow ? { name: sectionRow.name, classLevel } : null,
     classTeacher: ((readData(teacher) ?? [])[0]?.staff as { full_name: string | null } | null | undefined)?.full_name ?? null,
@@ -352,9 +384,10 @@ export type CardParts = {
   schoolName: string | null;
   child: { full_name: string; admission_no: string | null };
   details: ChildDetails;
-  joined: string | null;
-  /** The child's admissions, for the day and the reason of their leaving (#749). */
-  admissions: readonly AdmissionLeaving[];
+  /** The child's admissions: the date of admission and its Class (#1873), the day and the reason of their leaving (#749). */
+  admissions: readonly AdmissionRow[];
+  /** The school's Classes by id, holding at least the one the child's first real admission was into (#1873). */
+  classNames: ReadonlyMap<string, string>;
   rollNo: string | number | null;
   section: { name: string | null; classLevel: ClassLevel | null } | null;
   classTeacher: string | null;
@@ -453,7 +486,7 @@ export function cardRecordsOf(p: CardParts): CardRecords {
       "child.father": parents.father,
       "child.mother": parents.mother,
       "child.class": klass?.short_name ?? null,
-      "child.joined": p.joined ? dayInWords(p.joined) : null,
+      ...joinedValues(p.admissions, p.classNames),
       ...leavingValues(p.admissions),
       "attendance.school_days": days.length > 0 ? String(days.length) : null,
       "attendance.present": days.length > 0 ? String(present) : null,
@@ -475,8 +508,9 @@ export function cardRecordsOf(p: CardParts): CardRecords {
  * that names a child but no term (a bonafide or character certificate, a
  * consent form; "Show Rahat your document"): who the child is, their parents,
  * the place they hold today, or else their latest place (a child who has
- * left, for a transfer certificate), the session of that place, the day they
- * joined, the day they left and why once the office has recorded it (#749),
+ * left, for a transfer certificate), the session of that place, the day of
+ * their first real admission and the Class it was into (#1873), the day they
+ * left and why once the office has recorded it (#749),
  * and the school's own records. Nothing depends on a term, so a child
  * who joined mid-session, or a school with no terms set yet, is filled the
  * same way. Null when the child is not found or has never had a place.
@@ -506,8 +540,8 @@ export async function readChildRecords(db: Db, schoolId: string, input: { studen
       .eq("staff_designations.built_in_key", "principal")
       .is("left_on", null)
       .limit(1),
-    // The child's admissions: the day and the reason of their leaving, for a transfer certificate.
-    db.from("student_admissions").select(LEAVING_COLUMNS).eq("school_id", schoolId).eq("student_id", input.studentId),
+    // The child's admissions: the date of admission and its Class (#1873), the day and the reason of their leaving, for a transfer certificate.
+    db.from("student_admissions").select(ADMISSION_COLUMNS).eq("school_id", schoolId).eq("student_id", input.studentId),
   ]);
   const child = readData(student);
   const places = readData(placesRead) ?? [];
@@ -516,9 +550,11 @@ export async function readChildRecords(db: Db, schoolId: string, input: { studen
     places.filter((p) => p.valid_from <= input.today && (p.valid_to === null || p.valid_to >= input.today)).at(-1) ?? places.at(-1);
   if (!child || !place) return null;
   const details = (readData(record) ?? [])[0] ?? null;
-  const [section, session] = await Promise.all([
+  const admissionRows = readData(admissions) ?? [];
+  const [section, session, classNames] = await Promise.all([
     db.from("sections").select("name, class_levels(name, short_name)").eq("school_id", schoolId).eq("id", place.section_id).maybeSingle(),
     db.from("academic_sessions").select("name").eq("school_id", schoolId).eq("id", place.session_id).maybeSingle(),
+    readJoinedClass(db, schoolId, admissionRows),
   ]);
   const sectionRow = readData(section);
   const klass = sectionRow?.class_levels as { name: string; short_name: string } | null | undefined;
@@ -539,8 +575,8 @@ export async function readChildRecords(db: Db, schoolId: string, input: { studen
       "child.father": parents.father,
       "child.mother": parents.mother,
       "child.class": klass?.short_name ?? null,
-      "child.joined": places[0] ? dayInWords(places[0].valid_from) : null,
-      ...leavingValues(readData(admissions) ?? []),
+      ...joinedValues(admissionRows, classNames),
+      ...leavingValues(admissionRows),
     },
     lists: { subjects: [], assessments: [], areas: [] },
   };
