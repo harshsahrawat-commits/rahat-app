@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 62c64c89
+verified: 2026-12-26 at 35c60623
 ---
 
 # How Rahat understands a school
@@ -2087,6 +2087,22 @@ The owner's decisions:
   and the admin those Classes' children, Section by Section, with what CBSE
   needs and who has confirmed. The clock's call and the page come with the app's next
   change; until then nobody is asked.
+  Any other certificate about a child asks at the moment it is wanted, with no
+  clock (migration `20261225060000`): as his family asks for one, as somebody
+  who admits children or issues certificates starts one for him, or as anyone
+  else sends one to be issued (`ask_family_before_certificate()`). A
+  confirmation in the last 30 days is enough, a certificate asks once while it
+  is still to come, a teacher trying one in the Workspace tells the family
+  nothing, and after his last day nobody is asked. The ask falls away when the
+  certificate is issued, declined, given on paper or deleted, or its request
+  is taken back with nothing on its way, and what the family confirmed before
+  stands again (`certificate_ask_counts()`); a confirmation given meanwhile
+  answers it for good, should the certificate come back
+  (`family_confirmations.asks_set_aside`). The child's teachers read what an
+  ask is for, so it names one of the school's own certificates or only
+  "Certificate", never the family's or a colleague's own words. It never sets
+  aside what the family confirmed for CBSE on Board registration
+  (`family_confirm_state()`).
   The Students page counts who has not confirmed in each Section that person
   admits children for, names them with "Names", and has one "Ask families" for
   all families, a Class or a Section (`app/[school]/students/confirmation.ts`).

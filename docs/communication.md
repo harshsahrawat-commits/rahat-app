@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-26 at 9f28bdc1
+verified: 2026-12-26 at 62c64c89
 ---
 # Requests: people reach each other through Rahat
 
@@ -1010,8 +1010,8 @@ admin, can also switch it off for the whole school, and back on, from the
 "Rahat to families" tile on Home (audit F-044, Harsh's answer (a) of 5
 December 2026; migration `20261222080000`); while it is off, every note waits
 for its writer's tap. The switch does not stop Rahat asking a family to check
-their child's details before an official form (migration `20261225040000`),
-which tells them nothing about the child.
+their child's details before an official form (migration `20261225040000`) or
+a certificate (`20261225060000`), which tells them nothing about the child.
 
 It was built in four pull requests (section 9) and is described as built in
 [memory](memory.md), section 8, beside the notes it reads: the seven yes-or-no
