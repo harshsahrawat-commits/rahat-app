@@ -128,6 +128,8 @@ export const TRIGGER_HINTS = [
   // Giving a Section its houses, when a house or a child has gone meanwhile.
   "student_group_gone",
   "student_group_child_gone",
+  // Naming a captain, by someone no longer in charge (app/actions/clubs.ts).
+  "student_group_not_yours",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

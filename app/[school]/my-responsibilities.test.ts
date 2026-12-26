@@ -18,6 +18,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const TODAY = "2026-10-26";
 const words = homeCopy(termsFor({ termForClass: "Class", termForSection: "Section" })).responsibilities;
 
+const page = readFileSync(path.join(here, "page.tsx"), "utf8");
+
 let n = 0;
 function teaching(subject: string, sections: [string, number][], extra: Partial<TeachingItem> = {}): TeachingItem {
   n += 1;
@@ -37,7 +39,7 @@ function teaching(subject: string, sections: [string, number][], extra: Partial<
 
 function duty(code: string, label: string, where: string | null, extra: Partial<DutyItem> = {}): DutyItem {
   n += 1;
-  return { id: `d${n}`, code, label, where, sectionId: null, groupClosedOn: null, from: "2026-04-01", to: null, ...extra };
+  return { id: `d${n}`, code, label, where, sectionId: null, groupClosedOn: null, studentGroupId: null, from: "2026-04-01", to: null, ...extra };
 }
 
 describe("the owner's example: Class teacher of 8-B who teaches Mathematics and runs the Robotics Club", () => {
@@ -175,6 +177,18 @@ describe("other responsibilities", () => {
   });
 });
 
+describe("in charge of a house, a club or a team", () => {
+  it("Mrs Iyer's line for the Chess Club opens the club's page, and Head of department opens nothing", () => {
+    const work: StaffWork = {
+      teaching: [],
+      duties: [duty("club_in_charge", "Club or activity in-charge", "Chess Club", { studentGroupId: "chess" }), duty("head_of_department", "Head of department", "English")],
+    };
+    const lines = responsibilityLines(work, words, new Map([["club_in_charge", 1], ["head_of_department", 2]]), TODAY);
+    expect(lines.map((l) => [l.where, l.group])).toEqual([["Chess Club", "chess"], ["English", undefined]]);
+    expect(page).toContain("href={`/${school}/clubs/${r.group}`}");
+  });
+});
+
 describe("the person's role in the school comes first (#447)", () => {
   it("is their post title when the admin gave one, else their kind of account", () => {
     expect(roleInSchool({ designation: "Vice Principal", kind: "Principal" })).toBe("Vice Principal");
@@ -220,8 +234,6 @@ describe("departments (docs/departments.md)", () => {
 });
 
 describe("the home page", () => {
-  const page = readFileSync(path.join(here, "page.tsx"), "utf8");
-
   it("reads the person's own work, as School set-up shows it, and nobody else's", () => {
     expect(page).toMatch(/readStaffWork\(supabase, schoolId, .*, actor\.staffId\);\n/);
     expect(page).toMatch(/responsibilityLines\(mine, words\.responsibilities/);

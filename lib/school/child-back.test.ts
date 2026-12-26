@@ -9,8 +9,14 @@ describe("the way back from a child's page to Classes", () => {
     expect(classesBackPath("sunrise", new URL(url, "https://x.test").searchParams.get("from") ?? undefined)).toBe(from);
   });
 
-  it("follows only this school's Classes pages", () => {
-    for (const bad of [undefined, ["/sunrise/classes/a"], "/other/classes/a", "/sunrise/students", "https://evil.test/sunrise/classes/a", "/sunrise/classes//evil.test", "/sunrise/classes/../admin", "/sunrise/classes/a?x=1", "/sunrise/classes/a\\b"]) {
+  it("leads back to the Chess Club from Rohan's page, opened from the club's own", () => {
+    const url = new URL(childPageFrom("sunrise", "rohan", "/sunrise/clubs/chess-1", "Chess Club"), "https://x.test");
+    expect(classesBackPath("sunrise", url.searchParams.get("from") ?? undefined)).toBe("/sunrise/clubs/chess-1");
+    expect(classesBackLabel(url.searchParams.get("back") ?? undefined)).toBe("Chess Club");
+  });
+
+  it("follows only this school's Classes, houses, clubs and teams", () => {
+    for (const bad of [undefined, ["/sunrise/classes/a"], "/other/classes/a", "/other/clubs/a", "/sunrise/clubs", "/sunrise/students", "https://evil.test/sunrise/classes/a", "/sunrise/classes//evil.test", "/sunrise/classes/../admin", "/sunrise/classes/a?x=1", "/sunrise/classes/a\\b"]) {
       expect(classesBackPath("sunrise", bad)).toBeNull();
     }
   });

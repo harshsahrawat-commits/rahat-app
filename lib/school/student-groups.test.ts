@@ -8,9 +8,11 @@ import {
   IN_CHARGE_CODE,
   isHouseColour,
   isStudentGroupKind,
+  isStudentGroupPost,
   STUDENT_GROUP_KINDS,
   STUDENT_GROUP_NAME_MAX,
   STUDENT_GROUP_NOTE_MAX,
+  STUDENT_GROUP_POSTS,
   studentGroupCalled,
 } from "./student-groups";
 
@@ -29,6 +31,13 @@ describe("the same rules as the database", () => {
     expect([...STUDENT_GROUP_KINDS].sort()).toEqual(quoted(kinds).sort());
     expect(isStudentGroupKind("house")).toBe(true);
     expect(isStudentGroupKind("bus")).toBe(false);
+  });
+
+  it("knows the two posts the database knows: captain and vice-captain", () => {
+    const posts = /student_group_posts_post_check check \(post in \(([^)]*)\)/.exec(sql)![1]!;
+    expect([...STUDENT_GROUP_POSTS].sort()).toEqual(quoted(posts).sort());
+    expect(isStudentGroupPost("captain")).toBe(true);
+    expect(isStudentGroupPost("prefect")).toBe(false);
   });
 
   it("offers every colour the database takes, and no other", () => {

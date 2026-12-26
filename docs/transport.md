@@ -2,7 +2,7 @@
 purpose: Transport as built, part by part. The Transport in-charge's pages. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, Driver and Marshal as user types with a sign-in to their own bus, the checks, and what is not built yet
 read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes, bus_ride_changes or staff.bus_user_id, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
 kind: living
-verified: 2026-12-26 at a0588361
+verified: 2026-12-26 at 27476cc0
 ---
 # Transport
 
@@ -338,9 +338,7 @@ opens something to him fails it.
 
 ## Not built yet
 
-The late-bus notice to one bus's families; a family asking for a stop.
-Until those pages come, the list shown before a member of staff's last day is
-saved does not say that a bus is left without its driver or marshal. After
+The late-bus notice to one bus's families; a family asking for a stop. After
 those: giving a driver and a marshal their sign-in, their own page, the boarding
 record, handing a small child over at the stop, and late and early messages;
 and the best routes Rahat works out, which write through the functions above.

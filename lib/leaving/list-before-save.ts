@@ -14,7 +14,7 @@ export type NoLine = { noLine: string };
 
 /** Each registry row about a member of staff (or a sign-in) that is not simply kept: the staff list's kinds, or why none. */
 export const STAFF_LIST_COVERS: Readonly<Record<string, readonly StandItem["kind"][] | NoLine>> = {
-  "bus_crew.staff_id": { noLine: "Still to come with the Transport pages, where the next driver or marshal is named; the turn itself ends on the last day (docs/transport.md, Not built yet)." },
+  "bus_crew.staff_id": ["bus"],
   "department_members.staff_id": ["job", "head"],
   "document_shares.user_id": { noLine: "A document shared with her closes to her; it stays with its owner." },
   "document_signers.user_id": ["signature"],
