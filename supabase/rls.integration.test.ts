@@ -37077,6 +37077,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(one(await client.query<{ body: unknown }>("select body from document_versions where document_id = $1", [mine])).body).toEqual(body);
         await as(TSEC);
         expect((await client.query("select 1 from notice_copies where document_id = $1", [mine])).rowCount).toBe(0);
+        // A copy stays open to someone who joins in five days, and shut to them once it is a leaver's that passed to them (#2011).
+        await as(null);
+        await client.query("update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date + 5 where school_id = $1 and user_id in ($2, $3)", [S1, TPRI, TSEC]);
+        await as(TPRI);
+        expect(one(await client.query<{ a: string | null }>("select document_access($1) as a", [mine])).a).toBe("own");
+        await as(null);
+        await client.query("update workspace_documents set owner_id = $2 where id = $1", [mine, TSEC]);
+        await as(TSEC);
+        expect(one(await client.query<{ a: string | null }>("select document_access($1) as a", [mine])).a).toBeNull();
+        await as(null);
+        await client.query("update workspace_documents set owner_id = $2 where id = $1", [mine, TPRI]);
+        await client.query("update staff set joined_on = null where school_id = $1 and user_id in ($2, $3)", [S1, TPRI, TSEC]);
         // Done waits for the submission.
         await as(TPRI);
         expect(await hintFrom("select mark_notice_done($1)", [notice])).toBe("notice_needs_file");
@@ -67550,6 +67562,206 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await heldBy(VERMA)).map((d) => d.id)).toEqual([sheets]);
         expect(await count()).toBe(before);
         expect(one(await client.query<{ passed_documents: string[] }>("select passed_documents from leaver_files where staff_id = $1", [w.gupta])).passed_documents).toEqual([sheets]);
+      });
+    });
+
+    /** What someone may do with each document, and which of them they can read at all, their words too. */
+    const opensFor = async (as: (uid: string | null) => Promise<void>, uid: string, ids: string[]) => {
+      await as(uid);
+      const access: (string | null)[] = [];
+      for (const id of ids) access.push(one(await client.query<{ a: string | null }>("select document_access($1) as a", [id])).a);
+      const read = (await client.query<{ id: string }>("select id from workspace_documents where id = any ($1)", [ids])).rows.length;
+      const words = (await client.query<{ id: string }>("select distinct document_id as id from document_versions where document_id = any ($1)", [ids])).rows.length;
+      await as(null);
+      return { access, read, words };
+    };
+
+    it("Ms Kapoor, 6-B's next Class teacher, joins the school in five days: Mrs Gupta's '6-B PTM notes' and the passage cut out of her Hindi plan are already hers, and she opens both, and can change them, only from her joining day; a file she makes herself opens at once, and nobody else opens the two meanwhile (#2011)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await classTeacher(w, w.kapoor, w.H, null);
+        await client.query("update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date + 5 where id = $1", [w.kapoor]);
+        const ptm = await doc("6-B PTM notes", "Speak to Aarav's mother.");
+        const plan = await doc("Hindi plan, 6-B", PLAN_6B);
+        await sort(w, ptm, `class_teacher:${w.sec6b}`);
+        await sort(w, plan, `group:${w.g6b}`, [{ partKey: `class_teacher:${w.sec6b}`, passage: INHALER, reason: "Health note." }]);
+        await passOn(w.H);
+        const hers = await heldBy(KAPOOR);
+        expect(hers.map((d) => d.title)).toEqual(["6-B PTM notes", "From Sunita Gupta's 'Hindi plan, 6-B'"]);
+        const ids = hers.map((d) => d.id);
+        expect(await opensFor(as, KAPOOR, ids)).toEqual({ access: [null, null], read: 0, words: 0 });
+        expect(await opensFor(as, ADM, ids)).toEqual({ access: [null, null], read: 0, words: 0 });
+        await as(KAPOOR);
+        expect((await attempt("select rename_document($1, 'Mine')", [ptm]))?.hint).toBe("documents_not_found");
+        const own = one(await client.query<{ id: string }>("select create_document($1, 'document', 'My first week', $2::jsonb, null, false) as id", [S1, JSON.stringify(body("Meet 6-B."))])).id;
+        expect(await opensFor(as, KAPOOR, [own])).toEqual({ access: ["own"], read: 1, words: 1 });
+        await client.query("update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date + 1 where id = $1", [w.kapoor]);
+        expect(await opensFor(as, KAPOOR, ids)).toEqual({ access: [null, null], read: 0, words: 0 });
+        await client.query("update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date where id = $1", [w.kapoor]);
+        expect(await opensFor(as, KAPOOR, ids)).toEqual({ access: ["own", "own"], read: 2, words: 2 });
+      });
+    });
+
+    it("Mrs Iyer, 6-B's Class teacher for now, has '6-B PTM notes'; the post is Ms Kapoor's from 11 January and she joins on 16 January: Mrs Iyer keeps the notes until then, and on Ms Kapoor's joining day they move to her (#2011)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await classTeacher(w, w.iyer, w.H, addDays(w.K, -1));
+        await classTeacher(w, w.kapoor, w.K, null);
+        await client.query("update staff set joined_on = $2::date where id = $1", [w.kapoor, addDays(w.K, 5)]);
+        const ptm = await doc("6-B PTM notes", "Speak to Aarav's mother.");
+        const plan = await doc("Hindi plan, 6-B", PLAN_6B);
+        await sort(w, ptm, `class_teacher:${w.sec6b}`);
+        await sort(w, plan, `group:${w.g6b}`, [{ partKey: `class_teacher:${w.sec6b}`, passage: INHALER, reason: "Health note." }]);
+        await passOn(w.H);
+        const notes = (await heldBy(IYER)).map((d) => d.id);
+        expect(notes).toHaveLength(2);
+        expect(await follow(w.K)).toBe(0);
+        expect(await follow(addDays(w.K, 4))).toBe(0);
+        expect((await opensFor(as, IYER, notes)).access).toEqual(["own", "own"]);
+        // The admin account waits here too: Mrs Iyer has the notes and works with them until then.
+        const [was] = (await client.query<{ kind_id: string }>("select kind_id from staff where id = $1", [w.kapoor])).rows;
+        await client.query("update staff set kind_id = (select id from staff_kinds where school_id = $2 and built_in_key = 'admin') where id = $1", [w.kapoor, S1]);
+        expect(await follow(addDays(w.K, 4))).toBe(0);
+        await client.query("update staff set kind_id = $2 where id = $1", [w.kapoor, was!.kind_id]);
+        expect(await follow(addDays(w.K, 5))).toBe(2);
+        expect((await heldBy(KAPOOR)).map((d) => d.id)).toEqual(notes);
+      });
+    });
+
+    it("Ms Kapoor made '6-B notes' and left; Mrs Gupta, who had them next, added the children who need extra help and leaves too: when the notes pass back to Ms Kapoor, who returns in five days, they open to her only from that day (#2011)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await classTeacher(w, w.kapoor, w.H, null);
+        await client.query("update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date + 5 where id = $1", [w.kapoor]);
+        const notes = await insId("insert into workspace_documents (school_id, owner_id, kind, title) values ($1, $2, 'document', '6-B notes') returning id", [S1, KAPOOR]);
+        await client.query("select save_document_version_unchecked($1, $2, $3::jsonb, null, $4)", [notes, S1, JSON.stringify(body("Seating plan.")), KAPOOR]);
+        expect((await opensFor(as, KAPOOR, [notes])).access).toEqual(["own"]);
+        await client.query("update workspace_documents set owner_id = $2 where id = $1", [notes, GUPTA]);
+        await client.query("select save_document_version_unchecked($1, $2, $3::jsonb, null, $4)", [notes, S1, JSON.stringify(body("Extra help: Aarav, Riya.")), GUPTA]);
+        await as(ADM);
+        await client.query("select choose_files_receiver($1, $2, $3)", [S1, w.gupta, w.kapoor]);
+        await as(null);
+        await passOn(w.H);
+        expect(await ownerOf(notes)).toBe(KAPOOR);
+        expect(await opensFor(as, KAPOOR, [notes])).toEqual({ access: [null], read: 0, words: 0 });
+        await client.query("update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date where id = $1", [w.kapoor]);
+        expect((await opensFor(as, KAPOOR, [notes])).access).toEqual(["own"]);
+      });
+    });
+
+    it("Mrs Gupta left, and Ms Kapoor added the children who need extra help to her '6-B PTM notes'; the admin clears Mrs Gupta's last day and sets her joining day five days ahead, in one save: the notes are hers again, and open to her only from that day (#2011)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await classTeacher(w, w.kapoor, w.H, null);
+        const ptm = await doc("6-B PTM notes", "Speak to Aarav's mother.");
+        const mine = await doc("6-B seating plan", "Two rows.");
+        await sort(w, ptm, `class_teacher:${w.sec6b}`);
+        await sort(w, mine, `class_teacher:${w.sec6b}`);
+        await passOn(w.H);
+        expect(await ownerOf(ptm)).toBe(KAPOOR);
+        await client.query("select save_document_version_unchecked($1, $2, $3::jsonb, null, $4)", [ptm, S1, JSON.stringify(body("Extra help: Aarav, Riya.")), KAPOOR]);
+        await client.query("update staff set left_on = null, joined_on = (now() at time zone 'Asia/Kolkata')::date + 5 where id = $1", [w.gupta]);
+        expect([await ownerOf(ptm), await ownerOf(mine)]).toEqual([GUPTA, GUPTA]);
+        await client.query("select save_document_version_unchecked($1, $2, $3::jsonb, null, $4)", [mine, S1, JSON.stringify(body("Three rows.")), GUPTA]);
+        // What nobody else wrote in is her own, and opens.
+        expect(await opensFor(as, GUPTA, [ptm, mine])).toEqual({ access: [null, "own"], read: 1, words: 1 });
+        await client.query("update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date where id = $1", [w.gupta]);
+        expect((await opensFor(as, GUPTA, [ptm, mine])).access).toEqual(["own", "own"]);
+      });
+    });
+
+    it("Ms Kapoor made '6-B notes' and left, and Mrs Gupta added the children who need extra help and left too: the admin hands Mrs Gupta's documents to Ms Kapoor, who returns in five days, and the notes open to her only from that day (#2011)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await client.query("update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date + 5 where id = $1", [w.kapoor]);
+        await client.query("update staff set left_on = (now() at time zone 'Asia/Kolkata')::date - 1 where id = $1", [w.gupta]);
+        const notes = await insId("insert into workspace_documents (school_id, owner_id, kind, title) values ($1, $2, 'document', '6-B notes') returning id", [S1, GUPTA]);
+        await client.query("select save_document_version_unchecked($1, $2, $3::jsonb, null, $4)", [notes, S1, JSON.stringify(body("Seating plan.")), KAPOOR]);
+        await client.query("select save_document_version_unchecked($1, $2, $3::jsonb, null, $4)", [notes, S1, JSON.stringify(body("Extra help: Aarav, Riya.")), GUPTA]);
+        await as(ADM);
+        await client.query("select hand_over_documents($1, $2, $3)", [S1, GUPTA, KAPOOR]);
+        await as(null);
+        expect(await ownerOf(notes)).toBe(KAPOOR);
+        expect(await opensFor(as, KAPOOR, [notes])).toEqual({ access: [null], read: 0, words: 0 });
+        await client.query("update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date where id = $1", [w.kapoor]);
+        expect((await opensFor(as, KAPOOR, [notes])).access).toEqual(["own"]);
+      });
+    });
+
+    it("a file Mrs Gupta shared with Ms Kapoor to edit opens to her before her joining day while it is Mrs Gupta's, and once it has passed to her waits for that day like the rest; the admin account opens the leaver's files it receives from the day it is added (#2011)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await classTeacher(w, w.kapoor, w.H, null);
+        await client.query("update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date + 5 where school_id = $1 and (id = $2 or role = 'admin')", [S1, w.kapoor]);
+        const ptm = await doc("6-B PTM notes", "Speak to Aarav's mother.");
+        const plan = await doc("Hindi plan, 6-B", PLAN_6B);
+        await sort(w, ptm, `class_teacher:${w.sec6b}`);
+        await sort(w, plan, `group:${w.g6b}`);
+        await client.query("insert into document_shares (document_id, school_id, user_id, access, shared_by) values ($1, $2, $3, 'edit', $4)", [ptm, S1, KAPOOR, GUPTA]);
+        // She may even have changed it: that does not make it a file of her own.
+        expect((await opensFor(as, KAPOOR, [ptm])).access).toEqual(["edit"]);
+        await client.query("select save_document_version_unchecked($1, $2, $3::jsonb, null, $4)", [ptm, S1, JSON.stringify(body("Speak to Aarav's mother on Friday.")), KAPOOR]);
+        await passOn(w.H);
+        expect(await ownerOf(ptm)).toBe(KAPOOR);
+        expect(await ownerOf(plan)).toBe(ADM);
+        expect(await opensFor(as, KAPOOR, [ptm, plan])).toEqual({ access: [null, null], read: 0, words: 0 });
+        expect((await opensFor(as, ADM, [plan])).access).toEqual(["own"]);
+      });
+    });
+
+    it("the admin moves Mrs Gupta's last day later before Ms Kapoor has joined: the passage about Aarav's inhaler, now in Ms Kapoor's Deleted list, stays shut to her until her joining day (#2011)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await classTeacher(w, w.kapoor, w.H, null);
+        await client.query("update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date + 5 where id = $1", [w.kapoor]);
+        const plan = await doc("Hindi plan, 6-B", PLAN_6B);
+        await sort(w, plan, `group:${w.g6b}`, [{ partKey: `class_teacher:${w.sec6b}`, passage: INHALER, reason: "Health note." }]);
+        await passOn(w.H);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gupta, addDays(w.L, 14)]);
+        const [passage] = await heldBy(KAPOOR);
+        expect(passage).toMatchObject({ title: "From Sunita Gupta's 'Hindi plan, 6-B'", deleted: true });
+        expect(await opensFor(as, KAPOOR, [passage!.id])).toEqual({ access: [null], read: 0, words: 0 });
+        await as(KAPOOR);
+        expect((await attempt("select restore_document($1)", [passage!.id]))?.hint).toBe("documents_not_found");
+        await as(null);
+        await client.query("update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date where id = $1", [w.kapoor]);
+        expect((await opensFor(as, KAPOOR, [passage!.id])).access).toEqual(["own"]);
+      });
+    });
+
+    it("the admin hands Mrs Gupta's documents to Ms Kapoor herself, the day after Mrs Gupta's last day: a list and an uploaded photo open to Ms Kapoor only from her joining day, while a photo she uploads herself opens at once (#2011)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await client.query("update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date + 5 where id = $1", [w.kapoor]);
+        const list = await doc("6-B: children who need extra help", "Aarav, Riya.");
+        // Ms Kapoor has changed the list as someone it was shared with: that does not make it a file of her own.
+        await client.query("select save_document_version_unchecked($1, $2, $3::jsonb, null, $4)", [list, S1, JSON.stringify(body("Aarav, Riya, Kabir.")), KAPOOR]);
+        const upload = async (uid: string, title: string) => {
+          const id = randomUUID();
+          await client.query(
+            `insert into files (id, school_id, storage_path, content_type, size_bytes, sha256, original_name, uploaded_by)
+             values ($1::uuid, $2::uuid, $2::text || '/uploads/' || $1::text || '.png', 'image/png', 2048, encode(sha256(convert_to($1::text, 'UTF8')), 'hex'), 'photo.png', $3)`,
+            [id, S1, uid],
+          );
+          const document = await insId("insert into workspace_documents (school_id, owner_id, kind, title, file_id) values ($1, $2, 'upload', $3, $4) returning id", [S1, uid, title, id]);
+          return { id, document };
+        };
+        const photo = await upload(GUPTA, "6-B seating plan");
+        const own = await upload(KAPOOR, "My timetable");
+        await client.query("update staff set left_on = $2::date - 1 where id = $1", [w.gupta, w.today]);
+        await as(ADM);
+        expect(one(await client.query<{ n: number }>("select hand_over_documents($1, $2, $3) as n", [S1, GUPTA, KAPOOR])).n).toBe(2);
+        const readsFile = async (id: string) => {
+          await as(KAPOOR);
+          const r = one(await client.query<{ r: boolean }>("select file_readable($1) as r", [id])).r;
+          await as(null);
+          return r;
+        };
+        expect((await opensFor(as, KAPOOR, [list, photo.document, own.document])).access).toEqual([null, null, "own"]);
+        expect([await readsFile(photo.id), await readsFile(own.id)]).toEqual([false, true]);
+        await client.query("update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date where id = $1", [w.kapoor]);
+        expect((await opensFor(as, KAPOOR, [list, photo.document, own.document])).access).toEqual(["own", "own", "own"]);
+        expect(await readsFile(photo.id)).toBe(true);
       });
     });
 
