@@ -34,6 +34,29 @@ describe("which house, club or team a person names to the Rahat bar", () => {
     });
   });
 
+  it("asks whether \"Chess\" is the team Chess or the Chess Club, and takes \"the Chess team\" and \"Chess Club\" as said", () => {
+    const team = group({ kind: "team", name: "Chess" });
+    expect(groupNamed([team, CHESS], "Chess")).toEqual([team, CHESS]);
+    expect(pickGroup([CHESS, team], "chess")).toMatchObject({ output: { called: ["Chess (team)", "Chess Club (club)"] } });
+    expect(groupNamed([team, CHESS], "the Chess team")).toBe(team);
+    expect(groupNamed([team, CHESS], "Chess Club")).toBe(CHESS);
+    // Two clubs are told apart by the name alone, and a closed one is not asked about.
+    const plain = group({ name: "Chess" });
+    expect(groupNamed([CHESS, plain], "Chess")).toBe(plain);
+    expect(groupNamed([team, { ...CHESS, closedOn: "2026-11-30" }], "Chess")).toBe(team);
+  });
+
+  it("takes one of the clubs a person runs before anybody else's of that name, but never one whose name only holds it", () => {
+    const team = group({ kind: "team", name: "Chess" });
+    expect(groupNamed([team, CHESS], "Chess", [[CHESS]])).toBe(CHESS);
+    expect(groupNamed([team, CHESS], "Chess", [[], [team], [CHESS]])).toBe(team);
+    expect(groupNamed([team, CHESS], "Chess", [[NILGIRI]])).toEqual([team, CHESS]);
+    expect(groupNamed([FOOTBALL_CLUB, FOOTBALL_TEAM], "the Football club", [[FOOTBALL_TEAM]])).toBe(FOOTBALL_CLUB);
+    const juniors = group({ name: "Chess Club Juniors" });
+    expect(groupNamed([CHESS, juniors], "Chess Club", [[juniors]])).toBe(CHESS);
+    expect(groupNamed([CHESS, juniors, group({ name: "Tennis Juniors" })], "Juniors", [[juniors]])).toBe(juniors);
+  });
+
   it("never takes the Football team for the Football club: a closed club is the one meant, and with none it asks", () => {
     const closed = { ...FOOTBALL_CLUB, closedOn: "2026-11-30" };
     expect(groupNamed([FOOTBALL_TEAM, closed], "the Football club")).toBe(closed);
