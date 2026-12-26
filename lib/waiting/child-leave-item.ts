@@ -93,7 +93,7 @@ export function childLeaveItems(
       const days = leaveDays(l.startsOn, l.endsOnWas ?? l.endsOn);
       const who = l.toldByName.trim() || (l.source === "family" ? N.theFamily : N.theSchool);
       items.push({
-        ...(absentIn ? { href: `/${slug}/sections/${absentIn}/attendance`, action: N.changeToday } : base),
+        ...(absentIn ? { href: `/${slug}/sections/${absentIn}/attendance`, action: N.changeToday, keptByClearAll: true } : base),
         key: absentIn ? `child-leave:${l.id}:absent:${register!.today}` : `child-leave:${l.id}:told`,
         what: l.toldByMe ? (l.source === "family" ? N.youTold : N.youRecorded)(child, days) : (l.source === "family" ? N.says : N.recorded)(who, child, days),
         // As it was told: a reason that came later has an item of its own.

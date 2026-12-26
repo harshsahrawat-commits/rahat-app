@@ -43,6 +43,8 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
       noColour: "No colour",
       note: "Note",
       noteExample: "Fridays, last period",
+      /** The note is on the child's page for staff and in the family's app (app/parent/GroupsSection.tsx). */
+      noteHint: "All staff and the children's families read this.",
       optional: "Optional",
     },
     add: {
