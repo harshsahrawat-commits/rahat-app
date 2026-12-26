@@ -116,7 +116,11 @@ month's tick ticks its heads), each amount starting at what is still owed,
 watches the total reach ₹21,000, and gives the day, the way, the cheque's
 number and who paid. The database decides everything
 (`fees_record_payment()`); the form (`lib/fees/payment-form.ts`) only says a
-mistake in plain words first, and the button ignores a second press.
+mistake in plain words first, and the button ignores a second press. For a
+leaving child the page also says "Last day at school: 15 January 2027. Still
+owed up to then: ₹7,000 for Dec 2026." (or "Nothing is owed up to then."), the
+same sum the Leaving part of the child's record shows the office
+(`readLeaverOwed()`, audit d55; drawn by `LeavingLine`).
 
 Then Rahat's server prints the receipt (`lib/fees/receipts.ts`): it reads
 what the receipt holds (`fees_receipt_data()`), lays it out
@@ -178,6 +182,7 @@ receipt is ever made for it.
 | `fees_claim_not_received()` | whoever keeps fees | Marks a waiting claim not received, with a note for the family if given. |
 | `fee_child_months()`, `fee_school_months()` | as part 1 | Also "waiting": what a family said it paid that waits for the school to confirm. |
 | `fee_family_links()` | whoever keeps fees, the principal | Which child shares a guardian with which (a link the parent denied left out), as two ids, so "Fees not paid" and the principal's tile count families (part 8). Neither reads the links themselves. |
+| `fee_leavers()` | whoever keeps fees | Each leaving child and their last day, and nothing else of the leaving: the day the office recorded on the child's newest admission, else the day an open family notice names (`transfer_last_day()`), from the first day of the current session on, and never a child whose every admission was entered in error, whose family's notice stays open (audit d55; `20261224160000`). Accounts reads neither the admission nor the notice. |
 
 Who reads a claim and its lines: whoever may see the child's fees, as a
 payment. Only the child's own family claims; only whoever keeps fees
@@ -262,8 +267,8 @@ On 11 December Mr Arun opens "Not paid" on Fees and sees every family that
 still owes for a month whose due day has passed, the longest late first; the
 principal reads "₹38.2 lakh of ₹41 lakh paid of what has fallen due, 46
 families late" on the home page (the office and Accounts plan, B5; the plan's
-check 9). No database change of its own: it reads `fee_school_months()` and
-`fee_family_links()` (part 5).
+check 9). It reads `fee_school_months()` and `fee_family_links()` (part 5),
+and `fee_leavers()` for who is leaving (part 5, audit d55).
 
 | Rule | Where |
 |---|---|
@@ -273,6 +278,7 @@ check 9). No database change of its own: it reads `fee_school_months()` and
 | The tile adds up everything whose due day has come this session and what stands paid of it (confirmed payments only, never an "I've paid" still waiting, and never more of a month than was due), and counts the late families. Numbers only, never a family or a child. | `lib/fees/not-paid-read.ts` |
 | On the tile, lakh and crore are written to one decimal, what is paid rounded down and what has fallen due rounded up, so a school still owed never reads as paid in full (₹38,20,000 of ₹38,29,000 reads "₹38.2 lakh of ₹38.3 lakh"), and once everything due is paid both are written alike. | `tileRupees()` in `lib/fees/not-paid.ts` |
 | Each late child shows under the Section they are in today; a move recorded ahead counts from its first day, as on the Fees pages. | `lib/fees/not-paid-read.ts` |
+| A leaving child carries "Last day 15 January 2027" beside their name, so Accounts follows up before the family goes; never why or who told it. | `readFeeLeavers()` in `lib/fees/reads.ts`, `fee_leavers()`, drawn by `LateChildren` |
 | The tile shows for the principal (the Principal kind, with the fees module on) and the admin (who keeps fees), once the session charges anything. A failed read says so on the tile. | `readFeesTile()` |
 | Fees by Class and a Section's children also show "Paid so far": what stands paid of the months up to this one. | `lib/fees/totals.ts` |
 
@@ -340,5 +346,5 @@ bank's sheet. A transfer certificate never waits for
 unpaid fees, in any Class: it goes out at once and Accounts follows up what is
 owed (Harsh, 22 December 2026, in place of audit F-021 b; `docs/leaving.md`,
 "Unpaid fees and the transfer certificate", which also says who sees what a
-leaving family still owes on the child's page, and that Accounts alone does
-not yet).
+leaving family still owes: on the child's page, and for Accounts on "Fees not
+paid" and the child's fees page).

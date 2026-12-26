@@ -68073,6 +68073,167 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    describe("Accounts sees who is leaving and the last day, and nothing else of the leaving (audit d55; the coordinator's go of 22 December 2026; 20261224160000)", () => {
+      const LEAVERS = "select * from fee_leavers($1)";
+      type As = (uid: string | null) => Promise<void>;
+      /** Signed in as someone: who school 1 has leaving, by child. */
+      const leaversAs = async (as: As, uid: string) => {
+        await as(uid);
+        return (await client.query<{ student_id: string; last_day: string }>(
+          "select student_id, last_day::text from fee_leavers($1) order by student_id", [S1],
+        )).rows;
+      };
+      const dayFrom = async (n: number) =>
+        one(await client.query<{ d: string }>(`select (${TODAY} + $1::int)::text as d`, [n])).d;
+      /** On the owner connection: the family's open notice that a child leaves on a day. */
+      const told = (student: string, guardian: string, lastDay: string) =>
+        insId(
+          `insert into child_leaving_notices (school_id, student_id, last_day, reason, told_by_guardian_id, told_by_name, request_key)
+           values ($1, $2, $3::date, 'Moving to Pune', $4, 'Sunita Mehta', gen_random_uuid()) returning id`,
+          [S1, student, lastDay, guardian],
+        );
+      /** On the owner connection, the guards set aside: a row written as the school's records would hold it. */
+      async function asRecorded(as: As, sql: string, params: unknown[]): Promise<void> {
+        await as(null);
+        await client.query("set local session_replication_role = replica");
+        await client.query(sql, params);
+        await client.query("set local session_replication_role = origin");
+      }
+
+      it("Mr Arun (Accounts) sees Kabir's last day as his family told it, then as the office recorded it, only the child and the day, and never a child of another school", async () => {
+        await inTx(async (as) => {
+          await feesOn();
+          await onAccounts();
+          await as(null);
+          const toldDay = await dayFrom(30);
+          const notice = await told(s.stuPriA, s.gdnS1, toldDay);
+          // A child at another school whose family told it the same is never Mr Arun's to see.
+          await asRecorded(
+            as,
+            `insert into child_leaving_notices (school_id, student_id, last_day, reason, told_by_name, request_key)
+             values ($1, $2, $3::date, 'Moving to Pune', 'Another parent', gen_random_uuid())`,
+            [S2, s.stuS2, toldDay],
+          );
+          expect(await leaversAs(as, FEEACC)).toEqual([{ student_id: s.stuPriA, last_day: toldDay }]);
+          // Nothing but the child and the day: no reason, new school, teller or notice.
+          expect(Object.keys(one(await client.query(LEAVERS, [S1])))).toEqual(["student_id", "last_day"]);
+          // The office records an earlier day; the recorded day wins, and the settled notice no longer counts.
+          const recordedDay = await dayFrom(20);
+          await asRecorded(as, "update student_admissions set left_on = $2::date, leaving_reason = 'Moving to Pune' where id = $1", [s.admPriA, recordedDay]);
+          await asRecorded(as, "update child_leaving_notices set settled_at = now(), settled_last_day = $2::date where id = $1", [notice, recordedDay]);
+          expect(await leaversAs(as, FEEACC)).toEqual([{ student_id: s.stuPriA, last_day: recordedDay }]);
+          // The admin keeps fees too, and sees the same.
+          expect(await leaversAs(as, ADM)).toEqual([{ student_id: s.stuPriA, last_day: recordedDay }]);
+        });
+      });
+
+      it("a notice the family took back, an admission entered in error (also one whose family had told a last day first), a child who came back, a child who left before this session and a notice whose day passed before it are not listed, while a child whose last day is the session's first day is", async () => {
+        await inTx(async (as) => {
+          await feesOn();
+          await onAccounts();
+          await as(null);
+          // Kabir's sister: her family told a day, then took it back.
+          const sister = await told(s.stuPriB, s.gdnS1, await dayFrom(25));
+          await client.query("update child_leaving_notices set taken_back_at = now() where id = $1", [sister]);
+          // Riya: admitted ten days ago, the admission entered in error the same day.
+          const riya = await insStudent(S1, "Riya Sharma");
+          await asRecorded(
+            as,
+            `insert into student_admissions (school_id, student_id, admitted_on, left_on, leaving_reason, entered_in_error_at)
+             values ($1, $2, ${TODAY} - 10, ${TODAY} - 10, 'Entered in error', now())`,
+            [S1, riya],
+          );
+          // Riya's family had told the school a last day before the office took her admission back, and nothing
+          // closes that notice; she was never at the school, so Mr Arun is not told she is leaving (#1603, first review).
+          await asRecorded(
+            as,
+            `insert into child_leaving_notices (school_id, student_id, last_day, reason, told_by_name, request_key)
+             values ($1, $2, ${TODAY} + 20, 'Moving to Pune', 'Riya''s mother', gen_random_uuid())`,
+            [S1, riya],
+          );
+          // The Class VII child left a month ago and came back twenty days ago.
+          await asRecorded(as, `update student_admissions set admitted_on = ${TODAY} - 20 where id = $1`, [s.admSec]);
+          await asRecorded(
+            as,
+            `insert into student_admissions (school_id, student_id, admitted_on, left_on, leaving_reason)
+             values ($1, $2, '2026-04-01', ${TODAY} - 30, 'Moving to Delhi')`,
+            [S1, s.stuSec],
+          );
+          // Dev left on 20 March 2026, before the session that began on 1 April.
+          const dev = await insStudent(S1, "Dev Rao");
+          await asRecorded(
+            as,
+            "insert into student_admissions (school_id, student_id, admitted_on, left_on, leaving_reason) values ($1, $2, '2025-06-01', '2026-03-20', 'Moving to Delhi')",
+            [S1, dev],
+          );
+          // Meera, at the school since 1 June 2025: her family told the school on 1 March 2026 that she would leave on
+          // 20 March, and nobody settled it. Her admission is still open, so only the session's first day leaves her out.
+          const meera = await insStudent(S1, "Meera Rao");
+          await asRecorded(
+            as,
+            "insert into student_admissions (school_id, student_id, admitted_on) values ($1, $2, '2025-06-01')",
+            [S1, meera],
+          );
+          await asRecorded(
+            as,
+            `insert into child_leaving_notices (school_id, student_id, last_day, reason, told_by_name, told_at, request_key)
+             values ($1, $2, '2026-03-20', 'Moving to Delhi', 'Sunita Mehta', '2026-03-01', gen_random_uuid())`,
+            [S1, meera],
+          );
+          expect(await leaversAs(as, FEEACC)).toEqual([]);
+          // A child who left this session is listed, so the list above is empty for the right reasons.
+          const leftDay = await dayFrom(-5);
+          await asRecorded(as, "update student_admissions set left_on = $2::date, leaving_reason = 'Moving to Pune' where id = $1", [s.admPriB, leftDay]);
+          expect(await leaversAs(as, FEEACC)).toEqual([{ student_id: s.stuPriB, last_day: leftDay }]);
+          // So is Anaya, whose last day was the session's first day itself: the fees pages show that session.
+          await as(null);
+          const firstDay = one(await client.query<{ d: string }>(
+            "select ses.starts_on::text as d from schools sc join academic_sessions ses on ses.id = sc.current_session_id where sc.id = $1",
+            [S1],
+          )).d;
+          const anaya = await insStudent(S1, "Anaya Gupta");
+          await asRecorded(
+            as,
+            "insert into student_admissions (school_id, student_id, admitted_on, left_on, leaving_reason) values ($1, $2, '2025-06-01', $3::date, 'Moving to Delhi')",
+            [S1, anaya, firstDay],
+          );
+          expect(await leaversAs(as, FEEACC)).toEqual(
+            [{ student_id: s.stuPriB, last_day: leftDay }, { student_id: anaya, last_day: firstDay }].sort((a, b) => a.student_id.localeCompare(b.student_id)),
+          );
+        });
+      });
+
+      it("only whoever keeps fees at the school reads who is leaving: the office, a teacher, the principal, a parent and Accounts asking about another school are refused, and nobody once the fees module is off", async () => {
+        await inTx(async (as) => {
+          await feesOn();
+          await feesOn(S2);
+          await onAccounts();
+          await as(null);
+          await told(s.stuPriA, s.gdnS1, await dayFrom(30));
+          for (const uid of [OFF, TPRI, P1, CNS, GPAR, P2]) {
+            await as(uid);
+            expect(await hintFrom(LEAVERS, [S1]), uid).toBe("fees_not_yours");
+          }
+          await as(FEEACC);
+          expect(await hintFrom(LEAVERS, [S2])).toBe("fees_not_yours");
+          expect(await hintFrom(LEAVERS, [null])).toBe("fees_not_yours");
+          // Switched off, the module hides the leavers from Accounts too.
+          await as(null);
+          await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'fees'", [S1]);
+          await as(FEEACC);
+          expect(await hintFrom(LEAVERS, [S1])).toBe("fees_not_yours");
+        });
+      });
+
+      it("who is leaving is for signed-in people only, never anon or the server's own key", async () => {
+        const can = async (role: string) =>
+          one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'public.fee_leavers(uuid)', 'execute') as ok", [role])).ok;
+        expect(await can("authenticated")).toBe(true);
+        expect(await can("anon")).toBe(false);
+        expect(await can("service_role")).toBe(false);
+      });
+    });
+
     // ─── Only the admin sets the ways to pay (20261223020000) ──────────────
     // Harsh, 22 December 2026: only the admin sets up or changes the school's
     // QR, and its bank details; each change is kept, old and new, and the
