@@ -305,6 +305,10 @@ describe("readCardRecords", () => {
   it("throws on a failed read rather than fill an empty card", async () => {
     await expect(read(createMockSupabase({ responses: responses({ "marks.select": { error: { message: "boom" } } }) }))).rejects.toThrow();
     await expect(read(createMockSupabase({ responses: responses({ "rpc.child_record": { error: { message: "boom" } } }) }))).rejects.toThrow();
+    // A refused read of the child's admissions is an error, never an empty "Left the school" (#749).
+    await expect(
+      read(createMockSupabase({ responses: responses({ "student_admissions.select": { data: null, error: { code: "42501", message: "permission denied" } } }) })),
+    ).rejects.toThrow();
   });
 });
 
@@ -502,6 +506,10 @@ describe("one child's records as they stand today, for a document that needs no 
     const card = await read(term);
     expect(card?.values["child.left_on"]).toBe("20 September 2026");
     expect(card?.values["child.leaving_reason"]).toBe("Family moving to Pune");
+    // Only Zoya's own admissions at this school, never another child's leaving.
+    const termAsked = term.callsFor("student_admissions");
+    expect(termAsked.find((c) => c.method === "select")?.args[0]).toBe("admitted_on, left_on, leaving_reason, entered_in_error_at");
+    expect(filters(termAsked)).toEqual(expect.arrayContaining([["eq", "school_id", SCHOOL], ["eq", "student_id", CHILD]]));
   });
 
   it("leaves the day and the reason of leaving empty for a leaving entered in error, or for someone who may not read the child's admissions", async () => {

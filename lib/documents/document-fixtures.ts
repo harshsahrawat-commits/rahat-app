@@ -183,8 +183,9 @@ export const DOCUMENT_FIXTURES: DocumentFixture[] = [
     kind: "certificate",
     as: "photo",
     expect: {
-      records: ["child.name", "child.father", "child.joined", "card.number", "card.today", "card.principal"],
-      leftForAdmin: ["31-03-2026", "Class X", "conduct"],
+      // "was a student of this school from ... to ...": the first day is the admission, the last the day the office recorded the leaving (#749).
+      records: ["child.name", "child.father", "child.joined", "child.left_on", "card.number", "card.today", "card.principal"],
+      leftForAdmin: ["Class X", "conduct"],
       neverCopied: ["Ishaan", "Rakesh", "01-04-2016", "31-03-2026", "SNS/CC/2026/014", "Very Good", "Harpreet"],
       needs: { child: true, term: false },
     },
