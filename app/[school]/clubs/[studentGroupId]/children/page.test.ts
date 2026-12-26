@@ -60,4 +60,11 @@ describe("Choose children keeps to the Section it opened on, so the ticks not sa
     expect(await sentTo({ section: "8b" })).toBe(`/sunrise/clubs/${CHESS}`);
     expect(read).not.toHaveBeenCalled();
   });
+
+  it("a house goes to its own page too, for Anita (admin) and for its House mistress, who may both change it: a child's house is given on Give houses alone", async () => {
+    group.mockResolvedValue({ id: CHESS, name: "Udaigiri", kind: "house", mayChange: true });
+    expect(await sentTo({})).toBe(`/sunrise/clubs/${CHESS}`);
+    expect(await sentTo({ section: "8b" })).toBe(`/sunrise/clubs/${CHESS}`);
+    expect(read).not.toHaveBeenCalled();
+  });
 });
