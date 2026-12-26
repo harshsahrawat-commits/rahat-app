@@ -12,6 +12,7 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { planBody, planNow } from "@/app/team/[school]/plan/plan-view";
+import { dayInWords } from "@/lib/school/dates";
 import { testLimit } from "@/lib/test-time";
 import { createSchool, parseCreateArgs } from "@/scripts/school-import/school-create.mjs";
 import { importPackage } from "@/scripts/school-import/school-import.mjs";
@@ -74,6 +75,13 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
     await db.connect();
     schoolId = (await createSchool(db, parseCreateArgs(["--package", MINI, "--admin-email", "admin@mini-school.test"]))).schoolId;
     await importPackage(db, MINI, { upTo: "2026-11-27" });
+    // The mini school keeps Kiran in the Office, and nobody is in the Office and Finance at once (Harsh, 26 December
+    // 2026; 20261226140000), so their place there ends before anything puts them in Finance. The first admin stays in it.
+    await db.query(
+      `update public.department_members m set valid_to = '2026-10-31' from public.departments d, public.staff st
+        where d.id = m.department_id and d.school_id = $1 and d.built_in_key = 'office' and st.id = m.staff_id and st.full_name = 'Kiran Das Mini'`,
+      [schoolId],
+    );
 
     // The case: the staff handbook, one line that fits a place in Rahat and one procedure Rahat wrote down.
     caseId = (await one("insert into public.onboarding_cases (school_id) values ($1) returning id", [schoolId])).id as string;
@@ -314,7 +322,7 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
     expect(await financeMembers()).toEqual(["Kiran Das Mini"]);
   });
 
-  it("writes nothing when the plan names someone for Finance the school does not have today, who leaves it empty, or two people could be meant", async () => {
+  it("writes nothing when the plan names someone for Finance the school does not have today, who leaves it empty, is a teacher, the admin or in the Office, or two people could be meant", async () => {
     await financeOffAndEmpty();
     const before = (await one("select count(*)::int as n from public.case_applications where case_id = $1", [caseId])).n;
     const rules = (await one("select count(*)::int as n from public.school_rulebook where school_id = $1", [schoolId])).n;
@@ -340,6 +348,49 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
       expect(await applyPlan(db, SLUG, TODAY)).toEqual({ ok: false, why: APPLY_DB_WORDS.financeDated("Kiran Das Mini") });
       await db.query("delete from public.department_members where id = $1", [placed.id]);
     }
+
+    // A teacher is never in Finance, nor is the admin, nor someone in the Office that day (Harsh, 26 December 2026).
+    for (const kind of ["teacher", "admin"] as const) {
+      const person = await one(
+        "update public.staff set joined_on = '2018-06-01' where id = (select id from public.staff where school_id = $1 and role = $2 and left_on is null order by full_name limit 1) returning full_name",
+        [schoolId, kind],
+      );
+      await versionWithGoAhead([person.full_name as string]);
+      expect(await applyPlan(db, SLUG, TODAY)).toEqual({ ok: false, why: APPLY_DB_WORDS.financeKind(person.full_name as string, kind) });
+    }
+    await versionWithGoAhead(FINANCE);
+    const officePlace = (to: string | null) =>
+      db.query(
+        `update public.department_members m set valid_to = $2 from public.departments d, public.staff st
+          where d.id = m.department_id and d.school_id = $1 and d.built_in_key = 'office' and st.id = m.staff_id and st.full_name = 'Kiran Das Mini'`,
+        [schoolId, to],
+      );
+    await officePlace(null);
+    const other = await applyPlan(db, SLUG, TODAY);
+    expect(other).toEqual({ ok: false, why: APPLY_DB_WORDS.financeOther("Kiran Das Mini", "Office", "office") });
+    expect(other).toMatchObject({ why: "Kiran Das Mini is in the Office, and nobody is in the Office and Finance at the same time. End that place in School set-up, or name someone else in a new version of the plan." });
+    // A place there that has not begun can only be removed, since its last day can't be before its first.
+    const from = (day: string) =>
+      db.query(
+        `update public.department_members m set valid_from = $2 from public.departments d, public.staff st
+          where d.id = m.department_id and d.school_id = $1 and d.built_in_key = 'office' and st.id = m.staff_id and st.full_name = 'Kiran Das Mini'`,
+        [schoolId, day],
+      );
+    const began = (
+      await one(
+        `select m.valid_from::text as d from public.department_members m join public.departments d on d.id = m.department_id join public.staff st on st.id = m.staff_id
+          where d.school_id = $1 and d.built_in_key = 'office' and st.full_name = 'Kiran Das Mini'`,
+        [schoolId],
+      )
+    ).d as string;
+    const next = (await one("select ((now() at time zone 'Asia/Kolkata')::date + 30)::text as d", [])).d as string;
+    await from(next);
+    expect(await applyPlan(db, SLUG, TODAY)).toEqual({
+      ok: false,
+      why: `Kiran Das Mini is to be in the Office from ${dayInWords(next)}, and nobody is in the Office and Finance at the same time. Remove that place in School set-up, or name someone else in a new version of the plan.`,
+    });
+    await from(began);
+    await officePlace("2026-10-31");
 
     await db.query("insert into public.staff (school_id, role, full_name) values ($1, 'teacher', 'Kiran Das Mini')", [schoolId]);
     expect(await applyPlan(db, SLUG, TODAY)).toEqual({ ok: false, why: APPLY_DB_WORDS.financeTwice("Kiran Das Mini") });

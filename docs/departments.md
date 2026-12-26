@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance, Medical or Transport carries with its per-person untick, the Office's work that everyone in it does, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "Not received" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-26 at d43897e
+verified: 2026-12-26 at 35c60623
 ---
 # Departments
 
@@ -64,8 +64,21 @@ that code opens, from her first day in the Office to her last. The Office has
 no per-person untick. "Admit children" taken away on the Staff page does
 nothing while the person is in the Office, so the Staff page and the Rahat
 bar refuse to take it away then and name what does stop her: end her place in
-the Office. Someone outside the Office who admits children by their kind of
-account, or by an ability of their own, still does.
+the Office.
+
+**The work ends with the place.** From the day after Mrs Gupta's (office
+clerk) place in the Office ends, her kind of account no longer lets her admit
+children or record a child leaving, though the kind ticks it (`my_staffing()`,
+migration `20261226140000_one_operations_department_for_each_person.sql`; the
+coordinator's reading, 26 December 2026, of Harsh's rule that admissions come
+with being in the Office). It gives nothing before the joining day either
+(#1580, migration `20261225020000`, which goes live first). The admin takes no second step. Three people keep
+it: whoever the admin gave "admit children" as an ability of their own (where
+it was given: for one Class, in that Class alone), the admin, and someone whose kind ticks it and who was never in the Office. Her
+Staff page and the Rahat bar say since when it stopped, and how to give it
+back, unless she has left the school or was given it for the whole school
+(`officeWorkEnded()`, `officeEndedWords()`); ending a place in the Office
+says it beforehand.
 
 **The admin is asked only when nobody else in the Office can act** (#1826).
 "Waiting for you" puts the Office's work to those who hold it by their own
@@ -95,12 +108,48 @@ its department or its person leaves no line.
 it today and on Rahat reads the office's requests, and the admin
 (`request_office_today()`, below).
 
+### One operations department for each person
+
+Harsh, 26 December 2026: "for whoever works in the office, will only work in
+the office", then, on what that covers: "I was trying to basically keep the
+operation type of kind of departments separate. So, that includes the office,
+uh, admin, finance, accounting, HR, IT, etc." It replaces decision 1 below for
+these departments only. Built by migration
+`20261226140000_one_operations_department_for_each_person.sql`:
+
+- The operations departments are the Office, Finance, HR and IT
+  (`is_operations_department()`; `OPERATIONS_DEPARTMENTS` in
+  `lib/school/departments.ts`, kept equal by a test, so a later one such as
+  Accounting is one word in each). Transport, Library, Sports, the Exam cell,
+  Medical and the school's own departments are not among them.
+- Nobody is in two of them on the same day (`department_one_of_operations`).
+  Mrs Gupta (office clerk) moves to Finance by ending her place in the Office
+  on 31 December and joining Finance from 1 January.
+- A teacher is in none of them (`department_not_for_teacher`). The Exam cell
+  and Sports count as teaching (Harsh, the same day), so a teacher can be in
+  either.
+- The admin can be in the Office, which the first admin joins by itself, and
+  not in Finance, HR or IT (`department_not_for_admin`; the coordinator's
+  choice). They do every department's work without a place.
+- Someone in one of them can't move to the Teacher kind, nor to the Admin kind
+  from Finance, HR or IT, until their place there has ended
+  (`staff_in_operations_department`), which the Staff page says under the kind.
+
+Places written before the rule stay as they are; it is asked when a place is
+added, or its days change so that it reaches days it did not. The Departments
+page leaves out of the picker those whose kind keeps them out, and says so; the
+Rahat bar refuses in the same words; and applying a school's plan refuses a
+Finance name that breaks the rule before it writes anything
+(`lib/adapting/apply-db.ts`).
+
 ### Members, the head and named jobs
 
 - `department_members`: who is in a department, with dates like a
   responsibility (`valid_from`, `valid_to`), so Rahat can say who was in
-  Finance on any day. One person can be in several departments, of any kind
-  of account, once at a time in each (`department_member_twice`). A member of
+  Finance on any day. A person is in only one of the four operations
+  departments on a day ([below](#one-operations-department-for-each-person)),
+  and in any number of the others, once at a time in each
+  (`department_member_twice`). A member of
   another school is refused, and so is a membership that begins after the
   person's last day (`department_member_left`). A membership keeps its person
   and its department (`record_moves`).
@@ -261,7 +310,9 @@ decide and their hints come back as words (`writeRefusal`).
   Who is in it from today on, with their dates, "Head", "no sign-in" and the
   named jobs they hold; earlier members fold away beneath.
 - **Putting someone in** from a day, today unless the admin says otherwise.
-  The picker offers everyone still at the school, and marks a kind of account
+  The picker offers everyone still at the school whose kind of account can be
+  in that department, says when someone chosen is in another of the Office,
+  Finance, HR and IT, and marks a kind of account
   that does not sign in; choosing such a person says beneath the picker that
   they won't see the department's work and that it needs someone who can
   sign in as well (#901, D3). Switch on then asks for someone who can sign
@@ -311,9 +362,8 @@ that what it will let them see), and each member's row there has the box that
 unticks it for them (D5, below). The
 Office's card adds "Everyone in the Office can admit children, record a child
 leaving and do the rest of the office's work for every child. To stop someone,
-end their place in it. If their kind of account or an ability of their own gives
-it too, also take it away on their Staff page, from the day after their place
-ends.", and its rows have no box. A take-away recorded earlier stays on the
+end their place in it. If you also gave them "admit children" as an ability of
+their own, end that on their Staff page too.", and its rows have no box. A take-away recorded earlier stays on the
 person's Staff page, marked "no effect while they are in the Office".
 
 ### The heads-up when one is down to one person
@@ -583,8 +633,8 @@ clears, once, any open promise already left behind by an earlier hand-over.
 ## What is built: being in a department carries its access (D5)
 
 Migrations `20261122070000_departments_carry_access.sql` and, for Transport,
-`20261223120000_transport_in_the_menu.sql`. Ms Kapoor teaches
-Class 8 and sits in Finance, where she holds Payslips: being in Finance lets
+`20261223120000_transport_in_the_menu.sql`. Ms Kapoor (accounts
+clerk) is in Finance, where she holds Payslips: being in Finance lets
 her see every employee's salary and record each month's, as the Accounts kind
 does, so she can answer the salary questions that reach her. The owner
 decided this on 20 November 2026 ([decision 5](#what-the-owner-decided)), with
@@ -658,10 +708,8 @@ fee receipts but should not see salaries" (answer (a)).
   database alone works that out from every take-away, first day and Class.
   A source is left unnamed only once a take-away with no last day already
   covers everything the card reaches. The Staff page does not say it yet.
-- **Anyone in it, the admin and the principal included.** A place counts
-  whoever holds it: a principal in Finance sees names and amounts, and an
-  admin who puts themselves in Finance looks after salaries like anyone in
-  it. Whether a school's principal sees pay at all is that school's own
+- **Anyone in it, the principal included.** A place counts
+  whoever holds it: a principal in Finance sees names and amounts. Whether a school's principal sees pay at all is that school's own
   choice, asked in its onboarding week (decided by Harsh on 5 Dec 2026,
   audit F-017). Today a school gives it to her with "See salaries" on her
   Staff page, which reads every payslip and records nothing (migration
@@ -670,10 +718,11 @@ fee receipts but should not see salaries" (answer (a)).
   on her home page, how many staff were paid, never names or amounts. That is in line with the owner's rule that the admin can see anything
   inside the school (21 November 2026), and since #1051 the admin looks
   after salaries and records health information without a place too
-  (`admin_holds()`; [staff-kinds](staff-kinds.md)). A place in Finance is
-  what puts the admin among those a salary question goes to: as the admin
-  alone, they are asked only when nobody looks after salaries by a kind, an
-  ability or a place in Finance (`pay_office_today()`, `pay_contact()`).
+  (`admin_holds()`; [staff-kinds](staff-kinds.md)). The admin is never in
+  Finance ([one operations department](#one-operations-department-for-each-person)),
+  so a salary question reaches them only when nobody looks after salaries by
+  a kind, an ability or a place in Finance (`pay_office_today()`,
+  `pay_contact()`).
 
 **On the Departments page.** Finance's, Medical's and Transport's cards say,
 after the line on their messages: "Being in Finance also lets a person see and record
@@ -974,6 +1023,10 @@ They are not reopened.
 | 6 | A department may have a head | "we should have an option to have a department head" |
 | 7 | Subject departments (Hindi, Science) are departments too, filled automatically from who teaches what, as staff notices already are | "7. a" |
 | With these | The principal sees a department as counts only. A salary question goes to Finance and never to the principal | The owner's message that opened the discussion, quoted above |
+
+Decision 1 no longer holds for the Office, Finance, HR and IT: since 26
+December 2026 a person is in only one of them, and a teacher in none
+([one operations department](#one-operations-department-for-each-person)).
 
 Later answers that changed how these were built are beside what they changed,
 above: no "take it" button (21 November 2026), the admin reading every

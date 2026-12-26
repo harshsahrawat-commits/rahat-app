@@ -79,6 +79,7 @@ export default function PersonManager({
   abilities,
   abilityChoices,
   abilitiesOpen,
+  abilitiesNote,
   stands,
   files,
   workingFiles,
@@ -99,6 +100,8 @@ export default function PersonManager({
   abilities: AbilityView[];
   abilityChoices: { code: string; sentence: string }[];
   abilitiesOpen: boolean;
+  /** What their kind of account stopped giving them when their place in the Office ended; null when it gives all it says. */
+  abilitiesNote: string | null;
   /** What stands on them after their last day (C3); empty with no last day. */
   stands: StandItem[];
   /** Who receives their working files (L7a); null with no last day or no sign-in. */
@@ -159,6 +162,7 @@ export default function PersonManager({
           abilities={abilities}
           choices={abilityChoices}
           open={abilitiesOpen}
+          note={abilitiesNote}
           ownBus={isBusKind(kinds.find((k) => k.id === person.kindId)?.builtInKey)}
           roles={roles}
           onSaid={setAnnounce}
@@ -661,6 +665,7 @@ function AbilitiesPart({
   abilities,
   choices,
   open,
+  note,
   ownBus,
   roles,
   onSaid,
@@ -671,6 +676,7 @@ function AbilitiesPart({
   abilities: AbilityView[];
   choices: { code: string; sentence: string }[];
   open: boolean;
+  note: string | null;
   /** A driver or a marshal: their sign-in opens their own bus and nothing here can add to it. */
   ownBus: boolean;
   roles: RolesContext;
@@ -723,6 +729,7 @@ function AbilitiesPart({
         {words.heading}
       </h2>
       <p className="mt-2 max-w-[70ch] text-[15px] leading-[1.55] text-muted">{words.intro}</p>
+      {note === null ? null : <p className="mt-2 max-w-[70ch] text-[15px] leading-[1.55] text-text">{note}</p>}
       {current.length === 0 ? (
         <p className="mt-3 text-[15px] text-muted">{words.none}</p>
       ) : (

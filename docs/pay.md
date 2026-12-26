@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the ticks "Look after salaries" and "See salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the ticks pay.manage and pay.see, My pay, the Salaries page, the monthly sheet's upload, "Not received", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-12-23 at 4b65d8f
+verified: 2026-12-26 at f8019241
 ---
 # Salaries
 
@@ -65,7 +65,7 @@ salaries, so an admin placing a fee clerk on it knows.
 
 Being in Finance gives it too, since D5 of the departments (migration
 `20261122070000`; [departments](departments.md), "Being in a department
-carries its access"): Ms Kapoor, a teacher who sits in Finance, looks after
+carries its access"): Ms Kapoor, on a kind of account without salaries but in Finance, looks after
 salaries while Finance is switched on and her place covers the day, unless
 the admin unticks it for her on the Departments page. Unticking takes only
 what Finance gave: a kind's tick or an ability given on the Staff page

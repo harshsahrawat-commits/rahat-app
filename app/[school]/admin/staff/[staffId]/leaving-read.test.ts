@@ -329,3 +329,66 @@ describe("what Mrs Sharma's last day, taken back, gave back of the clubs she was
     ]);
   });
 });
+
+// Harsh, 26 December 2026: a person is in only one of the Office, Finance, HR and IT, a teacher in none, the admin in the Office alone.
+describe("why an old place in a department stays ended after a last day is cleared", () => {
+  const DEPARTMENTS = { office: { name: "Office", built_in_key: "office" }, finance: { name: "Finance", built_in_key: "finance" }, medical: { name: "Medical", built_in_key: "medical" } };
+  type Key = keyof typeof DEPARTMENTS;
+  const place = (id: string, key: Key, valid_from: string, valid_to: string | null) => ({ id, department_id: key, valid_from, valid_to, departments: DEPARTMENTS[key] });
+  /** Another person's place and another school's, which an unfiltered read would bring in too. */
+  const NOT_HERS = [
+    { ...place("rao", "office", "2026-04-01", null), staff_id: "rao", school_id: SCHOOL },
+    { ...place("elsewhere", "office", "2026-04-01", null), staff_id: "gupta", school_id: "another-school" },
+  ];
+  const asked = (rows: Record<string, unknown>[]) => (chain: { method: string; args: unknown[] }[]) => ({
+    data: rows.filter((r) => chain.every((c) => (c.method === "eq" ? r[c.args[0] as string] === c.args[1] : c.method === "in" ? (c.args[1] as unknown[]).includes(r[c.args[0] as string]) : true))),
+  });
+  const readBack = (role: string, places: ReturnType<typeof place>[], removed: { key: Key; from: string } | null = null) =>
+    readGivenBack(
+      createMockSupabase({
+        responses: {
+          "staff_leaving_ends.select": {
+            data: [
+              {
+                kind: "department",
+                row_id: "old",
+                last_change: "taken",
+                head_stays_ended: false,
+                ended_to: "2026-12-10",
+                removed_row: removed ? { row: { id: "old", department_id: removed.key, valid_from: removed.from } } : null,
+              },
+            ],
+            error: null,
+          },
+          "department_members.select": asked([...NOT_HERS, ...places.map((p) => ({ ...p, staff_id: "gupta", school_id: SCHOOL }))]),
+          "departments.select": { data: removed ? [{ id: removed.key, ...DEPARTMENTS[removed.key] }] : [] },
+          "staff.select": { data: { role } },
+        },
+      }) as never,
+      SCHOOL,
+      "gupta",
+      "2026-12-23T06:00:00Z",
+      new Map(),
+    );
+  const old = place("old", "finance", "2026-04-01", "2026-12-10");
+  const said = { label: "their place in Finance", change: "taken", headStaysEnded: false, dept: "Finance" };
+
+  it("names the Office that Mrs Gupta was put in since, and a teacher's or the admin's kind of account", async () => {
+    expect(await readBack("office", [old, place("new", "office", "2026-12-15", null)])).toEqual([{ ...said, inOther: "the Office" }]);
+    expect(await readBack("teacher", [old])).toEqual([{ ...said, keptOut: "teacher" }]);
+    expect(await readBack("admin", [old])).toEqual([{ ...said, keptOut: "admin" }]);
+  });
+
+  it("keeps saying she was put back in Finance by hand when she was, and never blames Medical or a place in the Office that had ended", async () => {
+    expect(await readBack("office", [old, place("again", "finance", "2026-12-15", null), place("medical", "medical", "2026-04-01", null)])).toEqual([said]);
+    expect(await readBack("office", [old, place("past", "office", "2025-04-01", "2026-03-31")])).toEqual([said]);
+  });
+
+  it("blames neither Medical, nor somebody else's place in the Office, nor one at another school", async () => {
+    expect(await readBack("office", [old, place("medical", "medical", "2026-04-01", null)])).toEqual([said]);
+  });
+
+  it("says so too of a place that was to begin after her last day, which the last day had taken away", async () => {
+    expect(await readBack("office", [place("new", "office", "2026-12-15", null)], { key: "finance", from: "2027-01-01" })).toEqual([{ ...said, inOther: "the Office" }]);
+  });
+});

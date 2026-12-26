@@ -13,9 +13,10 @@
  */
 
 import { dayInIndia } from "@/lib/attendance-rules/section";
-import { todayInIndia } from "@/lib/attendance/register";
+import { addDays, todayInIndia } from "@/lib/attendance/register";
 import { LOOSE_ORDER, type LooseEnd } from "@/lib/leaving/day-after-card";
 import { filesPassed, partChoices, workingFiles, type WorkingFilesView } from "@/lib/leaving/working-files";
+import { whyPlaceStaysEnded } from "@/lib/school/departments";
 import { LEAVING_LIST_WORDS, type BackItem, type StandItem } from "@/lib/school/leaving-stands";
 import type { createClient } from "@/lib/supabase/server";
 import { isCrewJob } from "@/lib/transport/form";
@@ -241,7 +242,7 @@ export async function readGivenBack(
     readData(
       await supabase
         .from("staff_leaving_ends")
-        .select("kind, row_id, last_change, head_stays_ended, removed_row")
+        .select("kind, row_id, last_change, head_stays_ended, ended_to, removed_row")
         .eq("school_id", schoolId)
         .eq("staff_id", staffId)
         .eq("changed_at", at)
@@ -279,16 +280,38 @@ export async function readGivenBack(
   for (const [place, department] of removedPlaces) {
     if (!deptOf.has(place) && departmentById.has(department)) deptOf.set(place, departmentById.get(department)!);
   }
+  const whyEnded = rows.some((r) => r.kind === "department" && r.last_change === "taken") ? await readPlacesNow(supabase, schoolId, staffId) : null;
   return rows.flatMap((r): BackItem[] => {
     const change = r.last_change as BackItem["change"];
     if (!CHANGES.has(change)) return [];
     if (r.kind === "department") {
       const dept = deptOf.get(r.row_id) ?? "a department";
-      return [{ label: `their place in ${dept}`, change, headStaysEnded: r.head_stays_ended, dept }];
+      const removed = (r.removed_row as { row?: { department_id?: string; valid_from?: string } } | null)?.row;
+      const why = change === "taken" && whyEnded ? whyEnded(r.row_id, r.ended_to, removed) : {};
+      return [{ label: `their place in ${dept}`, change, headStaysEnded: r.head_stays_ended, dept, ...why }];
     }
     const label = r.kind === "teaching" ? teaching.get(r.row_id) : duties.get(r.row_id);
     return [{ label: label ?? (r.kind === "teaching" ? "a class they teach" : "a responsibility"), change, headStaysEnded: false, ...(r.kind === "responsibility" && ofClosedGroup.has(r.row_id) ? { groupClosed: true as const } : {}) }];
   });
+}
+
+/** Reads what says why a department place of this person stayed ended (whyPlaceStaysEnded()): their kind of account and the places they have now. */
+async function readPlacesNow(supabase: ServerSupabase, schoolId: string, staffId: string) {
+  const [person, held, all] = await Promise.all([
+    supabase.from("staff").select("role").eq("school_id", schoolId).eq("id", staffId).maybeSingle(),
+    supabase.from("department_members").select("id, department_id, valid_from, valid_to, departments(name, built_in_key)").eq("school_id", schoolId).eq("staff_id", staffId),
+    supabase.from("departments").select("id, built_in_key").eq("school_id", schoolId),
+  ]);
+  const role = readData(person)?.role ?? null;
+  const places = (readData(held) ?? []).map((p) => ({ id: p.id, departmentId: p.department_id, name: p.departments?.name ?? null, key: p.departments?.built_in_key ?? null, to: p.valid_to }));
+  const keys = new Map((readData(all) ?? []).map((d) => [d.id, d.built_in_key] as const));
+  return (row: string, endedTo: string, removed?: { department_id?: string; valid_from?: string }): Pick<BackItem, "keptOut" | "inOther"> => {
+    const place = places.find((p) => p.id === row);
+    const departmentId = place?.departmentId ?? removed?.department_id ?? null;
+    const key = place?.key ?? (departmentId ? keys.get(departmentId) : null) ?? null;
+    // It would have come back for the day after the day it was brought to, or from the first day of one removed whole.
+    return whyPlaceStaysEnded(role, places, { id: row, departmentId, key, back: removed?.valid_from ?? addDays(endedTo, 1) });
+  };
 }
 
 /** The admin's choice of who receives a leaver's working files (leaver_files, L7a), and the colleagues on offer. */

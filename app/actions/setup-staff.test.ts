@@ -254,14 +254,16 @@ describe("updateStaffMember", () => {
       "staff.update": { data: [{ id: PERSON, updated_at: AT }] },
       "staff_leaving_ends.select": {
         data: [
-          { kind: "department", row_id: "m1", last_change: "back", head_stays_ended: true },
-          { kind: "department", row_id: "m2", last_change: "taken", head_stays_ended: false },
+          { kind: "department", row_id: "m1", ended_to: "2026-12-31", last_change: "back", head_stays_ended: true },
+          { kind: "department", row_id: "m2", ended_to: "2026-12-31", last_change: "taken", head_stays_ended: false },
         ],
       },
       "department_members.select": {
         data: [
-          { id: "m1", departments: { name: "Finance", built_in_key: "finance" } },
-          { id: "m2", departments: { name: "Office", built_in_key: "office" } },
+          { id: "m1", department_id: "d-finance", valid_to: null, departments: { name: "Finance", built_in_key: "finance" } },
+          { id: "m2", department_id: "d-office", valid_to: "2026-12-31", departments: { name: "Office", built_in_key: "office" } },
+          // Put back in the Office after the last day.
+          { id: "m3", department_id: "d-office", valid_to: null, departments: { name: "Office", built_in_key: "office" } },
         ],
       },
     });
@@ -384,6 +386,27 @@ describe("updateStaffMember", () => {
       ok: false,
       error: "A department would be left with nobody in it who can sign in. A department that is switched on always has someone in it who can: put someone else in it first, or switch it off, on the Departments page.",
       field: "leftOn",
+    });
+  });
+
+  // Harsh, 26 December 2026: a teacher is in none of the Office, Finance, HR and IT, and the admin in the Office alone.
+  it("puts the words under the kind when a clerk still in the Office would become a teacher", async () => {
+    const refused = { code: "23514", hint: "staff_in_operations_department", details: '{"key": "office", "department": "Office"}' };
+    setup({ "staff.update": { error: refused }, "staff.select": { data: { kind_id: SUPPORT_KIND } }, "staff_kinds.select": teacherKind });
+    expect(await updateStaffMember("sunrise", PERSON, edit)).toEqual({
+      ok: false,
+      error: "They are in the Office, and someone on that kind of account can't be. End their place in the Office on the Departments page first, with today or an earlier day as its last day.",
+      field: "kind",
+    });
+  });
+
+  it("tells the admin to remove a place that has not begun, when a clerk joining Finance on 1 December would become a teacher", async () => {
+    const refused = { code: "23514", hint: "staff_in_operations_department", details: '{"key": "finance", "department": "Finance", "from": "2026-12-01"}' };
+    setup({ "staff.update": { error: refused }, "staff.select": { data: { kind_id: SUPPORT_KIND } }, "staff_kinds.select": teacherKind });
+    expect(await updateStaffMember("sunrise", PERSON, edit)).toEqual({
+      ok: false,
+      error: "They are to be in Finance from 1 December 2026, and someone on that kind of account can't be. Remove that place on the Departments page first.",
+      field: "kind",
     });
   });
 

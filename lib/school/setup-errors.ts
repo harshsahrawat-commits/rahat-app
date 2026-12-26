@@ -112,6 +112,13 @@ export const TRIGGER_HINTS = [
   "department_member_twice",
   "department_head_taken",
   "department_job_elsewhere",
+  // 20261226140000: a person is in only one of the Office, Finance, HR and
+  // IT, a teacher in none, the admin in the Office alone; and nobody in one
+  // of them moves to a kind of account that can't be in it.
+  "department_not_for_teacher",
+  "department_not_for_admin",
+  "department_one_of_operations",
+  "staff_in_operations_department",
   // 20261124010000: an account on the Rahat team is never a school's staff
   // or a parent, so the Staff page's "Add" refuses that email address.
   "rahat_team_account",
@@ -149,7 +156,8 @@ type DbError = { code?: string | null; message?: string | null; hint?: string | 
 /**
  * Which department a "department_would_be_empty" refusal is about, Rahat's
  * own key for it (null for a department the school made) and the first day
- * it would have nobody: the trigger puts them in the error's detail as JSON
+ * it would have nobody (`to` is sent only by department_one_of_operations:
+ * the last day of the place in the way): the trigger puts them in the error's detail as JSON
  * (PostgREST passes it on as error.details). Nulls when the detail is missing
  * or is not that JSON, so the words can still be said without them.
  */
@@ -157,21 +165,24 @@ export function emptyDepartmentOf(error: { details?: string | null } | null | un
   department: string | null;
   key: string | null;
   from: string | null;
+  to: string | null;
 } {
   try {
     const detail: unknown = JSON.parse(error?.details ?? "");
     if (detail && typeof detail === "object") {
-      const { department, key, from } = detail as { department?: unknown; key?: unknown; from?: unknown };
+      const { department, key, from, to } = detail as { department?: unknown; key?: unknown; from?: unknown; to?: unknown };
+      const day = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
       return {
         department: typeof department === "string" && department.trim() ? department : null,
         key: typeof key === "string" && key ? key : null,
-        from: typeof from === "string" && /^\d{4}-\d{2}-\d{2}$/.test(from) ? from : null,
+        from: day(from),
+        to: day(to),
       };
     }
   } catch {
     // Not JSON: fall through.
   }
-  return { department: null, key: null, from: null };
+  return { department: null, key: null, from: null, to: null };
 }
 
 export function setupErrorKind(error: DbError): SetupErrorKind {
