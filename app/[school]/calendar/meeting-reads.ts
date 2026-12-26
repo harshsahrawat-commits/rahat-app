@@ -19,6 +19,7 @@ import { cache } from "react";
 import { todayInIndia } from "@/lib/attendance/register";
 import { meetingFromRow, type MeetingSeries } from "@/lib/my-calendar/meetings";
 import { inviteParts, invitesStanding, isMeetingAudience, type KeptInvite, type MeetingAudience } from "@/lib/my-calendar/meeting-form";
+import { reachesAChild } from "@/lib/notices/compose";
 import { can } from "@/lib/permissions/check";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -38,7 +39,7 @@ export type Colleague = { id: string; name: string };
 export type MeetingFormFacts = {
   /** The groups, in meeting_audiences()'s order: families first, then staff. */
   groups: InviteGroup[];
-  /** "One child's parents" is offered: the person may send notices to some parents. */
+  /** "One child's parents" is offered: the person may send notices and has a child within reach. */
   findsChild: boolean;
   colleagues: Colleague[];
 };
@@ -70,11 +71,10 @@ export async function readMeetingFormFacts(actor: StaffActor): Promise<MeetingFo
     if (audience !== "school" && audience !== "staff" && options.length === 0) continue;
     groups.push({ audience, options });
   }
-  const writesToParents = groups.some((g) => g.audience === "school" || g.audience === "classes" || g.audience === "section" || g.audience === "group");
   const colleagues = (readData(staffRes) ?? [])
     .filter((s) => (s.joined_on === null || s.joined_on <= today) && (s.left_on === null || s.left_on >= today))
     .map((s) => ({ id: s.id, name: s.full_name?.trim() || "A member of staff" }));
-  return { groups, findsChild: writesToParents && can(actor, "notices.send"), colleagues };
+  return { groups, findsChild: reachesAChild(rows) && can(actor, "notices.send"), colleagues };
 }
 
 /**

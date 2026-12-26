@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const { mockCreateClient } = vi.hoisted(() => ({ mockCreateClient: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mockCreateClient }));
 
-import { COULDNT_REACH, hasTypedTeamCode, mySchools, onTeamList, schoolBySlug, schoolExists, teamCodeStepDue } from "./access";
+import { COULDNT_REACH, hasTypedTeamCode, myBusSchools, mySchools, onTeamList, schoolBySlug, schoolExists, teamCodeStepDue } from "./access";
 import {
   createMockSupabase,
   type MockResponses,
@@ -104,6 +104,40 @@ describe("mySchools — every school the person is on the staff of (#312)", () =
     mockCreateClient.mockResolvedValue(supabase as never);
     expect(await mySchools()).toEqual([]);
     expect(supabase.callsFor("rpc.my_schools")).toHaveLength(0);
+  });
+});
+
+describe("myBusSchools — every school the person is a driver or a marshal at", () => {
+  const ROW = { school_id: "school-1", slug: "dev-school", name: "Dev School", staff_id: "st-1", full_name: "Ramesh Kumar", kind: "driver", left_on: null, has_left: false };
+
+  it("throws when the read fails, so /app never sends Ramesh (driver) to the parent page", async () => {
+    signedIn({ "rpc.my_bus_schools": DOWN });
+    await expect(myBusSchools()).rejects.toThrow(/read failed/);
+  });
+
+  it("answers [] for everyone else: a teacher, a parent", async () => {
+    signedIn({ "rpc.my_bus_schools": { data: [], error: null } });
+    expect(await myBusSchools()).toEqual([]);
+  });
+
+  it("answers each school with the person's name, which of the two kinds they are, and whether they have left it", async () => {
+    signedIn({
+      "rpc.my_bus_schools": {
+        data: [ROW, { ...ROW, school_id: "school-2", slug: "old-school", name: "Old School", kind: "marshal", left_on: "2026-12-20", has_left: true }],
+        error: null,
+      },
+    });
+    expect(await myBusSchools()).toEqual([
+      { id: "school-1", slug: "dev-school", name: "Dev School", role: "driver", fullName: "Ramesh Kumar", leftOn: null, hasLeft: false },
+      { id: "school-2", slug: "old-school", name: "Old School", role: "marshal", fullName: "Ramesh Kumar", leftOn: "2026-12-20", hasLeft: true },
+    ]);
+  });
+
+  it("answers [] when nobody is signed in, without asking", async () => {
+    const supabase = createMockSupabase({ user: null });
+    mockCreateClient.mockResolvedValue(supabase as never);
+    expect(await myBusSchools()).toEqual([]);
+    expect(supabase.callsFor("rpc.my_bus_schools")).toHaveLength(0);
   });
 });
 

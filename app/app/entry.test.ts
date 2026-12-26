@@ -123,6 +123,35 @@ describe("/app — a person whose last day has passed", () => {
   });
 });
 
+// Harsh, 22 December 2026: the driver and the marshal are two user types of
+// their own, and Your bus is the only page of the school they have.
+describe("/app — a driver or a marshal", () => {
+  const RAMESH = school("sunrise", "driver");
+  const KAVITA = school("sunrise", "marshal");
+
+  it("goes to Your bus, whatever page of the school was remembered", () => {
+    for (const next of [undefined, "/sunrise", "/sunrise/students", "/sunrise/your-bus", "/moonrise/classes/c1", "//evil.example.com"]) {
+      expect(destination([RAMESH], next), String(next)).toBe("/sunrise/your-bus");
+      expect(destination([KAVITA], next), String(next)).toBe("/sunrise/your-bus");
+    }
+  });
+
+  it("goes to the parent side when that was the address remembered, because Ramesh (driver) may be a parent too", () => {
+    expect(destination([RAMESH], "/parent")).toBe("/parent");
+  });
+
+  it("goes to the school's farewell once the last day has passed, not to Your bus", () => {
+    expect(destination([school("sunrise", "driver", "2026-12-20")])).toBe("/sunrise");
+  });
+
+  it("chooses when the same person is a marshal at one school and a teacher at another, and lands on the right page of each", () => {
+    const both = [school("moonrise", "teacher"), KAVITA];
+    expect("choose" in entryFor(undefined, both)).toBe(true);
+    expect(destination(both, "/sunrise/students")).toBe("/sunrise/your-bus");
+    expect(destination(both, "/moonrise/students")).toBe("/moonrise/students");
+  });
+});
+
 // Rahat's own people are on no school's staff (docs/adapting-plan.md, section
 // 5.1): the page asks the database about them only when no school answers.
 describe("/app — a member of the Rahat team", () => {

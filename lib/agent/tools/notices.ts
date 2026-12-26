@@ -22,7 +22,7 @@
  */
 
 import { z } from "zod";
-import { audienceKinds, audienceLabel, isNoticeAudience, NOTICE_AUDIENCES, NOTICE_LIMITS, noticesCopy, reachesParents, targetsFor, type AudienceKind, type AudienceRow, type NoticeAudience } from "@/lib/notices/compose";
+import { audienceKinds, audienceLabel, isNoticeAudience, NOTICE_AUDIENCES, NOTICE_LIMITS, noticesCopy, reachesAChild, reachesParents, targetsFor, type AudienceKind, type AudienceRow, type NoticeAudience } from "@/lib/notices/compose";
 import { readClearedKeys } from "@/lib/notices/cleared";
 import { waitsForThem } from "@/lib/notices/staff-items";
 import { readData } from "@/lib/supabase/read-guard";
@@ -219,8 +219,8 @@ export function noticeTools(ctx: StaffToolContext, reads: NoticeReads = REAL_NOT
     does: "draft",
     description: [
       "Proposes a notice as a card, with the words written for the person: write a short, plain notice in a school's voice from what they said, a one-line title and the text: a whole notice parents can act on, saying what it is about, when it is, and what they must do and by when, as far as the person said, with a day they named written as its date (\"Friday, 13 November 2026\"). Add no fact they did not give (no time, place or date of your own). It sends nothing: the person reads it on the card, edits it if they like, and presses Approve, Edit or Decline, and Approve sends it.",
-      "audience is who it goes to: school (parents of the whole school), classes (parents of one or more Classes), section (parents of one Section), group (parents of one teaching group), child (one child's parents), staff (all staff), staff_classes (teachers of one or more Classes), staff_subject (teachers of one subject), staff_department (everyone in one of the school's departments, such as Finance).",
-      "to names them as the school does: the Classes, the Section (\"3-A\"), the teaching group, the child (name or admission number), the subject, or the department; empty for school and staff.",
+      "audience is who it goes to: school (parents of the whole school), classes (parents of one or more Classes), section (parents of one Section), group (parents of one teaching group), student_group (parents of the children in one house, club or team), child (one child's parents), staff (all staff), staff_classes (teachers of one or more Classes), staff_subject (teachers of one subject), staff_department (everyone in one of the school's departments, such as Finance).",
+      "to names them as the school does: the Classes, the Section (\"3-A\"), the teaching group, the house, club or team, the child (name or admission number), the subject, or the department; empty for school and staff.",
       "deadline is a day they must act by, only when the person gave one. urgent only when they must know or act today or tomorrow.",
       "A notice is one-way: nobody can answer it. When the person wants one child's parents to answer or write back, use draft_message to them instead, which starts a conversation the family can answer.",
       "A word to one child's parents about that child (\"write to Aarav's parents that he left his water bottle in class\", how he did today, a worry) is a message, not a notice: use draft_message to them. A notice to one child's parents is only for a formal notice that family alone must act on, such as a form to sign.",
@@ -229,7 +229,7 @@ export function noticeTools(ctx: StaffToolContext, reads: NoticeReads = REAL_NOT
     ].join(" "),
     input: z.object({
       audience: z.enum(NOTICE_AUDIENCES),
-      to: z.array(z.string().trim().min(1).max(120)).max(30).describe('The Classes, Section, teaching group, child, subject or department, as the school names them; [] for school and staff'),
+      to: z.array(z.string().trim().min(1).max(120)).max(30).describe('The Classes, Section, teaching group, house, club or team, child, subject or department, as the school names them; [] for school and staff'),
       title: z.string().trim().min(1).max(NOTICE_LIMITS.title).describe("A one-line title, the short line everyone sees first"),
       body: z.string().trim().max(NOTICE_LIMITS.body).describe("The notice's words"),
       deadline: z.iso.date().nullable().describe("YYYY-MM-DD, or null"),
@@ -240,8 +240,7 @@ export function noticeTools(ctx: StaffToolContext, reads: NoticeReads = REAL_NOT
       const oneLine = title.replace(/\s+/g, " ").trim();
 
       const rows = await reads.audiences(ctx);
-      const writesToParents = rows.some((r) => r.audience === "school" || r.audience === "classes" || r.audience === "section" || r.audience === "group");
-      const kinds = audienceKinds(rows, writesToParents);
+      const kinds = audienceKinds(rows, reachesAChild(rows));
       if (kinds.length === 0) return { output: { notProposed: "This person may not send notices at this school." }, line: "May not send notices" };
       const kind = kinds.find((k) => k.audience === audience);
       if (!kind) {
