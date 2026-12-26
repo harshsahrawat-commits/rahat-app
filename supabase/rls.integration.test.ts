@@ -57486,6 +57486,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ["C. Arun", "Sports day, C. Arun", false, ["Certificate"]],
           ["C. Arun", "Visit C. Arun", false, ["Certificate"]],
           ["Arun T.", "Arun T. Certificate of sports", false, ["Certificate"]],
+          ["T.C. Arun T.", "T.C. Arun T. Certificate of sports", false, ["Certificate"]],
           ["Arun T.C.", "House T Arun T.C.", false, ["Certificate"]],
           ["T.C. Arun", "T.C. Arun C house", false, ["Certificate"]],
         ];
