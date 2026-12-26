@@ -498,7 +498,7 @@ A family's "90 days" in the rows below are the school's own number of days after
 | class_book_lists | uploaded_by | staff | kept | A record of who did it, kept with their name. |  |
 | cleared_items | user_id | account | kept | What she cleared from her own lists; never changed, read only by her. |  |
 | club_choice_answers | chosen_by | account | kept | Who of his family chose his clubs, kept with their name as it read then. |  |
-| club_choice_answers | student_id | child | kept | The clubs his family chose for him, kept. After his last day he is offered none, his family is asked nothing more, and he is off the admin's list. | `club_round_offers()` (20261223230000) |
+| club_choice_answers | student_id | child | kept | The clubs his family chose for him, kept. After his last day he is offered none, his family is asked nothing more, and he is off the admin's list while the school still asks; the list of a choice that is over keeps him with what his family chose. | `club_round_offers()` (20261223230000) |
 | club_choice_places | student_id | child | kept | The club he was given at the end of a yearly choice, kept; his place in it ends on his last day, as `student_group_members` below. |  |
 | club_choice_rounds | asked_by | staff | kept | A record of who did it, kept with their name. |  |
 | club_choice_rounds | drawn_by | staff | kept | A record of who did it, kept with their name. |  |

@@ -761,8 +761,10 @@ yet.
   round runs at a time. A family gives its child a first, a second and a third
   choice among those on offer to his Class today, all of them when there are
   fewer than three, or says no club this time, and may change it until the last
-  day is over: every answer is kept with who gave it, and the latest counts. A
-  club that no earlier round of the school had on offer reads as new. While a
+  day is over: every answer is kept with who gave it, and the latest counts.
+  Once the school has given places before, a club that none of those rounds had
+  on offer reads as new; in its first round none does, and a round the admin
+  stopped makes nothing old. While a
   round runs, its clubs' two lines may change and are never emptied. After the
   last day the admin gives the places in one save (`place_club_children()`): a
   child leaves the other clubs of that round he was in and joins the one he is
@@ -780,7 +782,9 @@ yet.
   still has a place. `club_round_turns()` says whose turn it is: a **draw** puts
   them in one random order; **first come** goes by when the family chose, and a
   changed mind goes behind those who chose before it (not when a club it chose
-  has closed and it is asked again); or the **school** gives
+  has closed, or is not for the child's Class any more, and it is asked again;
+  settled when the answer is saved, so what happens to a club later moves
+  nobody); or the **school** gives
   every place itself and nobody has a turn. The admin picks the way when asking
   the families, who read it before they choose, so it stays for that round.
   With **taking turns**, off at first and for a draw alone, the last draw a

@@ -23,7 +23,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Client, type QueryResult, type QueryResultRow } from "pg";
-import { afterAll, afterEach, aroundEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, aroundEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { testLimit } from "@/lib/test-time";
 import { findPatterns, type PatternDay } from "@/lib/memory/patterns";
 import { endAtTheDatabase, sharedConnection } from "@/lib/test-utils/shared-connection";
@@ -66248,6 +66248,65 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("a list sent with a numbering of its own, or as a table, is refused, so a family's first choice is always choice 1", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const picks = [c.robotics, c.music, c.aero];
+          const round = await ask([c.chess, ...picks], await day(3));
+          await as(GPAR);
+          for (const sent of [`[5:7]={${picks.join(",")}}`, `[0:2]={${picks.join(",")}}`, `{{${picks.join(",")}}}`]) {
+            expect(await hintFrom(CHOOSE, [round, s.stuPriA, sent]), sent).toBe("club_choices_pick");
+          }
+          await client.query(CHOOSE, [round, s.stuPriA, `{${picks.join(",")}}`]);
+          expect((await offeredTo(s.stuPriA)).map((o) => o.choice)).toEqual([3, null, 2, 1]);
+          // The record holds no such list either.
+          await as(null);
+          const write = "update club_choice_answers set clubs = $2::uuid[] where round_id = $1";
+          expect((await attempt(write, [round, `[5:7]={${picks.join(",")}}`]))?.code).toBe("23514");
+          expect((await attempt(write, [round, `{{${picks.join(",")}}}`]))?.code).toBe("23514");
+        });
+      });
+
+      it("both of Aarav's parents are signed in: the admin and the family read the name of the one who chose last, his father's, then his mother's", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const round = await ask([c.robotics, c.music, c.aero], await day(3));
+          await as(null);
+          const fatherUser = randomUUID();
+          await addParentUser(fatherUser, `father-${fatherUser.slice(0, 8)}`);
+          const father = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Aakash, his father', $2) returning id", [S1, fatherUser]);
+          await client.query("insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'father', now(), $4)", [S1, s.stuPriA, father, fatherUser]);
+          const mother = one(await client.query<{ n: string; r: string }>("select g.full_name as n, sg.relation as r from guardians g join student_guardians sg on sg.guardian_id = g.id where g.id = $1 and sg.student_id = $2", [s.gdnS1, s.stuPriA]));
+          const saidBy = async () => {
+            const mine = (await client.query("select distinct chosen_by_name as n, chosen_by_relation as r from parent_club_choices($1)", [s.stuPriA])).rows;
+            await as(ADM);
+            expect((await client.query("select chosen_by_name as n, chosen_by_relation as r from club_round_children($1) where student_id = $2", [round, s.stuPriA])).rows).toEqual(mine);
+            return mine;
+          };
+          await as(fatherUser);
+          await client.query(CHOOSE, [round, s.stuPriA, [c.robotics, c.music, c.aero]]);
+          expect(await saidBy()).toEqual([{ n: "Aakash, his father", r: "father" }]);
+          await as(GPAR);
+          await client.query(CHOOSE, [round, s.stuPriA, [c.music, c.robotics, c.aero]]);
+          expect(await saidBy()).toEqual([mother]);
+        });
+      });
+
+      it("Mrs Sharma's time in charge of the Chess Club ended yesterday, and families are no longer told she is in charge", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          await ask([c.chess], await day(3));
+          const inCharge = async () => {
+            await as(GPAR);
+            return one(await client.query<{ in_charge: string[] }>("select in_charge from parent_club_choices($1)", [s.stuPriA])).in_charge;
+          };
+          expect(await inCharge()).toHaveLength(1);
+          await as(null);
+          await client.query(`update responsibility_assignments set valid_to = ${TODAY} - 1 where student_group_id = $1`, [c.chess]);
+          expect(await inCharge()).toEqual([]);
+        });
+      });
+
       it("a club for Class VII only is not offered to Aarav of 3-A, and is to Kabir of 7-A; made for every Class again, it is offered to both", async () => {
         await inTx(async (as) => {
           const c = await clubsOf(as);
@@ -66558,6 +66617,47 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("a child whose last day at the school is today still chooses today; one admitted again only by mistake is asked nothing and is on nobody's list", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          await as(null);
+          const rohan = await insStudent(S1, "Rohan Gone");
+          for (const [from, to, error] of [[-90, -10, null], [0, 0, "now()"]] as const) {
+            await client.query(
+              `insert into student_admissions (school_id, student_id, admitted_on, class_level_id, left_on, leaving_reason, entered_in_error_at)
+               values ($1, $2, ${TODAY} + $3::integer, $4, ${TODAY} + $5::integer, 'Moving to Pune', ${error ?? "null"})`,
+              [S1, rohan, from, s.lvl3, to],
+            );
+          }
+          await as(ADM);
+          const round = await ask([c.robotics, c.music, c.aero], await day(3));
+          await lastDay(as, s.stuPriA, await day(0));
+          await as(GPAR);
+          expect(await offeredTo(s.stuPriA)).toHaveLength(3);
+          expect(await attempt(CHOOSE, [round, s.stuPriA, [c.robotics, c.music, c.aero]])).toBeNull();
+          await as(ADM);
+          const list = await listOf(round);
+          expect([s.stuPriA, rohan].map((id) => list.has(id))).toEqual([true, false]);
+        });
+      });
+
+      it("Riya, who joins in five days and has a place in the Chess Club from that day, is given Music and is in Music alone", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          await as(null);
+          const riya = await insStudent(S1, "Riya Soon");
+          await client.query("select admit_student($1, $2, $3)", [riya, s.lvl3, await day(5)]);
+          await as(ADM);
+          await change(joins(c.chess, riya));
+          expect(await placesOf(riya)).toEqual([{ name: "Chess Club", valid_from: await day(5), valid_to: null }]);
+          const round = await ask([c.chess, c.music], await day(3));
+          expect((await listOf(round)).get(riya)?.now_in).toEqual([c.chess]);
+          await drawAfter(as, round);
+          await client.query(PLACE, [round, JSON.stringify([{ student: riya, club: c.music }])]);
+          expect(await placesOf(riya)).toEqual([{ name: "Music", valid_from: await day(5), valid_to: null }]);
+        });
+      });
+
       it("the places of one save: each child once, in a club of this choice that still runs, all of them or none", async () => {
         await inTx(async (as) => {
           const c = await clubsOf(as);
@@ -66630,6 +66730,54 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("the admin of another school, which has given its own clubs' places, changes nothing of this school's choice and reads none of it; and in this school's first choice no club reads as new", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          await about(c.robotics, "Robotics", null, [s.lvl3]);
+          await as(null);
+          const theirAdmin = randomUUID();
+          await addStaff(theirAdmin, S2, "admin", `clubs-${theirAdmin.slice(0, 8)}`);
+          await as(theirAdmin);
+          expect(one(await client.query<{ here: boolean; there: boolean }>("select is_admin($1) as here, is_admin($2) as there", [S1, S2]))).toEqual({ here: false, there: true });
+          const theirs = await insId("insert into student_groups (school_id, kind, name) values ($1, 'club', 'Chess Club') returning id", [S2]);
+          await about(theirs, "Chess Club", null, [s.lvlS2]);
+          const given = await insId(ASK, [S2, [theirs], await day(3)]);
+          await as(null);
+          await client.query(`update club_choice_rounds set last_day = ${TODAY} - 1 where id = $1`, [given]);
+          await as(theirAdmin);
+          await client.query(DRAW, [given]);
+          await client.query(PLACE, [given, "[]"]);
+
+          await as(ADM);
+          const round = await ask([c.chess, c.robotics, c.music], await day(3));
+          await as(GPAR);
+          expect((await offeredTo(s.stuPriA)).map((o) => o.is_new)).toEqual([false, false, false]);
+          await client.query(CHOOSE, [round, s.stuPriA, [c.chess, c.robotics, c.music]]);
+
+          await as(theirAdmin);
+          for (const [sql, params] of [
+            [DETAILS, [c.chess, "x", "y", null, []]],
+            [ASK, [S1, [c.chess], await day(3)]],
+            [MOVE, [round, await day(4)]],
+            [STOP, [round]],
+            [DRAW, [round]],
+            [PLACE, [round, "[]"]],
+          ] as const) {
+            expect(await hintFrom(sql, [...params]), sql).toBe("student_group_not_yours");
+          }
+          // Nor do they ask their own families about a club of this school.
+          expect(await hintFrom(ASK, [S2, [c.chess], await day(3)])).toBe("club_round_clubs");
+          expect((await client.query("select 1 from club_round_children($1)", [round])).rowCount).toBe(0);
+          expect((await client.query("select id from club_choice_rounds")).rows).toEqual([{ id: given }]);
+          expect((await client.query("select group_id from club_choice_round_clubs")).rows).toEqual([{ group_id: theirs }]);
+          expect((await client.query("select group_id from student_group_classes")).rows).toEqual([{ group_id: theirs }]);
+
+          await as(ADM);
+          expect((await client.query("select id, last_day::text as d, stopped_at from club_choice_rounds")).rows).toEqual([{ id: round, d: await day(3), stopped_at: null }]);
+          expect((await listOf(round)).get(s.stuPriA)?.clubs).toEqual([c.chess, c.robotics, c.music]);
+        });
+      });
+
       it("a club's lines, places and Classes are saved together; a house, a closed club, 0 places, a line too long and another school's Class are refused, and every member of staff reads the Classes", async () => {
         await inTx(async (as) => {
           const c = await clubsOf(as);
@@ -66655,7 +66803,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       // The owner, 22 December 2026 (14:02Z), on a club more children want than it has places: "this might be different
       // for every school. But of course, I do want to have an inbuilt feature of basically a fair draw, so that everyone
       // gets a fair chance." Agreed with him at 14:02:55Z: one random order of all the children, and each in turn gets
-      // their highest choice that still has a place (lib/school/club-draw.ts gives the places from the order read here).
+      // their highest choice that still has a place. The database gives the order; the admin's page gives the places from it.
       describe("whose turn comes first when a club is full", () => {
         /** Meera's and Kabir's families are both signed in, as Aarav's is; every one of the three can choose. */
         async function threeFamilies(as: (uid: string | null) => Promise<void>) {
@@ -66832,11 +66980,64 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await choose(as, round, "aarav", [w.c.robotics, w.c.music, w.c.chess]);
             // All of it two days before the club closes.
             await as(null);
-            await client.query("update club_choice_answers set chosen_at = chosen_at - interval '2 days'");
+            await client.query("update club_choice_answers set chosen_at = chosen_at - interval '2 days', turn_since = turn_since - interval '2 days'");
             await as(ADM);
             await client.query(`update student_groups set closed_on = ${TODAY} where id = $1`, [w.c.aero]);
             await lastDayOver(as, round);
             expect(await orderOf(round)).toEqual(["kabir", "aarav"]);
+          });
+        });
+
+        it("with First come, a family that changed its mind of its own accord stays behind, also when the club it had dropped closes the same day or is made for Class VII alone", async () => {
+          for (const later of ["closes", "for Class VII alone"]) {
+            await inTx(async (as) => {
+              const w = await threeFamilies(as);
+              const round = await insId(ASK_WAY, [S1, w.clubs, await day(3), "first_come", false]);
+              await choose(as, round, "aarav", w.picks);
+              await choose(as, round, "kabir", [w.c.chess, w.c.robotics, w.c.music]);
+              await choose(as, round, "aarav", [w.c.robotics, w.c.music, w.c.chess]);
+              await as(ADM);
+              if (later === "closes") await client.query(`update student_groups set closed_on = ${TODAY} where id = $1`, [w.c.aero]);
+              else await about(w.c.aero, "Aeromodelling", null, [s.lvl7]);
+              await lastDayOver(as, round);
+              expect(await orderOf(round), later).toEqual(["kabir", "aarav"]);
+            });
+          }
+        });
+
+        it("with First come, a family asked again keeps its place in the queue: Aeromodelling is for Class VII alone now, then Music closes, and it still goes first when Music runs again", async () => {
+          await inTx(async (as) => {
+            const w = await threeFamilies(as);
+            const quiz = await makeGroup("club", "Quiz Club");
+            await about(quiz, "Quiz Club");
+            const round = await insId(ASK_WAY, [S1, [...w.clubs, quiz], await day(3), "first_come", false]);
+            await choose(as, round, "aarav", w.picks);
+            await choose(as, round, "kabir", [w.c.chess, w.c.robotics, quiz]);
+            await as(ADM);
+            await about(w.c.aero, "Aeromodelling", null, [s.lvl7]);
+            await choose(as, round, "aarav", [w.c.robotics, w.c.music, w.c.chess]);
+            await as(ADM);
+            await client.query(`update student_groups set closed_on = ${TODAY} where id = $1`, [w.c.music]);
+            await choose(as, round, "aarav", [w.c.robotics, quiz, w.c.chess]);
+            await as(ADM);
+            await client.query("update student_groups set closed_on = null where id = $1", [w.c.music]);
+            await about(w.c.aero, "Aeromodelling");
+            await lastDayOver(as, round);
+            expect(await orderOf(round)).toEqual(["aarav", "kabir"]);
+          });
+        });
+
+        it("with First come, on the last day itself Anita reads the answers and nobody's turn, as families may still choose; the day after she reads the order", async () => {
+          await inTx(async (as) => {
+            const w = await threeFamilies(as);
+            const round = await insId(ASK_WAY, [S1, w.clubs, await day(0), "first_come", false]);
+            await choose(as, round, "aarav", w.picks);
+            await choose(as, round, "kabir", w.picks);
+            await as(ADM);
+            const list = await listOf(round);
+            expect([s.stuPriA, s.stuSec].map((id) => [list.get(id)?.clubs, list.get(id)?.turn])).toEqual([[w.picks, null], [w.picks, null]]);
+            await lastDayOver(as, round);
+            expect(await orderOf(round)).toEqual(["aarav", "kabir"]);
           });
         });
 
@@ -66898,6 +67099,81 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(drawn[1]).toEqual([...drawn[0]].reverse());
             expect(drawn[2]).toEqual(drawn[0]);
           });
+        });
+      });
+
+      describe("two at the very same moment", () => {
+        // Committed for real, on two connections, then removed: inTx cannot show one call waiting for another. A club of its own.
+        let club = "";
+        let first: Client;
+        let second: Client;
+        let watch: Client;
+        let lastEvent = "0";
+        beforeEach(async () => {
+          lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+          club = await insId("insert into student_groups (school_id, kind, name, about, learns) values ($1, 'club', $2, 'Two boards and a clock', 'Openings') returning id", [S1, `Chess Club ${randomUUID().slice(0, 8)}`]);
+          [first, second, watch] = [0, 1, 2].map(() => new Client({ connectionString: DB_URL })) as [Client, Client, Client];
+          for (const c of [first, second, watch]) {
+            assertLocalDatabase(c);
+            await c.connect();
+          }
+        });
+        afterEach(async () => {
+          for (const c of [first, second]) await c.query("rollback").catch(() => undefined);
+          for (const c of [first, second, watch]) await c.end();
+          await client.query("delete from club_choice_rounds r using club_choice_round_clubs rc where rc.round_id = r.id and rc.group_id = $1", [club]);
+          await client.query("delete from student_groups where id = $1", [club]);
+          await client.query("begin");
+          await client.query("set local session_replication_role = replica");
+          await client.query("delete from events where id > $1::bigint", [lastEvent]);
+          await client.query("commit");
+        });
+        const signIn = async (c: Client, uid: string) => {
+          await c.query("begin");
+          await c.query("set local role authenticated");
+          await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: uid, role: "authenticated" })]);
+        };
+        /** What the second call answered, "no error" or its hint, once it was seen waiting for the first one's transaction and that was let go. */
+        const waitsThen = async (sql: string, params: unknown[]) => {
+          const pid = one(await second.query<{ pid: number }>("select pg_backend_pid() as pid")).pid;
+          let done = false;
+          const answer = second
+            .query(sql, params)
+            .then(
+              () => "no error",
+              (e: PgError) => e.hint ?? e.code ?? "error",
+            )
+            .finally(() => {
+              done = true;
+            });
+          let waited = false;
+          while (!done && !waited) {
+            waited = one(await watch.query<{ held: boolean }>("select coalesce(wait_event_type = 'Lock', false) as held from pg_stat_activity where pid = $1", [pid])).held;
+            if (!waited) await new Promise((resolve) => setTimeout(resolve, 20));
+          }
+          await first.query("commit");
+          return { waited, answer: await answer };
+        };
+
+        it("the admin stops asking while a family's answer is on its way: the answer waits, is refused, and is not on record", async () => {
+          await signIn(first, ADM);
+          const round = one(await first.query<{ id: string }>(ASK, [S1, [club], await day(3)])).id;
+          await first.query("commit");
+          await signIn(first, ADM);
+          await first.query(STOP, [round]);
+          await signIn(second, GPAR);
+          expect(await waitsThen(CHOOSE, [round, s.stuPriA, [club]])).toEqual({ waited: true, answer: "club_choices_closed" });
+          await second.query("rollback");
+          expect((await client.query("select 1 from club_choice_answers where round_id = $1", [round])).rowCount).toBe(0);
+        });
+
+        it("families are asked about a club another admin is closing at that moment: the asking waits for the closing, and is refused", async () => {
+          await signIn(first, ADM);
+          await first.query("update student_groups set closed_on = $2 where id = $1", [club, await day(0)]);
+          await signIn(second, ADM);
+          expect(await waitsThen(ASK, [S1, [club], await day(3)])).toEqual({ waited: true, answer: "club_round_clubs" });
+          await second.query("rollback");
+          expect((await client.query("select 1 from club_choice_round_clubs where group_id = $1", [club])).rowCount).toBe(0);
         });
       });
 

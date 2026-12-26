@@ -4060,6 +4060,7 @@ export type Database = {
           round_id: string
           school_id: string
           student_id: string
+          turn_since: string
         }
         Insert: {
           chosen_at?: string
@@ -4071,6 +4072,7 @@ export type Database = {
           round_id: string
           school_id: string
           student_id: string
+          turn_since: string
         }
         Update: {
           chosen_at?: string
@@ -4082,6 +4084,7 @@ export type Database = {
           round_id?: string
           school_id?: string
           student_id?: string
+          turn_since?: string
         }
         Relationships: [
           {

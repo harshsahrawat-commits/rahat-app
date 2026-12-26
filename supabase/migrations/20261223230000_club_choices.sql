@@ -52,7 +52,10 @@
 --               gets a random place.
 --   first_come  the family that chose first; one that changes its mind goes
 --               behind those who chose before the change, and one asked again
---               because a club it chose has closed keeps its place.
+--               because a club it chose has closed, or is not for its child's
+--               Class any more, keeps its place. Settled when the answer is
+--               saved (turn_since), so what the admin does to a club later
+--               moves nobody.
 --   school      nobody has a turn: the admin gives every place.
 -- Which place each turn gets is worked out on the admin's page, which the admin
 -- reads and changes before saving; the database keeps what was saved, with each
@@ -230,9 +233,17 @@ create table public.club_choice_answers (
   chosen_by_name text not null,
   chosen_by_relation text,
   chosen_at timestamptz not null default clock_timestamp(),
+  -- Since when the child's turn counts where the first to choose goes first:
+  -- chosen_at, or what the answer before it says when the family was asked
+  -- again.
+  turn_since timestamptz not null,
   foreign key (round_id, school_id) references public.club_choice_rounds (id, school_id) on delete cascade,
   foreign key (student_id, school_id) references public.students (id, school_id) on delete restrict,
-  constraint club_choice_answers_clubs_check check (cardinality(clubs) <= 3 and array_position(clubs, null) is null)
+  -- One plain list counted from 1, so a club's place in it is its choice.
+  constraint club_choice_answers_clubs_check check (
+    cardinality(clubs) <= 3 and coalesce(array_ndims(clubs), 1) = 1 and coalesce(array_lower(clubs, 1), 1) = 1
+    and array_position(clubs, null) is null
+  )
 );
 comment on table public.club_choice_answers is
   'The clubs a child''s family chose in a round, in order. A changed mind is a new row; the latest counts (club_round_answers()). Written by choose_clubs(); no table grant: the admin reads it through club_round_children(), the family through parent_club_choices().';
@@ -268,9 +279,9 @@ alter table public.club_choice_places enable row level security;
 -- What each child's family chose last in a round, as it gave it: a club that
 -- has closed since is still there, so the second choice stays the second.
 create or replace function public.club_round_answers(p_round uuid, p_student uuid default null)
-returns table (student_id uuid, clubs uuid[], chosen_at timestamptz, chosen_by_name text, chosen_by_relation text)
+returns table (student_id uuid, clubs uuid[], chosen_at timestamptz, chosen_by_name text, chosen_by_relation text, turn_since timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select distinct on (a.student_id) a.student_id, a.clubs, a.chosen_at, a.chosen_by_name, a.chosen_by_relation
+  select distinct on (a.student_id) a.student_id, a.clubs, a.chosen_at, a.chosen_by_name, a.chosen_by_relation, a.turn_since
     from public.club_choice_answers a
    where a.round_id = p_round and (p_student is null or a.student_id = p_student)
    order by a.student_id, a.chosen_at desc, a.id;
@@ -343,22 +354,10 @@ language sql stable security definer set search_path = '' as $$
   with chose as (
     select r.school_id, r.take_turns, o.student_id,
            md5(r.seed::text || o.student_id::text) as lot,
-           -- When the family chose, for first come: its first answer, or the
-           -- last one it changed of its own accord. A change costs the child
-           -- nothing where a club chosen before had closed by that day, or is
-           -- not for his Class any more, as the family was asked again.
-           case when r.places_by = 'first_come' then (
-             select max(a.chosen_at)
-               from (select x.chosen_at, lag(x.clubs) over (order by x.chosen_at, x.id) as before
-                       from public.club_choice_answers x
-                      where x.round_id = r.id and x.student_id = o.student_id) a
-              where a.before is null or not exists (
-                select 1 from public.student_groups g
-                 where g.id = any (a.before) and not g.id = any (o.offered)
-                   and coalesce(g.closed_on, '-infinity'::date) <= (a.chosen_at at time zone 'Asia/Kolkata')::date)
-           ) end as chosen_at
+           case when r.places_by = 'first_come' then a.turn_since end as since
       from public.club_choice_rounds r
       cross join lateral public.club_round_offers(r.id) o
+      join public.club_round_answers(p_round) a on a.student_id = o.student_id
      where r.id = p_round and (r.places_by = 'first_come' or r.seed is not null) and cardinality(o.clubs) > 0
   ),
   -- The last draw each child was in, and how many turns it had.
@@ -376,7 +375,7 @@ language sql stable security definer set search_path = '' as $$
   )
   select c.student_id,
          (row_number() over (
-           order by c.chosen_at,
+           order by c.since,
                     -- Between 0 and 1: the last of 40 turns becomes the first of
                     -- them, and a new child falls anywhere among the others.
                     coalesce((l.turns - l.turn + 0.5) / l.turns, ('x' || left(c.lot, 8))::bit(32)::bigint / 4294967296.0),
@@ -603,6 +602,8 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v public.club_choice_rounds;
   v_offered uuid[];
+  v_asked_again boolean;
+  v_now timestamptz;
   v_who record;
 begin
   -- Shared, so families choose side by side while a save of the places waits
@@ -613,12 +614,16 @@ begin
     raise exception 'only the child''s family chooses his clubs'
       using errcode = 'insufficient_privilege', hint = 'club_choices_not_yours';
   end if;
-  select o.offered into v_offered from public.club_round_offers(p_round, p_student) o;
+  select o.offered, o.clubs is not null and not o.answered into v_offered, v_asked_again
+    from public.club_round_offers(p_round, p_student) o;
   if v.stopped_at is not null or v.placed_at is not null or v.last_day < (now() at time zone 'Asia/Kolkata')::date or v_offered is null then
     raise exception 'the choice of clubs is over for this child (round %)', p_round
       using errcode = 'check_violation', hint = 'club_choices_closed';
   end if;
-  if p_clubs is null or array_position(p_clubs, null) is not null or not (p_clubs <@ v_offered)
+  -- A list may be sent with a numbering of its own ("[5:7]={...}"), and its
+  -- first club would then be choice 5.
+  if p_clubs is null or array_ndims(p_clubs) > 1 or array_lower(p_clubs, 1) <> 1
+     or array_position(p_clubs, null) is not null or not (p_clubs <@ v_offered)
      or cardinality(p_clubs) not in (0, least(3, cardinality(v_offered)))
      or (select count(distinct x) from unnest(p_clubs) as x) <> cardinality(p_clubs) then
     raise exception 'three different clubs on offer, or as many as there are, or none'
@@ -634,8 +639,11 @@ begin
    where sg.student_id = p_student and sg.school_id = v.school_id
      and g.user_id = (select auth.uid()) and sg.confirmed_by = g.user_id
    order by g.full_name, g.id limit 1;
-  insert into public.club_choice_answers (school_id, round_id, student_id, clubs, chosen_by, chosen_by_name, chosen_by_relation)
-  values (v.school_id, p_round, p_student, p_clubs, (select auth.uid()), v_who.full_name, v_who.relation);
+  v_now := clock_timestamp();
+  insert into public.club_choice_answers (school_id, round_id, student_id, clubs, chosen_by, chosen_by_name, chosen_by_relation, chosen_at, turn_since)
+  values (v.school_id, p_round, p_student, p_clubs, (select auth.uid()), v_who.full_name, v_who.relation, v_now,
+          -- Asked again, the child keeps his turn; of the family's own accord, it starts anew.
+          case when v_asked_again then (select a.turn_since from public.club_round_answers(p_round, p_student) a) else v_now end);
 end;
 $$;
 revoke execute on function public.choose_clubs(uuid, uuid, uuid[]) from public, anon, service_role;
