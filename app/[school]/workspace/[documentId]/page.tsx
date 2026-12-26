@@ -33,10 +33,14 @@
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { readCertificateRequests } from "@/lib/documents/certificate-request-reads";
+import { issueNoteFor, officeActsOn } from "@/lib/documents/certificate-requests";
+import { ISSUE_KINDS } from "@/lib/documents/issue";
 import { readCorrecting, readIssuesOf, readIssueStart } from "@/lib/documents/issued";
 import { isSchoolDocumentKind } from "@/lib/documents/school-documents";
 import { readDocumentLook } from "@/lib/documents/look-read";
 import { currentStaff, listVersions, readDocument, readOriginalUpload, readSlidesTemplateId } from "@/lib/documents/reads";
+import { can } from "@/lib/permissions/check";
 import { isAdminRole } from "@/lib/roles";
 import { readLeaverSigners, transferCertificateSigners } from "@/lib/admissions/leaving";
 import { relievingLetterSigners } from "@/lib/leaving/relieving-letter";
@@ -131,6 +135,8 @@ export default async function WorkspaceDocumentPage({
   const issueStart =
     started && !started.kind && correcting && isSchoolDocumentKind(correcting.kind) ? { ...started, kind: correcting.kind } : started;
   const candidates = isOwner ? staff.filter((x) => x.userId !== user.id) : [];
+  // Whom "@" offers while a document is edited (audit F-272): the school's current staff, the person left out.
+  const mentionable = isDocument && !view.deletedAt ? staff.filter((x) => x.userId !== user.id) : [];
   // Whether this presentation is the school's slide template, and whether its owner may make it so
   // (the admin or the principal; the database decides).
   const slidesTemplate = isLiveDeck
@@ -157,6 +163,15 @@ export default async function WorkspaceDocumentPage({
       })
     : null;
 
+  // Made for a family's request (the office plan's A3): Request issue starts by telling the principal who asked and what
+  // for. Whoever issues every kind has no Request issue (DocumentPage.tsx); whoever issues only some still sends the rest.
+  const issuesEveryKind = issueStart?.mayIssue === true && ISSUE_KINDS.every((k) => issueStart.kinds.includes(k));
+  const askedFor =
+    isDocument && issueStart?.child && !issuesEveryKind && can(actor, "pupils.admit")
+      ? (await readCertificateRequests(actor, issueStart.child.id)).find((r) => r.documentId === view.id && officeActsOn(r))
+      : undefined;
+  const requestNote = askedFor ? issueNoteFor(askedFor) : "";
+
   return (
     <section className={`${PAGE_GUTTER} py-8 md:py-10`}>
       <DocumentPage
@@ -167,8 +182,10 @@ export default async function WorkspaceDocumentPage({
         view={view}
         versions={versions}
         candidates={candidates}
+        mentionable={mentionable}
         signers={issueStart?.mayIssue ? staff : []}
         signingSuggestion={signingSuggestion}
+        requestNote={requestNote}
         font={look.font}
         letterhead={look.letterhead}
         headingColour={look.headingColour}

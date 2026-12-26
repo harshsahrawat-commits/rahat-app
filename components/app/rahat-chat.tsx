@@ -33,6 +33,7 @@ import { ArrowRight, LoaderCircle } from "lucide-react";
 import { answerBlocks, type Run } from "@/lib/agent/answer-blocks";
 import { BAR_WORDS } from "@/lib/agent/bar-words";
 import { newTurn, staysOnPage, type Turn } from "@/lib/agent/chat-turns";
+import { pageAddress } from "@/lib/agent/page-address";
 import { readEvents } from "@/lib/agent/wire";
 import { holdPageForRahat, PAGE_CHANGING_TOOLS, releasePageAfterRahat } from "@/lib/documents/rahat-writes";
 import { CardView } from "./rahat-card";
@@ -109,7 +110,8 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...body, words: question, chatId: chatId.current, place, requestKey: crypto.randomUUID() }),
+        // With the Section a page names after "?" (Your Class), read as the question goes (page-address.ts).
+        body: JSON.stringify({ ...body, words: question, chatId: chatId.current, place: pageAddress(place, window.location.search), requestKey: crypto.randomUUID() }),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) {
@@ -122,6 +124,11 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
           update({ opening: event.title });
           window.location.assign(event.href);
           return true;
+        }
+        // Rahat's own "Which Section?", with a button to each register (#1583).
+        if (event.type === "choice") {
+          update({ text: event.ask, links: event.links });
+          continue;
         }
         if (event.type === "start") setChat(event.chatId);
         else if (event.type === "text") update((t) => ({ text: t.text + event.text, doing: null }));

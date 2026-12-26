@@ -206,6 +206,8 @@ export function standLine(item: StandItem): { what: string; then: string } {
 /** One thing that already depends on a child after the day being typed, with names already read. */
 export type ChildStandItem =
   | { kind: "group"; group: string }
+  /** A house, a club or a team (student_group_members, 20261223080000). */
+  | { kind: "studentGroup"; name: string; of: "house" | "club" | "team" }
   /** A test the person may not open comes with no name or day (assessments_read). */
   | { kind: "test"; title: string | null; group: string; on: string | null }
   | { kind: "notice"; title: string; due: string }
@@ -214,7 +216,7 @@ export type ChildStandItem =
   | { kind: "request"; title: string };
 
 /** The order the child's list shows them in: what refuses the save first, then what ends, then what goes on. */
-export const CHILD_STAND_ORDER: readonly ChildStandItem["kind"][] = ["test", "group", "notice", "signing", "meeting", "request"];
+export const CHILD_STAND_ORDER: readonly ChildStandItem["kind"][] = ["test", "group", "studentGroup", "notice", "signing", "meeting", "request"];
 
 /** "Three things depend on Aarav after Monday, 30 November 2026". */
 export function childStandsHeading(first: string, lastDay: string, count: number): string {
@@ -237,6 +239,8 @@ export function childStandLine(item: ChildStandItem): { what: string; then: stri
       };
     case "group":
       return { what: item.group, then: "Their place in it ends on their last day." };
+    case "studentGroup":
+      return { what: `${item.name}, their ${item.of}`, then: "Their place in it ends on their last day." };
     case "notice":
       return { what: `“${item.title}”, a notice waiting for their family until ${day(item.due)}`, then: "It stays open, and the sender still sees it as not done." };
     case "signing":
@@ -257,6 +261,8 @@ export type BackItem = {
   headStaysEnded: boolean;
   /** For a department place: its department's name. */
   dept?: string;
+  /** For a charge of a house, a club or a team: it has closed, so nobody can hold it. */
+  groupClosed?: true;
 };
 
 /**
@@ -266,16 +272,19 @@ export type BackItem = {
  */
 export function cameBackWords(items: readonly BackItem[]): string | null {
   const back = items.filter((i) => i.change === "back" || i.change === "partly_back");
+  // A charge of a house, a club or a team that has closed stays ended for that alone.
+  const closed = items.filter((i) => i.groupClosed && (i.change === "taken" || i.change === "changed_since"));
   // A department place is refused only when the person is in that department
   // again on those days, put back by hand: nobody else holds a place.
-  const taken = items.filter((i) => i.change === "taken" && !i.dept);
+  const taken = items.filter((i) => i.change === "taken" && !i.dept && !i.groupClosed);
   const placedAgain = items.filter((i) => i.change === "taken" && i.dept);
-  const changed = items.filter((i) => i.change === "changed_since");
+  const changed = items.filter((i) => i.change === "changed_since" && !i.groupClosed);
   const notHead = back.filter((i) => i.headStaysEnded && i.dept);
   const out: string[] = [];
   if (back.length > 0) out.push(`Given back: ${andNames(back.map((i) => i.label))}.`);
   for (const i of notHead) out.push(`Their place in ${i.dept} came back without the headship, as someone else heads ${i.dept} now.`);
   if (taken.length > 0) out.push(`Stays ended, as someone else holds it now: ${andNames(taken.map((i) => i.label))}.`);
+  if (closed.length > 0) out.push(`Stays ended, as that house, club or team has closed: ${andNames(closed.map((i) => i.label))}.`);
   for (const i of placedAgain) out.push(`Their old place in ${i.dept} stays ended, as they were put back in ${i.dept} after their last day.`);
   if (changed.length > 0) out.push(`Left as it was changed after their last day: ${andNames(changed.map((i) => i.label))}.`);
   return out.length > 0 ? out.join(" ") : null;

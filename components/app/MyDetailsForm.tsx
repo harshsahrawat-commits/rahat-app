@@ -2,7 +2,8 @@
 
 /**
  * "My details" (#225): the person's name and phone (staff) and their sign-in
- * email (a code to the new address, then it changes). Rahat is light only
+ * email (a code to the new address, then it changes; a parent's only shows,
+ * because the school's office keeps it, audit F-011). Rahat is light only
  * (the owner, 7 October 2026), so there is no light-or-dark choice. Used by /[school]/me and /parent/me; the server actions in
  * app/actions/my-details.ts re-check who is asking and write through their
  * own session.
@@ -31,7 +32,7 @@ export default function MyDetailsForm({
   return (
     <div className="mt-8 grid gap-10 xl:grid-cols-2 xl:gap-16">
       {staff ? <YouPart staff={staff} /> : <p className="max-w-[60ch] text-[15px] text-muted">{COPY.you.parentNote}</p>}
-      <EmailPart email={email} />
+      <EmailPart email={email} canChange={staff !== null} />
     </div>
   );
 }
@@ -97,7 +98,11 @@ function YouPart({ staff }: { staff: { name: string; phone: string | null } }) {
   );
 }
 
-function EmailPart({ email }: { email: string | null | undefined }) {
+/**
+ * The sign-in email. A member of staff changes their own; a parent's is the
+ * school office's to change (audit F-011), so the parent side only shows it.
+ */
+function EmailPart({ email, canChange }: { email: string | null | undefined; canChange: boolean }) {
   const [step, setStep] = useState<"idle" | "asking" | "code">("idle");
   const [newEmail, setNewEmail] = useState("");
   const [code, setCode] = useState("");
@@ -159,7 +164,9 @@ function EmailPart({ email }: { email: string | null | undefined }) {
       <div className="mt-2">
         <FormMessage done={done} />
       </div>
-      {step === "idle" ? (
+      {!canChange ? (
+        <p className="mt-3 max-w-[60ch] text-[15px] text-muted">{COPY.email.officeKeeps}</p>
+      ) : step === "idle" ? (
         <div className="mt-3">
           <TextButton type="button" onClick={() => setStep("asking")}>
             {COPY.email.change}

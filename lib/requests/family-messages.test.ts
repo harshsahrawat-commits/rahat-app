@@ -63,6 +63,7 @@ const asked = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   expiresOn: "2026-11-16",
   closedAt: null,
   closedSide: null,
+  closedBy: null,
   declineReason: null,
   declineWords: null,
   ...over,

@@ -70,6 +70,12 @@
  * and the signing page opens. While its issue collects signatures nobody edits
  * the document, Issue is not offered again, and the page says how many have
  * signed, with Open the signing.
+ *
+ * Typing "@" in a document while editing picks a colleague from the school's
+ * current staff (audit F-272, decided by Harsh on 5 December 2026): the name
+ * goes on the page, and the owner is asked "Share with Ritu Sharma?" before
+ * the colleague can open it (MentionShareAsk.tsx); a colleague who may edit
+ * it is told only the owner can share it.
  */
 
 import Link from "next/link";
@@ -92,6 +98,8 @@ import {
 import { showIssuedDocumentToFamily } from "@/app/actions/issue";
 import { sendBackIssueRequest, takeBackIssueRequest } from "@/app/actions/issue-requests";
 import RahatEditor, { type EditorHandle } from "@/components/documents/editor/RahatEditor";
+import { afterMention } from "@/lib/documents/mention-share";
+import MentionShareAsk, { type MentionAsk } from "./MentionShareAsk";
 import SheetGrid, { type SheetHandle } from "@/components/documents/sheet/SheetGrid";
 import SlidesEditor, { type SlidesHandle } from "@/components/documents/slides/SlidesEditor";
 import SavingStatus, { savingNeedsYou } from "@/components/documents/editor/SavingStatus";
@@ -158,8 +166,10 @@ export default function DocumentPage({
   view,
   versions,
   candidates,
+  mentionable = [],
   signers,
   signingSuggestion = null,
+  requestNote = "",
   font,
   letterhead,
   headingColour = null,
@@ -178,10 +188,14 @@ export default function DocumentPage({
   view: DocumentView;
   versions: VersionEntry[];
   candidates: Colleague[];
+  /** Whom "@" offers in a document being edited: the school's current staff, the person left out (audit F-272). */
+  mentionable?: Colleague[];
   /** Whom the issuer can ask to sign, the issuer included; empty for everyone else. */
   signers: Colleague[];
   /** A leaver's transfer certificate: the signers its Issue panel starts with (S3). */
   signingSuggestion?: SigningSuggestion | null;
+  /** What Request issue's note starts with: who asked for this certificate and what for, when a family did (the office plan's A3). */
+  requestNote?: string;
   font: DocumentFont;
   /** The school's letterhead (School set-up › Documents), drawn where the document places it. */
   letterhead: LetterheadView;
@@ -260,6 +274,10 @@ export default function DocumentPage({
   const [sendingBack, setSendingBack] = useState(false);
   const [reply, setReply] = useState("");
   const [askingShow, setAskingShow] = useState<string | null>(null);
+  // "@" picked a colleague: the owner's share step, or the note that only the owner shares (audit F-272).
+  const [mentionAsk, setMentionAsk] = useState<MentionAsk | null>(null);
+  const [mentionShared, setMentionShared] = useState<string | null>(null);
+  const editorFocus = useRef<(() => void) | null>(null);
   // Only a printed issue is issued: a number whose printing failed is spent and checks as nothing.
   const issued = issues.filter((x) => x.printed);
   // What a new issue can replace (part c): this document's copies still standing, and the one "Correct it" named.
@@ -583,6 +601,7 @@ export default function DocumentPage({
   );
 
   const onReady = useCallback((h: EditorHandle) => {
+    editorFocus.current = () => h.focus();
     handle.current = {
       getBody: () => h.getBody(),
       setBody: (body) => h.setBody(body as Body),
@@ -603,6 +622,34 @@ export default function DocumentPage({
     () => view.comments.filter((c) => c.parentId === null && !c.resolved && c.anchor.block).map((c) => c.anchor.block as string),
     [view.comments],
   );
+
+  // A colleague picked with "@": asked about only when they cannot open it yet, by what the Share box lists.
+  const sharedWith = useMemo(() => view.shares.map((x) => x.userId), [view.shares]);
+  const mention = useMemo(
+    () =>
+      isDocument && !deleted && mentionable.length > 0
+        ? {
+            people: mentionable,
+            label: w.mentionList,
+            onPick: (person: Colleague) => {
+              const next = afterMention({ personId: person.userId, ownerId: view.ownerId, isOwner: view.access === "own", sharedWith });
+              setMentionAsk(next === "none" ? null : { kind: next, userId: person.userId, name: person.name });
+            },
+          }
+        : undefined,
+    [isDocument, deleted, mentionable, view.ownerId, view.access, sharedWith],
+  );
+  const closeMentionAsk = (shared: string | null) => {
+    setMentionAsk(null);
+    if (shared) setMentionShared(shared);
+    editorFocus.current?.();
+  };
+  // "Shared with Ritu Sharma." stays a few seconds where the question was.
+  useEffect(() => {
+    if (!mentionShared) return;
+    const t = window.setTimeout(() => setMentionShared(null), 6000);
+    return () => window.clearTimeout(t);
+  }, [mentionShared]);
 
   const closeShare = () => {
     setShareOpen(false);
@@ -1139,16 +1186,24 @@ export default function DocumentPage({
                     commented={commentedCells}
                   />
                 ) : (
-                  <RahatEditor
-                    body={(view.body ?? EMPTY_BODY) as Body}
-                    editable={mode === "editing"}
-                    font={font}
-                    letterhead={letterhead}
-                    label={view.title}
-                    onChange={saving.changed}
-                    highlights={highlights}
-                    onReady={onReady}
-                  />
+                  <>
+                    <RahatEditor
+                      body={(view.body ?? EMPTY_BODY) as Body}
+                      editable={mode === "editing"}
+                      font={font}
+                      letterhead={letterhead}
+                      label={view.title}
+                      onChange={saving.changed}
+                      highlights={highlights}
+                      onReady={onReady}
+                      mention={mention}
+                    />
+                    {mentionAsk && mode === "editing" ? (
+                      // Right after the page, so Tab from the page reaches it (it never takes the keyboard itself).
+                      // Keyed by the person, so a card for a second colleague starts afresh at Can view, never with the last one's choice.
+                      <MentionShareAsk key={mentionAsk.userId} school={school} documentId={documentId} ownerName={view.ownerName} ask={mentionAsk} onClose={closeMentionAsk} />
+                    ) : null}
+                  </>
                 )}
               </div>
             </>
@@ -1197,6 +1252,7 @@ export default function DocumentPage({
             documentId={documentId}
             mode="send"
             title={view.title}
+            note={requestNote}
             start={issueStart}
             saveFirst={saveAndStopEditing}
             onClose={() => setSending(false)}
@@ -1222,6 +1278,16 @@ export default function DocumentPage({
           />
         )}
       </div>
+
+      {/* "Shared with Ritu Sharma." where the question was (the question itself sits after the page, above). */}
+      {mentionShared && !(mentionAsk && mode === "editing") ? (
+        <p
+          role="status"
+          className="fixed bottom-6 left-1/2 z-40 w-[min(560px,calc(100vw-2rem))] -translate-x-1/2 rounded-md border border-border bg-bg px-4 py-3 text-[15px] text-text shadow-[0_12px_32px_rgba(42,21,24,0.14)] [overflow-wrap:anywhere]"
+        >
+          {w.mentionShared(mentionShared)}
+        </p>
+      ) : null}
 
       {view.access === "own" && !deleted ? (
         <ShareDialog

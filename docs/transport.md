@@ -1,0 +1,305 @@
+---
+purpose: Transport as built, part by part. The Transport in-charge's pages. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, the ten checks, and what is not built yet
+read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes or bus_ride_changes, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
+kind: living
+verified: 2026-12-26 at 2db33299
+---
+# Transport
+
+Mr Khan (Transport in-charge) keeps the school's buses in Rahat: Bus 4 with
+Ramesh (driver) and Kavita (marshal), its route "Rohini Sector 21", the stops
+with their pick-up and drop times, and which child boards where from which
+day. Aarav's family then sees his bus, his stop and his times.
+
+## The owner's decisions
+
+| When | Decision |
+|---|---|
+| 21 Nov 2026 | Each bus has a set route, and besides the driver a marshal who sees that every child boards and gets down. |
+| 5 Dec 2026 (audit F-042) | Drivers and marshals see only the children on their own bus. |
+| 21 Dec 2026 | Fees charges the bus band. Transport never changes a fee. |
+| 22 Dec 2026 | Transport is built now; trips come later. |
+| 22 Dec 2026 | The bus driver and the marshal are two user types of their own, in place of audit F-043 (5 December, on record with no sign-in). The driver sees the route, the stops, the children on the bus and where each gets off; the marshal the same, and who collects each small child at the stop. Both can tell families and the school that the bus is late or early. The marshal taps each child who boards: a saved record, not a notification. |
+| 22 Dec 2026 | Routes seldom change, but they can, for some days or for good. The families and the school are made aware of each change, and the log records it. A school that joins gives Rahat its buses, drivers and present routes. |
+| 22 Dec 2026 | Drivers and marshals sign in the way the other staff do, with an emailed code. |
+| 22 Dec 2026 | When a child was in school but is not on the bus home, the family, the Transport in-charge and the Class teacher are all told at the same moment; what the Transport in-charge finds out follows to the family. |
+| 22 Dec 2026 | The live arrival time comes with the phone apps. Until then "Running late" does the job. |
+
+The two user types are not built yet. Until they are, the post titles Driver,
+Conductor and Bus Attendant belong to the Support kind, which never signs in,
+and the Transport kind is the Transport in-charge's, because it keeps every
+child's place.
+
+## The checks it must pass
+
+| # | Check | Built in |
+|---|---|---|
+| 1 | Mr Khan writes down Bus 4 with 48 seats, Ramesh (driver) and Kavita (marshal), and the route "Rohini Sector 21" with each stop's pick-up and drop time. From 11 January Suresh (driver) takes over: Ramesh drives up to 10 January, Suresh from the 11th. | Part 1 |
+| 2 | Mr Khan puts Aarav (6-B) on the stop "Sector 21 market" from Monday 4 January 2027, to school and home. On 3 January Aarav is on no bus; on 4 January he is on Bus 4, picked up at 7:05 and dropped at 2:35. | Part 1 |
+| 3 | Aarav moves to Bus 7 from 1 February: Bus 4 up to 31 January, never two at once. A child may ride one bus to school and another home. | Part 1 |
+| 4 | Bus 4 has 48 seats and 48 children on its route to school. The 49th is refused, and Bus 4 cannot be set to 40 seats while 48 ride. If one of the 48 leaves the bus on 15 January, the 49th can start on the 16th. | Part 1 |
+| 5 | Aarav's last day at the school is 20 February, so his place ends that day, and one that was to begin later goes. Ramesh's (driver) last day ends his place on Bus 4 the same way. | Part 1 |
+| 6 | Aarav's place is read by his family, Mr Khan, the admin, the principal, his Class teacher Mrs Sharma (teacher; Class teacher of 6-B), and Kavita (marshal of Bus 4) if she signs in, on the days he rides her bus. The Class teacher of 4-A, another family, a marshal of another bus and another school do not read it. | Part 1 |
+| 7 | Aarav's mother sees his bus, his stop and the two times in her app, and nobody else's child, stop or phone number. | Parts 1 and 3 |
+| 8 | On a morning when Bus 4 is late, Mr Khan sends one notice, and it reaches the families whose children ride Bus 4 that day and nobody on Bus 7. | Not yet |
+| 9 | Putting Aarav on a bus, moving him or taking him off changes nothing in his fees. | Part 1 |
+| 10 | A school that does not use Transport in Rahat sees it nowhere. | Part 1 |
+| 11 | The road to Sector 21 is dug up, so from Monday 11 to Friday 15 January the stop "Sector 21 market" is at 6:55 in place of 7:05. On Saturday 16 January it is 7:05 again and Mr Khan changes nothing. | Part 1 |
+| 12 | Aarav's mother, Mrs Sharma, the principal and Mr Khan read that change once, with the reason, the days, and the time before and after. A family whose bus, stop and time stay the same hears nothing. | Parts 1 and 3 |
+| 13 | The log shows who made each change, when and why, from which day until which, what it was and what it became. Nobody can change a line of it. | Part 1 |
+| 19 | A school joins with a sheet of 12 buses, 12 drivers, 12 marshals, its routes and 480 children's stops. After the load Mr Khan sees the same buses, stops and children as on the sheet, and every line Rahat could not place (a child it cannot find, a bus with more children than seats) is listed for him, none guessed. | Part 2, "A school's sheet" |
+
+Checks 14 to 18 belong to the driver's and marshal's own pages, which are not
+built yet.
+
+## Part 1: buses, and which child boards where (20261223090000)
+
+| Piece | What it holds |
+|---|---|
+| Module `transport` | Off for every school until the Rahat team switches it on (`school_modules`). While off, nobody reads or writes a bus or a place. `transport_on(s)`. |
+| `buses` | A bus: its name, number plate, and seats, the number of children the school says it takes. Rahat never guesses that number. |
+| `bus_routes` | A route, by its name. A bus may run two (the older Classes, then Balvatika); each is a journey of its own, with its seats counted on its own. |
+| `bus_route_buses` | Which bus runs a route, from a day until a day. |
+| `bus_stops` | A stop of a route, by its name. |
+| `bus_stop_times` | When the bus is at a stop on the way to school (`to_school`) and on the way home (`to_home`), from a day until a day. A stop used one way only has times for that way. The stops' order is the order of their times. |
+| `bus_crew` | A bus's driver and its marshal, each from a day until a day. |
+| `bus_places` | A child's place: a stop, for the journey to school or home, from a day until a day. |
+| `bus_changes` | The log: one line for each change, with who, when, why, the days, what it was and what it becomes. |
+| `bus_ride_changes` | Each child whose bus, stop or time a change made different, with the rides before and after. Read only through `bus_rides_changed()`. |
+
+Nothing is deleted: removing a bus, a route or a stop sets `removed_at`, and
+its past places stay. A stop with a child on it, today or later, is not
+removed and keeps its time; a route goes with its stops; a bus goes only once
+it has no route.
+
+### Changing something: for good, or for some days
+
+Every change has a first day, and may have a last one. With no last day it is
+for good: what ran until then ends the day before, and what was still to begin
+gives way. With a last day, what would have run the day after runs again by
+itself. The days are always whole days. One function, `bus_days_set_many()`,
+makes every such change, so the rule is the same for a route's bus, a stop's
+time, a driver, a marshal and a child's place.
+
+| Function | What whoever keeps transport does with it |
+|---|---|
+| `add_bus_route()`, `add_bus_stop()` | Adds a route with the bus that runs it, and a stop with its times. |
+| `set_route_bus()` | Another bus runs the route, from today or later. Refused when it has too few seats on any of those days (`bus_full`), and "no bus" is refused while a child rides the route (`bus_route_in_use`). |
+| `set_bus_stop_times()` | The bus is at the stop at another time, from today or later, or does not stop there on one journey, refused while a child would be left without a time (`bus_stop_in_use`). |
+| `set_bus_crew()` | A driver or marshal for the bus, or nobody. One person has one job on one bus on any day, while they work at the school. A substitute driver is a change for some days. |
+| `place_children_on_buses()`, `place_child_on_bus()` | Puts children at stops, to school, home or both, all of them or none. The seats are counted once everyone is placed, so two children can change places between two full buses. |
+| `take_child_off_bus()` | Ends a child's place, for the journeys named, for good or for some days. |
+
+Each takes an optional reason (`p_reason`, up to 200 characters). It is kept in
+the log, and the families it reaches read it.
+
+| Function | Who reads | What it answers |
+|---|---|---|
+| `bus_crew_of()` | the school's staff | Every driver's and marshal's turn. A turn ends on the person's last day at the school, which the row itself does not say, so nobody reads `bus_crew` directly. |
+| `child_bus()` | the family, whoever keeps transport, the principal, the child's Class teacher | A child's bus, stop, time and days, today and to come, and nothing else. |
+| `bus_rides_changed()` | the same people, each for the children they read | The changes since a moment: the reason, the days they make different, and the bus, stop and time before and after. |
+
+- **A family is told only when their child's bus, stop or time is different.**
+  A child moved to a new route that keeps the same bus, stop name and time has
+  no line. A bus or a stop given another name has one, because the name is
+  what the family looks for.
+- **A plan of many changes is told once.** Changes made in one transaction
+  are one line for each child, from the rides before the first to the rides
+  after the last. The first reason given is the one the family reads.
+- **A day that has begun is history.** A place or a turn that began earlier
+  than today is never written over by a change dated before it.
+- **Seats are counted on every day from the start day,** for each journey, so
+  a seat promised to a child from the 16th is not given away on the 10th. A
+  correction dated back is not held to the seats of days already ridden.
+- **One change at a time in a school.** Two people saving at once wait for each
+  other (`bus_one_at_a_time()`), so no bus is overfilled and no family hears of
+  a change to a bus their child was leaving at that moment. A new function
+  locks the child's or the staff member's own row first and only then waits
+  its turn, as every present one does.
+- **A child's last day at the school ends the place that day**
+  (`student_admissions_left_ends_bus()`), and one still to begin goes, but one
+  saved for the child's return under a later admission stays. A driver's or
+  marshal's last day ends the turn, a joining day moved later begins it later,
+  and a day taken back gives it back (`bus_crew_dated()`). One who left and
+  comes back on the same record has no bus until given one, and a turn that
+  would be over before a later joining day has no day still to come
+  (`staff_joining_day_moves_bus()`, and `set_bus_crew()` when the bus is given
+  to somebody else before that day comes). A place or a turn that goes for good
+  this way is in the log under whoever saved the change, and a joining day taken
+  back later does not return it: the Transport in-charge gives the bus again. A
+  turn that is only read shorter is not in the log, because the person's own
+  record says it.
+
+### Who sees what
+
+| | Buses, routes, stops | Driver and marshal | A child's place |
+|---|---|---|---|
+| Transport in-charge and the Transport kind, the admin, anyone given "Keep transport" | reads and changes | reads and changes | every child: reads and changes |
+| Principal kind, but not someone in charge of only some Classes | reads | reads | every child: reads |
+| Class teacher | reads | reads | the children of their own Section today |
+| Driver or marshal, if they sign in | reads | reads | the children on their own bus, on the days they ride it |
+| Other staff | reads | reads | none |
+| The family | none | none | their own child's bus, stop and times |
+
+The log of a change is read by whoever reads the thing that changed: a child's
+line by those who read the child's place, any other line by the school's staff.
+The driver and marshal read changes to their own bus's children with their own
+page, a later part.
+
+"Keep transport" (`transport.manage`) is given or taken for the whole school
+only, and a kind that reaches only its own children cannot hold it.
+
+## Part 2: the Transport in-charge's pages
+
+| Page | What Mr Khan (Transport in-charge) does there |
+|---|---|
+| Transport (`/transport`) | Sees every bus, Bus 4 before Bus 10, with its number plate, its seats, who drives it today, who its marshal is, up to which day when that ends, and who has either job next. A bus with nobody on a job today says so in red. Below them, every route with the bus that runs it today, the bus planned after it, and how many stops it has. Adds a bus, or a route with its bus. |
+| One bus (`/transport/buses/[busId]`) | Changes its name, number plate and seats, removes it, and names its driver and marshal: from a day, until a day or for good, with an optional reason. Suresh (driver) drives Bus 4 from 11 to 15 January while Ramesh (driver) is away, and Ramesh has it again on the 16th by itself. The routes the bus runs are listed there, each with every stretch of days it does. |
+| One route (`/transport/routes/[routeId]`) | Changes its name, removes it with its stops, and says which bus runs it: Bus 9 from 11 to 15 January while Bus 4 is in the workshop, and Bus 4 again on the 16th by itself. Adds a stop with its pick-up time, its drop time or both, and changes them for good or for some days. Every change to come is written beside what stands today, and the days nothing holds are said ("No bus from 16 January"). Below are the seats left on the way to school and on the way home, and every child who rides the route in the order the bus meets them; ticked children move to another stop or route together, all or none, each only on the journeys they ride this route. |
+| Children (`/transport/children`) | Finds a child by name or admission number, with the Students page's own search, and sees the stop, the time, the route and the bus that take them to school and home today. |
+| One child (`/transport/children/[studentId]`) | Sees which bus takes Aarav (6-B) to school and home, today and as planned, in the words his family reads (`child_bus()`). Gives him a stop for one journey or both, or takes him off, from a day, until a day or for good, with an optional reason the family reads. |
+| Bus list (`/transport/routes/[routeId]/list`) | Prints the list the driver and the marshal keep on the bus, for the day a phone or Rahat fails on the road: one route on one day, today or to come, with its bus, number plate, driver and marshal, and each child in the order the bus meets them with their Section, the stop and time of each journey, blood group and the family's main contact. Conditions, allergies and medicines are not on paper; they stay in the child's "In an emergency" box. |
+| Upload sheet (`/transport/upload`) | Brings in the buses a school already runs from its own Excel file ("A school's sheet" below). |
+| Changes (`/transport/changes`) | Reads the log (`bus_changes`), newest first, fifty lines a page: who changed what, when, why, for which days, what it was and what it became. What one person saved in one step stands together. Opened from a bus or a route it holds only that one's changes, without the children's own moves. |
+
+- **Who opens them:** whoever `schools_i_keep_transport()` names, the admin
+  included (`transportForPage()`). Everyone else, and everyone at a school
+  without the module, finds the page not there. A Transport link they pinned to
+  Quick links goes with it (`keepsTransport`, `app/[school]/menu-reach.ts`).
+- **The database decides every rule.** The pages check what was typed first
+  only so a mistake arrives in plain words, and put each refusal of the
+  database in words (`lib/transport/words.ts`).
+- **Removing a bus, a route or a stop asks first** and erases nothing
+  (`removed_at`). A save on a bus or a route that a colleague removed
+  meanwhile opens the Transport page and says so, whatever the save was
+  refused for (`answerOn()`, `app/actions/transport.ts`), because its own page
+  is not found any more.
+- **Only a time that was changed is saved.** The two times of a stop are typed
+  side by side, so the page sends what each box started with, and a planned
+  change of the drop stays when only the pick-up is changed
+  (`timesToChange()`). A time with something planned has Keep under it: ticked,
+  the time in the box holds from the first day on. So a planned change is taken
+  back, or a time that has not begun starts earlier or runs for longer, and
+  the other journey's plan is left alone. An empty box says that the bus does
+  not stop there on that way; both may be empty while no child uses the stop.
+  A time that has not begun starts later by emptying its box from its first day
+  until the day before the new one: Keep from a later day changes nothing.
+- **What ends is said with its last day,** on the cards too, so a driver for
+  five days never reads as one for good.
+- **A route's bus and a stop's times change from today or a later day,** and a
+  first day already past is refused in those words. A driver's turn or a child's
+  place may be written down late.
+- **A planned change is read from the same dated rows the family is told
+  from.** `ahead()` puts them in order for the pages, and one test on a real
+  database compares it with `child_bus()` day by day.
+- **Moving many children never adds a ride.** A ticked child moves only on the
+  journeys they ride this route (`placesToMove()`), and a way home on another
+  route stays. When a ticked child rides a chosen journey here on only some of
+  the days, because they are to join or leave, or rides neither, nobody is moved
+  and that child is changed on their own page.
+- **The seats left are counted for each day to come,** from the bus that runs
+  the route that day and the children who ride it (`seatsLeft()`). The database
+  alone gives or refuses a seat, and one test on a real database tries a child
+  on each day and compares the two.
+- **Nothing on these pages changes a fee.**
+- **The person is chosen from the staff list,** those with a bus title first,
+  each with the bus they are on. The admin's account is left out, because it is
+  nobody's driver (the owner, 3 October 2026).
+
+### A school's sheet
+
+A school that joins gives the buses it already runs from one Excel file, on
+Transport › Upload sheet (`/transport/upload`). The template has the sheets
+Buses, Stops and Children, with every child in a Section today written
+already, and a fourth that lists the staff as Rahat matches them. Mr Khan
+checks the file, reads what is new and what is left out, and saves.
+
+| Sheet | A line holds | Left out, with why, when |
+|---|---|---|
+| Buses | bus, number plate, seats, driver, marshal | the bus has no name, or only a "-"; the seats are missing; nobody at work today, or more than one colleague, has the name, or the email beside it is another colleague's; the person has another job on a bus, on the sheet or in Rahat |
+| Stops | route, bus, stop, pick-up, drop | the route or the stop has no name, or only a "-"; the route names two buses or none, or another bus than Rahat has, and then none of its new stops and children goes in; the time could be the morning or the afternoon ("2:35", or a drop at "5:30"); the drop is not later than the pick-up |
+| Children | admission number, name, Section, route, pick-up stop, drop stop | no child in a Section has the number, or the name or Section beside it is another child's; the number is longer than Excel can hold; the bus does not stop there on that journey, or not on every day to come; the child rides already; the route has more children than its bus has seats |
+
+- **It only adds.** A line that says what Rahat holds is passed over, so the
+  same sheet can be put right and uploaded again. One that says something else
+  is listed and changed on its own page, never written over. So is a line that
+  is right today but has another day's change planned in Rahat, since the sheet
+  means it for good.
+- **Two lines that disagree hold each other back, a line with a mistake too.**
+  With "Metro gat" on one of Diya's lines and "Market" on the other she is put
+  at neither, and a driver written for two buses gets neither. A line whose
+  child is not certain holds back every child it can be about, by its number
+  or its name, until it is put right. "Diya S. Nair" and "Diya" can be Diya
+  Nair, in the Section written beside the name; so can "Kavita" be Kavita Devi
+  (marshal) (`canBeOnePerson()`).
+- **What a colleague sets on a page during a save stays.** The drivers and the
+  children's stops are read again just before each is written, and what is
+  taken by then is listed. The database does not check this itself, so two
+  people who press Save in the same second can still replace one another.
+- **A heading Rahat does not know is listed** when the sheet misses one of
+  Rahat's own columns, so "Driver & phone" never drops the drivers in silence.
+- **Nothing is guessed** (`readBusSheet()`, `lib/transport/upload.ts`). When a
+  route has too many children, none of the sheet's children on it is placed,
+  because who stays off is the school's to choose.
+- **Everything holds from the day it is saved, for good,** through the same
+  functions as the pages, so the log has every line and each family sees its
+  child's bus at once. The page says so beside Save.
+- **A save that stops on the way keeps what it wrote** and says how far it
+  came; the same sheet goes on from there. The children go in 500 at a time,
+  each part whole or not at all.
+- **The children are read through their Sections** (`readHere()`,
+  `lib/transport/reads.ts`), because the Transport kind may not read the
+  admissions themselves. On 5 April a child is in this year's Section, though
+  last year's place still stands open. One test on a real database compares
+  whom this matches with whom the database takes on a bus from today.
+- **An admission number Excel keeps as a number is read in full,** up to the
+  15 digits Excel itself holds. A child written on two lines is counted once.
+- One test on a real database loads check 19's whole school and compares it
+  with the sheet.
+
+## Part 3: the bus on the child's own pages
+
+| Page | Who | What it says |
+|---|---|---|
+| The family's page of the child (`/parent/children/[studentId]`, from `GET /api/parent/children/[studentId]/bus`) | Aarav's (6-B) family | "School bus": Bus 4, Sector 21 market at 7:05 am to school, and 2:35 pm to home, and each change to come with its days. |
+| The staff's child page (`/students/[studentId]`) | Mr Khan (Transport in-charge), the admin, the principal and Mrs Sharma (teacher; Class teacher of 6-B) | The same words, under "In an emergency". |
+
+- **One read and one drawing.** `readChildBus()` asks `transport_on()` and then
+  `child_bus()`, and `ChildRides` draws the answer there and on the Transport
+  page of the child, so the school and the family never read two versions.
+- **Nothing is said when there is nothing to show:** at a school that does not
+  use transport, to a person who may not read this child's bus, and for a child
+  who rides none today or on a day to come. A child taken off the bus is said
+  to be "Not on a bus" for the 30 days the news of it stands, because "See bus"
+  on that news opens this part. A read that fails says so.
+
+### When a bus, a stop or a time changes
+
+| Who | Where | What they read |
+|---|---|---|
+| Aarav's (6-B) family | "For your information" on their pages and the bell (`GET /api/parent/waiting`) | "Change to Aarav Sharma's school bus": "To school, 11 January 2027 to 15 January 2027: Bus 4, Sector 21 market at 6:55 am instead of 7:05 am", and the reason. |
+| Mr Khan (Transport in-charge), the admin, the principal and Mrs Sharma (teacher; Class teacher of 6-B) | "For your information" on their home page and the bell | The same words for one child. A day of several is one item, "School bus changes for 40 children", that opens the day's list. |
+| The same staff | Bus changes (`/bus-changes?on=2027-01-08`) | Every change saved that day, each once with the children it is true of. |
+
+- **The database decides who hears of what** (`bus_rides_changed()`), and keeps
+  a line only when the bus, the stop or the time is different, so nobody else
+  is told. An item stays 30 days or until the person clears it.
+- **One day is one item for the school,** so the principal is not shown forty
+  items when a stop's time moves (`staffBusItems()`). Its key carries the last
+  save, so a day already cleared comes back when more is changed on it.
+- **A member of staff whose own child rides reads that child's news in the
+  family's app only** (`asStaff()`; one test on a real database compares it
+  with what the database answers).
+- **It is an item in Rahat, not a phone message:** Rahat reaches families only
+  inside the app today.
+
+## Not built yet
+
+Transport in the side menu; the late-bus notice to one bus's families; a
+family asking for a stop.
+Until those pages come, the list shown before a member of staff's last day is
+saved does not say that a bus is left without its driver or marshal. After
+those: Driver and Marshal as user types with a page of their own, the boarding
+record, handing a small child over at the stop, and late and early messages;
+and the best routes Rahat works out, which write through the functions above.
+Left for later: the bus's live position.

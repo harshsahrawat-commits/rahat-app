@@ -148,14 +148,19 @@ export function whereWords(w: {
   ];
 }
 
-export const ResponsibilityGive = z.object({
-  code: Code,
-  responsibility: Responsibility,
-  staffId: Id,
-  person: Person,
-  ...Where,
-  from: Day,
-});
+export const ResponsibilityGive = z
+  .object({
+    code: Code,
+    responsibility: Responsibility,
+    staffId: Id,
+    person: Person,
+    ...Where,
+    from: Day,
+  })
+  // A job given for Classes is read from classIds alone, where none means the
+  // whole school: a Class, Section or subject kept beside it would be lost, and
+  // the card would reach the whole school (#1557).
+  .refine((r) => !r.forClasses || (r.classId === null && r.sectionId === null && r.subjectId === null), { message: "a job given for Classes takes only its Classes" });
 export type ResponsibilityGive = z.infer<typeof ResponsibilityGive>;
 
 const heldWords = (r: Pick<ResponsibilityGive, "responsibility" | "section" | "className" | "subject" | "classNames" | "forClasses"> & { departmentNames?: readonly string[] }) => {
@@ -180,6 +185,8 @@ export const ResponsibilityEnd = z
     on: Day,
     /** The last day it had before, still ahead; null or missing when it had none (#647). */
     until: Day.nullable().optional(),
+    /** The person's other rows of the same job that go on after it, in words; missing when none (#1611's review). */
+    keeps: z.array(What).min(1).max(20).optional(),
   })
   .refine((r) => r.on >= r.from, { message: "it cannot end before it started" });
 export type ResponsibilityEnd = z.infer<typeof ResponsibilityEnd>;
@@ -192,6 +199,7 @@ export const endResponsibilityChange: ChangeSpec<ResponsibilityEnd> = {
     `${r.person} stops as ${r.what}`,
     `Their last day is ${formatDate(r.on)}; they have held it since ${formatDate(r.from)}.`,
     ...(r.until ? [wasDue(r.until)] : []),
+    ...(r.keeps ? [`They keep ${andWords(r.keeps)}.`] : []),
     ENDED_STAYS_LINE,
   ],
   fields: [{ key: "on", label: "Last day", kind: "date" }],
@@ -219,6 +227,7 @@ export const removeResponsibilityKindChange: ChangeSpec<ResponsibilityKindRef> =
   schema: ResponsibilityKindRef,
   lines: (k) => [`${k.label} leaves the school's list of responsibilities`, "Nobody holds it or has held it.", REMOVAL_LINE],
   fields: [],
+  deletes: (k) => ({ what: k.label }),
 };
 
 export const ResponsibilityInUse = ResponsibilityKindRef.extend({ inUse: z.boolean() });

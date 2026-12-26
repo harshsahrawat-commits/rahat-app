@@ -18,7 +18,7 @@
 import { useId, useState } from "react";
 import { exampleUploadLink, readSchoolLetterhead, type SchoolLetterheadResult } from "@/app/actions/setup-examples";
 import { exampleProblem, exampleTypeOf, isLetterheadPictureType, LETTERHEAD_ACCEPT } from "@/lib/documents/example";
-import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
+import { fileAs, WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { createClient } from "@/lib/supabase/client";
 import { PrimaryButton, SecondaryButton } from "../ui/buttons";
 import { useSetupAction } from "../ui/useSetupAction";
@@ -100,7 +100,7 @@ export default function LetterheadRead({ school, onRead }: { school: string; onR
           return link;
         }
         try {
-          const { error } = await createClient().storage.from(WORKSPACE_BUCKET).uploadToSignedUrl(link.path, link.token, picture, { contentType: type });
+          const { error } = await createClient().storage.from(WORKSPACE_BUCKET).uploadToSignedUrl(link.path, link.token, fileAs(picture, type), { contentType: type });
           if (error) throw error;
         } catch {
           setStep(null);

@@ -11,20 +11,27 @@ import { HAND_ON_OPEN } from "@/lib/staff-page/hand-on";
  * existed, the events ledger, and how each refusal is put into words.
  */
 
-const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, mockResolve, mockWelcome, mockAdmin } = vi.hoisted(() => ({
+const { mockGateAdmin, mockRevalidatePath, mockRecordEvent, mockResolve, mockWelcome, mockAdmin, adminClient } = vi.hoisted(() => ({
   mockGateAdmin: vi.fn(),
   mockRevalidatePath: vi.fn(),
   mockRecordEvent: vi.fn(),
   mockResolve: vi.fn(),
   mockWelcome: vi.fn(),
   mockAdmin: { rpc: vi.fn(), auth: { admin: { deleteUser: vi.fn() } } },
+  // A copy of Rahat with no secret key, whose admin client cannot be made.
+  adminClient: { missing: false },
 }));
 vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 vi.mock("@/lib/auth/resolve-account", () => ({ resolveAccount: mockResolve }));
 vi.mock("@/lib/email/staff-welcome", () => ({ sendStaffWelcome: mockWelcome }));
-vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => mockAdmin }));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => {
+    if (adminClient.missing) throw new Error("no secret key");
+    return mockAdmin;
+  },
+}));
 
 import {
   addDesignation,
@@ -64,6 +71,7 @@ const input = { name: "Ritu Sharma", email: "Ritu@Example.test", kindId: TEACHER
 
 beforeEach(() => {
   vi.clearAllMocks();
+  adminClient.missing = false;
   vi.spyOn(console, "error").mockImplementation(() => {});
   mockWelcome.mockResolvedValue({ ok: true });
   mockAdmin.auth.admin.deleteUser.mockResolvedValue({ error: null });
@@ -444,17 +452,54 @@ describe("signOutEverywhere and removeStaffMember", () => {
     expect(await signOutEverywhere("sunrise", PERSON)).toEqual({ ok: false, error: "That is no longer there. Reload the page." });
   });
 
-  it("removes a person after ending their sessions, and keeps them if the sessions could not be ended", async () => {
+  it("removes a person first and only then ends their sessions (#900)", async () => {
     const supabase = setup({ "staff.select": { data: { id: PERSON, user_id: "user-9" } }, "staff.delete": { data: [{ id: PERSON }] } });
-    mockAdmin.rpc.mockResolvedValue({ data: 1, error: null });
+    let deletedBeforeSignOut = -1;
+    mockAdmin.rpc.mockImplementation(async () => {
+      deletedBeforeSignOut = callsOf(supabase, "staff", "delete").length;
+      return { data: 1, error: null };
+    });
     expect(await removeStaffMember("sunrise", PERSON)).toEqual({ ok: true, id: PERSON });
-    expect(callsOf(supabase, "staff", "delete")).toHaveLength(1);
+    expect(mockAdmin.rpc).toHaveBeenCalledWith("auth_end_sessions", { target: "user-9" });
+    expect(deletedBeforeSignOut).toBe(1);
     expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "staff.removed", payload: { sessions_ended: 1 } });
+    expect(mockRevalidatePath).toHaveBeenCalled();
+  });
 
-    const kept = setup({ "staff.select": { data: { id: PERSON, user_id: "user-9" } } });
+  // #900 changes what this case expects: the old order ended the sessions first and kept the person when that
+  // failed, which signed out anyone whose removal the database then refused. Now the removal stands (done, so a
+  // Rahat bar card counts it as carried out), with a note for the admin that Rahat could not sign them out,
+  // while the person can no longer open the school's pages.
+  it("tells the admin when a removed person could not be signed out, and says the removal stands (#900)", async () => {
+    const supabase = setup({ "staff.select": { data: { id: PERSON, user_id: "user-9" } }, "staff.delete": { data: [{ id: PERSON }] } });
     mockAdmin.rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
-    expect(await removeStaffMember("sunrise", PERSON)).toEqual({ ok: false, error: "Couldn't save. Try again in a moment." });
-    expect(callsOf(kept, "staff", "delete")).toHaveLength(0);
+    expect(await removeStaffMember("sunrise", PERSON)).toEqual({
+      ok: true,
+      id: PERSON,
+      note: "Rahat couldn't sign them out of their devices just now, but they can no longer open your school's pages.",
+    });
+    expect(callsOf(supabase, "staff", "delete")).toHaveLength(1);
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "staff.removed", payload: { sessions_ended: null } });
+    expect(mockRevalidatePath).toHaveBeenCalled();
+  });
+
+  it("signs nobody out when the database refuses the removal (#900)", async () => {
+    setup({
+      "staff.select": { data: { id: PERSON, user_id: "user-9" } },
+      "staff.delete": { error: { code: "23514", hint: "department_would_be_empty", details: '{"department": "Finance", "from": "2026-11-21"}' } },
+    });
+    mockAdmin.rpc.mockResolvedValue({ data: 2, error: null });
+    const said = await removeStaffMember("sunrise", PERSON);
+    expect(said.ok).toBe(false);
+    expect(mockAdmin.rpc).not.toHaveBeenCalled();
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  it("removes nobody who can sign in on a copy of Rahat whose sign-ins are not wired up, as before", async () => {
+    const supabase = setup({ "staff.select": { data: { id: PERSON, user_id: "user-9" } }, "staff.delete": { data: [{ id: PERSON }] } });
+    adminClient.missing = true;
+    expect(await removeStaffMember("sunrise", PERSON)).toEqual({ ok: false, error: "Sign-ins aren't wired up on this copy of Rahat yet." });
+    expect(callsOf(supabase, "staff", "delete")).toHaveLength(0);
   });
 
   it("says which department removing a person would leave with nobody, and removes nobody", async () => {

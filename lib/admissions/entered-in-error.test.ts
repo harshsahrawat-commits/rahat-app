@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanErrorNote, ERROR_DAYS, ERROR_NOTE_MAX, readAdmissionEntry, stillFresh } from "./entered-in-error";
+import { cleanErrorNote, ERROR_DAYS, ERROR_NOTE_MAX, placesHaveHistory, readAdmissionEntry, readTakenBackRecords, stillFresh } from "./entered-in-error";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 
 /**
@@ -52,7 +52,7 @@ describe("what the child's record reads", () => {
     staff: null,
     ...over,
   });
-  const db = (a: unknown, place: unknown = null) =>
+  const db = (a: unknown, place: unknown[] = []) =>
     createMockSupabase({
       user: { id: "u" },
       responses: { "student_admissions.select": { data: a, error: null }, "enrollments.select": { data: place, error: null } },
@@ -60,7 +60,7 @@ describe("what the child's record reads", () => {
 
   it("an open admission: the day it was entered in India, and the child's first day", async () => {
     // 20:00 UTC on the 9th is the 10th in India; the place begins later than the admission.
-    expect(await readAdmissionEntry(db(admission(), { valid_from: "2026-11-12" }) as never, R)).toEqual({
+    expect(await readAdmissionEntry(db(admission(), [{ valid_from: "2026-11-12", valid_to: null }]) as never, R)).toEqual({
       open: { enteredOn: "2026-11-10", firstDay: "2026-11-12" },
       error: null,
     });
@@ -82,8 +82,69 @@ describe("what the child's record reads", () => {
     });
   });
 
+  it("a child moved to another Section, even from a day still to come, or placed twice: nothing to offer, as the database refuses it", async () => {
+    // Rohan was admitted on 10 November; on the 12th a move to 6-A from 4 January is recorded.
+    const moved = [
+      { valid_from: "2026-11-10", valid_to: "2027-01-03" },
+      { valid_from: "2027-01-04", valid_to: null },
+    ];
+    expect(await readAdmissionEntry(db(admission(), moved) as never, R)).toEqual({ open: null, error: null });
+    // Placed for next session too: two open places.
+    const twice = [
+      { valid_from: "2026-11-10", valid_to: null },
+      { valid_from: "2027-04-01", valid_to: null },
+    ];
+    expect(await readAdmissionEntry(db(admission(), twice) as never, R)).toEqual({ open: null, error: null });
+    expect(placesHaveHistory([{ valid_from: "2026-11-10", valid_to: "2026-11-30" }])).toBe(true);
+    expect(placesHaveHistory([{ valid_from: "2026-11-10", valid_to: null }])).toBe(false);
+    expect(placesHaveHistory([])).toBe(false);
+  });
+
   it("a child who left, or an admission the person may not read: nothing to offer", async () => {
     expect(await readAdmissionEntry(db(admission({ left_on: "2026-11-14" })) as never, R)).toEqual({ open: null, error: null });
     expect(await readAdmissionEntry(db(null) as never, R)).toEqual({ open: null, error: null });
+  });
+});
+
+describe("the records that were taken back, found from their application (#906)", () => {
+  const step = (created_at: string, note: string | null, from_status: string | null = "accepted") => ({ created_at, note, from_status });
+  const db = () =>
+    createMockSupabase({
+      responses: {
+        "student_admissions.select": {
+          data: [
+            { student_id: id(6), entered_in_error_at: "2026-11-02T05:00:00.000001+00:00" },
+            { student_id: id(7), entered_in_error_at: "2026-11-16T05:00:00.000003+00:00" },
+          ],
+          error: null,
+        },
+      },
+    });
+
+  it("are the children whose admissions were marked at the very moments the application's history says they were taken back, the newest first", async () => {
+    const mock = db();
+    const found = await readTakenBackRecords(mock as never, {
+      schoolId: id(1),
+      steps: [
+        step("2026-11-02T05:00:00.000001+00:00", "Admission entered in error: Meant her twin"),
+        step("2026-11-09T05:00:00.000002+00:00", null, "under_review"),
+        step("2026-11-16T05:00:00.000003+00:00", "Admission entered in error"),
+      ],
+    });
+    expect(found).toEqual([id(7), id(6)]);
+    expect(mock.callsFor("student_admissions")).toContainEqual(
+      expect.objectContaining({ method: "in", args: ["entered_in_error_at", ["2026-11-02T05:00:00.000001+00:00", "2026-11-16T05:00:00.000003+00:00"]] }),
+    );
+  });
+
+  it("are not looked for by a note the office typed itself with the same words", async () => {
+    const mock = db();
+    await expect(
+      readTakenBackRecords(mock as never, {
+        schoolId: id(1),
+        steps: [step("2026-11-20T05:00:00+00:00", "Admission entered in error last week, waiting for documents", "under_review"), step("2026-11-02T05:00:00+00:00", "Declined: no seat", null)],
+      }),
+    ).resolves.toEqual([]);
+    expect(mock.callsFor("student_admissions")).toEqual([]);
   });
 });

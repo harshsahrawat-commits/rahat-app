@@ -58,7 +58,7 @@ import {
   type RahatKind,
 } from "@/lib/documents/operations";
 import {
-  BODY_MAX_BYTES,
+  BODY_MAX_BYTES, storedBytes,
   COMMENT_MAX,
   FILE_LINK_SECONDS,
   TITLE_MAX,
@@ -80,7 +80,7 @@ import { DOCUMENTS_WORDS, FILE_WORDS, WORKSPACE_WORDS } from "@/lib/documents/wo
 import { listVersions, readDocument, readVersion, type DocumentFile, type VersionEntry } from "@/lib/documents/reads";
 import { checkDocumentBody } from "@/lib/documents/editor/schema";
 import { topBlocks } from "@/lib/documents/editor/blocks";
-import { CSV_TYPE, isSheetUpload, POWERPOINT_UPLOAD_TYPE, WORD_TYPE } from "@/lib/documents/reading/kinds";
+import { CSV_TYPE, isSheetUpload, PDF_TYPE, POWERPOINT_UPLOAD_TYPE, WORD_TYPE } from "@/lib/documents/reading/kinds";
 import { sheetFromCsv, sheetFromExcel, type ImportReport } from "@/lib/sheets/import";
 import type { Place } from "@/app/[school]/students/place";
 import { searchChildren } from "@/app/[school]/students/read";
@@ -88,6 +88,8 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { readCardRecords, readChildRecords, readSchoolRecords } from "@/lib/documents/card-records";
 import { layoutNeeds } from "@/lib/documents/fields";
 import { fillLayout } from "@/lib/documents/fill";
+import { CERTIFICATE_REQUEST_WORDS } from "@/lib/documents/certificate-requests";
+import { readCertificateRequests } from "@/lib/documents/certificate-request-reads";
 import { readDocumentLayout } from "@/lib/documents/layouts";
 import { isSchoolDocumentKind } from "@/lib/documents/school-documents";
 import { readWord } from "@/lib/documents/reading/word";
@@ -141,17 +143,22 @@ function answer<T>(result: DocumentsResult<T>): { ok: true; value: T } | Failure
 function bodyToSave(body: unknown): { ok: true; body: Json; kind: RahatKind } | Failure {
   if (isSheetJson(body)) {
     const sheet = checkSheet(body);
-    if (!sheet.ok || !fitsBody(sheet.sheet)) return { ok: false, error: words.sheetBody };
+    if (!sheet.ok) return { ok: false, error: words.sheetBody };
+    if (!fitsBody(sheet.sheet)) return failed("body");
     return { ok: true, body: sheet.sheet as Json, kind: "sheet" };
   }
   if (bodyType(body) === "slides") {
     const deck = checkDeck(body);
-    if (!deck.ok || !fitsBody(deck.deck)) return { ok: false, error: words.deckBody };
+    if (!deck.ok) return { ok: false, error: words.deckBody };
+    if (!fitsBody(deck.deck)) return failed("body");
     return { ok: true, body: deck.deck as Json, kind: "slides" };
   }
-  if (!isDocumentBody(body)) return { ok: false, error: words.body };
+  // Too large is said as too large, as the database says it, never as unreadable (#1590).
+  if (!isDocumentBody(body)) return bodyType(body) === "doc" && !fitsBody(body) ? failed("body") : { ok: false, error: words.body };
   const checked = checkDocumentBody(body);
   if (!checked.ok) return { ok: false, error: checked.problem === "picture" ? words.picture : words.body };
+  // Measured again: the schema fills attributes in, which makes the body larger (#1590).
+  if (!fitsBody(checked.body)) return failed("body");
   return { ok: true, body: checked.body as Json, kind: "document" };
 }
 
@@ -167,7 +174,7 @@ function bodyType(body: unknown): unknown {
 
 /** Whether a body is no larger than a version holds. */
 function fitsBody(body: unknown): boolean {
-  return new TextEncoder().encode(JSON.stringify(body)).length <= BODY_MAX_BYTES;
+  return storedBytes(body) <= BODY_MAX_BYTES;
 }
 
 /** The Workspace's pages show these lists; refreshed after a change to them. */
@@ -454,7 +461,8 @@ export async function makeWorkspaceDocument(
   }
   const content = [...start, ...added];
   const body = content.length > 0 ? { type: "doc", content } : undefined;
-  if (body && !isDocumentBody(body)) return { ok: false, error: words.body };
+  // Each part passed alone, so a template and the words together can only be too large.
+  if (body && !isDocumentBody(body)) return failed("body");
   const made = answer(await createDocument(g.actor.supabase, { schoolId: g.actor.schoolId, title, body: body as Json | undefined }));
   if (!made.ok) return made;
   await ledger(g.actor, made.value, "document.created", { by_rahat: true, ...(templateId ? { from_template: templateId } : {}) });
@@ -518,21 +526,58 @@ export async function createWorkspaceDocumentFromFormat(
   slug: string,
   input: { layoutId: string; studentId?: string | null; termId?: string | null },
 ): Promise<{ ok: true; value: string } | Failure> {
+  const asked = formatAsked(input);
+  if (!asked.ok) return asked;
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  if (!(await userIdOf(g.actor))) return { ok: false, error: words.signIn };
+  const filled = await filledFormat(g.actor, asked);
+  if (!filled.ok) return filled;
+  const made = answer(
+    await createDocumentFromLayout(g.actor.supabase, {
+      schoolId: g.actor.schoolId,
+      layoutId: filled.layoutId,
+      studentId: filled.studentId,
+      title: filled.title,
+      body: filled.body,
+    }),
+  );
+  if (!made.ok) return made;
+  await ledger(g.actor, made.value, "document.created", filled.recorded);
+  refreshWorkspace();
+  return made;
+}
+
+/** What a person chose for one of the school's documents, its ids checked. */
+type FormatAsked = { ok: true; layoutId: string; studentId: string | null; termId: string | null };
+
+function formatAsked(input: { layoutId: string; studentId?: string | null; termId?: string | null }): FormatAsked | Failure {
   const fw = words.format;
   if (!isUuid(input?.layoutId)) return { ok: false, error: fw.gone };
   const studentId = input.studentId ? String(input.studentId).toLowerCase() : null;
   const termId = input.termId ? String(input.termId).toLowerCase() : null;
   if (studentId !== null && !isUuid(studentId)) return { ok: false, error: fw.childGone };
   if (termId !== null && !isUuid(termId)) return { ok: false, error: fw.term };
-  const g = await gate(slug);
-  if (!g.ok) return g;
-  if (!(await userIdOf(g.actor))) return { ok: false, error: words.signIn };
-  const db = g.actor.supabase;
-  const schoolId = g.actor.schoolId;
+  return { ok: true, layoutId: input.layoutId.toLowerCase(), studentId, termId };
+}
+
+/**
+ * One of the school's documents in use, filled in from the records the person may see, ready to be made.
+ * One made for a family's request (`forRequest`) is about its child even when the page names no record of
+ * theirs, so its session is the child's own: a child who has left had their last one, not the school's today.
+ */
+async function filledFormat(
+  actor: StaffActor,
+  { layoutId, studentId, termId }: FormatAsked,
+  { forRequest = false }: { forRequest?: boolean } = {},
+): Promise<{ ok: true; layoutId: string; studentId: string | null; title: string; body: Json; recorded: Record<string, Json> } | Failure> {
+  const fw = words.format;
+  const db = actor.supabase;
+  const schoolId = actor.schoolId;
   const today = todayInIndia();
   let layout;
   try {
-    layout = await readDocumentLayout(db, schoolId, input.layoutId.toLowerCase());
+    layout = await readDocumentLayout(db, schoolId, layoutId);
   } catch (error) {
     console.error("[documents] reading the school's document failed:", error);
     return failed("try_again");
@@ -547,9 +592,11 @@ export async function createWorkspaceDocumentFromFormat(
   try {
     records = needs.term
       ? await readCardRecords(db, schoolId, { studentId: studentId!, termId: termId!, today })
-      : needs.child
+      : needs.child || forRequest
         ? await readChildRecords(db, schoolId, { studentId: studentId!, today })
-        : await readSchoolRecords(db, schoolId, today);
+        : null;
+    // A child admitted but not yet placed in a Section has none; a page that names nothing of theirs needs only the school's.
+    if (!records && !needs.child && !needs.term) records = await readSchoolRecords(db, schoolId, today);
   } catch (error) {
     console.error("[documents] reading the records failed:", error);
     return failed("try_again");
@@ -560,17 +607,81 @@ export async function createWorkspaceDocumentFromFormat(
   if (!body.ok) return body;
   const child = needs.child ? (records.values["child.name"] ?? null) : null;
   const title = cleanText(fw.title(layout.name, child), TITLE_MAX) ?? cleanText(layout.name, TITLE_MAX)!;
-  const made = answer(
-    await createDocumentFromLayout(db, { schoolId, layoutId: layout.id, studentId: needs.child ? studentId : null, title, body: body.body }),
-  );
-  if (!made.ok) return made;
-  await ledger(g.actor, made.value, "document.created", {
-    from_school_document: layout.id,
-    ...(needs.child ? { student_id: studentId } : {}),
-    ...(needs.term ? { term_id: termId } : {}),
+  return {
+    ok: true,
+    layoutId: layout.id,
+    studentId: needs.child ? studentId : null,
+    title,
+    body: body.body,
+    recorded: {
+      from_school_document: layout.id,
+      ...(needs.child ? { student_id: studentId } : {}),
+      ...(needs.term ? { term_id: termId } : {}),
+    },
+  };
+}
+
+/**
+ * "Make certificate" on a family's request (the office plan's A3; migration
+ * 20261223100000): the certificate, filled in for the child as New document
+ * fills it, or a blank page when the school has none by that name, in the
+ * person's own Workspace, and the request remembers it in the same step
+ * (make_requested_certificate()). `insteadOf` is the document the person's
+ * screen showed as started, so a colleague's newer one is never replaced
+ * unseen. The child is the request's own, read here, never the browser's
+ * word. Answers the new document's id.
+ */
+export async function makeRequestedCertificate(
+  slug: string,
+  input: { requestId: string; layoutId: string | null; termId?: string | null; insteadOf?: string | null },
+): Promise<{ ok: true; value: string } | Failure> {
+  const rw = CERTIFICATE_REQUEST_WORDS;
+  if (!isUuid(input?.requestId)) return { ok: false, error: rw.errors.certificate_closed };
+  const insteadOf = input.insteadOf ? String(input.insteadOf).toLowerCase() : null;
+  if (insteadOf !== null && !isUuid(insteadOf)) return { ok: false, error: rw.errors.certificate_started };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  if (!(await userIdOf(g.actor))) return { ok: false, error: words.signIn };
+  let request;
+  try {
+    request = (await readCertificateRequests(g.actor)).find((r) => r.id === input.requestId.toLowerCase());
+  } catch (error) {
+    console.error("[documents] reading a family's certificate request failed:", error);
+    return failed("try_again");
+  }
+  if (!request) return { ok: false, error: rw.errors.certificate_closed };
+
+  // Named after the certificate and the child, or the certificate alone when both together are too long for a title.
+  const titled = (certificate: string) => cleanText(rw.title(certificate, request.childName), TITLE_MAX) ?? cleanText(certificate, TITLE_MAX)!;
+  let page: { layoutId: string | null; title: string; body: Json; recorded: Record<string, Json> };
+  if (input.layoutId) {
+    const asked = formatAsked({ layoutId: input.layoutId, studentId: request.studentId, termId: input.termId });
+    if (!asked.ok) return asked;
+    const filled = await filledFormat(g.actor, asked, { forRequest: true });
+    if (!filled.ok) return filled;
+    // A certificate whose page names no record of the child is still about the request's child.
+    page = filled.studentId
+      ? filled
+      : { ...filled, title: titled(filled.title), recorded: { ...filled.recorded, student_id: request.studentId } };
+  } else {
+    page = { layoutId: null, title: titled(request.certificate), body: null, recorded: { student_id: request.studentId } };
+  }
+  const { data, error } = await g.actor.supabase.rpc("make_requested_certificate", {
+    p_request: request.id,
+    p_layout: page.layoutId,
+    p_title: page.title,
+    p_body: page.body,
+    p_instead_of: insteadOf,
   });
+  if (error || !data) {
+    const hint = error?.hint as keyof typeof rw.errors | null | undefined;
+    if (hint && hint in rw.errors) return { ok: false, error: rw.errors[hint] };
+    return failed(refusalFor(error ?? { message: "no document" }, "make_requested_certificate"));
+  }
+  await ledger(g.actor, data, "document.created", { ...page.recorded, certificate_request: request.id });
   refreshWorkspace();
-  return made;
+  revalidatePath(`/${slug}/students/${request.studentId}`);
+  return { ok: true, value: data };
 }
 
 /**
@@ -1140,7 +1251,27 @@ async function ownUploadBytes(
   documentId: string,
   wanted: (contentType: string) => boolean,
   notWanted: string,
-): Promise<{ ok: true; actor: StaffActor; userId: string; view: NonNullable<Awaited<ReturnType<typeof readDocument>>> & { file: NonNullable<DocumentFile> }; bytes: Uint8Array } | Failure> {
+): Promise<(OwnUpload & { bytes: Uint8Array }) | Failure> {
+  const own = await ownUpload(slug, documentId, wanted, notWanted);
+  if (!own.ok) return own;
+  const { schoolId, supabase } = own.actor;
+  const row = await supabase.from("files").select("storage_path").eq("id", own.view.file.id).eq("school_id", schoolId).maybeSingle();
+  if (row.error) return failed("try_again");
+  if (!row.data) return { ok: false, error: words.fileGone };
+  try {
+    const got = await createAdminClient().storage.from(WORKSPACE_BUCKET).download(row.data.storage_path);
+    if (got.error || !got.data) throw got.error ?? new Error("no file");
+    return { ...own, bytes: new Uint8Array(await got.data.arrayBuffer()) };
+  } catch (e) {
+    console.error("[documents] couldn't fetch the upload:", e);
+    return failed("try_again");
+  }
+}
+
+type OwnUpload = { ok: true; actor: StaffActor; userId: string; view: NonNullable<Awaited<ReturnType<typeof readDocument>>> & { file: NonNullable<DocumentFile> } };
+
+/** The person's own upload of a kind that can be made into something, or why not: the same rule for every kind of file. */
+async function ownUpload(slug: string, documentId: string, wanted: (contentType: string) => boolean, notWanted: string): Promise<OwnUpload | Failure> {
   if (!isUuid(documentId)) return { ok: false, error: words.gone };
   const g = await gate(slug);
   if (!g.ok) return g;
@@ -1159,18 +1290,7 @@ async function ownUploadBytes(
   if (view.kind !== "upload" || !file || !wanted(file.contentType)) return { ok: false, error: notWanted };
   if (view.deletedAt) return failed("deleted");
   if (view.access !== "own") return { ok: false, error: FILE_WORDS.notYourUpload };
-
-  const row = await supabase.from("files").select("storage_path").eq("id", file.id).eq("school_id", schoolId).maybeSingle();
-  if (row.error) return failed("try_again");
-  if (!row.data) return { ok: false, error: words.fileGone };
-  try {
-    const got = await createAdminClient().storage.from(WORKSPACE_BUCKET).download(row.data.storage_path);
-    if (got.error || !got.data) throw got.error ?? new Error("no file");
-    return { ok: true, actor: g.actor, userId, view: { ...view, file }, bytes: new Uint8Array(await got.data.arrayBuffer()) };
-  } catch (e) {
-    console.error("[documents] couldn't fetch the upload:", e);
-    return failed("try_again");
-  }
+  return { ok: true, actor: g.actor, userId, view: { ...view, file } };
 }
 
 /**
@@ -1192,6 +1312,29 @@ export async function makeDocumentFromUpload(slug: string, input: { documentId: 
   await ledger(actor, made.value, "document.made_from_upload", { from: view.id });
   refreshWorkspace();
   return { ok: true, value: { documentId: made.value, picturesLeftOut: read.picturesLeftOut } };
+}
+
+/**
+ * "Make a Rahat document" from an uploaded PDF (audit F-271). The person's own
+ * browser has read the PDF into blocks (lib/documents/reading/pdf.ts), so the
+ * file is not fetched here; what it read is checked by the document's own
+ * rules, as every page the editor saves is, and anything they do not know (a
+ * link, a script, a picture kept elsewhere) is refused. The document is saved
+ * in the person's own Workspace with the PDF kept beside it, unchanged.
+ */
+export async function makeDocumentFromPdf(slug: string, input: { documentId: string; body: unknown }): Promise<{ ok: true; value: { documentId: string } } | Failure> {
+  const own = await ownUpload(slug, input?.documentId, (type) => type === PDF_TYPE, FILE_WORDS.notPdf);
+  if (!own.ok) return own;
+  const { actor, view } = own;
+
+  const read = checkDocumentBody(input.body);
+  if (!read.ok) return { ok: false, error: FILE_WORDS.unreadable };
+  if (!fitsBody(read.body)) return { ok: false, error: FILE_WORDS.pdfProblems.too_large };
+  const made = await createDocument(actor.supabase, { schoolId: actor.schoolId, title: view.title, body: read.body as Json, fileId: view.file.id });
+  if (!made.ok) return failed(made.refusal);
+  await ledger(actor, made.value, "document.made_from_upload", { from: view.id });
+  refreshWorkspace();
+  return { ok: true, value: { documentId: made.value } };
 }
 
 export type MadeSheet = { documentId: string; report: ImportReport };

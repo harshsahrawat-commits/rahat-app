@@ -3,8 +3,8 @@
  * (components/app/SideMenu.tsx): Your Class, Classes, Marks, Remarks,
  * Notices, Substitution, Timetable, Admissions, Salaries and School set-up appear only to
  * those who use them. Board circulars has no row yet (it is reached from
- * the items and the principal's home), but its place says who may pin it
- * and whom Rahat's bar may open it for.
+ * the items and the principal's home), nor has Transport, but their places say
+ * who may pin them and whom Rahat's bar may open them for.
  * The layout draws the menu and the Quick links from it, and Rahat's bar
  * opens only a page the person's own menu would lead to (lib/agent/pages.ts),
  * so the two never disagree.
@@ -17,6 +17,7 @@
 import type { QuickLinkReach } from "@/lib/habits/quick-links";
 import { isAdminRole } from "@/lib/roles";
 import { isCbse } from "@/lib/attendance-rules/setup";
+import { isNoticeAudience } from "@/lib/notices/compose";
 import type { createClient } from "@/lib/supabase/server";
 import { seesClasses as classesFor } from "./classes/read";
 import { entersTimetableAt } from "./admin/timetable/access";
@@ -39,7 +40,7 @@ export async function readMenuReach(
   // Classes, every Class's live view with its Sections' report cards inside,
   // is the principal's and the admin's (Harsh, 3 November 2026).
   const seesClasses = classesFor(role);
-  const [read, audiences, classTeacher, marking, seeing, teaching, paying, keeping, arranging, timetabling, boards, school] = await Promise.all([
+  const [read, audiences, classTeacher, marking, seeing, teaching, paying, keeping, transporting, arranging, timetabling, boards, school] = await Promise.all([
     // Admissions (docs/admissions.md) are set up by the admin and whoever
     // holds "admit children"; remarks need "Write remarks about children".
     codes ? Promise.resolve(null) : supabase.rpc("my_codes", { s: schoolId }),
@@ -65,16 +66,20 @@ export async function readMenuReach(
     // children" and is a Class teacher or teaches a group today, the lists
     // the picker shows (the owner, 30 October 2026).
     supabase.rpc("groups_i_teach"),
-    // Salaries, every employee's pay, for whoever looks after salaries today
-    // and the school's admin (#1051): the database's own answer,
-    // schools_i_pay(), which the page asks too and which payslips' read rule
-    // keeps (docs/pay.md; the owner's 3a).
-    supabase.rpc("schools_i_pay"),
+    // Salaries, every employee's pay, for whoever looks after salaries today,
+    // whoever the admin let see them (audit F-017, b22) and the school's admin
+    // (#1051): the database's own answer, schools_i_see_pay(), which the page
+    // asks too and which payslips' read rule keeps (docs/pay.md; the owner's 3a).
+    supabase.rpc("schools_i_see_pay"),
     // Fees, the school's fee plan, for whoever keeps fees and the admin while
     // the school uses Rahat's fees: the database's own answer,
     // schools_i_keep_fees(), which the fee tables' write rules keep
     // (docs/fees.md; the owner, 21 December 2026).
     supabase.rpc("schools_i_keep_fees"),
+    // Transport, the school's buses, for whoever keeps transport and the admin
+    // while the school uses it in Rahat: the database's own answer, which the
+    // Transport pages ask too (docs/transport.md; the owner, 22 December 2026).
+    supabase.rpc("schools_i_keep_transport"),
     // Cover, who is away and who covers, for whoever arranges cover for some
     // Section of this school today: the Substitution in Charge of some Classes,
     // the principal for any Class without one, or the admin for every Section
@@ -98,7 +103,8 @@ export async function readMenuReach(
   ]);
   const held: readonly string[] | null = codes ?? (read && !read.error ? (read.data ?? []) : null);
   const runsAdmissions = isAdmin || Boolean(held?.includes("pupils.admit"));
-  const writesNotices = !audiences.error && (audiences.data ?? []).length > 0;
+  // An audience the database offers before this app has its words is left out, as the Notices page leaves it out.
+  const writesNotices = !audiences.error && (audiences.data ?? []).some((a) => isNoticeAudience(a.audience));
   const isClassTeacher = !classTeacher.error && (classTeacher.data ?? []).length > 0;
   // The principal and the admin reach every Section's results through
   // Classes, so Marks is theirs only when they keep a group's marks
@@ -109,8 +115,9 @@ export async function readMenuReach(
   const writesRemarks = Boolean(held?.includes("remarks.write")) && (isClassTeacher || (!teaching.error && (teaching.data ?? []).length > 0));
   const looksAfterSalaries = !paying.error && (paying.data ?? []).includes(schoolId);
   const keepsFees = !keeping.error && (keeping.data ?? []).includes(schoolId);
+  const keepsTransport = !transporting.error && (transporting.data ?? []).includes(schoolId);
   // boards_i_follow() answers for all the person's schools, so this school's own tick and board are asked too.
   const followsBoard =
     Boolean(held?.includes("circulars.receive")) && !boards.error && (boards.data ?? []).length > 0 && !school.error && isCbse(school.data?.board);
-  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, writesRemarks, writesNotices, looksAfterSalaries, keepsFees, arrangesCover: arranging, entersTimetable: timetabling, followsBoard };
+  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, writesRemarks, writesNotices, looksAfterSalaries, keepsFees, keepsTransport, arrangesCover: arranging, entersTimetable: timetabling, followsBoard };
 }

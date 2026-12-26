@@ -44,11 +44,7 @@ export type SendEmailInput = {
   text: string;
   html?: string;
   attachments?: readonly EmailAttachment[];
-  /**
-   * Makes a send tried again the same email: Resend sends one email for a key
-   * within 24 hours and answers a retry with the first answer (its
-   * Idempotency-Key header, read through Context7). At most 256 characters.
-   */
+  /** Resend sends one email for a key in 24 hours (its Idempotency-Key header, read through Context7 on 23 December 2026). */
   idempotencyKey?: string;
 };
 /** An email whose replies come back to an address of its own (an email of questions, A9). */

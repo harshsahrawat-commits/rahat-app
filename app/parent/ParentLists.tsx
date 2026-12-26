@@ -8,8 +8,8 @@
  * as any staff page does (GET /api/parent/waiting).
  *
  * A read that failed is kept as a failure, never as empty lists: a parent
- * must not be told nothing waits when Rahat does not know. "I know" and Clear
- * take the item out here as soon as the endpoint has stored the clear, so the
+ * must not be told nothing waits when Rahat does not know. Clear takes the item
+ * out here as soon as the endpoint has stored the clear, so the
  * bell and the page drop it together; so does Done on a notice's own page,
  * which stores itself (ParentNotice.tsx).
  *
@@ -90,6 +90,7 @@ export default function ParentListsProvider({ children }: { children: React.Reac
 
   const clear = useCallback(
     async (item: { schoolId: string; key: string }) => {
+      // delete-confirm-allow: hides the item from this parent's own list; nothing is deleted.
       const done = await clearListItem(item.schoolId, item.key);
       if (!done.ok) return done.error;
       drop(item);
