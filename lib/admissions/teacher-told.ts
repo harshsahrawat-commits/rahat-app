@@ -7,11 +7,12 @@
  * pages.
  */
 
+/** `no_class_teacher` also stands for one who has left or has not joined the school yet (#1760), so its words say "at work". */
 export type TeacherTold = "sent" | "no_class_teacher" | "not_sent";
 
 export const TEACHER_TOLD_WORDS: Record<TeacherTold, string> = {
   sent: "Their Class teacher was emailed about the new child.",
-  no_class_teacher: "Their Section has no Class teacher yet, so nobody was emailed about the new child.",
+  no_class_teacher: "Their Section has no Class teacher at work yet, so nobody was emailed about the new child.",
   not_sent: "Couldn't email their Class teacher about the new child. Tell them another way.",
 };
 
@@ -22,7 +23,7 @@ export const TEACHER_TOLD_WORDS: Record<TeacherTold, string> = {
  */
 export const TEACHER_CORRECTED_WORDS: Record<TeacherTold, string> = {
   sent: "The Class teacher was emailed that the child is not joining after all. Please tell the family yourself.",
-  no_class_teacher: "The Section has no Class teacher, so nobody was emailed a correction. Please tell the family yourself.",
+  no_class_teacher: "The Section has no Class teacher at work yet, so nobody was emailed a correction. Please tell the family yourself.",
   not_sent: "Couldn't email the Class teacher that the child is not joining. Tell them another way, and tell the family.",
 };
 

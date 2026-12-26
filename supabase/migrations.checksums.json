@@ -323,6 +323,7 @@
     "20261226000000_a_familys_late_question_skips_the_childs_own_parent.sql": "sha256:fd8e21d5b80fab9e8d83a190792197616d2ae88b79f577112ef31650b472f52d",
     "20261226010000_work_is_handed_on_only_to_staff_who_have_joined.sql": "sha256:0628291a0bd1baede875eec1595f4f18d634c617a34401a6c0205552d8b1d6f2",
     "20261226040000_a_parent_on_the_staff_reads_the_same_children_on_both_sides.sql": "sha256:485398ed7ae114c462db6acdfa6393c6542de69d257c79c83096b185359eeec6",
+    "20261226060000_questions_and_substitutions_wait_for_nobody_before_their_joining_day.sql": "sha256:f4c089b492d1abc0126fe410ba4d97d46761c197a7a9725dee5cf8647ae7fc7f",
     "20261226080000_a_save_from_an_older_tab_gets_its_answer.sql": "sha256:ad19dde3803a8a5452c452f5f6ceab5b36402508259fc9691d4f0e81681c26f4",
     "20261226100000_a_leave_approver_counts_every_class_handed_over.sql": "sha256:688d3d5beb1f970c019730375e1daf5a90c1ee46ec3871469b48b32c069a7af8",
     "20261226110000_own_familys_certificate_request_left_to_others.sql": "sha256:bb3b2262e8e688c1d90168753ed4e75b7b78d77066538da95e9f0af264bcea7e",
@@ -335,6 +336,7 @@
     "20261227070000_a_late_fee_needs_the_librarians_word.sql": "sha256:9b1deaef48b2f8193c62767c01d50057d74ef5780d6cb7c7a3812d8e968f04a5",
     "20261227090000_tables_grant_only_what_the_app_uses.sql": "sha256:65abfebf4570912fbc0647667b60e6924459c184e31e345a23548e15ea363ba4",
     "20261227110000_last_admin_and_thanks_after_hand_on.sql": "sha256:c99845c8a0124c465a0ab466f6430001d9775372d104db716a5eb6f8469c560a",
+    "20261227160000_a_leavers_files_open_from_the_new_teachers_joining_day.sql": "sha256:576993a03c693fc2a5cba81169cba073d8ee523372852cfe55bb3d20c0bf6431",
     "20261227170000_section_allotment_holder_sees_incoming_childrens_published_marks.sql": "sha256:398a0c7f180f537f16c7b09916a8f322bdbe518492a7acaeaca7d8a746ec24e0"
   }
 }

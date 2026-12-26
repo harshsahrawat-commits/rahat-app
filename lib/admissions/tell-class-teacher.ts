@@ -7,7 +7,8 @@
  * Best effort, like the parent's welcome: the child is admitted whatever
  * happens here, and the teacher's home page shows the child under "New in
  * your classes" anyway. Nothing here throws. A Section with no Class teacher,
- * or one who has left, means no email. The address is the one the teacher
+ * one who has left, or one whose own joining day is still ahead (#1760: they
+ * read no child before it, #1580), means no email. The address is the one the teacher
  * signs in with, read from the sign-in itself because a person may change it
  * (as for parents, parent-sign-in-state.ts); a teacher without a sign-in is
  * written to at the email the school recorded, without the line about their
@@ -112,8 +113,9 @@ type Teacher = { to: string; fullName: string; signsIn: boolean };
 
 /**
  * Who to write to as a Section's Class teacher on a day: the latest holder
- * that day who has not left by it, at the address they sign in with, or the
- * school's record of their email. Throws on a failed read; its callers catch.
+ * that day who has not left by it and has joined by today, when the email
+ * would reach them (#1760; the admin account works before its joining day), at
+ * the address they sign in with, or the school's record of their email. Throws on a failed read; its callers catch.
  */
 async function classTeacherToWrite(
   { supabase, schoolId }: Pick<StaffActor, "supabase" | "schoolId">,
@@ -135,12 +137,13 @@ async function classTeacherToWrite(
   if (!held.data) return "no_class_teacher";
   const teacher = await supabase
     .from("staff")
-    .select("full_name, email, user_id, left_on")
+    .select("full_name, email, user_id, role, joined_on, left_on")
     .eq("id", held.data.staff_id)
     .eq("school_id", schoolId)
     .maybeSingle();
   if (teacher.error) throw teacher.error;
   if (!teacher.data || (teacher.data.left_on && teacher.data.left_on < on)) return "no_class_teacher";
+  if (teacher.data.role !== "admin" && teacher.data.joined_on && teacher.data.joined_on > todayInIndia()) return "no_class_teacher";
   const signsIn = teacher.data.user_id !== null;
   const to = (signsIn ? await signInAddress(teacher.data.user_id!) : null) ?? teacher.data.email;
   if (!to) return "not_sent";

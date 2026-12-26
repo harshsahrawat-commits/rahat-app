@@ -14,6 +14,7 @@ vi.mock("@/lib/email/child-not-joining", () => ({ sendChildNotJoiningEmail: mock
 vi.mock("./parent-sign-in-state", () => ({ signInAddress: mockSignInAddress }));
 vi.mock("@/lib/attendance/register", () => ({ todayInIndia: mockToday }));
 
+import { TEACHER_TOLD_WORDS } from "./teacher-told";
 import { tellClassTeacher, tellClassTeacherTakenBack } from "./tell-class-teacher";
 
 const SCHOOL = "school-1";
@@ -89,6 +90,25 @@ describe("telling the Class teacher", () => {
       await tellClassTeacher(actor({ "staff.select": { data: { full_name: "Gone", email: "gone@x.test", user_id: null, left_on: "2026-09-30" } } }), CHILD),
     ).toBe("no_class_teacher");
     expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("writes to nobody while the Section's Class teacher, Mrs Iyer, has a joining day still ahead, and says there is no Class teacher at work yet; from that day it writes to her (#1760)", async () => {
+    const iyer = (joinedOn: string | null, role = "teacher") => ({
+      "staff.select": { data: { full_name: "Mrs Iyer", email: "iyer@dev-school.test", user_id: null, left_on: null, joined_on: joinedOn, role } },
+    });
+    expect(await tellClassTeacher(actor(iyer("2026-10-07")), CHILD)).toBe("no_class_teacher");
+    // 4-A does have a Class teacher, so the office is not told that it has none.
+    expect(TEACHER_TOLD_WORDS.no_class_teacher).toBe("Their Section has no Class teacher at work yet, so nobody was emailed about the new child.");
+    // Also for a child who starts after she joins: she has not started when the email would reach her.
+    expect(
+      await tellClassTeacher(actor({ ...iyer("2026-10-07"), "enrollments.select": { data: { valid_from: "2026-10-12", session_id: "sess-1" } } }), CHILD),
+    ).toBe("no_class_teacher");
+    expect(await tellClassTeacherTakenBack(actor(iyer("2026-10-07")), { ...CHILD, firstDay: "2026-10-12" })).toBe("no_class_teacher");
+    expect(mockSend).not.toHaveBeenCalled();
+    expect(mockSendCorrection).not.toHaveBeenCalled();
+    expect(await tellClassTeacher(actor(iyer("2026-10-06")), CHILD)).toBe("sent");
+    // The admin account works before its joining day (#1580).
+    expect(await tellClassTeacher(actor(iyer("2026-10-07", "admin")), CHILD)).toBe("sent");
   });
 
   it("writes how it went in the ledger, with ids and the outcome and never an address (#324)", async () => {
