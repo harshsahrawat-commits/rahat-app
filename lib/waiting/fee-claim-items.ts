@@ -36,5 +36,6 @@ export function feeClaimItems(child: { id: string; fullName: string }, claims: r
       arrivedAt: c.statusAt,
       href: "/parent/fees",
       action: FEE_CLAIM_ITEM_COPY.open,
+      keptByClearAll: true,
     }));
 }

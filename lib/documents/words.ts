@@ -90,6 +90,7 @@ export const DOCUMENTS_WORDS = {
     waiting: "This document is waiting to be issued, so it can't be changed. Press Take back to change it.",
     signing: "This document was sent for signing, so it can't be changed while signatures are collected. To change it, withdraw the signing and send the new version.",
     picture: "A picture on these slides isn't one you can open. Remove it, then add it again from your computer or your Workspace.",
+    letter_being_written: "Someone else is now writing a relieving letter about this person, so this one can't come back. Ask them to share theirs with you.",
     try_again: COULDNT_REACH,
   } satisfies Record<DocumentsRefusal, string>,
 } as const;
@@ -506,6 +507,9 @@ export const ISSUE_WORDS = {
     replaced: (number: string) =>
       `${number} can't be replaced by this: it was corrected already, or it is of another kind or child. Untick "This replaces ${number}" to issue it as a separate document.`,
     cardStanding: "This child already has a report card for this term, issued a moment ago. Reload the page: issuing again then replaces it.",
+    /** start_issue() or finish_issue() refused a second relieving letter about the same person (documents_letter_standing, audit F-062). */
+    letterStanding:
+      'This person already has a relieving letter, issued or being signed, and only one can stand. Reload the page and issue this one as its correction, with "This replaces" ticked; one being signed is completed or withdrawn first.',
     cardTerm: "This term isn't one of the current session's, so its report cards can't be issued. Reload the page.",
   },
   strip: {
@@ -782,6 +786,8 @@ Rahat, for ${d.school}`,
     notCompleted: (number: string) =>
       `Every signature is in, but Rahat couldn't finish ${number} just now. Press Complete to try again.`,
     replacedMeanwhile: "The document this corrects was corrected again meanwhile. Withdraw this signing.",
+    /** complete_signing() refused: another relieving letter about the same person stands (documents_letter_standing, audit F-062). */
+    letterStanding: "Another relieving letter about this person was issued meanwhile, and only one can stand. Withdraw this signing, then correct the issued one if it needs this text.",
     image: "A signature photo is a PNG or JPEG of up to 5 MB.",
   },
 } as const;

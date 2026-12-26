@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-12-26 at f21423a7
+verified: 2026-12-26 at 336cf02
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -378,13 +378,13 @@ detail) wait for them.
 | # | Ask the school | Decision behind it | Until answered |
 | --- | --- | --- | --- |
 | 13 | Which documents must follow a set layout (report card, transfer certificate, others)? Please share an example of each. | F-156, 5 Dec. A layout comes from the week, from the admin's upload, or from a member of staff with a task. | Rahat's own layouts. |
-| 14 | Who issues each document: report card, transfer certificate, relieving letter, character certificate, others? | F-123, F-062, F-066, 5 Dec. Examples: report card by the Class teacher's approval; transfer certificate by the office or HR; relieving letter by whoever the school gives it to. | Each kind has its own issue tick, given through a kind of staff or to one person (built, migration `20261221230000`). Until the school answers, the principal issues every kind but the relieving letter and the admin issues every kind. Making a relieving letter stays the admin's: who makes it is not built, so that answer is kept in the school's rulebook. |
+| 14 | Who issues each document: report card, transfer certificate, relieving letter, character certificate, others? | F-123, F-062, F-066, 5 Dec. Examples: report card by the Class teacher's approval; transfer certificate by the office or HR; relieving letter by whoever the school gives it to. | Each kind has its own issue tick, given through a kind of staff or to one person (built, migration `20261221230000`). Until the school answers, the principal issues every kind but the relieving letter and the admin issues every kind. Whoever issues relieving letters makes them too (migration `20261223160000`, audit F-062), so the school's answer for the relieving letter covers both. |
 | 15 | Whose signatures does your school need on a transfer certificate? | F-066, 5 Dec. Harsh does not know the legal rule; the school tells us. | Class teacher, "Checked by" and principal (as built). |
-| 16 | What goes in the package given to a leaving child's new school? | F-097, 5 Dec. Differs by school. | Cover page, transfer certificate, report cards, this session's progress, and as built a character certificate as a fifth part when the school has one (F-097 gives it separately; not built yet). |
+| 16 | What goes in the package given to a leaving child's new school? | F-097, 5 Dec. Differs by school. | Cover page, transfer certificate, report cards and this session's progress; a character certificate is given separately (F-097, built in migration `20261223170000`). A school that wants it in the package says so here. |
 | 17 | Is a transfer certificate held back for unpaid fees, or issued anyway? | F-021, 5 Dec. Each school chooses; no default. | No default: the school must choose. |
 | 18 | What are your fee heads, and which concessions do you give (siblings, staff children, others)? | Office and Accounts release, 2 Dec. Per-school settings asked in the week. Fees are not built yet. | Waits for fees. |
 | 19 | Who follows up a family that has not paid after the automatic reminders? | F-024, 5 Dec. Reminders go out by themselves; after 3 days without an answer Accounts calls or writes on WhatsApp. | Accounts. |
-| 20 | How many days' notice does staff give, the same for everyone or different for each kind of staff? | F-153, 5 Dec. Built: one number for the whole staff; per-kind is not built. | One number. |
+| 20 | How many days' notice does staff give, the same for everyone or different for each kind of staff? | F-153, 5 Dec. Built: one number for the whole staff in School set-up › Settings › Notice period, and a kind of staff can have its own on its card under Staff › Kinds of account (migration `20261223180000`). | One number. |
 | 21 | How many days' notice does a family give before a child leaves? | `docs/leaving.md`, 5 Dec. A shorter notice warns and is never refused. | One number for the whole school (built). |
 | 22 | How many days can a leaver still open their own things after the last day? Staff: payslips, own files. Families: the child's pages and documents. | F-063 (staff), #1187 (families). Both built: the admin sets them in School set-up › Settings › Notice period, "Staff access" (0 to 14) and "Family access" (0 to 365, migration `20261223140000`); a dismissal or a sudden resignation uses the staff number (F-064). | Staff 2 days, families 90. |
 | 23 | Who moves children into next year's Sections, and who decides each child's Section? | F-172, 5 Dec. A teacher the admin chooses holds the allotment job. | No default: the admin names the teacher. |

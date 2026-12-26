@@ -532,6 +532,7 @@ export function visitsFor(routes, ids) {
     "/[school]/handover/[staffId]": `/${SCHOOL}/handover/${ids.staffId}`,
     // The seed holds no house, club or team: the page's "doesn't exist" for everyone.
     "/[school]/clubs/[studentGroupId]": `/${SCHOOL}/clubs/${NOWHERE}`,
+    "/[school]/clubs/[studentGroupId]/children": `/${SCHOOL}/clubs/${NOWHERE}/children`,
     // The sample teacher's page, which every member of staff opens.
     "/[school]/staff/[staffId]": `/${SCHOOL}/staff/${ids.staffId}`,
     "/[school]/classes/attendance-rules/[ruleId]": ids.ruleAddress ?? `/${SCHOOL}/classes/attendance-rules/${NOWHERE}`,

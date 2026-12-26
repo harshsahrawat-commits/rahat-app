@@ -33,7 +33,17 @@ function words(node: unknown): string {
 }
 
 describe("the office's line about Aarav's school transfer package", () => {
-  it("Aarav's school transfer package: 4 of 5 ready, when only the cover page is still to come", () => {
+  it("Aarav's school transfer package: 3 of 4 ready, when only the cover page is still to come; the four parts are the TC, report cards, progress record and cover page (Harsh, 5 December 2026, audit F-097)", () => {
+    const rows = [
+      row("transfer_certificate", true, true, "NGPS/CT/2026-27/0004"),
+      row("report_cards", true, true),
+      row("progress_record", true, true, "NGPS/PR/2026-27/0001"),
+      row("cover_page", true, false),
+    ];
+    expect(packageLine("Aarav", rows)).toBe("Aarav's school transfer package: 3 of 4 ready");
+  });
+
+  it("a character certificate is given separately: even a row naming one printed for Aarav is no part of his package, still 3 of 4 (audit F-097, in place of '4 of 5')", () => {
     const rows = [
       row("transfer_certificate", true, true, "NGPS/CT/2026-27/0004"),
       row("report_cards", true, true),
@@ -41,24 +51,23 @@ describe("the office's line about Aarav's school transfer package", () => {
       row("character_certificate", true, true, "NGPS/CT/2026-27/0005"),
       row("cover_page", true, false),
     ];
-    expect(packageLine("Aarav", rows)).toBe("Aarav's school transfer package: 4 of 5 ready");
+    expect(packageLine("Aarav", rows)).toBe("Aarav's school transfer package: 3 of 4 ready");
+    expect(packageParts(rows).map((p) => p.name)).toEqual(["Transfer certificate", "Report cards", "Progress record for this session", "Cover page"]);
   });
 
-  it("at a school with no character certificate, it counts only the documents that apply: 3 of 4", () => {
+  it("for Aarav with no report cards, it counts only the documents that apply: 2 of 3 (audit F-097: in place of the school with no character certificate)", () => {
     const rows = [
       row("transfer_certificate", true, true),
-      row("report_cards", true, true),
+      row("report_cards", false, false),
       row("progress_record", true, true),
-      row("character_certificate", false, false),
       row("cover_page", true, false),
     ];
-    expect(packageLine("Aarav", rows)).toBe("Aarav's school transfer package: 3 of 4 ready");
+    expect(packageLine("Aarav", rows)).toBe("Aarav's school transfer package: 2 of 3 ready");
   });
 
   it("lists each document that applies in the plan's order, and says the progress record and cover page come on his last day while they wait", () => {
     const rows = [
       row("cover_page", true, false),
-      row("character_certificate", false, false),
       row("progress_record", true, false),
       row("report_cards", false, false),
       row("transfer_certificate", true, false),
@@ -190,7 +199,6 @@ describe("the family's school transfer package in Documents", () => {
     { ...row("transfer_certificate", true, true, "NGPS/CT/2026-27/0004"), issue_id: "tc" },
     row("report_cards", true, true),
     { ...row("progress_record", true, true, "NGPS/PR/2026-27/0001"), issue_id: "pr" },
-    row("character_certificate", false, false),
     { ...row("cover_page", true, true, "NGPS/TP/2026-27/0001"), issue_id: "tp" },
   ];
   const doc = (id: string, kind: string, replacedBy: string | null = null, number = `N-${id}`, title = kind === "certificate" ? "Transfer certificate" : kind) => ({ id, kind, number, title, replacedBy });
@@ -210,15 +218,20 @@ describe("the family's school transfer package in Documents", () => {
     expect(familyPackage("Aarav", rows, docs)?.ids).toEqual(["tp", "tc", "rc1", "pr"]);
   });
 
-  it("a combined \"Transfer Certificate cum Character Certificate\" goes into Aarav's download once", () => {
+  it("a combined \"Transfer Certificate cum Character Certificate\" goes into Aarav's download once, as his TC", () => {
     const both = [
       { ...row("transfer_certificate", true, true, "NGPS/CT/2026-27/0004"), issue_id: "tc" },
       row("report_cards", false, false),
       { ...row("progress_record", true, true, "NGPS/PR/2026-27/0001"), issue_id: "pr" },
-      { ...row("character_certificate", true, true, "NGPS/CT/2026-27/0004"), issue_id: "tc" },
       { ...row("cover_page", true, true, "NGPS/TP/2026-27/0001"), issue_id: "tp" },
     ];
     expect(familyPackage("Aarav", both, [doc("tp", "transfer_cover"), doc("tc", "certificate"), doc("pr", "progress_record")])?.ids).toEqual(["tp", "tc", "pr"]);
+  });
+
+  it("a character certificate Aarav's family has been shown is not in his one-file download and is not counted: it is given separately, 4 of 4 (Harsh, 5 December 2026, audit F-097)", () => {
+    const withCharacter = [...rows, { ...row("character_certificate", true, true, "NGPS/CT/2026-27/0005"), issue_id: "cc" }];
+    const docs = [doc("tp", "transfer_cover"), doc("pr", "progress_record"), doc("tc", "certificate"), doc("cc", "certificate", null, "NGPS/CT/2026-27/0005", "Character certificate"), doc("rc1", "report_card")];
+    expect(familyPackage("Aarav", withCharacter, docs)).toEqual({ line: "Aarav's school transfer package: 4 of 4 ready", ids: ["tp", "tc", "rc1", "pr"] });
   });
 
   it("for a parent who also works in the office, counts as ready only what Aarav's family has been shown: his TC printed but not shown leaves 3 of 4", () => {
