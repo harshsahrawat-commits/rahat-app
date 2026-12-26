@@ -69,17 +69,26 @@ export function freshNext(voice: SheetVoice, children: SheetChild[]): SheetVoice
  * The dictation once a spoken mark turned out not to be saved (the sheet
  * refused it, or the connection failed): "undo" no longer takes it back, and
  * if it was the latest, roll order's place goes back to where it was, so the
- * child is filled next again.
+ * child is filled next again. `since` is how many marks were spoken for the
+ * same child after it: those stand.
  */
-export function notSavedOnSheet(voice: SheetVoice, studentId: string): SheetVoice {
+export function notSavedOnSheet(voice: SheetVoice, studentId: string, since = 0): SheetVoice {
   const d = voice.dictation;
-  const at = d.saved.map((s) => s.studentId).lastIndexOf(studentId);
-  if (at < 0) return voice;
+  const at = d.saved.flatMap((s, k) => (s.studentId === studentId ? [k] : [])).at(-1 - since);
+  if (at === undefined) return voice;
   const latest = at === d.saved.length - 1;
   const next = latest && d.rollOrder ? (d.saved[at].nextBefore ?? d.next) : d.next;
   // Where the place was not known before that mark, it is not known now, whatever was said since.
   const held = d.held || d.saved[at].heldBefore;
   return { ...voice, dictation: { ...d, saved: d.saved.filter((_, k) => k !== at), next, held } };
+}
+
+/**
+ * The voice when she presses "Speak marks" again: neither a name left hanging
+ * nor the last whole number is joined to what she says now.
+ */
+export function pressedAgain(voice: SheetVoice): SheetVoice {
+  return { leftover: "", dictation: { ...voice.dictation, lastWhole: null } };
 }
 
 /** A mark whose name fits no child on the sheet. */
@@ -99,7 +108,7 @@ export function pickedOnSheet(voice: SheetVoice, children: SheetChild[], student
   const before = voice.dictation;
   const saved = markSaved(before, children, studentId);
   // "Aarav twenty", the tap, "and a half": the half belongs to the mark she tapped for.
-  const picked = latest && before.lastWhole !== null ? { ...saved, lastWhole: studentId } : saved;
+  const picked = latest && before.lastWhole !== null ? { ...saved, lastWhole: { ...before.lastWhole, studentId, saved: saved.saved.at(-1)! } } : saved;
   if (latest) return { ...voice, dictation: picked };
   return { ...voice, dictation: { ...picked, next: before.next === studentId ? picked.next : before.next, held: before.held } };
 }
