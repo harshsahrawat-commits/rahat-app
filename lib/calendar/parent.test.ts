@@ -158,6 +158,27 @@ describe("the family's School calendar", () => {
     expect(familyCalendar(children, rows, TODAY).days[0]).toEqual({ id: "ptm", kind: "ptm", name: "Parent-teacher meeting", startsOn: "2026-11-14", endsOn: "2026-11-14", studentIds: ["aarav", "riya"] });
   });
 
+  it("gives no time to a holiday such as the Diwali break, only to the PTM, when the school gives times by roll number", () => {
+    const times = { from: "09:00", per_slot: 15, minutes: 60 };
+    const rows = new Map([
+      [
+        "aarav",
+        [
+          row({}),
+          day("diwali", "closed", "Diwali break", "2026-11-09", "2026-11-11", true),
+          day("event", "event", "Sports day", "2026-11-12", "2026-11-12", true),
+          day("ptm", "ptm", "Parent-teacher meeting", "2026-11-14", "2026-11-14", true),
+        ],
+      ],
+    ]);
+    const cal = familyCalendar([{ id: "aarav", fullName: "Aarav Sharma" }], rows, TODAY, new Map([["aarav", [{ place_from: "2026-04-01", place_to: null, session_starts: "2026-04-01", roll_no: "16", ptm_times: times }]]]));
+    expect(cal.days.map((d) => [d.name, d.ptmTimes])).toEqual([
+      ["Diwali break", undefined],
+      ["Sports day", undefined],
+      ["Parent-teacher meeting", [{ studentId: "aarav", slot: { from: "10:00", to: "11:00", firstRoll: 16, lastRoll: 30 } }]],
+    ]);
+  });
+
   it("counts the roll number of the Section the child is in on the meeting day: Riya, roll number 3 in 3-A until 31 October and 20 in 3-B from 1 November, comes from 10 am on 14 November", () => {
     const times = { from: "09:00", per_slot: 15, minutes: 60 };
     const first = { place_from: "2026-04-01", place_to: "2026-10-31" };

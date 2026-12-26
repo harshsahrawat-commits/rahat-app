@@ -33,6 +33,9 @@ const toMinutes = (at: string) => {
 };
 const toClock = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
+/** The highest roll number wholeRoll reads: four digits. */
+export const MAX_ROLL = 9999;
+
 /** A roll number as a whole number from 1, or null for none, 0, "12A" and the like. */
 export function wholeRoll(roll: string | null): number | null {
   const text = (roll ?? "").trim();
@@ -50,6 +53,15 @@ export function ptmSlot(roll: string | null, times: PtmTimes): PtmSlot | null {
   const end = start + times.minutes;
   if (end >= DAY_MINUTES) return null;
   return { from: toClock(start), to: toClock(end), firstRoll: k * times.per_slot + 1, lastRoll: (k + 1) * times.per_slot };
+}
+
+/**
+ * The last roll number whose slot ends before midnight, the same test as
+ * ptmSlot(); 0 when not even the first slot does. Settings says it, so the
+ * admin knows where the times stop.
+ */
+export function lastRollWithTime(times: PtmTimes): number {
+  return Math.max(0, Math.floor((DAY_MINUTES - 1 - toMinutes(times.from)) / times.minutes)) * times.per_slot;
 }
 
 /** A Section's children by slot, the slots in order and each in roll-number order; those with no time at the end, by name. */
@@ -84,7 +96,7 @@ const slotWords = (slot: PtmSlot) => `${clockWords(slot.from)} to ${clockWords(s
 export const PTM_WORDS = {
   /** "10 am to 11 am (roll numbers 16 to 30)". */
   slot: slotWords,
-  /** A child the school gives no time to: their roll number is missing or not a whole number. */
+  /** A child the school gives no time to: their roll number is missing or not a whole number, or their slot would end after midnight. */
   noTime: "No time by roll number. Ask the Class teacher.",
   /** A family's line for one child on the meeting day. */
   familyLine: (name: string, slot: PtmSlot | null) =>
