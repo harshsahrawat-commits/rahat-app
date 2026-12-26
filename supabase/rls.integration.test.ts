@@ -49,6 +49,9 @@ import { mayDownloadRegister } from "../lib/attendance/register-download";
 import { preparedReplyKey } from "../lib/agent/prepare";
 import { DEFAULT_KINDS, PERMISSION_CODES } from "../lib/permissions/catalogue";
 import { abilityLastDay } from "../lib/permissions/ability-days";
+import { endsAfterFilter } from "../lib/school/still-running";
+import { staffCopy } from "../app/[school]/admin/staff/copy";
+import { readAbilityViews } from "../app/[school]/admin/staff/[staffId]/ability-views";
 import { seesFullHealth } from "../lib/school/health-readers";
 import { oneClassNamed } from "../lib/school/presets";
 import { familyLine, VISIT_OUTCOMES, VISIT_REASONS } from "../lib/medical-room/visits";
@@ -13617,7 +13620,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       for (const role of ["anon", "service_role"]) await expectDenied(role, "select * from staff_abilities");
     });
 
-    it("an ability ends once and otherwise never changes, and is never deleted", async () => {
+    it("an ability takes a last day, changes in nothing else, and is never deleted", async () => {
       const tpri = await staffOf(TPRI);
       await inTx(async (as) => {
         const id = await insId(
@@ -13640,12 +13643,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await inTx(async (as) => {
         const day = async (n: number) =>
           (await client.query<{ d: string }>("select ((now() at time zone 'Asia/Kolkata')::date + $1::integer)::text as d", [n])).rows[0]!.d;
+        const lastDay = await day(36);
         const id = await insId(
           "insert into staff_abilities (school_id, staff_id, code, given, valid_from, valid_to) values ($1, $2, 'health.manage', true, '2026-04-01', $3) returning id",
-          [S1, tpri, await day(36)],
+          [S1, tpri, lastDay],
         );
         const [sooner, later, yesterday, today] = [await day(10), await day(20), await day(-1), await day(0)];
+        // The page's date box and the action's filter, against the guard: a day one of them lets through is one it takes.
+        const [view] = await readAbilityViews(
+          createMockSupabase({ responses: {} }) as never,
+          S1,
+          today,
+          [{ id, code: "health.manage", given: true, scope: "school", class_level_ids: null, section_id: null, valid_from: "2026-04-01", valid_to: await day(36) }],
+          { copy: staffCopy(DEFAULT_TERMS), sentence: (code) => code, classNames: new Map(), sectionNames: new Map(), outweighed: () => undefined },
+        );
         await as(ADM);
+        for (const d of [yesterday, today, sooner, await day(36), await day(40)]) {
+          expect(endsAfterFilter(d)).toBe(`valid_to.is.null,valid_to.gt.${d}`);
+          const matched = await client.query<{ m: boolean }>("select valid_to is null or valid_to > $2::date as m from staff_abilities where id = $1", [id, d]);
+          const offered = d >= (view!.endFrom ?? view!.from) && matched.rows[0]!.m;
+          await client.query("savepoint each_day");
+          const refusal = await attempt("update staff_abilities set valid_to = $2 where id = $1", [id, d]);
+          const after = await client.query<{ d: string }>("select valid_to::text as d from staff_abilities where id = $1", [id]);
+          await client.query("rollback to savepoint each_day");
+          expect({ d, takes: refusal === null && after.rows[0]!.d !== lastDay }).toEqual({ d, takes: offered });
+        }
         const move = async (to: string | null) => (await attempt("update staff_abilities set valid_to = $2 where id = $1", [id, to]))?.hint ?? "moved";
         expect(await move(sooner)).toBe("moved");
         expect(await move(later)).toBe("ability_is_dated");

@@ -192,14 +192,17 @@ export async function endAbility(slug: string, abilityId: string, on: string, on
 
   /** Why the row as it now stands did not take the day. */
   const refused = async (): Promise<Refusal> => {
-    const now = await actor.supabase.from("staff_abilities").select("valid_to").eq("id", abilityId).eq("school_id", actor.schoolId).maybeSingle();
+    const now = await actor.supabase.from("staff_abilities").select("valid_from, valid_to").eq("id", abilityId).eq("school_id", actor.schoolId).maybeSingle();
     if (now.error) return failed("ability read", now.error);
     const to = now.data?.valid_to ?? null;
     if (!to) return { ok: false, error: copy.errors.gone };
     const today = todayInIndia();
     if (to < today) return { ok: false, error: copy.abilities.errors.alreadyEnded };
-    if (only?.onlyIfNoLastDay) return { ok: false, error: copy.abilities.errors.hasLastDay };
+    // Said before the card's line: the page the card points to takes no day for one ending today.
     if (to === today) return { ok: false, error: copy.abilities.errors.endsToday, field: "endsOn" };
+    if (only?.onlyIfNoLastDay) return { ok: false, error: copy.abilities.errors.hasLastDay };
+    // Before "today or later", which one yet to begin would refuse next.
+    if (day.day < now.data!.valid_from) return { ok: false, error: copy.errors.endsBeforeStarts, field: "endsOn" };
     if (day.day < today) return { ok: false, error: copy.abilities.errors.todayOrLater, field: "endsOn" };
     return { ok: false, error: copy.errors.alreadyEnds(dayInWords(to) ?? to), field: "endsOn" };
   };

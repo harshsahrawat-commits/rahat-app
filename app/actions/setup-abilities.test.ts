@@ -4,7 +4,7 @@ import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/t
 /**
  * Abilities for one person, with Supabase and the admin gate mocked. The
  * table's own rules (only the admin writes, never the admin or someone who
- * cannot sign in, this school's Classes and Sections, an end date set once)
+ * cannot sign in, this school's Classes and Sections, when a last day may move)
  * are proven in the RLS suite; here: the checks that come first, what is
  * written, the ledger, and the words for each refusal.
  */
@@ -18,7 +18,9 @@ vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin })
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
+import { staffCopy } from "@/app/[school]/admin/staff/copy";
 import { todayInIndia } from "@/lib/attendance/register";
+import { DEFAULT_TERMS } from "@/lib/terms";
 import { endAbility, recordAbility } from "./setup-abilities";
 
 const SCHOOL = "school-1";
@@ -215,5 +217,32 @@ describe("endAbility", () => {
   it("asks for today or a later day when the database refuses an earlier one for a permission with a last day ahead", async () => {
     setup({ "staff_abilities.update": { error: { code: "23514", hint: "ability_is_dated", message: "dated" } }, "staff_abilities.select": { data: { valid_to: "2099-01-31" } } });
     expect(await endAbility("sunrise", ROW, "2020-01-01")).toEqual({ ok: false, error: "Choose today or a later day.", field: "endsOn" });
+  });
+
+  const dated = { error: { code: "23514", hint: "ability_is_dated", message: "dated" } };
+
+  it("says a permission whose last day has passed has already ended", async () => {
+    setup({ "staff_abilities.update": dated, "staff_abilities.select": { data: { valid_from: "2020-01-01", valid_to: "2020-02-01" } } });
+    expect(await endAbility("sunrise", ROW, "2099-01-10")).toEqual({ ok: false, error: staffCopy(DEFAULT_TERMS).abilities.errors.alreadyEnded });
+  });
+
+  it("asks to try again when the permission cannot be read, and says it is no longer there only when it is gone", async () => {
+    setup({ "staff_abilities.update": { data: [] }, "staff_abilities.select": { error: { message: "down" } } });
+    const unread = await endAbility("sunrise", ROW, "2099-01-10");
+    expect(unread).toMatchObject({ ok: false });
+    expect(unread).not.toMatchObject({ error: staffCopy(DEFAULT_TERMS).errors.gone });
+    expect(unread).not.toMatchObject({ error: staffCopy(DEFAULT_TERMS).abilities.errors.alreadyEnded });
+    setup({ "staff_abilities.update": { data: [] }, "staff_abilities.select": { data: null } });
+    expect(await endAbility("sunrise", ROW, "2099-01-10")).toEqual({ ok: false, error: staffCopy(DEFAULT_TERMS).errors.gone });
+  });
+
+  it("tells a Rahat card for a permission that now ends today that it already ends today", async () => {
+    setup({ "staff_abilities.update": { data: [] }, "staff_abilities.select": { data: { valid_from: "2020-01-01", valid_to: todayInIndia() } } });
+    expect(await endAbility("sunrise", ROW, "2099-01-10", { onlyIfNoLastDay: true })).toEqual({ ok: false, error: "It already ends today.", field: "endsOn" });
+  });
+
+  it("says a permission yet to begin cannot end before it started, never to choose a day it would refuse", async () => {
+    setup({ "staff_abilities.update": dated, "staff_abilities.select": { data: { valid_from: "2099-01-10", valid_to: "2099-03-31" } } });
+    expect(await endAbility("sunrise", ROW, "2020-01-01")).toEqual({ ok: false, error: "It cannot end before it started.", field: "endsOn" });
   });
 });
