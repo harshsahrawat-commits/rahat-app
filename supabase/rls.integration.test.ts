@@ -51188,6 +51188,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("someone in the office who confirms Zoya is their child answers no request of her mother's, though the sign-in on their row before said she was not", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await alsoStaff(OFF);
+        const mrsKhan = await mother();
+        await as(mrsKhan);
+        const request = await ask();
+        await as(null);
+        // The wrong sign-in, on this row before, said "not my child"; that answer stays on the row (its sign-in stands in here).
+        const said = "update student_guardians set denied_at = now(), denied_by = $1, confirmed_at = null, confirmed_by = null where confirmed_by = $2 and student_id = $3";
+        expect((await client.query(said, [mrsKhan, OFF, s.stuPriA])).rowCount).toBe(1);
+        await as(OFF);
+        expect((await client.query("select parent_confirm_child($1,$2) ok", [S1, s.stuPriA])).rows[0].ok).toBe(true);
+        await refusedZoyasRequest(request);
+      });
+    });
+
     it("someone in the office who said Zoya is not their child answers what her mother asked, never what they asked themselves", async () => {
       await inTx(async (as) => {
         await as(null);
