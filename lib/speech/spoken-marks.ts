@@ -381,8 +381,8 @@ function partAt(ws: string[], i: number, maxMarks: number): { value: number | nu
 }
 
 // What a teacher says while she looks for the rest of a mark ("twenty, um, and a half"): the filler that joins no name
-// to a mark and ends none.
-const SOUNDS = new Set([PAUSE, ...FILLER].filter((w) => !BETWEEN.has(w) && !VERBS.has(w) && w !== "a"));
+// to a mark and ends none. "The", "so" and "now" open talk instead ("and now half sleeves are not allowed").
+const SOUNDS = new Set([PAUSE, ...FILLER].filter((w) => !BETWEEN.has(w) && !VERBS.has(w) && !["a", "the", "so", "now"].includes(w)));
 
 /**
  * Where a part of a mark can start at or after position i, over sounds and one "and", and whether it was said as a part

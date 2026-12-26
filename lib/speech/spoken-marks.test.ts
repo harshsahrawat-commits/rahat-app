@@ -761,6 +761,14 @@ describe("a spoken mark is read whole or not at all (#1863; the coordinator, 26 
     for (const talk of ["Okay, half of you sit down", "So half the class is late", "Now, half pants not allowed"]) expect([talk, said(`Harsh twenty. ${talk}`)[0]]).toEqual([talk, "harsh: 20"]);
   });
 
+  it("does not take \"the\", \"so\" or \"now\" for an \"um\": the talk after them leaves the mark before it", () => {
+    expect(said("Harsh twenty, and the fourth one is Viraj, forty")).toEqual(["harsh: 20", "nobody: 1", "viraj: 40"]);
+    expect(said("Harsh twenty. And now half sleeves are not allowed")).toEqual(["harsh: 20"]);
+    // After a pause the 20 is not taken back: there is no "undo".
+    const { dictation } = readSpokenMarks("Harsh twenty", SHEET, 50);
+    expect(readSpokenMarks("So three quarter sleeves are allowed", SHEET, 50, dictation).entries.map((e) => e.kind)).toEqual(["unclear"]);
+  });
+
   it("takes back only the mark whose half a pause cut off, never another child's", () => {
     const heard = readSpokenMarks("Viraj 40, Harsh twenty", SHEET, 50).dictation;
     // Harsh's mark was not saved after all (the connection failed), so there is nothing to take back.
