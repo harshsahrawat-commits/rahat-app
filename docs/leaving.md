@@ -681,6 +681,9 @@ A family's "90 days" in the rows below are the school's own number of days after
 | library_loans | issued_by | account | kept | A record of who gave the book. |  |
 | library_loans | allowed_by | account | kept | A record of who allowed the book in spite of a late fee (20261227070000). |  |
 | library_loans | ended_by | account | kept | A record of who took the book back or marked it lost. |  |
+| library_lost_charges | student_id | child | kept | The MRP of a library book he lost is owed as a late fee is, also when the book is marked lost after his last day (`library_mark_copy()`, 20261227150000). | `docs/library.md` |
+| library_lost_charges | waived_by | account | kept | A record of who waived it, or marked the book found, with the reason. |  |
+| library_lost_charges | paid_to | account | kept | A record of who took the money at the library. |  |
 | marks | student_id | child | kept | His marks are kept. A test held after his last day with a mark for him refuses the leaving. | `withdraw_student()` |
 | medical_visits | student_id | child | kept | His visits to the medical room are kept with his record; none is written after his last day (`staff_may_add_medical_visit()`), and his family reads them for its 90 days. | 20261223200000 |
 | medical_visits | written_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261223200000 |

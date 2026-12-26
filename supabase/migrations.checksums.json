@@ -316,6 +316,7 @@
     "20261226150000_a_bus_keeps_a_persons_two_stays_apart.sql": "sha256:84e398e0df03674bab6ac2843f865994def845453d9d1d82f71fb4c3164401a3",
     "20261226180000_library_in_the_menu_and_its_department.sql": "sha256:21af3acc86bb9060dfd2ba85a11a4ae7ac8c94322f1c3e5cd76109fa885580b9",
     "20261227070000_a_late_fee_needs_the_librarians_word.sql": "sha256:9b1deaef48b2f8193c62767c01d50057d74ef5780d6cb7c7a3812d8e968f04a5",
-    "20261227090000_tables_grant_only_what_the_app_uses.sql": "sha256:65abfebf4570912fbc0647667b60e6924459c184e31e345a23548e15ea363ba4"
+    "20261227090000_tables_grant_only_what_the_app_uses.sql": "sha256:65abfebf4570912fbc0647667b60e6924459c184e31e345a23548e15ea363ba4",
+    "20261227150000_a_lost_library_books_mrp.sql": "sha256:cc4204f3da49e2b11a07ee63fed18d4e693cd2b4c8f43c9742b4c94e0eb20562"
   }
 }
