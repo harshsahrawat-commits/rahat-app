@@ -20476,6 +20476,7 @@ export type Database = {
         }[]
       }
       staff_away_until: { Args: { p_day: string; p_staff: string; s: string }; Returns: string | null }
+      staff_has_joined: { Args: { s: string }; Returns: boolean }
       // Kept by hand as nullable: as parent_meetings, and only the organiser
       // is given whom they invited and who can't come.
       staff_i_approve_leave: { Args: Record<PropertyKey, never>; Returns: string[] }

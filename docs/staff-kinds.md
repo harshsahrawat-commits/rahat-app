@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-26 at 96469978
+verified: 2026-12-26 at f801924
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -384,6 +384,34 @@ school's own row, its staff list, its lists and the ledger ask `is_school_staff`
 leaver reads only their own staff row; `is_member` itself is unchanged, and no rule asks it
 alone any more. The page that tells them their time there has ended finds the school through
 `my_schools()`. The tenant-isolation suite proves the rule ("the access rule in force (#64)").
+
+**The joining day opens the children (#1580, migration
+`20261225020000_staff_read_children_from_their_joining_day.sql`).** A member of staff the admin
+adds with a joining day still ahead (`staff.joined_on`) reads no child, in any table, until that
+day (Harsh, 22 December 2026, answer (a): every kind of staff). Before it they still sign in and
+see their own details, letters and payslips (`my_staff_ids()` asks only who they are and their
+last day), the school, its staff list, the school calendar and the timetable (`is_school_staff()`
+is unchanged and still opens the school's frame). `my_staffing()` counts a person from their
+joining day, so every kind, tick, responsibility and teaching that reads through it waits too,
+as do `has_role()`, `schools_i_principal()` and `fees_class_teacher_today()`. The rules that
+let any member of staff read every child (`students`, `enrollments`, the patterns Rahat notices
+and their tellings, the emergency box `child_emergency_card()`, a note's lines through
+`child_note_line_note()`, the children in a house, club or team and their captains
+(`student_group_members`, `student_group_posts`, `student_group_children()`), and a move to
+another Section planned for a later day (`section_move_plans`)) ask `staff_has_joined(school)`
+in place of `is_school_staff`, and a working document made for a child (`student_id` set) opens
+to them only from that day (`document_access()`); one about nothing in particular opens as
+before. How many children each house, club or team holds (`student_group_sizes()`,
+`houses_by_section()`) stays open, since a count names no child. The admin account is the one
+exception: it reads every child from the day it is added, because it sets the school up before
+anyone's first day; only a child's fees, bus place and library loans still wait for its joining
+day, because the keepers' checks (`schools_i_keep_fees()`, `schools_i_keep_transport()`,
+`schools_i_keep_library()`) count everyone from it (#1925). The suite proves it ("a member of
+staff added before their joining day (#1580)"), and one of its tests fails when a read rule on a
+table that holds a child asks nothing but `is_school_staff(school_id)`. A rule that adds other
+conditions to it, or a function, is not caught by that test, so a new one that names a child
+asks `staff_has_joined()` itself. Not yet covered (#1616): the hand-on paths that pick the next
+person for a card by their last day only.
 
 **The tidy-up (`20261003230000_access_rule_tidy_up.sql`).** Column grants on `students` (all
 but `date_of_birth`, `father_name` and `mother_name`) and `class_roster` without them; table

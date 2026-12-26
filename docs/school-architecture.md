@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 96469978
+verified: 2026-12-26 at f801924
 ---
 
 # How Rahat understands a school
@@ -686,6 +686,14 @@ owner chose on 5 December 2026 (audit F-105).
   what else stands on them after it, with who takes each (the re-check's "A
   person's last day", `docs/recheck.md`). School set-up offers only staff
   with no last day for a Section or a group.
+- **A joining day opens the school's children** (#1580). Someone the admin
+  adds ahead of their joining day can sign in and see their own details, the
+  school calendar, the timetable and the staff list, but no child, until that
+  day; what their kind and posts give them starts then too. The admin account
+  reads every child from the day it is added (a child's fees, bus place and
+  library loans only from its joining day, #1925). The rule is in the database
+  (`my_staffing()`, `staff_has_joined()`), described in
+  [staff-kinds.md](staff-kinds.md), "The joining day opens the children".
 
 ### Other responsibilities
 
