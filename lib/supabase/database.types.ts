@@ -18764,6 +18764,10 @@ export type Database = {
         Args: { p_month: string; p_school: string }
         Returns: { days: number; staff_id: string }[]
       }
+      leave_session_year: {
+        Args: { p_day: string; p_school: string }
+        Returns: Record<string, unknown>
+      }
       leave_session_year_end: { Args: { p_school: string; p_starts: string }; Returns: string }
       leave_session_year_start: { Args: { p_day: string; p_school: string }; Returns: string }
       leave_year_allowance: {

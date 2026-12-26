@@ -298,6 +298,7 @@
     "20261224150000_rahat_keeps_its_plan_for_a_long_leave.sql": "sha256:8da30cc8c7471d8d6aac9d495fa25f8551b99b921f6c2bd1fc5d71a3533a51ee",
     "20261224170000_there_is_no_co_class_teacher.sql": "sha256:7f08f886f89079657bcdc5f3354a61fc3d1b847cda330c13806d4dc5967579d5",
     "20261225040000_rahat_asks_families_before_official_forms.sql": "sha256:95944f050e8e818a82102c56cf54a7a9579aec6d1b2692a1365979d4fe126289",
+    "20261225160000_leave_years_follow_each_schools_own_session_dates.sql": "sha256:25631df86b26b30f94ed55f5cc179f9fa7391498cd0bab50b33e5112823a2af3",
     "20261226000000_a_familys_late_question_skips_the_childs_own_parent.sql": "sha256:fd8e21d5b80fab9e8d83a190792197616d2ae88b79f577112ef31650b472f52d",
     "20261226010000_work_is_handed_on_only_to_staff_who_have_joined.sql": "sha256:0628291a0bd1baede875eec1595f4f18d634c617a34401a6c0205552d8b1d6f2",
     "20261226080000_a_save_from_an_older_tab_gets_its_answer.sql": "sha256:ad19dde3803a8a5452c452f5f6ceab5b36402508259fc9691d4f0e81681c26f4",

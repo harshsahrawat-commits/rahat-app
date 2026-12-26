@@ -366,7 +366,7 @@ describe("setPersonLeaveDays", () => {
     expect(await setPersonLeaveDays("sunrise", PERSON, CASUAL, YEAR, { days: "8", before: "" })).toEqual({
       ok: false,
       error:
-        "These days couldn't be saved for this leave year. Reload the page. If today falls between two academic sessions, set them once the next session has begun.",
+        "These days couldn't be saved for this leave year. Reload the page.",
     });
     setup({ "rpc.set_leave_staff_days": { error: { message: "down" } } });
     expect(await setPersonLeaveDays("sunrise", PERSON, CASUAL, YEAR, { days: "8", before: "" })).toEqual({
