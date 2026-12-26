@@ -1579,12 +1579,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -2607,12 +2607,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -3657,12 +3657,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -4707,12 +4707,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -5812,12 +5812,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -6888,12 +6888,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -7987,12 +7987,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -9030,12 +9030,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -10098,12 +10098,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -11216,12 +11216,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -12322,12 +12322,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -13483,12 +13483,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -14602,12 +14602,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -15661,12 +15661,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -16895,12 +16895,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -17783,12 +17783,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -18841,12 +18841,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -20011,12 +20011,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -21145,12 +21145,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -22284,12 +22284,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -23382,12 +23382,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -24476,12 +24476,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -25595,12 +25595,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -26724,12 +26724,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -27847,12 +27847,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -28988,12 +28988,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -30052,12 +30052,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -31141,12 +31141,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -32235,12 +32235,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -33346,12 +33346,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -34410,12 +34410,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -35442,12 +35442,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -36511,12 +36511,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -37587,12 +37587,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -38571,12 +38571,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -39553,12 +39553,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -40524,12 +40524,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -41513,12 +41513,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -42544,12 +42544,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -43558,12 +43558,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -44568,12 +44568,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -45529,12 +45529,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -46520,12 +46520,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -47533,12 +47533,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -48513,12 +48513,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -49507,12 +49507,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -50711,12 +50711,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -51567,12 +51567,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -52518,12 +52518,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -53518,12 +53518,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -54475,12 +54475,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -55452,12 +55452,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -56404,12 +56404,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -57382,12 +57382,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -58359,12 +58359,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -59336,12 +59336,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -60328,12 +60328,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -61285,12 +61285,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -62253,12 +62253,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -63227,12 +63227,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -64300,12 +64300,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -65253,12 +65253,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -66230,12 +66230,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -67213,12 +67213,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -68209,12 +68209,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -69226,12 +69226,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -70228,12 +70228,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -71199,12 +71199,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -72171,12 +72171,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -72497,7 +72497,7 @@
      "kind": "link",
      "written": "/api/issued/${issue.id}/pdf?school=${schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:75",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:82",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -72507,7 +72507,7 @@
      "kind": "link",
      "written": "/${school}/fees",
      "pattern": "/*/fees",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:170",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:180",
      "from": "screen",
      "targets": [
       "/[school]/fees",
@@ -72518,7 +72518,7 @@
      "kind": "link",
      "written": "/${school}/fees/plan#tax",
      "pattern": "/*/fees/plan",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:500",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:511",
      "from": "screen",
      "targets": [
       "/[school]/fees/plan"
@@ -72528,7 +72528,7 @@
      "kind": "link",
      "written": "/api/issued/${y.certificate.id}/pdf?school=${actor.schoolId}",
      "pattern": "/api/issued/*/pdf",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:515",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:526",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -73085,22 +73085,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:123",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:130",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:125",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:132",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:127",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:134",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:129",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:136",
      "from": "screen"
     },
     {
@@ -73185,12 +73185,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -73412,47 +73412,47 @@
    "actions": [
     {
      "action": "fees-child.addChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:26",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:28",
      "from": "screen"
     },
     {
      "action": "fees-child.addChildConcession",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:26",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:28",
      "from": "screen"
     },
     {
      "action": "fees-child.removeChildChoice",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:26",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:28",
      "from": "screen"
     },
     {
      "action": "fees-child.removeChildConcession",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:26",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:28",
      "from": "screen"
     },
     {
      "action": "fees-payment.cancelFeePayment",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:27",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:29",
      "from": "screen"
     },
     {
      "action": "fees-payment.printFeeReceiptAgain",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:27",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:29",
      "from": "screen"
     },
     {
      "action": "fees-payment.recordFeePayment",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:27",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:29",
      "from": "screen"
     },
     {
      "action": "fees-payment.showFeeIssueToFamily",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:27",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:29",
      "from": "screen"
     },
     {
      "action": "fees-tax.makeChildTaxCertificate",
-     "at": "app/[school]/fees/children/[studentId]/page.tsx:28",
+     "at": "app/[school]/fees/children/[studentId]/page.tsx:30",
      "from": "screen"
     },
     {
@@ -73546,7 +73546,7 @@
      "kind": "link",
      "written": "/${school}/fees/children/${c.id}",
      "pattern": "/*/fees/children/*",
-     "at": "app/[school]/fees/not-paid/page.tsx:30",
+     "at": "app/[school]/fees/not-paid/LateChildren.tsx:16",
      "from": "screen",
      "targets": [
       "/[school]/fees/children/[studentId]"
@@ -73556,7 +73556,7 @@
      "kind": "link",
      "written": "/${school}/fees",
      "pattern": "/*/fees",
-     "at": "app/[school]/fees/not-paid/page.tsx:55",
+     "at": "app/[school]/fees/not-paid/page.tsx:38",
      "from": "screen",
      "targets": [
       "/[school]/fees",
@@ -73567,7 +73567,7 @@
      "kind": "link",
      "written": "/${school}/fees/to-confirm",
      "pattern": "/*/fees/to-confirm",
-     "at": "app/[school]/fees/not-paid/page.tsx:115",
+     "at": "app/[school]/fees/not-paid/page.tsx:98",
      "from": "screen",
      "targets": [
       "/[school]/fees/to-confirm"
@@ -74112,17 +74112,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/fees/not-paid/page.tsx:47",
+     "at": "app/[school]/fees/not-paid/page.tsx:30",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/fees/not-paid-read.ts:90",
+     "at": "lib/fees/not-paid-read.ts:101",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/fees/not-paid-read.ts:94",
+     "at": "lib/fees/not-paid-read.ts:105",
      "from": "screen"
     },
     {
@@ -74207,12 +74207,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -75214,12 +75214,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -76173,12 +76173,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -77195,12 +77195,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -78158,12 +78158,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -79119,12 +79119,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -80030,12 +80030,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "screen"
     },
     {
@@ -81157,12 +81157,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -81482,13 +81482,13 @@
     {
      "kind": "assign",
      "computed": "back",
-     "at": "app/[school]/homework/HomeworkForm.tsx:107",
+     "at": "app/[school]/homework/HomeworkForm.tsx:130",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "back",
-     "at": "app/[school]/homework/[homeworkId]/page.tsx:58",
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:68",
      "from": "screen"
     },
     {
@@ -82030,27 +82030,32 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/homework/[homeworkId]/page.tsx:49",
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:59",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/homework/[homeworkId]/page.tsx:29",
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:35",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
      "at": "app/[school]/leave/read.ts:490",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/actions/homework.ts:209",
      "from": "screen"
     },
     {
@@ -82346,23 +82351,33 @@
    ],
    "actions": [
     {
+     "action": "homework.homeworkFileLink",
+     "at": "app/[school]/homework/HomeworkFiles.tsx:11",
+     "from": "screen"
+    },
+    {
+     "action": "homework.keepHomeworkFile",
+     "at": "app/[school]/homework/HomeworkFiles.tsx:11",
+     "from": "screen"
+    },
+    {
      "action": "homework.changeHomework",
-     "at": "app/[school]/homework/HomeworkForm.tsx:23",
+     "at": "app/[school]/homework/HomeworkForm.tsx:24",
      "from": "screen"
     },
     {
      "action": "homework.deleteHomework",
-     "at": "app/[school]/homework/HomeworkForm.tsx:23",
+     "at": "app/[school]/homework/HomeworkForm.tsx:24",
      "from": "screen"
     },
     {
      "action": "homework.setHomework",
-     "at": "app/[school]/homework/HomeworkForm.tsx:23",
+     "at": "app/[school]/homework/HomeworkForm.tsx:24",
      "from": "screen"
     },
     {
      "action": "homework.HomeworkResult",
-     "at": "app/[school]/homework/HomeworkForm.tsx:23",
+     "at": "app/[school]/homework/HomeworkForm.tsx:24",
      "from": "screen"
     },
     {
@@ -82455,7 +82470,7 @@
     {
      "kind": "assign",
      "computed": "back",
-     "at": "app/[school]/homework/HomeworkForm.tsx:107",
+     "at": "app/[school]/homework/HomeworkForm.tsx:130",
      "from": "screen"
     },
     {
@@ -82471,7 +82486,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/homework/HomeworkList.tsx:73",
+     "at": "components/homework/HomeworkList.tsx:87",
      "from": "screen"
     },
     {
@@ -83028,17 +83043,22 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
      "at": "app/[school]/leave/read.ts:490",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/actions/homework.ts:209",
      "from": "screen"
     },
     {
@@ -83334,23 +83354,33 @@
    ],
    "actions": [
     {
+     "action": "homework.homeworkFileLink",
+     "at": "app/[school]/homework/HomeworkFiles.tsx:11",
+     "from": "screen"
+    },
+    {
+     "action": "homework.keepHomeworkFile",
+     "at": "app/[school]/homework/HomeworkFiles.tsx:11",
+     "from": "screen"
+    },
+    {
      "action": "homework.changeHomework",
-     "at": "app/[school]/homework/HomeworkForm.tsx:23",
+     "at": "app/[school]/homework/HomeworkForm.tsx:24",
      "from": "screen"
     },
     {
      "action": "homework.deleteHomework",
-     "at": "app/[school]/homework/HomeworkForm.tsx:23",
+     "at": "app/[school]/homework/HomeworkForm.tsx:24",
      "from": "screen"
     },
     {
      "action": "homework.setHomework",
-     "at": "app/[school]/homework/HomeworkForm.tsx:23",
+     "at": "app/[school]/homework/HomeworkForm.tsx:24",
      "from": "screen"
     },
     {
      "action": "homework.HomeworkResult",
-     "at": "app/[school]/homework/HomeworkForm.tsx:23",
+     "at": "app/[school]/homework/HomeworkForm.tsx:24",
      "from": "screen"
     },
     {
@@ -84089,12 +84119,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -85090,12 +85120,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -86084,12 +86114,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -87066,12 +87096,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -88100,12 +88130,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -89062,12 +89092,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -90020,12 +90050,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -91057,12 +91087,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -91954,6 +91984,11 @@
      "from": "screen"
     },
     {
+     "gate": "staffForPage",
+     "at": "lib/pay/salaries-reads.ts:44",
+     "from": "screen"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "screen"
@@ -92035,12 +92070,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -93089,12 +93124,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -94089,12 +94124,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -95151,12 +95186,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -96309,12 +96344,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -97548,12 +97583,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -98524,12 +98559,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -99617,12 +99652,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -100628,12 +100663,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -101606,12 +101641,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -102900,12 +102935,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/fees/not-paid-read.ts:90",
+     "at": "lib/fees/not-paid-read.ts:101",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "lib/fees/not-paid-read.ts:94",
+     "at": "lib/fees/not-paid-read.ts:105",
      "from": "screen"
     },
     {
@@ -102980,12 +103015,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -103834,12 +103869,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -104826,12 +104861,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -105818,12 +105853,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -106813,12 +106848,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -107829,12 +107864,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -108804,12 +108839,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -109776,12 +109811,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -110757,12 +110792,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -111693,12 +111728,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -112664,12 +112699,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -113551,7 +113586,7 @@
     },
     {
      "gate": "notFound",
-     "at": "app/actions/pay-sheet.ts:394",
+     "at": "app/actions/pay-sheet.ts:410",
      "from": "screen"
     },
     {
@@ -113636,12 +113671,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -114661,12 +114696,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -115681,12 +115716,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -116587,6 +116622,11 @@
      "from": "screen"
     },
     {
+     "gate": "staffForPage",
+     "at": "lib/pay/salaries-reads.ts:44",
+     "from": "screen"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
@@ -116663,12 +116703,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -117544,27 +117584,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/staff/[staffId]/page.tsx:48",
+     "at": "app/[school]/staff/[staffId]/page.tsx:55",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/staff/[staffId]/page.tsx:50",
+     "at": "app/[school]/staff/[staffId]/page.tsx:57",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/staff/[staffId]/page.tsx:52",
+     "at": "app/[school]/staff/[staffId]/page.tsx:59",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/staff/[staffId]/page.tsx:40",
+     "at": "app/[school]/staff/[staffId]/page.tsx:47",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/staff/[staffId]/page.tsx:49",
+     "at": "app/[school]/staff/[staffId]/page.tsx:56",
      "from": "screen"
     },
     {
@@ -117654,12 +117694,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -117882,6 +117922,11 @@
     {
      "action": "staff-page.deleteLearnedLine",
      "at": "app/[school]/staff/[staffId]/DeleteLine.tsx:15",
+     "from": "screen"
+    },
+    {
+     "action": "admin-hand-on.handOnAdminAccount",
+     "at": "app/[school]/staff/[staffId]/HandOn.tsx:17",
      "from": "screen"
     },
     {
@@ -118615,12 +118660,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -119577,12 +119622,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -120580,12 +120625,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -121082,7 +121127,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/homework/HomeworkList.tsx:73",
+     "at": "components/homework/HomeworkList.tsx:87",
      "from": "screen"
     },
     {
@@ -121641,12 +121686,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "screen"
     },
     {
@@ -121707,6 +121752,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/memory/child-attendance.ts:79",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/pay/salaries-reads.ts:44",
      "from": "screen"
     },
     {
@@ -122953,12 +123003,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -123942,12 +123992,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -124946,12 +124996,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -125978,12 +126028,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -126976,12 +127026,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -127969,12 +128019,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -128931,12 +128981,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -129902,12 +129952,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -130920,12 +130970,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -131886,12 +131936,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -132904,12 +132954,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -133895,12 +133945,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -134920,6 +134970,11 @@
      "from": "screen"
     },
     {
+     "gate": "staffForPage",
+     "at": "lib/pay/salaries-reads.ts:44",
+     "from": "screen"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "screen"
@@ -135001,12 +135056,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -136217,12 +136272,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -137223,12 +137278,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -137659,7 +137714,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/homework/HomeworkList.tsx:73",
+     "at": "components/homework/HomeworkList.tsx:87",
      "from": "screen"
     },
     {
@@ -138201,12 +138256,12 @@
    "gates": [
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "screen"
     },
     {
@@ -139298,12 +139353,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -140245,12 +140300,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -141252,12 +141307,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -142223,12 +142278,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:177",
+     "at": "app/[school]/homework/read.ts:187",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/homework/read.ts:198",
+     "at": "app/[school]/homework/read.ts:208",
      "from": "layout"
     },
     {
@@ -143173,17 +143228,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:623",
+     "at": "app/parent/parent-api.ts:628",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:651",
+     "at": "app/parent/parent-api.ts:656",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:701",
+     "at": "app/parent/parent-api.ts:706",
      "from": "screen"
     },
     {
@@ -143581,17 +143636,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:623",
+     "at": "app/parent/parent-api.ts:628",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:651",
+     "at": "app/parent/parent-api.ts:656",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:701",
+     "at": "app/parent/parent-api.ts:706",
      "from": "screen"
     },
     {
@@ -143664,7 +143719,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/homework/HomeworkList.tsx:73",
+     "at": "components/homework/HomeworkList.tsx:87",
      "from": "screen"
     },
     {
@@ -143980,17 +144035,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:623",
+     "at": "app/parent/parent-api.ts:628",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:651",
+     "at": "app/parent/parent-api.ts:656",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:701",
+     "at": "app/parent/parent-api.ts:706",
      "from": "screen"
     },
     {
@@ -144364,17 +144419,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:623",
+     "at": "app/parent/parent-api.ts:628",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:651",
+     "at": "app/parent/parent-api.ts:656",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:701",
+     "at": "app/parent/parent-api.ts:706",
      "from": "screen"
     },
     {
@@ -144748,17 +144803,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:623",
+     "at": "app/parent/parent-api.ts:628",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:651",
+     "at": "app/parent/parent-api.ts:656",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:701",
+     "at": "app/parent/parent-api.ts:706",
      "from": "screen"
     },
     {
@@ -145132,17 +145187,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:623",
+     "at": "app/parent/parent-api.ts:628",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:651",
+     "at": "app/parent/parent-api.ts:656",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:701",
+     "at": "app/parent/parent-api.ts:706",
      "from": "screen"
     },
     {
@@ -145516,17 +145571,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:623",
+     "at": "app/parent/parent-api.ts:628",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:651",
+     "at": "app/parent/parent-api.ts:656",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:701",
+     "at": "app/parent/parent-api.ts:706",
      "from": "screen"
     },
     {
@@ -145900,17 +145955,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:623",
+     "at": "app/parent/parent-api.ts:628",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:651",
+     "at": "app/parent/parent-api.ts:656",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:701",
+     "at": "app/parent/parent-api.ts:706",
      "from": "screen"
     },
     {
@@ -146296,17 +146351,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:623",
+     "at": "app/parent/parent-api.ts:628",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:651",
+     "at": "app/parent/parent-api.ts:656",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:701",
+     "at": "app/parent/parent-api.ts:706",
      "from": "screen"
     },
     {
@@ -146674,17 +146729,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:623",
+     "at": "app/parent/parent-api.ts:628",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:651",
+     "at": "app/parent/parent-api.ts:656",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:701",
+     "at": "app/parent/parent-api.ts:706",
      "from": "screen"
     },
     {
@@ -147062,17 +147117,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:623",
+     "at": "app/parent/parent-api.ts:628",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:651",
+     "at": "app/parent/parent-api.ts:656",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:701",
+     "at": "app/parent/parent-api.ts:706",
      "from": "screen"
     },
     {
@@ -147446,17 +147501,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:623",
+     "at": "app/parent/parent-api.ts:628",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:651",
+     "at": "app/parent/parent-api.ts:656",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:701",
+     "at": "app/parent/parent-api.ts:706",
      "from": "screen"
     },
     {
@@ -147847,17 +147902,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:623",
+     "at": "app/parent/parent-api.ts:628",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:651",
+     "at": "app/parent/parent-api.ts:656",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:701",
+     "at": "app/parent/parent-api.ts:706",
      "from": "screen"
     },
     {
@@ -148245,17 +148300,17 @@
    "api": [
     {
      "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:623",
+     "at": "app/parent/parent-api.ts:628",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/details/email",
-     "at": "app/parent/parent-api.ts:651",
+     "at": "app/parent/parent-api.ts:656",
      "from": "screen"
     },
     {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:701",
+     "at": "app/parent/parent-api.ts:706",
      "from": "screen"
     },
     {

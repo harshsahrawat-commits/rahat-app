@@ -55,6 +55,23 @@ describe("the fee pages", () => {
     expect(page).not.toMatch(/found\.(choices|concessions)/);
   });
 
+  it("a child's fees: a leaving child's page reads the last day of this child and counts what is owed up to that same day (audit d55)", () => {
+    const page = src(pages["a child's fees"]);
+    // Who is leaving is read for the school, and the day taken for this page's child and no other.
+    expect(page).toMatch(/readFeeLeavers\(actor\)/);
+    expect(page).toMatch(/const lastDay = leavers\.get\(studentId\) \?\? null;/);
+    // What is still owed is counted for the same child, up to that same day.
+    expect(page).toMatch(/const leaverOwed = lastDay \? await readLeaverOwed\(actor, studentId, lastDay\) : null;/);
+    // And the line drawn with that day and that sum (leaving-line.test.ts draws it).
+    expect(page).toMatch(/<LeavingLine lastDay=\{lastDay\} owed=\{leaverOwed\} \/>/);
+  });
+
+  it("Fees not paid: both its lists, late and waiting, draw each family's children with LateChildren, which puts a leaving child's last day beside the name (audit d55)", () => {
+    const page = stripComments(readFileSync(path.join(here, "not-paid", "page.tsx"), "utf8"));
+    expect(page.match(/<LateChildren family=\{f\} school=\{school\} \/>/g)?.length).toBe(2);
+    expect(page).not.toMatch(/function Children\b/);
+  });
+
   // Accounts' side of the yearly fee certificate for income tax (docs/fees.md, part 9).
   it("the Fee plan: in April, before the new session or its plan is set up, Mr Arun can still mark last session's heads for income tax", () => {
     const page = src(pages["the Fee plan"]);

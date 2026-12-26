@@ -40,6 +40,7 @@ function conversation(i: number): RequestSummary {
     closedBy: null,
     declineReason: null,
     declineWords: null,
+    handedOnLine: null,
   };
 }
 
