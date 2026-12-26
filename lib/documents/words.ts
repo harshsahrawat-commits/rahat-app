@@ -40,6 +40,7 @@ export const DOCUMENTS_WORDS = {
   version: "That version isn't there any more. Reload the page.",
   uploadStart: "Couldn't start the upload. Try again.",
   uploadArrived: "That file didn't finish uploading. Try it again.",
+  photoUnreadable: "Couldn't read that photo. Save or take it again.",
   unavailable: "Uploads are switched off just now. Try again later.",
   fileGone: "That file isn't there any more.",
   /** New document from one of the school's documents in use (the owner's answer 2a, 3 November 2026). */

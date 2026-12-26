@@ -19,7 +19,7 @@ export const hasPlace = async (bytes: Uint8Array) => (await sharp(bytes).metadat
 
 export function photoStore() {
   const files = new Map<string, Uint8Array>();
-  /** The kind each overwrite was stored as. */
+  /** The kind each upload was stored as. */
   const types = new Map<string, string>();
   const from = (bucket: string) => ({
     download: async (path: string) => {

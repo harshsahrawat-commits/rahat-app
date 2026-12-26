@@ -191,4 +191,11 @@ describe("A photo taken with the place switched on, wherever it goes into Rahat"
     expect((await recordPapers()).status).toBe(200);
     expect(server.callsFor("rpc.record_application_documents")).toHaveLength(1);
   });
+
+  it("a slide picture that can't be read says so in words and is not recorded", async () => {
+    store.files.set(arriving(`${UPLOADS}/${FILE}.jpg`), new Uint8Array([0xff, 0xd8, 0xff, 0x00]));
+    const db = signedIn({ "rpc.record_upload": { data: FILE } });
+    expect(await recordSlidePicture("sunrise", { fileId: FILE, type: "image/jpeg", name: "board.jpg" })).toEqual({ ok: false, error: "Couldn't read that photo. Save or take it again." });
+    expect(db.callsFor("rpc.record_upload")).toHaveLength(0);
+  });
 });
