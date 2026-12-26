@@ -96,6 +96,8 @@ import { coverCopy } from "../app/[school]/cover/copy";
 import { DEFAULT_TERMS } from "../lib/terms";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { housesOn } from "../lib/school/house-places";
+import { HOUSE_POINTS_MAX, HOUSE_POINTS_REASON_MAX, typedPoints } from "../lib/school/house-points";
+import { atTheSchool } from "../lib/school/student-groups";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
 import { beforeLastDay } from "../lib/leaving/before-last-day";
@@ -69774,6 +69776,48 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Rahat puts on a card exactly the children the database lets into a club: one whose last day is today or still to come, not one who left yesterday until admitted again, and nobody it may not read", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        const today = await day(0);
+        /** The admissions the signed-in person may read, as Rahat asks for them (lib/agent/tools/club-children.ts). */
+        const admissionsOf = async (student: string) =>
+          (
+            await client.query<{ studentId: string; leftOn: string | null }>(
+              'select student_id as "studentId", left_on::text as "leftOn" from student_admissions where school_id = $1 and student_id = any($2::uuid[]) and entered_in_error_at is null',
+              [S1, [student]],
+            )
+          ).rows;
+        const both = async (student: string) => {
+          await as(ADM);
+          return { rahat: atTheSchool(await admissionsOf(student), today), database: (await refused(joins(w.chess, student))) !== "student_group_child_gone" };
+        };
+        const [lets, refuses] = [{ rahat: true, database: true }, { rahat: false, database: false }];
+
+        expect(await both(s.stuPriA)).toEqual(lets);
+        await lastDay(as, s.stuPriA, await day(5));
+        expect(await both(s.stuPriA)).toEqual(lets);
+        await lastDay(as, s.stuPriB, today);
+        expect(await both(s.stuPriB)).toEqual(lets);
+        await lastDay(as, s.stuSec, await day(-1));
+        expect(await both(s.stuSec)).toEqual(refuses);
+        await as(null);
+        await client.query(`select admit_student($1, null, ${TODAY} + 5, $2, '41')`, [s.stuSec, s.secPriA]);
+        expect(await both(s.stuSec)).toEqual(lets);
+        await as(null);
+        const riya = await insStudent(S1, "Riya Twice");
+        await client.query(`select admit_student($1, null, ${TODAY}, $2, '40')`, [riya, s.secPriA]);
+        await as(OFF);
+        await client.query("select enter_admission_in_error($1, null)", [riya]);
+        expect(await both(riya)).toEqual(refuses);
+
+        // Mr Rao, in charge of the Football team, reads no admission of a child he doesn't teach, though the database would let him put one in.
+        await as(TSEC);
+        expect(await admissionsOf(s.stuPriA)).toEqual([]);
+        expect(await change(joins(w.football, s.stuPriA))).toEqual({ joined: 1, left: 0 });
+      });
+    });
+
     it("the admin closes the Chess Club: Aarav's place and Mrs Sharma's time in charge end the day before, one begun today never was, nobody joins it or is put in charge of it, and opened again it starts empty; a second Chess Club may be made meanwhile, and then the first stays closed", async () => {
       await inTx(async (as) => {
         const w = await world(as);
@@ -70647,6 +70691,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await giveHint([[w.udaigiri, 1000]])).toBe("no error");
           expect(await giveHint([[w.udaigiri, -1000]])).toBe("no error");
           expect(await totals()).toEqual({ Udaigiri: 0, Nilgiri: 0 });
+        });
+      });
+
+      it("what the page takes for points, the database takes, and what the page refuses it refuses too: 1000 and -1000, not 1001, nor a line of 121 letters", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          for (const typed of ["1", "-1", "+20", String(HOUSE_POINTS_MAX), `-${HOUSE_POINTS_MAX}`]) {
+            const n = typedPoints(typed);
+            expect(typeof n, typed).toBe("number");
+            expect(await giveHint([[w.udaigiri, n as number]]), typed).toBe("no error");
+          }
+          for (const n of [HOUSE_POINTS_MAX + 1, -HOUSE_POINTS_MAX - 1]) {
+            expect(typedPoints(String(n)), String(n)).toBe("wrong");
+            expect(await giveHint([[w.udaigiri, n]]), String(n)).toBe("house_points_amount");
+          }
+          expect(await giveHint([[w.udaigiri, 5]], null, "x".repeat(HOUSE_POINTS_REASON_MAX))).toBe("no error");
+          expect(await giveHint([[w.udaigiri, 5]], null, "x".repeat(HOUSE_POINTS_REASON_MAX + 1))).toBe("house_points_reason");
         });
       });
 

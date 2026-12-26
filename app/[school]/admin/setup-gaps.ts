@@ -77,7 +77,7 @@ export const readSetupGaps = cache(async (schoolId: string, today: string): Prom
   const sessions = readData(sessionsRes) ?? [];
   const current = sessions.find((s) => s.id === currentId) ?? null;
   const none: SetupGaps = {
-    facts: { current: null, nextSetUp: false, noClassTeacher: [], untaught: [], leaving: [], noCalendar: [], alone: [] },
+    facts: { current: null, nextSetUp: false, noClassTeacher: [], untaught: [], leaving: [], noCalendar: [], alone: [], clubPlaces: null },
     sectionsWithClassTeacher: 0,
   };
   if (!current) return none;
@@ -91,7 +91,7 @@ export const readSetupGaps = cache(async (schoolId: string, today: string): Prom
   const subjectName = new Map((readData(subjectsRes) ?? []).map((s) => [s.id, s.name] as const));
   const lastOf = (staffId: string, validTo: string | null) => earlierOf(validTo, staff.get(staffId)?.left_on ?? null);
 
-  const [sections, dutyRes, groups, groupSections, assignments, weeksRes, departmentsRes, membersRes] = await Promise.all([
+  const [sections, dutyRes, groups, groupSections, assignments, weeksRes, departmentsRes, membersRes, clubRoundRes] = await Promise.all([
     readSectionsWithLabels(supabase, schoolId, current.id),
     // Every Class teacher assignment not yet ended; the Sections are matched below.
     supabase
@@ -125,7 +125,17 @@ export const readSetupGaps = cache(async (schoolId: string, today: string): Prom
       .eq("school_id", schoolId)
       .lte("valid_from", today)
       .or(`valid_to.is.null,valid_to.gte.${today}`),
+    // The families' choice of clubs whose last day is over, until its places are given (one at a time in a school).
+    supabase
+      .from("club_choice_rounds")
+      .select("id, last_day")
+      .eq("school_id", schoolId)
+      .is("stopped_at", null)
+      .is("placed_at", null)
+      .lt("last_day", today)
+      .maybeSingle(),
   ]);
+  const clubRound = readData(clubRoundRes);
   const withCalendar = new Set((readData(weeksRes) ?? []).map((w) => w.session_id));
   const noCalendar = [
     ...(withCalendar.has(current.id) ? [] : [{ name: current.name, startsOn: current.starts_on, current: true }]),
@@ -211,7 +221,7 @@ export const readSetupGaps = cache(async (schoolId: string, today: string): Prom
   }
 
   return {
-    facts: { current: { name: current.name, endsOn: current.ends_on }, nextSetUp, noClassTeacher, untaught, leaving, noCalendar, alone },
+    facts: { current: { name: current.name, endsOn: current.ends_on }, nextSetUp, noClassTeacher, untaught, leaving, noCalendar, alone, clubPlaces: clubRound ? { round: clubRound.id, lastDay: clubRound.last_day } : null },
     sectionsWithClassTeacher,
   };
 });

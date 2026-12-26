@@ -64,6 +64,7 @@ const SHORT = {
   "/team/[school]/feedback": "Feedback (team)",
   "/parent": "Parent home",
   "/parent/children/[studentId]": "A child, for a parent",
+  "/parent/children/[studentId]/clubs": "Choosing clubs, for a parent",
   "/parent/guide": "Welcome to the school",
   "/[school]": "Staff home",
   "/[school]/sections/[sectionId]/attendance": "Attendance register",
@@ -224,6 +225,9 @@ const SHORT = {
   "/[school]/staff/[staffId]": "A staff member's page",
   "/[school]/admin/clubs": "Clubs, houses and teams",
   "/[school]/admin/clubs/houses": "Give houses",
+  "/[school]/admin/clubs/points": "House points",
+  "/[school]/admin/clubs/choices": "Club choices",
+  "/[school]/admin/clubs/choices/places": "Club places",
   "/[school]/clubs/[studentGroupId]": "A house, club or team",
   "/[school]/clubs/[studentGroupId]/children": "Choose children",
 };

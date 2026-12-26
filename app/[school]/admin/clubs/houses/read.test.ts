@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { readHousesPage, shownSection } from "./read";
+import { readHousesOf, readHousesPage, shownSection } from "./read";
 
 /**
  * What Give houses shows: each Section with how many of its children have no
@@ -113,5 +113,53 @@ describe("the page Give children their houses", () => {
 
   it.each(Object.keys(full))("a failed read of %s is an error, never a child with no house", async (key) => {
     await expect(read({ ...full, [key]: { error: { message: "down" } } }).page).rejects.toThrow();
+  });
+});
+
+describe("the house each child named to Rahat is in", () => {
+  const place = (student_id: string, house: string, valid_from: string, valid_to: string | null = null, posts: { post: string; valid_to: string | null }[] = []) => ({
+    student_id,
+    valid_from,
+    valid_to,
+    student_groups: { id: house, name: house === "nilgiri" ? "Nilgiri" : "Udaigiri", kind: "house" },
+    student_group_posts: posts,
+  });
+
+  it("is today's house with the post held in it now, or else the one they join later, and nothing for a child in none", async () => {
+    const supabase = createMockSupabase({
+      responses: {
+        "student_group_members.select": {
+          data: [
+            // Rohan was vice-captain until yesterday and is captain now.
+            place("rohan", "nilgiri", "2026-04-01", null, [{ post: "vice_captain", valid_to: "2026-12-21" }, { post: "captain", valid_to: null }]),
+            // Leaves on the 31st, and is back in the other house on 4 January.
+            place("aarav", "nilgiri", "2027-01-04"),
+            place("aarav", "udaigiri", "2026-04-01", "2026-12-31"),
+            place("kabir", "nilgiri", "2027-01-04"),
+          ],
+        },
+      },
+    });
+    const houses = await readHousesOf(supabase as never, SCHOOL, ["rohan", "aarav", "kabir", "meera"], TODAY);
+    expect([...houses]).toEqual([
+      ["rohan", { id: "nilgiri", name: "Nilgiri", post: "captain" }],
+      ["aarav", { id: "udaigiri", name: "Udaigiri", post: null }],
+      ["kabir", { id: "nilgiri", name: "Nilgiri", post: null }],
+    ]);
+    const chain = supabase.calls.filter((c) => c.table === "student_group_members");
+    expect(chain.some((c) => c.method === "eq" && c.args[0] === "student_groups.kind" && c.args[1] === "house")).toBe(true);
+  });
+
+  it("asks for a hundred children fifty at a time, and nothing for nobody", async () => {
+    const supabase = createMockSupabase({ responses: { "student_group_members.select": { data: [] } } });
+    expect((await readHousesOf(supabase as never, SCHOOL, [], TODAY)).size).toBe(0);
+    expect(supabase.calls).toHaveLength(0);
+    await readHousesOf(supabase as never, SCHOOL, Array.from({ length: 100 }, (_, i) => `c${i}`), TODAY);
+    expect(supabase.calls.filter((c) => c.method === "in").map((c) => (c.args[1] as string[]).length)).toEqual([50, 50]);
+  });
+
+  it("never says a child has no house because the read failed", async () => {
+    const supabase = createMockSupabase({ responses: { "student_group_members.select": { data: null, error: { message: "out of reach" } } } });
+    await expect(readHousesOf(supabase as never, SCHOOL, ["rohan"], TODAY)).rejects.toThrow();
   });
 });

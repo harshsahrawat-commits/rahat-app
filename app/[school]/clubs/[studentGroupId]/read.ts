@@ -3,7 +3,9 @@
  * charge of it today, whether the person looking may name its captains (the
  * admin, or whoever is in charge: student_groups_i_lead()), and its children,
  * Class by Class (student_group_children(), which answers the school's staff
- * alone). Null when this school has no such group. A failed read throws
+ * alone). A house's points this year come for the admin, the principal and
+ * whoever is in charge of that house (house_points_totals()), and for nobody
+ * else. Null when this school has no such group. A failed read throws
  * (readData), so a full club never looks empty.
  */
 
@@ -37,6 +39,8 @@ export type GroupPage = {
   closedOn: string | null;
   inCharge: string[];
   mayChange: boolean;
+  /** A house's points this year, as the database tells the admin, the principal and whoever is in charge of it; null for everyone else, and for a club or a team. */
+  points: number | null;
   /** In it today (student_group_sizes(), as the group's card in School set-up counts them); a child who joins from a later day is not counted yet. */
   today: number;
   /** In the school's order of Classes; `name` is null for the children in no Section today, who come last. */
@@ -79,8 +83,11 @@ async function readInCharge(supabase: StaffActor["supabase"], schoolId: string, 
   return people.flatMap((p) => p.full_name ?? p.email ?? []);
 }
 
+/** Whoever looks at a group, from a page or from the Rahat bar. */
+export type GroupReader = Pick<StaffActor, "supabase" | "schoolId" | "role">;
+
 /** One of the school's groups, and whether the person looking is the admin or in charge of it today, while it runs. Null when this school has no such group. */
-export async function readGroup({ supabase, schoolId, role }: StaffActor, groupId: string) {
+export async function readGroup({ supabase, schoolId, role }: GroupReader, groupId: string) {
   const [groupRes, mineRes] = await Promise.all([
     supabase.from("student_groups").select("id, kind, name, colour, note, closed_on").eq("school_id", schoolId).eq("id", groupId).maybeSingle(),
     supabase.rpc("student_groups_i_lead"),
@@ -91,15 +98,16 @@ export async function readGroup({ supabase, schoolId, role }: StaffActor, groupI
   return { ...group, kind: group.kind, mayChange: group.closed_on === null && (mine.includes(group.id) || isAdminRole(role)) };
 }
 
-export async function readGroupPage(actor: StaffActor, groupId: string, today: string): Promise<GroupPage | null> {
+export async function readGroupPage(actor: GroupReader, groupId: string, today: string): Promise<GroupPage | null> {
   const { supabase, schoolId } = actor;
   const group = await readGroup(actor, groupId);
   if (!group) return null;
 
-  const [children, inCharge, sizesRes, { currentId }] = await Promise.all([
+  const [children, inCharge, sizesRes, pointsRes, { currentId }] = await Promise.all([
     readChildren(supabase, group.id),
     readInCharge(supabase, schoolId, group.id, today),
     supabase.rpc("student_group_sizes", { p_school: schoolId }),
+    group.kind === "house" ? supabase.rpc("house_points_totals", { p_school: schoolId }) : null,
     readSessions(supabase, schoolId, undefined),
   ]);
   const sections = currentId ? await readSectionsWithLabels(supabase, schoolId, currentId) : [];
@@ -132,6 +140,7 @@ export async function readGroupPage(actor: StaffActor, groupId: string, today: s
     closedOn: group.closed_on,
     inCharge,
     mayChange: group.mayChange,
+    points: (pointsRes ? (readData(pointsRes) ?? []) : []).find((p) => p.group_id === group.id)?.points ?? null,
     today: (readData(sizesRes) ?? []).find((s) => s.group_id === group.id)?.children ?? 0,
     classes,
   };

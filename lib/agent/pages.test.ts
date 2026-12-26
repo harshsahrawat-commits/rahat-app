@@ -22,6 +22,7 @@ const NONE: QuickLinkReach = {
   setsHomework: false,
   writesRemarks: false,
   writesNotices: false,
+  opensNotices: false,
   looksAfterSalaries: false,
   keepsFees: false,
   keepsTransport: false,
@@ -30,7 +31,7 @@ const NONE: QuickLinkReach = {
   followsBoard: false,
 };
 const TEACHER: QuickLinkReach = { ...NONE, isClassTeacher: true, usesMarks: true, setsHomework: true, writesRemarks: true };
-const PRINCIPAL: QuickLinkReach = { ...NONE, seesClasses: true, writesNotices: true, runsAdmissions: true };
+const PRINCIPAL: QuickLinkReach = { ...NONE, seesClasses: true, writesNotices: true, opensNotices: true, runsAdmissions: true };
 const ADMIN: QuickLinkReach = { ...NONE, isAdmin: true, seesClasses: true, runsAdmissions: true };
 
 /** The pages' own check: a teacher takes any Section's attendance, and so do the admin and the principal; here `takes(false)` stands for whoever reads the register without taking it, such as the office or the counsellor. */
@@ -52,7 +53,7 @@ describe("going to a page with no model", () => {
     const readOnly = { screen: "/classes/sections/[sectionId]/attendance", href: "/dev-school/classes/sections/s-4a/attendance", title: "Attendance in 4-A" };
     expect(await match("open 4-A attendance", PRINCIPAL, takes(false))).toEqual(readOnly);
     expect(await match("open 4-A attendance", ADMIN, takes(false))).toEqual(readOnly);
-    const office: QuickLinkReach = { ...NONE, writesNotices: true };
+    const office: QuickLinkReach = { ...NONE, writesNotices: true, opensNotices: true };
     expect(await match("open 4-A attendance", office, takes(false))).toBeNull();
   });
 
