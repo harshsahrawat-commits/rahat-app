@@ -86,8 +86,11 @@ export const PRESET_DEPARTMENT_JOBS: readonly PresetDepartmentJob[] = [
 
 // ─── the access a department carries (D5) ───────────────────────────────────
 
+/** The access the admin can untick for one person: what Finance, Medical and Transport carry, never the Office's work. */
+export const TICKED_ACCESS_CODES = ["pay.manage", "health.manage", "transport.manage"] as const;
+export type TickedAccessCode = (typeof TICKED_ACCESS_CODES)[number];
 /** The permission codes a department of Rahat's carries for its members. */
-export const DEPARTMENT_ACCESS_CODES = ["pay.manage", "health.manage", "transport.manage"] as const;
+export const DEPARTMENT_ACCESS_CODES = [...TICKED_ACCESS_CODES, "pupils.admit"] as const;
 export type DepartmentAccessCode = (typeof DEPARTMENT_ACCESS_CODES)[number];
 
 /**
@@ -98,16 +101,19 @@ export type DepartmentAccessCode = (typeof DEPARTMENT_ACCESS_CODES)[number];
  * information, and being in Transport lets them look after the buses, all
  * for the whole school, while the department is switched
  * on and unless the admin unticks it for that person
- * (department_members.carries_access). Every other department, the Office
- * included, carries none beyond reading its messages. The database keeps
- * the same list (department_access_code() in
- * supabase/migrations/20261223120000_transport_in_the_menu.sql); a test
- * keeps the two equal.
+ * (department_members.carries_access). Everyone in the Office admits children
+ * and records a child leaving, with no tick to take that from one person
+ * (Harsh, 26 December 2026; accessHasTick()). Every other department carries
+ * none beyond reading its messages. The database keeps the same list
+ * (department_access_code() in
+ * supabase/migrations/20261226120000_everyone_in_the_office_admits_children.sql);
+ * a test keeps the two equal.
  */
 export const DEPARTMENT_ACCESS: Readonly<Record<string, DepartmentAccessCode>> = {
   finance: "pay.manage",
   medical: "health.manage",
   transport: "transport.manage",
+  office: "pupils.admit",
 };
 
 /** The access a department carries for its members, by its key; null for one that carries none. */
@@ -116,26 +122,78 @@ export function departmentAccess(key: string | null | undefined): DepartmentAcce
   return Object.hasOwn(DEPARTMENT_ACCESS, key) ? DEPARTMENT_ACCESS[key]! : null;
 }
 
+/**
+ * Whether the admin can take a department's access from one person in it, by
+ * the tick on their place or on the Staff page: in Finance, Medical and Transport, not in
+ * the Office, whose work comes with being in it. To stop someone there, the
+ * admin takes them out of the Office.
+ */
+export function accessHasTick(code: DepartmentAccessCode): code is TickedAccessCode {
+  return code !== "pupils.admit";
+}
+
+/**
+ * What stopping someone's Office work takes besides ending their place: the
+ * Office kind of account gives "admit children" by itself, and so may an
+ * ability of their own, and neither ends with the place.
+ */
+export const OFFICE_STOP_TOO = "If their kind of account or an ability of their own gives it too, also take it away on their Staff page, from the day after their place ends.";
+
+/** Said beside a take-away of "admit children" that someone's place in the Office outweighs: on their Staff page and in the Rahat bar. */
+export function officeOutweighsWords(office: string): string {
+  return `no effect while they are in ${officeInWords(office)}`;
+}
+
+/**
+ * Why "admit children" is not taken away from someone in the Office, and what
+ * stops them instead: said by the Staff page and by the Rahat bar.
+ */
+export function officeAdmitsWords(person: string, office: string): string {
+  const words = officeInWords(office);
+  return `${person} is in ${words}, and everyone in ${words} admits children and records a child leaving. To stop them, end their place in ${words} on the Departments page. ${OFFICE_STOP_TOO}`;
+}
+
 /** A place in a department, with what decides whether it gives its access on a day. */
 export type AccessPlace = {
   /** departments.built_in_key: which access the department carries (departmentAccess()). */
   key: string | null;
   /** departments.is_on: a department that is off gives nothing. */
   isOn: boolean;
-  /** department_members.carries_access: unticked by the admin, the place gives nothing. */
+  /** department_members.carries_access: unticked by the admin, a place in Finance, Medical or Transport gives nothing; the Office's always gives. */
   carriesAccess: boolean;
 } & Omit<MembershipDays, "signsIn">;
 
 /**
  * Whether a place gives a code on a day, as the database's
- * department_gives() reads it for today (migration 20261122070000): a place
- * that carries its access, in a department that is switched on and carries
+ * department_gives() reads it for today (migration 20261226120000): a place
+ * that carries its access (a place in the Office always does), in a department that is switched on and carries
  * that code, inside the place's days, of someone who has joined the school
  * and not yet left. The Rahat bar asks it before it says there is nothing to
  * take away (#967); a test compares the two on a real database.
  */
 export function placeGives(place: AccessPlace, code: string, day: string): boolean {
-  return place.carriesAccess && place.isOn && departmentAccess(place.key) === code && countsOn(place, day);
+  return (place.carriesAccess || place.key === OFFICE_KEY) && place.isOn && departmentAccess(place.key) === code && countsOn(place, day);
+}
+
+/** Whether an ability is a take-away of the Office's own work, the one kind a place in the Office outweighs. */
+export const takesOfficeWork = (ability: { code: string; given: boolean }) => !ability.given && ability.code === departmentAccess(OFFICE_KEY);
+
+/** The name of the Office whose place makes an ability on someone's Staff page do nothing on a day, as that page reads their places; null when none does. */
+export function officeOutweighing(
+  ability: { code: string; given: boolean },
+  places: readonly { valid_from: string; valid_to: string | null; carries_access: boolean; departments: { name: string; built_in_key: string | null; is_on: boolean } }[],
+  person: { joined_on: string | null; left_on: string | null },
+  day: string,
+): string | null {
+  if (!takesOfficeWork(ability)) return null;
+  const place = places.find((m) =>
+    placeGives(
+      { key: m.departments.built_in_key, isOn: m.departments.is_on, carriesAccess: m.carries_access, from: m.valid_from, to: m.valid_to, joinedOn: person.joined_on, leftOn: person.left_on },
+      ability.code,
+      day,
+    ),
+  );
+  return place?.departments.name ?? null;
 }
 
 /**

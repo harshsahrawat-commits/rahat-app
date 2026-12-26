@@ -2,7 +2,7 @@
 purpose: How a child comes into a school through Rahat, from the parent's first visit to the child's first day, with the owner's decisions, the rules it follows, the design and what is built
 read_when: Building or changing anything about applying, admitting, waiting lists, entry-level admissions, a parent's first sign-in or a teacher hearing of a new child
 kind: living
-verified: 2026-12-22 at 5196947
+verified: 2026-12-26 at 336cf02
 ---
 # Admissions
 
@@ -32,7 +32,7 @@ The owner asked for this on 4 October 2026 and approved the plan on 5 October 20
 | When a Class is full | When its Sections' seats (each Section's capacity in School set-up) are taken. The office or the admin can also switch a Class to "waiting list only" and back. |
 | Documents | A few uploads: the child's photo, birth certificate, latest report card, and the Transfer Certificate if it has been issued (it may come later). |
 | Draw of lots (entry level) | Both kinds: the office records the order from a physical draw, or Rahat runs the draw on screen. |
-| Who gives the final yes | The office: whoever holds "admit children" (`pupils.admit`), the Office kind by default. |
+| Who gives the final yes | The office: whoever holds "admit children" (`pupils.admit`): everyone in the Office department (Harsh, 26 December 2026; [departments](departments.md#the-office)), and the Office kind by default. |
 | Who sets admissions up | The office and the admin both (which Classes take applications, the switch, age rules, entry-level criteria and points). |
 | A child outside the Class's age rule | The form warns the parent and still submits; the office sees a flag and decides. |
 | Parent sign-ins | One per child; the parents choose whose email or phone the school uses. |
@@ -110,7 +110,7 @@ Checked on 4 October 2026 against the primary documents named here.
 
 ## 5. The design
 
-**Who may do what.** The admissions tables are read by the school's admin and by whoever holds "admit children" (`pupils.admit`); set-up is written by both; applications, decisions and admitting by `pupils.admit`, which the school's admin holds too since 24 November 2026 (#1025, migration `20261124210000`; the owner's rule of 21 November 2026 that the admin may do anything in their school). The admin may do the office's admissions work but is not asked to: it stays out of the admin's "Waiting for you" (`my_own_codes()`). The admin did none of it before, so a decision of October below that says the admin only sees is the rule this replaced. A visitor who is not signed in reaches nothing directly: the public page and the form go through two functions that only Rahat's server may run, the public lists through a third (step 17), and a family's own page and questions through three more (step 18).
+**Who may do what.** The admissions tables are read by the school's admin and by whoever holds "admit children" (`pupils.admit`); set-up is written by both; applications, decisions and admitting by `pupils.admit`, which the school's admin holds too since 24 November 2026 (#1025, migration `20261124210000`; the owner's rule of 21 November 2026 that the admin may do anything in their school). The admin may do the office's admissions work but is not asked to: it stays out of the admin's "Waiting for you" (`my_own_codes()`), also when the admin is in the Office, unless nobody else in the Office can act (#1826, migration `20261226120000`). The admin did none of it before, so a decision of October below that says the admin only sees is the rule this replaced. A visitor who is not signed in reaches nothing directly: the public page and the form go through two functions that only Rahat's server may run, the public lists through a third (step 17), and a family's own page and questions through three more (step 18).
 
 **The tables** (each with row-level security, explicit grants and its cases in the tenant-isolation suite; nothing is deleted, history is kept): admission settings per session and per Class (the waiting-list switch, transfer-only for X and XII, streams for XI, optional seats offered), age rules per session and Class, the applications with their people, their history of decisions and their documents, and the school's welcome guide and book lists per Class. Entry level adds the session's scheme and dated steps, its entry Classes and their seats, the criteria and their points, localities and distance bands (built in step 13), each application's claims (built in step 14) and their checks (step 15), the lists, their entries and the twins the office confirms (step 16), the draws (step 19), and each application's private code (as a hash) and its family's questions (step 18).
 

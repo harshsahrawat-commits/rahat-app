@@ -17,6 +17,7 @@ vi.mock("./DetailsSection", nothing);
 vi.mock("./AskTheSchool", nothing);
 vi.mock("./AttendanceSection", nothing);
 vi.mock("./BusSection", nothing);
+vi.mock("./GroupsSection", nothing);
 vi.mock("./LeaveSection", nothing);
 vi.mock("./EarlyCollectionSection", nothing);
 vi.mock("./HomeworkSection", nothing);
