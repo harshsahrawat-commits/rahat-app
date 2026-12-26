@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the ticks "Look after salaries" and "See salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the ticks pay.manage and pay.see, My pay, the Salaries page, the monthly sheet's upload, "Not received", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-12-26 at 9f28bdc1
+verified: 2026-12-27 at 35c60623
 ---
 # Salaries
 
@@ -426,9 +426,17 @@ shows that before anything is sent:
   the screen says so and to ask the accounts office in person. `pay_contact()`
   picks only people with a Rahat account on the staff today, the same people
   the address book (`request_people()`) lets a member of staff write to. A
-  request already open with one person stays with them; if that person
-  leaves with nobody in their post, the clock still moves it to the office
-  (#860, for a school without Finance).
+  salary question already with one person stays with them while they look
+  after salaries. Once the admin takes their salary work away, they stop
+  reading and answering it at once, and when they leave the school the same
+  holds; either way the clock moves it on by the order a new one follows:
+  to Finance for its Payslips job while Finance is on and someone in it
+  besides the asker looks after salaries (with its one Payslips holder at
+  work that day), else to the one person Rahat names for pay, else the
+  admin, with Rahat's line ("Rahat moved this to Finance."). Only when
+  nobody at all takes it does a leaver's go to the office, as before
+  (#1561, #860; migration
+  `20261225100000_a_salary_question_moves_when_salary_work_is_taken_away.sql`).
 
 Send works it out again and sends there with `send_request()`, as
 **something to do** (a task, so the accounts office can say "I'll do it" and

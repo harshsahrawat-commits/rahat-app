@@ -19,7 +19,9 @@ import { cache } from "react";
 import { readChildrenByIds, searchChildren } from "@/app/[school]/students/read";
 import type { Place } from "@/app/[school]/students/place";
 import { everyRow } from "@/lib/fees/reads";
+import type { LateFee } from "@/lib/library/late-fee";
 import { canBeGiven } from "@/lib/library/may-give";
+import { keyOf, type Rule, type RuleKey } from "@/lib/library/rules";
 import { sectionLabel } from "@/lib/school/labels";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage, type StaffActor } from "@/lib/school/staff-actor";
@@ -40,6 +42,26 @@ export const libraryForPage = cache(async (slug: string): Promise<StaffActor | n
   if (!actor) return null;
   return (await keepsLibraryAt(actor)) ? actor : null;
 });
+
+/** The school's own late fee for a child's book given now; null when it charges none, or has typed none. */
+export async function readLateFee(actor: Reader): Promise<LateFee | null> {
+  const row = readData(await actor.supabase.from("library_late_fee_rules").select("charged, amount, most").eq("school_id", actor.schoolId).maybeSingle());
+  return row && row.charged !== "none" ? { charged: row.charged === "book" ? "book" : "day", amount: Number(row.amount), most: row.most === null ? null : Number(row.most) } : null;
+}
+
+/** The school's Classes in its own order, and each rule it has typed, by whom it is for, with its late fee. */
+export async function readRules(actor: Reader): Promise<{ classes: { id: string; name: string }[]; rules: Map<RuleKey, Rule>; lateFee: LateFee | null }> {
+  const [classes, rows, lateFee] = await Promise.all([
+    actor.supabase.from("class_levels").select("id, name").eq("school_id", actor.schoolId).order("sort_order").order("id"),
+    actor.supabase.from("library_rules").select("borrower, class_level_id, loan_days, books_at_once, renewals").eq("school_id", actor.schoolId),
+    readLateFee(actor),
+  ]);
+  return {
+    classes: readData(classes) ?? [],
+    rules: new Map((readData(rows) ?? []).map((r) => [keyOf(r), { days: r.loan_days, books: r.books_at_once, renewals: r.renewals }] as const)),
+    lateFee,
+  };
+}
 
 export type Copy = {
   id: string;
@@ -238,7 +260,66 @@ export type Person = {
   limit: number | null;
   /** How many of their books came back late, were renewed late, or were lost late. */
   timesLate: number;
+  /** What each late book they have would cost if it came back today, by its loan; only a child's, and only above zero. */
+  feeSoFar: Map<string, number>;
+  /** A child's late fees still to be paid, the newest first. */
+  lateFees: OwedFee[];
+  /** Who allowed each book they have that was given in spite of a late fee, by its loan. */
+  allowedBy: Map<string, string>;
 };
+
+export type OwedFee = {
+  id: string;
+  title: string;
+  days: number;
+  /** The day the book came back or was marked lost. */
+  until: string;
+  amount: number;
+  /** What is left of the amount: a payment in Fees may have paid a part. */
+  owed: number;
+  /** The family says it has paid, and Accounts has not confirmed it. */
+  waiting: boolean;
+  /** Paid with the school fees, not at the library. */
+  inFees: boolean;
+};
+
+/** Who allowed each book a child has that was given in spite of a late fee. */
+async function readAllowedBy(actor: Reader, student: string): Promise<Map<string, string>> {
+  const loans =
+    readData(
+      await actor.supabase.from("library_loans").select("id, allowed_by").eq("school_id", actor.schoolId).eq("student_id", student).is("ended_on", null).not("allowed_by", "is", null),
+    ) ?? [];
+  const by = [...new Set(loans.flatMap((l) => l.allowed_by ?? []))];
+  if (by.length === 0) return new Map();
+  const staff = readData(await actor.supabase.from("staff").select("user_id, full_name, email").eq("school_id", actor.schoolId).in("user_id", by)) ?? [];
+  const names = new Map(staff.map((p) => [p.user_id, p.full_name || p.email]));
+  return new Map(loans.flatMap((l) => (names.get(l.allowed_by) ? [[l.id, names.get(l.allowed_by)!] as const] : [])));
+}
+
+/** What one child owes the library in late fees, what the late books they have now come to, and who allowed a book in spite of them. */
+async function readChildFees(actor: Reader, student: string): Promise<Pick<Person, "feeSoFar" | "lateFees" | "allowedBy">> {
+  const [allowedBy, books, fees] = await Promise.all([
+    readAllowedBy(actor, student),
+    actor.supabase.rpc("library_child_books", { p_school: actor.schoolId, p_student: student }),
+    actor.supabase.rpc("library_child_late_fees", { p_school: actor.schoolId, p_student: student }),
+  ]);
+  return {
+    allowedBy,
+    feeSoFar: new Map((readData(books) ?? []).flatMap((b) => (Number(b.late_fee_so_far) > 0 ? [[b.loan_id, Number(b.late_fee_so_far)] as const] : []))),
+    lateFees: (readData(fees) ?? [])
+      .filter((f) => f.standing === "owed" || f.standing === "waiting")
+      .map((f) => ({
+        id: f.fee_id,
+        title: f.title,
+        days: f.days,
+        until: f.ended_on,
+        amount: Number(f.amount),
+        owed: Number(f.owed),
+        waiting: f.standing === "waiting",
+        inFees: f.in_fees,
+      })),
+  };
+}
 
 /** One person before a book is given, as library_borrower() answers it; null when they are not this school's. */
 export async function readPerson(actor: StaffActor, who: Who, today: string): Promise<Person | null> {
@@ -251,6 +332,7 @@ export async function readPerson(actor: StaffActor, who: Who, today: string): Pr
   )?.[0];
   if (!row) return null;
   let borrower: Borrower | null = null;
+  const fees = who.kind === "child" ? await readChildFees(actor, who.id) : { feeSoFar: new Map<string, number>(), lateFees: [], allowedBy: new Map<string, string>() };
   if (who.kind === "child") {
     const c = (await readChildrenByIds(actor, [who.id], today)).get(who.id);
     if (c) borrower = { kind: "child", id: c.id, name: c.name, admissionNo: c.admissionNo, place: c.place };
@@ -258,20 +340,50 @@ export async function readPerson(actor: StaffActor, who: Who, today: string): Pr
     const p = (await readStaffList(actor.supabase, actor.schoolId, today)).find((s) => s.id === who.id);
     if (p) borrower = { kind: "staff", id: p.id, name: p.name, post: p.post };
   }
-  return { who, borrower, atSchool: row.at_school, days: row.loan_days, limit: row.books_at_once, timesLate: row.times_late };
+  return { who, borrower, atSchool: row.at_school, days: row.loan_days, limit: row.books_at_once, timesLate: row.times_late, ...fees };
 }
 
-export type SavedLoan = { number: string | null; title: string; daysLate: number };
+export type SavedLoan = { number: string | null; title: string; daysLate: number; lateFee: number | null };
 
 /** The book of one loan of this school, open or ended, for the line that says what was just saved. */
 export async function readSavedLoan(actor: Reader, id: string): Promise<SavedLoan | null> {
   const row = readData(
     await actor.supabase
       .from("library_loans")
-      .select("days_kept_late, library_copies!inner(accession_no, library_books!inner(title))")
+      .select("days_kept_late, library_copies!inner(accession_no, library_books!inner(title)), library_late_fees(amount)")
       .eq("school_id", actor.schoolId)
       .eq("id", id)
       .maybeSingle(),
   );
-  return row ? { number: row.library_copies.accession_no, title: row.library_copies.library_books.title, daysLate: row.days_kept_late } : null;
+  return row ? { number: row.library_copies.accession_no, title: row.library_copies.library_books.title, daysLate: row.days_kept_late, lateFee: row.library_late_fees === null ? null : Number(row.library_late_fees.amount) } : null;
+}
+
+/** The late fee of the loan that marking a copy lost ended today; null when it was on the shelf, or not late. */
+export async function readLostFee(actor: Reader, copy: string, today: string): Promise<number | null> {
+  const row = readData(
+    await actor.supabase
+      .from("library_loans")
+      .select("id, library_late_fees(amount)")
+      .eq("school_id", actor.schoolId)
+      .eq("copy_id", copy)
+      .eq("outcome", "lost")
+      .eq("ended_on", today)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  );
+  return row?.library_late_fees ? Number(row.library_late_fees.amount) : null;
+}
+
+/** The book of one settled late fee of this school, for the line that says it was waived or paid. */
+export async function readSettledFee(actor: Reader, id: string): Promise<{ title: string; settled: "waived" | "paid" | null } | null> {
+  const row = readData(
+    await actor.supabase
+      .from("library_late_fees")
+      .select("waived_at, paid_at, library_loans!inner(library_copies!inner(library_books!inner(title)))")
+      .eq("school_id", actor.schoolId)
+      .eq("id", id)
+      .maybeSingle(),
+  );
+  return row ? { title: row.library_loans.library_copies.library_books.title, settled: row.waived_at ? "waived" : row.paid_at ? "paid" : null } : null;
 }
