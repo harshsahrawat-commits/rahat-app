@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave, its one paid-or-unpaid decision and the admin's correction of it, a training she chose decided paid or unpaid, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan()), the leave year or the long-leave length (leave_year_rules, set_leave_year(), long_leave_plan_days), whether the holidays inside one leave count (leave_holiday_rules, set_leave_holidays(), leave_day_counts())
 kind: living
-verified: 2026-12-23 at 22054868
+verified: 2026-12-26 at 896665f3
 ---
 # Staff leave
 
@@ -1143,6 +1143,10 @@ tenant-isolation suite compares). A new length holds at once.
   (`ended_on`, `ended_at`, `ended_by`). Read by the admin, whoever arranges cover in the school, herself,
   whoever approves her leave today, and the colleague named (their own row
   only); written only by `apply_long_leave_plan()` and `leave_plan_end()`.
+  To count a colleague's extra periods, the plan reads the classes handed
+  over on its days for every leave through `handed_over_periods()`
+  (migration 20261226100000, #1795): a Leave approver who arranges no
+  substitutions would otherwise count only the leaves they approve.
   The plan page lists them
   under **Applied** ("English, 3-B: Mrs Rao", "Tuesday 1 December to
   Wednesday 31 March · applied by Mr Verma on Saturday 21 November") and
