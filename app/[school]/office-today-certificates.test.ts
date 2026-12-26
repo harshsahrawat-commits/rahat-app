@@ -19,16 +19,19 @@ import { readOfficeToday } from "./office-today-read";
 
 const request = (id: string, documentState: OfficeCertificateRequest["documentState"]) =>
   ({ id, documentState, closedAt: null, takenBackAt: null }) as OfficeCertificateRequest;
-/** Someone in the Office department today, with two applications to decide and what the person holds (my_codes). */
-const inOffice = (codes: string[], role = "office") =>
+/**
+ * Someone in the Office department today, with two applications to decide, what
+ * the person holds (my_codes), and what is their own to do (my_own_codes): an
+ * admin is asked for none of the office's work while a clerk can act (#1025).
+ */
+const inOffice = (codes: string[], role = "office", ownCodes = role === "admin" ? [] : codes) =>
   ({
     supabase: createMockSupabase({
       responses: {
         "department_members.select": { data: [{ department_id: "office", departments: { built_in_key: "office", is_on: true }, staff: { joined_on: null, left_on: null } }] },
         "admission_applications.select": { count: 2 },
         "enrollments.select": { data: [] },
-        // An admin is asked for none of the office's work while a clerk can act (#1025).
-        "rpc.my_own_codes": { data: role === "admin" ? [] : codes },
+        "rpc.my_own_codes": { data: ownCodes },
       },
     }),
     schoolId: "s",
@@ -54,6 +57,11 @@ describe("Certificates families asked for in The office today", () => {
     // Beside the clerk, the admin's own waiting list holds none of them, so the box lists every one instead of leading there.
     expect(clerk).toMatchObject({ everyCertificate: false });
     expect(admin).toEqual({ ...clerk, everyCertificate: true });
+  });
+
+  it("keeps the short list for Anita, the admin, when she is the only one in the Office, because \"Waiting for you\" already holds every certificate (#1867)", async () => {
+    const box = await readOfficeToday(inOffice(["pupils.admit"], "admin", ["pupils.admit"]), "2026-12-07");
+    expect(box).toMatchObject({ applications: 2, certificates: [{ id: "asked" }, { id: "started" }], everyCertificate: false });
   });
 
   it("asks for none for a colleague in the office who doesn't admit children", async () => {
