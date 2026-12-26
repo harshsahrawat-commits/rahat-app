@@ -137,6 +137,28 @@ describe("Library's saves", () => {
     );
   });
 
+  it("Aarav has a book out and a late fee: the book Mrs Joshi picked goes back with the reason, and Allow gives that very copy with her word, never Give by itself", async () => {
+    const fee = { error: { code: "23514", hint: "library_late_fee", message: "a book out and a late fee to pay" } };
+    const supabase = setup({ ...shelf([{ id: COPY, accession_no: "2001", author: "Premchand" }]), "rpc.library_issue": fee, "rpc.library_give_new_copy": fee });
+    const typed = { person: CHILD, title: "Godaan", due: "2027-01-11" };
+    expect(await landing(giveBook("nextgen", form({ ...typed, copy: COPY })))).toBe(`${AT}&title=Godaan&due=2027-01-11&copy=${COPY}&error=late_fee`);
+    expect(await landing(giveBook("nextgen", form({ ...typed, fresh: "1" })))).toBe(`${AT}&title=Godaan&due=2027-01-11&fresh=1&error=late_fee`);
+    // Only Allow says so, and only in that word.
+    expect(await landing(giveBook("nextgen", form({ ...typed, copy: COPY, allow: "yes" })))).toContain("error=late_fee");
+    expect(asked(supabase).filter(([, given]) => "p_allow" in (given as object))).toEqual([]);
+
+    const allowed = setup({ ...GIVEN, ...shelf([]) });
+    const to = { p_student: AARAV, p_staff: null, p_due: "2027-01-11", p_allow: true };
+    expect(await landing(giveBook("nextgen", form({ ...typed, copy: COPY, allow: "1" })))).toBe(`${AT}&done=given&loan=${LOAN}`);
+    await giveBook("nextgen", form({ ...typed, fresh: "1", allow: "1" }));
+    await giveBook("nextgen", form({ ...typed, allow: "1" }));
+    expect(asked(allowed)).toEqual([
+      ["rpc.library_issue", { p_copy: COPY, ...to }],
+      ["rpc.library_give_new_copy", { p_school: SCHOOL, p_title: "Godaan", p_author: null, ...to }],
+      ["rpc.library_give_by_title", { p_school: SCHOOL, p_title: "Godaan", p_author: null, p_accession_no: null, ...to }],
+    ]);
+  });
+
   it("a number the library has not, nothing typed, and no return date are each said, and nothing is given", async () => {
     const supabase = setup({ "library_copies.select": { data: null } });
     expect(await landing(giveBook("nextgen", form({ person: CHILD, number: "77", due: "2027-01-11" })))).toContain("error=number_unknown");

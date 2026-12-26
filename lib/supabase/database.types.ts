@@ -7154,9 +7154,11 @@ export type Database = {
           asked_at: string
           asked_by: string | null
           asked_by_name: string
+          document_id: string | null
           form: string | null
           id: string
           reason: string | null
+          request_id: string | null
           school_id: string
           student_id: string
         }
@@ -7164,9 +7166,11 @@ export type Database = {
           asked_at?: string
           asked_by?: string | null
           asked_by_name: string
+          document_id?: string | null
           form?: string | null
           id?: string
           reason?: string | null
+          request_id?: string | null
           school_id: string
           student_id: string
         }
@@ -7174,13 +7178,29 @@ export type Database = {
           asked_at?: string
           asked_by?: string | null
           asked_by_name?: string
+          document_id?: string | null
           form?: string | null
           id?: string
           reason?: string | null
+          request_id?: string | null
           school_id?: string
           student_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "family_confirm_asks_document_fkey"
+            columns: ["document_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "family_confirm_asks_request_fkey"
+            columns: ["request_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "certificate_requests"
+            referencedColumns: ["id", "school_id"]
+          },
           {
             foreignKeyName: "family_confirm_asks_school_id_fkey"
             columns: ["school_id"]
@@ -7200,6 +7220,7 @@ export type Database = {
       family_confirmations: {
         Row: {
           asks_seen_until: string | null
+          asks_set_aside: string[]
           confirmed_at: string
           confirmed_by_guardian_id: string | null
           confirmed_by_name: string
@@ -7211,6 +7232,7 @@ export type Database = {
         }
         Insert: {
           asks_seen_until?: string | null
+          asks_set_aside?: string[]
           confirmed_at?: string
           confirmed_by_guardian_id?: string | null
           confirmed_by_name: string
@@ -7222,6 +7244,7 @@ export type Database = {
         }
         Update: {
           asks_seen_until?: string | null
+          asks_set_aside?: string[]
           confirmed_at?: string
           confirmed_by_guardian_id?: string | null
           confirmed_by_name?: string
@@ -10028,6 +10051,7 @@ export type Database = {
       }
       library_loans: {
         Row: {
+          allowed_by: string | null
           copy_id: string
           created_at: string
           days_kept_late: number
@@ -10055,6 +10079,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          allowed_by?: string | null
           copy_id: string
           created_at?: string
           days_kept_late?: number
@@ -10081,6 +10106,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          allowed_by?: string | null
           copy_id?: string
           created_at?: string
           days_kept_late?: number
@@ -10918,6 +10944,51 @@ export type Database = {
             columns: ["student_id", "school_id"]
             isOneToOne: false
             referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      notice_added_files: {
+        Row: {
+          content_type: string
+          file_id: string
+          id: string
+          name: string
+          notice_id: string
+          position: number
+          school_id: string
+        }
+        Insert: {
+          content_type: string
+          file_id: string
+          id?: string
+          name: string
+          notice_id: string
+          position: number
+          school_id: string
+        }
+        Update: {
+          content_type?: string
+          file_id?: string
+          id?: string
+          name?: string
+          notice_id?: string
+          position?: number
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notice_added_files_file_id_school_id_fkey"
+            columns: ["file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_added_files_notice_id_school_id_fkey"
+            columns: ["notice_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "notices"
             referencedColumns: ["id", "school_id"]
           },
         ]
@@ -16349,9 +16420,11 @@ export type Database = {
           entered_via: string | null
           father_name: string | null
           full_name: string
+          gender: string | null
           id: string
           mother_name: string | null
           school_id: string
+          social_category: string | null
           source: string | null
           updated_at: string
           verified_at: string | null
@@ -16367,9 +16440,11 @@ export type Database = {
           entered_via?: string | null
           father_name?: string | null
           full_name: string
+          gender?: string | null
           id?: string
           mother_name?: string | null
           school_id: string
+          social_category?: string | null
           source?: string | null
           updated_at?: string
           verified_at?: string | null
@@ -16385,9 +16460,11 @@ export type Database = {
           entered_via?: string | null
           father_name?: string | null
           full_name?: string
+          gender?: string | null
           id?: string
           mother_name?: string | null
           school_id?: string
+          social_category?: string | null
           source?: string | null
           updated_at?: string
           verified_at?: string | null
@@ -17586,6 +17663,17 @@ export type Database = {
         Args: { p_reason?: string; p_students: string[] }
         Returns: number
       }
+      // Called only by the triggers of 20261225060000; nobody may call it directly.
+      ask_family_before_certificate: {
+        Args: {
+          p_certificate: string
+          p_document: string
+          p_request: string
+          p_school: string
+          p_student: string
+        }
+        Returns: undefined
+      }
       ask_family_to_check: {
         Args: { p_field: string; p_note?: string; p_student: string }
           Returns: string
@@ -17835,6 +17923,10 @@ export type Database = {
       calendar_started: { Args: { p_session: string }; Returns: boolean }
       cancel_cover: { Args: { p_substitution: string }; Returns: undefined }
       cancel_leave: { Args: { p_leave: string }; Returns: undefined }
+      // Called only inside family_confirm_state(), ask_family_before_certificate() and confirmation_sets_asks_aside() (no grant to anyone).
+      certificate_ask_counts: { Args: { p_ask: string }; Returns: boolean }
+      // Called only by the triggers of 20261225060000; nobody may call it directly.
+      certificate_belongs_to_request: { Args: { p_document: string }; Returns: boolean }
       // Called only by the certificate request functions; nobody may call it directly.
       certificate_request_copy: {
         Args: { p_family: boolean; p_issued: string }
@@ -18196,9 +18288,12 @@ export type Database = {
           address: string | null
           date_of_birth: string | null
           father_name: string | null
+          gender: string | null
           mother_name: string | null
           sees_details: boolean
           sees_family: boolean
+          sees_gender_and_category: boolean
+          social_category: string | null
           student_id: string
         }[]
       }
@@ -18579,7 +18674,7 @@ export type Database = {
         Returns: boolean
       }
       family_confirm_state: {
-        Args: { p_student: string }
+        Args: { p_leave_out?: string; p_student: string }
         Returns: {
           confirmed_at: string | null
           confirmed_by_name: string | null
@@ -20020,6 +20115,7 @@ export type Database = {
       library_give_by_title: {
         Args: {
           p_accession_no: string | null
+          p_allow?: boolean
           p_author: string | null
           p_due?: string
           p_on?: string
@@ -20035,6 +20131,7 @@ export type Database = {
       }
       library_give_new_copy: {
         Args: {
+          p_allow?: boolean
           p_author: string | null
           p_due?: string
           p_on?: string
@@ -20050,6 +20147,7 @@ export type Database = {
       }
       library_issue: {
         Args: {
+          p_allow?: boolean
           p_copy: string
           p_due?: string
           p_on?: string
@@ -20066,6 +20164,7 @@ export type Database = {
         Returns: number
       }
       library_late_fee_paid: { Args: { p_fee: string }; Returns: undefined }
+      library_late_fee_unpaid: { Args: { s: string; stu: string }; Returns: boolean }
       library_late_fees_of: {
         Args: { s: string; stu: string }
         Returns: {
@@ -20842,6 +20941,14 @@ export type Database = {
         Args: { p_student: string; s: string }
         Returns: string
       }
+      notice_added_file: {
+        Args: { p_file: string; p_notice: string }
+        Returns: {
+          content_type: string
+          original_name: string
+          storage_path: string
+        }[]
+      }
       // Called only inside the notices' functions (no grant to anyone).
       notice_audience_label: {
         Args: { p_audience: string; p_targets: string[]; s: string }
@@ -20877,6 +20984,7 @@ export type Database = {
       choose_files_receiver: { Args: { p_school: string; p_staff: string; p_receiver: string | null }; Returns: undefined }
       // Rahat's server only (the service role).
       documents_pass_on_leavers: { Args: { p_limit: number }; Returns: number }
+      notice_files_open_to_me: { Args: { p_notice: string }; Returns: boolean }
       notice_files_given: {
         Args: { p_notice: string }
         Returns: {
@@ -22329,6 +22437,14 @@ export type Database = {
       }
       send_notice_carrying: {
         Args: { p_asks_file?: string; p_asks_reply?: boolean; p_audience: string; p_body?: string; p_due_on?: string; p_families_sign?: number; p_issue_id?: string; p_lead_days?: number; p_request_key: string; p_school_id: string; p_targets: string[]; p_template_id?: string; p_title: string; p_urgent?: boolean }
+        Returns: {
+          no_sign_in_count: number
+          notice_id: string
+          recipient_count: number
+        }[]
+      }
+      send_notice_with_files: {
+        Args: { p_asks_file?: string; p_asks_reply?: boolean; p_audience: string; p_body?: string; p_due_on?: string; p_families_sign?: number; p_files: string[]; p_issue_id?: string; p_lead_days?: number; p_request_key: string; p_school_id: string; p_targets: string[]; p_title: string; p_urgent?: boolean }
         Returns: {
           no_sign_in_count: number
           notice_id: string
