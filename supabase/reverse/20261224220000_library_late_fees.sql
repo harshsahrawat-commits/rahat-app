@@ -165,6 +165,8 @@ alter table public.fee_heads drop constraint fee_heads_charged_by_check;
 alter table public.fee_heads add constraint fee_heads_charged_by_check check (charged_by in ('class', 'choice'));
 drop table public.library_late_fees;
 drop function public.library_late_fee_for(text, numeric, numeric, integer);
+drop trigger library_loan_told on public.library_loans;
+drop function public.library_loan_told();
 drop trigger library_loan_terms on public.library_loans;
 drop function public.library_loan_terms();
 drop function public.library_days_charged(uuid, date);
@@ -173,5 +175,7 @@ alter table public.library_loans
   drop column late_fee_charged,
   drop column late_fee_amount,
   drop column late_fee_most,
-  drop column late_from;
+  drop column late_from,
+  drop column told_due,
+  drop column told_before;
 drop table public.library_late_fee_rules;

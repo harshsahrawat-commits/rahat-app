@@ -82449,7 +82449,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/library/page.tsx:431",
+     "at": "app/[school]/library/page.tsx:435",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -82470,7 +82470,7 @@
      "kind": "link",
      "written": "/${school}/library/rules",
      "pattern": "/*/library/rules",
-     "at": "app/[school]/library/page.tsx:438",
+     "at": "app/[school]/library/page.tsx:442",
      "from": "screen",
      "targets": [
       "/[school]/library/rules"
@@ -82479,7 +82479,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "app/[school]/library/page.tsx:113",
+     "at": "app/[school]/library/page.tsx:115",
      "from": "screen"
     },
     {
@@ -83006,12 +83006,12 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/library/page.tsx:223",
+     "at": "app/[school]/library/page.tsx:225",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/library/page.tsx:465",
+     "at": "app/[school]/library/page.tsx:469",
      "from": "screen"
     },
     {
@@ -83021,7 +83021,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/library/reads.ts:40",
+     "at": "lib/library/reads.ts:41",
      "from": "screen"
     },
     {
@@ -83977,7 +83977,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/library/reads.ts:40",
+     "at": "lib/library/reads.ts:41",
      "from": "screen"
     },
     {
