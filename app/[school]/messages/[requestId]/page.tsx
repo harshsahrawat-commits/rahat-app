@@ -46,6 +46,7 @@ import ClaimOnOpen from "./ClaimOnOpen";
 import ConversationControls from "./ConversationControls";
 import HandingControls from "./HandingControls";
 import RegisterNoteControls from "./RegisterNoteControls";
+import { registerWouldOpen } from "./register-day";
 import { registerFor } from "./register-note";
 import PreparedReply from "./PreparedReply";
 import { readPreparedReply } from "./prepared";
@@ -96,7 +97,7 @@ const QUIET_LINE_MINUTES = 15;
  * that register can take it on its day once they have pressed Accept
  * (#718): before that, and on an earlier day, the register isn't offered to
  * them, and a cover for a later day says when it opens. Someone it is not
- * for, who is not a teacher, is offered Reply and Decline only (#1263).
+ * for, who is not a teacher or doesn't work at the school that day (#1616), is offered Reply and Decline only (#1263).
  *
  * A family's absence note (R7, lib/requests/absence.ts) offers its recipient
  * the day's register under the messages, while it can still change: "Add to
@@ -171,7 +172,8 @@ export default async function ConversationPage({
       ? {
           takesIt: (await registersIKeep(actor.supabase)).has(r.aboutSectionId),
           accepted: r.recipient?.accepted === true,
-          teacher: takesRegisterWhenAsked(actor.role),
+          // Only while they work at the school on that day (#1616), as registers_open_on() decides.
+          teacher: await registerWouldOpen(actor, r.aboutOn),
           day: r.aboutOn,
           today,
         }
@@ -230,7 +232,11 @@ export default async function ConversationPage({
           {COVER_WORDS.conversation.openRegister}
         </a>
       ) : null}
-      {notForThem && coverLabel ? <p className="mt-3 text-[15px] text-text">{COVER_WORDS.conversation.notATeacher(coverLabel)}</p> : null}
+      {notForThem && coverLabel ? (
+        <p className="mt-3 text-[15px] text-text">
+          {takesRegisterWhenAsked(actor.role) ? COVER_WORDS.conversation.notThatDay(coverLabel) : COVER_WORDS.conversation.notATeacher(coverLabel)}
+        </p>
+      ) : null}
       {r.state === "open" && coverLabel && coverOf && !coverOf.takesIt && coverOf.teacher && coverOf.accepted && coverOf.day > today ? (
         <p className="mt-3 text-[15px] text-text">{COVER_WORDS.conversation.opensOnTheDay(coverLabel, coverOf.day, today)}</p>
       ) : null}
