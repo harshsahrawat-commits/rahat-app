@@ -3,7 +3,8 @@
  * clubs and teams"): who is in charge, its captains, and its children Class by
  * Class, each name opening the child's page. Every member of staff may read
  * it, as they may see who is in which Section; the admin and whoever is in
- * charge name the captains (Captains.tsx). The teacher in charge opens it from
+ * charge name the captains (Captains.tsx). Whoever may write a notice to its
+ * families opens the form on it from here. The teacher in charge opens it from
  * "Your responsibilities" on her home page, the admin from the group's card in
  * School set-up.
  *
@@ -12,6 +13,7 @@
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { mayWriteToGroup, noticesCopy } from "@/lib/notices/compose";
 import { isAdminRole } from "@/lib/roles";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { childPageFrom } from "@/lib/school/child-back";
@@ -23,6 +25,7 @@ import { clubsCopy } from "../../admin/clubs/copy";
 import { schoolWords } from "../../admin/school-words";
 import { todayInIndia } from "../../admin/subjects/logic";
 import Parts from "../../admin/ui/Parts";
+import { readAudienceKinds } from "../../notices/read";
 import { groupCopy, type GroupCopy } from "../copy";
 import Captains from "./Captains";
 import { readGroupPage, type GroupChild } from "./read";
@@ -55,7 +58,7 @@ export default async function StudentGroupPage({ params }: Params) {
   const { school, studentGroupId: groupId } = await params;
   const actor = await staffForPage(school);
   if (!actor || !isUuid(groupId)) notFound();
-  const [{ terms }, group] = await Promise.all([schoolWords(actor.schoolId), readGroupPage(actor, groupId, todayInIndia())]);
+  const [{ terms }, group, audiences] = await Promise.all([schoolWords(actor.schoolId), readGroupPage(actor, groupId, todayInIndia()), readAudienceKinds(actor)]);
   if (!group) notFound();
   const copy = groupCopy(terms);
   const students = group.classes.flatMap((c) => c.children);
@@ -78,6 +81,13 @@ export default async function StudentGroupPage({ params }: Params) {
         <Parts parts={said(copy.kinds[group.kind], group.note, group.closedOn ? null : copy.count(group.today))} />
       </p>
       <p className="mt-1 text-[18px] leading-[1.55] text-text">{group.closedOn ? copy.closed(day(group.closedOn)) : copy.inCharge(group.inCharge)}</p>
+      {mayWriteToGroup(audiences, group.id) ? (
+        <p className="mt-2">
+          <a href={`/${school}/notices/new?to=${group.id}`} className={CHANGE}>
+            {noticesCopy(terms).write}
+          </a>
+        </p>
+      ) : null}
 
       {students.length > 0 && (group.mayChange || students.some((c) => c.post)) ? (
         <Captains school={school} terms={terms} group={group.name} students={students} mayChange={group.mayChange} />

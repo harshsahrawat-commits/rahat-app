@@ -131,7 +131,8 @@ here.
   answer and is not among the children the family may read shows as closed on
   Home (`ConsentClosed.tsx`). Today nothing is closed.
 - **A member of staff who is also a parent** keeps the way to the parent side in
-  the staff menu whatever they answered (`lib/parent/is-parent.ts`), because
+  the staff menu, or above Your bus for a driver or a marshal, whatever they
+  answered (`lib/parent/is-parent.ts`), because
   that is where the answer is changed, and a question they asked the office as a
   parent still shows as theirs, never as one to answer (`staffMe()`,
   `lib/requests/read.ts`).

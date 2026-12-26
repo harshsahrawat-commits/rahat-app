@@ -208,6 +208,8 @@ export const MemberAdd = z.object({
   person: Person,
   /** On a kind of account that signs in (#901). */
   signsIn: z.boolean(),
+  /** A driver or a marshal, who signs in to their own bus only. */
+  ownBus: z.boolean().optional(),
   /** The department's access was taken away from them on the Staff page, which wins over the department (D5). */
   accessTaken: z.boolean(),
   from: Day,
@@ -220,7 +222,7 @@ export type MemberAdd = z.infer<typeof MemberAdd>;
 
 /** What a place in the department brings, in the page's words: its messages, and its access. */
 function joinLines(m: MemberAdd): string[] {
-  if (!m.signsIn) return [COPY.add.noSignInNote(m.person, m.department)];
+  if (!m.signsIn) return [COPY.add.noSignInNote(m.person, m.department, m.ownBus)];
   return [
     m.office
       ? `In ${m.department}, they read the messages sent to the office, families' messages included.`

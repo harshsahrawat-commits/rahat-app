@@ -15,6 +15,10 @@
  * role only, and creating an auth user is an admin API call. They are reached
  * only after the gate, and only for a person of the admin's own school.
  *
+ * A driver or a marshal signs in to their own bus only (docs/transport.md): the
+ * same code and the same welcome, their account held in staff.bus_user_id, and
+ * their email address optional, because many schools know only their phone.
+ *
  * NOT ONE TRANSACTION. Creating the sign-in and inserting the staff row are
  * two steps. If the row is refused after Rahat created the account, the
  * account is deleted again; an account that already existed is never touched.
@@ -34,6 +38,7 @@ import { sendStaffWelcome } from "@/lib/email/staff-welcome";
 import { recordEvent } from "@/lib/events";
 import type { AdminActor } from "@/lib/school/admin-action";
 import { dayInWords } from "@/lib/school/dates";
+import { isBusKind } from "@/lib/school/bus-kinds";
 import { OFFICE_KEY } from "@/lib/school/departments";
 import { cameBackWords } from "@/lib/school/leaving-stands";
 import { isUuid } from "@/lib/school/sessions";
@@ -63,10 +68,15 @@ export type StaffEdit = {
   designationId: string | null;
   joinedOn: string | null;
   leftOn: string | null;
+  /** The address a driver or a marshal signs in with, empty for none; left out, it stays as it is. */
+  email?: string;
 };
 
+/** What a new person's sign-in is: "none" for a kind that has none, "later" for a driver or marshal added without an address. */
+export type NewSignIn = "created" | "existing" | "none" | "later";
+
 export type AddStaffResult =
-  | { ok: true; id: string; signIn: "created" | "existing" | "none"; emailed: boolean }
+  | { ok: true; id: string; signIn: NewSignIn; emailed: boolean }
   | Refusal;
 
 export type SignOutResult = { ok: true; sessions: number } | Refusal;
@@ -146,7 +156,7 @@ function staffRefusal(
 async function kindOf(actor: AdminActor, kindId: string) {
   const res = await actor.supabase
     .from("staff_kinds")
-    .select("id, name, status, no_sign_in")
+    .select("id, name, built_in_key, status, no_sign_in")
     .eq("id", kindId)
     .eq("school_id", actor.schoolId)
     .maybeSingle();
@@ -173,6 +183,44 @@ async function titleRefusal(actor: AdminActor, designationId: string | null, kin
   return { ok: false, error: copy.errors.titleOfAnotherKind(owner.data?.name ?? ""), field: "designation" };
 }
 
+// ─── the account behind an address ───────────────────────────────────────────
+
+type Account = { userId: string; made: "created" | "existing"; admin: ReturnType<typeof createAdminClient> };
+
+/** The account that signs in with `email`, made now when there is none. */
+async function accountFor(email: string): Promise<{ ok: true; account: Account } | Refusal> {
+  if (!EMAIL_REGEX.test(email)) return { ok: false, error: copy.errors.emailInvalid, field: "email" };
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch (e) {
+    console.error("[setup-staff] admin client unavailable:", e);
+    return { ok: false, error: copy.errors.signInsUnavailable };
+  }
+  const found = await resolveAccount(admin, email);
+  if (found.kind === "failed") return { ok: false, error: found.error, field: "email" };
+  return { ok: true, account: { userId: found.userId, made: found.kind, admin } };
+}
+
+/** The staff row was refused: an account made for it goes again, one that was there stays. */
+async function undoAccount(account: Account | null): Promise<void> {
+  if (account?.made !== "created") return;
+  const undone = await account.admin.auth.admin.deleteUser(account.userId);
+  if (undone.error) console.error("[setup-staff] could not undo the new sign-in:", undone.error);
+}
+
+/** Emails a person how to sign in. Whether it was sent. */
+async function welcome(actor: AdminActor, name: string, email: string, account: Account): Promise<boolean> {
+  const school = await actor.supabase.from("schools").select("name").eq("id", actor.schoolId).maybeSingle();
+  const sent = await sendStaffWelcome({
+    to: email,
+    name,
+    school: school.data?.name ?? "Your school",
+    existingAccount: account.made === "existing",
+  });
+  return sent.ok;
+}
+
 // ─── staff ───────────────────────────────────────────────────────────────────
 
 export async function addStaffMember(slug: string, input: StaffInput): Promise<AddStaffResult> {
@@ -197,91 +245,51 @@ export async function addStaffMember(slug: string, input: StaffInput): Promise<A
   const wrongTitle = await titleRefusal(actor, designationId, kind.data.id);
   if (wrongTitle) return wrongTitle;
 
-  let userId: string | null = null;
-  let signIn: "created" | "existing" | "none" = "none";
-  if (kind.data.no_sign_in) {
+  // A driver or a marshal signs in too, to their own bus alone, and may be
+  // added before the school has their address.
+  const onABus = isBusKind(kind.data.built_in_key);
+  let account: Account | null = null;
+  if (kind.data.no_sign_in && !onABus) {
     if (email) return { ok: false, error: copy.errors.emailNotNeeded, field: "email" };
-  } else {
+  } else if (email || !onABus) {
     if (!email) return { ok: false, error: copy.errors.emailRequired, field: "email" };
-    if (!EMAIL_REGEX.test(email)) return { ok: false, error: copy.errors.emailInvalid, field: "email" };
-    let admin: ReturnType<typeof createAdminClient>;
-    try {
-      admin = createAdminClient();
-    } catch (e) {
-      console.error("[setup-staff] admin client unavailable:", e);
-      return { ok: false, error: copy.errors.signInsUnavailable };
-    }
-    const account = await resolveAccount(admin, email);
-    if (account.kind === "failed") return { ok: false, error: account.error, field: "email" };
-    userId = account.userId;
-    signIn = account.kind;
-
-    const inserted = await actor.supabase
-      .from("staff")
-      .insert({
-        school_id: actor.schoolId,
-        user_id: userId,
-        // Derived from the kind by the database; a value is required by the column.
-        role: "custom",
-        kind_id: kind.data.id,
-        designation_id: designationId,
-        joined_on: joined.date,
-        full_name: name,
-        email,
-      })
-      .select("id")
-      .single();
-    if (inserted.error) {
-      if (account.kind === "created") {
-        const undone = await admin.auth.admin.deleteUser(userId);
-        if (undone.error) console.error("[setup-staff] could not undo the new sign-in:", undone.error);
-      }
-      return staffRefusal(inserted.error, "staff insert");
-    }
-    const school = await actor.supabase.from("schools").select("name").eq("id", actor.schoolId).maybeSingle();
-    const sent = await sendStaffWelcome({
-      to: email,
-      name,
-      school: school.data?.name ?? "Your school",
-      existingAccount: account.kind === "existing",
-    });
-    await recordEvent(actor.supabase, {
-      schoolId: actor.schoolId,
-      actorId: actor.staffId,
-      entityType: "staff",
-      entityId: inserted.data.id,
-      action: "staff.created",
-      payload: { kind_id: kind.data.id, sign_in: signIn, emailed: sent.ok },
-    });
-    revalidatePath("/[school]", "layout");
-    return { ok: true, id: inserted.data.id, signIn, emailed: sent.ok };
+    const found = await accountFor(email);
+    if (!found.ok) return found;
+    account = found.account;
   }
+  const signIn: NewSignIn = account?.made ?? (onABus ? "later" : "none");
 
   const inserted = await actor.supabase
     .from("staff")
     .insert({
       school_id: actor.schoolId,
-      user_id: null,
+      user_id: onABus ? null : (account?.userId ?? null),
+      ...(onABus ? { bus_user_id: account?.userId ?? null } : {}),
+      // Derived from the kind by the database; a value is required by the column.
       role: "custom",
       kind_id: kind.data.id,
       designation_id: designationId,
       joined_on: joined.date,
       full_name: name,
-      email: null,
+      email: account ? email : null,
     })
     .select("id")
     .single();
-  if (inserted.error) return staffRefusal(inserted.error, "staff insert");
+  if (inserted.error) {
+    await undoAccount(account);
+    return staffRefusal(inserted.error, "staff insert");
+  }
+  const emailed = account ? await welcome(actor, name, email, account) : false;
   await recordEvent(actor.supabase, {
     schoolId: actor.schoolId,
     actorId: actor.staffId,
     entityType: "staff",
     entityId: inserted.data.id,
     action: "staff.created",
-    payload: { kind_id: kind.data.id, sign_in: "none" },
+    payload: { kind_id: kind.data.id, sign_in: signIn, ...(account ? { emailed } : {}) },
   });
   revalidatePath("/[school]", "layout");
-  return { ok: true, id: inserted.data.id, signIn: "none", emailed: false };
+  return { ok: true, id: inserted.data.id, signIn, emailed };
 }
 
 /**
@@ -304,7 +312,16 @@ async function kindStopsSignIn(actor: AdminActor, staffId: string, kindId: strin
  * later or cleared it (cameBackWords(), lib/school/leaving-stands.ts; #921),
  * or null when it gave back nothing.
  */
-export type StaffEditResult = { ok: true; id: string; backWords: string | null } | Refusal;
+export type StaffEditResult =
+  | {
+      ok: true;
+      id: string;
+      backWords: string | null;
+      /** Only when the save gave a driver or marshal a sign-in, or took it away. */
+      signIn?: "created" | "existing" | "taken";
+      emailed?: boolean;
+    }
+  | Refusal;
 
 /**
  * What the save at `at` gave back, or left ended, of what the person's last
@@ -319,6 +336,34 @@ async function givenBack(actor: AdminActor, staffId: string, at: string): Promis
     console.error("[setup-staff] what came back could not be read:", e);
     return null;
   }
+}
+
+/** What a save does to a driver's or marshal's sign-in: nothing, an account given, or theirs taken away. */
+type BusSignInChange = { account: Account | null; patch: { bus_user_id: string | null; email: string | null } } | null;
+
+/**
+ * The change the address typed under Edit asks for. The box holds the address
+ * they sign in with now, so the same one again changes nothing, and emptied it
+ * takes the sign-in away. Someone who signs in to the school's own pages has
+ * no such box to fill: the database refuses the kind itself (kind_no_sign_in).
+ */
+async function busSignInChange(actor: AdminActor, staffId: string, typed: string): Promise<{ ok: true; change: BusSignInChange } | Refusal> {
+  const person = await actor.supabase
+    .from("staff")
+    .select("email, user_id, bus_user_id")
+    .eq("id", staffId)
+    .eq("school_id", actor.schoolId)
+    .maybeSingle();
+  if (person.error) return failed("staff read", person.error);
+  if (!person.data) return { ok: false, error: copy.errors.gone };
+  if (person.data.user_id) return { ok: true, change: null };
+  const email = typed.trim().toLowerCase();
+  const now = person.data.bus_user_id ? (person.data.email ?? "").toLowerCase() : "";
+  if (email === now) return { ok: true, change: null };
+  if (!email) return { ok: true, change: { account: null, patch: { bus_user_id: null, email: null } } };
+  const found = await accountFor(email);
+  if (!found.ok) return found;
+  return { ok: true, change: { account: found.account, patch: { bus_user_id: found.account.userId, email } } };
 }
 
 export async function updateStaffMember(slug: string, staffId: string, input: StaffEdit): Promise<StaffEditResult> {
@@ -343,6 +388,18 @@ export async function updateStaffMember(slug: string, staffId: string, input: St
 
   const wrongTitle = await titleRefusal(actor, designationId, input.kindId);
   if (wrongTitle) return wrongTitle;
+  const kind = await kindOf(actor, input.kindId);
+  if (kind.error) return failed("kind read", kind.error);
+  const onABus = isBusKind(kind.data?.built_in_key);
+  let change: BusSignInChange = null;
+  // Moved to a kind with no sign-in, as Support, a driver's ends: taken away
+  // here, address and all, so the save says so.
+  const typed = onABus ? input.email : kind.data?.no_sign_in ? "" : undefined;
+  if (typed !== undefined) {
+    const asked = await busSignInChange(actor, staffId, typed);
+    if (!asked.ok) return asked;
+    change = asked.change;
+  }
 
   const { data, error } = await actor.supabase
     .from("staff")
@@ -352,11 +409,14 @@ export async function updateStaffMember(slug: string, staffId: string, input: St
       designation_id: designationId,
       joined_on: joined.date,
       left_on: left.date,
+      ...change?.patch,
     })
     .eq("id", staffId)
     .eq("school_id", actor.schoolId)
     .select("id, updated_at");
+  if (error || !data || data.length === 0) await undoAccount(change?.account ?? null);
   if (error) {
+    if (onABus && setupErrorKind(error) === "kind_no_sign_in") return { ok: false, error: copy.errors.kindOwnBusOnly, field: "kind" };
     // A department left with nobody: by the kind, when it is changed to one
     // with no sign-in (#901); otherwise by the last day, or, with no last day
     // to save, by the joining day.
@@ -365,16 +425,25 @@ export async function updateStaffMember(slug: string, staffId: string, input: St
   }
   if (!data || data.length === 0) return { ok: false, error: copy.errors.gone };
 
+  const account = change?.account ?? null;
+  const signIn = change ? { signIn: account?.made ?? ("taken" as const) } : null;
+  const emailed = account ? { emailed: await welcome(actor, name, change!.patch.email!, account) } : null;
   await recordEvent(actor.supabase, {
     schoolId: actor.schoolId,
     actorId: actor.staffId,
     entityType: "staff",
     entityId: staffId,
     action: "staff.updated",
-    payload: { kind_id: input.kindId, designation_id: designationId, joined_on: joined.date, left_on: left.date },
+    payload: {
+      kind_id: input.kindId,
+      designation_id: designationId,
+      joined_on: joined.date,
+      left_on: left.date,
+      ...(signIn ? { sign_in: signIn.signIn } : {}),
+    },
   });
   revalidatePath("/[school]", "layout");
-  return { ok: true, id: staffId, backWords: await givenBack(actor, staffId, data[0].updated_at) };
+  return { ok: true, id: staffId, backWords: await givenBack(actor, staffId, data[0].updated_at), ...signIn, ...emailed };
 }
 
 /** The sign-in of a person of the admin's school, and the admin client that can end its sessions (none for a person with no sign-in). */
@@ -384,15 +453,16 @@ async function signInOf(
 ): Promise<{ ok: true; userId: string; admin: ReturnType<typeof createAdminClient> } | { ok: true; userId: null } | Refusal> {
   const person = await actor.supabase
     .from("staff")
-    .select("id, user_id")
+    .select("id, user_id, bus_user_id")
     .eq("id", staffId)
     .eq("school_id", actor.schoolId)
     .maybeSingle();
   if (person.error) return failed("staff read", person.error);
   if (!person.data) return { ok: false, error: copy.errors.gone };
-  if (!person.data.user_id) return { ok: true, userId: null };
+  const userId = person.data.user_id ?? person.data.bus_user_id;
+  if (!userId) return { ok: true, userId: null };
   try {
-    return { ok: true, userId: person.data.user_id, admin: createAdminClient() };
+    return { ok: true, userId, admin: createAdminClient() };
   } catch (e) {
     console.error("[setup-staff] admin client unavailable:", e);
     return { ok: false, error: copy.errors.signInsUnavailable };

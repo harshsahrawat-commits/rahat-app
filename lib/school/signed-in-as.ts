@@ -7,8 +7,10 @@
  */
 
 import { isParent } from "@/lib/parent/is-parent";
+import { isBusKind } from "@/lib/school/bus-kinds";
 import type { SignedInAs } from "@/lib/school/refusal";
 import type { createClient } from "@/lib/supabase/server";
+import { YOUR_BUS_WORDS } from "@/lib/transport/your-bus-words";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -28,6 +30,10 @@ export async function signedInAs(
       : null;
     return { as: "staff", name: row.full_name ?? row.email ?? "", kind: kind?.data?.name ?? null };
   }
+  // A driver or a marshal: their account is not on a staff row's user_id (docs/transport.md).
+  const onBus = await supabase.rpc("my_bus_schools");
+  const bus = onBus.data?.find((r) => r.school_id === schoolId) ?? onBus.data?.[0];
+  if (bus && isBusKind(bus.kind)) return { as: "staff", name: bus.full_name, kind: YOUR_BUS_WORDS.job[bus.kind] };
   if (await isParent(supabase)) return { as: "parent" };
   return { as: "unknown" };
 }

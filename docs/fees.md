@@ -336,4 +336,9 @@ The plan and its
 checks: `/mnt/project-files/planning/fees/plan-21-dec.md` in the project
 files. Later: reminders and Accounts' follow-up, the "nudge" of the plan's B5
 (audit F-024), uploading the
-bank's sheet, and whether a transfer certificate waits for unpaid fees (each school's choice, audit F-021 b).
+bank's sheet. A transfer certificate never waits for
+unpaid fees, in any Class: it goes out at once and Accounts follows up what is
+owed (Harsh, 22 December 2026, in place of audit F-021 b; `docs/leaving.md`,
+"Unpaid fees and the transfer certificate", which also says who sees what a
+leaving family still owes on the child's page, and that Accounts alone does
+not yet).
