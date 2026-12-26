@@ -14350,6 +14350,7 @@ export type Database = {
           created_at: string
           id: string
           kind: string
+          last_closed_on: string | null
           name: string
           note: string | null
           school_id: string
@@ -14361,6 +14362,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind: string
+          last_closed_on?: string | null
           name: string
           note?: string | null
           school_id: string
@@ -14372,6 +14374,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
+          last_closed_on?: string | null
           name?: string
           note?: string | null
           school_id?: string
