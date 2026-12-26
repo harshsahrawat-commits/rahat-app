@@ -18,8 +18,11 @@ export type SlidePicture = { ok: true; blob: Blob; type: "image/png" | "image/jp
 const toBlob = (canvas: HTMLCanvasElement, type: string, quality?: number) =>
   new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
 
-/** The picture, resized, ready to send to the school's store. */
-export async function prepareSlidePicture(file: Blob): Promise<SlidePicture> {
+/** A slide's picture: at most 1,920 pixels on its longer side. */
+const slideScale = (width: number, height: number) => SLIDE_PICTURE_MAX_SIDE / Math.max(width, height);
+
+/** The picture, resized, ready to send to the school's store. `scaleOf` says how much smaller a picture of that size goes; it is never made larger. */
+export async function prepareSlidePicture(file: Blob, scaleOf: (width: number, height: number) => number = slideScale): Promise<SlidePicture> {
   if (!(SLIDE_PICTURE_TYPES as readonly string[]).includes(file.type)) return { ok: false, problem: "type" };
   let bitmap: ImageBitmap;
   try {
@@ -27,7 +30,7 @@ export async function prepareSlidePicture(file: Blob): Promise<SlidePicture> {
   } catch {
     return { ok: false, problem: "unreadable" };
   }
-  const scale = Math.min(1, SLIDE_PICTURE_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, scaleOf(bitmap.width, bitmap.height));
   const width = Math.max(1, Math.round(bitmap.width * scale));
   const height = Math.max(1, Math.round(bitmap.height * scale));
   const canvas = document.createElement("canvas");

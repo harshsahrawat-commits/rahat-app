@@ -25,6 +25,8 @@ export type HomeworkItem = {
   changedAt: string | null;
   /** On one child's page: when he was marked as not having done it. */
   notDoneAt?: string | null;
+  /** On one child's page: what his family handed in through Rahat, and when; null or left out for nothing, which never means missing. */
+  handedIn?: { at: string; changedAt: string | null; files: readonly { id: string; name: string }[] } | null;
   /** Its worksheets and photos, in the teacher's order; `id` is what each is opened by. */
   files: readonly { id: string; name: string }[];
 };
@@ -50,6 +52,12 @@ export function setLine(item: Pick<HomeworkItem, "setBy" | "setAt" | "changedAt"
 /** "Not done, marked on 7 January", on the page of a child who was marked; null for any other. */
 export function notDoneLine(item: Pick<HomeworkItem, "notDoneAt">): string | null {
   return item.notDoneAt ? `Not done, marked on ${onDay(item.notDoneAt)}` : null;
+}
+
+/** "Handed in on 6 January", and once its files were replaced, " · Changed on 7 January". */
+export function handedInLine(handedIn: { at: string; changedAt: string | null }): string {
+  const line = `Handed in on ${onDay(handedIn.at)}`;
+  return handedIn.changedAt ? `${line} · Changed on ${onDay(handedIn.changedAt)}` : line;
 }
 
 /** The pieces under their due days. Within a day they keep the order given. */

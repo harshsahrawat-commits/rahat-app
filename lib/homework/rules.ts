@@ -1,7 +1,8 @@
 /**
  * The limits of a piece of homework, as the database keeps them (migration
  * 20261223110000_homework.sql): the longest it can be, how many classes one
- * press can set it for, and what a change says of its worksheets.
+ * press can set it for, and what a change says of its worksheets; and the one
+ * address the browser and the server both name.
  */
 
 export const HOMEWORK_MAX = 2000;
@@ -21,6 +22,9 @@ export function notDoneOpen(dueOn: string, today: string): boolean {
 
 /** How many worksheets and photos one piece holds (homework_keep_files()). Their kinds and size are a family upload's (lib/documents/signing/family-file-rules.ts). */
 export const HOMEWORK_FILES_MAX = 5;
+
+/** Where a member of staff opens a photo or PDF a family handed in (app/api/homework/handed-in). */
+export const staffHandedInFile = (fileId: string) => `/api/homework/handed-in/${fileId}`;
 
 /**
  * The files a change sends: the whole list, in its order, when this form added

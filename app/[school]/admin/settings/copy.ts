@@ -163,6 +163,21 @@ export function settingsCopy(t: Terms) {
       /** Nothing saved: the school's choice changed since the page opened (another admin, another tab). */
       changedElsewhere: (present: string) => `Nothing was saved: this changed since the page opened, and it is now ${present}. Save again if you still want your choice.`,
     },
+    homeworkHandIn: {
+      heading: "Homework",
+      legend: "How does finished homework come back to the teacher?",
+      options: {
+        in_class: {
+          label: "On paper",
+          description: "Handed in at school.",
+        },
+        online_too: {
+          label: "Online too",
+          description: "On paper, or a family photographs it and hands it in on their child's page. The teacher opens it beside the child's name.",
+        },
+      },
+      note: "Either way, every family reads the homework and opens its worksheets in Rahat.",
+    },
     standingAnswers: {
       heading: "Reusing teachers' answers",
       current: (hours: number) => (hours === 0 ? "Never reused" : `Reused for ${hours} hours`),
