@@ -18330,7 +18330,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     }, testLimit(30000));
 
-    it("while the new teacher of 7-A, Substitution in Charge for the whole school, has not joined, the principal arranges and is reminded of every Section's substitutions, and the admin is reminded only once neither has joined; from his joining day he does; the admin account holding it counts at once", async () => {
+    it("while the new teacher of 7-A, Substitution in Charge for the whole school, has not joined, the principal arranges and is reminded of every Section's substitutions, and the admin is reminded only once neither has joined; from his joining day he does; the admin account holding it counts at once; a principal who has left counts no more", async () => {
       await inTx(async (as) => {
         await addJoiners();
         await client.query(
@@ -18393,6 +18393,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await insId(GIVE, [S1, verma]);
         expect(await lists(P1)).toEqual(none);
         expect(await adminReminded()).toEqual(everySection);
+        // Nobody holds it, Mrs Kapoor's (principal) last day was yesterday and the new principal joins in five
+        // days: nobody at work arranges substitutions, so the admin is reminded of every Section.
+        await client.query("delete from responsibility_assignments where staff_id = $1 and code = 'arrangement_in_charge'", [verma]);
+        await joins(P1, -30);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1`, [P1]);
+        expect(await adminReminded()).toEqual(everySection);
+        // On the new principal's first day, she arranges them, and the admin is reminded of none.
+        await joins(NP, 0);
+        expect(await lists(NP)).toEqual(all);
+        expect(await adminReminded()).toEqual([]);
       });
     }, testLimit(30000));
 
