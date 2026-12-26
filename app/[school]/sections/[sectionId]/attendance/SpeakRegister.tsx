@@ -192,6 +192,8 @@ export default function SpeakRegister({ schoolId, schoolOpen, rows, currentRows,
           add({ tone: "problem", text: S.everyone, question: true });
         } else if (c.kind === "order") {
           add({ tone: "problem", text: S.order(c.heard), question: true });
+        } else if (c.kind === "late") {
+          add({ tone: "problem", text: S.late(c.heard), question: true });
         } else {
           add({ tone: "problem", text: S.unclear(c.heard), question: true });
         }

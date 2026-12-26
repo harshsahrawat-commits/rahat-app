@@ -338,9 +338,15 @@ family's "Waiting for you" can say a child was marked absent as soon as it is; s
 it has such a step (the coordinator, 22 December 2026, on #1586). The four statuses are
 the register's own: present ("present"), absent ("absent", "not present"), approved leave ("on leave", "leave",
 "approved leave") and medical leave ("medical leave", "sick leave", "sick"). A roll number names a child too ("roll
-number 8 present", "No. 8 present", "8 present"), as a register is often called by number; "Harsh and Sakshi
-absent" marks both, and so does "8, 21 absent". How long a status holds, said straight after it ("on leave for two
-days", "absent since Monday"), is left out, so the next child is still read. Every child is named: "all present",
+number 8 present", "roll numbers 8 and 21 present", "No. 8 present", "8 present"), as a register is often called by
+number; "Harsh and Sakshi absent" marks both, and so does "8, 21 absent". How long a status holds, said straight
+after it ("on leave for two days", "absent since Monday"), is left out, so the next child is still read. "Late"
+after a name ("Harsh late", "Harsh came late", "Harsh ten minutes late", "Harsh late by ten minutes") saves nothing
+for that child, since Rahat has no late mark (`docs/school-architecture.md`, "A school's own attendance marks"): a
+`late` call says so, how late is left out, and the child after it is read as usual. Late words that name no child
+("the bus is running late") are dropped as talk in the room; in a register read status first, every name still
+waiting for its status goes into the late line, so none is marked and each is named there (the coordinator, 26
+December 2026, after the fresh voice test's lines showed "late" joined the next child's name). Every child is named: "all present",
 "the rest are present" and a bare "present" mark nobody (`docs/school-architecture.md`: there is no "mark everyone
 present", a teacher calls each child's name), except a bare status straight after a correction ("Riya absent, no,
 present"), which is the corrected child's. A bare status may also mean the register is read status first ("Absent:
@@ -369,7 +375,8 @@ what the database last confirmed (`held` in `AttendanceRegister.tsx`), never fro
 its way: a refused save puts the row back to it, and "undo" puts back the status the child had before. A name that fits two children
 asks "Which child is ...?" with a button for each, a name that fits none says so, names whose status depends on the
 order they were read in (an `order` call) ask, to be tapped on the register or said again name first, and "all
-present" says Rahat marks each child by name. "Undo" puts each child named back as Rahat's Undo on a register card
+present" says Rahat marks each child by name. A child said late gets the line "Rahat has no late mark, so nothing
+was saved. Tap the child's row to mark them." "Undo" puts each child named back as Rahat's Undo on a register card
 does: an earlier mark is marked again, and a first mark is taken back (`takeBackAttendanceMark`, so the database
 allows it only for the teacher's own mark, unchanged and with no note); `markAttendance` returns the mark's id for
 that. A spoken status that was never saved has nothing to take back (nor does "undo" of a question reach the child

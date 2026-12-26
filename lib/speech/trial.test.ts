@@ -122,24 +122,13 @@ describe("the trial's scripts", () => {
     const score = scoreAttendanceLine(l, pieces, SECOND_SHEET);
     return { id: l.id, right: score.right, missed: score.missed, wrongStatus: score.wrongStatus };
   };
-  // Today's class attendance page loses two of the 26: "late" after a name is read as part of the next child's name, and
-  // "roll numbers" (said as more than one) loses its first number. Both are safe, a status lost and none wrong, and
-  // both are fixed next (the coordinator, 26 December 2026); the lines stay as real teachers say them.
-  const TODAYS_GAPS = new Set(["attendance-9", "attendance-10"]);
-
-  it("reads eight of the second sheet's ten attendance lines, as written, whole or cut at each full stop, into exactly the statuses they expect, never a wrong status", () => {
-    for (const l of SECOND_SHEET.lines.filter((x) => x.part === "attendance" && !TODAYS_GAPS.has(x.id))) {
+  // All ten lines as real teachers say them, "late" after a name and "roll numbers" included: "late" saves nothing for that
+  // child and the next child still counts, and "roll numbers" works like "roll number" (the coordinator, 26 December
+  // 2026, 19:59Z). Until that fix, the page lost one status in each of attendance-9 and attendance-10.
+  it("reads all ten of the second sheet's attendance lines, as written, whole or cut at each full stop, into exactly the statuses they expect, never a wrong status", () => {
+    for (const l of SECOND_SHEET.lines.filter((x) => x.part === "attendance")) {
       for (const pieces of asSaid(l)) expect(exactly(l, pieces)).toEqual({ id: l.id, right: l.statuses!.length, missed: [], wrongStatus: [] });
     }
-  });
-
-  it("loses today one status in each of the two other attendance lines, the child said after \"late\" and the first of \"roll numbers\", and saves nothing wrong in their place", () => {
-    const lost = (id: string) => {
-      const l = SECOND_SHEET.lines.find((x) => x.id === id)!;
-      return asSaid(l).map((pieces) => exactly(l, pieces));
-    };
-    for (const got of lost("attendance-9")) expect(got).toEqual({ id: "attendance-9", right: 1, missed: ["11"], wrongStatus: [] });
-    for (const got of lost("attendance-10")) expect(got).toEqual({ id: "attendance-10", right: 4, missed: ["21"], wrongStatus: [] });
   });
 
   it("reads the full mark list twice, once quiet and once with noise, forty marks each", () => {
@@ -304,12 +293,16 @@ describe("the summary and the bars", () => {
   it("scores the attendance lines apart from the marks, with their own bars: at least 95 in 100 statuses right and never a wrong status", () => {
     const s = summariseSetup("pieces-names", perfectSecond, SECOND_SHEET);
     expect({ marks: s.marksExpected, statuses: s.statusesExpected }).toEqual({ marks: 153, statuses: 78 });
-    // Today's two gaps, three readers each.
-    expect(s.statusesRight).toBe(72);
+    expect(s.statusesRight).toBe(78);
     expect(s.wrongStatus).toEqual([]);
-    expect(attendanceBars(s)).toEqual({ statusesRight: false, noWrongStatus: true });
+    expect(attendanceBars(s)).toEqual({ statusesRight: true, noWrongStatus: true });
+    // attendance-2 not heard from any reader loses two statuses each, six in all: 72 of 78 is under the bar.
+    const lost = perfectSecond.map((r) => (r.lineId === "attendance-2" ? { ...r, transcript: "", pieceWords: [] } : r));
+    expect(summariseSetup("pieces-names", lost, SECOND_SHEET).statusesRight).toBe(72);
+    expect(attendanceBars(summariseSetup("pieces-names", lost, SECOND_SHEET))).toEqual({ statusesRight: false, noWrongStatus: true });
     const report = trialReport([s], 0.49, "27 Dec");
-    expect(report).toContain("**Class attendance page, statuses right without asking:** 72 of 78 (92.3%); the bar is 95%. Misses.");
+    expect(report).toContain("**Class attendance page, statuses right without asking:** 78 of 78 (100.0%); the bar is 95%. Passes.");
+    expect(trialReport([summariseSetup("pieces-names", lost, SECOND_SHEET)], 0.49, "27 Dec")).toContain("**Class attendance page, statuses right without asking:** 72 of 78 (92.3%); the bar is 95%. Misses.");
     expect(report).toContain("**A status on the wrong child, or the wrong status:** never. Passes.");
   });
 
@@ -326,18 +319,18 @@ describe("the summary and the bars", () => {
 
   it("reads an answer saved without its pieces as one piece", () => {
     const whole = perfectSecond.map((r) => ({ ...r, pieceWords: undefined }));
-    expect(summariseSetup("pieces-names", whole, SECOND_SHEET).statusesRight).toBe(72);
+    expect(summariseSetup("pieces-names", whole, SECOND_SHEET).statusesRight).toBe(78);
   });
 
   it("gives each reader's marks and statuses, and passes the reader bar only when every reader has at least 92 in 100 of each, 47 of 51 marks and 24 of 26 statuses", () => {
     const s = summariseSetup("pieces-names", perfectSecond, SECOND_SHEET);
-    expect(s.bySpeaker[readers[0]]).toEqual({ marksRight: 51, marksExpected: 51, statusesRight: 24, statusesExpected: 26 });
+    expect(s.bySpeaker[readers[0]]).toEqual({ marksRight: 51, marksExpected: 51, statusesRight: 26, statusesExpected: 26 });
     expect(readersBar(s)).toEqual({ marks: true, statuses: true });
     // One reader's last attendance line not heard at all: five statuses fewer puts them under the bar.
     const fewer = perfectSecond.map((r) => (r.lineId === "attendance-10" && r.speaker === readers[1] ? { ...r, transcript: "", pieceWords: [] } : r));
     expect(readersBar(summariseSetup("pieces-names", fewer, SECOND_SHEET))).toEqual({ marks: true, statuses: false });
     const report = trialReport([s], 0.49, "27 Dec");
-    expect(report).toContain("| reader-1-east | 51 of 51 | 24 of 26 |");
+    expect(report).toContain("| reader-1-east | 51 of 51 | 26 of 26 |");
     expect(report).toContain("**Every reader at least 92 in 100:** marks, passes; statuses, passes.");
   });
 

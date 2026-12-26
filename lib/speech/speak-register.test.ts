@@ -75,6 +75,18 @@ describe("the register heard piece by piece", () => {
     expect(pieces("Rohan absent").used).toEqual([false]);
   });
 
+  it("counts a child said late as words for the register, and reads the next child across a pause (the coordinator, 26 December 2026)", () => {
+    const read = pieces("Harsh", "late. Sakshi absent");
+    expect(read.calls).toEqual([[], ["late", "sakshi: absent"]]);
+    expect(read.used).toEqual([false, true]);
+    expect(pieces("Harsh late.").used).toEqual([true]);
+    expect(pieces("The bus is running late").used).toEqual([false]);
+    // Talk left over from the piece before is dropped, as before a status.
+    expect(pieces("quiet please", "Harsh late").calls).toEqual([[], ["late"]]);
+    expect(pieces("quiet please", "Harsh late").used).toEqual([false, true]);
+    expect(pieces("quiet please", "Harsh late, Sakshi absent").calls).toEqual([[], ["late", "sakshi: absent"]]);
+  });
+
   it("forgets a status the register did not save, so 'undo' does not take it back", () => {
     const { voice } = pieces("Harsh present, Riya and Sakshi absent");
     expect(voice.dictation.saved).toEqual([["harsh"], ["riya", "sakshi"]]);

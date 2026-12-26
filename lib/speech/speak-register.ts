@@ -15,8 +15,8 @@
  *
  * It also says whether the words were for the register: a status for a
  * child, a question about one (which child, or which status when the
- * register is read status first), "all present" (answered, never marked) or
- * "undo". Talk in the room that names no child is not, so it does not keep
+ * register is read status first), "all present" (answered, never marked), a
+ * child said late (Rahat has no late mark, so the screen says so) or "undo". Talk in the room that names no child is not, so it does not keep
  * the microphone listening (lib/speech/listen.ts, QUIET_STOP_MS).
  *
  * Pure: no React, no Supabase.
@@ -45,16 +45,20 @@ export type HeardOnRegister = {
 /** One piece's words read over the register's rows (in roll-number order), from where the dictation stands. */
 export function hearOnRegister(voice: RegisterVoice, words: string, children: readonly RegisterChild[]): HeardOnRegister {
   let reading = readSpokenRegister(voice.leftover ? `${voice.leftover} ${words}` : words, children, voice.dictation);
-  if (voice.leftover && namesNoChild(reading.calls[0]) && onlyTalk(voice.leftover, children)) {
+  const first = reading.calls[0];
+  if (voice.leftover && first?.kind !== "late" && onlyTalk(voice.leftover, children)) {
     // Only when the piece itself names a child who fits: "Harsh" | "Kaur
     // absent" must not become Riya Kaur's absence, and "17" | "Riya absent"
     // keeps the roll number. Nor a bare status read on its own, which would
-    // be the corrected child's.
+    // be the corrected child's. A child said late at the piece's start
+    // ("quiet please" | "Harsh late") is read on its own too, since joined
+    // to the talk it names nobody and would go unsaid.
     const alone = readSpokenRegister(words, children, voice.dictation);
-    const first = alone.calls[0];
-    if (first?.kind === "status" && first.match.kind !== "none" && !first.byCorrection) reading = alone;
+    const own = alone.calls[0];
+    const named = own?.kind === "status" && own.match.kind !== "none" && !own.byCorrection;
+    if ((namesNoChild(first) && named) || own?.kind === "late") reading = alone;
   }
-  const used = reading.calls.some((c) => c.kind === "undo" || c.kind === "everyone" || c.kind === "order" || (c.kind === "status" && c.match.kind !== "none"));
+  const used = reading.calls.some((c) => c.kind === "undo" || c.kind === "everyone" || c.kind === "order" || c.kind === "late" || (c.kind === "status" && c.match.kind !== "none"));
   return { voice: { dictation: reading.dictation, leftover: reading.leftover }, calls: reading.calls, used };
 }
 

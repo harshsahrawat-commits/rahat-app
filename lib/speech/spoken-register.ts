@@ -26,12 +26,18 @@
  * first ("Absent: Riya and Harsh. Present: Sakshi"), so from then on the
  * children named between two statuses are marked only when the two are the
  * same, and asked about otherwise (`statusFirst` in the dictation).
- * A roll number names a child as well ("roll number 5 present", "No. 5
- * present", "5 present"), since a register is often called by number.
+ * A roll number names a child as well ("roll number 5 present", "roll
+ * numbers 5 and 8 present", "No. 5 present", "5 present"), since a register
+ * is often called by number.
  * "Aarav and Riya absent" marks both, as two children named, and so does
  * "17, 21 absent". A pause the speech service writes inside a name (a comma)
  * does not split it, so "Sharma, Aarav" stays one child. How long a status
  * holds, said straight after it ("on leave for two days"), is left out.
+ * "Late" after a name ("Harsh late", "Harsh came late") saves nothing for
+ * that child, since Rahat has no late mark (docs/school-architecture.md, "A
+ * school's own attendance marks"): it is reported for the screen to say so,
+ * and the child after it is read as usual (the coordinator, 26 December
+ * 2026).
  *
  * The statuses are the register's four: present, absent, approved leave ("on
  * leave", "leave") and medical leave ("medical leave", "sick leave", "sick").
@@ -77,6 +83,12 @@ export type SpokenCall =
   /** "All present", "the rest are present": a whole class is never marked at once. */
   | { kind: "everyone"; heard: string }
   | { kind: "unclear"; heard: string }
+  /**
+   * A child said late ("Harsh late"): Rahat has no late mark, so nothing is
+   * saved and the screen says so. Only when the words before "late" name a
+   * child; `heard` is those words and the late ones.
+   */
+  | { kind: "late"; heard: string }
   /**
    * Children named after a status said before any name ("Absent: Riya and
    * Harsh. Present: ..."), then a different status: they may be either's, so
@@ -173,7 +185,53 @@ function statusAt(ws: readonly string[], i: number): { status: AttendanceStatus;
  * neither. "No", "sorry" and "wrong" take back a status only straight after
  * one; anywhere else ("Sorry, Riya absent") they are left out like these.
  */
-const FILLER = new Set(["is", "was", "are", "um", "umm", "uh", "er", "okay", "ok", "so", "now", "the", "today", "also", "too", "then", "next", "sir", "maam", "madam", "no", "sorry", "wrong", "number"]);
+const FILLER = new Set(["is", "was", "are", "um", "umm", "uh", "er", "okay", "ok", "so", "now", "the", "today", "also", "too", "then", "next", "sir", "maam", "madam", "no", "sorry", "wrong", "number", "numbers"]);
+
+/** "Roll number 8", "roll numbers 8 and 19": said before a roll number, one child or several. */
+const NUMBER_WORDS = new Set(["number", "numbers"]);
+
+/** Words said just before "late" that belong to it: "came late", "has come late". */
+const LATE_LEADS = new Set(["came", "come", "comes", "coming", "arrived", "has", "had"]);
+const LATE_TIME_WORDS = new Set(["minute", "minutes", "min", "mins", "hour", "hours"]);
+
+/** How many words "ten minutes" or "half an hour" at position i takes, or 0: how late, never a roll number. */
+function minutesAt(ws: string[], i: number): number {
+  let j = i;
+  while (j < ws.length && j <= i + 4) {
+    if (LATE_TIME_WORDS.has(ws[j])) return j > i ? j + 1 - i : 0;
+    const n = numberAt(ws, j);
+    if (n) j = n.end;
+    else if (DURATION_WORDS.has(ws[j])) j++;
+    else return 0;
+  }
+  return 0;
+}
+
+/**
+ * How many words a "late" at position i takes, with how late before or after
+ * it ("came late" is 2, "ten minutes late" 3, "late by ten minutes" 4, "late
+ * again" 2), or 0. A pause inside it is part of it; a word of a child's name
+ * never is, nor a bare number ("12 late" is roll 12).
+ */
+function lateAt(ws: string[], i: number, nameWords: ReadonlySet<string>): number {
+  let j = i;
+  for (let steps = 0; steps < 4 && j < ws.length && ws[j] !== "late"; steps++) {
+    if (LATE_LEADS.has(ws[j]) || ws[j] === PAUSE) j++;
+    else {
+      const m = minutesAt(ws, j);
+      if (m === 0) return 0;
+      j += m;
+    }
+  }
+  if (ws[j] !== "late") return 0;
+  let end = j + 1;
+  if (ws[end] === "again") end++;
+  else if (ws[end] === "by") {
+    const m = minutesAt(ws, end + 1);
+    if (m > 0) end += 1 + m;
+  }
+  return ws.slice(i, end).some((w) => nameWords.has(nameKey(w))) ? 0 : end - i;
+}
 
 /** Words that, said alone before a status, mean a whole class or what is left of it: never marked at once. */
 const EVERYONE = new Set(["all", "everyone", "everybody", "rest", "remaining", "whole", "class", "others", "other", "else", "of", "them", "children", "students"]);
@@ -305,9 +363,9 @@ export function readSpokenRegister(transcript: string, children: readonly Regist
       continue;
     }
 
-    // "Roll number 8", "roll no 8", "number 8".
-    if (ws[i] === "roll" || ws[i] === "role" || ws[i] === "number") {
-      const at = ws[i] !== "number" && (ws[i + 1] === "number" || ws[i + 1] === "no") ? i + 2 : i + 1;
+    // "Roll number 8", "roll numbers 8 and 19", "roll no 8", "number 8".
+    if (ws[i] === "roll" || ws[i] === "role" || NUMBER_WORDS.has(ws[i])) {
+      const at = !NUMBER_WORDS.has(ws[i]) && (NUMBER_WORDS.has(ws[i + 1]) || ws[i + 1] === "no") ? i + 2 : i + 1;
       const n = numberAt(ws, at);
       if (n && Number.isInteger(n.value)) {
         i = rollNumber(i, n);
@@ -383,6 +441,36 @@ export function readSpokenRegister(transcript: string, children: readonly Regist
       reset();
       i += status.length;
       i += durationAt(ws, i);
+      continue;
+    }
+
+    // "Harsh late. Riya absent": Rahat has no late mark, so nothing is
+    // saved for Harsh and the screen says so, and Riya is read as usual.
+    // Words before "late" that name no child are talk in the room ("the bus
+    // is running late"), dropped without a word. In a register read status
+    // first, every name waiting for the next status goes into the line, so
+    // none is marked and each is named there. A "no" or "undo" straight after
+    // takes the line back, as it does a question.
+    const late = lateAt(ws, i, nameWords);
+    if (late > 0) {
+      const parts = [...done, part].filter((p) => !isEmpty(p));
+      const namesAChild = parts.some((p) => {
+        const everyone = p.rollNo === null && p.name.every((w) => EVERYONE.has(w));
+        return !everyone && matchChild({ words: p.name, rollNo: p.rollNo }, kids, "strict").kind !== "none";
+      });
+      if (namesAChild) {
+        heard.push({ from: calls.length, before: d, placed: [], open: true });
+        const lateWords = ws.slice(i, i + late).filter((w) => w !== PAUSE);
+        calls.push({ kind: "late", heard: [parts.map((p) => p.heard.join(" ")).join(" and "), ...lateWords].join(" ") });
+        // Not the status that started reading status first, so taking this line back leaves that reading on.
+        const statusFirst = d.statusFirst ? { ...d.statusFirst, justStarted: false } : null;
+        d = { ...d, open: true, lastSaved: false, redo: null, statusFirst };
+        afterACall = true;
+      } else if (parts.length > 0) {
+        afterACall = false;
+      }
+      reset();
+      i += late;
       continue;
     }
 

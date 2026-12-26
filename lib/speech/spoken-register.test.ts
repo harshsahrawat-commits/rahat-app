@@ -22,6 +22,7 @@ function short(c: SpokenCall): string {
     return `${who}: ${c.status}${c.byCorrection ? " (corrected)" : ""}`;
   }
   if (c.kind === "undo") return `undo ${c.studentIds.join("+") || "nothing"}${c.clearsQuestion ? " and the question" : ""}`;
+  if (c.kind === "late") return `late: ${c.heard}`;
   return c.kind;
 }
 
@@ -112,6 +113,55 @@ describe("attendance spoken over a register", () => {
     expect(said("Riya on leave till next week, Harsh present")).toEqual(["riya: approved_leave", "harsh: present"]);
     // Words after a status that are not a time are a name, never swallowed.
     expect(said("Riya absent for Sakshi present")).toEqual(["riya: absent", "nobody: present"]);
+  });
+
+  it("reads 'roll numbers' as 'roll number', so the first child called is not lost (the coordinator, 26 December 2026)", () => {
+    expect(said("Roll numbers 17, 21 and 8 absent")).toEqual(["aarav-g: absent", "sakshi: absent", "harsh: absent"]);
+    expect(said("Roll numbers seventeen and twenty one present")).toEqual(["aarav-g: present", "sakshi: present"]);
+    expect(said("Role numbers 8 and 19 on leave")).toEqual(["harsh: approved_leave", "riya: approved_leave"]);
+  });
+
+  it("saves nothing for a child said late, says Rahat has no late mark, and still reads the next child (the coordinator, 26 December 2026)", () => {
+    expect(said("Harsh late. Sakshi absent, Riya absent")).toEqual(["late: harsh late", "sakshi: absent", "riya: absent"]);
+    expect(said("Harsh is late, Sakshi present")).toEqual(["late: harsh late", "sakshi: present"]);
+    expect(said("Harsh came late Sakshi present")).toEqual(["late: harsh came late", "sakshi: present"]);
+    expect(said("Roll 8 late, 21 absent")).toEqual(["late: roll 8 late", "sakshi: absent"]);
+    // Two Aaravs: nothing is saved for either, so the line only says there is no late mark.
+    expect(said("Aarav late, Harsh present")).toEqual(["late: aarav late", "harsh: present"]);
+    // Words before "late" that name no child are talk in the room: nothing is said, and the next child counts.
+    expect(said("The bus is running late. Sakshi present")).toEqual(["sakshi: present"]);
+    // A roll number said late is the child of that roll number, not how late.
+    expect(said("12 late, 8 absent")).toEqual(["late: 12 late", "harsh: absent"]);
+    const read = readSpokenRegister("Harsh late", REGISTER);
+    expect(read.dictation.saved).toEqual([]);
+    expect(read.dictation.open).toBe(true);
+  });
+
+  it("leaves out how late a child is, before or after 'late', so neither that child nor the next is lost", () => {
+    expect(said("Harsh late by ten minutes, Sakshi absent")).toEqual(["late: harsh late by ten minutes", "sakshi: absent"]);
+    expect(said("Harsh late again. Sakshi absent")).toEqual(["late: harsh late again", "sakshi: absent"]);
+    expect(said("Harsh 10 minutes late, Sakshi absent")).toEqual(["late: harsh 10 minutes late", "sakshi: absent"]);
+    expect(said("Harsh came five minutes late Sakshi present")).toEqual(["late: harsh came five minutes late", "sakshi: present"]);
+    expect(said("Harsh came half an hour late, Riya on leave")).toEqual(["late: harsh came half an hour late", "riya: approved_leave"]);
+    // A pause the speech service writes inside the words.
+    expect(said("Harsh came, late. Sakshi absent")).toEqual(["late: harsh came late", "sakshi: absent"]);
+  });
+
+  it("keeps reading status first after a late line is taken back, since the status that started it still stands", () => {
+    const first = readSpokenRegister("Absent:", REGISTER);
+    const late = readSpokenRegister("Harsh late", REGISTER, first.dictation);
+    const undone = readSpokenRegister("undo", REGISTER, late.dictation);
+    expect(undone.calls.map(short)).toEqual(["undo nothing and the question"]);
+    // Riya and Sakshi could still be absent, as said first, or present: nobody is marked, and the screen asks.
+    expect(readSpokenRegister("Riya and Sakshi. Present: Diya", REGISTER, undone.dictation).calls.map(short)).toEqual(["order"]);
+  });
+
+  it("takes back a late line as it takes back a question: 'no' or 'undo' straight after it", () => {
+    expect(said("Harsh late, no, Harsh present")).toEqual(["harsh: present"]);
+    expect(said("Harsh late. Undo")).toEqual([]);
+    // In the next stretch the line still showing is cleared, and no child's status is taken back.
+    const late = readSpokenRegister("Riya absent, Harsh late", REGISTER);
+    expect(readSpokenRegister("undo", REGISTER, late.dictation).calls.map(short)).toEqual(["undo nothing and the question"]);
   });
 
   it("marks each child named together, and asks about any it cannot place", () => {
