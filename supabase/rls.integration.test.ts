@@ -18536,7 +18536,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("update marks set obtained_marks = 12, mark_first_given_at = '2020-01-01' where assessment_id = $1 and student_id = $2", [test.id, child]);
         const given = await firstGiven();
         expect(given).not.toBeNull();
-        expect(given).not.toContain("2020");
+        // The year alone: the digits after the full stop can spell 2020 as well (#1921).
+        expect(given).not.toMatch(/^2020-/);
         // ... nor when a mark that stands is changed.
         await client.query("update marks set obtained_marks = 13, mark_first_given_at = '2020-01-01' where assessment_id = $1 and student_id = $2", [test.id, child]);
         expect(await firstGiven()).toBe(given);
