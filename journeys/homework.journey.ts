@@ -4,6 +4,7 @@
 // corrects or deletes shows there too. What it expects
 // comes from docs/homework.md, never from what the code happens to do.
 import type { Page } from "@playwright/test";
+import sharp from "sharp";
 import { PEOPLE, SCHOOL, expect, nextSchoolDay, spoken, step, test, walks } from "./kit";
 
 /** One piece in a list, by its words: the innermost row that holds them. */
@@ -17,16 +18,27 @@ test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework wit
   const third = "Finish the graph from class.";
   const due = nextSchoolDay();
 
+  // A photo of page 12, taken at home with the place switched on in his phone.
+  const HOME = "Sector 50, Noida";
+  const photo = await sharp({ create: { width: 60, height: 80, channels: 3, background: "#f4f1e8" } })
+    .withExif({ IFD0: { ImageDescription: HOME }, IFD3: { GPSLatitudeRef: "N", GPSLatitude: "28/1 34/1 12/1" } })
+    .jpeg()
+    .toBuffer();
+  expect(photo.includes(HOME)).toBe(true);
+
   // Tarun (teacher; teaches Mathematics in 4-A) teaches one class, so the form starts with it ticked.
   const tarun = await cast.as("tarun");
-  await step("Step 1: Tarun opens Homework from the side menu, writes it for 4-A Mathematics, adds a worksheet and sets it for the next school day", async () => {
+  await step("Step 1: Tarun opens Homework from the side menu, writes it for 4-A Mathematics, adds a worksheet and a photo and sets it for the next school day", async () => {
     await tarun.goto(SCHOOL);
     await tarun.getByRole("link", { name: "Homework", exact: true }).click();
     await expect(tarun.getByRole("heading", { level: 1, name: "Homework" })).toBeVisible();
     await expect(tarun.getByRole("checkbox", { name: "Mathematics, 4-A" })).toBeChecked();
     await tarun.getByRole("textbox", { name: "Homework" }).fill(first);
-    await tarun.getByLabel("Add a worksheet or photo").setInputFiles({ name: "7 times table.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% 7 times table\n%%EOF\n") });
-    await expect(tarun.getByRole("button", { name: "Remove 7 times table.pdf" })).toBeVisible();
+    await tarun.getByLabel("Add a worksheet or photo").setInputFiles([
+      { name: "7 times table.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% 7 times table\n%%EOF\n") },
+      { name: "page 12.jpg", mimeType: "image/jpeg", buffer: photo },
+    ]);
+    for (const name of ["7 times table.pdf", "page 12.jpg"]) await expect(tarun.getByRole("button", { name: `Remove ${name}` })).toBeVisible();
     await tarun.getByLabel("Due day").fill(due);
     // The school's wifi drops as he presses: he is told, and his words stay for the next press.
     await tarun.context().setOffline(true);
@@ -74,22 +86,33 @@ test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework wit
     await expect(piece(pooja, first).getByText(new RegExp(`^Set by ${PEOPLE.tarun.name} on `))).toBeVisible();
   });
   let worksheet = "";
-  await step("Step 5: Pooja opens the worksheet", async () => {
+  await step("Step 5: Pooja opens the worksheet, and the photo, which does not say where Tarun took it", async () => {
     worksheet = (await homework.getByRole("link", { name: "7 times table.pdf" }).getAttribute("href")) ?? "";
     const opened = await pooja.request.get(worksheet);
     expect(opened.status()).toBe(200);
     expect(opened.headers()["content-type"]).toBe("application/pdf");
     expect((await opened.body()).toString()).toContain("7 times table");
+    const picture = await pooja.request.get((await homework.getByRole("link", { name: "page 12.jpg" }).getAttribute("href")) ?? "");
+    expect(picture.status()).toBe(200);
+    expect(await sharp(await picture.body()).metadata()).toMatchObject({ format: "jpeg", width: 60, height: 80 });
+    expect((await picture.body()).includes(HOME)).toBe(false);
+  });
+
+  await step("Step 6: Tarun presses the worksheet's name on his own Homework page and it opens for him too", async () => {
+    const his = (await piece(tarun, first).getByRole("link", { name: "7 times table.pdf" }).getAttribute("href")) ?? "";
+    const opened = await tarun.request.get(his);
+    expect(opened.status()).toBe(200);
+    expect((await opened.body()).toString()).toContain("7 times table");
   });
 
   // Omar (principal at Other School) has no child here and no place in this school.
   const omar = await cast.as("omar");
-  await step("Step 6: the worksheet does not open for Omar, who is at another school", async () => {
+  await step("Step 7: the worksheet does not open for Omar, who is at another school", async () => {
     expect((await omar.request.get(worksheet)).status()).toBe(404);
     expect((await omar.request.get(`/api/homework/files/${worksheet.split("/").at(-1)}`)).status()).toBe(404);
   });
 
-  await step("Step 7: Tarun corrects the page number, and Pooja reads the new words, marked as changed", async () => {
+  await step("Step 8: Tarun corrects the page number, and Pooja reads the new words, marked as changed", async () => {
     await piece(tarun, first).getByRole("link", { name: /^Open Mathematics, 4-A homework due / }).click();
     await tarun.getByRole("textbox", { name: "Homework" }).fill(corrected);
     await tarun.getByRole("button", { name: "Save", exact: true }).click();
@@ -101,7 +124,7 @@ test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework wit
     // The worksheet he did not touch is still on it.
     await expect(homework.getByRole("link", { name: "7 times table.pdf" })).toBeVisible();
   });
-  await step("Step 8: Tarun, 4-A's Class teacher, sees it in Your Class too", async () => {
+  await step("Step 9: Tarun, 4-A's Class teacher, sees it in Your Class too", async () => {
     await tarun.goto(`${SCHOOL}/your-class`);
     await expect(tarun.getByRole("region", { name: "Homework" }).getByText(corrected)).toBeVisible();
   });

@@ -36,6 +36,7 @@ const words: AddFilesWords = {
   tooMany: "Up to five.",
   type: "Choose a PDF or a photo (JPEG or PNG).",
   size: "Up to 10 MB each.",
+  empty: "That file is empty.",
   failed: "Couldn't add that file. Try again.",
 };
 
@@ -95,6 +96,12 @@ describe("Files a member of staff adds for families", () => {
     );
     expect(onForm()).toEqual(["page 2.pdf"]);
     expect(refusals()).toEqual([`page 1.docx: ${words.type}`, `page 3.heic: ${words.type}`]);
+  });
+
+  it("a page her phone saved with nothing in it is called empty, not too large, and one over 10 MB too large", async () => {
+    await choose(new File([], "page12.pdf", { type: "application/pdf" }), new File([new Uint8Array(10 * 1024 * 1024 + 1)], "poster.png", { type: "image/png" }));
+    expect(refusals()).toEqual([`page12.pdf: ${words.empty}`, `poster.png: ${words.size}`]);
+    expect(store.sent).toEqual([]);
   });
 
   it("a PDF the browser gives no type, or another name for one, is sent as a PDF, since the store takes nothing else", async () => {

@@ -26,6 +26,7 @@ const words: AddFilesWords = {
   tooMany: refusals.tooManyFiles,
   type: refusals.fileType,
   size: refusals.fileSize,
+  empty: refusals.fileEmpty,
   failed: refusals.fileFailed,
 };
 
