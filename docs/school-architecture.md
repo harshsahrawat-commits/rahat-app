@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 6209647
+verified: 2026-12-26 at 58d871c
 ---
 
 # How Rahat understands a school
@@ -696,6 +696,17 @@ owner chose on 5 December 2026 (audit F-105).
   what else stands on them after it, with who takes each (the re-check's "A
   person's last day", `docs/recheck.md`). School set-up offers only staff
   with no last day for a Section or a group.
+- **A joining day opens the school's children** (#1580). Someone the admin
+  adds ahead of their joining day can sign in and see their own details, the
+  school calendar, the timetable and the staff list, but no child, until that
+  day; what their kind and posts give them starts then too. Until then nobody
+  can ask them to sign, and a colleague's leave or a Class's substitutions go
+  to whoever would have them if they held nothing, most often the principal.
+  The admin account
+  reads every child from the day it is added (a child's fees, bus place and
+  library loans only from its joining day, #1925). The rule is in the database
+  (`my_staffing()`, `staff_has_joined()`), described in
+  [staff-kinds.md](staff-kinds.md), "The joining day opens the children".
 
 ### Other responsibilities
 
@@ -716,7 +727,9 @@ charge of a part of the school", Substitution in Charge, Leave approver,
 Timetable in Charge and Section allotment record the Classes they cover, or none for the whole school. The access rule reads them (#64): an
 in-charge sees what the principal sees for those Classes; the examination
 in-charge, and a head of department or subject coordinator for their subject,
-see published marks; Section allotment brings putting children into Sections;
+see published marks; Section allotment brings putting children into Sections,
+and the published marks of the children coming up to a list of next year for
+one of its Classes (migration `20261227170000`);
 Substitution in Charge brings arranging cover for those Classes, which the
 principal does for any Class nobody holds; Leave approver brings approving the
 leave of the staff who work in those Classes, or are in the departments it
@@ -967,6 +980,29 @@ every list; next year's Class teachers, the office and families read none.
   repeating onto it, or their Section removed from next year), the list goes
   back to open, and the school's record says why (`next_year_list.reopened`).
 - **A Section over its seats is counted, never refused** (`next_year_seats()`).
+- **Whoever holds Section allotment for the Class sees the published marks of
+  the children coming up to its list** (migration `20261227170000`): Mrs Rao,
+  holding Section allotment for Class IV, sees this year's Class III
+  children's published marks, and those tests, once Class IV's list is open,
+  saved or not, and stops when the first day has carried it out, her
+  responsibility ends, putting children into Class IV's Sections is taken
+  away from her, or seeing published marks is taken away from her for the
+  child's Section, Class or the whole school, and for a child who leaves her
+  list (marked as repeating, or whose leaving is recorded). Someone who
+  arranges the list only by an ability, or as an in-charge or a Class
+  teacher, sees none. Never a test not yet published, never remarks, never
+  another Class's children, and not a child marked as repeating into her own
+  Class, whose marks the page says she cannot open. She reads them through
+  one function of her own, `incoming_published_marks_i_see()`: each mark's
+  test, subject, date, full marks, status and marks, and each blank as "No
+  mark yet". No table's rule opens to her, so the marking teacher's private
+  note beside a mark, Rahat's own lines about a child's marks, who published
+  or took back a test, the Marks part of the child's page, the progress
+  cards (a Class I list's UKG cards too), homework, the other subjects'
+  marks beside a remark, Rahat's published-results tool and the child's
+  record stay as they were. That she may look is Harsh's (22 December 2026,
+  14:54Z); these limits are the coordinator's (22 December 2026, 14:54Z, and
+  26 December 2026, 20:22Z and 21:29Z).
 
 Nothing about a child's place changes until the new year's first day: only a
 saved list makes places, then (Harsh, 22 December 2026). Not built yet: the
@@ -1639,6 +1675,11 @@ Section in its seats and next roll number.
   account of the school is in use with none (hint `admin_account_stays`,
   migration `20261223150000`): the Staff page says to hand it on instead,
   and, while Hand on is not shown, to make the next person an admin first.
+  An admin account with a last day does not count as the one that keeps the
+  school's admin: while Anita's account has a last day, the school's only
+  other admin account cannot be made a teacher's, lose its sign-in or be
+  removed, so the school is never left with none from her last day on
+  (#1968, migration `20261227110000`).
 - **Handing the account on** (migration `20261223150000`; Harsh, 16 December
   2026; `app/actions/admin-hand-on.ts`). Built, and not shown to schools until
   the next pull request switches it on with user journey 34 (`HAND_ON_OPEN`
@@ -2376,8 +2417,11 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   teacher sees every subject's published marks for their own Section (and
   enters only the subjects they teach), and the principal (for their part of
   the school), the examination in-charge (every test), a head of department or
-  subject coordinator (their subject), and the office and the counsellor (by
-  their tick, which the admin can take off) see published marks. None of them
+  subject coordinator (their subject), whoever holds Section allotment for a
+  Class (the children coming up to its list of next year, until the first
+  day carries the list out), and the office
+  and the counsellor (by their tick, which the admin can take off) see
+  published marks. None of them
   can change marks. To correct a published mark, the teacher unpublishes
   (everyone else, parents included, stops seeing it), corrects it and
   publishes again. Parents see marks only when the teacher also presses
@@ -2890,7 +2934,7 @@ another trigger), and dropped the three helpers.
 
 | Word in this document | Name in the code (built, or planned for its step) | Step |
 |---|---|---|
-| Admin | `staff.role = 'admin'`; `is_admin(s)` and `is_school_staff(s)`; `has_role()` re-poured so an admin passes every role check, with health information (`student_health_rw` re-created with `and not is_admin(school_id)`) kept out of the admin's reach until #64; `staff_admin_write` replaced by `staff_insert_admin`, `staff_update_privileged` and `staff_delete_admin`; the `staff_role_write_guard` trigger (only an admin of that school, or a connection with no JWT, adds or removes staff, changes a role, `user_id` or `school_id`, or edits an admin's row; the last admin with a login cannot be removed; it sorts after `staff_role_vocab_check`). In the app, `lib/roles.ts` (`roleSatisfies`) mirrors `has_role()`. Migration `20260922120000_admin_account.sql` | 2 |
+| Admin | `staff.role = 'admin'`; `is_admin(s)` and `is_school_staff(s)`; `has_role()` re-poured so an admin passes every role check, with health information (`student_health_rw` re-created with `and not is_admin(school_id)`) kept out of the admin's reach until #64; `staff_admin_write` replaced by `staff_insert_admin`, `staff_update_privileged` and `staff_delete_admin`; the `staff_role_write_guard` trigger (only an admin of that school, or a connection with no JWT, adds or removes staff, changes a role, `user_id` or `school_id`, or edits an admin's row; the last admin with a login and no last day cannot be removed, `20261227110000`; it sorts after `staff_role_vocab_check`). In the app, `lib/roles.ts` (`roleSatisfies`) mirrors `has_role()`. Migration `20260922120000_admin_account.sql` | 2 |
 | Academic session | `academic_sessions` (name, `starts_on`, `ends_on`, `archived_at`), and `schools.current_session_id` as a composite foreign key (no action on delete, so the current session cannot be deleted). Each session's dates replace `schools.academic_year_start_month`, which nothing reads | 3 |
 | Term | `session_terms` (name, `starts_on`, `ends_on`), inside its session | 3 |
 | Class | `class_levels` (`name`, `short_name`, `sort_order`, `standard_level smallint null` from −3 to 12: zero and below is pre-primary, null counts as primary), until 4 October 2026 with a `division` set by trigger from `derive_division(standard_level)` (retired, part 14) | 3 |
