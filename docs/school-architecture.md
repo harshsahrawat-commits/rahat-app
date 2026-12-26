@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 83409489
+verified: 2026-12-26 at b1b2baf4
 ---
 
 # How Rahat understands a school
@@ -762,47 +762,67 @@ in.
 - **Families choose the clubs** (the owner, 22 December 2026; migration
   `20261223230000`). For each club the admin writes what it is, what children
   learn there, how many places it has and the Classes it is for, every Class
-  unless some are named (`save_club_details()`). Once a year, and again when a
-  new club opens, the admin asks every family until the end of a last day
-  (`ask_club_choices()`), about the clubs of that round that say both; one
-  round runs at a time. A family gives its child a first, a second and a third
-  choice among those on offer to his Class today, all of them when there are
-  fewer than three, or says no club this time, and may change it until the last
-  day is over: every answer is kept with who gave it, and the latest counts.
-  Once the school has given places before, a club that none of those rounds had
-  on offer reads as new; in its first round none does, and a round the admin
-  stopped makes nothing old. While a
-  round runs, its clubs' two lines may change and are never emptied. After the
-  last day the admin gives the places in one save (`place_club_children()`): a
-  child leaves the other clubs of that round he was in and joins the one he is
-  given, and one left out of the save keeps what he has. The database never
-  refuses a child because a club is full. What families chose is the admin's
-  and the child's own family's to read, and nobody else's. Which clubs a child
-  is offered is worked out in one place, `club_round_offers()`, and what his
-  family chose last in another, `club_round_answers()`, as it gave it, so a
-  second choice is still the second when the first has closed.
+  unless some are named (`save_club_details()`, on School set-up › Clubs, houses
+  and teams › Club choices). Once a year, and again when a new club opens, the
+  admin asks every family until the end of a last day (`ask_club_choices()`, on
+  that page too), about the clubs of that round that say both; one round runs at
+  a time, and until its places are given the admin sees there how many families
+  have answered, how often each club is a first, a second and a third choice,
+  and whose families have not answered, may give another last day, and may stop
+  asking. A family gives its child a first, a second and a third choice among
+  those on offer to his Class today, all of them when there are fewer than
+  three, or says no club this time, and may change it until the last day is
+  over: every answer is kept with who gave it, and the latest counts. Once the
+  school has given places before, a club that none of those rounds had on offer
+  reads as new; in its first round none does, and a round the admin stopped
+  makes nothing old. While a round runs, its clubs' two lines may change and are
+  never emptied. The family is told inside Rahat: "Choose Aarav's clubs" waits
+  in "Waiting for you", and the bell counts it from the day the school asks
+  until the family answers (`lib/waiting/club-items.ts`). It opens the child's
+  clubs page (`app/parent/ClubChoices.tsx`, through
+  `/api/parent/children/[studentId]/club-choices`), which the child's own page
+  leads to as well until the last day is over, so an answer can still change; a
+  chosen club that closes, or is not for the child's Class any more, brings the
+  item back. After the last day "Give the clubs their places" waits for the
+  admin, and opens the page (Club choices › Give places) where the admin makes
+  the draw, reads who would get which club, changes what they like (kept in
+  that browser until the save, `kept.ts`) and gives the places in one save
+  (`place_club_children()`), which is refused for a list made before families
+  were given another day: a child leaves the other clubs of that round he was
+  in and joins the one he is given, and one left out of the save keeps what he
+  has. The family then reads for 30 days which club he got and which choice it
+  was, or that there was no place. The database never refuses a child because a
+  club is full. What families chose is the admin's and the child's own family's
+  to read, and nobody else's. Which clubs a child is offered is worked out in
+  one place, `club_round_offers()`, and what his family chose last in another,
+  `club_round_answers()`, as it gave it, so a second choice is still the second
+  when the first is no longer on offer.
 - **A club more children want than it has places is shared by a fair draw,
   unless the school picks another way** (the owner, 22 December 2026: it "might
   be different for every school", with "an inbuilt feature of basically a fair
-  draw, so that everyone gets a fair chance"). The children whose families
-  chose are put in one order, and each in turn gets his highest choice that
-  still has a place. `club_round_turns()` says whose turn it is: a **draw** puts
-  them in one random order; **first come** goes by when the family chose, and a
-  changed mind goes behind those who chose before it (not when a club it chose
-  has closed, or is not for the child's Class any more, and it is asked again;
+  draw, so that everyone gets a fair chance"). The children whose families chose
+  are put in one order, and each in turn gets his highest choice that still has
+  a place. `club_round_turns()` says whose turn it is: a **draw** puts them in
+  one random order; **first come** goes by when the family chose, and a changed
+  mind goes behind those who chose before it (not when a club it chose has
+  closed, or is not for the child's Class any more, and it is asked again;
   settled when the answer is saved, so what happens to a club later moves
-  nobody); or the **school** gives
-  every place itself and nobody has a turn. The admin picks the way when asking
-  the families, who read it before they choose, so it stays for that round.
-  With **taking turns**, off at first and for a draw alone, the last draw a
-  child was in is turned round: the one who was last goes first, and a child who
-  wasn't in it gets a random place. The admin makes the draw with one press
+  nobody); or the **school** gives every place itself and nobody has a turn. The
+  admin picks the way when asking the families, starting from the one the school
+  used last; the families read it before they choose, so it stays for that
+  round. With **taking turns**, off at first and for a draw alone, the last draw
+  a child was in is turned round: the one who was last goes first, and a child
+  who wasn't in it gets a random place. The admin makes the draw with one press
   once the last day is over (`draw_club_round()`): until then there is no order
   for anybody to look at, and from then on it is on record with who made it, no
   family can be given another day, and pressing again changes nothing. Every
   child who had a turn is in the list the admin saves, one without a place too,
   and his turn is kept with it. Only stopping and asking every family anew gives
-  another order.
+  another order. The list before the save follows the turns
+  (`lib/school/club-turns.ts`): children whose families never answered keep
+  their clubs and the places there, and a child none of whose choices had room
+  stays in a club he is in while it has a place left. Where the school decides,
+  every child starts without one.
 - **The teacher in charge** holds a responsibility that names the group: a House
   master or mistress a house, a Club or activity in-charge a club or a team
   (`responsibility_assignments.student_group_id`). When a club and a team share a
@@ -846,8 +866,9 @@ in.
   house's** (the owner, 22 December 2026; `house_points`, migration
   `20261224020000`). The admin writes
   what the houses earned or lost at one event together, for today or an earlier
-  day of the year, with a line saying what for; a save sent twice counts once,
-  and points written by mistake are taken back, stay on record and no longer
+  day of the year, with a line saying what for; a save sent twice counts once
+  (one changed after a lost answer is refused, and the page empties the boxes of
+  the houses that have their points already), and points written by mistake are taken back, stay on record and no longer
   count. A total is that of the session the admin has made the current one, so
   it begins again with that change, not by itself on 1 April. The principal
   sees every house's total and changes none: what each was for, giving points
@@ -855,7 +876,13 @@ in.
   Classes only is not the principal here. A House master or mistress sees the
   total of her own house, and a family that of the house its child is in;
   nobody else sees any, and the database refuses it (`house_points_totals()`,
-  `parent_child_house_points()`). Nothing ranks the houses or names a champion.
+  `parent_child_house_points()`). The admin gives them on School set-up › Clubs,
+  houses and teams › House points, where each house's total stands by name,
+  never by rank, above every entry; the principal and the admin find every
+  house's total by name on the "House points" tile of their home page
+  (`lib/school/house-points-tile.ts`), once a house has any, and each on its
+  house's own page, where a House master reads hers and a family on the child's,
+  as "Points this year". Nothing ranks the houses or names a champion.
 
 ## 8. Time and events
 
@@ -1442,9 +1469,13 @@ More settings are added as they are needed.
 its UDISE code. The name is the one parents see beside their child. The board
 is the school's own words, typed, with a few one-tap suggestions (CBSE, CISCE,
 State board, IB, Cambridge, NIOS); no list of boards is built in. The UDISE
-code is optional and, when given, is its 11 digits. Rahat records the board
-and the UDISE code but uses neither yet, and the screen says so. Only the
-admin changes the school's details (#131). The school's web address
+code is optional and, when given, is its 11 digits. The board, the UDISE code
+and the affiliation number are printed on the cover page of a leaving child's
+transfer package. At a CBSE school the board also lets Attendance rules
+suggest CBSE's rule, brings the board's circulars, opens Board registration
+to the office, and has Rahat ask the families of Classes 9 to 12 from
+1 September each year to check their child's details. Only the admin changes
+the school's details (#131). The school's web address
 (app.userahat.com/dev-school) is set when the Rahat team creates the school
 and never changes after, because every link and bookmark depends on it; it is
 lowercase letters, digits and hyphens, and never one of Rahat's own page
@@ -2214,20 +2245,32 @@ The owner's decisions:
   `pupils.admit` for that child
   (`app/[school]/students/[studentId]/FamilyConfirmation.tsx`). Both pages
   leave Confirmation out after the child's last day.
-  Since migration `20261225040000` the database also knows when a child's
-  details are about to go on an official form (the owner, 22 December 2026):
-  `ask_families_before_forms()`, for Rahat's hourly clock, asks his family in
-  Rahat's name, as an office ask does. For CBSE, Classes 9 to 12 of a CBSE
+  Rahat also asks by itself when a child's details are about to go on an
+  official form (the owner, 22 December 2026; migration `20261225040000`):
+  each hour its clock runs `ask_families_before_forms()`
+  (`lib/parent/forms-clock.ts`), which asks his family in Rahat's name, as an
+  office ask does, and the item says what for ("Needed for: Transfer
+  certificate"). For CBSE, Classes 9 to 12 of a CBSE
   school from 1 September to 31 October, days kept only in
   `board_form_window()`; for the transfer certificate, 30 days before the last
   day, or as soon as the school learns of a nearer one. A family that
   confirmed in the 30 days before that is left alone, and each form asks once
   (`family_forms_due()`). A family that takes its leaving notice back, or moves
   the last day far away, is no longer asked for the transfer certificate
-  (`family_confirm_state()`, #1639). `board_registration()` gives the office
-  and the admin those Classes' children, Section by Section, with what CBSE
-  needs and who has confirmed. The clock's call and the page come with the app's next
-  change; until then nobody is asked.
+  (`family_confirm_state()`, #1639). An unconfirmed child still blocks nothing:
+  the office can register him and issue his certificate.
+  **Board registration** (`app/[school]/students/board-registration/`,
+  opened from the Students page of a CBSE school) is where the office and the
+  admin check Classes 9 to 12 before registering them: Section by Section,
+  each child's name, birth date, parents' names and APAAR ID, whether the
+  family has confirmed, and what is missing, differs from the admission form
+  or is not written as CBSE asks (initials, a title, "Late"). They add an
+  APAAR ID there; for a name or a birth date they can only ask the family. Only
+  whoever admits children, and the admin, may open it, for the children they
+  admit (`board_registration()`). From 1 November the page says when Rahat asks
+  next, for whoever is in those Classes then, and sets nobody apart as leaving:
+  this session's children are registered (`forThisSession()`). CBSE also asks
+  for gender and category, which Rahat does not keep, and the page says so.
   The Students page counts who has not confirmed in each Section that person
   admits children for, names them with "Names", and has one "Ask families" for
   all families, a Class or a Section (`app/[school]/students/confirmation.ts`).
@@ -2348,7 +2391,11 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   whatever the state of the link and however long ago the child left
   (`linked_to_child()`), except from the nurse who wrote it, who has to finish
   it. It knows a parent by the sign-in on the child's guardian record: a parent
-  on the staff whose record carries no sign-in is not recognised. A visit changes nothing in the attendance register. No screen uses these yet.
+  on the staff whose record carries no sign-in is not recognised. A visit
+  changes nothing in the attendance register. The family reads each visit as a
+  line under "For your information" and under "Medical room" on the child's
+  page of its app (`GET /api/parent/children/[studentId]/medical-visits`). The
+  school's own page is not built yet, so no visit is written.
   Decided by Harsh on 14 Dec 2026 (the memory page plan): every member of
   staff of the school sees an "In an emergency" box at the top of each child's
   page, with the child's blood group, conditions, allergies and the family's

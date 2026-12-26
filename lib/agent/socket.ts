@@ -92,6 +92,7 @@ import { RAHAT_BAR_MODEL } from "@/lib/ai-models";
 import { todayInIndia } from "@/lib/attendance/register";
 import { CANT_ANSWER, MAX_WORDS, STOPPED } from "./bar-words";
 import { CARD_NOT_SET, CARD_SET_AT_ONCE, type ShownCard } from "./cards";
+import { aboutNote } from "./chat-about";
 import { titleFrom } from "./chat-turns";
 import type { Adapter, Provider } from "./adapters";
 import type { Briefing } from "./briefing";
@@ -156,9 +157,11 @@ export type AskInput = {
    * chat is named `title`, the run is kept as prepared on the person's
    * arrival or while they were away, and `note` tells the model what it is
    * doing, after the person's line. As for a scheduled task, it never moves
-   * to a page and nothing is carried out at once.
+   * to a page and nothing is carried out at once. `about` is the
+   * conversation a prepared reply answers, by id: kept with the question,
+   * so a later question in the chat still finds it.
    */
-  ahead?: { title: string; note: string; startedBy: "on_arrival" | "while_away" } | null;
+  ahead?: { title: string; note: string; startedBy: "on_arrival" | "while_away"; about?: string | null } | null;
 };
 
 export type SocketEvent =
@@ -518,7 +521,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   try {
     try {
       // Whether they typed it goes with their words, so a name in it is judged as typed when a later question puts that child on a card (the review of #1636).
-      await records.addMessage(owner, { chatId, runId, author: "person", body: words, parts: input.typed === true ? [{ type: "typed" }] : [], at: startedAt });
+      await records.addMessage(owner, { chatId, runId, author: "person", body: words, parts: [...(input.typed === true ? [{ type: "typed" as const }] : []), ...(input.ahead?.about ? [{ type: "about" as const, requestId: input.ahead.about }] : [])], at: startedAt });
       yield { type: "start", chatId, runId };
       const today = todayInIndia(startedAt);
       // Read beside the briefing. A failed read leaves only the note out:
@@ -542,7 +545,7 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
         screen,
         skillsNote(shelf, using, scheduledSkill !== null && using === scheduledSkill),
         offersNote(offers),
-        input.ahead?.note ?? null,
+        input.ahead?.note ?? aboutNote(history),
       ].filter((n): n is string => n !== null);
       const adapter = deps.adapterFor(provider);
       // The cached opening (Rahat's rules and the school), then the person's
