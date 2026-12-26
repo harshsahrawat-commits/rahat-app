@@ -169,6 +169,10 @@ describe("reading one of the school's other documents", () => {
     expect(prompt).toContain('"son/daughter of", "S/o", "D/o" or "Father\'s name" is child.father');
     expect(prompt).toContain('"studying in Class" is child.class');
     expect(prompt).toContain('"Date of admission" is child.joined');
+    // A transfer certificate's leaving lines are records once the office has recorded the leaving (#749), no longer places left empty.
+    expect(prompt).toContain('"Date on which the pupil\'s name was struck off the rolls", "Date of leaving" or "Date the pupil left the school" is child.left_on');
+    expect(prompt).toContain('"Reason for leaving" is child.leaving_reason');
+    expect(prompt).not.toContain("a reason for leaving, the date the child left");
     expect(prompt).toContain("any other date line, such as \"Date:\" or \"Dated\", is card.today");
     // A date a parent or child writes when signing stays empty (#519: a consent form's signature date was filled with today's).
     expect(prompt).toContain("except a date beside a parent's or a child's signature, which they write themselves when they sign, so it stays empty");

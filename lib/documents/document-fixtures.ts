@@ -96,6 +96,7 @@ const TC_ROWS = [
   "Games played or extra-curricular activities in which the pupil usually took part",
   "General conduct",
   "Date of application for the certificate",
+  "Date on which the pupil's name was struck off the rolls of the school",
   "Date of issue of the certificate",
   "Reason for leaving the school",
   "Any other remarks",
@@ -191,12 +192,13 @@ export const DOCUMENT_FIXTURES: DocumentFixture[] = [
   },
   {
     slug: "transfer-certificate-word",
-    about: "Kaveri Valley International School, transfer certificate of 23 numbered items in the shape CBSE schools use, blank, as a Word file",
+    about: "Kaveri Valley International School, transfer certificate of 24 numbered items in the shape CBSE schools use, blank, as a Word file",
     kind: "certificate",
     as: "word",
     expect: {
-      records: ["child.name", "child.mother", "child.father", "child.joined", "child.date_of_birth", "child.class", "attendance.school_days", "attendance.present", "card.date", "card.number", "child.admission_no"],
-      leftForAdmin: ["Nationality", "Scheduled Caste", "examination last taken", "failed", "promotion", "school dues", "fee concession", "NCC", "Games", "General conduct", "Date of application", "Reason for leaving", "Any other remarks"],
+      // The day struck off the rolls and the reason for leaving are the records the office keeps when it records the leaving (#749).
+      records: ["child.name", "child.mother", "child.father", "child.joined", "child.date_of_birth", "child.class", "attendance.school_days", "attendance.present", "card.date", "card.number", "child.admission_no", "child.left_on", "child.leaving_reason"],
+      leftForAdmin: ["Nationality", "Scheduled Caste", "examination last taken", "failed", "promotion", "school dues", "fee concession", "NCC", "Games", "General conduct", "Date of application", "Any other remarks"],
       neverCopied: [],
       needs: { child: true, term: true },
     },
