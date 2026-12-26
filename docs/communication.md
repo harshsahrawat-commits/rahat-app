@@ -138,9 +138,11 @@ messages with colleagues from before (`staff.held_since`, migration
 on"), and in the conversations it does read, what the account wrote before
 the hand-over carries the person before's name, never "You". A conversation
 the hand-over closed reads "Admin account handed on" with Rahat's line in
-"For your information" on either side, never seven quiet days, and each one
-that stays open goes on in the next holder's name, the one change of name a
-conversation takes. Nothing is deleted, by either side (decision 14). What the build settled:
+"For your information" on either side, never seven quiet days, also for late
+work closed after its last day (Rahat's line alone tells the two closes apart),
+and each one that stays open goes on in the next holder's name, the one change
+of name a conversation takes, for what had reached the account or been sent by
+the moment of the hand-over. Nothing is deleted, by either side (decision 14). What the build settled:
 
 - **States.** A request is open, done, declined (with one of five reasons, and
   words for "Other"), expired or withdrawn. "Answered" is the recipient's

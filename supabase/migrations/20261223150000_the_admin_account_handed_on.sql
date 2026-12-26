@@ -522,17 +522,21 @@ begin
   -- requests_i_see() keeps open to the next holder (§5). An open one
   -- between staff alone that is left (a colleague's "I'll do it" on the
   -- account's attendance register request) stays closed to them, and as it
-  -- was.
+  -- was. Only what reached the account, or what it sent, by the moment of
+  -- the hand-over (now(), its held_since) is renamed, which is all the
+  -- guards above allow: a family's question that arrives while Hand on is
+  -- still running keeps the name it was sent to, and the hand-over goes
+  -- through (part 64's second review of #1571).
   update public.request_recipients x set name = v_name
     from public.requests r
    where r.id = x.request_id and r.school_id = x.school_id and r.school_id = p_school and r.state = 'open'
-     and x.current and x.kind = 'staff' and x.staff_id = v_target.id
+     and x.current and x.kind = 'staff' and x.staff_id = v_target.id and x.reached_at <= now()
      and (r.asker_kind <> 'staff'
           or exists (select 1 from public.request_recipients y
                       where y.request_id = r.id and y.school_id = r.school_id and y.kind <> 'staff'));
   update public.requests r set asker_name = v_name
    where r.school_id = p_school and r.state = 'open' and r.asker_kind = 'staff' and r.asker_staff_id = v_target.id
-     and not r.about_pay
+     and r.sent_at <= now() and not r.about_pay
      and exists (select 1 from public.request_recipients y
                   where y.request_id = r.id and y.school_id = r.school_id and y.kind <> 'staff');
 

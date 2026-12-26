@@ -272,8 +272,8 @@ describe("reading the list", () => {
     expect(db.callsFor("staff")).toContainEqual(expect.objectContaining({ method: "eq", args: ["id", ME] }));
   });
 
-  // 20261223150000: the hand-over of 9 November closed Tarun Sen's open one-to-one with Anita Rao, days before its
-  // seven quiet days were up; seven quiet days closed another on 17 November, the day after its last day.
+  // 20261223150000: the hand-over of 9 November closed Tarun Sen's open one-to-one with Anita Rao; seven quiet days
+  // closed another on 17 November, the day after its last day, with Rahat's other line.
   it("reads Rahat's line on a conversation the admin account's hand-over closed, so the news can say so, and none for seven quiet days", async () => {
     const line = "Anita Rao no longer looks after the admin account, so Rahat closed this. Kavita Rao looks after it from today: write to them if this still needs the admin.";
     const db = createMockSupabase({
@@ -297,10 +297,44 @@ describe("reading the list", () => {
       ["r1", line],
       ["r2", null],
     ]);
-    // Asked about the one closed by 16 November only: 19:00 UTC on the 16th is the 17th in India, after its last day.
+    // Asked about both: the day a conversation closed cannot tell the hand-over from seven quiet days, as late work
+    // stays open past its last day (part 64's second review of #1571), so only the line read answers, and r2 has none.
     const messages = db.callsFor("request_messages");
-    expect(messages).toContainEqual(expect.objectContaining({ method: "in", args: ["request_id", ["r1"]] }));
+    expect(messages).toContainEqual(expect.objectContaining({ method: "in", args: ["request_id", ["r1", "r2"]] }));
     expect(messages).toContainEqual(expect.objectContaining({ method: "eq", args: ["line", "handed_on"] }));
+  });
+
+  // Part 64's second review of #1571: late work stays open past its last day (requests_upkeep() never closes it), so
+  // the day it closed cannot tell the hand-over from seven quiet days; only Rahat's line can.
+  it("reads Rahat's line on Tarun Sen's late request the hand-over closed after its last day: he asked Anita Rao on 1 December for the sports day lists by 7 December, its last day was 12 December, and the account was handed on to Kavita Rao on 26 December", async () => {
+    const line = "Anita Rao no longer looks after the admin account, so Rahat closed this. Kavita Rao looks after it from today: write to them if this still needs the admin.";
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "requests.select": (chain) =>
+          openRead(chain)
+            ? { data: [] }
+            : {
+                data: [
+                  row("r3", {
+                    title: "Sports day lists",
+                    sent_at: "2026-12-01T04:00:00Z",
+                    sent_on: "2026-12-01",
+                    needed_by: "2026-12-07",
+                    expires_on: "2026-12-12",
+                    state: "expired",
+                    closed_side: "rahat",
+                    closed_at: "2026-12-26T06:00:00Z",
+                  }),
+                ],
+              },
+        "request_recipients.select": { data: [recipient("r3")] },
+        "request_messages.select": { data: [{ request_id: "r3", body: line }] },
+      },
+    });
+    const list = await readRequests(db as never, [SCHOOL], { staffId: ME, childIds: new Set() });
+    expect(list.map((r) => [r.id, r.handedOnLine])).toEqual([["r3", line]]);
+    expect(db.callsFor("request_messages")).toContainEqual(expect.objectContaining({ method: "in", args: ["request_id", ["r3"]] }));
   });
 
   it("reads no line when nothing Rahat closed could be the hand-over's", async () => {

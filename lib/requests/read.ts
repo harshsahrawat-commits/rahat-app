@@ -23,7 +23,6 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import { istDayOf } from "@/lib/admissions/status-view";
 import { todayInIndia } from "@/lib/attendance/register";
 import { headshipOn } from "@/lib/school/departments";
 import { readData } from "@/lib/supabase/read-guard";
@@ -299,13 +298,13 @@ export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: M
 }
 
 /**
- * Whether Rahat's close could be the admin account's hand-over's. Seven quiet days close a conversation only once its
- * last day (expires_on) has passed in India's time, so one Rahat closed as expired on or before that day was closed by
- * the hand-over, the only other close that ends it so (20261223150000). One whose last day had already passed when the
- * hand-over came, in the hour before the clock would have closed it, reads as seven quiet days, which it also was.
+ * Whether Rahat's close could be the admin account's hand-over's: any conversation Rahat closed as expired. Seven quiet
+ * days close one so, and so does the hand-over (20261223150000), on any day: late work stays open past its last day
+ * (requests_upkeep() never closes it), so the day it closed tells nothing, and only Rahat's hand-over line, which
+ * handedOnLines() reads, says which it was (part 64's second review of #1571).
  */
-export const handOverCouldClose = (r: Pick<RequestRow, "state" | "closed_side" | "closed_at" | "expires_on">) =>
-  r.state === "expired" && r.closed_side === "rahat" && r.closed_at !== null && istDayOf(r.closed_at) <= r.expires_on;
+export const handOverCouldClose = (r: Pick<RequestRow, "state" | "closed_side" | "closed_at">) =>
+  r.state === "expired" && r.closed_side === "rahat" && r.closed_at !== null;
 
 /** Rahat's hand-over line on each conversation the hand-over could have closed, read in batches of IDS_PER_READ ids. */
 async function handedOnLines(db: Db, rows: readonly RequestRow[]): Promise<Map<string, string>> {

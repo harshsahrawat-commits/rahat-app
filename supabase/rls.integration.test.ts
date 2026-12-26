@@ -68116,9 +68116,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const heldSince = one(await client.query<{ h: string }>("select to_json(held_since)#>>'{}' as h from staff where id = $1", [adm])).h;
         const screen = new Map(rows.map((r) => [r.id, sideOf(r, { staffId: adm, childIds: new Set() }, heldSince)]));
         expect(seen.map((id) => screen.get(id))).toEqual(await sides(seen));
-        // Mrs Sharma's news tells a close by the hand-over from seven quiet days by the day it closed (lib/requests/read.ts,
-        // handOverCouldClose) and then reads Rahat's line: the database closes on seven quiet days only after the last day.
-        // Mrs Sharma's own question to Mr Sen, whose last day was yesterday, is closed by the clock for comparison.
+        // Mrs Sharma's news asks about every conversation Rahat closed as expired (lib/requests/read.ts, handOverCouldClose)
+        // and then reads Rahat's line, which alone tells a close by the hand-over from seven quiet days: the day it closed
+        // cannot, as late work stays open past its last day (check 29; part 64's second review of #1571). Mrs Sharma's own
+        // question to Mr Sen, whose last day was yesterday, is closed by the clock for comparison.
         await as(null);
         const tsec = await staffOf(TSEC);
         const quiet = await insId(
@@ -68142,7 +68143,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           [
             [fromAnita, "expired", "handed_on", true],
             [toAnita, "expired", "handed_on", true],
-            [quiet, "expired", "expired", false],
+            [quiet, "expired", "expired", true],
           ].sort(),
         );
         // She reads the hand-over's line herself, as the news does.
@@ -69122,6 +69123,99 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("update staff set full_name = 'Asha Sharma' where id = $1", [tpri]);
         expect(await hintFrom(RENAME_ASKER, [sharmas, "Asha Sharma"])).toBe("request_as_sent");
         expect(one(await client.query<{ n: string }>("select asker_name as n from requests where id = $1", [sharmas])).n).toBe("tpri");
+      });
+    });
+    it("check 28: the hand-over renames only the account's own conversations from before it started: Aarav's mother's open question to Mr Khan (teacher) still names Mr Khan, and a family's question that reached the account, and Anita's question to the Office sent, while Mrs Kapoor's Hand on was still running do not stop it: it goes through, and those two keep the name they were sent with (part 64's second review of #1571)", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const khan = await staffOf(TSEC);
+        const office = await insId("select id from departments where school_id = $1 and built_in_key = 'office'", [S1]);
+        const familyAsks = async (staff: string, name: string, title: string, at: string) => {
+          const request = await insId(
+            `insert into requests (school_id, request_key, asker_kind, asker_student_id, asker_name, kind, title, about_student_id, sent_at, sent_on, last_message_at, expires_on)
+             values ($1, gen_random_uuid(), 'family', $2, 'Parent', 'question', $3, $2, ${at}, ${TODAY}, ${at}, ${TODAY} + 7) returning id`,
+            [S1, s.stuPriA, title],
+          );
+          await client.query(
+            `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at) values ($1, $2, 'staff', $3, 'person', $4, ${at})`,
+            [request, S1, staff, name],
+          );
+          return request;
+        };
+        const toKhan = await familyAsks(khan, "Mr Khan", "Aarav's reading book", "now() - interval '1 day'");
+        // The hand-over started at now(); these two were written by others a moment after it.
+        const justReached = await familyAsks(adm, "adm", "Bus pass for the new term", "now() + interval '5 milliseconds'");
+        const justSent = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'staff', $2, 'adm', 'question', 'Visitor passes for the annual day', now() + interval '5 milliseconds', ${TODAY}, now() + interval '5 milliseconds', ${TODAY} + 7) returning id`,
+          [S1, adm],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, department_id, via, name, reached_at) values ($1, $2, 'office', $3, 'office', 'The office', now() + interval '5 milliseconds')`,
+          [justSent, S1, office],
+        );
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        expect(await accountRow(adm)).toMatchObject({ full_name: "Kavita Rao", email: KAVITA, handed: true });
+        const recipientName = async (request: string) =>
+          one(await client.query<{ n: string }>("select name as n from request_recipients where request_id = $1 and current", [request])).n;
+        expect(await recipientName(toKhan)).toBe("Mr Khan");
+        expect(await recipientName(justReached)).toBe("adm");
+        expect(one(await client.query<{ n: string; state: string }>("select asker_name as n, state from requests where id = $1", [justSent]))).toEqual({ n: "adm", state: "open" });
+      });
+    });
+
+    it("check 29: Tarun Sen (teacher) asked Anita for the sports day lists by a day three weeks ago, late work that stays open past its last day; the hand-over closes it with Rahat's line all the same, and the Messages screen, which reads that line for every conversation Rahat closed as expired, finds it there and none on Mrs Sharma's question to him that seven quiet days closed (lib/requests/read.ts, handOverCouldClose; part 64's second review of #1571)", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const tpri = await staffOf(TPRI);
+        const tsec = await staffOf(TSEC);
+        const asks = async (asker: string, askerName: string, title: string, to: string, toName: string, days: number, neededBy: string, lastDay: string) => {
+          const request = await insId(
+            `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, needed_by, sent_at, sent_on, last_message_at, expires_on)
+             values ($1, gen_random_uuid(), 'staff', $2, $3, 'question', $4, ${neededBy}, now() - interval '${days} days', ${TODAY} - ${days}, now() - interval '${days} days', ${lastDay}) returning id`,
+            [S1, asker, askerName, title],
+          );
+          await client.query(
+            `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at) values ($1, $2, 'staff', $3, 'person', $4, now() - interval '${days} days')`,
+            [request, S1, to, toName],
+          );
+          return request;
+        };
+        // Asked 25 days ago, needed 19 days ago, last day 14 days ago: late work, which requests_upkeep() never closes.
+        const late = await asks(tsec, "tsec", "Sports day lists", adm, "adm", 25, `${TODAY} - 19`, `${TODAY} - 14`);
+        expect(one(await client.query<{ d: string | null }>("select request_late_from($1, $2)::text as d", [late, S1])).d).not.toBeNull();
+        // Mrs Sharma's question to him, with nothing needed by a day and its last day yesterday.
+        const quiet = await asks(tpri, "tpri", "Library period on Saturdays", tsec, "tsec", 9, "null", `${TODAY} - 1`);
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        await client.query("select requests_upkeep()");
+        const closed = one(
+          await client.query<{ state: string; after_last_day: boolean }>(
+            "select state, (closed_at at time zone 'Asia/Kolkata')::date > expires_on as after_last_day from requests where id = $1",
+            [late],
+          ),
+        );
+        expect(closed).toEqual({ state: "expired", after_last_day: true });
+        // What the database wrote: the hand-over's line on the late one, seven quiet days' line on Mrs Sharma's.
+        const lineOf = async (request: string) =>
+          one(await client.query<{ line: string }>("select line from request_messages where request_id = $1 and side = 'rahat' order by sent_at desc limit 1", [request])).line;
+        expect([await lineOf(late), await lineOf(quiet)]).toEqual(["handed_on", "expired"]);
+        // What Tarun's Messages screen reads, as he can: the rows, then Rahat's hand-over line on each it could be.
+        await as(TSEC);
+        const rows = (
+          await client.query<{ id: string; state: string; closed_side: string | null; closed_at: string | null }>(
+            "select id, state, closed_side, to_json(closed_at)#>>'{}' as closed_at from requests where id = any($1)",
+            [[late, quiet]],
+          )
+        ).rows;
+        expect(rows.length).toBe(2);
+        const asked = rows.filter(handOverCouldClose).map((r) => r.id);
+        expect(asked.sort()).toEqual([late, quiet].sort());
+        const lines = await client.query<{ request_id: string }>("select request_id from request_messages where request_id = any($1) and line = 'handed_on'", [asked]);
+        expect(lines.rows.map((m) => m.request_id)).toEqual([late]);
       });
     });
 
