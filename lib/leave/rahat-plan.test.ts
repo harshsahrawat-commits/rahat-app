@@ -125,6 +125,18 @@ describe("a plan nobody could follow is refused", () => {
       "Neha Rao shares the lessons with another colleague.",
       "Split the class among three colleagues.",
       "The class is shared by days.",
+      "Split the class equally between Neha and Ravi.",
+      "Split the class across Neha Rao and Ravi Nair.",
+      "Divide the class with the other English teacher.",
+      "The class can be split equally between the two.",
+      "The class will be split between them.",
+      "The class would be shared by the two colleagues.",
+      "The class gets split between them.",
+      "The periods can be divided between them.",
+      "The lessons are shared across the two.",
+      "Splits 3-B's English periods with Ravi Nair.",
+      "The teaching of the class is divided between two colleagues.",
+      "Splits the class into two groups, one with Neha Rao and one with Ravi Nair.",
     ])
       expect(planProblems(SCHOOL, { ...GOOD, summary: said }), said).toEqual(wayOut);
     for (const said of [
@@ -137,8 +149,22 @@ describe("a plan nobody could follow is refused", () => {
       "Shares class news with the parents.",
       "Splits the class into groups for the science fair.",
       "The class is divided into four groups for the sports day.",
+      "Shares the class's exam results with parents.",
+      "Shares class test marks and the progress of each child.",
+      "The news of the class is shared at the meeting.",
+      "Shares the results with the class.",
+      "Shares the class teacher's notes.",
+      "The class is split equally into teams for the relay.",
+      "Shares how the class is doing with parents.",
+      "Her classes are split between Neha Rao and Ravi Nair.",
     ])
       expect(planProblems(SCHOOL, { ...GOOD, summary: said }), said).toEqual([]);
+    // However it is put: the verb, the class, how, and between whom.
+    for (const [what, start] of [["the class", "The class"], ["3-B's class", "3-B's class"], ["class 3-B", "Class 3-B"], ["her English periods", "Her English periods"], ["the lessons of 3-B", "The lessons of 3-B"]] as const)
+      for (const how of ["", " equally", " evenly", " half and half"])
+        for (const whom of ["", " between Neha and Ravi", " across the two", " with the other teacher", " with Ravi Nair", " week by week"])
+          for (const line of [`Split ${what}${how}${whom}.`, `Dividing ${what}${how}${whom} would work.`, `Neha Rao can share ${what}${how}${whom}.`, ...["is", "can be", "will be", "would be", "could also be", "gets"].map((is) => `${start} ${is} split${how}${whom}.`)])
+            expect(planProblems(SCHOOL, { ...GOOD, summary: line }), line).toEqual(wayOut);
     // The same in a line of a paper, a responsibility or an event.
     const said = "The two of them share the class.";
     expect(planProblems(SCHOOL, { ...GOOD, papers: [{ ...GOOD.papers[0]!, reason: said }] })).toEqual(wayOut);

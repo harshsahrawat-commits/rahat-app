@@ -231,6 +231,10 @@ describe("the word cover never reaches a teacher or the principal", () => {
       ["The 2 cover all four classes.", "The 2 take all four classes."],
       ["Has two covers this month and one cover on Monday.", "Has two substitutions this month and one substitution on Monday."],
       ["Has two cover periods on Monday; find some cover.", "Has two substitution periods on Monday; find some substitution."],
+      ["Colleagues that cover English are free.", "Colleagues that take English are free."],
+      ["Teachers that cover for her know 3-B.", "Teachers that stand in for her know 3-B."],
+      ["This means that cover is needed; that cover is arranged.", "This means that substitution is needed; that substitution is arranged."],
+      ["Has 3 covers for Mrs Rao, and one of the 3 covers for Mr Nair.", "Has 3 substitutions for Mrs Rao, and one of the 3 stands in for Mr Nair."],
       ["COVERS every period; they can recover and discover more.", "Takes every period; they can recover and discover more."],
     ];
     for (const [from, to] of wrote) expect(inSubstitutionWords(from, [])).toBe(to);

@@ -196,19 +196,37 @@ function withoutOwnWords(said: string, ownNames: readonly string[]): string {
 /** Ways to fill a class nobody is free for: someone from outside, or one class between two people. Those are the school's to think of (the owner, 22 December 2026). */
 const WAY_OUT = /\b(?:temporary|temp|guest|outside|external|contract|ad[- ]hoc) (?:(?!class )\w+ )?(?:teachers?|staff|faculty)\b|\b(?:hire[sd]?|hiring|recruit\w*)\b/i;
 
+/** Between the verb and the class, or the class and its news, words like these begin another thing: "shares the results with the class". */
+const JOINS = "(?:with|for|of|about|in|to|into|from|by|and|or|but|so|as|while|when|between|among|amongst|across|at|on|after|before|during|is|are|was|were|can|could|may|might|should|will|would|must|how|what)";
+const OWN_WORDS = (upTo: number) => `(?:(?!${JOINS} )[\\p{L}\\p{N}·'’-]+ ){0,${upTo}}`;
+
+/** What shows that something else is meant: the class's results or its teacher, telling parents, groups for a fair. */
+const NOT_THE_CLASS = [
+  `(?:['’]s?)? ${OWN_WORDS(2)}(?:teacher|results?|marks?|scores?|grades?|news|progress|updates?|notes?|work|homework|photos?|pictures?|projects?|lists?|timetable|records?|reports?|register|attendance|performance|achievements?|plans?|materials?|worksheets?|concerns?|needs)\\b`,
+  "(?: \\w+ly)? (?:with|among|between|to) (?:[\\p{L}\\p{N}'’-]+ ){0,2}(?:parents|families|guardians|children|pupils|students)\\b",
+  "(?: \\w+ly)? into (?:[\\p{L}\\p{N}-]+ ){0,3}(?:groups|teams|houses|pairs)\\b(?![^.;]*\\b(?:between|among|amongst|across|(?:one|each) (?:is |goes |taken )?(?:with|to|for|by|under))\\b)",
+].join("|");
+
 /**
- * One class between two people: "share the class", "the class can be split
- * between them". Only where it ends there or says between whom: she may share
- * the class's results with parents, or split the class into groups for a fair.
+ * One class between two people: "share the class", "the periods can be split
+ * between them". Refused however it goes on, unless NOT_THE_CLASS follows: a
+ * wrong refusal only has the model word its sentence again, while one let
+ * through is a suggestion the school was promised not to read.
  */
-const sharesAClass = (people: readonly string[]): RegExp => {
-  const who = ["an? (?:colleague|teacher)", "another", "each other", "one another", "someone", "(?:her|his|their|other|two|both) (?:colleagues?|teachers?)", ...people.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))].join("|");
-  const between = `(?=\\s*(?:$|[.,;:!?)]|between\\b|among(?:st)?\\b|by (?:the )?(?:days?|weeks?|periods?)\\b|with (?:(?:mr|mrs|ms|miss|dr)\\.? )?(?:${who})(?![\\p{L}])))`;
-  return new RegExp(
-    `\\b(?:share[sd]?|sharing|split(?:s|ting)?|divid(?:e|es|ed|ing)) (?:the |this |that |a |one |its )?(?:class|periods|lessons)\\b${between}|\\bclass (?:is|(?:can|could|may|might|should) be) (?:shared|split|divided)\\b${between}`,
-    "iu",
-  );
-};
+const SHARES_A_CLASS = new RegExp(
+  [
+    `\\b(?:shar(?:e[sd]?|ing)|split(?:s|ting)?|divid(?:e[sd]?|ing)) ${OWN_WORDS(4)}(?:class|periods|lessons)\\b(?!${NOT_THE_CLASS})`,
+    // "The class will be split", though not "the news of the class is shared", unless between people.
+    ...[
+      [`(?<!\\b(?:of|about|from) ${OWN_WORDS(2)})`, ""],
+      ["", "(?=(?: \\w+ly)? (?:between|among|amongst|across)\\b)"],
+    ].map(
+      ([before, after]) =>
+        `${before}\\b(?:class|periods|lessons) (?:[\\p{L}\\p{N}]+-[\\p{L}\\p{N}]+ )?(?:of ${OWN_WORDS(2)}[\\p{L}\\p{N}-]+ )?(?:(?:is|are|was|were|be|been|being|has|have|gets?|can|could|may|might|should|shall|will|would|must|to|also|then|best|\\w+ly) ){1,5}(?:shared|split|divided)\\b(?!${NOT_THE_CLASS})${after}`,
+    ),
+  ].join("|"),
+  "iu",
+);
 
 /** Whether words suggest one of those. The school's own names are taken out first (an event called "Guest teachers' day"). */
 function suggestsAWayOut(words: readonly string[], facts: PlanFacts): boolean {
@@ -217,9 +235,7 @@ function suggestsAWayOut(words: readonly string[], facts: PlanFacts): boolean {
     .map(plain)
     .filter((n) => n !== "")
     .sort((a, b) => b.length - a.length);
-  const people = [...new Set([...facts.colleagues, ...facts.handed].flatMap((c) => [plain(c.name), ...plain(c.name).split(" ")]).filter((n) => n.length > 1))];
-  const shares = sharesAClass(people);
-  return words.map((w) => names.reduce((left, name) => left.replaceAll(name, "·"), plain(w))).some((w) => WAY_OUT.test(w) || shares.test(w));
+  return words.map((w) => names.reduce((left, name) => left.replaceAll(name, "·"), plain(w))).some((w) => WAY_OUT.test(w) || SHARES_A_CLASS.test(w));
 }
 
 /** A value of the model's that is on no list, as it is told back to it. */

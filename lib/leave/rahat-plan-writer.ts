@@ -187,8 +187,11 @@ const SUBSTITUTION_WORDS: [RegExp, string][] = [
   [/(?<=\b(?:a|any|no|extra|more|[0-9]+) )cover (period|lesson|class|duty)/gi, "substitution $1"], // cover-word-allow: found and replaced
   // A count tells the two apart by itself: "two cover periods", "two covers" and "one cover" are things; "these two cover" and "one covers" are done. // cover-word-allow: explains the words it looks for
   [new RegExp(`(?<=\\b(?:${COUNT}) )(?<!\\b(?:these|those|the|other) \\S+ )cover (?=(?:periods?|lessons?)\\b(?! [0-9]))`, "gi"), "substitution "], // cover-word-allow: found and replaced
+  [/(?<=\b(?!(?:means|shows|says) )(?:[a-z]+s|people|staff|those) that )cover\b(?! (?:for\b|is|was|will|can|must)\b)/gi, "take"], // cover-word-allow: found and replaced
+  [/(?<=\b(?!(?:means|shows|says) )(?:[a-z]+s|people|staff|those) that )cover for\b/gi, "stand in for"], // cover-word-allow: found and replaced
   [new RegExp(`(?<=\\b(?:one|1|this) )cover\\b|(?<=\\b(?:some|that) )cover\\b(?! ${A_CLASS})`, "gi"), "substitution"], // cover-word-allow: found and replaced
-  [/(?<=\b(?:[0-9]+|two|three|four|five) )covers\b(?! for\b)/gi, "substitutions"], // cover-word-allow: found and replaced
+  // "Has 3 covers for Mrs Rao" counts them; "one of the 3 covers for her" does it. // cover-word-allow: explains the words it looks for
+  [/(?<=\b(?:[0-9]+|two|three|four|five) )(?<!\b(?:the|these|those) \S+ (?=covers for\b))covers\b/gi, "substitutions"], // cover-word-allow: found and replaced
   [new RegExp(`(?<=\\b(?:${BEFORE_A_THING}) )cover(?:age)?\\b`, "gi"), "substitution"], // cover-word-allow: found and replaced
   [new RegExp(`(?<=\\b(?:${BEFORE_A_THING}|fewer|fewest|most|many|few) )covers\\b`, "gi"), "substitutions"], // cover-word-allow: found and replaced
   [/\bcoverage\b/gi, "substitution"], // cover-word-allow: found and replaced
