@@ -1,7 +1,7 @@
 import { crc32 } from "node:zlib";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { withoutHiddenData } from "./hidden-data";
+import { withoutHiddenData, placedKindWeCannotClean } from "./hidden-data";
 
 /**
  * What a camera writes into a photo beside the picture. The photos here are
@@ -154,5 +154,46 @@ describe("What a camera writes into a photo", () => {
     for (const bytes of [png.subarray(0, 8), png.subarray(0, 40), png.subarray(0, png.length - 14)]) expect(withoutHiddenData(bytes, "image/png")).toBeNull();
     const pdf = new TextEncoder().encode("%PDF-1.7 page 12");
     expect(withoutHiddenData(pdf, "application/pdf")).toBe(pdf);
+  });
+
+  it("a WebP loses its notes and its place, keeps its picture and its way up, and says so in its first part", async () => {
+    for (const way of [1, 6]) {
+      const photo = new Uint8Array(await page().withExif(CAMERA).withXmp(XMP).withMetadata({ orientation: way }).webp({ lossless: true }).toBuffer());
+      expect(text(photo)).toContain("Kitchen Phone");
+      const clean = withoutHiddenData(photo, "image/webp")!;
+      expect(text(clean), `way ${way}`).not.toMatch(/Kitchen Phone|GPS|xmpmeta|XMP /);
+      const read = await sharp(clean).metadata();
+      expect(read.xmp).toBeUndefined();
+      expect(read.orientation ?? 1, `way ${way}`).toBe(way);
+      expect(await pixels(clean), `way ${way}`).toBe(await pixels(photo));
+      // The first part says which extras follow: Exif (0x08) only if kept, XMP (0x04) never.
+      expect(clean[20]! & 0x0c, `way ${way}`).toBe(way === 1 ? 0 : 0x08);
+      expect(withoutHiddenData(clean, "image/webp")).toEqual(clean);
+    }
+  });
+
+  it("a WebP cut short on the way is no photo", async () => {
+    const photo = new Uint8Array(await page().withExif(CAMERA).webp().toBuffer());
+    for (const length of [8, 16, photo.length - 6]) expect(withoutHiddenData(photo.subarray(0, length), "image/webp")).toBeNull();
+  });
+
+  it("an iPhone's HEIC and a camera's TIFF or raw file are told apart from files with no place to keep, whatever they are named", () => {
+    const bytes = (words: string) => new Uint8Array(Buffer.from(words, "latin1"));
+    for (const file of ["\0\0\0\x18ftypheic\0\0\0\0", "\0\0\0\x1cftypavif\0\0\0\0", "II*\0\x08\0\0\0", "MM\0*\0\0\0\x08"]) expect(placedKindWeCannotClean(bytes(file)), JSON.stringify(file)).toBe(true);
+    for (const file of ["", "hello", "%PDF-1.7", "PK\x03\x04", "\0\0\0\x18ftypisom\0\0\0\0"]) expect(placedKindWeCannotClean(bytes(file)), JSON.stringify(file)).toBe(false);
+  });
+
+  it("an animated PNG keeps moving: its frames are part of the picture", () => {
+    const part = (name: string, data: number[]) => {
+      const body = Buffer.concat([Buffer.from(name, "latin1"), Buffer.from(data)]);
+      const out = Buffer.alloc(body.length + 8);
+      out.writeUInt32BE(data.length, 0);
+      body.copy(out, 4);
+      out.writeUInt32BE(crc32(body), out.length - 4);
+      return out;
+    };
+    const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const animated = Buffer.concat([signature, part("IHDR", [0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 0, 0, 0]), part("acTL", [0, 0, 0, 2, 0, 0, 0, 0]), part("fcTL", [1]), part("IDAT", [1]), part("fcTL", [2]), part("fdAT", [3]), part("IEND", [])]);
+    expect(Buffer.from(withoutHiddenData(animated, "image/png")!)).toEqual(animated);
   });
 });

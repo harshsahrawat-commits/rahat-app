@@ -8,8 +8,11 @@
 import { testLimit } from "../lib/test-time";
 import { SCHOOL, expect, nextSchoolDay, setPrefix, step, test, today, walks } from "./kit";
 
-/** The first bytes of a JPEG photo: Rahat's server checks a slip's photo is the type it claims to be. */
-const SLIP_PHOTO = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9]);
+/** A small real photo, as a phone takes it: it says where it was taken, which Rahat takes out before it keeps it (#1916). */
+const SLIP_PHOTO = Buffer.from(
+  "/9j/4QFARXhpZgAASUkqAAgAAAAIAA8BAgAGAAAAfgAAABIBAwABAAAAAQAAABoBBQABAAAAbgAAABsBBQABAAAAdgAAACgBAwABAAAAAgAAABMCAwABAAAAAQAAAGmHBAABAAAAhAAAACWIBAABAAAA0gAAAAAAAAA4YwAA6AMAADhjAADoAwAAUGhvbmUABgAAkAcABAAAADAyMTABkQcABAAAAAECAwAAoAcABAAAADAxMDABoAMAAQAAAP//AAACoAQAAQAAAAgAAAADoAQAAQAAAAgAAAAAAAAABAABAAIAAgAAAE4AAAACAAUAAwAAACABAAADAAIAAgAAAEUAAAAEAAUAAwAAAAgBAAAAAAAATQAAAAEAAAAMAAAAAQAAAAAAAAABAAAAHAAAAAEAAAAkAAAAAQAAAAAAAAABAAAA/9sAQwAQCwwODAoQDg0OEhEQExgoGhgWFhgxIyUdKDozPTw5Mzg3QEhcTkBEV0U3OFBtUVdfYmdoZz5NcXlwZHhcZWdj/9sAQwEREhIYFRgvGhovY0I4QmNjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2Nj/8AAEQgACAAIAwEiAAIRAQMRAf/EABUAAQEAAAAAAAAAAAAAAAAAAAAD/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/EABQBAQAAAAAAAAAAAAAAAAAAAAD/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCgAP/Z",
+  "base64",
+);
 
 test("28. A consent slip signed in ink counts: Tarun sends 4-A's families a trip consent form to sign, records Aarav's slip signed on paper with its photo, and Aarav's family is done, Pooja seeing it signed on paper; once Tarun marks the slip a mistake, she is asked to sign again", async ({ cast }) => {
   walks("/[school]/admin/documents", "/[school]/workspace", "/[school]/workspace/[documentId]", "/[school]/notices/new", "/[school]/notices/[noticeId]", "/[school]/students", "/[school]/students/[studentId]", "/parent/notices/[noticeId]", "/parent", "/parent/children/[studentId]");
@@ -96,6 +99,9 @@ test("28. A consent slip signed in ink counts: Tarun sends 4-A's families a trip
     const photo = await tarun.request.get((await row.getByRole("link", { name: "Download photo" }).getAttribute("href")) ?? "");
     expect(photo.ok()).toBe(true);
     expect(photo.headers()["content-type"]).toBe("image/jpeg");
+    // The photo went in saying where it was taken; the one that comes out says nothing of it.
+    expect(SLIP_PHOTO.includes("Exif")).toBe(true);
+    expect((await photo.body()).includes("Exif")).toBe(false);
   });
 
   const documents = tarun.getByRole("region", { name: "Documents" });

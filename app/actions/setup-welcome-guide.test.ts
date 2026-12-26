@@ -39,7 +39,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
   mockSignedUpload.mockImplementation(async (path: string) => ({ data: { token: `token-for-${path}` }, error: null }));
-  mockCreateAdminClient.mockReturnValue({ storage: { from: () => ({ createSignedUploadUrl: mockSignedUpload }) } });
+  mockCreateAdminClient.mockReturnValue({ storage: { from: () => ({ createSignedUploadUrl: mockSignedUpload, list: async () => ({ data: [], error: null }) }) } });
 });
 
 describe("saving the guide's words", () => {
@@ -86,8 +86,8 @@ describe("uploading a book list", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.links.map((l) => [l.n, l.path])).toEqual([
-      [1, `${SCHOOL}/book-lists/${CLASS}/${result.listId}-1.jpg`],
-      [2, `${SCHOOL}/book-lists/${CLASS}/${result.listId}-2.png`],
+      [1, `arriving/${SCHOOL}/book-lists/${CLASS}/${result.listId}-1.jpg`],
+      [2, `arriving/${SCHOOL}/book-lists/${CLASS}/${result.listId}-2.png`],
     ]);
     expect(result.links[0]!.token).toBe(`token-for-${result.links[0]!.path}`);
     expect(supabase.callsFor("class_levels")).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));

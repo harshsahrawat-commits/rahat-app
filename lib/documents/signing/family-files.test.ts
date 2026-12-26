@@ -57,7 +57,8 @@ describe("the rules for a family's file", () => {
     expect(familyFileProblem("application/pdf", 10 * 1024 * 1024)).toBeNull();
     expect(familyFileProblem("application/pdf", 10 * 1024 * 1024 + 1)).toBe("size");
     expect(familyFileProblem("image/gif", 1000)).toBe("type");
-    expect(familyFileProblem("image/jpeg", 0)).toBe("size");
+    // An empty file says it is empty, not that it is too large (#1917).
+    expect(familyFileProblem("image/jpeg", 0)).toBe("empty");
     expect(familyFileTypeOf({ name: "card.JPEG", type: "" })).toBe("image/jpeg");
     expect(familyFileTypeOf({ name: "scan.pdf", type: "application/pdf" })).toBe("application/pdf");
     expect(familyFileTypeOf({ name: "photo.heic", type: "image/heic" })).toBeNull();

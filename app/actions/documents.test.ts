@@ -94,6 +94,8 @@ function storage(over: Record<string, unknown> = {}) {
     createSignedUploadUrl: vi.fn(async (path: string) => ({ data: { token: `t:${path}`, path }, error: null })),
     download: vi.fn(async () => ({ data: new Blob(["hello"]), error: null })),
     createSignedUrl: vi.fn(async () => ({ data: { signedUrl: "https://storage.test/x" }, error: null })),
+    upload: vi.fn(async () => ({ data: {}, error: null })),
+    remove: vi.fn(async () => ({ data: [], error: null })),
     ...over,
   };
   const from = vi.fn(() => bucket);
@@ -370,8 +372,8 @@ describe("uploads", () => {
     if (!result.ok) return;
     expect(from).toHaveBeenCalledWith("workspace-files");
     expect(result.value).toHaveLength(2);
-    expect(result.value[0]!.path).toBe(`${SCHOOL}/uploads/${USER}/${result.value[0]!.fileId}.pdf`);
-    expect(result.value[1]!.path).toMatch(new RegExp(`^${SCHOOL}/uploads/${USER}/[0-9a-f-]{36}\\.csv$`));
+    expect(result.value[0]!.path).toBe(`arriving/${SCHOOL}/uploads/${USER}/${result.value[0]!.fileId}.pdf`);
+    expect(result.value[1]!.path).toMatch(new RegExp(`^arriving/${SCHOOL}/uploads/${USER}/[0-9a-f-]{36}\\.csv$`));
     expect(result.value[0]!.token).toBe(`t:${result.value[0]!.path}`);
     expect(bucket.createSignedUploadUrl).toHaveBeenCalledTimes(2);
   });
@@ -404,7 +406,7 @@ describe("uploads", () => {
       ok: true,
       value: { added: [{ fileId: id(20), documentId: id(30) }], failed: [{ fileId: id(21), error: words.uploadArrived }] },
     });
-    expect(bucket.download).toHaveBeenCalledWith(`${SCHOOL}/uploads/${USER}/${id(20)}.pdf`);
+    expect(bucket.download).toHaveBeenCalledWith(`arriving/${SCHOOL}/uploads/${USER}/${id(20)}.pdf`);
     expect(supabase.callsFor("rpc.record_upload")[0]!.args[0]).toEqual({
       p_school_id: SCHOOL,
       p_file_id: id(20),
@@ -462,7 +464,7 @@ describe("a slide's pictures", () => {
       ok: true,
       value: { fileId: id(20), url: "https://storage.test/x" },
     });
-    expect(bucket.download).toHaveBeenCalledWith(at(20));
+    expect(bucket.download).toHaveBeenCalledWith(`arriving/${at(20)}`);
     expect(supabase.callsFor("rpc.record_upload")[0]!.args[0]).toEqual({
       p_school_id: SCHOOL,
       p_file_id: id(20),

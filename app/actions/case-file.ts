@@ -52,9 +52,10 @@ import {
 import { caseAdd, caseChange, caseRows } from "@/lib/adapting/case-db";
 import { caseMember, caseMemberOfCase, failed, refreshCase, refuse, type CaseMember, type CaseRefusal } from "@/lib/adapting/case-member";
 import { todayInIndia } from "@/lib/attendance/register";
-import { UPLOAD_MAX_BYTES, WORKSPACE_BUCKET, cleanFileName, isUploadType, titleFromFileName, uploadProblem, type UploadType } from "@/lib/documents/rules";
+import { arrivingPath, UPLOAD_MAX_BYTES, WORKSPACE_BUCKET, cleanFileName, isUploadType, titleFromFileName, uploadProblem, type UploadType } from "@/lib/documents/rules";
 import { FINDINGS_PICTURE_TYPES } from "@/lib/adapting/case-findings";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { arrivedFile } from "@/lib/documents/arrived-file";
 
 const words = CASE_COPY;
 
@@ -208,9 +209,9 @@ export async function caseUploadLinks(slug: string, input: { files: { type: stri
       files.map(async (f) => {
         const fileId = randomUUID();
         const path = caseFilePath(m.school.id, m.caseId, fileId, f.type as UploadType);
-        const signed = await storage.createSignedUploadUrl(path);
+        const signed = await storage.createSignedUploadUrl(arrivingPath(path));
         if (signed.error || !signed.data) throw signed.error ?? new Error("no upload link");
-        return { fileId, path, token: signed.data.token };
+        return { fileId, path: arrivingPath(path), token: signed.data.token };
       }),
     );
     return { ok: true, value: links };
@@ -322,23 +323,25 @@ type Arrived = { size: number; sha256: string };
  * the case's size. Its size and fingerprint when it is; otherwise why not,
  * in the screen's words, with a refused file's bytes taken back.
  */
-async function arrivedFile(admin: ReturnType<typeof createAdminClient>, path: string, type: UploadType): Promise<Arrived | string> {
+async function checkedCaseFile(admin: ReturnType<typeof createAdminClient>, path: string, type: UploadType): Promise<Arrived | string> {
   const e = words.upload.errors;
-  let bytes: Buffer;
-  try {
-    const got = await admin.storage.from(WORKSPACE_BUCKET).download(path);
-    if (got.error || !got.data) return e.arrived;
-    bytes = Buffer.from(await got.data.arrayBuffer());
-  } catch (error) {
-    console.error("[case-file] fetching the file failed:", error);
-    return e.arrived;
-  }
-  const refusal = bytes.byteLength === 0 ? e.empty : bytes.byteLength > UPLOAD_MAX_BYTES ? e.size : !caseBytesAreType(bytes, type) ? e.notThatKind : null;
+  const got = await arrivedFile(path, type, { maxBytes: UPLOAD_MAX_BYTES, anyFile: true });
+  if (!got.ok && got.why === "failed") return e.arrived;
+  const bytes = got.ok ? Buffer.from(got.bytes) : null;
+  const refusal = !got.ok
+    ? got.why === "size"
+      ? e.size
+      : e.notThatKind
+    : bytes!.byteLength === 0
+      ? e.empty
+      : !caseBytesAreType(bytes!, type)
+        ? e.notThatKind
+        : null;
   if (refusal !== null) {
     await forgetRefusedFile(admin, path);
     return refusal;
   }
-  return { size: bytes.byteLength, sha256: createHash("sha256").update(bytes).digest("hex") };
+  return { size: bytes!.byteLength, sha256: createHash("sha256").update(bytes!).digest("hex") };
 }
 
 /** A file's record in the case, as the page in the browser named it. */
@@ -396,7 +399,7 @@ async function keepFile(
   file: Kept & { personId: string | null; at: string },
 ): Promise<string | null> {
   const e = words.upload.errors;
-  const arrived = await arrivedFile(admin, caseFilePath(m.school.id, m.caseId, file.fileId, file.type), file.type);
+  const arrived = await checkedCaseFile(admin, caseFilePath(m.school.id, m.caseId, file.fileId, file.type), file.type);
   if (typeof arrived === "string") return arrived;
   const sourceId = await addSource(m, file, caseSourceKind(file.type), file.personId, file.at);
   if (sourceId === null) return e.keep;
@@ -429,7 +432,7 @@ async function keepPages(
   };
   // One at a time: each page is up to 25 MB in memory while it is checked and fingerprinted.
   for (const file of files) {
-    const got = await arrivedFile(admin, caseFilePath(m.school.id, m.caseId, file.fileId, file.type), file.type);
+    const got = await checkedCaseFile(admin, caseFilePath(m.school.id, m.caseId, file.fileId, file.type), file.type);
     if (typeof got === "string") return allFail(new Map([[file.fileId, got]]));
     arrived.push(got);
   }

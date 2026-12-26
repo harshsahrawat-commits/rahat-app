@@ -29,6 +29,8 @@ import { WORKSPACE_BUCKET } from "../rules";
 import { FAMILY_SIGNATURE_PHOTO_WORDS, SIGNATURE_PHOTO_WORDS } from "../words";
 import { familyUploadPath, looksLikeFamilyFile } from "./family-files";
 import { isSignaturePhotoType, SIGNATURE_PHOTO_MAX_BYTES, signaturePhotoProblem } from "./photo";
+import { arrivedFile } from "@/lib/documents/arrived-file";
+import { arrivingPath } from "@/lib/documents/rules";
 
 type Db = SupabaseClient<Database>;
 type Refused = { ok: false; error: string };
@@ -108,7 +110,7 @@ export async function familyPhotoLink(
   try {
     const fileId = randomUUID();
     const path = familyUploadPath(input.schoolId, input.userId, fileId, input.type as "image/png" | "image/jpeg");
-    const signed = await createAdminClient().storage.from(WORKSPACE_BUCKET).createSignedUploadUrl(path);
+    const signed = await createAdminClient().storage.from(WORKSPACE_BUCKET).createSignedUploadUrl(arrivingPath(path));
     if (signed.error || !signed.data) throw signed.error ?? new Error("no upload link");
     return { ok: true, fileId, url: signed.data.signedUrl };
   } catch (error) {
@@ -132,19 +134,12 @@ export async function saveFamilyPhoto(
   const fileId = input.fileId.toLowerCase();
   const type = input.type;
 
-  let bytes: Uint8Array;
-  try {
-    const got = await createAdminClient().storage.from(WORKSPACE_BUCKET).download(familyUploadPath(input.schoolId, input.userId, fileId, type));
-    if (got.error || !got.data) throw got.error ?? new Error("nothing there");
-    bytes = new Uint8Array(await got.data.arrayBuffer());
-  } catch (error) {
-    console.error("[family-photo] the photo did not arrive:", error);
-    return { ok: false, error: couldnt };
+  const arrived = await arrivedFile(familyUploadPath(input.schoolId, input.userId, fileId, type), type, { maxBytes: SIGNATURE_PHOTO_MAX_BYTES });
+  if (!arrived.ok) {
+    if (arrived.why === "failed") return { ok: false, error: couldnt };
+    return { ok: false, error: SIGNATURE_PHOTO_WORDS.errors[arrived.why === "size" ? "size" : "notAPhoto"] };
   }
-  if (bytes.length > SIGNATURE_PHOTO_MAX_BYTES) return { ok: false, error: SIGNATURE_PHOTO_WORDS.errors.size };
-  if (!looksLikeFamilyFile(bytes, type)) return { ok: false, error: SIGNATURE_PHOTO_WORDS.errors.notAPhoto };
-
-  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const sha256 = createHash("sha256").update(arrived.bytes).digest("hex");
   const recorded = await db.rpc("record_family_upload", {
     p_school_id: input.schoolId,
     p_file_id: fileId,
