@@ -50,6 +50,7 @@ import {
 } from "../lib/settings/registry";
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
+import { saveDocument } from "../lib/documents/operations";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
 import { speaksFor } from "../lib/parent/details";
 import { dueByAsk } from "../lib/parent/confirmation";
@@ -21803,6 +21804,86 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(TPRI);
         await client.query("select unshare_document($1, $2)", [doc, TSEC]);
         expect(one(await client.query<{ b: string | null }>("select locked_by::text as b from workspace_documents where id = $1", [doc])).b).toBeNull();
+      });
+    });
+
+    // The app works the version check out before it sends a save (#1817), so its
+    // answers are held against save_document()'s own, on the same document.
+    it("the app refuses a save from an older tab as the database does, before sending it", async () => {
+      await inTx(async (as) => {
+        const calls: string[] = [];
+        /** What saveDocument() uses of the Supabase client, answered by this database as the signed-in person. */
+        const db = {
+          from: () => ({
+            select: () => ({
+              eq: (_: string, id: string) => ({
+                maybeSingle: async () => ({
+                  data:
+                    (
+                      await client.query<{ version_no: number; locked_until: string | null }>(
+                        "select version_no, locked_until::text as locked_until from workspace_documents where id = $1",
+                        [id],
+                      )
+                    ).rows[0] ?? null,
+                  error: null,
+                }),
+              }),
+            }),
+          }),
+          rpc: async (fn: string, args: Record<string, unknown>) => {
+            calls.push(fn);
+            const names = Object.keys(args);
+            const values = names.map((n) => (n === "p_body" ? JSON.stringify(args[n]) : args[n]));
+            const error = await attempt(`select ${fn}(${names.map((n, i) => `${n} => $${i + 1}`).join(", ")})`, values);
+            return error ? { data: null, error } : { data: true, error: null };
+          },
+        };
+        const app = async (documentId: string, seenVersion: number) => {
+          calls.length = 0;
+          const done = await saveDocument(db as never, { documentId, seenVersion, body: BODY });
+          return { said: done.ok ? "saved" : done.refusal, sent: calls.includes("save_document") };
+        };
+        const direct = (doc: string, seen: number) => hintFrom("select save_document($1, $2, $3::jsonb)", [doc, seen, JSON.stringify(BODY)]);
+
+        await as(TPRI);
+        const doc = await newDoc();
+        await client.query("select share_document($1, $2, 'edit')", [doc, TSEC]);
+        await client.query("select share_document($1, $2, 'view')", [doc, CNS]);
+        await client.query("select lock_document($1)", [doc]);
+        expect(await app(doc, 1)).toEqual({ said: "saved", sent: true });
+        // Her older tab, while she holds the lock.
+        expect(await direct(doc, 1)).toBe("documents_stale");
+        expect(await app(doc, 1)).toEqual({ said: "stale", sent: false });
+        // Her lock let go: the database answers, and no lock is left behind for a page that may be closed.
+        await client.query("select unlock_document($1)", [doc]);
+        expect(await direct(doc, 1)).toBe("documents_not_locked");
+        expect(await app(doc, 1)).toEqual({ said: "not_locked", sent: true });
+        expect(one(await client.query<{ b: string | null }>("select locked_by::text as b from workspace_documents where id = $1", [doc])).b).toBeNull();
+        // A colleague is editing: the screen shows "not locked" and "locked" as the same thing, taken over.
+        await as(TSEC);
+        await client.query("select lock_document($1, true)", [doc]);
+        await as(TPRI);
+        expect(await direct(doc, 1)).toBe("documents_not_locked");
+        expect(await app(doc, 1)).toEqual({ said: "locked", sent: false });
+        // Someone who may only view it, and someone it is not shared with.
+        await as(CNS);
+        expect(await direct(doc, 1)).toBe("documents_no_access");
+        expect(await app(doc, 1)).toEqual({ said: "no_access", sent: false });
+        await as(GPAR);
+        expect(await direct(doc, 1)).toBe("documents_not_found");
+        expect(await app(doc, 1)).toEqual({ said: "not_found", sent: true });
+        // Waiting to be issued, and in the Deleted list.
+        await as(TPRI);
+        const waiting = await newDoc("Bonafide");
+        await client.query("select lock_document($1)", [waiting]);
+        expect(await app(waiting, 1)).toEqual({ said: "saved", sent: true });
+        await client.query("select send_document_to_be_issued($1, 'certificate', $2, 'Bonafide certificate', null)", [waiting, s.stuPriA]);
+        expect(await direct(waiting, 1)).toBe("documents_waiting");
+        // Sending it, and deleting it below, let the lock go, so the save is sent and the database answers.
+        expect(await app(waiting, 1)).toEqual({ said: "waiting", sent: true });
+        await client.query("select delete_document($1)", [doc]);
+        expect(await direct(doc, 1)).toBe("documents_deleted");
+        expect(await app(doc, 1)).toEqual({ said: "deleted", sent: true });
       });
     });
 
