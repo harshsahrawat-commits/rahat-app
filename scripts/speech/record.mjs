@@ -2,7 +2,9 @@
 // (docs/voice.md). It serves the page from scripts/speech/record-page.mjs at
 // http://localhost:3200 (SPEECH_RECORD_PORT to change it) and saves each line
 // a person reads as a WAV file in ~/Desktop/Rahat-voice-trial/<speaker>/
-// (SPEECH_TRIAL_DIR to change it), outside Rahat's code. It listens on this
+// (SPEECH_TRIAL_DIR to change it), outside Rahat's code. SPEECH_TRIAL_SHEET=2
+// records the fresh test's sheet into ~/Desktop/Rahat-voice-trial-2/ instead,
+// and SPEECH_RECORD_PARTS=marks,hard shows a reader only those parts. It listens on this
 // Mac only and answers only its own page, opened as localhost, so another
 // web page open in Chrome cannot send it a recording. It sends nothing
 // anywhere: `npm run speech:trial` later plays the files to Sarvam.
@@ -12,16 +14,40 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MAX_WAV_BYTES, SAMPLE_RATE, WORKLET_JS, isWav, pageHtml, speakerFolder } from "./record-page.mjs";
+import { MAX_WAV_BYTES, SAMPLE_RATE, WORKLET_JS, isWav, onlyParts, otherSheet, pageHtml, sheetChosen, speakerFolder } from "./record-page.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const scripts = JSON.parse(readFileSync(join(ROOT, "lib/speech/trial/scripts.json"), "utf8"));
+let sheet;
+let scripts;
+try {
+  sheet = sheetChosen(process.env.SPEECH_TRIAL_SHEET);
+  scripts = onlyParts(JSON.parse(readFileSync(join(ROOT, sheet.file), "utf8")), process.env.SPEECH_RECORD_PARTS);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exit(1);
+}
 const microphone = JSON.parse(readFileSync(join(ROOT, "lib/speech/microphone.json"), "utf8"));
-const DIR = resolve(process.env.SPEECH_TRIAL_DIR ?? join(homedir(), "Desktop", "Rahat-voice-trial"));
+const DIR = resolve(process.env.SPEECH_TRIAL_DIR ?? join(homedir(), "Desktop", sheet.folder));
 const PORT = Number(process.env.SPEECH_RECORD_PORT ?? 3200);
 const LINE_IDS = new Set(scripts.lines.map((l) => l.id));
 
 mkdirSync(DIR, { recursive: true });
+
+/** Why this folder cannot take this sheet: a reader in it read the other one, and the trial refuses a mixed folder. */
+function folderClash() {
+  for (const d of readdirSync(DIR, { withFileTypes: true })) {
+    const about = join(DIR, d.name, "speaker.json");
+    const clash = d.isDirectory() && existsSync(about) ? otherSheet(JSON.parse(readFileSync(about, "utf8")), sheet) : null;
+    if (clash) return clash;
+  }
+  return null;
+}
+const mixed = folderClash();
+if (mixed) {
+  console.error(mixed);
+  process.exit(1);
+}
+
 const page = pageHtml({ scripts, microphone, folder: DIR });
 
 function send(res, status, type, body) {
@@ -77,8 +103,13 @@ const server = createServer(async (req, res) => {
         // "Anu" and "anu." make the same folder: keep two people apart unless the label is typed exactly as before.
         const before = JSON.parse(readFileSync(about, "utf8"));
         if (before.label !== label) return json(res, 409, { error: `"${before.label}" from ${before.region} already used a label like this. To carry on as them, type it exactly like that; otherwise add a letter.` });
+        const clash = otherSheet(before, sheet);
+        if (clash) return json(res, 409, { error: clash });
       } else {
-        writeFileSync(about, JSON.stringify({ label, region: body.region, startedAt: new Date().toISOString(), browser: req.headers["user-agent"] ?? "", microphone, sampleRate: SAMPLE_RATE }, null, 2));
+        // Checked again: a page for the other sheet may have been started on this folder since this one.
+        const clash = folderClash();
+        if (clash) return json(res, 409, { error: clash });
+        writeFileSync(about, JSON.stringify({ label, region: body.region, sheet: sheet.number, startedAt: new Date().toISOString(), browser: req.headers["user-agent"] ?? "", microphone, sampleRate: SAMPLE_RATE }, null, 2));
       }
       return json(res, 200, { folder });
     }
@@ -89,6 +120,8 @@ const server = createServer(async (req, res) => {
       if (!LINE_IDS.has(line)) return json(res, 400, { error: "That line is not in the scripts." });
       if (req.headers["content-type"] !== "audio/wav") return json(res, 400, { error: "That was not a recording." });
       if (!existsSync(join(DIR, folder, "speaker.json"))) return json(res, 400, { error: "Press Start first." });
+      const clash = otherSheet(JSON.parse(readFileSync(join(DIR, folder, "speaker.json"), "utf8")), sheet);
+      if (clash) return json(res, 409, { error: clash });
       const wav = await readBody(req, MAX_WAV_BYTES);
       if (!isWav(wav)) return json(res, 400, { error: "That was not a recording." });
       writeFileSync(join(DIR, folder, `${line}.wav`), wav);
@@ -104,6 +137,6 @@ const server = createServer(async (req, res) => {
 
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`Recording page: http://localhost:${PORT}`);
-  console.log(`Recordings go to ${DIR}`);
+  console.log(`Recordings go to ${DIR} (${scripts.lines.length} lines: ${Object.keys(scripts.parts).join(", ")})`);
   console.log("Open the page in Chrome on this Mac. Press Ctrl+C here to stop.");
 });

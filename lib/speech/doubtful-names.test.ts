@@ -285,6 +285,79 @@ describe("what one tap on the child changes in the remark", () => {
     ["We praised City Ram.", "Ram", "Sitaram Sharma", "We praised Sitaram."],
     ["Today City Ram sang.", "Ram", "Sitaram Rao", "Today Sitaram sang."],
     ["City Lakshmi sang.", "Lakshmi", "Sitalakshmi Iyer", "Sitalakshmi sang."],
+    // Beside the sentences of #1780, where the word is a piece of the name all the same.
+    ["We went to City Ram's house.", "Ram", "Sitaram Sharma", "We went to Sitaram's house."],
+    ["Aarav and City Ram sang.", "Ram", "Sitaram Sharma", "Aarav and Sitaram sang."],
+    ["In our city Lakshmi won a prize.", "Lakshmi", "Sitalakshmi Iyer", "In our city Sitalakshmi won a prize."],
+    ["In the City Ram won.", "Ram", "Sitaram Sharma", "In the City Sitaram won."],
+    ["In Mexico City Ram won.", "Ram", "Sitaram Sharma", "In Mexico City Sitaram won."],
+    ["In Delhi City Ram won.", "Ram", "Sitaram Sharma", "In Delhi City Sitaram won."],
+    ["In Mexico City Swavk won.", "Swavk", "Swavik Das", "In Mexico City Swavik won."],
+    ["Our City Ram sang well.", "Ram", "Sitaram Sharma", "Our Sitaram sang well."],
+    ["We met at City's house.", "City", "Sita Rao", "We met at Sita's house."],
+    ["Today our City sang a song.", "City", "Sita Rao", "Today our Sita sang a song."],
+    ["We praised City today.", "City", "Sita Rao", "We praised Sita today."],
+    ["Prizes for Aarav, Call Yan and Zoya.", "Yan", "Kalyan Rao", "Prizes for Aarav, Kalyan and Zoya."],
+    ["Dear Aarav, Call Yan sang.", "Yan", "Kalyan Rao", "Dear Aarav, Kalyan sang."],
+    ["When Aarav, Call Yan and Zoya sang, we clapped.", "Yan", "Kalyan Rao", "When Aarav, Kalyan and Zoya sang, we clapped."],
+    ["Aarav, Call Yan and others sang.", "Yan", "Kalyan Rao", "Aarav, Kalyan and others sang."],
+    ["In Class Call Yan helped.", "Yan", "Kalyan Rao", "In Class Kalyan helped."],
+    ["In Delhi Call Yan sang.", "Yan", "Kalyan Rao", "In Delhi Kalyan sang."],
+    ["At School Zoo Bin cried.", "Bin", "Jubin Shah", "At School Jubin cried."],
+    ["At Zoo Bin's house we ate.", "Bin", "Jubin Shah", "At Jubin's house we ate."],
+    ["To Zoo Bin we gave a prize.", "Bin", "Jubin Shah", "To Jubin we gave a prize."],
+    ["At the Shop Alini cried.", "Alini", "Shalini Rao", "At the Shop Shalini cried."],
+    ["At the Campus Esh ran.", "Esh", "Kamesh Rao", "At the Campus Kamesh ran."],
+    ["We have Jas meet Kaur in class.", "Jas", "Jasmeet Kaur", "We have Jasmeet Kaur in class."],
+    ["We gave cards to Aarav and Jas meet Kaur.", "Jas", "Jasmeet Kaur", "We gave cards to Aarav and Jasmeet Kaur."],
+    ["We will praise Aarav and Jas meet Kaur.", "Jas", "Jasmeet Kaur", "We will praise Aarav and Jasmeet Kaur."],
+    ["Will Aarav and Jas meet Kaur sing?", "Jas", "Jasmeet Kaur", "Will Aarav and Jasmeet Kaur sing?"],
+    ["Aarav and Jas meet Kaur.", "Jas", "Jasmeet Kaur", "Aarav and Jasmeet Kaur."],
+    ["Met Ali excited the class.", "Ali", "Mitali Roy", "Mitali excited the class."],
+    ["Saw Mya excited about the trip.", "Mya", "Soumya Rao", "Saw Soumya excited about the trip."],
+    ["Met Ali relaxed at home.", "Ali", "Mitali Roy", "Mitali relaxed at home."],
+    ["Met Ali finished by noon.", "Ali", "Mitali Roy", "Mitali finished by noon."],
+    ["At the Annual Day Man Zoo Dorje left.", "Man", "Manju Dorje", "At the Annual Day Manju Dorje left."],
+    ["At New Phoenix Mall Swavik ran.", "Swavik", "Souvik Das", "At New Phoenix Mall Souvik ran."],
+    ["At Phoenix's Market Swavik ran.", "Swavik", "Souvik Das", "At Phoenix's Market Souvik ran."],
+    ["Met Ali focused on her work.", "Ali", "Mitali Roy", "Mitali focused on her work."],
+    ["At Bharat Mall Swavik ran.", "Swavik", "Souvik Das", "At Bharat Mall Souvik ran."],
+    ["At Punjab Mall Swavik ran.", "Swavik", "Souvik Das", "At Punjab Mall Souvik ran."],
+    ["At Assembly Park Ash sang.", "Ash", "Parkash Rao", "At Assembly Parkash sang."],
+    ["In Science Park Ash did well.", "Ash", "Parkash Rao", "In Science Parkash did well."],
+    ["In Technology Tree Bhuvan won.", "Bhuvan", "Tribhuvan Rao", "In Technology Tribhuvan won."],
+    ["Note to parents: Aarav, Call Yan and Zoya.", "Yan", "Kalyan Rao", "Note to parents: Aarav, Kalyan and Zoya."],
+    ["Aarav, Call Yan and also Zoya sang.", "Yan", "Kalyan Rao", "Aarav, Kalyan and also Zoya sang."],
+    ["We clapped for City. Assembly was long.", "City", "Sitaram Rao", "We clapped for Sitaram. Assembly was long."],
+    ["Today City Ram sang.", "City", "Sitaram Rao", "Today Sitaram sang."],
+    ["Little Jas meet Kaur at the fair.", "Jas", "Jasmeet Kaur", "Little Jasmeet Kaur at the fair."],
+    ["Meet Ali excited about the trip.", "Ali", "Meetali Roy", "Meetali excited about the trip."],
+    ["Call Yan excited about the trip.", "Yan", "Kalyan Rao", "Kalyan excited about the trip."],
+    ["Sat Vik excited about the trip.", "Vik", "Satvik Rao", "Satvik excited about the trip."],
+    ["At National Science Meet Swavik won.", "Swavik", "Souvik Das", "At National Science Meet Souvik won."],
+    ["Aarav got B. Swavik again pushed Zoya.", "Swavik", "Souvik Das", "Aarav got B. Souvik again pushed Zoya."],
+    ["He gave extra time to coach Swavik.", "Swavik", "Souvik Das", "He gave extra time to coach Souvik."],
+    ["We gave a prize to Om Park Ash.", "Om", "Omprakash Rao", "We gave a prize to Omprakash."],
+    ["We saw Ved Park Ash.", "Ved", "Vedprakash Rao", "We saw Vedprakash."],
+    ["We saw Om Park Ash today.", "Om", "Omparkash Rao", "We saw Omparkash today."],
+    ["City sang well. We went to the City Museum.", "City", "Sita Rao", "Sita sang well. We went to the City Museum."],
+    ["We went to the City Museum. City sang well.", "City", "Sita Rao", "We went to the City Museum. Sita sang well."],
+    ["We went to Delhi. City sang well.", "City", "Sita Rao", "We went to Delhi. Sita sang well."],
+    ["City's notebook is neat.", "City", "Sita Rao", "Sita's notebook is neat."],
+    ["City's Maths notebook is neat.", "City", "Sita Rao", "Sita's Maths notebook is neat."],
+    ["We praised Kumar. Park duty is next.", "Kumar", "Kunal Verma", "We praised Kunal. Park duty is next."],
+    ["Kumar's Zoo drawing is neat.", "Kumar", "Kunal Verma", "Kunal's Zoo drawing is neat."],
+    ["I was angry at City today.", "City", "Sita Rao", "I was angry at Sita today."],
+    ["We laughed at City Ram's joke.", "City", "Sitaram Rao", "We laughed at Sitaram's joke."],
+    ["We believe in City Ram.", "City", "Sitaram Rao", "We believe in Sitaram."],
+    ["Aarav got B. Swavik's attention wandered.", "Swavik", "Souvik Das", "Aarav got B. Souvik's attention wandered."],
+    ["Aarav got B. Swavik's essay read well.", "Swavik", "Souvik Das", "Aarav got B. Souvik's essay read well."],
+    ["Aarav and Jas meet Kaur of Class 3 sang.", "Jas", "Jasmeet Kaur", "Aarav and Jasmeet Kaur of Class 3 sang."],
+    ["Aarav and Jas meet Kaur always sing well.", "Jas", "Jasmeet Kaur", "Aarav and Jasmeet Kaur always sing well."],
+    ["We had Jas meet Kaur in class last year.", "Jas", "Jasmeet Kaur", "We had Jasmeet Kaur in class last year."],
+    ["As Librarian Swavik was busy arranging books.", "Swavik", "Souvik Das", "As Librarian Souvik was busy arranging books."],
+    ["As Librarian Swavik is on duty every Friday.", "Swavik", "Souvik Das", "As Librarian Souvik is on duty every Friday."],
+    ["As Librarian Swavik did well, no doubt.", "Swavik", "Souvik Das", "As Librarian Souvik did well, no doubt."],
     // A subject after the name can sing nothing.
     ["Today Sid Art sang.", "Sid", "Siddharth Rao", "Today Siddharth sang."],
   ])("\"%s\" with %s meant for %s", (box, word, child, after) => {
@@ -390,6 +463,117 @@ describe("what one tap on the child changes in the remark", () => {
     ["Har is organised the fair.", "Har", "Haris Khan"],
     ["Har is motivated his team.", "Har", "Haris Khan"],
     ["Har is motivated Zoya.", "Har", "Haris Khan"],
+    // A word of the teacher's own that one tap would have dropped (#1780): who is asked to call, what is called or visited
+    // with two words, two people who meet, and how somebody was.
+    ["Note for Aarav, Call Yan and ask for the form.", "Yan", "Kalyan Rao"],
+    ["Reminder for Aarav, Call Yan and Zoya.", "Yan", "Kalyan Rao"],
+    ["Message to Aarav, Call Yan, Zoya and Kabir.", "Yan", "Kalyan Rao"],
+    ["Dear Aarav, Call Yan and Zoya.", "Yan", "Kalyan Rao"],
+    ["Hi Aarav, Call Yan and Zoya.", "Yan", "Kalyan Rao"],
+    ["Please Aarav, Call Yan and Zoya.", "Yan", "Kalyan Rao"],
+    ["He left. If you see Aarav, Call Yan and Zoya.", "Yan", "Kalyan Rao"],
+    ["When you meet Aarav, Call Yan and Zoya.", "Yan", "Kalyan Rao"],
+    ["Aarav, Call Yan and ask for the form.", "Yan", "Kalyan Rao"],
+    ["Aarav, Call Yan, and tell him.", "Yan", "Kalyan Rao"],
+    ["Aarav, Call Yan, tell him.", "Yan", "Kalyan Rao"],
+    ["Aarav, Call Yan and then ask for the form.", "Yan", "Kalyan Rao"],
+    ["Aarav, Call Yan and also ask his mother.", "Yan", "Kalyan Rao"],
+    ["Aarav, Call Yan and quickly tell him.", "Yan", "Kalyan Rao"],
+    ["To do: please see Aarav, Call Yan and Zoya.", "Yan", "Kalyan Rao"],
+    ["On Parent Call Yan was rude.", "Yan", "Kalyan Rao"],
+    ["On Parents Call Yan was rude.", "Yan", "Kalyan Rao"],
+    ["On Conference Call Yan was rude.", "Yan", "Kalyan Rao"],
+    ["On Group Call Yan was rude.", "Yan", "Kalyan Rao"],
+    ["During Class Call Yan was rude.", "Yan", "Kalyan Rao"],
+    ["At Delhi Zoo Bin cried.", "Bin", "Jubin Thomas"],
+    ["At Delhi Park Ash ran.", "Ash", "Parkash Rao"],
+    ["At Delhi Cup Il cheered.", "Il", "Kapil Rao"],
+    ["At Zoo Bin's mother cried.", "Bin", "Jubin Thomas"],
+    ["At Zoo Bin Thomas cried.", "Bin", "Jubin Thomas"],
+    ["Today Delhi Zoo Bin cried.", "Bin", "Jubin Thomas"],
+    ["After Delhi Zoo Bin slept.", "Bin", "Jubin Thomas"],
+    ["With Aarav City Ram sang.", "Ram", "Sitaram Rao"],
+    ["In class Aarav City Ram sang.", "Ram", "Sitaram Rao"],
+    ["As Librarian Kumar left, no books came.", "Kumar", "Kunal Verma"],
+    ["As Librarian Kumar left, Zoya, Aarav and Kabir waited.", "Kumar", "Kunal Verma"],
+    ["As Librarian Kumar left, Zoya Khan waited.", "Kumar", "Kunal Verma"],
+    ["As Librarian Kumar was new, Zoya, Kabir, Aarav and Ravi helped.", "Kumar", "Kunal Verma"],
+    ["Har is Khan's help in class.", "Har", "Haris Khan"],
+    ["In Kanpur Zoo Bin cried.", "Bin", "Jubin Thomas"],
+    ["At New Delhi Zoo Bin cried.", "Bin", "Jubin Thomas"],
+    ["When we visited Delhi Zoo Bin cried.", "Bin", "Jubin Thomas"],
+    ["At Children's Zoo Bin cried.", "Bin", "Jubin Thomas"],
+    ["At Zoo Bin cried.", "Bin", "Jubin Thomas"],
+    ["At Camp Esh ran.", "Esh", "Kamesh Rao"],
+    ["At City Park Ash ran.", "Ash", "Parkash Rao"],
+    ["At Water Park Ash ran.", "Ash", "Parkash Rao"],
+    ["When we visited Heritage Park Ash slipped.", "Ash", "Parkash Rao"],
+    ["In Green Park Ash ran.", "Ash", "Parkash Rao"],
+    ["At Zoo Bin, Zoya, Kabir and Aarav cried.", "Bin", "Jubin Thomas"],
+    ["Please have Jas meet Kaur today.", "Jas", "Jasmeet Kaur"],
+    ["Have Jas meet Kaur.", "Jas", "Jasmeet Kaur"],
+    ["We had Jas meet Kaur.", "Jas", "Jasmeet Kaur"],
+    ["Mrs Rao had Jas meet Kaur in class.", "Jas", "Jasmeet Kaur"],
+    ["Aarav and Jas meet Kaur at school, she sang.", "Jas", "Jasmeet Kaur"],
+    ["When can Aarav and Jas meet Kaur?", "Jas", "Jasmeet Kaur"],
+    ["Did Aarav, Zoya and Jas meet Kaur?", "Jas", "Jasmeet Kaur"],
+    ["Let Zoya or Jas meet Kaur.", "Jas", "Jasmeet Kaur"],
+    ["Will little Jas meet Kaur?", "Jas", "Jasmeet Kaur"],
+    ["Did your friend Jas meet Kaur?", "Jas", "Jasmeet Kaur"],
+    ["Why doesn't Jas meet Kaur?", "Jas", "Jasmeet Kaur"],
+    ["Aarav and Jas meet Kaur every day.", "Jas", "Jasmeet Kaur"],
+    ["Met Ali excited about the trip.", "Ali", "Mitali Roy"],
+    ["Met Ali interested in chess.", "Ali", "Mitali Roy"],
+    ["Met Ali distracted by noise.", "Ali", "Mitali Roy"],
+    ["Met Ali injured on the field.", "Ali", "Mitali Roy"],
+    ["Met Ali accompanied by his father.", "Ali", "Mitali Roy"],
+    ["Met Ali excited.", "Ali", "Mitali Roy"],
+    ["Met Ali worried about his marks.", "Ali", "Mitali Roy"],
+    ["Met Ali helped by his mother.", "Ali", "Mitali Roy"],
+    // Somebody else's full name beside a "City", a "Mall" or a "Hill", and another child who would be gone.
+    ["I gave the ball to Aarav City Ram and Zoya.", "Ram", "Sitaram Sharma"],
+    ["We saw Anu City Ram sing.", "Ram", "Sitaram Sharma"],
+    ["The prize went to Rohan. City Kumar sang.", "Kumar", "Kunal Verma"],
+    ["We gave cards to Rohan, City Kumar and Zoya.", "Kumar", "Kunal Verma"],
+    ["Zoya is from Delhi. City Kumar sang.", "Kumar", "Kunal Verma"],
+    ["We gave a prize to Rohan Mall Kumar.", "Kumar", "Kunal Verma"],
+    ["We saw Raj Hill Kumar today.", "Kumar", "Kunal Verma"],
+    ["We gave a prize to Rohan City Ram and Zoya.", "Ram", "Sitaram Sharma"],
+    ["At Rohan Mall Kumar's house we ate.", "Kumar", "Kunal Verma"],
+    ["In Rohan Mall Kumar we see a leader.", "Kumar", "Kunal Verma"],
+    // The same after a subject, a post, a Class, an event or the end of a sentence, where no "Rohan Mall" is a place.
+    ["In Maths Rohan Mall Kumar did well.", "Kumar", "Kunal Verma"],
+    ["In Robotics Rohan Mall Kumar did well.", "Kumar", "Kunal Verma"],
+    ["The Captain Raj Hill Kumar led us.", "Kumar", "Kunal Verma"],
+    ["The Head Boy Rohan Mall Kumar spoke.", "Kumar", "Kunal Verma"],
+    ["At Assembly Rohan Mall Kumar sang.", "Kumar", "Kunal Verma"],
+    ["In Class 4 Rohan Mall Kumar sang.", "Kumar", "Kunal Verma"],
+    ["In 4 Rohan Mall Kumar sang.", "Kumar", "Kunal Verma"],
+    ["In 4 New Phoenix Mall Kumar sang.", "Kumar", "Kunal Verma"],
+    ["In Section B Rohan Mall Kumar sang.", "Kumar", "Kunal Verma"],
+    ["Aarav came in. Rohan Mall Kumar sang.", "Kumar", "Kunal Verma"],
+    ["The class went in, Rohan Mall Kumar led.", "Kumar", "Kunal Verma"],
+    ["We laughed at Rohan. City Kumar sang.", "Kumar", "Kunal Verma"],
+    ["We went to see what is new. Rohan Mall Kumar sang.", "Kumar", "Kunal Verma"],
+    ["In New. Rohan Mall Kumar sang.", "Kumar", "Kunal Verma"],
+    // A child called Bharat or Kashmir, as a country and a state are.
+    ["We gave a prize to Bharat Mall Kumar.", "Kumar", "Kunal Verma"],
+    ["He gave a lift to Bharat City Kumar.", "Kumar", "Kunal Verma"],
+    ["Bharat Hill Kumar sang.", "Kumar", "Kunal Verma"],
+    ["Today Kashmir Hill Kumar sang.", "Kumar", "Kunal Verma"],
+    // "City" where it is the teacher's own word.
+    ["In the City Ram won.", "City", "Sitaram Sharma"],
+    ["In Mexico City Ram won.", "City", "Sitaram Sharma"],
+    ["In Mexico City Swavk won.", "Mexico", "Swavik Das"],
+    ["We visited the City Museum.", "City", "Sita Rao"],
+    ["At City Museum he smiled.", "City", "Sita Rao"],
+    ["We visited our City Museum.", "City", "Sita Rao"],
+    ["The City's mayor came to Sports Day.", "City", "Sita Rao"],
+    ["In Maths River Kumar did well.", "Kumar", "Kunal Verma"],
+    ["At Kumar Park Aarav ran.", "Kumar", "Kunal Verma"],
+    ["The picnic at Kumar Zoo ended early.", "Kumar", "Kunal Verma"],
+    ["The fair at Kumar Hill was fun.", "Kumar", "Kunal Verma"],
+    ["Today we saw City Hall.", "City", "Sita Rao"],
     ["Met Ali's mother today.", "Ali", "Mitali Roy"],
     ["Met Ali's mother came.", "Ali", "Mitali Roy"],
     ["Pin to read a poem.", "Pin", "Pinto Rao"],
@@ -522,6 +706,104 @@ describe("what one tap on the child changes in the remark", () => {
     ["Today Sak Hi topped the class.", "Sak", "Sakshi Jain"],
   ])("\"%s\" may be a word and a name or one name in two halves, so nothing is offered for \"%s\" (%s)", (box, word, child) => {
     expect(nameChange(box, word, child)).toBeNull();
+  });
+
+  // The words of #1780, each in a sentence of its own: what one tap makes of the box, or "-" where nobody is offered.
+  const tap = (box: string, word: string, child: string) => {
+    const change = nameChange(box, word, child);
+    return change ? putName(box, change) : "-";
+  };
+  const taps = (frame: string, list: string, word: string, child: string) => list.split("|").map((x) => tap(frame.replace("%", x), word, child));
+  const all = (list: string, answer: (x: string) => string) => list.split("|").map(answer);
+
+  it("a call or a zoo named with two words, a call for somebody and a \"meet\" that is let or asked never lose their word", () => {
+    const none = (list: string) => all(list, () => "-");
+    const calls = "On Roll|On Phone|On Video|On Parent|On Parents|On Conference|On Group|On Class|On School|On Office|On Home|On Family|During Group";
+    expect(taps("% Call Yan was rude.", calls, "Yan", "Kalyan Rao")).toEqual(none(calls));
+    const zoos = "National|State|Children's";
+    expect(taps("When we saw % Zoo Bin cried.", zoos, "Bin", "Jubin Thomas")).toEqual(none(zoos));
+    expect(taps("When we saw % Park Ash ran.", zoos, "Ash", "Parkash Rao")).toEqual(none(zoos));
+    // "At Water Park" and "At Children's Park" are one thing, and "On Sunday Park Ash ran" and "At Assembly Zoo Bin cried" are two.
+    const parks = "Theme|Nature|Play|Technology|Business|Food|Family|Freedom|Garden|Wildlife|Community|Petting|Solar|Traffic";
+    expect(taps("When we saw % Park Ash ran.", `${parks}|Water|Heritage|Green|Book|Sports`, "Ash", "Parkash Rao")).toEqual(none(`${parks}|Water|Heritage|Green|Book|Sports`));
+    expect(taps("When we saw % Zoo Bin cried.", parks, "Bin", "Jubin Thomas")).toEqual(none(parks));
+    const when = "On Sunday|At Lunch|In Maths|In Class|After Yoga";
+    expect(taps("% Park Ash ran.", when, "Ash", "Parkash Rao")).toEqual(all(when, (x) => `${x} Parkash ran.`));
+    const events = "At Sports|After Music|During Water";
+    expect(taps("% Zoo Bin cried.", events, "Bin", "Jubin Shah")).toEqual(all(events, (x) => `${x} Jubin cried.`));
+    const at = "At|In|On|During";
+    expect(taps("% Zoo Bin cried.", at, "Bin", "Jubin Thomas")).toEqual(none(at));
+    const saidTo = "Note for|Notes for|Reminder for|Message to|Request to|Dear|Hi|Hello|Hey|Please|If you see|When you see|Once you see|Unless you see";
+    expect(taps("% Aarav, Call Yan and Zoya.", saidTo, "Yan", "Kalyan Rao")).toEqual(none(saidTo));
+    const asked = "ask|tell|say|remind|inform|check|find|give|send|get|take|let|make|see|show|speak|talk|discuss|share|collect|confirm|explain|request|thank|wish|invite|bring|write|note|fix|help|please|leave|arrange|schedule|reschedule|wait|remember|report|update|have|fill|set|book|plan|prepare|follow|meet|visit|come|go|keep|submit|finish|complete|pick|fetch|ensure|contact|consult|message|email|text|reply|offer|praise|congratulate|warn|assure|advise|counsel|apologise|record|mark";
+    expect(taps("Aarav, Call Yan and % him.", asked, "Yan", "Kalyan Rao")).toEqual(none(asked));
+    const have = "I|We|You|They";
+    expect(taps("% have Jas meet Kaur in class.", have, "Jas", "Jasmeet Kaur")).toEqual(all(have, (x) => `${x} have Jasmeet Kaur in class.`));
+    expect(taps("% had Jas meet Kaur in class.", have, "Jas", "Jasmeet Kaur")).toEqual(all(have, (x) => `${x} had Jasmeet Kaur in class.`));
+    const kept = "in our class|in my class|in this school|in the school|in the section|in our team|in the group|with us|as monitor";
+    expect(taps("We had Jas meet Kaur %.", kept, "Jas", "Jasmeet Kaur")).toEqual(all(kept, (x) => `We had Jasmeet Kaur ${x}.`));
+    const from = "of Class 3 sang|from Class 3 sang";
+    expect(taps("Aarav and Jas meet Kaur %.", from, "Jas", "Jasmeet Kaur")).toEqual(all(from, (x) => `Aarav and Jasmeet Kaur ${x}.`));
+    const meet = "of Class 3|from Class 3|in the hall";
+    expect(taps("Aarav and Jas meet Kaur % every day.", meet, "Jas", "Jasmeet Kaur")).toEqual(none(meet));
+    const beside = "the|our|my|your|his|her|their|this|that|little|young|our new|our friend|her classmate|his brother|her sister|their cousin|you and|you or|Zoya and|Zoya or|she and";
+    expect(taps("Will % Jas meet Kaur?", beside, "Jas", "Jasmeet Kaur")).toEqual(none(beside));
+  });
+
+  it("somebody met excited, seated or hurt is no \"Mitali\" who was", () => {
+    const how =
+      "excited|interested|scared|bored|delighted|confused|distracted|disappointed|dedicated|devoted|determined|motivated|inclined|attached|blessed|reserved|admired|seated|injured|hurt|accompanied|surrounded|pleased|surprised|annoyed|puzzled|frightened|shocked|exhausted|worried|concerned|stressed|tensed|frustrated|irritated|agitated|troubled|disturbed|alarmed|terrified|embarrassed|ashamed|depressed|overwhelmed|discouraged|demotivated|relieved|satisfied|amused|thrilled|fascinated|inspired|impressed|convinced|obsessed|addicted|absorbed|engrossed|immersed|engaged|involved|occupied|prepared|unprepared|dressed|drenched|soaked|bruised|wounded|trapped|stuck|isolated|bullied";
+    expect(taps("Met Ali % today.", how, "Ali", "Mitali Roy")).toEqual(all(how, () => "-"));
+    const after = "about|by|with|of|to|at|in|on|for|as|after|before|near|from|and|but|because|when|while|today|yesterday|again|outside|inside";
+    expect(taps("Met Ali excited % it.", after, "Ali", "Mitali Roy")).toEqual(all(after, () => "-"));
+  });
+
+  it("a place keeps its own name, and the child who ran there is offered", () => {
+    const places = "City|Mall|Shop|Store|Market|Bank|Beach|River|Lake|Hill|Valley|Island|Tower|Port|Hotel|Fort|Mandir|Masjid|Campus|Ride|Zoo|Park|Cup";
+    expect(taps("At Phoenix % Swavik ran.", places, "Swavik", "Souvik Das")).toEqual(all(places, (x) => `At Phoenix ${x} Souvik ran.`));
+    const where = "The|At|At the|In|Inside|Outside";
+    expect(taps("% Phoenix Mall Swavik ran.", where, "Swavik", "Souvik Das")).toEqual(all(where, (x) => `${x} Phoenix Mall Souvik ran.`));
+    const towns = "Punjab|Nepal|Bhopal|Surat|Himachal|Japan|China|Asia|India|Tripura|Bharat|Kashmir";
+    expect(taps("At % Mall Swavik ran.", towns, "Swavik", "Souvik Das")).toEqual(all(towns, (x) => `At ${x} Mall Souvik ran.`));
+    // People are called so too, and "a prize to Bharat Mall Kumar" went to one of them.
+    expect(taps("We gave a prize to % Mall Kumar.", towns, "Kumar", "Kunal Verma")).toEqual(all(towns, () => "-"));
+    // Somebody may be left, seen or visited, and "Phoenix Mall Kumar" may be who; a town is nobody.
+    const either = "To|Near|From|When we visited|When we reached|When we left|When we saw";
+    expect(taps("% Phoenix Mall Kumar ran.", either, "Kumar", "Kunal Verma")).toEqual(all(either, () => "-"));
+    expect(taps("% Delhi Mall Swavik ran.", either, "Swavik", "Souvik Das")).toEqual(all(either, (x) => `${x} Delhi Mall Souvik ran.`));
+    const town = "the|a|this|that|every|each";
+    expect(taps("We saw % City at night.", town, "City", "Sita Rao")).toEqual(all(town, () => "-"));
+    const whose = "the|a|his|her|our|their|my|your|this|that|every|each";
+    expect(taps("In % city Lakshmi won.", whose, "Lakshmi", "Sitalakshmi Iyer")).toEqual(all(whose, (x) => `In ${x} city Sitalakshmi won.`));
+  });
+
+  it("what was done to another child's bag begins no sentence about Kunal", () => {
+    const done = "signed|repaired|checked|done|torn|bound|written|taken|sent|brought|made|found|hung|kept|put|built|read";
+    expect(taps("He got B. Kumar's bag % today.", done, "Kumar", "Kunal Verma")).toEqual(all(done, () => "-"));
+    const later = "the next day|the same day|the last day|the other day|the following day|the previous day|the first day|the second day|the third time|the whole day|a few days ago|a day later|a week later|a month later|a year later";
+    expect(taps("He got B. Kumar's form signed %.", later, "Kumar", "Kunal Verma")).toEqual(all(later, () => "-"));
+  });
+
+  it("what a child's work or family did begins a sentence about that child", () => {
+    const kept = (frame: string, list: string) =>
+      expect(taps(`Aarav got B. Swavik's ${frame}`, list, "Swavik", "Souvik Das")).toEqual(all(list, (x) => `Aarav got B. Souvik's ${frame.replace("%", x)}`));
+    kept("work % too.", "improved|dropped|slipped|increased|decreased|declined|developed|progressed|recovered|suffered|stopped|started|ended|finished|happened|arrived|looked|seemed|sounded|appeared|remained|needed|lacked|lasted|failed|showed|helped|deserved|reached|scored|visited|joined|played|performed|danced|cheered|smiled|laughed|cried|tried|turned|settled|landed|stayed|worked|faded|worsened|weakened|wandered|drifted|doubled|soared|jumped");
+    kept("story read %.", "well|nicely|beautifully");
+    kept("% called today.", "mother|father|mom|mum|dad|mummy|papa|parent|parents|brother|brothers|sister|sisters|uncle|aunt|aunty|grandmother|grandfather|cousin|cousins|friend|friends|family|teacher|coach|partner|classmate|classmates|neighbour|guardian|driver|group|team|class");
+    kept("work pleased %.", "us|me|him|her|them|everyone|everybody");
+    kept("project included % map.", "the|its|his|her|our|my|their|your|a|an old");
+  });
+
+  it("a librarian who was away and a coach given a turn are grown-ups", () => {
+    const away = "is ill|was absent|was away|was ill|was sick|was unwell|was late|was busy|was on leave|was on holiday|has been absent|had been absent";
+    expect(taps("As Librarian Kumar %.", away, "Kumar", "Kunal Verma")).toEqual(all(away, () => "-"));
+    const gave = "gave my turn|gives his turn|give her turn|giving their turn|given our turn|left your turn|lost his turn|passed his turn|offered his turn|gave his time|gave his chance";
+    expect(taps("He % to coach Kumar.", gave, "Kumar", "Kunal Verma")).toEqual(all(gave, () => "-"));
+    const back = "I stay back|He stays back|He stayed back|He was staying back|We held back|We waited back|I came early|We came late|I stayed early|He stayed early|He stays late|I held back|I waited back";
+    expect(taps("% to coach Swavik.", back, "Swavik", "Souvik Das")).toEqual(all(back, (x) => `${x} to coach Souvik.`));
+    const schools = "National|State|District|Regional";
+    expect(taps("At % School Meet Kumar is loved.", schools, "Kumar", "Kunal Verma")).toEqual(all(schools, () => "-"));
+    expect(taps("At the % School Meet Swavik won.", schools, "Swavik", "Souvik Das")).toEqual(all(schools, (x) => `At the ${x} School Meet Souvik won.`));
   });
 
   it("is nothing rather than half a name: \"Subha-Zqxtr\" is never made \"Subhashree-Zqxtr\"", () => {

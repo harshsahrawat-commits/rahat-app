@@ -36,6 +36,7 @@ import { colleaguesToAsk } from "../lib/requests/cover";
 import { sideOf, staffMeFrom } from "../lib/requests/read";
 import { readsSectionAttendance } from "../app/[school]/classes/read";
 import { countTest } from "../app/[school]/marks/read";
+import { readPlacedChildren } from "../app/[school]/admin/teaching/read";
 import { childNoticeOpenUntil, opensTest } from "../lib/leaving/handover-contents";
 import { mayDownloadRegister } from "../lib/attendance/register-download";
 import { preparedReplyKey } from "../lib/agent/prepare";
@@ -89,6 +90,7 @@ import { ownAbsenceRefusal } from "../app/[school]/cover/own-absence";
 import { coverCopy } from "../app/[school]/cover/copy";
 import { DEFAULT_TERMS } from "../lib/terms";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
+import { housesOn } from "../lib/school/house-places";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
 import { beforeLastDay } from "../lib/leaving/before-last-day";
@@ -64889,6 +64891,29 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       insId(`insert into student_group_members (school_id, group_id, student_id, valid_from) values ($1, $2, $3, ${TODAY} - $4::integer) returning id`, [S1, group, student, daysAgo]);
     const childrenOf = async (group: string) =>
       (await client.query<{ student_id: string; post: string | null; member_id: string }>("select student_id, post, member_id from student_group_children($1)", [group])).rows;
+    /**
+     * The children the page Give houses lists for one Section today: the page's own read (readPlacedChildren()) says
+     * which rows it asks for, and this database answers as the person signed in.
+     */
+    const childrenListed = async (session: string, section: string): Promise<string[]> => {
+      const asked = createMockSupabase({ responses: { "enrollments.select": { data: [] } } });
+      await readPlacedChildren(asked as never, S1, session, [section], await day(0));
+      const values: unknown[] = [];
+      const value = (v: unknown) => `$${values.push(v)}`;
+      const column = (name: unknown) => (String(name).startsWith("students.") ? String(name) : `enrollments.${String(name)}`);
+      const rules = asked.callsFor("enrollments").flatMap(({ method, args: [name, v] }) => {
+        if (method === "eq") return [`${column(name)} = ${value(v)}`];
+        if (method === "in") return [`${column(name)} = any(${value(v)})`];
+        if (method === "lte") return [`${column(name)} <= ${value(v)}`];
+        if (method === "is" && v === null) return [`${column(name)} is null`];
+        const [, open, gte, from] = /^(\w+)\.is\.null,(\w+)\.gte\.([\d-]+)$/.exec(method === "or" ? String(name) : "") ?? [];
+        if (open && gte && from) return [`(${column(open)} is null or ${column(gte)} >= ${value(from)})`];
+        if (["select", "order", "range"].includes(method)) return [];
+        throw new Error(`Give houses asks for something this test can't ask the database: ${method}`);
+      });
+      const read = `select student_id from enrollments join students on students.id = enrollments.student_id where ${rules.join(" and ")}`;
+      return (await client.query<{ student_id: string }>(read, values)).rows.map((r) => r.student_id).sort();
+    };
     /** The office records a child's last day at the school. */
     const lastDay = async (as: (uid: string | null) => Promise<void>, student: string, on: string) => {
       await as(null);
@@ -65341,6 +65366,67 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ]);
         expect(await change(leaves(w.udaigiri, s.stuPriA))).toEqual({ joined: 0, left: 1 });
         expect((await placesOf(s.stuPriA)).filter((p) => p.name === "Udaigiri")).toEqual([]);
+      });
+    });
+
+    it("the page Give houses shows each child of 3-A in the house the count beside it says: Aarav whose last day is today, Kabir moved this morning, Diya who leaves in five days and comes back to another house, and Riya, whose place ended yesterday, in none", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await as(null);
+        const placed = async (name: string) => {
+          const child = await insStudent(S1, name);
+          await admitAndPlace(child, s.secPriA);
+          return child;
+        };
+        const [kabir, diya, riya] = [await placed("Kabir Moved"), await placed("Diya Back"), await placed("Riya Out")];
+        const put = (group: string, student: string, from: number, to: number | null) =>
+          client.query(
+            `insert into student_group_members (school_id, group_id, student_id, valid_from, valid_to) values ($1, $2, $3, ${TODAY} + $4::integer, ${TODAY} + $5::integer)`,
+            [S1, group, student, from, to],
+          );
+        await put(w.udaigiri, s.stuPriA, -30, 0);
+        await put(w.udaigiri, kabir, -30, -1);
+        await put(w.nilgiri, kabir, 0, null);
+        await put(w.udaigiri, diya, -30, 5);
+        await put(w.nilgiri, diya, 9, null);
+        await put(w.nilgiri, riya, -30, -1);
+        await as(ADM);
+        // Read as the page reads them: every place in a house that has not ended (app/[school]/admin/clubs/houses/read.ts).
+        const places = (
+          await client.query<{ student: string; house: string; from: string; to: string | null }>(
+            `select student_id as student, group_id as house, valid_from::text as "from", valid_to::text as "to" from student_group_members
+              where student_id = any($1) and (valid_to is null or valid_to >= ${TODAY})`,
+            [[s.stuPriA, kabir, diya, riya]],
+          )
+        ).rows;
+        const shown = housesOn(places, await day(0));
+        expect(shown).toEqual(new Map([[s.stuPriA, w.udaigiri], [kabir, w.nilgiri], [diya, w.udaigiri]]));
+        const counted = new Map<string | null, number>();
+        for (const child of [s.stuPriA, kabir, diya, riya]) counted.set(shown.get(child) ?? null, (counted.get(shown.get(child) ?? null) ?? 0) + 1);
+        const rows = (await client.query<{ section_id: string; group_id: string | null; children: number }>("select section_id, group_id, children from houses_by_section($1)", [S1])).rows;
+        expect(new Map(rows.filter((r) => r.section_id === s.secPriA).map((r) => [r.group_id, r.children]))).toEqual(counted);
+        expect(counted).toEqual(new Map([[w.udaigiri, 2], [w.nilgiri, 1], [null, 1]]));
+      });
+    });
+
+    it("a child who has left is not on the page Give houses: Riya, whose last day was yesterday, is neither in 3-A's list nor in the count beside it, nor is Dev, who starts tomorrow, nor Diya, whose record is put away; Aarav, whose last day is today, and Kabir are in both", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const session = one(await client.query<{ id: string }>("select current_session_id as id from schools where id = $1", [S1])).id;
+        const placed = async (name: string) => {
+          const child = await insStudent(S1, name);
+          await admitAndPlace(child, s.secPriA);
+          return child;
+        };
+        const [kabir, riya, diya, dev] = [await placed("Kabir Here"), await placed("Riya Left"), await placed("Diya Away"), await insStudent(S1, "Dev Tomorrow")];
+        await client.query("select admit_student($1, null, $2, $3, '9')", [dev, await day(1), s.secPriA]);
+        await client.query("update students set archived_at = now() where id = $1", [diya]);
+        await lastDay(as, riya, await day(-1));
+        await lastDay(as, s.stuPriA, await day(0));
+        await as(ADM);
+        expect(await childrenListed(session, s.secPriA)).toEqual([s.stuPriA, kabir].sort());
+        const rows = (await client.query<{ section_id: string; children: number }>("select section_id, children from houses_by_section($1)", [S1])).rows;
+        expect(rows.filter((r) => r.section_id === s.secPriA).reduce((n, r) => n + r.children, 0)).toBe(2);
       });
     });
 
