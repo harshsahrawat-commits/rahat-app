@@ -71830,10 +71830,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await inTx(async (as) => {
             const r = await road(as);
             await as(KHAN);
-            expect(await send(tap(r, "start", undefined, { ago: 1800 }), ...[r.aarav, r.diya, r.kabir].map((child) => tap(r, "on", child, { ago: 1700 })), tap(r, "left", undefined, { ago: 1200 }))).toEqual(Array(5).fill("saved"));
+            expect(await send(tap(r, "start", undefined, { ago: 1800 }), ...[r.aarav, r.diya, r.kabir].map((child) => tap(r, "on", child, { ago: 1700 })), tap(r, "left"))).toEqual(Array(5).fill("saved"));
             await as(KAVITA);
             const [diyas, kabirs] = [{ guardian: s.gdnS1 }, { guardian: s.gdnS1b }];
-            expect(await send(tap(r, "handed", r.diya, { ...diyas, ago: 1300 }), tap(r, "handed", r.kabir, { ...kabirs, ago: 1100 }), tap(r, "off", r.aarav, { ago: 1300 }))).toEqual(["saved", "bus_tap_stop", "bus_tap_stop"]);
+            expect(await send(tap(r, "handed", r.diya, { ...diyas, ago: 1300 }), tap(r, "off", r.aarav, { ago: 1300 }))).toEqual(["saved", "bus_tap_stop"]);
+            // No tap counts back past midnight, so just after it two older ones are as old as each other: the bus is
+            // made to have left an hour earlier, and Kabir's hand-over comes after that at any hour (#1931).
+            await as(null);
+            await client.query("update bus_journeys set started_at = started_at - interval '1 hour', left_at = left_at - interval '1 hour' where route_id = $1 and trip = $2", [r.four.route, HOME]);
+            await as(KAVITA);
+            expect(await send(tap(r, "handed", r.kabir, { ...kabirs, ago: 1100 }))).toEqual(["bus_tap_stop"]);
             await as(MOTHER);
             expect((await recordOf(r.diya)).map((t) => [t.what, t.stop, t.with])).toEqual([["on", null, null], ["handed", null, "Priya Sharma"]]);
             expect(await whoIsTold(as)).toEqual({});
@@ -71989,7 +71995,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await inTx(async (as) => {
             const r = await road(as);
             await as(KHAN);
-            expect(await send(tap(r, "start", undefined, { ago: 1800 }), ...[r.aarav, r.diya, r.kabir].map((child) => tap(r, "on", child, { ago: 1700 })), tap(r, "left", undefined, { ago: 1600 }), tap(r, "back_at_school", r.diya, { ago: 900, with: "Mrs Gupta (office)" }))).toEqual(Array(6).fill("saved"));
+            expect(await send(tap(r, "start", undefined, { ago: 1800 }), ...[r.aarav, r.diya, r.kabir].map((child) => tap(r, "on", child, { ago: 1700 })), tap(r, "left", undefined, { ago: 1600 }), tap(r, "back_at_school", r.diya, { with: "Mrs Gupta (office)" }))).toEqual(Array(6).fill("saved"));
             await as(KAVITA);
             expect(await send(tap(r, "on", r.diya, { ago: 1690 }))).toEqual(["already"]);
             expect(await list()).toEqual(["Aarav, on", "Diya, back_at_school", "Kabir, on"]);
@@ -72390,7 +72396,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             const r = await road(as);
             await as(KAVITA);
             const old = (ago: number) => ({ ...up, ago });
-            await send(tap(r, "start", undefined, old(9000)), tap(r, "on", r.aarav, { ...old(8000), stop: r.market }), tap(r, "off", r.aarav, old(7000)));
+            await send(tap(r, "start", undefined, old(9000)), tap(r, "on", r.aarav, { ...old(8000), stop: r.market }), tap(r, "off", r.aarav, up));
             await send(tap(r, "start", undefined, { ago: 1800 }), tap(r, "left", undefined, { ago: 1600 }));
             await as(KHAN);
             expect(await send(tap(r, "on", r.aarav, { ...old(7900), stop: r.market }), tap(r, "on", r.diya, { ago: 1700 }))).toEqual(["already", "saved"]);
@@ -72669,7 +72675,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await inTx(async (as) => {
             const r = await road(as);
             await as(KAVITA);
-            await send(tap(r, "start", undefined, { ago: 1800 }), tap(r, "not_here", r.kabir, { ago: 1500 }), tap(r, "not_here", r.diya, { ago: 900 }), tap(r, "not_here", r.aarav, { ago: 1200 }));
+            await send(tap(r, "start", undefined, { ago: 1800 }), tap(r, "not_here", r.kabir, { ago: 1500 }), tap(r, "not_here", r.diya), tap(r, "not_here", r.aarav, { ago: 1200 }));
             await as(KHAN);
             expect((await client.query("select child from bus_news($1, $2)", [S1, day(0)])).rows.map((n) => n.child)).toEqual(["Diya", "Aarav", "Kabir"]);
             const mothers = async () => {
