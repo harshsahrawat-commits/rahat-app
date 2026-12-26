@@ -84,10 +84,10 @@ export function realPrepareDeps(who: Who, mode: "on_arrival" | "while_away" = "o
       }
       return found;
     },
-    async run({ requestKey, words, title, note }) {
+    async run({ conversation, requestKey, words, title, note }) {
       let runId: string | null = null;
       for await (const event of ask(
-        { asker, words, chatId: null, place: null, requestKey, tools: preparingTools(who.tools), ahead: { title, note, startedBy: mode } },
+        { asker, words, chatId: null, place: null, requestKey, tools: preparingTools(who.tools), ahead: { title, note, startedBy: mode, about: conversation.id } },
         who.deps,
       )) {
         if (event.type === "start") runId = event.runId;
