@@ -14353,6 +14353,7 @@ export type Database = {
           created_at: string
           id: string
           kind: string
+          last_closed_on: string | null
           name: string
           note: string | null
           school_id: string
@@ -14364,6 +14365,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind: string
+          last_closed_on?: string | null
           name: string
           note?: string | null
           school_id: string
@@ -14375,6 +14377,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
+          last_closed_on?: string | null
           name?: string
           note?: string | null
           school_id?: string
@@ -15956,6 +15959,17 @@ export type Database = {
           valid_to: string | null
         }[]
       }
+      // valid_to is null while nobody was to have the bus after them, and then_staff_id is null when nobody has it on the day after valid_to.
+      bus_jobs_left_by: {
+        Args: { p_day?: string | null; p_school: string; p_staff: string }
+        Returns: {
+          bus: string
+          job: string
+          then_staff_id: string | null
+          valid_from: string
+          valid_to: string | null
+        }[]
+      }
       // Called only inside the transport functions (no grant to anyone).
       bus_days_check: { Args: { p_from: string; p_until: string | null }; Returns: undefined }
       // Called only inside the transport functions (no grant to anyone).
@@ -16516,6 +16530,8 @@ export type Database = {
           title: string | null
         }[]
       }
+      children_i_admit: { Args: Record<PropertyKey, never>; Returns: string[] }
+      children_i_admit_among: { Args: { p_students: string[] }; Returns: string[] }
       children_i_class_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_may_read: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_read_leave_of: { Args: Record<PropertyKey, never>; Returns: string[] }
@@ -16651,6 +16667,7 @@ export type Database = {
       correct_emergency_pay: { Args: { p_absence: string; p_paid: boolean }; Returns: undefined }
       family_last_asked: { Args: { p_student: string }; Returns: string }
       family_last_day: { Args: { p_user: string; s: string }; Returns: string }
+      family_leaver_access_days: { Args: { s: string }; Returns: number }
       family_leaver_due: { Args: { p_user: string; s: string }; Returns: boolean }
       family_window_open: { Args: { s: string; stu: string }; Returns: boolean }
       families_not_confirmed: {
@@ -16789,6 +16806,18 @@ export type Database = {
         Returns: {
           full_name: string
           relation: string | null
+        }[]
+      }
+      handed_over_periods: {
+        Args: { p_from: string; p_school: string; p_to: string }
+        Returns: {
+          ended_on: string | null
+          from_on: string
+          id: string
+          leave_staff_id: string
+          lesson_ids: string[]
+          teaching_group_id: string
+          to_on: string
         }[]
       }
       leave_corrections_after_pay: {
@@ -17644,6 +17673,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      i_admit_child: { Args: { p_student: string }; Returns: boolean }
       is_admin: { Args: { s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }

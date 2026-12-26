@@ -376,6 +376,7 @@ describe("the plan for one long leave", () => {
         "teaching_groups.select": once(["g3a", ...handed].map((id) => ({ id, kind: "whole_section", name: null, subject_id: "english", closed_on: null }))),
         "teaching_group_sections.select": once(["g3a", ...handed].map((id) => ({ teaching_group_id: id, section_id: "s3a" }))),
         "leave_plan_changes.select": once(handed.map((id, i) => ({ ...change, id: `c-${id}`, teaching_group_id: id, lesson_ids: [`x${i + 1}`] }))),
+        "rpc.handed_over_periods": once(handed.map((id, i) => ({ ...change, leave_staff_id: "sharma", id: `c-${id}`, teaching_group_id: id, lesson_ids: [`x${i + 1}`] }))),
       }),
       SHARMA,
       TODAY,
@@ -399,6 +400,10 @@ describe("the plan for one long leave", () => {
         { ...change, id: "c1", teaching_group_id: "g3b", lesson_ids: ["x1"] },
         { ...change, id: "c2", teaching_group_id: "g3c", lesson_ids: ["x2"] },
       ]),
+      "rpc.handed_over_periods": once([
+        { ...change, leave_staff_id: "sharma", id: "c1", teaching_group_id: "g3b", lesson_ids: ["x1"] },
+        { ...change, leave_staff_id: "sharma", id: "c2", teaching_group_id: "g3c", lesson_ids: ["x2"] },
+      ]),
     });
     expect(await readLongLeavePlan(a, SHARMA, "2027-02-10", [])).toMatchObject({ kind: "plan", plan: { groups: [{ groupId: "g3a", takenBy: null }] } });
     const calls = (a.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("lessons");
@@ -415,10 +420,14 @@ describe("the plan for one long leave", () => {
       "lessons.select": once([lesson("l1", "sharma", "g3a", 1, "p1"), hers("x1", "g3b", "p2"), hers("x2", "g3c", "p3")]),
       "teaching_groups.select": once(["g3a", "g3b", "g3c"].map((id) => ({ id, kind: "whole_section", name: null, subject_id: "english", closed_on: null }))),
       "teaching_group_sections.select": once(["g3a", "g3b", "g3c"].map((id) => ({ teaching_group_id: id, section_id: "s3a" }))),
-      // None of them is a row of Mrs Sharma's own leave.
-      "leave_plan_changes.select": (chain) => once(arg(chain, "eq", "leave_staff_id") ? [] : others)(chain),
+      // Mrs Kapoor (vice principal) approves Mrs Sharma's leave, not Mr Das's, and arranges no substitutions, so the table shows
+      // her none of them (#1795); the function counts them for whoever sees a plan.
+      "leave_plan_changes.select": once([]),
+      "rpc.handed_over_periods": once(others.map((o) => ({ ...o, leave_staff_id: "das" }))),
     });
     expect(await readLongLeavePlan(a, SHARMA, TODAY, [])).toMatchObject({ kind: "plan", plan: { groups: [{ groupId: "g3a", takenBy: null }] }, applied: [] });
+    const asked = (a.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("rpc.handed_over_periods");
+    expect(asked).toContainEqual(expect.objectContaining({ args: [{ p_school: SCHOOL, p_from: "2026-12-01", p_to: "2027-03-31" }] }));
   });
 
   it("shows a class given back early until the day before it is hers again, and never one given back before it began", async () => {

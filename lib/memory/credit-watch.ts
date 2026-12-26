@@ -125,7 +125,7 @@ export type CreditWatchDeps = {
 const idle = (): CreditWatch => ({ checked: false, balance: null, unreadable: null, dayUnread: false, emailed: [], emailFailed: false });
 
 /** "29 December 2026" from "2026-12-29", or null when it is not a real day (2026-12-32). */
-function longDate(day: string): string | null {
+export function longDate(day: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
   const date = new Date(`${day}T00:00:00Z`);
   if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day) return null;

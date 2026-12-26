@@ -26,11 +26,11 @@
  * here throws.
  */
 
-import Anthropic, { AnthropicError } from "@anthropic-ai/sdk";
+import Anthropic, { AnthropicError, APIConnectionTimeoutError } from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import sharp from "sharp";
 import { z } from "zod";
-import { noteClaudeFailure } from "@/lib/claude-credit";
+import { claudeFetch, noteClaudeFailure, type ClaudeTrouble } from "@/lib/claude-credit";
 import { FILE_SORT_EFFORT, FILE_SORT_MODEL } from "@/lib/ai-models";
 import { PHOTO_LONG_EDGE } from "@/lib/calendar/planner-reader";
 
@@ -56,6 +56,8 @@ export type FileSort = {
   reason: string;
   pieces: SortedPiece[];
   unsure: Unsure | null;
+  /** Why Claude could not be asked, when the reason is Rahat's account or Anthropic and not this file. */
+  trouble?: ClaudeTrouble;
   /** The tokens the call took, for the cost a by-hand run reports. */
   usage?: { inputTokens: number; outputTokens: number };
 };
@@ -193,7 +195,7 @@ export async function sortWorkingFile(leaverName: string, parts: readonly SortPa
   try {
     const content = await fileBlocks(leaverName, labels, file);
     // One retry at most, each cut off at two minutes: one file never holds up the rest for long.
-    const client = new Anthropic({ timeout: 120_000, maxRetries: 1 });
+    const client = new Anthropic({ timeout: 120_000, maxRetries: 1, fetch: claudeFetch });
     // create(), not parse(): a declined answer need not fit the shape, and parse()
     // would throw on it before the stop reason could be read (#508).
     const format = zodOutputFormat(schemaFor(labels));
@@ -211,8 +213,13 @@ export async function sortWorkingFile(leaverName: string, parts: readonly SortPa
     if (!answer) return { ...unsure("failed"), usage };
     return { ...checkSort(file, parts, format.parse(answer.text)), usage };
   } catch (e) {
-    noteClaudeFailure(e);
+    const met = noteClaudeFailure(e);
+    const status = e instanceof Anthropic.APIError ? e.status : undefined;
     console.error("[file-sort] sorting failed:", e instanceof Anthropic.APIError || e instanceof AnthropicError ? e.message : "unknown error");
-    return unsure("failed");
+    // No answer in time (the client's limit, a 504) may be a long file, and is
+    // paid for, so it counts as a try of this file. Any other lost connection does not.
+    if (met === null || e instanceof APIConnectionTimeoutError || status === 504) return unsure("failed");
+    // An overloaded Anthropic (529) says nothing about the file, like too many calls.
+    return { ...unsure("failed"), trouble: status === 529 ? "busy" : met };
   }
 }

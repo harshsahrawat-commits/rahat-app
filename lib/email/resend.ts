@@ -50,6 +50,16 @@ export type SendEmailInput = {
 /** An email whose replies come back to an address of its own (an email of questions, A9). */
 export type SendTrackedEmailInput = SendEmailInput & { replyTo: string };
 
+/**
+ * Whether an email refused with a 409 had gone before: Resend gives it when a
+ * day's idempotency key was used already, with other words or a moment ago
+ * (its errors page, read 26 December 2026). For an email whose words may
+ * change between tries, that is a success.
+ */
+export function alreadySent(result: SendEmailResult): boolean {
+  return !result.ok && !result.skipped && result.error === "resend_409";
+}
+
 export type SendEmailResult =
   | { ok: true }
   | { ok: false; skipped: true }

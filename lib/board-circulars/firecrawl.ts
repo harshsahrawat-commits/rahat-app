@@ -27,6 +27,31 @@ const FILE_TIMEOUT_MS = 20_000;
 type Env = Record<string, string | undefined>;
 type Fetch = typeof fetch;
 
+/** A refusal only the Rahat team can put right, with Firecrawl's own words for it. */
+export type FirecrawlRefusal = {
+  /** A 402, a 401, or a 403, which Firecrawl also gives for a site or a feature it does not allow. */
+  kind: "ran_out" | "key_refused" | "not_allowed";
+  /** What was being fetched: CBSE's page, or a circular's PDF. */
+  what: "page" | "file";
+  said: string | null;
+};
+
+/** The last such refusal since it was taken, in this server process: the clock's parts run in one. */
+let lastRefusal: FirecrawlRefusal | null = null;
+
+/** The refusal met so far, handed over once, for the warning (./firecrawl-credit.ts). */
+export function takeFirecrawlRefusal(): FirecrawlRefusal | null {
+  const taken = lastRefusal;
+  lastRefusal = null;
+  return taken;
+}
+
+async function noteRefusal(kind: FirecrawlRefusal["kind"], what: FirecrawlRefusal["what"], res: Response, key: string): Promise<void> {
+  const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+  const said = typeof body?.error === "string" ? body.error.replaceAll(key, "[key]").replace(/\s+/g, " ").trim().slice(0, 200) : "";
+  lastRefusal = { kind, what, said: said || null };
+}
+
 type ScrapeData = {
   rawHtml?: string;
   markdown?: string;
@@ -48,8 +73,14 @@ async function scrape(env: Env, fetchImpl: Fetch, body: Record<string, unknown>,
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),
     });
-    if (res.status === 402) return { kind: "failed", reason: "Firecrawl's credits ran out." };
-    if (res.status === 401 || res.status === 403) return { kind: "failed", reason: "Firecrawl refused Rahat's key." };
+    if (res.status === 402) {
+      await noteRefusal("ran_out", what, res, key);
+      return { kind: "failed", reason: "Firecrawl's credits ran out." };
+    }
+    if (res.status === 401 || res.status === 403) {
+      await noteRefusal(res.status === 401 ? "key_refused" : "not_allowed", what, res, key);
+      return { kind: "failed", reason: "Firecrawl refused Rahat's key." };
+    }
     if (!res.ok) return { kind: "failed", reason: `Firecrawl answered ${res.status}.` };
     const json = (await res.json()) as { success?: boolean; data?: ScrapeData };
     if (!json.success || !json.data) return { kind: "failed", reason: `Firecrawl could not fetch ${what === "page" ? "the page" : "the file"}.` };

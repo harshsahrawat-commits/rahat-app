@@ -3,10 +3,11 @@
  * 1): the staff notices waiting for the admin to confirm, the ones the
  * admin's Save settled lately, which the principal is told about, and the
  * families' notices waiting for the office to record. The admin and the
- * principal read every staff notice of the school, and whoever records a
- * child leaving reads every family's (migration 20261130120000); the callers
- * ask only for those people. A family's notice is listed only while the child
- * is admitted. And the day-after cards about a member of staff whose last day
+ * principal read every staff notice of the school. A family's is read by
+ * whoever admits that child, and the principal reads every family's
+ * (migrations 20261130120000 and 20261223115000), so a family's notice is
+ * listed only for whoever admits the child, and only while the child is
+ * admitted. And the day-after cards about a member of staff whose last day
  * has passed (readLeaverCards()).
  *
  * Server-only. A failed read throws (readData).
@@ -76,9 +77,12 @@ export async function readSettledStaffNotices(reader: Reader, since: string): Pr
 }
 
 /**
- * Every family's open notice that their child is leaving, the soonest last
- * day first, with the child's name, for whoever records a child leaving
- * (child_leaving_notices_staff_read; the office's item, lib/leaving/family-notice.ts).
+ * The families' open notices that their child is leaving, the soonest last
+ * day first, with the child's name, for whoever records that child leaving
+ * (the office's item, lib/leaving/family-notice.ts). The principal reads every
+ * family's notice (child_leaving_notices_staff_read), also of children they do
+ * not admit and could not record, so the children are asked of the database
+ * (children_i_admit_among()).
  */
 export async function readOpenFamilyNotices(reader: Reader): Promise<OpenFamilyNotice[]> {
   const rows =
@@ -98,9 +102,10 @@ export async function readOpenFamilyNotices(reader: Reader): Promise<OpenFamilyN
   // applies). An admission ended as entered in error leaves the family's
   // notice open, and the office could do nothing with it, so it brings no
   // item. The rows are read whole, so the rule is decided in one place.
-  const [admissions, children] = await Promise.all([
+  const [admissions, children, admitted] = await Promise.all([
     reader.supabase.from("student_admissions").select("student_id, left_on, entered_in_error_at, admitted_on").eq("school_id", reader.schoolId).in("student_id", ids),
     reader.supabase.from("students").select("id, full_name, archived_at").eq("school_id", reader.schoolId).in("id", ids),
+    reader.supabase.rpc("children_i_admit_among", { p_students: ids }),
   ]);
   const roll: RollAdmission[] = (readData(admissions) ?? []).map((a) => ({
     studentId: a.student_id,
@@ -109,7 +114,9 @@ export async function readOpenFamilyNotices(reader: Reader): Promise<OpenFamilyN
     admittedOn: a.admitted_on,
   }));
   const kids = new Map((readData(children) ?? []).map((c) => [c.id, c] as const));
+  const mine = new Set(readData(admitted) ?? []);
   const live = rows.filter((r) => {
+    if (!mine.has(r.student_id)) return false;
     const kid = kids.get(r.student_id);
     return onTheRollFor(roll, kid ? { id: kid.id, archivedAt: kid.archived_at } : undefined, r.last_day);
   });
