@@ -291,11 +291,16 @@
     "20261223190000_the_leaving_list_names_the_club_she_is_in_charge_of.sql": "sha256:e9bde8cad12eb8e841605d73867adccba2f2d6924fdb8ae63d44dd5f281fe339",
     "20261223200000_the_medical_room_writes_each_visit.sql": "sha256:c0a34ba1c01499e36b7738d9441bb34bec8b6efc3619de86ecd7571ada441999",
     "20261223210000_library_books_and_who_has_them.sql": "sha256:100a0f3de23ff99afeb2fdfb90a6df0072c431fd8857ea1d52a01a80d252cce1",
+    "20261223230000_club_choices.sql": "sha256:dd040304d3fc41d9835befd34470869bfaddc5fde981c13e2fb64a15323444f3",
+    "20261224020000_house_points.sql": "sha256:4cf6a9f6fc1a69f612a2bce7ef3a86772932394d174ea2087e9efdb3516bf536",
+    "20261225040000_rahat_asks_families_before_official_forms.sql": "sha256:95944f050e8e818a82102c56cf54a7a9579aec6d1b2692a1365979d4fe126289",
     "20261226000000_a_familys_late_question_skips_the_childs_own_parent.sql": "sha256:fd8e21d5b80fab9e8d83a190792197616d2ae88b79f577112ef31650b472f52d",
+    "20261226010000_work_is_handed_on_only_to_staff_who_have_joined.sql": "sha256:0628291a0bd1baede875eec1595f4f18d634c617a34401a6c0205552d8b1d6f2",
     "20261226080000_a_save_from_an_older_tab_gets_its_answer.sql": "sha256:ad19dde3803a8a5452c452f5f6ceab5b36402508259fc9691d4f0e81681c26f4",
     "20261226100000_a_leave_approver_counts_every_class_handed_over.sql": "sha256:688d3d5beb1f970c019730375e1daf5a90c1ee46ec3871469b48b32c069a7af8",
     "20261226110000_own_familys_certificate_request_left_to_others.sql": "sha256:bb3b2262e8e688c1d90168753ed4e75b7b78d77066538da95e9f0af264bcea7e",
     "20261226120000_everyone_in_the_office_admits_children.sql": "sha256:e44fb3817a9bfa8fbae660628bf73f3e3992c4a3768b213c9e5e89f81bd9af52",
+    "20261226130000_admin_hears_of_a_certificate_request_only_they_can_answer.sql": "sha256:0fd00e8029e52dae7325c58dc52f17ceb50273f966c2b7e0b8bcb515ac3a9632",
     "20261226150000_a_bus_keeps_a_persons_two_stays_apart.sql": "sha256:84e398e0df03674bab6ac2843f865994def845453d9d1d82f71fb4c3164401a3"
   }
 }
