@@ -14,7 +14,7 @@ import {
   lastChangeableDay,
 } from "@/lib/requests/absence";
 import { isId, refusalFor, REQUEST_WORDS } from "@/lib/requests/compose";
-import { familyQuietLine, parentJson as json, readBody, readFamily } from "@/lib/requests/family";
+import { childToWriteAbout, familyQuietLine, parentJson as json, readBody, readFamily } from "@/lib/requests/family";
 import { readRequestPeople } from "@/lib/requests/read";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 
@@ -71,7 +71,7 @@ export async function POST(req: Request) {
 
   const family = await readFamily(session.supabase);
   if (!family.ok) return failed(session.user.id, family.error, "family");
-  const child = family.children.find((c) => c.id.toLowerCase() === childId.toLowerCase());
+  const child = childToWriteAbout(family.children, childId);
   if (!child) return json({ ok: false, error: words.notParent }, 404);
 
   const [student, register, earlier] = await Promise.all([

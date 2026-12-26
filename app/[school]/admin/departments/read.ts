@@ -7,13 +7,14 @@
  * school. A failed read throws (readData), so the page shows its error and
  * never a department that looks empty.
  *
- * Since D5 a place in Finance, Medical or Transport carries that department's
+ * Since D5 a place in Finance, Medical, Transport or Library carries that department's
  * access unless the admin unticked it (department_members.carries_access), and
  * an ability the admin took away on the Staff page still wins over it, so the
  * page reads both to say what each member's place lets them see. Transport's
- * is said only at a school that uses Rahat's transport (transport_on()):
- * everywhere else there are no buses to see, and the department only gets its
- * messages (docs/transport.md).
+ * and Library's wait for a school that uses Rahat's transport (transport_on())
+ * or library (library_on()): everywhere else there are no buses or books to
+ * see, and the department only gets its messages (docs/transport.md,
+ * docs/library.md).
  */
 
 import {
@@ -90,11 +91,12 @@ export type DepartmentView = {
   jobs: DepartmentJobView[];
   /** The first day from today with nobody in it; null when covered for good (as the database reads it). */
   firstEmptyDay: string | null;
-  /** The access being in it carries for its members (departmentAccess): Finance salaries, Medical health information, Transport the buses with every child's stop, the Office admitting children; null for every other. */
+  /** The access being in it carries for its members (departmentAccess): Finance salaries, Medical health information, Transport the buses with every child's stop, Library its books, the Office admitting children; null for every other. */
   access: DepartmentAccessCode | null;
   /**
    * That access starts only once the school uses Rahat's transport
-   * (transport_on()): Transport's, at a school that does not yet. The page
+   * (transport_on()) or library (library_on()): Transport's or Library's, at
+   * a school that does not yet. The page
    * says so and keeps the box, so the admin can untick it before the day.
    */
   accessWaits: boolean;
@@ -120,7 +122,7 @@ const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompar
 
 /** Everything the page shows, for one school, today. */
 export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: string, today: string): Promise<DepartmentsPage> {
-  const [departmentsRes, membersRes, jobsRes, heldRes, staffRes, kindsRes, subjectsRes, subjectStaffRes, takenRes, transportRes] = await Promise.all([
+  const [departmentsRes, membersRes, jobsRes, heldRes, staffRes, kindsRes, subjectsRes, subjectStaffRes, takenRes, transportRes, libraryRes] = await Promise.all([
     supabase
       .from("departments")
       .select("id, built_in_key, name, purpose, is_on, work_goes_to, sort_order")
@@ -138,7 +140,7 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
     supabase.from("subjects").select("id, name").eq("school_id", schoolId),
     supabase.rpc("subject_department_staff", { s: schoolId }),
     // Abilities taken away for the whole school that a department would otherwise give, in force today: the
-    // access rule reads them first (has_ability()), so they win over a place in Finance, Medical or Transport. Not
+    // access rule reads them first (has_ability()), so they win over a place in Finance, Medical, Transport or Library. Not
     // "admit children": everyone in the Office does, whatever was taken away (migration 20261226120000).
     supabase
       .from("staff_abilities")
@@ -150,6 +152,7 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
       .lte("valid_from", today)
       .or(`valid_to.is.null,valid_to.gte.${today}`),
     supabase.rpc("transport_on", { s: schoolId }),
+    supabase.rpc("library_on", { s: schoolId }),
   ]);
 
   const kinds = readData(kindsRes) ?? [];
@@ -178,6 +181,7 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
   }
   const departmentRows = readData(departmentsRes) ?? [];
   const usesTransport = readData(transportRes) === true;
+  const usesLibrary = readData(libraryRes) === true;
   const accessOf = new Map(departmentRows.map((d) => [d.id, departmentAccess(d.built_in_key)] as const));
 
   const jobs = (readData(jobsRes) ?? []).filter((j) => j.retired_at === null);
@@ -250,7 +254,7 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
         .sort((a, b) => Number(b.rahat) - Number(a.rahat) || a.name.localeCompare(b.name)),
       firstEmptyDay: firstEmptyDay(all, today),
       access: accessOf.get(d.id) ?? null,
-      accessWaits: accessOf.get(d.id) === "transport.manage" && !usesTransport,
+      accessWaits: (accessOf.get(d.id) === "transport.manage" && !usesTransport) || (accessOf.get(d.id) === "library.manage" && !usesLibrary),
     };
   });
 

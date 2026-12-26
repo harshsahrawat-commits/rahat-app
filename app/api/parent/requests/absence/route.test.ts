@@ -27,7 +27,7 @@ const CLASS_TEACHER = { kind: "staff", staff_id: TEACHER, student_id: null, name
 const OFFICE = { kind: "office", staff_id: null, student_id: null, name: "The office", label: null, via: "office", sort_order: 3 };
 
 const responses = (over: MockResponses = {}): MockResponses => ({
-  "rpc.parent_children_display": { data: [{ student_id: CHILD }] },
+  "rpc.my_own_children": { data: [{ student_id: CHILD, school_id: SCHOOL, on_parent_side: true }] },
   "students.select": { data: [{ id: CHILD, school_id: SCHOOL, full_name: "Aarav Mehta" }] },
   "rpc.parent_child_attendance": { data: [{ day: TODAY, status: "absent" }, { day: "2026-11-04", status: "absent" }, { day: "2026-11-09", status: "present" }] },
   "requests.select": { data: [] },
@@ -85,6 +85,12 @@ describe("POST /api/parent/requests/absence", () => {
     expect(supabase.callsFor("rpc.request_people")[0]?.args[0]).toEqual({ s: SCHOOL, p_side: "parent", p_student: CHILD });
   });
 
+  it("takes no note about a child whose record was taken back as entered in error (#1593)", async () => {
+    const supabase = signedIn({ "rpc.my_own_children": { data: [{ student_id: CHILD, school_id: SCHOOL, on_parent_side: false }] } });
+    expect((await POST(post(reason))).status).toBe(404);
+    expect(supabase.callsFor("rpc.send_request")).toEqual([]);
+  });
+
   it("sends Other in the parent's words, and needs them", async () => {
     const supabase = signedIn();
     expect((await POST(post({ ...reason, answer: "other", words: "  A wedding in Jaipur " }))).status).toBe(200);
@@ -122,7 +128,7 @@ describe("POST /api/parent/requests/absence", () => {
     expect(late.status).toBe(409);
     expect((await late.json()).error).toBe("That day's register can't be changed any more, so there's nothing to correct.");
     expect((await POST(post({ ...reason, day: "2026-10-01" }))).status).toBe(409);
-    expect(supabase.callsFor("rpc.parent_children_display")).toEqual([]);
+    expect(supabase.callsFor("rpc.my_own_children")).toEqual([]);
   });
 
   it("refuses a child who isn't the parent's, and a day the register doesn't show absent", async () => {

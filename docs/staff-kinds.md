@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-26 at 62c64c89
+verified: 2026-12-26 at 35c60623
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -143,7 +143,7 @@ whatever the admin's kind says.
 | `circulars.receive` | Receive the board's circulars | the Principal kind's by default (so the principal, the vice principal and the in-charges), and the school's admin as the admin (migration `20261128120000`; the owner, 31 October 2026); only in a school whose board on Settings is CBSE (`school_board()`), and given to one person or taken from one for the whole school only, as salaries are. Each new CBSE circular reaches them in two plain lines ([board circulars](board-circulars.md)) |
 | `fees.manage` | Keep fees | the school's fee plan and every child's fees, where the school has the fees module ([fees](fees.md)); given or taken for the whole school only; opens Fees in the side menu (the Fee plan page), and records payments with their receipts on a child's fees page |
 | `transport.manage` | Keep transport | the school's buses and every child's place on one, where the school has the transport module ([transport](transport.md)); given or taken for the whole school only; opens Transport in the side menu, where the buses, their drivers and marshals are kept; anyone in the Transport department has it too, unless the admin unticks it for them |
-| `library.manage` | Keep the library | the school's books, copies, loan rules and loans, where the school has the library module; the Library and laboratory kind's by default; given or taken for the whole school only, and never held by a kind that reaches only its own children (migration `20261223210000`). Its records are in the database; its pages are not built yet ([library](library.md)) |
+| `library.manage` | Keep the library | the school's books, copies, loan rules and loans, where the school has the library module; the Library and laboratory kind's by default; given or taken for the whole school only, and never held by a kind that reaches only its own children (migration `20261223210000`). It opens Library in the side menu, where a book is given, renewed and taken back; anyone in the Library department today holds it too, unless the admin unticks it for that person (migration `20261226180000`; [library](library.md)) |
 
 **Reach.** Each kind says whose records its ticks reach (`staff_kinds.reach`): every child
 (`school`), or only the children in the person's care (`own`): the Section they are Class
@@ -190,7 +190,7 @@ owner, 3 October 2026, [#64](https://github.com/harshsahrawat-commits/rahat-app/
 | Office | Administrative Officer, clerks, admissions, personnel | details, family, admit, see attendance, see published marks, send notices to parents; forms and Tasks when built; no health beyond the "In an emergency" box every member of staff sees (Harsh, 14 Dec 2026) | every child |
 | Accounts | Accountant, fee clerk | look after salaries; fees when built | every child |
 | Medical | nurse, doctor | health | every child |
-| Library and laboratory | Librarian, laboratory staff | library when built | every child |
+| Library and laboratory | Librarian, laboratory staff | the library, where the school has the library module | every child |
 | Transport | transport in-charge | transport (part 1 built, `docs/transport.md`; its pages follow) | every child |
 | Driver | the school's bus drivers | nothing, and nothing can be given; a sign-in that opens their own bus of the day alone, held apart from every other sign-in (`staff.bus_user_id`; the owner, 22 December 2026, in place of audit F-043; migration `20261223130000`, `docs/transport.md`; the page follows) | the children on their own bus |
 | Marshal | bus marshal, conductor, bus attendant | the same as Driver | the children on their own bus |
@@ -216,7 +216,7 @@ Class, Section, group or child (`notices.send`), report cards and certificates (
 which the admin already issued by being the admin, and since migration `20261221230000` each kind of
 document's own issue tick, the relieving letter's included), salaries (`pay.see` and `pay.manage`: every payslip, and
 recording a month, `pay.see` since migration `20261223070000`), the board's circulars (`circulars.receive`, since migration `20261128120000`), and the codes of the work Rahat had not built then (`documents.capture`,
-`tasks.review`, `fees.manage`, `transport.manage`, `library.manage`; fees and transport are built since, [fees](fees.md), [transport](transport.md)). So the admin holds every
+`tasks.review`, `fees.manage`, `transport.manage`, `library.manage`; fees, transport and the library are built since, [fees](fees.md), [transport](transport.md), [library](library.md)). So the admin holds every
 code but "enter marks". The Admin kind's card says this in words and shows no ticks; it cannot be changed, and its
 description says the admin can do any of the school's work.
 
@@ -521,7 +521,7 @@ school can rename, add or stop using any of them.
 | Office | Administrative Officer, Office Superintendent, Head Clerk, Upper Division Clerk, Lower Division Clerk, Admissions Clerk, Receptionist | none yet |
 | Accounts | Accounts Officer, Accountant, Cashier | none until fees are built |
 | Medical | Medical Officer, Nurse, Compounder | none |
-| Library and laboratory | Librarian, Library Assistant, Laboratory Assistant, Laboratory Technical Assistant, Lab Attendant | none until the library is built |
+| Library and laboratory | Librarian, Library Assistant, Laboratory Assistant, Laboratory Technical Assistant, Lab Attendant | keep the library |
 | Transport | Transport In-charge | none |
 | Driver | Driver | none |
 | Marshal | Conductor, Bus Attendant, Marshal | none |
