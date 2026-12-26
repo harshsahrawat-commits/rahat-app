@@ -3376,6 +3376,7 @@ export type Database = {
           asked_at: string
           asked_by_guardian_id: string | null
           asked_by_name: string
+          asked_by_user_id: string | null
           certificate: string
           closed_at: string | null
           closed_by_staff_id: string | null
@@ -3398,6 +3399,7 @@ export type Database = {
           asked_at?: string
           asked_by_guardian_id?: string | null
           asked_by_name: string
+          asked_by_user_id?: string | null
           certificate: string
           closed_at?: string | null
           closed_by_staff_id?: string | null
@@ -3420,6 +3422,7 @@ export type Database = {
           asked_at?: string
           asked_by_guardian_id?: string | null
           asked_by_name?: string
+          asked_by_user_id?: string | null
           certificate?: string
           closed_at?: string | null
           closed_by_staff_id?: string | null
@@ -15911,6 +15914,11 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      // Called only by the certificate request functions; nobody may call it directly.
+      certificate_request_left_to_others: {
+        Args: { p_request: string }
+        Returns: boolean
       }
       // Called only by the certificate request functions; nobody may call it directly.
       certificate_request_parent: {
