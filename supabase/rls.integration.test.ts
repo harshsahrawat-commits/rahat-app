@@ -19686,7 +19686,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("Aarav's card is read only by his Class teacher until she shares it; then the principal, the admin and his father read it, never another Section's teacher, another family or another school, and it is kept as it was", async () => {
+    it("Aarav's card is read only by his Class teacher until she shares it; then the principal, the admin and his father read it, never another Section's teacher, not even Mrs Rao with Meera in UKG-B, another family or another school, and it is kept as it was", async () => {
       await inTx(async (as) => {
         const cardsSeen = async (uid: string) => {
           await as(uid);
@@ -19695,8 +19695,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(null);
         const u = await ukgA();
         await switchOn();
-        // Mrs Rao (TSEC) keeps UKG-B's cards, and holds examination duty on UKG-A.
-        await mrsRaoElsewhere(u);
+        // Mrs Rao (TSEC) keeps UKG-B's cards, and holds examination duty on UKG-A;
+        // Meera sits in UKG-B, so Mrs Rao keeps a child of that term, but not Aarav.
+        const sectionB = await mrsRaoElsewhere(u);
+        await admitAndPlace(await insStudent(S1, "Meera"), sectionB);
         await as(TPRI);
         const card = await write(u.aarav, u.term2, FULL);
         const parentRows = async (uid: string) => {
