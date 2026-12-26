@@ -19,7 +19,7 @@
  * when it stops being true.
  */
 
-import { PTM_WORDS, ptmSlot } from "@/lib/calendar/ptm-times";
+import { lastRollWithTime, MAX_ROLL, PTM_WORDS, ptmSlot } from "@/lib/calendar/ptm-times";
 import { isValidSettingValue, type EarlyCollection, type PtmTimes } from "@/lib/settings/registry";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
@@ -225,13 +225,18 @@ export function settingsCopy(t: Terms) {
     /** Parent-teacher meeting times by roll number (audit F-286; lib/calendar/ptm-times.ts). */
     ptmTimes: {
       heading: "Parent-teacher meetings",
-      /** "9 am to 10 am (roll numbers 1 to 15), then 10 am to 11 am (roll numbers 16 to 30), and so on." */
+      /**
+       * "9 am to 10 am (roll numbers 1 to 15), then 10 am to 11 am (roll numbers 16 to 30), and so on.", then
+       * where the times stop before midnight, since a later roll number gets no time (#1891).
+       */
       current: (t: PtmTimes | null) => {
         if (!t || !isValidSettingValue("ptm_times", t)) return "No times by roll number: families aren't given a time.";
         const first = ptmSlot("1", t);
         const next = ptmSlot(String(t.per_slot + 1), t);
         if (!first) return "No times by roll number: families aren't given a time.";
-        return next ? `${PTM_WORDS.slot(first)}, then ${PTM_WORDS.slot(next)}, and so on.` : `${PTM_WORDS.slot(first)}.`;
+        const reach = lastRollWithTime(t);
+        const stop = reach < MAX_ROLL ? ` The times reach roll number ${reach} before midnight; a later roll number gets no time.` : "";
+        return (next ? `${PTM_WORDS.slot(first)}, then ${PTM_WORDS.slot(next)}, and so on.` : `${PTM_WORDS.slot(first)}.`) + stop;
       },
       fromLabel: "First slot",
       fromHint: "When the first families come, such as 9:00 am.",
@@ -241,7 +246,7 @@ export function settingsCopy(t: Terms) {
       minutesLabel: "Slot length",
       minutesHint: "How long each slot lasts. A whole number from 5 to 240, such as 60.",
       minutesSuffix: "minutes",
-      note: `On every parent-teacher meeting day, the families of roll numbers 1 to 15 of each ${t.Section} come in the first slot, 16 to 30 in the next, and so on, each to their own Class teacher. Each family sees its child's time on its calendar, and the Class teacher sees who comes when. A child whose roll number is missing or isn't a whole number gets no time, and the Class teacher tells that family when to come. Leave all three boxes empty for no times.`,
+      note: `With 15 roll numbers a slot, the families of roll numbers 1 to 15 of each ${t.Section} come in the first slot on every parent-teacher meeting day, 16 to 30 in the next, and so on, each to their own Class teacher. Each family sees its child's time on its calendar, and the Class teacher sees who comes when. A child whose roll number is missing or isn't a whole number, or whose slot would end after midnight, gets no time, and the Class teacher tells that family when to come. Leave all three boxes empty for no times.`,
       removed: "Saved. Families aren't given a time.",
       errors: {
         fromMissing: "Write when the first slot starts.",
@@ -251,6 +256,7 @@ export function settingsCopy(t: Terms) {
         minutesMissing: "Write how many minutes each slot lasts.",
         minutesOutOfRange: "A slot lasts from 5 to 240 minutes.",
         notWholeNumber: "Write a whole number, such as 15.",
+        noSlotBeforeMidnight: "The first slot must end before midnight.",
       },
     },
     errors: {

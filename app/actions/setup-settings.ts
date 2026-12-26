@@ -46,6 +46,7 @@ import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { settingsCopy, type SettingsCopy } from "@/app/[school]/admin/settings/copy";
 import { checkSchoolDetails, type DetailsCheck, type DetailsInput } from "@/app/[school]/admin/settings/details";
 import { classRenames, renameProblem, type ClassRename } from "@/app/[school]/admin/settings/rename";
+import { lastRollWithTime } from "@/lib/calendar/ptm-times";
 import { recordEvent } from "@/lib/events";
 import type { AdminActor } from "@/lib/school/admin-action";
 import { setupErrorKind } from "@/lib/school/setup-errors";
@@ -616,6 +617,8 @@ export async function savePtmTimes(slug: string, input: { from: string; perSlot:
             : words.notWholeNumber;
     return { ok: false, error, field: parsed.field };
   }
+  // Times where not even the first slot ends before midnight give no family a time (#1891).
+  if (parsed.value !== null && lastRollWithTime(parsed.value) === 0) return { ok: false, error: words.noSlotBeforeMidnight, field: "from" };
   const gate = await gateAdmin(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
