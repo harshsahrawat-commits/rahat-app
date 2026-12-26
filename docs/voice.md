@@ -248,7 +248,20 @@ the wrong child**.
   owner's Mac. Each person types a label and where they grew up, then reads one line at a time (**Next**, **Redo**,
   **Stop for now**); each line is saved at 16 kHz as `~/Desktop/Rahat-voice-trial/<label>-<region>/<line>.wav`,
   outside Rahat's code. The page answers only itself, opened as localhost (another web page cannot send it a
-  recording), sends nothing anywhere, and keeps two people apart: a label already taken asks for another.
+  recording), sends nothing anywhere, and keeps two people apart: a label already taken asks for another. Its
+  first card says in one line what it records, where the recordings stay, that they go to Sarvam only to be
+  written down for the test, and that they can be deleted whenever the reader asks.
+- **The fresh test** (`lib/speech/trial/scripts-2.json`, written 22 December 2026): before any real school, three
+  new readers read a second sheet, the same "8-B, Mathematics, Unit Test 2" out of 50 with forty new made-up names
+  from every region, no word of them on the first sheet or anywhere in Rahat's speech code, its word lists or its
+  tests (`lib/speech/trial.test.ts` holds it), so the names Rahat's rules were tuned on cannot flatter the result:
+  its eight mark lines and eight hard cases, sixteen lines each. `SPEECH_TRIAL_SHEET=2` picks it for both
+  `speech:record` and `speech:trial`, and its recordings go to `~/Desktop/Rahat-voice-trial-2/`;
+  `SPEECH_RECORD_PARTS=marks,hard` shows a reader only those parts of a sheet, and a part the sheet has not stops
+  the page before it starts. Each reader's `speaker.json` names the sheet they read (none named means the first),
+  and because both sheets use the same line ids, the page refuses to record and the trial refuses to play a folder
+  that holds any reader of the other sheet, so `SPEECH_TRIAL_DIR` pointed at the wrong folder never scores marks on the wrong children.
+  The other readers' recordings stay on the Mac, never in the repository.
 - **The ten-second check** (`npm run speech:check`): one short sample spoken by macOS's own voice, sent to Saaras
   v4 in pieces told the forty names (Rahat's way), in pieces told nothing, and live told the names; it reports
   whether each worked, what it wrote and what it billed, and whether the live connection takes the names. Under

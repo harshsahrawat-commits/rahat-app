@@ -1,6 +1,9 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   MARK_PARTS,
+  SECOND_SHEET,
   TRIAL,
   normalWords,
   latestResults,
@@ -10,6 +13,8 @@ import {
   scoreMarkLine,
   scoreWordsLine,
   scriptNames,
+  speakersOnSheet,
+  trialSheetNamed,
   summariseSetup,
   trialReport,
   wordErrors,
@@ -31,6 +36,58 @@ describe("the trial's scripts", () => {
     // The scripts and the reader agree: a perfect transcript scores perfectly, with nothing on the wrong child.
     for (const l of TRIAL.lines.filter((x) => MARK_PARTS.has(x.part))) {
       const score = scoreMarkLine(l, l.text);
+      expect({ id: l.id, right: score.right, missed: score.missed, wrongNumber: score.wrongNumber, wrongChild: score.wrongChild }).toEqual({
+        id: l.id,
+        right: l.expect!.length,
+        missed: [],
+        wrongNumber: [],
+        wrongChild: [],
+      });
+    }
+  });
+
+  it("has a second sheet of forty other made-up children, none of the first sheet's, read in the same sixteen lines, forty marks in its mark list", () => {
+    expect(SECOND_SHEET.sheet.children).toHaveLength(40);
+    expect(SECOND_SHEET.sheet.maxMarks).toBe(50);
+    expect(SECOND_SHEET.sheet.children.map((c) => c.roll)).toEqual(Array.from({ length: 40 }, (_, i) => String(i + 1)));
+    const first = new Set(TRIAL.sheet.children.map((c) => c.name));
+    expect(SECOND_SHEET.sheet.children.filter((c) => first.has(c.name))).toEqual([]);
+    expect(SECOND_SHEET.lines.map((l) => l.part)).toEqual([...Array(8).fill("marks"), ...Array(8).fill("hard")]);
+    expect(SECOND_SHEET.lines.filter((l) => l.part === "marks").reduce((n, l) => n + l.expect!.length, 0)).toBe(40);
+    // The same hard cases as the first sheet: two first names alike, two surnames alike, a roll, over the maximum, an undo,
+    // the surname first, a correction and roll order.
+    expect(SECOND_SHEET.lines.filter((l) => l.part === "hard").map((l) => l.id)).toEqual(TRIAL.lines.filter((l) => l.part === "hard").map((l) => l.id));
+  });
+
+  // The fresh test asks whether the name rules hold for a school they were never tuned on, so no word of a second-sheet
+  // name may stand anywhere in the speech code, its word lists, its tests or the first sheet (the builder's check of the
+  // recording page, 22 December 2026: Karma, Tsering and Dash sat in the lists of everyday words that are names, and
+  // Reddy, Gill and Joshi among the names the tests already use).
+  it("has no name on the second sheet that shares a word with a name or word Rahat's speech code, its tests or the first sheet already use", () => {
+    const here = join(process.cwd(), "lib/speech");
+    const files = (readdirSync(here, { recursive: true }) as string[]).filter((f) => /\.(ts|json)$/.test(f) && !f.endsWith("scripts-2.json"));
+    const known = files.map((f) => readFileSync(join(here, f), "utf8").toLowerCase()).join("\n");
+    const words = SECOND_SHEET.sheet.children.flatMap((c) => c.name.toLowerCase().match(/[a-z]+/g) ?? []);
+    expect(words.filter((w) => new RegExp(`(?<![a-z])${w}(?![a-z])`).test(known))).toEqual([]);
+  });
+
+  it("plays the first sheet unless SPEECH_TRIAL_SHEET names the second, and refuses any other", () => {
+    for (const value of [undefined, "", "1"]) expect(trialSheetNamed(value)).toEqual({ number: "1", script: TRIAL, folder: "Rahat-voice-trial" });
+    expect(trialSheetNamed("2")).toEqual({ number: "2", script: SECOND_SHEET, folder: "Rahat-voice-trial-2" });
+    expect(() => trialSheetNamed("3")).toThrow('SPEECH_TRIAL_SHEET must be 1 or 2, not "3".');
+  });
+
+  it("plays only speakers recorded on the sheet the run plays, a folder with no sheet written being the first's, and refuses a run that would mix the two", () => {
+    const folders = [{ id: "harsh-north", about: { region: "North" } }, { id: "anu-south", about: { region: "South", sheet: "1" } }];
+    expect(speakersOnSheet(folders, "1")).toEqual([{ id: "harsh-north", region: "North" }, { id: "anu-south", region: "South" }]);
+    expect(() => speakersOnSheet(folders, "2")).toThrow(/harsh-north was recorded on sheet 1.*anu-south was recorded on sheet 1.*not sheet 2/);
+    expect(() => speakersOnSheet([...folders, { id: "ravi-east", about: { region: "East", sheet: "2" } }], "1")).toThrow(/ravi-east was recorded on sheet 2, not sheet 1/);
+    expect(speakersOnSheet([{ id: "ravi-east", about: { sheet: "2" } }], "2")).toEqual([{ id: "ravi-east", region: "not said" }]);
+  });
+
+  it("reads every line of the second sheet, as written, into exactly the marks it expects, nothing on the wrong child", () => {
+    for (const l of SECOND_SHEET.lines) {
+      const score = scoreMarkLine(l, l.text, SECOND_SHEET);
       expect({ id: l.id, right: score.right, missed: score.missed, wrongNumber: score.wrongNumber, wrongChild: score.wrongChild }).toEqual({
         id: l.id,
         right: l.expect!.length,
