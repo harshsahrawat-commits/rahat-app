@@ -102,7 +102,7 @@ describe("what is sent to the model", () => {
   // On a mark sheet only the name is sent, its mark already off, and a letter can be a piece of it.
   it.each([
     ["John V thirty", "john v"], ["S wavik thirty", "s wavik"], ["Yes a swee nineteen", "yes … swee"],
-    ["Rohaan b thirty", "rohaan …"], ["Rohaan A thirty", "rohaan …"], ["Rohaan a plus thirty", "rohaan … plus"], ["Rohaan a grade thirty", "rohaan … grade"], ["Rohaan a star thirty", "rohaan … star"], ["Rohaan o thirty", "rohaan …"], ["Rohaan बी thirty", "rohaan …"], ["Rohaan ए thirty", "rohaan …"],
+    ["Rohaan b thirty", "rohaan …"], ["Rohaan A thirty", "rohaan …"], ["Rohaan a plus thirty", "rohaan … plus"], ["Rohaan a grade thirty", "rohaan … grade"], ["Rohaan a star thirty", "rohaan … star"], ["Rohaan o thirty", "rohaan …"], ["Rohaan बी thirty", "rohaan …"], ["Rohaan ए thirty", "rohaan …"], ["Rohaan सी thirty", "rohaan …"], ["Rohaan डी thirty", "rohaan …"], ["Rohaan ई thirty", "rohaan …"], ["Rohaan एफ thirty", "rohaan …"], ["Rohaan ओ thirty", "rohaan …"],
   ])("keeps the letter that is a piece of a name on a mark sheet, and no grade: \"%s\"", (heard, sent) => {
     const name = nameHeard(heard)!;
     const prompt = meantPrompt({ ...SOUVIK, said: name, doubtful: [name] });

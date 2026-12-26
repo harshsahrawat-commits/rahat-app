@@ -159,6 +159,7 @@ const WITH_A_MARK: [string, string][] = [
   ["As again for Rohaan.", "… again for Rohaan."], ["As this term for Rohaan.", "… this term for Rohaan."], ["Rohaan got two bs in Maths.", "Rohaan got … … in Maths."], ["Rohaan got as and bs.", "Rohaan got … and …."],
   ["Rohaan got बी in Maths.", "Rohaan got … in Maths."], ["Rohaan got सी.", "Rohaan got …."], ["Rohaan got एफ and डी.", "Rohaan got … and …."],
   ["Rohaan got half a mark in the test.", "Rohaan got … … mark in the test."], ["Rohaan got a quarter mark.", "Rohaan got … …."], ["Rohaan got half of the marks.", "Rohaan got … of the marks."], ["Rohaan got three quarters.", "Rohaan got … …."], ["Rohaan got full in Maths.", "Rohaan got … in Maths."],
+  ["Rohaan got जी, एच and एस.", "Rohaan got …, … and …."], ["Rohaan got two halves of a mark.", "Rohaan got … … of … mark."], ["Rohaan got two thirds of the marks.", "Rohaan got … … of the marks."], ["Rohaan came third in Class 3.", "Rohaan came third in Class …."],
   ["As Rohaan said, it rained.", "… Rohaan said, it rained."], ["As for Rohaan, he sang.", "… for Rohaan, he sang."],
   // In single quotation marks as well, which look like the apostrophe a word can hold.
   ["Rohaan got an 'A' in Maths.", "Rohaan got an '…' in Maths."], ["Rohaan got ‘a’ in Maths.", "Rohaan got ‘…’ in Maths."], ["Rohaan got 'As' and ‘Bs’.", "Rohaan got '…' and ‘…’."], ["Rohaan got the 'A's.", "Rohaan got the '…."],
