@@ -36462,9 +36462,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           for (const [, child] of children) await place(child, s.secSec, -60, null, "active");
           await client.query("set local session_replication_role = replica");
           await client.query(`update academic_sessions set ends_on = ${TODAYD} - 5 where id = $1`, [s.sess1]);
-          await client.query("set local session_replication_role = origin");
-          // The school has started the next session, and nobody has moved these children yet (#1741).
+          // The school has started the next session, and nobody has moved these children yet (#1741). With the checks off: other cases leave a 2027-28 behind.
           const next = await insId(`insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, 'The next (#1741)', ${TODAYD} - 4, ${TODAYD} + 300) returning id`, [S1]);
+          await client.query("set local session_replication_role = origin");
           await client.query("update schools set current_session_id = $1 where id = $2", [next, S1]);
           const lastDay = await dayIs(-5);
           for (const [uid, child] of children) {

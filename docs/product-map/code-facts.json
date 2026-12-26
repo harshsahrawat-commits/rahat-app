@@ -18473,7 +18473,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/staff/people",
      "pattern": "/*/admin/staff/people",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:211",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:198",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/people"
@@ -18483,7 +18483,7 @@
      "kind": "link",
      "written": "/${found.slug}/staff/${staffId}",
      "pattern": "/*/staff/*",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:258",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:245",
      "from": "screen",
      "targets": [
       "/[school]/staff/[staffId]"
@@ -18493,7 +18493,7 @@
      "kind": "link",
      "written": "/${found.slug}/handover/${staffId}",
      "pattern": "/*/handover/*",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:268",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:255",
      "from": "screen",
      "targets": [
       "/[school]/handover/[staffId]"
