@@ -121,6 +121,8 @@ function staffRefusal(
       // The screen checks the title first (titleRefusal); this is the
       // database saying the same when the kind changed underneath.
       return { ok: false, error: copy.errors.titleOfAnotherKind(""), field: "designation" };
+    case "admin_hand_on_moved":
+      return { ok: false, error: copy.errors.signInHandedOn, field: "email" };
     case "admin_account_stays":
       return { ok: false, error: copy.errors.adminAccountStays, field: "leftOn" };
     case "staff_left_before_joined":

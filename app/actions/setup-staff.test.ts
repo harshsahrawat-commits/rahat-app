@@ -222,6 +222,15 @@ describe("addStaffMember", () => {
     setup({ "staff_kinds.select": teacherKind, "staff.insert": { error: { code: "42501", message: "only an admin may add staff" } } });
     expect(await addStaffMember("sunrise", input)).toEqual({ ok: false, error: NOT_ADMIN });
   });
+
+  it("tells School Two's admin, under the address, that the sign-in found for it was handed on to someone else a moment ago, never that the person left before joining", async () => {
+    setup({ "staff_kinds.select": teacherKind, "staff.insert": { error: { code: "23514", hint: "admin_hand_on_moved" } } });
+    mockResolve.mockResolvedValue({ kind: "existing", userId: "user-1" });
+    const refused = await addStaffMember("sunrise", input);
+    expect(refused).toMatchObject({ ok: false, field: "email" });
+    expect(refused).toMatchObject({ error: expect.stringMatching(/handed on to someone else/) });
+    expect(refused).not.toMatchObject({ error: expect.stringMatching(/leave before they joined/) });
+  });
 });
 
 describe("updateStaffMember", () => {

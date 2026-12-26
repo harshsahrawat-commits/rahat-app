@@ -665,62 +665,6 @@ grant execute on function public.hand_on_admin_account(uuid, uuid, text, text) t
 comment on function public.hand_on_admin_account(uuid, uuid, text, text) is
   'The principal in force or another admin (never its holder) hands a school''s admin account to the next person (audit F-039; Harsh, 16 December 2026): the account keeps its work and takes the next holder''s name and address, with no phone of the person before; what is erased when someone leaves (the diary, chats with Rahat and their steps, cards, scheduled tasks, own skills, reminders, habit records) goes at once, Rahat stops working for the account while away and forgets its remembered devices. The sign-in moves to the next address and every session ends in the same transaction. Refused for an account whose sign-in opens another account too, an address that signs in elsewhere, or the address it already has. Answers the name and address before and the Supermemory copies to remove; Rahat''s server tells both addresses and removes the copies.';
 
--- A sign-in handed on is given a new place only with the address it signs in
--- with now. A school that saves someone looks their address up first and then
--- saves the account it found with that address (setup-staff.ts, the bus
--- sign-in, a parent's sign-in). Should Anita's admin account be handed to
--- Kavita between the two, School Two's save would give Kavita's sign-in a place
--- at School Two under Anita's name and address. The address the row names
--- tells the two apart: a sign-in that was handed on (staff.held_since) is
--- placed only under the address it signs in with now. It takes the same lock
--- as the hand-over, so a save that waited for one reads it here.
-create function public.handed_on_sign_in_guard() returns trigger
-language plpgsql security definer set search_path = '' as $$
-declare
-  v_account uuid;
-  v_row uuid;
-  v_signs_in text;
-begin
-  if tg_table_name = 'staff' then
-    v_account := coalesce(new.bus_user_id, new.user_id);
-    v_row := new.id;
-    if v_account is null or (
-      tg_op = 'UPDATE' and new.school_id = old.school_id
-      and v_account is not distinct from coalesce(old.bus_user_id, old.user_id)
-    ) then
-      return new;
-    end if;
-  else
-    v_account := new.user_id;
-    if v_account is null or (tg_op = 'UPDATE' and v_account is not distinct from old.user_id) then
-      return new;
-    end if;
-  end if;
-  perform pg_advisory_xact_lock(hashtextextended('rahat_team_account:' || v_account::text, 0));
-  if exists (
-    select 1 from public.staff a
-     where a.user_id = v_account and a.held_since is not null and a.id is distinct from v_row
-  ) then
-    select lower(u.email) into v_signs_in from auth.users u where u.id = v_account;
-    if new.email is null or lower(btrim(new.email)) is distinct from v_signs_in then
-      raise exception 'this sign-in was handed on to someone else, so it is given a place here only with the address it signs in with now'
-        using errcode = 'check_violation', hint = 'admin_hand_on_moved';
-    end if;
-  end if;
-  return new;
-end;
-$$;
-revoke execute on function public.handed_on_sign_in_guard() from public, anon, authenticated, service_role;
-comment on function public.handed_on_sign_in_guard() is
-  'Refuses giving a member of staff (user_id or bus_user_id) or a guardian a sign-in that was handed on with an admin account (staff.held_since), unless the row names the address it signs in with now (hint admin_hand_on_moved): a school that looked Anita''s address up before her account was handed to Kavita would otherwise give Kavita''s sign-in a place under Anita''s name. Takes the per-account lock of hand_on_admin_account(), so a save that waited for a hand-over sees it. Fired only by the triggers on staff and guardians.';
--- Named to run after staff_b_bus_sign_in, which settles which column holds the sign-in.
-create trigger staff_handed_on_sign_in
-  before insert or update of user_id, bus_user_id, school_id on public.staff
-  for each row execute function public.handed_on_sign_in_guard();
-create trigger guardians_handed_on_sign_in
-  before insert or update of user_id on public.guardians
-  for each row execute function public.handed_on_sign_in_guard();
-
 -- What is left after the hand-over's transaction is Rahat's server's: it
 -- tells the next holder's address (step 'told_next') and the address
 -- before (step 'told_before'), each only once its email has gone, and
@@ -929,6 +873,62 @@ revoke execute on function public.admin_hand_on_offered(uuid, uuid) from public,
 grant execute on function public.admin_hand_on_offered(uuid, uuid) to authenticated;
 comment on function public.admin_hand_on_offered(uuid, uuid) is
   'Whether hand_on_admin_account() would let the signed-in person hand this staff row on: they are the principal in force or an admin, and it is an admin account in use that is not their own. The person''s page offers Hand on only then.';
+
+-- A sign-in handed on is given a new place only with the address it signs in
+-- with now. A school that saves someone looks their address up first and then
+-- saves the account it found with that address (setup-staff.ts, the bus
+-- sign-in, a parent's sign-in). Should Anita's admin account be handed to
+-- Kavita between the two, School Two's save would give Kavita's sign-in a place
+-- at School Two under Anita's name and address. The address the row names
+-- tells the two apart: a sign-in that was handed on (staff.held_since) is
+-- placed only under the address it signs in with now. It takes the same lock
+-- as the hand-over, so a save that waited for one reads it here.
+create function public.handed_on_sign_in_guard() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_account uuid;
+  v_row uuid;
+  v_signs_in text;
+begin
+  if tg_table_name = 'staff' then
+    v_account := coalesce(new.bus_user_id, new.user_id);
+    v_row := new.id;
+    if v_account is null or (
+      tg_op = 'UPDATE' and new.school_id = old.school_id
+      and v_account is not distinct from coalesce(old.bus_user_id, old.user_id)
+    ) then
+      return new;
+    end if;
+  else
+    v_account := new.user_id;
+    if v_account is null or (tg_op = 'UPDATE' and v_account is not distinct from old.user_id) then
+      return new;
+    end if;
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('rahat_team_account:' || v_account::text, 0));
+  if exists (
+    select 1 from public.staff a
+     where a.user_id = v_account and a.held_since is not null and a.id is distinct from v_row
+  ) then
+    select lower(u.email) into v_signs_in from auth.users u where u.id = v_account;
+    if new.email is null or lower(btrim(new.email)) is distinct from v_signs_in then
+      raise exception 'this sign-in was handed on to someone else, so it is given a place here only with the address it signs in with now'
+        using errcode = 'check_violation', hint = 'admin_hand_on_moved';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.handed_on_sign_in_guard() from public, anon, authenticated, service_role;
+comment on function public.handed_on_sign_in_guard() is
+  'Refuses giving a member of staff (user_id or bus_user_id) or a guardian a sign-in that was handed on with an admin account (staff.held_since), unless the row names the address it signs in with now (hint admin_hand_on_moved): a school that looked Anita''s address up before her account was handed to Kavita would otherwise give Kavita''s sign-in a place under Anita''s name. Takes the per-account lock of hand_on_admin_account(), so a save that waited for a hand-over sees it. Fired only by the triggers on staff and guardians.';
+-- Named to run after staff_b_bus_sign_in, which settles which column holds the sign-in.
+create trigger staff_handed_on_sign_in
+  before insert or update of user_id, bus_user_id, school_id on public.staff
+  for each row execute function public.handed_on_sign_in_guard();
+create trigger guardians_handed_on_sign_in
+  before insert or update of user_id on public.guardians
+  for each row execute function public.handed_on_sign_in_guard();
 
 -- ─── §4 the staff row's guard ──────────────────────────────────────────────
 

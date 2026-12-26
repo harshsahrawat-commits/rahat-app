@@ -502,6 +502,10 @@ export function staffCopy(t: Terms) {
       emailNotForSchools: "That email address cannot be given a sign-in at a school. Use another address for this person.",
       lastAdmin: "Your school's last admin cannot be removed or changed to another kind.",
       leftBeforeJoined: "A person cannot leave before they joined.",
+      // The sign-in found for this address was handed on to someone else at
+      // another school a moment before the save (handed_on_sign_in_guard(),
+      // 20261223150000); saving again looks the address up afresh.
+      signInHandedOn: "The sign-in for this address was handed on to someone else a moment ago. Save again.",
       // A school's admin account stays (audit F-039): the database refuses its
       // last day while no other admin account is in use without one, and the
       // principal or another admin hands it on instead. Until Hand on reaches
