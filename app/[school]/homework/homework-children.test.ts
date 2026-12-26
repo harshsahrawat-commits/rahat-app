@@ -418,6 +418,34 @@ describe("Marking a child Not done", () => {
     await saveRefused();
   });
 
+  it("Dev is refused while Riya's mark is on its way; she reads why, leaves and comes back: the Save she presses then sends the words once Riya is kept, for no reason stands there any more", async () => {
+    await tap(DEV);
+    await tap(RIYA);
+    await answers(0, { ok: false, error: "Couldn't save that. Try again." });
+    expect(reasons()).toEqual(["Couldn't save that. Try again."]);
+    leave();
+    await open(drawnAt);
+    expect(reasons()).toEqual([]);
+    await type(words(), "Write page 21 again");
+    await save();
+    expect(changeHomework).not.toHaveBeenCalled();
+    await answers(1);
+    expect(changeHomework).toHaveBeenCalledTimes(1);
+    await saveRefused();
+  });
+
+  it("Dev is refused only after she has left: she comes back, reads why, and the Save she presses then stops for it", async () => {
+    await tap(DEV);
+    await tap(RIYA);
+    leave();
+    await answers(0, { ok: false, error: "Couldn't save that. Try again." });
+    await open(drawnAt);
+    await save();
+    await answers(1);
+    expect(reasons()).toEqual(["Couldn't save that. Try again."]);
+    expect(changeHomework).not.toHaveBeenCalled();
+  });
+
   it("she deletes the homework while Dev's mark is on its way and it can't be kept: only a Save stops for that, so the homework goes", async () => {
     deleteHomework.mockResolvedValue({ ok: false, error: NO_REACH });
     await tap(DEV);

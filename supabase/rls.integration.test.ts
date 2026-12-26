@@ -68303,9 +68303,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(null);
           const piece = await older(s.grpPriA, "Write page 12 again", due);
           await as(TPRI);
-          const taken = (await hintFrom(NOT_DONE, [piece, s.stuPriA, true])) !== "homework_not_due";
-          expect(notDoneOpen(due, now), due).toBe(taken);
-          offered.push(taken);
+          const answer = await hintFrom(NOT_DONE, [piece, s.stuPriA, true]);
+          expect(answer, due).toBe(notDoneOpen(due, now) ? "no error" : "homework_not_due");
+          offered.push(answer === "no error");
         }
         expect(offered).toEqual([false, true, true]);
       });

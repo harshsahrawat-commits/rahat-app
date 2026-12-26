@@ -33,7 +33,7 @@ type Mark = {
 type Marks = { byChild: ReadonlyMap<string, Mark>; /** Whether every tap was kept, once none is on its way. */ saved: boolean };
 type Piece = {
   marks: Marks;
-  /** The children whose last tap could not be kept, since the list was last at rest. */
+  /** The children whose last tap could not be kept, since the list was last at rest or left the screen. */
   refused: Set<string>;
   someKept: boolean;
   /** Saves that wait until no tap is on its way. */
@@ -79,10 +79,16 @@ export async function marksKept(homeworkId: string): Promise<boolean> {
   return new Promise((answer) => piece.waiting.push(answer));
 }
 
-/** The list left the screen: what it said was read. A tap still on its way goes on, and says its own when the page is opened again. */
+/**
+ * The list left the screen: what it said was read. The refusals go with their
+ * reasons, so only one she can still read stops a Save. A tap still on its way
+ * goes on, and says its own when the page is opened again.
+ */
 export function leaveMarks(homeworkId: string) {
   const piece = pieces.get(homeworkId);
-  if (piece) change(piece, { byChild: new Map([...piece.marks.byChild].map(([id, mark]) => [id, { ...mark, reason: null }])), saved: false });
+  if (!piece) return;
+  piece.refused.clear();
+  change(piece, { byChild: new Map([...piece.marks.byChild].map(([id, mark]) => [id, { ...mark, reason: null }])), saved: false });
 }
 
 /** One tap beside a child: turns the box at once, and sends the mark until Rahat holds what the last tap left, or it can't. */
