@@ -18349,7 +18349,7 @@
      "label": "A child's average",
      "to": "/[school]/students/[studentId]",
      "when": "Once the child has published marks this year that the person sees on the child's page",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:225"
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:232"
     },
     {
      "label": "Home",
