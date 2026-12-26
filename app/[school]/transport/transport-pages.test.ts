@@ -25,9 +25,10 @@ const CHANGES = path.join("changes", "page.tsx");
 const CHILDREN = path.join("children", "page.tsx");
 const CHILD = path.join("children", "[studentId]", "page.tsx");
 const BUS_LIST = path.join("routes", "[routeId]", "list", "page.tsx");
-/** The pages something is saved on; Changes is only read, Children only finds a child, and the Bus list is printed. */
+const UPLOAD = path.join("upload", "page.tsx");
+/** The pages something is saved on by a form; Changes is only read, Children only finds a child, the Bus list is printed, and Upload says how its save went itself. */
 const SAVED = [LIST, BUS, ROUTE, CHILD];
-const PAGES = [...SAVED, CHANGES, CHILDREN, BUS_LIST];
+const PAGES = [...SAVED, CHANGES, CHILDREN, BUS_LIST, UPLOAD];
 
 describe("the Transport pages", () => {
   it("open only for whoever keeps transport, and are not found for anyone else", () => {
@@ -35,6 +36,7 @@ describe("the Transport pages", () => {
     expect(src(BUS)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor \|\| !isUuid\(busId\)\) notFound\(\);/);
     expect(src(CHANGES)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor\) notFound\(\);/);
     expect(src(CHILDREN)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor\) notFound\(\);/);
+    expect(src(UPLOAD)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor\) notFound\(\);/);
     expect(src(CHILD)).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor \|\| !isUuid\(studentId\)\) notFound\(\);/);
     for (const file of [ROUTE, BUS_LIST]) {
       expect(src(file), file).toMatch(/const actor = await transportForPage\(school\);\s*if \(!actor \|\| !isUuid\(routeId\)\) notFound\(\);/);
@@ -85,6 +87,15 @@ describe("the Transport pages", () => {
     expect(src(LIST)).toContain("href={`/${school}/transport/changes`}");
     expect(src(BUS)).toContain("href={`/${school}/transport/changes?bus=${bus.id}`}");
     expect(src(ROUTE)).toContain("href={`/${school}/transport/changes?route=${route.id}`}");
+  });
+
+  it("Upload opens from the Transport page, and Save comes only after a check that found something new", () => {
+    expect(src(LIST)).toContain("href={`/${school}/transport/upload`}");
+    const panel = src(path.join("upload", "UploadBuses.tsx"));
+    expect(panel).toMatch(/\{counts && !got\.saved \? \([\s\S]*?onClick=\{\(\) => run\("save"\)\}/);
+    expect(panel.match(/run\("save"\)/g)).toHaveLength(1);
+    // Choosing another file puts the old check away.
+    expect(panel).toMatch(/setFile\(e\.target\.files\?\.\[0\] \?\? null\);\s*setGot\(null\);/);
   });
 
   it("the children of a route are ticked and moved in one form, and each opens the page of that child's bus", () => {
