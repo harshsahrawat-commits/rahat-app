@@ -41,11 +41,31 @@ const file = (over: Partial<FileToSort> = {}): FileToSort => ({
 
 type Answer = { data: unknown; error: { code: string; message: string } | null };
 
+/** One of the clock's earlier runs, as clock_runs keeps it. */
+type Run = { started_at: string; summary: Record<string, unknown> };
+const HOUR = 60 * 60_000;
+const ranAt = (hoursAgo: number, down: string[]): Run => ({ started_at: new Date(Date.now() - hoursAgo * HOUR).toISOString(), summary: { fileSort: { down } } });
+
+/** clock_runs as the database answers it: only the place in the record that was asked for, and only the runs from the moment asked for. */
+const clockRuns = (runs: () => readonly Run[]) => ({
+  select: (what: string) => {
+    const [name, path] = what.split(":") as [string, string];
+    return {
+      gte: async (column: string, from: string) => ({
+        data: runs()
+          .filter((run) => Date.parse(String((run as Record<string, unknown>)[column])) >= Date.parse(from))
+          .map((run) => ({ [name]: path.split("->").reduce<unknown>((at, key) => (at as Record<string, unknown> | undefined)?.[key], run) ?? null })),
+        error: null,
+      }),
+    };
+  },
+});
+
 /** A stand-in database: the list, then each save's answer, and what the clock's earlier runs kept. */
-function dbWith(list: Answer, save: (args: Record<string, unknown>) => Answer = () => ({ data: true, error: null }), earlier: { down: string[] }[] = []) {
+function dbWith(list: Answer, save: (args: Record<string, unknown>) => Answer = () => ({ data: true, error: null }), earlier: Run[] = []) {
   const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => (name === "leaver_files_to_sort" ? list : save(args)));
   const saves = () => rpc.mock.calls.filter(([name]) => name === "save_file_sort").map(([, args]) => args);
-  const from = vi.fn(() => ({ select: vi.fn(() => ({ gte: vi.fn(async () => ({ data: earlier, error: null })) })) }));
+  const from = vi.fn((table: string) => (table === "clock_runs" ? clockRuns(() => earlier) : undefined));
   return { db: { rpc, from } as unknown as SupabaseClient<Database>, rpc, saves };
 }
 
@@ -162,21 +182,23 @@ describe("Rahat sorting a leaver's working files on its clock", () => {
       const r = await runFileSortClock(db, deps({ sort }));
       expect(sort).toHaveBeenCalledTimes(2);
       expect(saves()).toEqual([]);
-      expect(r).toMatchObject({ callsFailed: 2, waiting: 0 });
+      expect(r).toMatchObject({ callsFailed: 2, waiting: 0, down: trouble === "down" ? ["doc-1:2", "doc-2:2"] : [] });
     }
   });
 
   /** Mrs Gupta's exam paper on a stand-in database that keeps its tries and each hour's record, as the real one does. */
   function hours(readable = true) {
-    const past: { down: unknown }[] = [];
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const past: Run[] = [];
     let tries = 0;
-    const gte = vi.fn(async () => (readable ? { data: [...past], error: null } : { data: null, error: { code: "42501", message: "permission denied" } }));
+    const refused = { select: () => ({ gte: async () => ({ data: null, error: { code: "42501", message: "permission denied" } }) }) };
     const rpc = vi.fn(async (name: string) => (name === "leaver_files_to_sort" ? { data: tries < 3 ? [file()] : [], error: null } : { data: (tries += 1) > 0, error: null }));
-    const db = { rpc, from: vi.fn(() => ({ select: vi.fn(() => ({ gte })) })) } as unknown as SupabaseClient<Database>;
+    const db = { rpc, from: () => (readable ? clockRuns(() => past) : refused) } as unknown as SupabaseClient<Database>;
     const hour = async (sort: FileSortDeps["sort"]) => {
+      const started_at = new Date().toISOString();
       const r = await runFileSortClock(db, deps({ sort }));
-      past.push({ down: r.down });
-      return r;
+      past.push({ started_at, summary: { fileSort: r } });
+      vi.setSystemTime(Date.now() + HOUR);
     };
     return { hour, tries: () => tries };
   }
@@ -194,7 +216,7 @@ describe("Rahat sorting a leaver's working files on its clock", () => {
 
   it("Every file past its day of failures uses a try in the same hour, one changed since starts again, and none does when the earlier hours cannot be read", async () => {
     const other = file({ document_id: "doc-2" });
-    const day = Array.from({ length: DOWN_HOURS }, () => ({ down: ["doc-1:2", "doc-2:2", "doc-3:1"] }));
+    const day = Array.from({ length: DOWN_HOURS }, (_, h) => ranAt(h + 1, ["doc-1:2", "doc-2:2", "doc-3:1"]));
     const { db, saves } = dbWith({ data: [file(), other, file({ document_id: "doc-3" })], error: null }, undefined, day);
     const r = await runFileSortClock(db, deps({ sort: vi.fn(async () => missed("down")) }));
     expect(saves().map((s) => [s.p_document, s.p_unsure])).toEqual([["doc-1", "failed"], ["doc-2", "failed"]]);
@@ -203,6 +225,24 @@ describe("Rahat sorting a leaver's working files on its clock", () => {
     const unread = hours(false);
     for (let h = 0; h < DOWN_HOURS + 5; h += 1) await unread.hour(async () => missed("down"));
     expect(unread.tries()).toBe(0);
+  });
+
+  it("Counts the hours of the last seven days, spread out or not, and one of eight days ago no longer", async () => {
+    const usesATry = async (oldest: number) => {
+      const spread = Array.from({ length: DOWN_HOURS - 1 }, (_, h) => ranAt(1 + h * 7, ["doc-1:2"]));
+      const { db, saves } = dbWith({ data: [file()], error: null }, undefined, [...spread, ranAt(oldest, ["doc-1:2"])]);
+      await runFileSortClock(db, deps({ sort: vi.fn(async () => missed("down")) }));
+      return saves().length === 1;
+    };
+    expect(await usesATry(7 * 24 - 1)).toBe(true);
+    expect(await usesATry(8 * 24)).toBe(false);
+  });
+
+  it("An overloaded Anthropic never uses a try of her exam paper, however many hours it lasts", async () => {
+    const { hour, tries } = hours();
+    for (let h = 0; h < DOWN_HOURS; h += 1) await hour(async () => missed("busy"));
+    for (let h = 0; h < 5; h += 1) await hour(async () => missed("down"));
+    expect(tries()).toBe(0);
   });
 
   it("In three hours when Anthropic fails some of Mrs Gupta's files and sorts others, her exam paper uses none of its tries", async () => {
