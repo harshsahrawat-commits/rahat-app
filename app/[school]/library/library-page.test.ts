@@ -37,6 +37,32 @@ describe("the Library page", () => {
     expect(card.indexOf("<PersonBook")).toBeLessThan(card.indexOf("action={giveBook"));
   });
 
+  it("the child's card says what they owe in late fees before Give, and a book is never refused for it", () => {
+    const card = page.slice(page.indexOf("function personCard"), page.indexOf("function copyCard"));
+    expect(card.indexOf("W.owes(")).toBeGreaterThan(-1);
+    expect(card.indexOf("<OwedLateFee")).toBeLessThan(card.indexOf("action={giveBook"));
+    expect(card).toMatch(/\{!person\.atSchool \|\| full \? \(/);
+  });
+
+  it("Owes adds up what is left of each late fee, and what a late book comes to so far stands on that very book", () => {
+    expect(page).toMatch(/person\.lateFees\.reduce\(\(paise, f\) => paise \+ Math\.round\(f\.owed \* 100\), 0\) \/ 100/);
+    expect(page).toMatch(/<PersonBook key=\{l\.id\} [^\n]*feeSoFar=\{person\.feeSoFar\.get\(l\.id\)\}/);
+  });
+
+  it("says what the family pays for a late book only before a child is given one: a member of staff pays none", () => {
+    expect(page.match(/W\.feeIfLate/g)).toHaveLength(1);
+    expect(page).toMatch(/\{lateFee && person\.who\.kind === "child" \? <p[^>]*>\{W\.feeIfLate\(lateFee\)\}/);
+  });
+
+  it("the Loan rules page is not found for anyone who does not keep the library", () => {
+    expect(read("rules", "page.tsx")).toMatch(/const actor = await libraryForPage\(school\);\s*if \(!actor\) notFound\(\);/);
+  });
+
+  it("Paid is offered only where the library itself takes the money and the family has not said it is paid in Fees, and Waive only for a late fee nothing is paid of", () => {
+    expect(page).toMatch(/fee\.inFees \|\| fee\.waiting \? \[\] : \[paid\]/);
+    expect(page).toMatch(/!fee\.waiting && fee\.owed === fee\.amount \? \[waive\] : \[\]/);
+  });
+
   it("Enter after a scanned number presses Give itself, never a copy in the list below it", () => {
     const give = page.match(/<SaveForm action=\{giveBook[\s\S]*?<\/SaveForm>/)![0];
     expect(give.match(/<Button type="submit"[^>]*>/)![0]).not.toMatch(/name=/);

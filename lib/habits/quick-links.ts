@@ -183,6 +183,8 @@ export function becauseLine(hour: number | null, weekday: number | null): string
 export type QuickLinkReach = {
   isAdmin: boolean;
   runsAdmissions: boolean;
+  /** Whoever admits children at a CBSE school: Board registration, reached from Students (app/[school]/students/board-registration). */
+  registersBoard: boolean;
   isClassTeacher: boolean;
   /** The principal and the admin: Classes, every Class's live view (Harsh, 3 November 2026). */
   seesClasses: boolean;
@@ -216,6 +218,7 @@ export function screenNeeds(screen: string): keyof QuickLinkReach | null {
   // Fit my school is the admin's alone (decision card D-0010).
   if (under("/fit")) return "isAdmin";
   if (under("/admissions") || screen === "/students/admit") return "runsAdmissions";
+  if (screen === "/students/board-registration") return "registersBoard";
   if (under("/your-class")) return "isClassTeacher";
   if (under("/classes")) return "seesClasses";
   if (under("/marks")) return "usesMarks";
@@ -264,6 +267,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/classes/attendance-rules": "Attendance rules",
   "/students": "Students",
   "/students/admit": "Admit a child",
+  "/students/board-registration": "Board registration",
   "/staff": "People",
   "/marks": "Marks",
   "/homework": "Homework",
@@ -286,6 +290,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/salaries": "Salaries",
   "/fees": "Fees",
   "/library": "Library",
+  "/library/rules": "Loan rules",
   "/fees/plan": "Fee plan",
   "/fees/not-paid": "Fees not paid",
   "/fees/to-confirm": "Payments to confirm",
@@ -313,6 +318,9 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/admin/classes": "Classes",
   "/admin/clubs": "Clubs, houses and teams",
   "/admin/clubs/houses": "Give houses",
+  "/admin/clubs/points": "House points",
+  "/admin/clubs/choices": "Club choices",
+  "/admin/clubs/choices/places": "Club places",
   "/admin/departments": "Departments",
   "/admin/documents": "Document look",
   "/admin/guide": "Welcome guide",

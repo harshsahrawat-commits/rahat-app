@@ -20,7 +20,7 @@ import type { WaitingItem } from "./items";
 
 export const DETAILS_CHECK_WORDS = {
   what: (first: string) => `Check ${first}'s details`,
-  askedFor: (reason: string) => `The school asked for: ${reason}`,
+  askedFor: (reason: string) => `Needed for: ${reason}`,
   toCheck: (labels: string[]) => `To check: ${labels.join(", ")}`,
   action: "Check",
 };

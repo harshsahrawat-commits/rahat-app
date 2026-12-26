@@ -5,7 +5,7 @@ const { mockStaffForPage } = vi.hoisted(() => ({ mockStaffForPage: vi.fn() }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForPage: mockStaffForPage }));
 vi.mock("react", async (original) => ({ ...(await original<typeof import("react")>()), cache: (f: unknown) => f }));
 
-import { medicalRoomForPage, readVisitsOn } from "./reads";
+import { medicalRoomForPage, readOpenVisits, readVisitsOn } from "./reads";
 
 const SCHOOL = "school-dev";
 function asStaff(role: string, works: unknown, more: MockResponses = {}) {
@@ -61,5 +61,35 @@ describe("a day's visits", () => {
     } as never);
     const [read] = await readVisitsOn(actor as never, "2026-03-10");
     expect(read).toMatchObject({ child: "Aarav Sharma", section: "3-B" });
+  });
+});
+
+describe("the visits under Not finished", () => {
+  const open = { id: "v", student_id: "s", came_on: "2026-12-21", outcome: null, in_error_at: null, students: { full_name: "Kabir Mehta" } };
+  const asked = async () => {
+    const actor = asStaff("custom", { data: [SCHOOL, "school-other"], error: null }, { "medical_visits.select": { data: [open] }, "enrollments.select": { data: [] } } as never);
+    const read = await readOpenVisits(actor as never);
+    return { read, calls: actor.supabase.callsFor("medical_visits") };
+  };
+
+  it("are those nobody has finished, whatever their day, and never a wrong entry, which could not be finished", async () => {
+    const { read, calls } = await asked();
+    expect(read).toMatchObject([{ id: "v", child: "Kabir Mehta" }]);
+    expect(calls).toContainEqual(expect.objectContaining({ method: "is", args: ["outcome", null] }));
+    expect(calls).toContainEqual(expect.objectContaining({ method: "is", args: ["in_error_at", null] }));
+    expect(calls.filter((c) => JSON.stringify(c.args).includes("came_on\""))).toEqual([]);
+  });
+
+  it("are this school's alone, for a nurse who works at two schools", async () => {
+    const { calls } = await asked();
+    expect(calls).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
+  });
+
+  it("a day's visits are this school's alone too", async () => {
+    const actor = asStaff("custom", { data: [SCHOOL], error: null }, { "medical_visits.select": { data: [] } } as never);
+    await readVisitsOn(actor as never, "2026-12-22");
+    const calls = actor.supabase.callsFor("medical_visits");
+    expect(calls).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
+    expect(calls).toContainEqual(expect.objectContaining({ method: "eq", args: ["came_on", "2026-12-22"] }));
   });
 });

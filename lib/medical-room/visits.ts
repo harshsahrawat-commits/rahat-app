@@ -51,6 +51,8 @@ export const VISIT_COPY = {
   notTold: "Not told to the family",
   /** A private visit whose child went home: the family knows that much. */
   toldWithoutReason: "The family is told without the reason",
+  /** The same visit once it is a wrong entry: they were told he went home, then that it was a mistake. */
+  knowsMistakeOnly: "The family knows it was a mistake, not the reason",
 } as const;
 
 /** "Headache", "Injury: fell in the corridor", and for "Other" only what was written. */
@@ -85,12 +87,14 @@ export function endingElsewhere(visit: Parameters<typeof endingLine>[0], today: 
 /**
  * What the family hears of a visit, when that is less than this reader sees;
  * null when it is all of it. Of a wrong entry they read that it was a mistake,
- * unless they never heard of the visit: then nobody should mention it to them.
+ * unless they never heard of the visit: then nobody should mention it to them,
+ * nor the reason of a private one whose child went home. The Class teacher's
+ * line sends her to the child's page for this (lib/waiting/medical-visit-item.ts).
  */
 export function familyLine(visit: { told_family: boolean; outcome: string | null; in_error_at: string | null }): string | null {
   if (visit.told_family) return null;
   if (visit.outcome !== "sent_home") return VISIT_COPY.notTold;
-  return visit.in_error_at ? null : VISIT_COPY.toldWithoutReason;
+  return visit.in_error_at ? VISIT_COPY.knowsMistakeOnly : VISIT_COPY.toldWithoutReason;
 }
 
 /** "Finished by Ms Thomas", when it was not the one who wrote the visit: what was given may be hers. */
