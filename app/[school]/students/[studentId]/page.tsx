@@ -46,6 +46,7 @@ import { showsChildConversations } from "@/lib/requests/on-record";
 import { readNames } from "../../messages/names";
 import ChildConversations from "./ChildConversations";
 import Leaving from "./Leaving";
+import { readLastDayCorrections } from "./last-day-read";
 import { istDayOf } from "@/lib/admissions/status-view";
 import { readLeaving, transferCertificateFormats } from "@/lib/admissions/leaving";
 import { keepsFeesAt } from "@/lib/fees/reads";
@@ -68,6 +69,7 @@ import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-erro
 import { readSchoolFormats } from "@/lib/documents/layouts";
 import { readCardTerms } from "@/lib/documents/card-records";
 import { transferClockState, udiseWaitingFor, type PackageRow } from "@/lib/leaving/transfer-package";
+import { alreadyDone } from "@/lib/leaving/correct-last-day";
 import { daysOver, familyReadsUntil } from "@/lib/leaving/leaver-days";
 import type { FamilyKeeps } from "@/lib/leaving/send-package";
 import TransferPackage, { type PackageSend } from "./TransferPackage";
@@ -513,6 +515,10 @@ export default async function StudentRecordPage({
     documents: r.issue_ids.length,
     byName: r.sent_by_staff_id ? (senderName.get(r.sent_by_staff_id) ?? null) : null,
   }));
+  // "Correct" beside a recorded last day (#1871), for whoever records the leaving; the corrections already made show
+  // to whoever may read the leaving (student_last_days_staff_read answers anyone else none).
+  const mayCorrectLastDay = admitsChild && Boolean(leaving?.leftOn) && !takenBack && !student.archived_at;
+  const lastDayCorrections = leaving?.leftOn && !takenBack ? await readLastDayCorrections(supabase, { schoolId, studentId, leftOn: leaving.leftOn }) : [];
   // Leave: recording is for a child on the roll; the part shows to whoever records or has a leave to read.
   const leaves = childLeaves ?? [];
   const recordsLeave = mayRecordLeave === true && !student.archived_at;
@@ -869,6 +875,8 @@ export default async function StudentRecordPage({
             }
             noticeDays={settings.familyNoticeDays}
             familyDays={settings.familyLeaverAccessDays}
+            corrections={lastDayCorrections}
+            correct={mayCorrectLastDay ? { alreadyDone: alreadyDone({ rows: packageRows, udise, sends: packageSends }) } : null}
             tc={mayMakeTc ? { formats: tcFormats, terms: tcTerms.terms, firstTerm: tcTerms.first } : null}
             today={today}
           />

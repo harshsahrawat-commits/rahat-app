@@ -20,6 +20,10 @@
  * days the office can record ahead, and the family's reason. A last day told
  * with less notice than the school asks for says so; it is never refused.
  *
+ * A wrong last day is put right with "Correct" beside it (CorrectLastDay.tsx,
+ * #1871), for whoever records the leaving, and each correction stays under the
+ * day with who made it and why.
+ *
  * The page leaves the part out when there is nothing here for the person.
  */
 
@@ -36,7 +40,9 @@ import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import { TextButton } from "../../admin/ui/buttons";
 import { SelectField, TextField, WIDTH } from "../../admin/ui/fields";
 import ChildLeavingPreview from "./ChildLeavingPreview";
+import CorrectLastDay from "./CorrectLastDay";
 import { LEAVING_COPY as w } from "./copy";
+import { correctionLine, type AlreadyDone, type LastDayCorrection } from "@/lib/leaving/correct-last-day";
 import { FAMILY_NOTICE_WORDS, recordLeavingPrefill } from "@/lib/leaving/family-notice";
 import { noticeShortWords } from "@/lib/leaving/notice";
 
@@ -57,6 +63,8 @@ export default function Leaving({
   told = null,
   noticeDays = 0,
   familyDays,
+  corrections = [],
+  correct = null,
 }: {
   school: string;
   studentId: string;
@@ -75,6 +83,10 @@ export default function Leaving({
   noticeDays?: number;
   /** How many days after the last day the family still reads the child: the school's number, 90 unless it chose another (#1187). */
   familyDays: number;
+  /** The corrections made to the last day that stands, newest first (#1871). */
+  corrections?: LastDayCorrection[];
+  /** For whoever records the leaving, once it is recorded: what was already printed, marked or sent. Null for anyone else. */
+  correct?: { alreadyDone: AlreadyDone } | null;
 }) {
   const prefill = told ? recordLeavingPrefill(told, today) : null;
   const [asking, setAsking] = useState(false);
@@ -139,6 +151,12 @@ export default function Leaving({
         <div className="mt-3 flex flex-col gap-1 text-[18px] leading-[1.5] text-text">
           <p>{w.left(first, left, today, dayInWords(left) ?? left)}</p>
           {leaving?.reason ? <p className="text-[15px] text-muted">{w.leftReason(leaving.reason)}</p> : null}
+          {corrections.map((c, i) => (
+            <p key={i} className="max-w-[70ch] text-[15px] text-muted">
+              {correctionLine(c)}
+            </p>
+          ))}
+          {correct ? <CorrectLastDay school={school} studentId={studentId} first={first} recorded={left} today={today} familyDays={familyDays} alreadyDone={correct.alreadyDone} /> : null}
         </div>
       ) : mayRecord ? (
         <>
