@@ -154,6 +154,7 @@ describe("the Class teacher's news of a child's leave", () => {
         arrivedAt: "2026-11-20T00:00:00+05:30",
         href: "/sunrise/sections/sec-4a/attendance",
         action: "Change today's mark to Approved leave",
+        keptByClearAll: true,
       },
     ]);
   });

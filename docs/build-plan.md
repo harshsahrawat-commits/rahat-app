@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the capability plans together, lists everythi
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow, departments, the re-check layer, adapting to a school or the NextGen loader, or asking what is built next
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-12-26 at 336cf02
+verified: 2026-12-26 at 27476cc0
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -246,7 +246,7 @@ the table, with where each piece went.
 | Attendance across Sections | Removed as a flow. The tick stays in the catalogue. Whether the principal's home page shows today's attendance picture is settled in the principal's plan (step 9) |
 | Teaching-group pages | Removed. A Section's pages in Classes, which the owner did ask for (built 3 November 2026), cover much of the same ground |
 | PTM: slots, bookings, the day's list | Removed. The owner never asked for bookings. The meeting stays what it is in Rahat today: a date on the school calendar, with remarks and report cards shared after it |
-| Clubs, houses and teams | Kept ("an important part of a school"), and being built now, ahead of the specialist departments' turn (step 9), as the owner asked on 22 December 2026; the database has them since `20261223080000` and the admin makes them in School set-up and gives each Section its houses there; a notice may go to the families of one of them in the database since `20261223095000`; each has its own page, which the teacher in charge opens from her home page to name the captains; putting children in a club or team, the child's page and the family come next. The design is unchanged: one table of groups with dated memberships (`student_groups`, `docs/school-architecture.md`, "Houses, clubs and teams"), the existing "Club or activity in-charge" responsibility (`club_in_charge`, migration `20261003120000`), NextGen's four houses in the loader's second half |
+| Clubs, houses and teams | Kept ("an important part of a school"), and being built now, ahead of the specialist departments' turn (step 9), as the owner asked on 22 December 2026; the database has them since `20261223080000` and the admin makes them in School set-up and gives each Section its houses there; a notice may go to the families of one of them in the database since `20261223095000`; each has its own page, which the teacher in charge opens from her home page to name the captains and choose a club's or a team's children; the child's page shows every member of staff the ones a child is in, and the family's app shows the family; the families' choice of clubs, the houses' points and notices to one group come next. The design is unchanged: one table of groups with dated memberships (`student_groups`, `docs/school-architecture.md`, "Houses, clubs and teams"), the existing "Club or activity in-charge" responsibility (`club_in_charge`, migration `20261003120000`), NextGen's four houses in the loader's second half |
 
 **Later in version 1:** fees, transport, homework, trips, each planned with the
 owner first.
@@ -383,7 +383,7 @@ builds, with what changed on 25 October.
   Sonnet 5.5 at low for the yes-or-no checks, the paid bank run on its own
   budget line.
 
-The build order (one database change in flight at a time; each pull request on
+The build order (one database push at a time; each pull request on
 a fresh branch, a review by a session that did not write it, both checks green,
 merged by its thread):
 
@@ -545,11 +545,12 @@ new member of staff or parent adds a space.
 
 ## 5. How the work moves
 
-- **One migration at a time.** Well over ten migrations across the whole build
-  (one per capability and two for the helper, one for the access fix, one for
-  the loader, and each flow's own). Each touches the same shared files (the tenant-isolation suite, the
-  checksum manifest, the generated types) and reaches the hosted database in
-  order, one exact commit at a time (`CLAUDE.md`, "How a change moves"). While
+- **One database push at a time, a single change or one group.** Well over ten
+  migrations across the whole build (one per capability and two for the
+  helper, one for the access fix, one for the loader, and each flow's own).
+  Each touches the same shared files (the tenant-isolation suite, the
+  checksum manifest, the generated types) and reaches the hosted database as
+  part of one exact commit (`CLAUDE.md`, "How a change moves"). While
   production holds no real school data, the GitHub job "Promote migration"
   applies it by itself once its review is clean and its checks green, after
   the thread tested its reverse, with no line from the owner, and the thread
@@ -616,10 +617,11 @@ a time. A cook is a builder, a station is a lane, and the oven is the database.
   Code's worktree page; Claude Code starts one with `claude --worktree <name>`).
   The first build step (#294) stops the local checks reading another
   worktree's files, which made them fail before it.
-- **One database change at a time, queued.** A lane that needs a migration
-  waits its turn; the other lane carries on with work that needs none. Each
-  migration still reaches the hosted database one exact commit at a time, as
-  section 5 says.
+- **One database push at a time, queued; reviewed changes go in groups of up
+  to five** (`docs/operations.md`, "Several changes in one group"). A lane that
+  needs a migration waits its turn; the other lane carries on with work that
+  needs none. Each push still reaches the hosted database as one exact commit,
+  as section 5 says.
 - **Someone who did not write it reviews.** Every pull request gets a review
   under `CLAUDE.md`'s rules from a reviewer that wrote none of it: the
   project's reviewer thread, replaced regularly (`docs/code-review.md`; the
