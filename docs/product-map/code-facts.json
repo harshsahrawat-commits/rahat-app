@@ -1753,7 +1753,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -2740,7 +2740,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -3744,7 +3744,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -4753,7 +4753,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -5817,7 +5817,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -6852,7 +6852,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -7910,7 +7910,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -8912,7 +8912,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -9939,7 +9939,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -11016,7 +11016,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -12081,7 +12081,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -13201,7 +13201,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -14279,7 +14279,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -15297,7 +15297,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -16365,7 +16365,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     }
    ],
@@ -17337,7 +17337,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -18354,7 +18354,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -19483,7 +19483,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -20576,7 +20576,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -21674,7 +21674,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -22731,7 +22731,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -23784,7 +23784,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -24862,7 +24862,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -25950,7 +25950,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -27032,7 +27032,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -28132,7 +28132,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -29155,7 +29155,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -30203,7 +30203,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -31256,7 +31256,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -32326,7 +32326,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -33354,7 +33354,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -34335,7 +34335,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -35363,7 +35363,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -36398,7 +36398,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -37341,7 +37341,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -38282,7 +38282,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -39212,7 +39212,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -40160,7 +40160,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -41150,7 +41150,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -42113,7 +42113,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -43092,7 +43092,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -44012,7 +44012,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -44962,7 +44962,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -45649,7 +45649,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -46883,7 +46883,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -47836,7 +47836,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -48869,7 +48869,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     }
    ],
@@ -49804,7 +49804,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -50724,7 +50724,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -51678,7 +51678,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -52594,7 +52594,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -53530,7 +53530,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -54446,7 +54446,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -55383,7 +55383,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -56319,7 +56319,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -57255,7 +57255,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -58196,7 +58196,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -59117,7 +59117,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -60049,7 +60049,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -60982,7 +60982,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -61999,7 +61999,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -62926,7 +62926,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -63862,7 +63862,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -64799,7 +64799,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -65759,7 +65759,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -66735,7 +66735,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -67691,7 +67691,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -68621,7 +68621,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -69557,7 +69557,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -70240,7 +70240,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -71221,7 +71221,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -72187,7 +72187,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -73105,7 +73105,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -74086,7 +74086,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -75008,7 +75008,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -75938,7 +75938,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -77138,7 +77138,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     }
    ],
@@ -78174,7 +78174,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -79091,7 +79091,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -80038,7 +80038,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -80978,7 +80978,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -81938,7 +81938,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -82869,7 +82869,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -83862,7 +83862,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -84783,7 +84783,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -85700,7 +85700,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -86661,7 +86661,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     }
    ],
@@ -87628,7 +87628,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -88612,7 +88612,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -89613,7 +89613,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -90735,7 +90735,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -91928,7 +91928,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -92883,7 +92883,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -93925,7 +93925,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -94895,7 +94895,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -95832,7 +95832,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -96889,7 +96889,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -97977,7 +97977,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -98928,7 +98928,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -99879,7 +99879,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -100833,7 +100833,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -101808,7 +101808,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     }
    ],
@@ -102742,7 +102742,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -103663,7 +103663,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -104603,7 +104603,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -105508,7 +105508,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -106438,7 +106438,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -107369,7 +107369,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -108353,7 +108353,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -109312,7 +109312,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -110273,7 +110273,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -111213,7 +111213,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -112128,7 +112128,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -113054,7 +113054,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -114006,7 +114006,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -114271,10 +114271,20 @@
      "from": "screen"
     },
     {
+     "kind": "link",
+     "written": "/${school}/fees/children/${studentId}",
+     "pattern": "/*/fees/children/*",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:229",
+     "from": "screen",
+     "targets": [
+      "/[school]/fees/children/[studentId]"
+     ]
+    },
+    {
      "kind": "assign",
      "written": "/${school}/workspace/${made.value}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:125",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:140",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -114284,7 +114294,7 @@
      "kind": "link",
      "written": "/${school}/fees/children/${studentId}",
      "pattern": "/*/fees/children/*",
-     "at": "app/[school]/students/[studentId]/page.tsx:673",
+     "at": "app/[school]/students/[studentId]/page.tsx:678",
      "from": "screen",
      "targets": [
       "/[school]/fees/children/[studentId]"
@@ -114836,27 +114846,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:233",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
      "at": "app/[school]/students/[studentId]/page.tsx:235",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:247",
+     "at": "app/[school]/students/[studentId]/page.tsx:237",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/students/[studentId]/page.tsx:249",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:234",
+     "at": "app/[school]/students/[studentId]/page.tsx:236",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:249",
+     "at": "app/[school]/students/[studentId]/page.tsx:251",
      "from": "screen"
     },
     {
@@ -114866,7 +114876,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -115248,12 +115258,12 @@
     },
     {
      "action": "documents.createWorkspaceDocumentFromFormat",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:27",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:36",
      "from": "screen"
     },
     {
      "action": "leaving.recordLeaving",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:28",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:37",
      "from": "screen"
     },
     {
@@ -116277,7 +116287,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -117235,7 +117245,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -118193,7 +118203,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -119184,7 +119194,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -119851,7 +119861,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -120803,7 +120813,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -121724,7 +121734,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -122654,7 +122664,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -123631,7 +123641,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -124556,7 +124566,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -125533,7 +125543,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -126483,7 +126493,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "screen"
     },
     {
@@ -127838,7 +127848,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -129013,7 +129023,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -130120,7 +130130,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -131066,7 +131076,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -131982,7 +131992,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -132948,7 +132958,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
@@ -133878,7 +133888,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/fees/reads.ts:38",
+     "at": "lib/fees/reads.ts:39",
      "from": "layout"
     },
     {
