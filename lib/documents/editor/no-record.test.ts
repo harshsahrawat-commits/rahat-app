@@ -43,4 +43,15 @@ describe("noRecordDecorations", () => {
       .map((d) => doc.textBetween(d.from, d.to));
     expect(greyed).toEqual([FILL_WORDS.none, FILL_WORDS.onIssue]);
   });
+
+  it("greys the words a draft says for whoever prepares it about a child from the school's old list (#1873)", () => {
+    const doc = PmNode.fromJSON(documentSchema(), {
+      type: "doc",
+      content: [{ type: "paragraph", content: [plain("4 April 2019"), italic(` ${FILL_WORDS.fromOldList}`), plain(", Class "), italic(FILL_WORDS.beforeRahat)] }],
+    });
+    const greyed = noRecordDecorations(doc)
+      .find()
+      .map((d) => doc.textBetween(d.from, d.to));
+    expect(greyed).toEqual([FILL_WORDS.fromOldList, FILL_WORDS.beforeRahat]);
+  });
 });

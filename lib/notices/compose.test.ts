@@ -6,8 +6,10 @@ import {
   audienceLabel,
   checkNotice,
   isNoticeAudience,
+  mayWriteToGroup,
   noticesCopy,
   peopleCount,
+  reachesAChild,
   reachesParents,
   repliesCloseOn,
   sentInWords,
@@ -65,13 +67,38 @@ describe("the audiences a person is offered", () => {
     expect(audienceKinds([], false)).toEqual([]);
   });
 
+  it("offers the families of a house, club or team after a teaching group's, the houses first", () => {
+    const rows = [row("student_group", A, "Chess Club", 1), row("student_group", B, "Udaigiri", 0), row("group", A, "Mathematics, 8-B", 8)];
+    const kinds = audienceKinds(rows, true);
+    expect(kinds.map((k) => k.audience)).toEqual(["group", "student_group", "child"]);
+    expect(kinds[1]!.options.map((o) => o.label)).toEqual(["Udaigiri", "Chess Club"]);
+    expect(words.kinds.student_group).toBe("Parents of a house, club or team");
+  });
+
+  it("opens the form on the Chess Club from its own page only for someone who may write to it", () => {
+    const sunita = audienceKinds([row("student_group", A, "Chess Club", 0)], false);
+    expect(mayWriteToGroup(sunita, A)).toBe(true);
+    expect(mayWriteToGroup(sunita, B)).toBe(false);
+    // A teaching group of the same id is another audience.
+    expect(mayWriteToGroup(audienceKinds([row("group", A, "Mathematics, 8-B", 8)], true), A)).toBe(false);
+    expect(mayWriteToGroup([], A)).toBe(false);
+  });
+
+  it("says a child is within reach for whoever writes to a Section or a group, and for a teacher whose one group is out of reach while a child of it is not; never for the teacher in charge of a club alone, or for staff", () => {
+    const reach = (...audiences: string[]) => reachesAChild(audiences.map((a) => row(a, A, a, 0)));
+    for (const audience of ["school", "classes", "section", "group", "child"]) expect(reach("staff", audience), audience).toBe(true);
+    expect(reach("student_group", "staff", "staff_subject")).toBe(false);
+    expect(reach()).toBe(false);
+  });
+
   it("knows which audiences reach parents, and how many choices each takes", () => {
-    expect(["school", "classes", "section", "group", "child"].every((a) => isNoticeAudience(a) && reachesParents(a))).toBe(true);
+    expect(["school", "classes", "section", "group", "student_group", "child"].every((a) => isNoticeAudience(a) && reachesParents(a))).toBe(true);
     expect(["staff", "staff_classes", "staff_subject", "staff_department"].some((a) => isNoticeAudience(a) && reachesParents(a))).toBe(false);
     expect(isNoticeAudience("everyone")).toBe(false);
     expect(targetsFor("school")).toBe("none");
     expect(targetsFor("staff_classes")).toBe("many");
     expect(targetsFor("child")).toBe("one");
+    expect(targetsFor("student_group")).toBe("one");
     expect(targetsFor("staff_department")).toBe("one");
   });
 
@@ -79,6 +106,7 @@ describe("the audiences a person is offered", () => {
     expect(audienceLabel("school", [])).toBe("Parents of the whole school");
     expect(audienceLabel("classes", ["Class III", "Class VIII"])).toBe("Parents of Class III, Class VIII");
     expect(audienceLabel("section", ["8-B"])).toBe("Parents of 8-B");
+    expect(audienceLabel("student_group", ["Chess Club"])).toBe("Parents of Chess Club");
     expect(audienceLabel("child", ["Aarav Sharma"])).toBe("Aarav Sharma's parents");
     expect(audienceLabel("staff", [])).toBe("All staff");
     expect(audienceLabel("staff_classes", ["Class VI"])).toBe("Teachers of Class VI");
@@ -114,6 +142,7 @@ describe("the checks before a notice is sent", () => {
     expect(check({ audience: "section", targets: [] })).toMatchObject({ ok: false, field: "targets", error: "Choose the Section." });
     expect(check({ audience: "section", targets: [A, B] })).toMatchObject({ ok: false, field: "targets" });
     expect(check({ audience: "classes", targets: [] })).toMatchObject({ ok: false, field: "targets", error: "Choose at least one Class." });
+    expect(check({ audience: "student_group", targets: [] })).toMatchObject({ ok: false, field: "targets", error: "Choose the house, club or team." });
     expect(check({ audience: "child", targets: [] })).toMatchObject({ ok: false, error: "Find the child whose parents it's for." });
     expect(check({ audience: "school", targets: [A] })).toMatchObject({ ok: false, field: "targets" });
     expect(check({ audience: "group", targets: ["not-an-id"] })).toMatchObject({ ok: false, field: "targets" });

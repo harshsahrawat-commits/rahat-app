@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { destinationFor, safeNext, teamDestination, viaEntry } from "./redirects";
+import { busDestination, destinationFor, safeNext, teamDestination, viaEntry, yourBusPath } from "./redirects";
 
 describe("safeNext", () => {
   it("returns the fallback for null / undefined / empty", () => {
@@ -268,6 +268,26 @@ describe("teamDestination", () => {
       "/team/x\\y",
     ]) {
       expect(teamDestination(next), next).toBe("/team");
+    }
+  });
+});
+
+describe("busDestination — where a driver or a marshal lands", () => {
+  it("is Your bus at their school, whatever address of a school was remembered", () => {
+    expect(yourBusPath("sunrise")).toBe("/sunrise/your-bus");
+    for (const next of [undefined, null, "", "/sunrise/your-bus", "/sunrise/students", "/sunrise/admin", "/moonrise", "/parents", "/parentside"]) {
+      expect(busDestination(next, "sunrise"), String(next)).toBe("/sunrise/your-bus");
+    }
+  });
+
+  it("is the parent side only when the address names it, query intact", () => {
+    expect(busDestination("/parent", "sunrise")).toBe("/parent");
+    expect(busDestination("/parent/s1?tab=fees", "sunrise")).toBe("/parent/s1?tab=fees");
+  });
+
+  it("never leaves Rahat", () => {
+    for (const next of ["https://evil.example.com/parent", "//evil.example.com/parent", "/\\evil.example.com", "/parent/../sunrise/students"]) {
+      expect(busDestination(next, "sunrise"), next).toBe("/sunrise/your-bus");
     }
   });
 });

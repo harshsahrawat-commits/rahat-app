@@ -195,6 +195,22 @@ describe("GET /api/parent/children", () => {
     expect(body.children.map((c) => c.id)).toEqual(["stu-1"]);
   });
 
+  it("offers the staff side to Ramesh (driver) whose own child is at the school, until his last day has passed", async () => {
+    const onBus = { school_id: "school-1", slug: "sunrise", name: "Sunrise Public School", staff_id: "st-9", full_name: "Ramesh Kumar", kind: "driver", left_on: null, has_left: false };
+    const asRamesh = (row9: object) =>
+      signedIn({
+        "staff.select": { data: [] },
+        "rpc.my_bus_schools": { data: [row9] },
+        "rpc.parent_children_display": { data: [label()] },
+        "students.select": { data: [row()] },
+      });
+
+    asRamesh(onBus);
+    expect(((await (await GET(req())).json()) as { staff: boolean }).staff).toBe(true);
+    asRamesh({ ...onBus, left_on: "2026-12-20", has_left: true });
+    expect(((await (await GET(req())).json()) as { staff: boolean }).staff).toBe(false);
+  });
+
   it("reads no students at all for someone with no children of their own, and says whether they are staff", async () => {
     const supabase = signedIn({
       "staff.select": { data: [{ id: "staff-1" }] },
@@ -303,6 +319,11 @@ describe("GET /api/parent/children", () => {
     });
     const res = await GET(req());
     expect(res.status).toBe(502);
+  });
+
+  it("502s when it cannot tell whether the person is a driver or a marshal", async () => {
+    signedIn({ "rpc.my_bus_schools": { error: { message: "boom" } }, "rpc.parent_children_display": { data: [label()] } });
+    expect((await GET(req())).status).toBe(502);
   });
 
   it("gives the name the school recorded on the caller's own guardian record (#446)", async () => {
