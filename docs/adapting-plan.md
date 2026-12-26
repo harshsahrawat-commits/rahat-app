@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-12-26 at 9f28bdc1
+verified: 2026-12-26 at fd3d3d75
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -1574,7 +1574,11 @@ it may link and those it linked, each with how many people at the school it
 thanks, never who they are or what they wrote. Whom it thanks is one rule for
 all three (`rahat_update_thanks_whom()`): those who sent a piece in the group
 before the update was released, because a group stays open and the next review
-may add to it, and who read that update on the side they sent it from.
+may add to it, and who read that update on the side they sent it from. On an
+admin account that was handed on, only what its present holder sent counts:
+after Mrs Kapoor hands Anita's account to Kavita, Anita's feedback thanks
+nobody, and what Kavita sends thanks her (`staff.held_since`, the rule of
+`feedback_to_rahat_own`; migration `20261227110000`, #1985).
 `my_rahat_update_thanks(school, side)` gives the signed-in person the updates
 they read on that side (as `my_rahat_updates()` decides) that answer feedback
 they sent from that side at that school, so that person alone reads "Thank
