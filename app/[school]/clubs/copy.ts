@@ -22,6 +22,8 @@ export function groupCopy(t: Terms = DEFAULT_TERMS) {
     count: (n: number) => (n === 0 ? "No children yet" : n === 1 ? "1 child" : `${n} children`),
     inCharge: (names: readonly string[]) => (names.length === 0 ? "Nobody is in charge yet." : `In charge: ${andList([...names])}`),
     closed: (day: string) => `Closed on ${day}.`,
+    /** A house's own total, for the admin, the principal and whoever is in charge of it. */
+    points: (total: string) => `Points this year: ${total}`,
     captains: {
       heading: "Captains",
       posts,

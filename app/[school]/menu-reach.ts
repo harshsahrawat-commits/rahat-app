@@ -27,6 +27,25 @@ import { setsHomeworkAt } from "./homework/read";
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
 /**
+ * Whether the person may write a notice to anyone, and whether the Notices
+ * page is theirs: it is for whoever may write one, and stays with whoever
+ * sent one in the last year (sent_notices()) or holds one from a colleague who
+ * left (notices_held_for_me()) after their last Section, Class or group was
+ * taken from them (#1682; readNoticesPage() in notices/read.ts asks the same).
+ * The two lists are asked only of someone who may write to nobody.
+ */
+async function noticesAt(supabase: ServerSupabase, schoolId: string): Promise<Pick<QuickLinkReach, "writesNotices" | "opensNotices">> {
+  const audiences = await supabase.rpc("notice_audiences", { s: schoolId });
+  // An audience the database offers before this app has its words is left out, as the Notices page leaves it out.
+  if (!audiences.error && (audiences.data ?? []).some((a) => isNoticeAudience(a.audience))) return { writesNotices: true, opensNotices: true };
+  const [sent, held] = await Promise.all([
+    supabase.rpc("sent_notices", { s: schoolId }).range(0, 0),
+    supabase.rpc("notices_held_for_me", { s: schoolId }).range(0, 0),
+  ]);
+  return { writesNotices: false, opensNotices: [sent, held].some((list) => !list.error && (list.data ?? []).length > 0) };
+}
+
+/**
  * The person's places at this school. `role` is their staff role here;
  * `codes` the permission codes they hold, when the caller has them already
  * (lib/school/staff-actor.ts); otherwise they are read here (my_codes()), in
@@ -41,14 +60,16 @@ export async function readMenuReach(
   // Classes, every Class's live view with its Sections' report cards inside,
   // is the principal's and the admin's (Harsh, 3 November 2026).
   const seesClasses = classesFor(role);
-  const [read, audiences, classTeacher, marking, seeing, setsHomework, teaching, paying, keeping, transporting, arranging, timetabling, boards, school] = await Promise.all([
+  const [read, notices, classTeacher, marking, seeing, setsHomework, teaching, paying, keeping, transporting, arranging, timetabling, boards, school] = await Promise.all([
     // Admissions (docs/admissions.md) are set up by the admin and whoever
     // holds "admit children"; remarks need "Write remarks about children".
     codes ? Promise.resolve(null) : supabase.rpc("my_codes", { s: schoolId }),
     // Notices (docs/build-plan.md, decision 6) are for whoever may write one
     // to anyone: the database's own answer, notice_audiences(), since a head
-    // of department writes to their subject's teachers with no tick.
-    supabase.rpc("notice_audiences", { s: schoolId }),
+    // of department writes to their subject's teachers with no tick. Whoever
+    // may write to nobody keeps the place while they have a notice to open
+    // (noticesAt(), #1682), asked here so nothing else waits for it.
+    noticesAt(supabase, schoolId),
     // Your Class is for whoever is Class teacher of a Section today, and Marks
     // for whoever keeps a group's marks or sees published results, the same
     // answers the two pages read (the owner, 29 October 2026).
@@ -109,8 +130,6 @@ export async function readMenuReach(
   ]);
   const held: readonly string[] | null = codes ?? (read && !read.error ? (read.data ?? []) : null);
   const runsAdmissions = isAdmin || Boolean(held?.includes("pupils.admit"));
-  // An audience the database offers before this app has its words is left out, as the Notices page leaves it out.
-  const writesNotices = !audiences.error && (audiences.data ?? []).some((a) => isNoticeAudience(a.audience));
   const isClassTeacher = !classTeacher.error && (classTeacher.data ?? []).length > 0;
   // The principal and the admin reach every Section's results through
   // Classes, so Marks is theirs only when they keep a group's marks
@@ -125,5 +144,5 @@ export async function readMenuReach(
   // boards_i_follow() answers for all the person's schools, so this school's own tick and board are asked too.
   const followsBoard =
     Boolean(held?.includes("circulars.receive")) && !boards.error && (boards.data ?? []).length > 0 && !school.error && isCbse(school.data?.board);
-  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, setsHomework, writesRemarks, writesNotices, looksAfterSalaries, keepsFees, keepsTransport, arrangesCover: arranging, entersTimetable: timetabling, followsBoard };
+  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, setsHomework, writesRemarks, ...notices, looksAfterSalaries, keepsFees, keepsTransport, arrangesCover: arranging, entersTimetable: timetabling, followsBoard };
 }

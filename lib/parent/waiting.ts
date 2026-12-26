@@ -44,6 +44,9 @@
  * A leave told on its first day without its reason waits as "Tell the school
  * why Aarav is away" until the reason is given (lib/waiting/leave-reason-items.ts;
  * docs/children-leave.md); nothing to clear, giving the reason takes it away.
+ * While the school asks its families to choose clubs, "Choose Aarav's clubs"
+ * waits the same way until the family answers, and the club the child got is
+ * for their information (lib/waiting/club-items.ts).
  *
  * Each piece of homework waits for each child it was set for, from the day it
  * was set until the parent clears it or its due day has passed
@@ -71,6 +74,8 @@ import { isAbsenceNote } from "@/lib/requests/absence";
 import { parentCalendarItems, type FamilyCalendarNews } from "@/lib/waiting/calendar-items";
 import { childChangeItems, type ChildChange } from "@/lib/waiting/child-changes";
 import { certificateAnswerItems, type FamilyCertificateRequest } from "@/lib/documents/family-certificates";
+import { clubChoiceWaiting, clubPlaceItems, type ClubPlaceRow } from "@/lib/waiting/club-items";
+import type { FamilyClubRound } from "@/lib/parent/club-choices";
 import { documentItems } from "@/lib/waiting/document-items";
 import { feeClaimItems, type NotReceivedClaim } from "@/lib/waiting/fee-claim-items";
 import { familyCollectionItems, type FamilyCollection } from "@/lib/waiting/family-collection-items";
@@ -176,6 +181,8 @@ export function familyLists(
   busChanges: readonly RideChange[] = [],
   certificates: ReadonlyMap<string, readonly FamilyCertificateRequest[]> = new Map(),
   homework: ReadonlyMap<string, readonly HomeworkRow[]> = new Map(),
+  clubRounds: ReadonlyMap<string, FamilyClubRound | null> = new Map(),
+  clubPlaces: ReadonlyMap<string, readonly ClubPlaceRow[]> = new Map(),
 ): FamilyLists {
   const waiting: (WaitingItem & Whose & AbsenceTag)[] = [];
   const information: (InfoItem & Whose & AbsenceTag)[] = [];
@@ -204,6 +211,8 @@ export function familyLists(
     for (const item of homeworkWaiting(child, homework.get(child.id) ?? [], today)) {
       if (!cleared.has(clearedName(child.schoolId, item.key))) waiting.push({ ...item, ...whose });
     }
+    // The clubs to choose: nothing to clear, answering takes the item away.
+    for (const item of clubChoiceWaiting(child, clubRounds.get(child.id) ?? null, today)) waiting.push({ ...item, ...whose });
     for (const item of [
       ...resultItems(child, results.get(child.id) ?? [], today),
       ...remarkItems(child, remarks.get(child.id) ?? [], today),
@@ -215,6 +224,7 @@ export function familyLists(
       ...familyCollectionItems(child, collections, today),
       ...familyBusItems(child, busChanges),
       ...certificateAnswerItems(child, certificates.get(child.id) ?? [], today),
+      ...clubPlaceItems(child, clubPlaces.get(child.id) ?? [], today),
     ]) {
       if (!cleared.has(clearedName(child.schoolId, item.key))) information.push({ ...item, ...whose });
     }
@@ -279,6 +289,7 @@ export function possibleKeys(
   busChanges: readonly RideChange[] = [],
   certificates: ReadonlyMap<string, readonly FamilyCertificateRequest[]> = new Map(),
   homework: ReadonlyMap<string, readonly HomeworkRow[]> = new Map(),
+  clubPlaces: ReadonlyMap<string, readonly ClubPlaceRow[]> = new Map(),
 ): { schoolId: string; key: string }[] {
   const fromRegisters = children.flatMap((child) => {
     const own = marks.get(child.id) ?? [];
@@ -296,6 +307,7 @@ export function possibleKeys(
       ...familyCollectionItems(child, collections, today),
       ...familyBusItems(child, busChanges),
       ...certificateAnswerItems(child, certificates.get(child.id) ?? [], today),
+      ...clubPlaceItems(child, clubPlaces.get(child.id) ?? [], today),
     ].map((i) => ({
       schoolId: child.schoolId,
       key: i.key,
