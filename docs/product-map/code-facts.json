@@ -64335,7 +64335,7 @@
      "kind": "link",
      "written": "/${school}/admin/teaching",
      "pattern": "/*/admin/teaching",
-     "at": "app/[school]/classes/sections/[sectionId]/teachers/page.tsx:113",
+     "at": "app/[school]/classes/sections/[sectionId]/teachers/page.tsx:112",
      "from": "screen",
      "targets": [
       "/[school]/admin/teaching"
@@ -64890,7 +64890,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/sections/[sectionId]/teachers/page.tsx:111",
+     "at": "app/[school]/classes/sections/[sectionId]/teachers/page.tsx:110",
      "from": "screen"
     },
     {
