@@ -125,6 +125,9 @@ export const TRIGGER_HINTS = [
   // through its own responsibility and only while it runs.
   "responsibility_group_wrong",
   "student_group_closed",
+  // Giving a Section its houses, when a house or a child has gone meanwhile.
+  "student_group_gone",
+  "student_group_child_gone",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

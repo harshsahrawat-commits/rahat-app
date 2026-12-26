@@ -6,7 +6,9 @@
  * one card each, side by side on a wide screen. A card says how many
  * children are in it and who is in charge; the admin edits its name, colour
  * and note, puts someone in charge or ends their time, and closes it after
- * being asked. Closed ones wait under their own line, to open again.
+ * being asked. Closed ones wait under their own line, to open again. Beside
+ * Houses, "Give houses" opens the page that gives a whole Section its houses
+ * (houses/page.tsx).
  *
  * The database decides every rule (migration 20261223080000): two running
  * ones of a kind never share a name, closing takes today and ends every
@@ -15,6 +17,7 @@
  * app/actions/setup-responsibilities.ts, because it is a responsibility.
  */
 
+import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { addStudentGroup, changeStudentGroup, closeStudentGroup, reopenStudentGroup } from "@/app/actions/setup-clubs";
 import { assignResponsibility, endResponsibility } from "@/app/actions/setup-responsibilities";
@@ -37,11 +40,14 @@ import EndOnForm from "../ui/EndOnForm";
 import { FormMessage, SelectField, TextField, WIDTH } from "../ui/fields";
 import Parts from "../ui/Parts";
 import { useSetupAction } from "../ui/useSetupAction";
+import ColourSpot from "./ColourSpot";
 import { clubsCopy, type ClubsCopy } from "./copy";
 import { whoCanLead } from "./in-charge";
 import type { ClubsPage, InChargeView, StudentGroupView } from "./read";
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
+const LINK =
+  "inline-flex min-h-[44px] items-center text-[15px] text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted";
 const H3 = "text-[18px] font-medium leading-[1.4] text-text focus:outline-none";
 const day = (iso: string) => dayInWords(iso) ?? iso;
 
@@ -139,6 +145,11 @@ function KindSection({
             {words.add}
           </SecondaryButton>
         )}
+        {kind === "house" && running.length > 0 ? (
+          <Link href={`/${school}/admin/clubs/houses`} className={LINK}>
+            {copy.houses.link}
+          </Link>
+        ) : null}
         <FormMessage done={announce} />
       </div>
       {adding ? (
@@ -206,15 +217,6 @@ function ClosedRow({ school, copy, group: g, onDone }: { school: string; copy: C
 }
 
 // ─── one house, club or team ─────────────────────────────────────────────────
-
-/** A house's colour as a spot beside its name; its word is read with it. */
-function ColourSpot({ colour }: { colour: HouseColour }) {
-  return (
-    <span className="mr-2 inline-block h-4 w-4 shrink-0 rounded-full border border-edge align-[-2px]" style={{ backgroundColor: HOUSE_COLOURS[colour].ink }}>
-      <span className="sr-only">{HOUSE_COLOURS[colour].label}</span>
-    </span>
-  );
-}
 
 function GroupCard({
   school,
