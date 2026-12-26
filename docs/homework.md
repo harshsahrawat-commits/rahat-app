@@ -1,5 +1,5 @@
 ---
-purpose: Homework as built. A teacher sets a class homework with the day it is due and up to five worksheets or photos, and every family of the class has one notification for it and reads it on their child's page. The tables and functions, who sets, changes, deletes, marks and reads what, how long it shows, the screens, and what is not built
+purpose: Homework as built. A teacher sets a class homework with the day it is due and up to five worksheets or photos, and every family of the class has one notification for it and reads it on their child's page. Once it is due the teacher can mark who did not do it. The tables and functions, who sets, changes, deletes, marks and reads what, how long it shows, the screens, and what is not built
 read_when: Changing the homework, homework_files or homework_not_done tables, set_homework(), change_homework(), delete_homework(), mark_homework_not_done(), homework_class(), groups_i_set_homework(), parent_child_homework(), child_homework(), homework_file(), who sets or reads homework, a homework notification or Clear all, the Homework page or its side-menu row, the Homework part of a child's page or of Your Class, or the homework endpoints
 kind: living
 verified: 2026-12-26 at 0ebb44ad
@@ -7,13 +7,15 @@ verified: 2026-12-26 at 0ebb44ad
 # Homework
 
 On Monday Mrs Rao (teacher; teaches Hindi in 4-A and 4-B) sets "Write page 12
-again" for both classes, due on Thursday. Aarav's mother has a notification that
-evening and reads it on Aarav's page, under Homework. A child has no sign-in of
-his own, so his family reads it for him.
+again" for both classes, due on Thursday, with a photo of the page. Aarav's
+mother has a notification that evening, reads it on Aarav's page, under
+Homework, and opens the photo. On Thursday Mrs Rao taps "Not done" beside Dev
+(4-A): his family reads that, and no other family does. A child has no sign-in
+of his own, so his family reads it for him.
 
 **Paper and Rahat go together** (the owner, 22 December 2026): the teacher
-still tells the class and hands any sheet over in person, and the family reads
-the homework here too, even if the child loses the paper.
+still hands the sheet over in class, and also adds it here, so the family has
+it even if the child loses the paper.
 
 The owner asked for it on 22 December 2026 ("build transport and homework
 now"; trips come later). "Class" on these screens is the word a teacher uses
@@ -51,6 +53,24 @@ read the child's homework, never by another family. The teacher reads the
 whole class beside the piece, each child with the roll number they had on the
 day it was due, also after a move to another Section (`homework_class()`).
 
+**Each tap is kept at once,** without a Save
+(`app/[school]/homework/HomeworkChildren.tsx`). It goes to its own address,
+`POST /api/homework/[homeworkId]/not-done`, so one still on its way when the
+teacher opens another page arrives. When no answer comes it is sent again,
+after one second and again after three, since a mark sent twice is one mark.
+After that the box turns back and says why beside the child. The marks live
+outside the list, for as long as the tab keeps Rahat loaded
+(`app/[school]/homework/marks.ts`), so a page opened again, also with the
+browser's Back, goes on with the same taps and shows a reason that came
+meanwhile. A Save or a Delete waits for the taps on their way, and a Save
+stops when one of them was refused and not tapped again, so its reason stays
+on the page.
+
+Once the last tap is kept, Rahat reads its pages again, so a child's page
+opened before shows the mark. It waits with that while a homework form holds
+words, a day or worksheets that are not saved, because a read that fails would
+take them away (`app/[school]/homework/read-again.ts`).
+
 There is no list of homework teacher by teacher for the principal or the
 admin: Rahat never watches a teacher's work item by item. They meet homework on
 a child's own page.
@@ -85,7 +105,7 @@ day, and opens the child's page at Homework.
 | Screen | For | File |
 |---|---|---|
 | Homework, a row of the side menu | Whoever sets some class homework today | `app/[school]/homework/page.tsx` |
-| Change homework | A teacher of the class, its substitute today, the admin | `app/[school]/homework/[homeworkId]/page.tsx` |
+| Change homework, with the class's children and "Not done" beside each | A teacher of the class, its substitute today, the admin | `app/[school]/homework/[homeworkId]/page.tsx` |
 | Homework, on a child's page | The readers above, once there is some | `app/[school]/students/[studentId]/page.tsx` |
 | Homework, in Your Class | The Class teacher | `app/[school]/your-class/page.tsx` |
 | Homework, on the family's page of the child | The family | `app/parent/HomeworkSection.tsx` |
@@ -94,22 +114,39 @@ The family's page reads `GET /api/parent/children/[studentId]/homework`
 (`lib/parent/homework.ts` is its contract), so the phone apps can use the same
 endpoint.
 
-## The files
+## The worksheets
 
 `homework_files` holds what is on a piece now, with its name and place, and
-keeps the row of one taken off (`removed_at`). `homework_file()` gives a
-worksheet's place only to whoever may read its piece.
+keeps the row of one taken off (`removed_at`). A worksheet goes on in two
+steps: `homeworkFileLink()` gives the browser a one-time link into the folder
+where files come up (`arriving/` in the store), and `keepHomeworkFile()` then
+reads the stored bytes there, checks they are the PDF or photo they claim to
+be, takes out of a photo what the camera wrote beside the picture, such as the
+place it was taken, puts what is left in the teacher's own upload folder,
+never over a file that is there, takes out the one that came up
+(`lib/documents/arrived-file.ts`), and records the kept one. It reaches a
+family only when the form is saved with it. A change that adds and
+takes off no worksheet leaves them as they are, also one that another teacher
+of the class added while the form was open (`changedFiles()` in
+`lib/homework/rules.ts`).
 
-The clock erases an upload no piece has used, 30 days after it arrived, and a
+It opens in the browser through `/api/homework/files/[fileId]` for staff and
+`/api/parent/children/[studentId]/homework/files/[fileId]` for a family. Both
+ask `homework_file()` as the person and fetch the bytes only once it answers
+(`lib/homework/serve-file.ts`). When it can't be opened, such as one the
+teacher has just taken off, the new tab says why in words
+(`lib/documents/refused-file.ts`). The picker, the check and the opening are
+shared with whatever else staff add for families: `components/documents/AddFiles.tsx`,
+`lib/documents/staff-files.ts` and `lib/documents/serve-upload.ts`.
+
+A file that is refused leaves the store at once, and one that came up and was
+never kept, because the page was closed first, goes a day later. The clock
+erases an upload no piece has used, 30 days after it arrived, and a
 worksheet's bytes 30 days after it was taken off or its piece was deleted
 (`documents_file_in_use()`), as it does the Workspace's uploads.
 
 ## What is not built
 
-- Adding a worksheet or a photo to a piece: the database already keeps them
-  (`homework_files`, `homework_file()`), and the screens come next.
-- The teacher's tap "Not done" beside a child: the database keeps a mark and
-  the pages that would show one are ready, and the tap itself comes next.
 - Handing finished homework in through Rahat, where a school takes it online
   too: the database keeps it (`homework_hand_in`, `hand_in_homework()`,
   migration 20261224180000) and the screens come next.
