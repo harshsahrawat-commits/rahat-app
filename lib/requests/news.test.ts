@@ -341,7 +341,7 @@ describe("a Class teacher whose own family sent the reason (#934)", () => {
   });
 
   it("tells Ms Rao no 'Rahat passed it to' line on her staff side when her family's reason moved to her as Kabir's new Class teacher", () => {
-    // Rahat never offers a parent themselves, so a reason she sends goes to the office or a co-Class teacher and
+    // Rahat never offers a parent themselves, so a reason she sends goes to the office (no co-Class teacher, #1567) and
     // reaches her by name when she takes over as Class teacher after it was sent; the line about the move is the
     // family's, on her parent side.
     const reason = request({
