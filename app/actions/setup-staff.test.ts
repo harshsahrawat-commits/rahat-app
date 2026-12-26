@@ -440,6 +440,57 @@ describe("updateStaffMember", () => {
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 
+  it("says which open paper stops a joining day moving ahead, who can sign it and who can withdraw it, under Joining day (the database's rule, #1980, 20261227190000)", async () => {
+    const refused = { code: "P0001", hint: "joining_day_signing_open", message: "a joining day moves ahead only once no open paper waits on that person" };
+    const later = { ...edit, joinedOn: "2027-01-05" };
+    // Mr Mehta (office clerk) still signs Aarav Kumar's transfer certificate, which Mrs Kapoor (principal) sent.
+    // Mrs Kapoor cannot finish it while his signature is missing (tap_to_complete() refuses, signing_not_ready),
+    // so the words send the admin to Mr Mehta to sign, or to Mrs Kapoor to withdraw it.
+    setup({
+      "staff.update": {
+        error: { ...refused, details: '{"person": "Mr Mehta", "title": "Transfer certificate", "about": "Aarav Kumar", "sender": "Mrs Kapoor", "sent": false}' },
+      },
+    });
+    expect(await updateStaffMember("sunrise", PERSON, later)).toEqual({
+      ok: false,
+      error: "Mr Mehta still signs Aarav Kumar's transfer certificate, which Mrs Kapoor sent. Mr Mehta can sign it, or Mrs Kapoor can withdraw it. Then move Mr Mehta's joining day.",
+      field: "joinedOn",
+    });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+    // Mr Rao (teacher) sent Ms Iyer's relieving letter himself, and it is still being signed.
+    setup({
+      "staff.update": { error: { ...refused, details: '{"person": "Mr Rao", "title": "Relieving letter", "about": "Ms Iyer", "sender": "Mr Rao", "sent": true}' } },
+    });
+    expect(await updateStaffMember("sunrise", PERSON, later)).toEqual({
+      ok: false,
+      error: "Mr Rao sent Ms Iyer's relieving letter, which is still being signed. Mr Rao can finish it once everyone has signed, or withdraw it now. Then move Mr Rao's joining day.",
+      field: "joinedOn",
+    });
+    // A title with a capital after its first letter keeps its letters as typed, a short form or a name alike;
+    // a paper about nobody is named by its title as typed.
+    setup({
+      "staff.update": { error: { ...refused, details: '{"person": "Mr Mehta", "title": "CBSE registration", "about": "Aarav Kumar", "sender": "Mrs Kapoor", "sent": false}' } },
+    });
+    expect(await updateStaffMember("sunrise", PERSON, later)).toMatchObject({ error: expect.stringMatching(/^Mr Mehta still signs Aarav Kumar's CBSE registration, which Mrs Kapoor sent\./) });
+    setup({
+      "staff.update": { error: { ...refused, details: '{"person": "Mr Mehta", "title": "Kendriya Vidyalaya transfer form", "about": "Aarav Kumar", "sender": "Mrs Kapoor", "sent": false}' } },
+    });
+    expect(await updateStaffMember("sunrise", PERSON, later)).toMatchObject({
+      error: expect.stringMatching(/^Mr Mehta still signs Aarav Kumar's Kendriya Vidyalaya transfer form, which Mrs Kapoor sent\./),
+    });
+    setup({
+      "staff.update": { error: { ...refused, details: '{"person": "Mr Mehta", "title": "Annual day circular", "about": null, "sender": "Mrs Kapoor", "sent": false}' } },
+    });
+    expect(await updateStaffMember("sunrise", PERSON, later)).toMatchObject({ error: expect.stringMatching(/^Mr Mehta still signs "Annual day circular", which Mrs Kapoor sent\./) });
+    // Without the detail the words still say what to do, and name nobody they were not told.
+    setup({ "staff.update": { error: refused } });
+    expect(await updateStaffMember("sunrise", PERSON, later)).toEqual({
+      ok: false,
+      error: "This person still signs, or sent, a paper that is still being signed. Once it is signed and finished, or withdrawn, move the joining day.",
+      field: "joinedOn",
+    });
+  });
+
   it("reports a row that is gone", async () => {
     setup({ "staff.update": { data: [] } });
     expect(await updateStaffMember("sunrise", PERSON, edit)).toEqual({ ok: false, error: "That is no longer there. Reload the page." });

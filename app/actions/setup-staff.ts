@@ -42,7 +42,7 @@ import { isBusKind } from "@/lib/school/bus-kinds";
 import { OFFICE_KEY } from "@/lib/school/departments";
 import { cameBackWords } from "@/lib/school/leaving-stands";
 import { isUuid } from "@/lib/school/sessions";
-import { emptyDepartmentOf, setupErrorKind } from "@/lib/school/setup-errors";
+import { emptyDepartmentOf, openPaperOf, setupErrorKind } from "@/lib/school/setup-errors";
 import type { SetupField, SetupResult, SetupResultWithNote } from "@/lib/school/setup-result";
 import { cleanName } from "@/lib/school/validate";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -135,6 +135,11 @@ function staffRefusal(
       return { ok: false, error: copy.errors.signInHandedOn, field: "email" };
     case "admin_account_stays":
       return { ok: false, error: copy.errors.adminAccountStays, field: "leftOn" };
+    case "joining_day_signing_open":
+      // A joining day moved ahead while the person still signs, or sent, an
+      // open paper (#1980, 20261227190000): the words name the paper and who
+      // can finish or withdraw it, under Joining day.
+      return { ok: false, error: copy.errors.joiningDaySigningOpen(openPaperOf(error)), field: "joinedOn" };
     case "staff_left_before_joined":
     case "invalid":
       return { ok: false, error: copy.errors.leftBeforeJoined, field: "leftOn" };

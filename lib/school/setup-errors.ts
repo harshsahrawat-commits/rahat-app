@@ -138,6 +138,9 @@ export const TRIGGER_HINTS = [
   "admin_hand_on_moved",
   // Naming a captain, by someone no longer in charge (app/actions/clubs.ts).
   "student_group_not_yours",
+  // 20261227190000: a joining day moves ahead only once no open paper waits on
+  // that person, who still signs it or sent it (#1980).
+  "joining_day_signing_open",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];
@@ -180,6 +183,40 @@ export function emptyDepartmentOf(error: { details?: string | null } | null | un
     // Not JSON: fall through.
   }
   return { department: null, key: null, from: null };
+}
+
+/**
+ * The open paper a "joining_day_signing_open" refusal is about: the person
+ * whose joining day was to move, the paper's title, whom it is about (a child
+ * or a colleague, null for a paper about nobody), its sender, and whether the
+ * person sent it. The trigger puts them in the error's detail as JSON
+ * (joining_day_waits_for_open_papers(), #1980). Nulls for anything missing or
+ * not that JSON, so the words can still be said without them.
+ */
+export function openPaperOf(error: { details?: string | null } | null | undefined): {
+  person: string | null;
+  title: string | null;
+  about: string | null;
+  sender: string | null;
+  sent: boolean | null;
+} {
+  const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
+  try {
+    const detail: unknown = JSON.parse(error?.details ?? "");
+    if (detail && typeof detail === "object" && !Array.isArray(detail)) {
+      const d = detail as Record<string, unknown>;
+      return {
+        person: text(d.person),
+        title: text(d.title),
+        about: text(d.about),
+        sender: text(d.sender),
+        sent: typeof d.sent === "boolean" ? d.sent : null,
+      };
+    }
+  } catch {
+    // Not JSON: fall through.
+  }
+  return { person: null, title: null, about: null, sender: null, sent: null };
 }
 
 export function setupErrorKind(error: DbError): SetupErrorKind {
