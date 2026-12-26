@@ -97,6 +97,7 @@ import { DEFAULT_TERMS } from "../lib/terms";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { housesOn } from "../lib/school/house-places";
 import { choosingIsOver, isLastDay } from "../lib/school/club-choices";
+import { clubsAfter, placesToSave, whichChoice, type Places } from "../lib/school/club-places";
 import { HOUSE_POINTS_MAX, HOUSE_POINTS_REASON_MAX, typedPoints } from "../lib/school/house-points";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
@@ -71125,6 +71126,60 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await change(joins(c.robotics, s.stuSec));
           await as(GPAR3);
           expect(await news(s.stuSec)).toEqual([]);
+        });
+      });
+
+      it("tomorrow, today and yesterday as the last day: the clubs wait for their places on the admin's page exactly when the database lets the draw be made and the places be given", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const round = await ask([c.chess], await day(1));
+          for (const [on, over] of [[await day(1), false], [await day(0), false], [await day(-1), true]] as const) {
+            await as(null);
+            await client.query("update club_choice_rounds set last_day = $2 where id = $1", [round, on]);
+            await as(ADM);
+            expect(choosingIsOver(on, todayInIndia()), on).toBe(over);
+            expect(await hintFrom(PLACE, [round, "[]"]), `given when the last day is ${on}`).toBe(over ? "club_round_undrawn" : "club_round_early");
+            expect(await hintFrom(DRAW, [round]), `drawn when the last day is ${on}`).toBe(over ? "no error" : "club_round_early");
+          }
+        });
+      });
+
+      it("each child ends up in the clubs Club places said before the save, with the choice it said: Aarav moved to Music by hand, Kabir left without a place, and Meera, whose family never answered, keeping her two clubs or given one", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          await as(null);
+          await placeSince(c.chess, s.stuPriA, 30);
+          for (const club of [c.chess, c.music]) await placeSince(club, s.stuPriB, 30);
+          await placeSince(c.robotics, s.stuSec, 30);
+          await client.query("update student_guardians set confirmed_at = now(), confirmed_by = $1 where id = $2", [GPAR3, s.sgSecPending]);
+          await as(ADM);
+          const round = await ask([c.chess, c.robotics, c.music], await day(3));
+          await as(GPAR);
+          await client.query(CHOOSE, [round, s.stuPriA, [c.robotics, c.music, c.chess]]);
+          await as(GPAR3);
+          await client.query(CHOOSE, [round, s.stuSec, [c.robotics, c.chess, c.music]]);
+          await drawAfter(as, round);
+          const before = [...(await listOf(round)).values()]
+            .filter((r) => [s.stuPriA, s.stuPriB, s.stuSec].includes(r.student_id))
+            .map((r) => ({ id: r.student_id, name: "", admissionNo: null, section: null, onRahat: true, offered: r.offered, clubs: r.clubs, answered: r.answered, nowIn: r.now_in, turn: r.turn }));
+          expect(before).toHaveLength(3);
+          const nameOf = new Map([[c.chess, "Chess Club"], [c.robotics, "Robotics"], [c.music, "Music"]]);
+          const lists: Places[] = [
+            { [s.stuPriA]: c.music, [s.stuSec]: null },
+            { [s.stuPriA]: null, [s.stuSec]: c.chess, [s.stuPriB]: c.robotics },
+          ];
+          for (const [i, places] of lists.entries()) {
+            await client.query("savepoint before_places");
+            await client.query(PLACE, [round, JSON.stringify(placesToSave(places))]);
+            const given = await listOf(round);
+            for (const child of before) {
+              const said = clubsAfter(child, places);
+              expect((await clubsNow(child.id)).sort(), `list ${i + 1}, ${child.id}`).toEqual(said.map((id) => nameOf.get(id)).sort());
+              const place = places[child.id];
+              if (place) expect(given.get(child.id)?.choice, `list ${i + 1}, ${child.id}`).toBe(whichChoice(child, place));
+            }
+            await client.query("rollback to savepoint before_places");
+          }
         });
       });
 

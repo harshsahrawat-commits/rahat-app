@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 // Asking the families on Club choices, on the form itself: what it starts from and what it sends (check 7
 // of the plan, "the next year Rahat starts from what the school used last", and check 8, taking turns), and
-// where the keyboard is after "Change day" is cancelled (review of #1954). The database's rules are in
+// where the keyboard is after "Change day" is cancelled (review of #1954), and what the panel offers before
+// the last day is over, after it and after the draw (review of #1955). The database's rules are in
 // supabase/rls.integration.test.ts.
 
 import { act, createElement } from "react";
@@ -122,5 +123,15 @@ describe("asking the families to choose clubs", () => {
       expect(page.querySelector("input[type=date]"), how).toBeNull();
       expect(document.activeElement?.textContent, how).toBe(copy.round.going);
     }
+  });
+
+  it("Change day goes away once the draw is made, because no family can choose after it; Give places comes only once the last day is over", () => {
+    const offers = (round: RoundView) => {
+      show({ round });
+      return [button(copy.round.change) !== undefined, page.querySelector("a[href$='/choices/places']")?.textContent ?? null];
+    };
+    expect(offers(ROUND)).toEqual([true, null]);
+    expect(offers({ ...ROUND, over: true })).toEqual([true, copy.round.give]);
+    expect(offers({ ...ROUND, over: true, drawnOn: "2027-01-06" })).toEqual([false, copy.round.give]);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/test-utils/supabase-mock";
+import { tableRows } from "@/lib/test-utils/table-rows";
 import { readChoicesPage } from "./read";
 
 /** What the page Club choices shows the admin. Who may write it is the database's (supabase/rls.integration.test.ts). */
@@ -17,19 +18,6 @@ const full: MockResponses = {
   "student_group_classes.select": paged([{ group_id: "robotics", class_level_id: "c6" }, { group_id: "robotics", class_level_id: "c7" }]),
   "class_levels.select": { data: [{ id: "c6", name: "Class VI" }, { id: "c7", name: "Class VII" }] },
   "rpc.student_group_sizes": { data: [] },
-};
-/** What a table that holds these rows answers: the filters, the order and the limit of the read itself, as the database applies them. */
-const table = (rows: readonly Record<string, unknown>[]) => (chain: CallRecord[]) => {
-  let kept = [...rows];
-  for (const { method, args } of chain) {
-    const [column, value, third] = args as [string, unknown, unknown];
-    if (method === "eq" || method === "is") kept = kept.filter((r) => r[column] === value);
-    if (method === "not") kept = kept.filter((r) => r[column] !== third);
-    if (method === "order") kept.sort((a, b) => String(a[column]).localeCompare(String(b[column])) * ((value as { ascending?: boolean } | undefined)?.ascending === false ? -1 : 1));
-    if (method === "limit") kept = kept.slice(0, column as unknown as number);
-  }
-  if (!chain.some((c) => c.method === "maybeSingle")) return { data: kept };
-  return kept.length > 1 ? { error: { message: "more than one row" } } : { data: kept[0] ?? null };
 };
 const read = (more: MockResponses = {}, today = "2026-12-22") => {
   const supabase = createMockSupabase({ responses: { ...full, ...more } });
@@ -163,14 +151,14 @@ describe("the families' choice on the page Club choices", () => {
     roundRow("other-placed", "school-2", { asked_at: "2026-11-01T05:00:00Z", placed_at: "2026-12-01T05:00:00Z" }),
     roundRow("other-going", "school-2", { asked_at: "2026-12-21T05:00:00Z", last_day: "2026-12-31" }),
   ];
-  const rounds = (...rows: Record<string, unknown>[]): MockResponses => ({ "club_choice_rounds.select": table([...rows, ...OTHER_SCHOOL]) });
+  const rounds = (...rows: Record<string, unknown>[]): MockResponses => ({ "club_choice_rounds.select": tableRows([...rows, ...OTHER_SCHOOL]) });
 
   it("shows this school's own round, neither stopped nor finished, with the clubs of that round alone: not last year's, nor the round of another school of the same admin", async () => {
     const { supabase, page } = read(
       {
         ...asked,
         ...rounds(PLACED_2025, PLACED_2026, STOPPED, GOING),
-        "club_choice_round_clubs.select": table([
+        "club_choice_round_clubs.select": tableRows([
           { round_id: "r26", student_groups: { id: "robotics", name: "Robotics", places: 30, closed_on: null } },
           { round_id: "r26", student_groups: { id: "pottery", name: "Pottery", places: 12, closed_on: "2026-07-01" } },
           { round_id: "r1", student_groups: { id: "robotics", name: "Robotics", places: 30, closed_on: null } },

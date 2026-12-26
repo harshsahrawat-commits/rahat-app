@@ -11676,13 +11676,19 @@
      "label": "Draw now, twice",
      "does": "Asks first ('Make the draw? It is made only once, and no family can choose after it.'), then puts the children whose families chose in one random order, and the page shows the list",
      "calls": "app/actions/setup-club-choices.drawClubRound",
-     "at": "app/[school]/admin/clubs/choices/places/DrawNow.tsx:37"
+     "at": "app/[school]/admin/clubs/choices/places/DrawNow.tsx:40"
+    },
+    {
+     "label": "Undo, twice",
+     "does": "Asks first ('Undo? All 2 children you changed go back to how this list began.'), then takes back every change made by hand, the ones kept in this browser too",
+     "calls": null,
+     "at": "app/[school]/admin/clubs/choices/places/PlacesManager.tsx:200"
     },
     {
      "label": "Give places, then Give now",
      "does": "Asks first ('412 children get a club, and 3 have no place. Their families read it in Rahat at once. Places are given only once; later changes are made on each club's own page.'), then saves the whole list or none of it, and opens Club choices; a list opened before families were given another day is refused, 'Families were given another day after you opened this page, so this list may be old. Reload the page.'",
      "calls": "app/actions/setup-club-choices.placeClubChildren",
-     "at": "app/[school]/admin/clubs/choices/places/PlacesManager.tsx:189"
+     "at": "app/[school]/admin/clubs/choices/places/PlacesManager.tsx:211"
     }
    ],
    "leadsTo": [

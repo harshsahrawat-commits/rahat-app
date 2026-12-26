@@ -259,7 +259,7 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
         children: (n: number) => (n === 1 ? "1 child" : `${n} children`),
         of: (n: number, places: number) => `${n} of ${places} places`,
         noPlace: "No place",
-        noPlaceHint: "Every club their families chose is full. Choose one that has room, or leave them in none.",
+        noPlaceHint: "These children have no place. Choose a club that has room, or leave them in none.",
         /** Where the school gives every place itself. */
         noPlaceYet: "Choose a club for each child, or leave them in none.",
         notAnswered: "Not answered",
@@ -276,6 +276,7 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
         keep: "No change",
         changed: (n: number) => (n === 1 ? "1 child changed by you" : `${n} children changed by you`),
         undo: "Undo",
+        undoQuestion: (n: number) => `Undo? ${n === 1 ? "The child you changed goes" : `All ${n} children you changed go`} back to how this list began.`,
         give: "Give places",
         question: (placed: number, none: number) =>
           `${placed === 1 ? "1 child gets a club" : `${placed} children get a club`}${none === 0 ? "" : none === 1 ? ", and 1 has no place" : `, and ${none} have no place`}. Their families read it in Rahat at once. Places are given only once; later changes are made on each club's own page.`,
