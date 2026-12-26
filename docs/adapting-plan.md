@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-12-26 at 9f28bdc1
+verified: 2026-12-26 at 0ebb44ad
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -1038,9 +1038,12 @@ teacher, and is Finance switched on with someone in it who can sign in
   and the columns that find the row, a plain line for the Rahat team ("Added
   Mrs Sharma to the staff"), and the row before (none when the batch added
   it) and after; a row that names a school names this one. Nothing in it changes but the outcome of putting back, filled
-  once: put back, or left as it was because it changed since (a column the
+  once: put back, left as it was because it changed since (a column the
   table gained after the row was saved counts as a change only once it holds
-  a value: `sameAsApplied()` in `lib/adapting/apply-db.ts`). It never names
+  a value: `sameAsApplied()` in `lib/adapting/apply-db.ts`), or `kept` on
+  purpose, with the reason in plain words beside it in `put_back_why`
+  (migration `20261224120000_why_a_put_back_plan_left_a_record.sql`, #1116);
+  only a `kept` row carries a reason, and always one. It never names
   a case table or the team's list, and a row carrying another school's id is
   refused. Both are case tables like A1's: nobody holds a right on them, the
   team reads them through `case_rows()`, and nothing on a screen adds to them.
@@ -1133,8 +1136,8 @@ the loader's connection that refuses any database not on this machine.
   depends on it: a member who holds one of Finance's jobs, the last member
   of a Finance that stays on, a Finance one of whose members holds one of
   its jobs or that another department now sends its work to. Such a row is
-  not marked yet, because the record has no value for it; a value and the
-  why come in a migration before A13 (#1116). Applied again, a line whose words still
+  not marked yet: the record has `kept` and the why for it, and putting back
+  starts writing them in the change after that migration (#1116). Applied again, a line whose words still
   stand from the time before, as applied, is not added twice. The go-ahead
   cannot be taken back while the plan stands applied (the plan's page says
   to put it back first).
