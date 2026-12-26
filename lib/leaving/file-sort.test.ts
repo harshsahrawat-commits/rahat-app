@@ -11,7 +11,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 const { mockCreate, MockAPIError } = vi.hoisted(() => {
-  class MockAPIError extends Error {}
+  class MockAPIError extends Error {
+    constructor(
+      message: string,
+      readonly status?: number,
+    ) {
+      super(message);
+    }
+  }
   return { mockCreate: vi.fn(), MockAPIError };
 });
 vi.mock("@anthropic-ai/sdk", () => {
@@ -229,6 +236,19 @@ describe("check 16: a file Rahat is not sure of is marked not sure, so it goes a
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     expect(await sortWorkingFile(LEAVER, PARTS, WORKSHEETS)).toMatchObject({ partKey: null, unsure: "no_key" });
     expect(mockCreate).toHaveBeenCalledTimes(3);
+  });
+
+  it("says when Claude could not be asked, and leaves a call with no answer in time as the file's own failure, since a long file does that too", async () => {
+    mockCreate.mockRejectedValueOnce(new MockAPIError("Your credit balance is too low to access the Anthropic API.", 400));
+    expect(await sortWorkingFile(LEAVER, PARTS, WORKSHEETS)).toMatchObject({ unsure: "failed", trouble: "credit" });
+    mockCreate.mockRejectedValueOnce(new MockAPIError("Overloaded", 529));
+    expect(await sortWorkingFile(LEAVER, PARTS, WORKSHEETS)).toMatchObject({ unsure: "failed", trouble: "down" });
+    mockCreate.mockRejectedValueOnce(new MockAPIError("The PDF specified was not valid.", 400));
+    expect(await sortWorkingFile(LEAVER, PARTS, WORKSHEETS)).not.toHaveProperty("trouble");
+    for (const slow of [new MockAPIError("timeout_error", 504), new MockAPIError("Request timed out.")]) {
+      mockCreate.mockRejectedValueOnce(slow);
+      expect(await sortWorkingFile(LEAVER, PARTS, WORKSHEETS)).not.toHaveProperty("trouble");
+    }
   });
 
   it("asks nothing when she has no parts, or the file is too long to read", async () => {

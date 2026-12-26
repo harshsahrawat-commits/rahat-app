@@ -193,6 +193,21 @@ describe("a review whose batch could not be sent", () => {
     expect(startReview).not.toHaveBeenCalled();
   });
 
+  it("waits, with no send counted, while Claude cannot be asked: no credit, a bad key, too many calls or an overload", async () => {
+    vi.mocked(startReview).mockResolvedValue({ ok: false, reason: "waiting" });
+    const { db, writes } = fakeDb({ open: inFlight({ batch_id: null, batch_sent_at: null, sends: MAX_SENDS - 1 }) });
+    expect(await run(db)).toMatchObject({ did: "nothing", reason: "waiting", errors: 1 });
+    expect(writes.updates).toEqual([{ batch_id: null, batch_sent_at: null, reason: "waiting" }]);
+  });
+
+  it("counts the sends again once the review is more than fourteen days old, so one review never holds the later ones back for good", async () => {
+    vi.mocked(startReview).mockResolvedValue({ ok: false, reason: "waiting" });
+    const old = new Date(NOW - 15 * 24 * 60 * 60_000).toISOString().slice(0, 10);
+    const { db, writes } = fakeDb({ open: inFlight({ review: { ...REVIEW, reviewOf: old }, batch_id: null, batch_sent_at: null, sends: MAX_SENDS - 1 }) });
+    expect(await run(db)).toMatchObject({ did: "failed", reason: "not_sent" });
+    expect(writes.updates[0]).toEqual({ sends: MAX_SENDS, batch_id: null, batch_sent_at: null });
+  });
+
   it("fails at once when sending again could change nothing", async () => {
     vi.mocked(startReview).mockResolvedValue({ ok: false, reason: "too_big" });
     const { db, writes } = fakeDb({ open: inFlight({ batch_id: null, batch_sent_at: null, sends: 0 }) });

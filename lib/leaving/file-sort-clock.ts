@@ -14,6 +14,12 @@
  * hours, well before her last day (a file costs about half a US cent; the
  * owner's paid runs of 12 December 2026 cost US$0.26 for sixty). The tokens
  * the calls took are counted in the run's summary, as the spend note.
+ * A file Claude could not be asked about (no credit, a bad key, too many calls,
+ * Anthropic down) is kept as nothing, so none of its three tries is used and it
+ * is listed again next hour (#1816); no credit and a bad key also end the
+ * hour's sorting, since the next file would meet the same. One Anthropic failed
+ * on while it answered another file that hour does use a try, so a file that
+ * always fails there is not sent every hour.
  * Counts only, never a name or a file's words. Nothing here throws.
  */
 
@@ -56,9 +62,9 @@ export type FileSortClock = {
   notSure: number;
   /** Files whose answer could not be kept (the database refused it). */
   failed: number;
-  /** Files whose download or sort failed, kept as failed for the next hour to try again (three tries a version). */
+  /** Files whose download or sort failed, for the next hour to try again: kept as failed (three tries a version), or not kept when Claude could not be asked. */
   callsFailed: number;
-  /** Files left for the next hour because the hour's time ran out. */
+  /** Files left for the next hour because the hour's time ran out, or Claude was refusing every call. */
   waiting: number;
   inputTokens: number;
   outputTokens: number;
@@ -111,6 +117,20 @@ export async function runFileSortClock(db: Db, deps: FileSortDeps): Promise<File
     return { ...r, listFailed: true };
   }
   const files = list.data ?? [];
+  const FAILED: Answer = { partKey: null, reason: "", pieces: [], unsure: "failed" };
+  const keep = (f: FileToSort, a: Answer) =>
+    db.rpc("save_file_sort", {
+      p_school: f.school_id,
+      p_leaver: f.leaver_id,
+      p_document: f.document_id,
+      p_version: f.version_no,
+      p_part_key: a.partKey,
+      p_reason: a.reason,
+      p_unsure: a.partKey === null ? (a.unsure ?? "model") : null,
+      p_pieces: a.pieces.map((p) => ({ partKey: p.partKey, passage: p.passage, reason: p.reason })),
+    });
+  let answered = false;
+  const down: FileToSort[] = [];
   for (const [i, f] of files.entries()) {
     if (Date.now() >= deps.stopBy) {
       r.waiting = files.length - i;
@@ -122,39 +142,40 @@ export async function runFileSortClock(db: Db, deps: FileSortDeps): Promise<File
     try {
       answer = await answerBefore(deps.endBy, answerOf(f, deps));
     } catch {
-      answer = { partKey: null, reason: "", pieces: [], unsure: "failed" };
+      answer = FAILED;
     }
+    answered ||= answer.usage !== undefined;
     r.inputTokens += answer.usage?.inputTokens ?? 0;
     r.outputTokens += answer.usage?.outputTokens ?? 0;
+    if (answer.trouble) {
+      r.callsFailed += 1;
+      if (answer.trouble === "down") down.push(f);
+      if (answer.trouble === "down" || answer.trouble === "busy") continue;
+      r.waiting = files.length - i - 1;
+      break;
+    }
     // A passage longer than the database keeps fails a check like any other:
     // the file is not sure and goes as before, its other passages still go.
     if (answer.pieces.some((p) => p.passage.length > PASSAGE_MAX)) {
       answer = { ...answer, partKey: null, unsure: "check", pieces: answer.pieces.filter((p) => p.passage.length <= PASSAGE_MAX) };
     }
-    const keep = (a: typeof answer) =>
-      db.rpc("save_file_sort", {
-        p_school: f.school_id,
-        p_leaver: f.leaver_id,
-        p_document: f.document_id,
-        p_version: f.version_no,
-        p_part_key: a.partKey,
-        p_reason: a.reason,
-        p_unsure: a.partKey === null ? (a.unsure ?? "model") : null,
-        p_pieces: a.pieces.map((p) => ({ partKey: p.partKey, passage: p.passage, reason: p.reason })),
-      });
-    const saved = await keep(answer);
+    const saved = await keep(f, answer);
     if (saved.error) {
       console.error("[clock] keeping a file's sort failed:", saved.error.code, saved.error.message);
       r.failed += 1;
       // Kept as failed instead, so the file counts against its three tries and
       // a refused answer is not paid for again every hour until her last day.
-      await keep({ partKey: null, reason: "", pieces: [], unsure: "failed" });
+      await keep(f, FAILED);
       continue;
     }
     if (saved.data !== true) continue;
     if (answer.unsure === "failed") r.callsFailed += 1;
     else if (answer.partKey === null) r.notSure += 1;
     else r.sorted += 1;
+  }
+  for (const f of answered ? down : []) {
+    const saved = await keep(f, FAILED);
+    if (saved.error) console.error("[clock] counting a file's failed try failed:", saved.error.code, saved.error.message);
   }
   const problems = [
     r.listFailed ? "the list of files to sort could not be read" : null,

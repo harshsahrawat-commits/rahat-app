@@ -30,7 +30,7 @@ import Anthropic, { AnthropicError } from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import sharp from "sharp";
 import { z } from "zod";
-import { noteClaudeFailure } from "@/lib/claude-credit";
+import { noteClaudeFailure, type ClaudeTrouble } from "@/lib/claude-credit";
 import { FILE_SORT_EFFORT, FILE_SORT_MODEL } from "@/lib/ai-models";
 import { PHOTO_LONG_EDGE } from "@/lib/calendar/planner-reader";
 
@@ -56,6 +56,8 @@ export type FileSort = {
   reason: string;
   pieces: SortedPiece[];
   unsure: Unsure | null;
+  /** Why Claude could not be asked, when the reason is Rahat's account or Anthropic and not this file. */
+  trouble?: ClaudeTrouble;
   /** The tokens the call took, for the cost a by-hand run reports. */
   usage?: { inputTokens: number; outputTokens: number };
 };
@@ -211,8 +213,11 @@ export async function sortWorkingFile(leaverName: string, parts: readonly SortPa
     if (!answer) return { ...unsure("failed"), usage };
     return { ...checkSort(file, parts, format.parse(answer.text)), usage };
   } catch (e) {
-    noteClaudeFailure(e);
+    const trouble = noteClaudeFailure(e);
     console.error("[file-sort] sorting failed:", e instanceof Anthropic.APIError || e instanceof AnthropicError ? e.message : "unknown error");
-    return unsure("failed");
+    // No answer in time (the client's limit, a 504, a dropped connection) may
+    // be a long file, and is paid for, so it counts as a try of this file.
+    if (trouble === null || (trouble === "down" && e instanceof Anthropic.APIError && (e.status === undefined || e.status === 504))) return unsure("failed");
+    return { ...unsure("failed"), trouble };
   }
 }

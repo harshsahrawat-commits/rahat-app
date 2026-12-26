@@ -140,6 +140,42 @@ describe("Rahat sorting a leaver's working files on its clock", () => {
     expect(vi.mocked(console.log).mock.calls.map((c) => c.join(" ")).join("\n")).toContain("1 files could not be read or sorted");
   });
 
+  it("Mrs Gupta's files are not counted as tried in an hour without credit: nothing is kept, and the rest wait for the next hour", async () => {
+    for (const trouble of ["credit", "setup"] as const) {
+      const { db, saves } = dbWith({ data: [file(), file({ document_id: "doc-2" }), file({ document_id: "doc-3" })], error: null });
+      const sort = vi.fn(async (): Promise<FileSort> => ({ partKey: null, reason: "", pieces: [], unsure: "failed", trouble }));
+      const r = await runFileSortClock(db, deps({ sort }));
+      expect(sort).toHaveBeenCalledTimes(1);
+      expect(saves()).toEqual([]);
+      expect(r).toMatchObject({ callsFailed: 1, waiting: 2 });
+      expect(fileSortOutcome(r)).toBe("failed");
+    }
+  });
+
+  const missed = (trouble: FileSort["trouble"]): FileSort => ({ partKey: null, reason: "", pieces: [], unsure: "failed", trouble });
+
+  it("goes on to the next file when Claude was busy or down for one, and counts none as tried when Claude answered nobody that hour", async () => {
+    for (const trouble of ["busy", "down"] as const) {
+      const { db, saves } = dbWith({ data: [file(), file({ document_id: "doc-2" })], error: null });
+      const sort = vi.fn(async () => missed(trouble));
+      const r = await runFileSortClock(db, deps({ sort }));
+      expect(sort).toHaveBeenCalledTimes(2);
+      expect(saves()).toEqual([]);
+      expect(r).toMatchObject({ callsFailed: 2, waiting: 0 });
+    }
+  });
+
+  it("counts a try of a file Claude's service failed on while it answered another that hour, so a file that always fails is not sent every hour", async () => {
+    const { db, saves } = dbWith({ data: [file(), file({ document_id: "doc-2" })], error: null });
+    const r = await runFileSortClock(db, deps({ sort: vi.fn().mockResolvedValueOnce(missed("down")).mockResolvedValueOnce(SORTED) }));
+    expect(saves().map((s) => [s.p_document, s.p_unsure])).toEqual([["doc-2", null], ["doc-1", "failed"]]);
+    expect(r).toMatchObject({ sorted: 1, callsFailed: 1 });
+    // Too many calls says nothing about the file.
+    const busy = dbWith({ data: [file(), file({ document_id: "doc-2" })], error: null });
+    await runFileSortClock(busy.db, deps({ sort: vi.fn().mockResolvedValueOnce(missed("busy")).mockResolvedValueOnce(SORTED) }));
+    expect(busy.saves().map((s) => s.p_document)).toEqual(["doc-2"]);
+  });
+
   it("calls an hour partial when some of Claude's calls failed and others were kept", async () => {
     const { db } = dbWith({ data: [file(), file({ document_id: "doc-2" })], error: null });
     const sort = vi.fn().mockResolvedValueOnce(SORTED).mockResolvedValueOnce({ partKey: null, reason: "", pieces: [], unsure: "failed" });
