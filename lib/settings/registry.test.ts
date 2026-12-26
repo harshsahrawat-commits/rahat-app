@@ -11,7 +11,7 @@ import {
 } from "./registry";
 
 describe("the settings registry", () => {
-  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step, the notice period's three, a family's days after their child leaves (#1187), a long leave's plan and who may collect a child early", () => {
+  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step, the notice period's three, a family's days after their child leaves (#1187), a long leave's plan who may collect a child early and private visits to the medical room", () => {
     expect(SETTING_KEYS).toEqual([
       "term_for_class",
       "term_for_section",
@@ -29,6 +29,7 @@ describe("the settings registry", () => {
       "family_leaver_access_days",
       "long_leave_plan_days",
       "early_collection",
+      "private_visits_from_age",
     ]);
   });
 
@@ -37,7 +38,7 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, and to early collection off until the school names who may collect", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, and to a family told of every visit to the medical room", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
@@ -55,6 +56,7 @@ describe("the settings registry", () => {
       familyLeaverAccessDays: 90,
       longLeavePlanDays: 15,
       earlyCollection: null,
+      privateVisitsFromAge: null,
     });
   });
 });
@@ -195,6 +197,15 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     expect(parseSettingInput("long_leave_plan_days", "two weeks")).toEqual({ ok: false, reason: "not_a_whole_number" });
   });
 
+  it("accepts private visits to the medical room only from a whole age of 10 to 18, and an empty box means none are private", () => {
+    for (const v of [10, 13, 18]) expect(isValidSettingValue("private_visits_from_age", v), String(v)).toBe(true);
+    for (const v of [0, 9, 19, 12.5, "13", null]) expect(isValidSettingValue("private_visits_from_age", v), String(v)).toBe(false);
+    expect(parseSettingInput("private_visits_from_age", "13")).toEqual({ ok: true, value: 13 });
+    expect(parseSettingInput("private_visits_from_age", "")).toEqual({ ok: true, value: null });
+    expect(parseSettingInput("private_visits_from_age", "9")).toEqual({ ok: false, reason: "out_of_range" });
+    expect(parseSettingInput("private_visits_from_age", "Class 8")).toEqual({ ok: false, reason: "not_a_whole_number" });
+  });
+
   it("refuses a setting it does not know", () => {
     expect(isValidSettingValue("colour", "red")).toBe(false);
   });
@@ -224,6 +235,7 @@ describe("settingsFromRows", () => {
         { key: "family_leaver_access_days", value: 30 },
         { key: "long_leave_plan_days", value: 10 },
         { key: "early_collection", value: "parents_only" },
+        { key: "private_visits_from_age", value: 13 },
       ]),
     ).toEqual({
       termForClass: "Grade",
@@ -242,6 +254,7 @@ describe("settingsFromRows", () => {
       familyLeaverAccessDays: 30,
       longLeavePlanDays: 10,
       earlyCollection: "parents_only",
+      privateVisitsFromAge: 13,
     });
   });
 
