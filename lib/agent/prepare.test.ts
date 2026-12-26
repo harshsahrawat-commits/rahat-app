@@ -44,6 +44,8 @@ describe("preparing replies on arrival", () => {
         note: expect.stringContaining(`read_message (id ${convo(1).id})`),
       },
     ]);
+    const { words, note } = d.runs[0] as { words: string; note: string };
+    for (const asker of [convo(1).title, "Sunita", "Mehta"]) expect(`${words} ${note}`).not.toContain(asker);
   });
 
   it("starts nothing when nothing waits, reading no cards or runs", async () => {

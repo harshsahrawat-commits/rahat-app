@@ -489,6 +489,33 @@ describe("Rahat's socket", () => {
     expect(away.mem.runs[0]).toMatchObject({ startedBy: "while_away" });
   });
 
+  it("tells the model again which conversation a prepared reply's chat is about, when the preparation failed and the person asks to try again", async () => {
+    const about = "eeeeeeee-0000-4000-8000-000000000001";
+    let briefed = 0;
+    const { mem, model, run } = setup([{ text: "Here is a reply." }, { text: "Nobody." }], {
+      briefing: async () => {
+        briefed += 1;
+        if (briefed === 1) throw new Error("the school could not be read");
+        return { cached: "RULES AND SCHOOL", person: "You are answering Ritu Sharma, Teacher." };
+      },
+    });
+    const ahead = { title: "Reply to Meera Iyer: Hindi test chapters", note: "Rahat is preparing this reply by itself.", startedBy: "on_arrival" as const, about };
+    await run({ words: "Prepare my reply to this message.", ahead });
+    expect(mem.runs[0].end).toMatchObject({ outcome: "failed" });
+    expect(model.doStreamCalls).toHaveLength(0);
+
+    await run({ words: "try again", chatId: mem.chats[0].id });
+    const told = String(model.doStreamCalls[0].prompt[1].content);
+    expect(told).toContain(`read_message (id ${about})`);
+    // By id alone: the title and the name are the asker's words.
+    expect(told).not.toContain("Meera");
+    expect(told).not.toContain("Hindi test");
+
+    // A chat the person started themselves is told of none.
+    await run();
+    expect(String(model.doStreamCalls[1].prompt[1].content)).toBe("You are answering Ritu Sharma, Teacher.");
+  });
+
   it("tells the model which document is open on the person's screen, after their line, and asks anyway when that read fails", async () => {
     const note = 'On screen: the person asked this on the page of "4-A marks, UT1 and UT2" (Rahat sheet), which they are editing now.';
     const screen = vi.fn(async () => note);

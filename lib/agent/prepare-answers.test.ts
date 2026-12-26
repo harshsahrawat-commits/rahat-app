@@ -42,6 +42,8 @@ describe("drafting the office's answers on arrival", () => {
         note: expect.stringContaining("answer_admission_question for application NUR-0001"),
       },
     ]);
+    const { words, note } = d.runs[0] as { words: string; note: string };
+    expect(`${words} ${note}`).not.toContain("Child 1");
   });
 
   it("starts nothing when nothing is due, reading no cards or runs", async () => {

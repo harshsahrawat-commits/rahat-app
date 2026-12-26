@@ -257,7 +257,7 @@ describe("my_messages and read_message", () => {
     const as = (name: string) => requestTools({ ...ctx, who: { admin: true, codes: [] } }, r).find((t) => t.name === name)!;
     const listed = (await as("my_messages").run({ open: true }, undefined)).output as { conversations: { yourTurn?: boolean }[] };
     expect(listed.conversations[0]?.yourTurn).toBe(true);
-    expect((await as("read_message").run({ id: REQ }, undefined)).output).toMatchObject({ yourTurn: true });
+    expect((await as("read_message").run({ id: REQ }, undefined)).output).toMatchObject({ yourTurn: true, askedBy: "a child's parent" });
   });
 
   it("lists the person's conversations with whom, the child, whose turn it is, and buttons to open them", async () => {
@@ -291,6 +291,7 @@ describe("my_messages and read_message", () => {
       title: "Take 4-A's register today?",
       kind: "a question",
       withWhom: "From Ritu Sharma",
+      askedBy: "a colleague",
       state: "Open",
       yourTurn: true,
       messages: [{ from: "Ritu Sharma", words: "I'm unwell. Could you take 4-A's register today?", at: "2026-11-10T02:20:00Z" }],

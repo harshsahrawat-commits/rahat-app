@@ -48,7 +48,7 @@ export const PREPARED_WORDS = {
   intro: "Read it, change it if you like, and send it. Nothing goes until you press Send. Decline it to write your own reply instead.",
   /** The chat it is kept in, in Your chats. */
   chatTitle: (to: string, title: string) => `Reply to ${to}: ${title}`,
-  /** Rahat's own question in that chat: the same words every time, since the title and the name are the asker's to write. */
+  /** Rahat's own question in that chat: the same words every time, since the title and the name are the asker's to write. Which message it is goes beside it, by id (lib/agent/records.ts, StoredAbout). */
   question: "Prepare my reply to this message.",
 } as const;
 

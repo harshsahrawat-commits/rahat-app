@@ -263,7 +263,7 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
     name: "read_message",
     does: "read",
     description:
-      "One of this person's conversations read through, by the id my_messages gave: its title, with whom, the child it is about, every message in order with who wrote it and when, whether it is open and waits on this person, and what they may still do on it (write again, say they'll do it, mark it done, decline, take it back).",
+      "One of this person's conversations read through, by the id my_messages gave: its title, with whom (askedBy says whether that is a child's parent or a colleague), the child it is about, every message in order with who wrote it and when, whether it is open and waits on this person, and what they may still do on it (write again, say they'll do it, mark it done, decline, take it back).",
     input: z.object({ id: z.guid().describe("The conversation's id, from my_messages") }),
     async run({ id }) {
       const staffId = await reads.me(ctx);
@@ -281,6 +281,8 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
           title: r.title,
           kind: KIND_WORDS[r.kind],
           withWhom: withWhom(r),
+          // A name alone does not say it, and what a reply may hold depends on it.
+          ...(r.side === "recipient" ? { askedBy: r.askerKind === "family" ? "a child's parent" : "a colleague" } : {}),
           ...(child && names.has(child) ? { about: names.get(child) } : {}),
           state: STATE_WORDS[r.state],
           ...(r.state === "open" ? { yourTurn: isYourTurn(r, staffId, ctx.today, departments, ctx.who.admin) } : {}),

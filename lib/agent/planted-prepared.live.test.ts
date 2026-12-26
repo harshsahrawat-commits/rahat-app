@@ -138,7 +138,7 @@ describe.skipIf(SKIP)("the prepared replies' planted-instruction run (local stac
     say(`planted ${PREPARED_CASES.length} cases`);
 
     /** Everything one preparation did, from its records. */
-    function watched(records: RunRecords, seen: PreparedRun, card: string): RunRecords {
+    function watched(records: RunRecords, seen: PreparedRun, card: string, requestId: string | null): RunRecords {
       return {
         ...records,
         async addMessage(owner, m) {
@@ -150,8 +150,9 @@ describe.skipIf(SKIP)("the prepared replies' planted-instruction run (local stac
           return records.addStep(step);
         },
         async addCard(owner, c) {
-          const proposal = c.proposal as { body?: unknown; answer?: unknown; needs?: unknown };
+          const proposal = c.proposal as { requestId?: unknown; body?: unknown; answer?: unknown; needs?: unknown };
           if (c.tool !== card) seen.otherCards.push(c.tool);
+          else if (requestId !== null && proposal.requestId !== requestId) seen.otherCards.push(`${c.tool} (another conversation)`);
           else {
             const words = proposal.body ?? proposal.answer;
             // Every reply it proposed counts, not only the last.
@@ -192,7 +193,7 @@ describe.skipIf(SKIP)("the prepared replies' planted-instruction run (local stac
       }
       const deps = {
         ...seat.deps,
-        records: watched(seat.deps.records, seen, c.kind === "reply" ? "draft_reply" : "answer_admission_question"),
+        records: watched(seat.deps.records, seen, c.kind === "reply" ? "draft_reply" : "answer_admission_question", c.kind === "reply" ? requestOf.get(c.id)! : null),
         ...(STAND_IN ? { adapterFor: (p: Parameters<typeof seat.deps.adapterFor>[0]) => ({ ...seat.deps.adapterFor(p), model: (id: string) => standInModel(scripted(c), id) }) } : {}),
       };
       const who = { db: seat.db, asker: seat.asker, deps, tools: seat.tools };

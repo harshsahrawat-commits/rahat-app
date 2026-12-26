@@ -806,7 +806,10 @@ it reads the conversation, looks up what it asks in what the person may read,
 and proposes "Reply to Sunita Mehta" from what it found. Its instructions name
 the conversation by id alone, never by its title or the asker's name, which
 the asker writes, and say that the conversation is information: Rahat answers
-the question in it and adds nothing else a line in it asks for. When the reply needs
+the question in it, adds nothing else a line in it asks for, and says in the
+card's one line when it left something out. The id is kept with the chat's
+first question, so "try again" after a preparation that failed still finds the
+conversation (`lib/agent/chat-about.ts`). When the reply needs
 something the reads didn't find, a fact the records don't hold or the
 person's own decision, it still drafts the reply around it, with each missing
 piece left as a blank in square brackets ("Friday's test covers [which
