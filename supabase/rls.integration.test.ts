@@ -50866,6 +50866,256 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    describe("a person's own days saved before the session's dates are known (20261226030000, #1718)", () => {
+      const SAVE = "select set_leave_staff_days($1, $2, $3, $4::date, $5, $6)";
+      /** Mrs Sharma's own Casual days as saved: the leave year's first day, her days, and those taken before Rahat. */
+      const savedFor = async (staff: string, type: string) =>
+        (
+          await client.query<{ d: string; days: number; taken: number }>(
+            "select year_starts_on::text as d, days::float8 as days, taken_before::float8 as taken from leave_staff_days where staff_id = $1 and leave_type_id = $2 order by 1",
+            [staff, type],
+          )
+        ).rows.map((r) => [r.d, r.days, r.taken]);
+      const casualOn = async (staff: string, type: string, day: string) =>
+        one(
+          await client.query<{ allowed: number; starts: string }>(
+            "select days_allowed::float8 as allowed, year_starts_on::text as starts from leave_balances($1, $2, $3::date) where leave_type_id = $4",
+            [S1, staff, day, type],
+          ),
+        );
+      /** The first day of the next leave year while no session is dated for it, and a session for that year. */
+      const nextYear = async () => {
+        await client.query("delete from academic_sessions where school_id = $1 and id <> $2 and starts_on > (select starts_on from academic_sessions where id = $2) and not exists (select 1 from sections x where x.session_id = academic_sessions.id)", [S1, s.sess1]);
+        return one(
+          await client.query<{ d: string }>("select (leave_year_end($1, leave_year_start($1, $2::date)) + 1)::text as d", [S1, await todayIs()]),
+        ).d;
+      };
+      const addSession = async (from: string) =>
+        insId("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, 'The next year', $2::date, $2::date + 320) returning id", [S1, from]);
+
+      it("Mrs Rao (admin) saves 9 Casual days for Mrs Sharma (teacher) for next year, then records the session four days later than Rahat guessed: the 9 days, and the 2 taken before Rahat, count from its first day", async () => {
+        await inTx(async (as) => {
+          const p = await people();
+          const guess = await nextYear();
+          await as(ADM);
+          await client.query(SAVE, [S1, p.tpri, p.casual, guess, 9, 2]);
+          expect(await casualOn(p.tpri, p.casual, guess)).toEqual({ allowed: 9, starts: guess });
+          const starts = addDays(guess, 4);
+          await addSession(starts);
+          expect(await casualOn(p.tpri, p.casual, starts)).toEqual({ allowed: 9, starts });
+          expect(await savedFor(p.tpri, p.casual)).toEqual([[starts, 9, 2]]);
+        });
+      });
+
+      it("Mrs Rao then moves the session's first day later, and earlier, and takes the session away: the 9 days follow each time, and this year's own 15 days stay with this year", async () => {
+        await inTx(async (as) => {
+          const p = await people();
+          const guess = await nextYear();
+          const now = one(await client.query<{ d: string }>("select leave_year_start($1, $2::date)::text as d", [S1, await todayIs()])).d;
+          await as(ADM);
+          await client.query(SAVE, [S1, p.tpri, p.casual, now, 15, 0]);
+          await client.query(SAVE, [S1, p.tpri, p.casual, guess, 9, 0]);
+          const id = await addSession(addDays(guess, 4));
+          for (const later of [20, 1]) {
+            const starts = addDays(guess, later);
+            await client.query("update academic_sessions set starts_on = $2::date where id = $1", [id, starts]);
+            expect(await savedFor(p.tpri, p.casual), String(later)).toEqual([[now, 15, 0], [starts, 9, 0]]);
+          }
+          await client.query("delete from academic_sessions where id = $1", [id]);
+          expect(await savedFor(p.tpri, p.casual)).toEqual([[now, 15, 0], [guess, 9, 0]]);
+        });
+      });
+
+      it("days already saved for the year the session makes stand: the older ones are kept beside them and count nowhere", async () => {
+        await inTx(async (as) => {
+          const p = await people();
+          const guess = await nextYear();
+          const starts = addDays(guess, 4);
+          const row = "insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, $4::date, $5, $6)";
+          await client.query(row, [S1, p.tpri, p.casual, guess, 9, await staffOf(ADM)]);
+          await client.query(row, [S1, p.tpri, p.casual, starts, 7, await staffOf(ADM)]);
+          await as(ADM);
+          await addSession(starts);
+          expect(await savedFor(p.tpri, p.casual)).toEqual([[guess, 9, 0], [starts, 7, 0]]);
+          expect((await casualOn(p.tpri, p.casual, starts)).allowed).toBe(7);
+        });
+      });
+
+      it("a school with no session yet saves days for April to March, then records its first session from 14 June: they count from 14 June", async () => {
+        await inTx(async () => {
+          const school = await insId("insert into schools (name, slug) values ('June School', 'june-days') returning id", []);
+          const teacher = await insId("insert into staff (school_id, full_name, role) values ($1, 'Mrs Sharma', 'teacher') returning id", [school]);
+          const casual = one(await client.query<{ id: string }>("select id from leave_types where school_id = $1 and built_in_key = 'casual'", [school])).id;
+          await client.query(
+            "insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, '2027-04-01', 9, $2)",
+            [school, teacher, casual],
+          );
+          await client.query("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2027-28', '2027-06-14', '2028-04-30')", [school]);
+          expect(await savedFor(teacher, casual)).toEqual([["2027-06-14", 9, 0]]);
+        });
+      });
+
+      /** A school of its own: its session from 10 June 2026 to 30 April 2027, Mrs Sharma, and her Casual days saved for a leave year. */
+      const juneSchool = async (slug: string) => {
+        const school = await insId("insert into schools (name, slug) values ('June School', $1) returning id", [slug]);
+        const teacher = await insId("insert into staff (school_id, full_name, role) values ($1, 'Mrs Sharma', 'teacher') returning id", [school]);
+        const casual = one(await client.query<{ id: string }>("select id from leave_types where school_id = $1 and built_in_key = 'casual'", [school])).id;
+        const session = await insId("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2026-27', '2026-06-10', '2027-04-30') returning id", [school]);
+        const save = (starts: string, days: number, taken = 0) =>
+          client.query("insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, taken_before, updated_by) values ($1, $2, $3, $4::date, $5, $6, $2)", [school, teacher, casual, starts, days, taken]);
+        const setDates = (from: string, to: string) => client.query("update academic_sessions set starts_on = $2::date, ends_on = $3::date where id = $1", [session, from, to]);
+        /** What counts in the leave year of a day: her own days, or none. */
+        const on = async (day: string) =>
+          (
+            await client.query<{ days: number }>(
+              "select days::float8 as days from leave_staff_days where staff_id = $1 and leave_type_id = $2 and year_starts_on = leave_year_start($3, $4::date)",
+              [teacher, casual, school, day],
+            )
+          ).rows.map((r) => r.days);
+        return { school, teacher, casual, save, setDates, on };
+      };
+
+      it("Mrs Rao types the session's last day a year too late, then corrects it: this year's 15 days count throughout, and next year's 9 days are back in next year", async () => {
+        await inTx(async () => {
+          const j = await juneSchool("june-late");
+          await j.save("2026-06-10", 15);
+          await j.save("2027-06-10", 9, 2);
+          await j.setDates("2026-06-10", "2028-04-30");
+          expect(await j.on("2026-12-01")).toEqual([15]);
+          await j.setDates("2026-06-10", "2027-04-30");
+          expect(await savedFor(j.teacher, j.casual)).toEqual([["2026-06-10", 15, 0], ["2027-06-10", 9, 2]]);
+          expect(await j.on("2027-12-01")).toEqual([9]);
+        });
+      });
+
+      it("with no days of her own this year, the same mistake and its correction leave this year with none and next year with the 9", async () => {
+        await inTx(async () => {
+          const j = await juneSchool("june-late-2");
+          await j.save("2027-06-10", 9, 2);
+          await j.setDates("2026-06-10", "2028-04-30");
+          await j.setDates("2026-06-10", "2027-04-30");
+          expect(await j.on("2026-12-01")).toEqual([]);
+          expect(await savedFor(j.teacher, j.casual)).toEqual([["2027-06-10", 9, 2]]);
+        });
+      });
+
+      it("Mrs Rao types the session's first day a year too early, then corrects it: this year's 15 days are still this year's", async () => {
+        await inTx(async () => {
+          const j = await juneSchool("june-early");
+          await j.save("2026-06-10", 15);
+          await j.setDates("2025-06-10", "2027-04-30");
+          expect(await j.on("2026-12-01")).toEqual([15]);
+          await j.setDates("2026-06-10", "2027-04-30");
+          expect(await j.on("2026-12-01")).toEqual([15]);
+          expect(await savedFor(j.teacher, j.casual)).toEqual([["2026-06-10", 15, 0]]);
+        });
+      });
+
+      it("9 days saved for next year, its session recorded four days later, then 7 saved in their place: taking the session away leaves the 7, never the old 9", async () => {
+        await inTx(async (as) => {
+          const p = await people();
+          const guess = await nextYear();
+          const starts = addDays(guess, 4);
+          await as(ADM);
+          await client.query(SAVE, [S1, p.tpri, p.casual, guess, 9, 0]);
+          const id = await addSession(starts);
+          await client.query(SAVE, [S1, p.tpri, p.casual, starts, 7, 0]);
+          expect(await savedFor(p.tpri, p.casual)).toEqual([[starts, 7, 0]]);
+          await client.query("delete from academic_sessions where id = $1", [id]);
+          expect(await savedFor(p.tpri, p.casual)).toEqual([[guess, 7, 0]]);
+        });
+      });
+
+      it("Mrs Rao chose a leave year from October, then corrects last session's first day: last year's 9 days stay last year's", async () => {
+        await inTx(async () => {
+          const j = await juneSchool("june-october");
+          const earlier = await insId("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2025-26', '2025-06-10', '2026-04-30') returning id", [j.school]);
+          await j.save("2025-06-10", 9);
+          await client.query("insert into leave_year_rules (school_id, from_day, starts_month, set_by) values ($1, '2025-10-01', 10, $2)", [j.school, j.teacher]);
+          await client.query("update academic_sessions set starts_on = '2025-06-14' where id = $1", [earlier]);
+          expect(await savedFor(j.teacher, j.casual)).toEqual([["2025-06-14", 9, 0]]);
+          expect(await j.on("2025-12-01")).toEqual([]);
+        });
+      });
+
+      it("days saved while a session is being recorded wait for it, so they are never kept for a year the session has just moved", async () => {
+        const other = new Client({ connectionString: DB_URL });
+        await other.connect();
+        try {
+          await inTx(async (as) => {
+            const p = await people();
+            // This year, so nothing here has touched the school's sessions: that would hold the row the other wants.
+            const now = one(await client.query<{ d: string }>("select leave_year_start($1, $2::date)::text as d", [S1, await todayIs()])).d;
+            await as(ADM);
+            await other.query("begin");
+            await other.query("select 1 from schools where id = $1 for no key update", [S1]);
+            await client.query("set local lock_timeout = '200ms'");
+            await expect(client.query(SAVE, [S1, p.tpri, p.casual, now, 9, 0])).rejects.toMatchObject({ code: "55P03" });
+          });
+        } finally {
+          await other.query("rollback");
+          await other.end();
+        }
+      });
+
+      it("where Mrs Rao chose a leave year from January, recording a session moves nobody's days", async () => {
+        await inTx(async (as) => {
+          const p = await people();
+          const guess = await nextYear();
+          await as(ADM);
+          await setYear(1);
+          const jan = `${Number((await todayIs()).slice(0, 4)) + 1}-01-01`;
+          await client.query(SAVE, [S1, p.tpri, p.casual, jan, 9, 0]);
+          await addSession(addDays(guess, 4));
+          expect(await savedFor(p.tpri, p.casual)).toEqual([[jan, 9, 0]]);
+        });
+      });
+
+      it("the change to a leave year from January waits for 10 June, and Mrs Sharma's 9 days are saved for it: a session recorded from 1 June takes both there, and correcting the session to 5 June, to 25 May, or taking it away never parts them", async () => {
+        await inTx(async () => {
+          const j = await juneSchool("june-january");
+          const y = Number((await todayIs()).slice(0, 4)) + 1;
+          await j.save("2026-06-10", 15);
+          await client.query("insert into leave_year_rules (school_id, from_day, starts_month, set_by) values ($1, $2::date, 1, $3)", [j.school, `${y}-06-10`, j.teacher]);
+          await j.save(`${y}-06-10`, 9, 2);
+          const rule = async () => one(await client.query<{ d: string }>("select from_day::text as d from leave_year_rules where school_id = $1", [j.school])).d;
+          const both = async (first: string, when: string) => {
+            expect(await rule(), when).toBe(first);
+            expect(await savedFor(j.teacher, j.casual), when).toEqual([["2026-06-10", 15, 0], [first, 9, 2]]);
+            expect(await j.on(`${y}-07-01`), when).toEqual([9]);
+          };
+          const next = await insId("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, 'The next year', $2::date, $3::date) returning id", [j.school, `${y}-06-01`, `${y + 1}-04-30`]);
+          await both(`${y}-06-01`, "recorded from 1 June");
+          const move = (d: string) => client.query("update academic_sessions set starts_on = $2::date where id = $1", [next, d]);
+          await move(`${y}-06-05`);
+          await both(`${y}-06-01`, "corrected to 5 June");
+          await move(`${y}-05-25`);
+          await both(`${y}-05-25`, "corrected to 25 May");
+          await client.query("delete from academic_sessions where id = $1", [next]);
+          await both(`${y}-05-25`, "taken away");
+        });
+      });
+
+      it("Mrs Sharma's 9 Casual and 5 Medical days and Mr Khan's 8 Casual days, saved for next year, all follow its session when it is recorded four days early; a teacher's days at another school, saved for the same first day, stay", async () => {
+        await inTx(async () => {
+          const j = await juneSchool("june-everyone");
+          const other = await juneSchool("june-neighbour");
+          const khan = await insId("insert into staff (school_id, full_name, role) values ($1, 'Mr Khan', 'teacher') returning id", [j.school]);
+          const medical = one(await client.query<{ id: string }>("select id from leave_types where school_id = $1 and built_in_key = 'medical'", [j.school])).id;
+          const row = "insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, taken_before, updated_by) values ($1, $2, $3, '2027-06-10', $4, $5, $2)";
+          await j.save("2027-06-10", 9, 2);
+          await client.query(row, [j.school, j.teacher, medical, 5, 1]);
+          await client.query(row, [j.school, khan, j.casual, 8, 0]);
+          await other.save("2027-06-10", 7, 3);
+          await client.query("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2027-28', '2027-06-06', '2028-04-30')", [j.school]);
+          expect(await savedFor(j.teacher, j.casual)).toEqual([["2027-06-06", 9, 2]]);
+          expect(await savedFor(j.teacher, medical)).toEqual([["2027-06-06", 5, 1]]);
+          expect(await savedFor(khan, j.casual)).toEqual([["2027-06-06", 8, 0]]);
+          expect(await savedFor(other.teacher, other.casual)).toEqual([["2027-06-10", 7, 3]]);
+        });
+      });
+    });
+
     it("a next session saved by one school never moves the days a teacher of another school has saved for a year beginning on the same day", async () => {
       await inTx(async (as) => {
         const c = await waitingChange(-200, -30);
