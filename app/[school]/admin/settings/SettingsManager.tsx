@@ -21,6 +21,9 @@
  *   - The notice period (docs/leaving-plan.md, Part 1): how many days'
  *     notice a member of staff and a family give, where an empty box goes
  *     back to Rahat's 30.
+ *   - Parent-teacher meetings (audit F-286): when the first slot starts, how
+ *     many roll numbers each slot holds and how long it lasts; all three
+ *     boxes empty gives families no time (lib/calendar/ptm-times.ts).
  *
  * Keyboard and screen readers (see ui/buttons.tsx): a busy form ignores
  * presses instead of disabling its controls, so the focus stays where it was.
@@ -38,6 +41,7 @@ import {
   saveNoticePeriod,
   saveParentsMayMessage,
   savePassMark,
+  savePtmTimes,
   saveSchoolDetails,
   saveSectionWord,
   saveStandingAnswerHours,
@@ -50,10 +54,12 @@ import {
   EARLY_COLLECTION,
   PARENTS_MAY_MESSAGE,
   SECTION_WORDS,
+  parsePtmTimesInput,
   parseSettingInput,
   type ClassWord,
   type EarlyCollection,
   type ParentsMayMessage,
+  type PtmTimes,
   type SchoolSettings,
   type SectionWord,
 } from "@/lib/settings/registry";
@@ -130,6 +136,7 @@ export default function SettingsManager({
         familyLeaver={settings.familyLeaverAccessDays}
         copy={copy}
       />
+      <PtmTimesCard school={school} saved={settings.ptmTimes} copy={copy} />
     </div>
   );
 }
@@ -1027,6 +1034,115 @@ function NoticePeriodCard({
           readOnly={action.pending}
           error={fieldError === "familyLeaver" ? action.error : null}
           suffix={words.suffix}
+          width={WIDTH.number}
+        />
+
+        <p className={NOTE}>{words.note}</p>
+
+        <div className="mt-auto pt-2">
+          <PrimaryButton type="submit" busy={action.pending}>
+            {action.pending ? COMMON.saving : COMMON.save}
+          </PrimaryButton>
+          <div className="mt-2">
+            <FormMessage error={fieldError ? null : action.error} done={action.done} />
+          </div>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+// ─── parent-teacher meeting times by roll number ─────────────────────────────
+
+function PtmTimesCard({ school, saved, copy }: { school: string; saved: PtmTimes | null; copy: SettingsCopy }) {
+  const [from, setFrom] = useState(saved?.from ?? "");
+  const [perSlot, setPerSlot] = useState(saved ? String(saved.per_slot) : "");
+  const [minutes, setMinutes] = useState(saved ? String(saved.minutes) : "");
+  const [shown, setShown] = useState<PtmTimes | null>(saved);
+  const [fieldError, setFieldError] = useState<"from" | "perSlot" | "minutes" | null>(null);
+  const fromRef = useRef<HTMLInputElement>(null);
+  const perSlotRef = useRef<HTMLInputElement>(null);
+  const minutesRef = useRef<HTMLInputElement>(null);
+  const action = useSetupAction();
+  const headingId = useId();
+  const words = copy.ptmTimes;
+
+  function save(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.pending) return;
+    setFieldError(null);
+    // The same check the action makes, only to know what the save will show.
+    const parsed = parsePtmTimesInput({ from, perSlot, minutes });
+    action.run(
+      async () => {
+        const result = await savePtmTimes(school, { from, perSlot, minutes });
+        if (!result.ok && (result.field === "from" || result.field === "perSlot" || result.field === "minutes")) {
+          const at = result.field;
+          setFieldError(at);
+          setTimeout(() => ({ from: fromRef, perSlot: perSlotRef, minutes: minutesRef })[at].current?.focus(), 0);
+        }
+        return result;
+      },
+      {
+        doneMessage: parsed.ok && parsed.value === null ? words.removed : COMMON.saved,
+        onDone: () => {
+          if (!parsed.ok) return;
+          setShown(parsed.value);
+          setFrom(parsed.value?.from ?? "");
+          setPerSlot(parsed.value ? String(parsed.value.per_slot) : "");
+          setMinutes(parsed.value ? String(parsed.value.minutes) : "");
+        },
+      },
+    );
+  }
+
+  return (
+    <section aria-labelledby={headingId} className={CARD}>
+      <h2 id={headingId} className={H2}>
+        {words.heading}
+      </h2>
+      <p className="mt-2 text-[15px] font-medium text-text">{words.current(shown)}</p>
+      <form noValidate onSubmit={save} className="mt-4 flex flex-1 flex-col gap-4">
+        <TextField
+          ref={fromRef}
+          id="ptm-from"
+          label={words.fromLabel}
+          hint={words.fromHint}
+          type="time"
+          value={from}
+          onChange={(e) => setFrom(e.target.value)}
+          readOnly={action.pending}
+          error={fieldError === "from" ? action.error : null}
+          width={WIDTH.short}
+        />
+        <TextField
+          ref={perSlotRef}
+          id="ptm-per-slot"
+          label={words.perSlotLabel}
+          hint={words.perSlotHint}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={perSlot}
+          onChange={(e) => setPerSlot(e.target.value)}
+          readOnly={action.pending}
+          error={fieldError === "perSlot" ? action.error : null}
+          suffix={words.perSlotSuffix}
+          width={WIDTH.number}
+        />
+        <TextField
+          ref={minutesRef}
+          id="ptm-minutes"
+          label={words.minutesLabel}
+          hint={words.minutesHint}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={minutes}
+          onChange={(e) => setMinutes(e.target.value)}
+          readOnly={action.pending}
+          error={fieldError === "minutes" ? action.error : null}
+          suffix={words.minutesSuffix}
           width={WIDTH.number}
         />
 

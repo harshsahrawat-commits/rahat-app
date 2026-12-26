@@ -31,6 +31,7 @@ import { boardCircularsEnabled, noteLinesEnabled } from "@/lib/feature-flags";
 import { fileCopyOutcome, fileCopySettings, runFileCopyClock } from "@/lib/file-copy/clock";
 import { requestsOutcome, runRequestsClock } from "@/lib/requests/clock";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { handOnClockHadWork, handOnOutcome, runHandOnClock } from "@/lib/staff-page/hand-on-clock";
 import { learnedOutcome, runLearnedClock } from "@/lib/staff-page/learned-clock";
 
 /**
@@ -47,7 +48,8 @@ import { learnedOutcome, runLearnedClock } from "@/lib/staff-page/learned-clock"
  * then Rahat's chats after 30 days and its cards after 7
  * (lib/agent/clock.ts), then requests' upkeep and counters
  * (lib/requests/clock.ts), then the cards raised when the calendar changed
- * under a cover (lib/recheck/clock.ts), then, once a day, CBSE's new
+ * under a cover (lib/recheck/clock.ts), then a hand-over of an admin account
+ * nobody finished (lib/staff-page/hand-on-clock.ts), then, once a day, CBSE's new
  * circulars (lib/board-circulars/watch.ts), the credit that check runs on
  * (lib/board-circulars/firecrawl-credit.ts) and, in the morning's first
  * hours, their two plain lines (lib/board-circulars/reader.ts), then the
@@ -139,6 +141,9 @@ export async function POST(request: Request) {
   const recheck = await runRecheckClock(db);
   // A leaver's working files, the day after her last day: one quick call.
   const leavers = await runLeaversClock(db);
+  // A hand-over of an admin account its server did not finish, from fifteen
+  // minutes after it: a handful a year, started only before the moment to stop.
+  const handOns = await runHandOnClock(db, { copy: memoryCopy(), stopBy: runStarted + STOP_STARTING_MS });
   // A leaving child's progress record and cover page, from the evening of
   // the last day: a few prints at most, started only before the moment to stop.
   const transfer = await runTransferClock(db, {
@@ -266,6 +271,8 @@ export async function POST(request: Request) {
     requestsOutcome(requests),
     recheckOutcome(recheck),
     leaversOutcome(leavers),
+    // The hand-overs count only in an hour that had one: most never do.
+    ...(handOnClockHadWork(handOns) ? [handOnOutcome(handOns)] : []),
     transferOutcome(transfer),
     // The circulars' parts count only when they ran: skipped (switched off,
     // outside the morning, or already done today) or with nothing to read,
@@ -287,14 +294,14 @@ export async function POST(request: Request) {
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort, fileCopy, claudeCredit, claudeOrganizations, firecrawlCredit } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, handOns, transfer, board, boardReading, feedback, fileSort, fileCopy, claudeCredit, claudeOrganizations, firecrawlCredit } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, transfer, board, boardReading: boardCounts, feedback, fileSort: fileSortCounts, fileCopy, claudeCredit, firecrawlCredit: firecrawlCounts }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, handOns, transfer, board, boardReading: boardCounts, feedback, fileSort: fileSortCounts, fileCopy, claudeCredit, firecrawlCredit: firecrawlCounts }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";

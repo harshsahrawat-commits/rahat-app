@@ -2,9 +2,10 @@
 
 /**
  * The form a teacher sets homework with, and the same one to change a piece
- * (the owner, 22 December 2026): the classes, the words, and the day it is
- * due. It starts with her only class ticked, when she has one, and the first
- * school day after today for the classes ticked, until she picks a day.
+ * (the owner, 22 December 2026): the classes, the words, any worksheets and
+ * photos (HomeworkFiles.tsx), and the day it is due. It starts with her only
+ * class ticked, when she has one, and the first school day after today for
+ * the classes ticked, until she picks a day.
  *
  * A day that will not do (a Sunday, a day the calendar closes for that
  * Class) is said under the box as soon as it is picked, for the class it
@@ -24,12 +25,17 @@ import { changeHomework, deleteHomework, setHomework, type HomeworkResult } from
 import CheckChip from "@/app/[school]/admin/ui/CheckChip";
 import { PrimaryButton } from "@/app/[school]/admin/ui/buttons";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import type { AddedFile } from "@/components/documents/AddFiles";
 import { FormMessage, TextAreaField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import { dueDayProblem, startingDueDay } from "@/lib/homework/due-days";
-import { HOMEWORK_CLASSES_MAX, HOMEWORK_MAX } from "@/lib/homework/rules";
+import { HOMEWORK_CLASSES_MAX, HOMEWORK_MAX, changedFiles } from "@/lib/homework/rules";
 import { dayNamed } from "@/lib/recheck/copy";
+import HomeworkFiles from "./HomeworkFiles";
+import { useFormAtWork } from "./OneAtATime";
 import { HOMEWORK_COPY } from "./copy";
+import { marksKept } from "./marks";
 import type { HomeworkClass } from "./read";
+import { holdUnsaved } from "./read-again";
 
 const COPY = HOMEWORK_COPY.form;
 const ONE = HOMEWORK_COPY.one;
@@ -41,7 +47,7 @@ type Props = {
 } & (
   | { mode: "set"; classes: HomeworkClass[] }
   /** One piece, in the class it was set for. */
-  | { mode: "change"; of: HomeworkClass; piece: { id: string; body: string; dueOn: string; changedAt: string | null } }
+  | { mode: "change"; of: HomeworkClass; piece: { id: string; body: string; dueOn: string; changedAt: string | null; files: AddedFile[] } }
 );
 
 export default function HomeworkForm(props: Props) {
@@ -57,6 +63,8 @@ export default function HomeworkForm(props: Props) {
   const [opened] = useState(props.mode === "change" ? props.piece : null);
   const [chosen, setChosen] = useState<string[]>(classes.length === 1 ? [classes[0]!.id] : []);
   const [body, setBody] = useState(opened?.body ?? "");
+  const [files, setFiles] = useState<AddedFile[]>(opened?.files.map((f) => ({ fileId: f.fileId, name: f.name })) ?? []);
+  const [adding, setAdding] = useState(false);
   /** The day she picked, or null while the form still offers one. */
   const [picked, setPicked] = useState<string | null>(opened?.dueOn ?? null);
   const ticked = classes.filter((c) => chosen.includes(c.id));
@@ -67,6 +75,14 @@ export default function HomeworkForm(props: Props) {
   /** Why a delete was refused, said in its own box and never beside Save. */
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const busy = pending || leaving;
+  const formAtWork = useFormAtWork();
+  const unsaved =
+    adding ||
+    body !== (opened?.body ?? "") ||
+    picked !== (opened?.dueOn ?? null) ||
+    changedFiles(opened?.files.map((f) => f.fileId) ?? [], files.map((f) => f.fileId)) !== null;
+
+  useEffect(() => (unsaved ? holdUnsaved() : undefined), [unsaved]);
 
   // The browser's Back can show this page as it was left, frozen on "Saving…".
   useEffect(() => {
@@ -91,7 +107,13 @@ export default function HomeworkForm(props: Props) {
   function run(save: () => Promise<HomeworkResult>, refused = setError) {
     if (busy) return;
     refused(null);
+    formAtWork.current = true;
     startTransition(async () => {
+      // A mark that could not be kept has its reason beside the child, which leaving the page would take away.
+      if (opened && !(await marksKept(opened.id)) && refused === setError) {
+        formAtWork.current = false;
+        return;
+      }
       let result: HomeworkResult;
       try {
         result = await save();
@@ -100,6 +122,7 @@ export default function HomeworkForm(props: Props) {
         result = { ok: false, error: HOMEWORK_COPY.refusals.tryAgain };
       }
       if (!result.ok) {
+        formAtWork.current = false;
         refused(result.error);
         return;
       }
@@ -109,13 +132,17 @@ export default function HomeworkForm(props: Props) {
   }
 
   function submit() {
-    if (busy || dueError) return;
+    if (busy || adding || dueError) return;
     if (chosen.length === 0) return setError(HOMEWORK_COPY.refusals.noClasses);
     if (chosen.length > HOMEWORK_CLASSES_MAX) return setError(HOMEWORK_COPY.refusals.tooManyClasses);
     if (body.trim() === "") return setError(HOMEWORK_COPY.refusals.empty);
     if (dueOn === "") return setError(HOMEWORK_COPY.refusals.noDueDay);
-    const piece = { body, dueOn };
-    if (opened) return run(() => changeHomework(slug, { homeworkId: opened.id, changedAt: opened.changedAt, ...piece }));
+    const fileIds = files.map((f) => f.fileId);
+    if (opened) {
+      const { id: homeworkId, changedAt, files: saved } = opened;
+      return run(() => changeHomework(slug, { homeworkId, changedAt, body, dueOn, fileIds: changedFiles(saved.map((f) => f.fileId), fileIds) }));
+    }
+    const piece = { body, dueOn, fileIds };
     const what = JSON.stringify([[...chosen].sort(), piece]);
     if (attempt.current?.what !== what) attempt.current = { key: crypto.randomUUID(), what };
     const { key } = attempt.current;
@@ -167,6 +194,15 @@ export default function HomeworkForm(props: Props) {
         />
         <p className="mt-1.5 text-[15px] text-muted tabular-nums">{COPY.characters(body.length)}</p>
       </div>
+      <HomeworkFiles
+        slug={slug}
+        files={files}
+        onChange={setFiles}
+        adding={adding}
+        onAdding={setAdding}
+        saved={props.mode === "change" ? props.piece.files.map((f) => f.fileId) : []}
+        readOnly={busy}
+      />
       <TextField
         id={`${id}-due`}
         type="date"
@@ -182,7 +218,7 @@ export default function HomeworkForm(props: Props) {
       />
       {props.mode === "change" ? <p className="text-[15px] leading-[1.5] text-muted">{ONE.keep}</p> : null}
       <div className="flex flex-wrap items-center gap-4">
-        <PrimaryButton type="submit" busy={busy}>
+        <PrimaryButton type="submit" busy={busy || adding}>
           {props.mode === "set" ? (busy ? COPY.setting : COPY.set) : busy ? COPY.saving : COPY.save}
         </PrimaryButton>
         {props.mode === "change" ? (
