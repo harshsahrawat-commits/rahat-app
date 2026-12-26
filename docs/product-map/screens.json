@@ -19864,11 +19864,11 @@
      "label": "Send now",
      "does": "Sends the notice to everyone in the group today, once even if pressed twice (the form's own key), and decides how urgent it is from the Urgent tick and the deadline",
      "calls": "app/actions/notices.sendNotice",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:331"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:336"
     },
     {
      "label": "Add files (then the files chosen)",
-     "does": "Sends each PDF or photo straight to the person's own upload folder and has Rahat check it; families get it only once the notice is sent",
+     "does": "Sends each PDF or photo straight to where files come up and has Rahat check it and keep it as the sender's; families get it only once the notice is sent",
      "calls": "app/actions/notice-files.noticeFileLink and app/actions/notice-files.keepNoticeFile",
      "at": "components/documents/AddFiles.tsx:164"
     },
@@ -19882,13 +19882,13 @@
      "label": "Speak / Stop listening",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page",
      "calls": "POST /api/speech",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:466"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:471"
     },
     {
      "label": "Find the child (typing)",
      "does": "Looks for children within the person's reach by name or admission number",
      "calls": "app/api/notices/children",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:888"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:895"
     },
     {
      "label": "Who it reaches (as the choice changes)",
@@ -19908,20 +19908,20 @@
      "label": "Cancel",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/new/NoticeForm.tsx:698"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:705"
     },
     {
      "label": "Send now",
      "to": "/[school]/notices/[noticeId]",
      "when": "Once the notice is sent",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:334",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:339",
      "toNote": "/[school]/notices/<the new notice>?sent=<how many it reached>"
     },
     {
      "label": "Ask family",
      "to": "/[school]/messages/new",
      "when": "One child chosen whose parent is on Rahat",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:779",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:786",
      "toNote": "/[school]/messages/new?child=<the child>&from=notice, with the words typed so far"
     },
     {

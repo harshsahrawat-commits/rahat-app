@@ -449,6 +449,8 @@ export function noticesCopy(terms: Terms) {
       signIn: "Your sign-in has ended. Sign in again, then send it.",
       tryAgain: "Couldn't reach Rahat just now. Try again.",
       couldntSend: "Couldn't send it just now. Try again.",
+      /** The first press sent it, though its answer was lost; files or a document added after that can't join it. */
+      alreadyGone: "This notice has already gone out, without what you added since. Open it from Notices and press Withdraw & edit: its words are there, ready to add to and send again.",
       notYours: "Only the person who sent a notice can withdraw it.",
       alreadyWithdrawn: "This notice was already withdrawn.",
       couldntWithdraw: "Couldn't withdraw it just now. Try again.",

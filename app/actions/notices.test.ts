@@ -274,6 +274,18 @@ describe("a notice to families with files the sender added (Harsh, 22 December 2
     expect(mockStaffForAction).not.toHaveBeenCalled();
   });
 
+  it("Mrs Rao's notice went out though its answer was lost; sent again with the form added, she is told it has already gone and where to find it", async () => {
+    asStaff({ "rpc.send_notice_with_files": { error: { code: "23514", hint: "notice_key_taken", message: "that key belongs to a notice sent without files" } } });
+    const gone = {
+      ok: false,
+      error: "This notice has already gone out, without what you added since. Open it from Notices and press Withdraw & edit: its words are there, ready to add to and send again.",
+    };
+    expect(await sendNotice("sunrise", KEY, input, null, [ZOO_FORM])).toEqual(gone);
+    // The same for a document to sign added after the notice went without one.
+    asStaff({ "rpc.send_notice_carrying": { error: { code: "23514", hint: "notice_key_taken", message: "that key belongs to a notice sent carrying nothing" } } });
+    expect(await sendNotice("sunrise", KEY, input, { issueId: ISSUE, familiesSign: 1, asksFile: null })).toEqual(gone);
+  });
+
   it("says the database's refusal of a file beside the files", async () => {
     asStaff({ "rpc.send_notice_with_files": { error: { code: "23514", hint: "notice_added_files", message: "refused" } } });
     expect(await sendNotice("sunrise", KEY, input, null, [ZOO_FORM])).toEqual({

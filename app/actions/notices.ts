@@ -86,7 +86,7 @@ export type WithdrawNoticeResult = { ok: true } | { ok: false; error: string };
 type DbError = { code?: string; hint?: string | null; message?: string };
 
 /** The database's refusals of a notice, in words, with the field at fault. */
-function sendRefusal(error: DbError, carrying: "form" | "file" | "template" | null): SendNoticeResult {
+function sendRefusal(error: DbError, carrying: "form" | "file" | "template" | null, withFiles: boolean): SendNoticeResult {
   switch (error.hint) {
     case "notice_title":
       return { ok: false, error: words.titleTooLong, field: "title" };
@@ -106,7 +106,8 @@ function sendRefusal(error: DbError, carrying: "form" | "file" | "template" | nu
     case "notice_not_staff":
       return { ok: false, error: words.notStaff };
     case "notice_key_taken":
-      return { ok: false, error: words.couldntSend };
+      // The first press sent the notice bare and its answer was lost; what she added since can't join it.
+      return { ok: false, error: carrying !== null || withFiles ? words.alreadyGone : words.couldntSend };
     case "notice_added_files":
       return { ok: false, error: NOTICE_ADDED_FILES_WORDS.errors.notKept, field: "files" };
     case "notice_attachment":
@@ -177,7 +178,7 @@ export async function sendNotice(
       : toFamilies
         ? await supabase.rpc("send_notice_carrying", { ...args, ...toFamilies })
         : await supabase.rpc("send_notice", args);
-  if (error) return sendRefusal(error, template ? "template" : carried?.ok ? (carried.carry.issueId === null ? "file" : "form") : null);
+  if (error) return sendRefusal(error, template ? "template" : carried?.ok ? (carried.carry.issueId === null ? "file" : "form") : null, fileIds.length > 0);
   const sent = data?.[0];
   if (!sent) return { ok: false, error: words.couldntSend };
 

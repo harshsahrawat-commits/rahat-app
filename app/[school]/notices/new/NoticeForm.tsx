@@ -288,6 +288,11 @@ export default function NoticeForm({
   const takesFiles = parents && audience !== "";
   const going = takesFiles ? files : [];
   const waitsForFile = takesFiles && adding;
+  /** The same, as it is when a file arrives: she may have turned to a notice to staff since she chose it. */
+  const takesFilesNow = useRef(takesFiles);
+  useEffect(() => {
+    takesFilesNow.current = takesFiles;
+  }, [takesFiles]);
   const carry =
     attached || asking
       ? { issueId: attached?.id ?? null, familiesSign, asksFile: asking || null }
@@ -482,31 +487,33 @@ export default function NoticeForm({
             readOnly={pending}
             rows={8}
           />
-          {takesFiles ? (
-            // As wide as the form's own fields, so a name and its Remove stay together on a wide screen.
-            <div className="max-w-[36rem]">
-              <AddFiles
-                id="notice-files"
-                words={addFilesWords(copy.form.optional)}
-                max={NOTICE_LIMITS.files}
-                link={(f) => noticeFileLink(school, f)}
-                keep={(f) => keepNoticeFile(school, f)}
-                files={files}
-                onChange={(next) => {
-                  setFiles(next);
-                  setConfirming(false);
-                  if (field === "files") {
-                    setField(null);
-                    setError(null);
-                  }
-                }}
-                adding={adding}
-                onAdding={setAdding}
-                readOnly={pending}
-                error={errorFor("files")}
-              />
-            </div>
-          ) : null}
+          {/* As wide as the form's own fields, so a name and its Remove stay together on a wide screen. On a notice to
+              staff it is hidden, never taken away: a file may still be on its way, and what went wrong with it is
+              said when she turns back to the parents. */}
+          <div hidden={!takesFiles} className="max-w-[36rem]">
+            <AddFiles
+              id="notice-files"
+              words={addFilesWords(copy.form.optional)}
+              max={NOTICE_LIMITS.files}
+              link={(f) => noticeFileLink(school, f)}
+              keep={(f) => keepNoticeFile(school, f)}
+              files={files}
+              onChange={(next) => {
+                setFiles(next);
+                // A question about a notice to staff stays: the file doesn't go with it.
+                if (!takesFilesNow.current) return;
+                setConfirming(false);
+                if (field === "files") {
+                  setField(null);
+                  setError(null);
+                }
+              }}
+              adding={adding}
+              onAdding={setAdding}
+              readOnly={pending}
+              error={errorFor("files")}
+            />
+          </div>
           <div className="flex flex-wrap gap-x-10 gap-y-6">
             <TextField
               id="notice-dueOn"

@@ -66,7 +66,7 @@ describe("GET /api/notices/[noticeId]/added-files/[fileId]", () => {
     expect((await call()).status).toBe(502);
   });
 
-  it("Mrs Rao presses the form on a notice the admin has withdrawn meanwhile: the new tab says so in words, never in code", async () => {
+  it("Sunita, who no longer holds the notices of a colleague who left, presses the form on one of them: the new tab says so in words, never in code", async () => {
     signedIn({ "rpc.notice_added_file": { data: [] } });
     const res = await call(FILE, NOTICE, "text/html,application/xhtml+xml,*/*;q=0.8");
     expect(res.status).toBe(404);

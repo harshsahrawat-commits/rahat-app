@@ -71,6 +71,14 @@ describe("Adding a file to a notice to families", () => {
     expect(mockStaffForAction).not.toHaveBeenCalled();
   });
 
+  it("a file named by something that isn't a file's id, and a kind it doesn't take, are turned away before anyone is asked who they are or the file is looked for", async () => {
+    const refused = { ok: false, error: "Couldn't add that file. Try again." };
+    expect(await keepNoticeFile("sunrise", { fileId: `../${FORM}`, type: PDF.type, name: "zoo.pdf" })).toEqual(refused);
+    expect(await keepNoticeFile("sunrise", { fileId: FORM, type: "application/msword", name: "zoo.doc" })).toEqual(refused);
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+    expect(mockDownload).not.toHaveBeenCalled();
+  });
+
   it("the form that arrived is kept under its own name, at its own address; one that isn't the PDF it says it is, is refused", async () => {
     const supabase = asStaff(["classes"]);
     expect(await keepNoticeFile("sunrise", { fileId: FORM, type: PDF.type, name: "Zoo trip form.pdf" })).toEqual({ ok: true, fileId: FORM, name: "Zoo trip form.pdf" });

@@ -14,6 +14,8 @@ const rahat = vi.hoisted(() => ({
   answer: { ok: true, id: "n-2", recipients: 30, noSignIn: 0 } as { ok: true; id: string; recipients: number; noSignIn: number } | { ok: false; error: string; field?: string },
   /** While set, a file is still on its way to the store. */
   wait: null as Promise<void> | null,
+  /** The store can't take the file. */
+  storeFails: false,
 }));
 vi.mock("@/app/actions/notices", () => ({
   sendNotice: async (_slug: string, _key: string, _words: unknown, _carry: unknown, files: string[]) => {
@@ -31,7 +33,7 @@ vi.mock("@/lib/supabase/client", () => ({
       from: () => ({
         uploadToSignedUrl: async () => {
           await rahat.wait;
-          return { error: null };
+          return { error: rahat.storeFails ? new Error("the connection dropped") : null };
         },
       }),
     },
@@ -55,6 +57,7 @@ beforeEach(() => {
   rahat.sent = [];
   rahat.answer = { ok: true, id: "n-2", recipients: 30, noSignIn: 0 };
   rahat.wait = null;
+  rahat.storeFails = false;
   goneTo.mockReset();
   vi.spyOn(window.location, "assign").mockImplementation(goneTo);
   vi.stubGlobal("fetch", async () => Response.json({ ok: true, count: 30, noSignIn: 0 }));
@@ -90,7 +93,8 @@ const button = (name: string) => [...page.querySelectorAll("button")].find((b) =
 const press = (name: string) => act(async () => button(name)!.click());
 const send = () => act(async () => page.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
 const writeTo = (audience: string) => act(async () => page.querySelector<HTMLInputElement>(`input[type="radio"][value="${audience}"]`)!.click());
-const picker = () => page.querySelector<HTMLInputElement>('input[type="file"]');
+/** The picker as she sees it: on a notice to staff it is there but hidden. */
+const picker = () => [...page.querySelectorAll<HTMLInputElement>('input[type="file"]')].find((input) => !input.closest("[hidden]")) ?? null;
 const add = (...names: string[]) =>
   act(async () => {
     const input = picker()!;
@@ -140,6 +144,34 @@ describe("Mrs Rao writes to the parents of 4-A about the zoo trip and adds its f
     expect(picker()).toBeNull();
     await send();
     expect(page.textContent).not.toContain("go with it");
+    await send();
+    expect(rahat.sent).toEqual([[]]);
+    await writeTo("section");
+    expect(button("Remove Zoo trip form.pdf")).toBeTruthy();
+  });
+
+  it("a form that can't be added while she looks at All staff is still named, with why, when she turns back to the parents", async () => {
+    await open();
+    let fails = () => {};
+    rahat.wait = new Promise((done) => (fails = done));
+    rahat.storeFails = true;
+    await add("Zoo trip form.pdf");
+    await writeTo("staff");
+    await act(async () => fails());
+    await writeTo("section");
+    expect(document.getElementById("notice-files")!.textContent).toContain("Zoo trip form.pdf: Couldn't add that file. Try again.");
+  });
+
+  it("the parents' form arriving leaves her question about the notice to staff open, and doesn't go with it", async () => {
+    await open();
+    let arrives = () => {};
+    rahat.wait = new Promise((done) => (arrives = done));
+    await add("Zoo trip form.pdf");
+    await writeTo("staff");
+    await send();
+    expect(button("Send now")).toBeTruthy();
+    await act(async () => arrives());
+    expect(button("Send now")).toBeTruthy();
     await send();
     expect(rahat.sent).toEqual([[]]);
     await writeTo("section");
