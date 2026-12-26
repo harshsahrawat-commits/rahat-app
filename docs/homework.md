@@ -69,12 +69,13 @@ day, and opens the child's page at Homework.
 
 - **It is cleared, never answered.** The button says "Clear", and nothing asks
   the family to say they have read it. "Clear all" clears every one at once
-  (`lib/waiting/clear-all.ts`), and leaves out whatever needs an answer, any
-  absence the family may still explain, and news that may still need putting
-  right: a payment the school didn't receive and, for staff, a child on leave
-  marked absent today and a leave corrected after its month was paid. Clearing
-  takes the notification away and nothing else: the homework stays on the
-  child's page.
+  (`lib/waiting/clear-all.ts`), and with them a notice that has no deadline and
+  asks for no reply. It leaves out whatever needs an answer, any absence the
+  family may still explain, and news that may still need putting right: a
+  payment the school didn't receive and, for staff, a child on leave marked
+  absent today and a leave corrected after its month was paid. Clearing takes
+  the notification away and nothing else: the homework stays on the child's
+  page, and the notice on Notices.
 - **It goes by itself** once the due day is over or the piece is deleted.
 - **A changed piece does not come back** as a second notification; the child's
   page says when it was changed.

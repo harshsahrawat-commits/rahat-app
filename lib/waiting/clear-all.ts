@@ -4,9 +4,10 @@
  * parent just clears notifications, one or all, with nothing to agree to).
  *
  * It clears what is shown under its heading and is only news. In "Waiting
- * for you" that is the items that say so (`clearsWithAll`, today each piece of
- * homework), so never something that needs an answer, nor a child marked
- * absent today or a notice with no deadline. In "For your information" it is
+ * for you" that is the items that say so (`clearsWithAll`): each piece of
+ * homework, and a notice with no deadline that asks the family for no reply
+ * (lib/notices/parent-items.ts), so never something that needs an answer, nor
+ * a child marked absent today. In "For your information" it is
  * every item but an earlier absence the family may still explain (`absence`,
  * lib/parent/waiting.ts) and one that may still need putting right
  * (`keptByClearAll`: a child on leave marked absent today, a leave corrected

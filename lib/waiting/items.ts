@@ -98,7 +98,7 @@ export type WaitingItem = {
    * (lib/notices/parent-items.ts, staff-items.ts).
    */
   clears?: boolean;
-  /** With `clears`: Clear all beside the heading takes it too (./clear-all.ts), as it does a piece of homework. */
+  /** With `clears`: Clear all beside the heading takes it too (./clear-all.ts), as it does a piece of homework and a family's notice with no deadline. */
   clearsWithAll?: boolean;
   /**
    * With `clears`: the words of a second, plainer link to `href`, so the card

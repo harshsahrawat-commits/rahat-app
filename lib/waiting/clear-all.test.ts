@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { familyNotices, parentNoticeWaiting, type ParentNoticeRow } from "@/lib/notices/parent-items";
 import type { LeaveCorrectionRow } from "@/lib/pay/reads";
 import { absenceInformation, absenceWaiting } from "./child-attendance";
 import { childLeaveItems, type LeaveNews } from "./child-leave-item";
@@ -44,6 +45,44 @@ describe("Clear all on Waiting for you", () => {
     const taken = clearedByAll([...absent, asked, ...homework]);
     expect(taken.map((i) => i.key)).toEqual(homework.map((i) => i.key));
     expect(showsClearAll(taken)).toBe(true);
+  });
+
+  // Mrs Rao's three notices to 4-A's families, each sent as "Needs them": one with nothing to answer, one with a deadline, one that asks for a reply.
+  it("takes 'Bring old newspapers', which has no deadline and asks for no reply, with the homework, and leaves one to be marked Done and one to be replied to", () => {
+    const sent = (id: string, title: string, over: Partial<ParentNoticeRow> = {}): ParentNoticeRow => ({
+      notice_id: id,
+      school_id: "sch",
+      student_id: AARAV.id,
+      audience_label: "Parents of 4-A",
+      sender_name: "Mrs Rao",
+      title,
+      body: title,
+      sent_at: "2027-01-04T04:30:00Z",
+      due_on: null,
+      lead_days: null,
+      level: "waiting",
+      asks_reply: false,
+      replies_close_on: null,
+      withdrawn_at: null,
+      done_at: null,
+      reply_text: null,
+      replied_at: null,
+      reminded_at: null,
+      ...over,
+    });
+    const notices = parentNoticeWaiting(
+      familyNotices(
+        [
+          sent("papers", "Bring old newspapers"),
+          sent("form", "Bring the consent form", { due_on: "2027-01-08" }),
+          sent("trip", "Will Aarav come to the museum?", { asks_reply: true, replies_close_on: "2027-01-08" }),
+        ],
+        new Map([[AARAV.id, AARAV.fullName]]),
+      ),
+      MON,
+    );
+    expect(notices).toHaveLength(3);
+    expect(clearedByAll([...notices, ...homework]).map((i) => i.key)).toEqual(["notice:papers", ...homework.map((i) => i.key)]);
   });
 
   it("shows only when it would clear two or more, since one has its own Clear", () => {
