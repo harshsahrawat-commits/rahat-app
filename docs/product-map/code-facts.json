@@ -1748,6 +1748,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -2736,6 +2741,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -3745,6 +3755,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -4759,6 +4774,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -5832,6 +5852,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -6868,6 +6893,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -7935,6 +7965,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -8938,6 +8973,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -9970,6 +10010,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -11056,6 +11101,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -12122,6 +12172,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -13251,6 +13306,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -14334,6 +14394,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -15357,6 +15422,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -16291,6 +16361,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "screen"
     },
     {
@@ -17407,6 +17482,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -18425,6 +18505,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -19563,6 +19648,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -20657,6 +20747,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -21764,6 +21859,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -22826,6 +22926,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -23880,6 +23985,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -24963,6 +25073,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -26060,6 +26175,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -27143,6 +27263,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -28252,6 +28377,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -29276,6 +29406,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -30329,6 +30464,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -31387,6 +31527,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -32466,6 +32611,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -33499,6 +33649,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -34481,6 +34636,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -35514,6 +35674,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -36558,6 +36723,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -37502,6 +37672,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -38452,6 +38627,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -39383,6 +39563,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -40336,6 +40521,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -41335,6 +41525,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -42299,6 +42494,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -43287,6 +43487,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -44208,6 +44413,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -45163,6 +45373,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -46154,6 +46369,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -47094,6 +47314,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -48056,6 +48281,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -48980,6 +49210,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "screen"
     },
     {
@@ -50034,6 +50269,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -50955,6 +51195,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -51918,6 +52163,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -52835,6 +53085,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -53780,6 +54035,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -54697,6 +54957,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -55643,6 +55908,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -56584,6 +56854,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -57521,6 +57796,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -58471,6 +58751,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -59393,6 +59678,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -60334,6 +60624,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -61268,6 +61563,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -62303,6 +62603,11 @@
      "from": "layout"
     },
     {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "lib/fees/reads.ts:38",
      "from": "layout"
@@ -63222,6 +63527,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -64167,6 +64477,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -65105,6 +65420,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -66070,6 +66390,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -67045,6 +67370,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -68006,6 +68336,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -68937,6 +69272,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -69878,6 +70218,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -70856,6 +71201,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -71846,6 +72196,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -72817,6 +73172,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -73736,6 +74096,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -74726,6 +75091,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -75653,6 +76023,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -76573,6 +76948,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -77324,6 +77704,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "screen"
     },
     {
@@ -78544,6 +78929,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -79462,6 +79852,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -80418,6 +80813,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -81359,6 +81759,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -82328,6 +82733,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -83291,6 +83701,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -84247,6 +84662,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -85174,6 +85594,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -86176,6 +86601,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -87102,6 +87532,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -88020,6 +88455,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -88986,6 +89426,11 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -89958,6 +90403,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -90951,6 +91401,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -91732,6 +92187,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "screen"
     },
@@ -92228,7 +92688,7 @@
      "kind": "link",
      "written": "/${school}/messages",
      "pattern": "/*/messages",
-     "at": "app/[school]/messages/[requestId]/page.tsx:203",
+     "at": "app/[school]/messages/[requestId]/page.tsx:205",
      "from": "screen",
      "targets": [
       "/[school]/messages",
@@ -92239,7 +92699,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/messages/[requestId]/page.tsx:274",
+     "at": "app/[school]/messages/[requestId]/page.tsx:280",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -92249,7 +92709,7 @@
      "kind": "link",
      "written": "/${school}/admin/teaching",
      "pattern": "/*/admin/teaching",
-     "at": "app/[school]/messages/[requestId]/page.tsx:277",
+     "at": "app/[school]/messages/[requestId]/page.tsx:283",
      "from": "screen",
      "targets": [
       "/[school]/admin/teaching"
@@ -92258,7 +92718,7 @@
     {
      "kind": "link",
      "computed": "register",
-     "at": "app/[school]/messages/[requestId]/page.tsx:226",
+     "at": "app/[school]/messages/[requestId]/page.tsx:228",
      "from": "screen"
     },
     {
@@ -92819,32 +93279,32 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/[requestId]/page.tsx:130",
+     "at": "app/[school]/messages/[requestId]/page.tsx:131",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/[requestId]/page.tsx:134",
+     "at": "app/[school]/messages/[requestId]/page.tsx:135",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/[requestId]/page.tsx:137",
+     "at": "app/[school]/messages/[requestId]/page.tsx:138",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/messages/[requestId]/page.tsx:129",
+     "at": "app/[school]/messages/[requestId]/page.tsx:130",
      "from": "screen"
     },
     {
      "gate": "registersIKeep",
-     "at": "app/[school]/messages/[requestId]/page.tsx:172",
+     "at": "app/[school]/messages/[requestId]/page.tsx:173",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/messages/[requestId]/page.tsx:153",
+     "at": "app/[school]/messages/[requestId]/page.tsx:154",
      "from": "screen"
     },
     {
@@ -93080,6 +93540,11 @@
     {
      "gate": "redirect",
      "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -94282,6 +94747,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -95238,6 +95708,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -96289,6 +96764,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -97264,6 +97744,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -98202,6 +98687,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -99254,6 +99744,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "screen"
     },
     {
@@ -100361,6 +100856,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -101313,6 +101813,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -102273,6 +102778,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -103228,6 +103738,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -104212,6 +104727,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -105151,6 +105671,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -106083,6 +106608,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -107031,6 +107561,11 @@
      "from": "layout"
     },
     {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "lib/fees/reads.ts:38",
      "from": "layout"
@@ -107928,6 +108463,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -108867,6 +109407,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -109799,6 +110344,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -110792,6 +111342,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -111752,6 +112307,11 @@
     {
      "gate": "staffForPage",
      "at": "app/[school]/workspace/signing-reads.ts:23",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -112722,6 +113282,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -113667,6 +114232,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -114583,6 +115153,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -115514,6 +116089,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -116475,6 +117055,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -117346,6 +117931,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/students/[studentId]/page.tsx:249",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "screen"
     },
     {
@@ -118756,6 +119346,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -119719,6 +120314,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -120678,6 +121278,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -121678,6 +122283,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -122645,6 +123255,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -123602,6 +124217,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -124524,6 +125144,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -125459,6 +126084,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -126445,6 +127075,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -127371,6 +128006,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -128357,6 +128997,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -129312,6 +129957,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -130098,6 +130748,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/workspace/[documentId]/page.tsx:147",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "screen"
     },
     {
@@ -131278,6 +131933,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/workspace/page.tsx:68",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "screen"
     },
     {
@@ -132669,6 +133329,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -133629,6 +134294,11 @@
      "from": "layout"
     },
     {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "lib/fees/reads.ts:38",
      "from": "layout"
@@ -134537,6 +135207,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
@@ -135512,6 +136187,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:24",
      "from": "layout"
     },
@@ -136443,6 +137123,11 @@
     {
      "gate": "registersIKeep",
      "at": "lib/attendance/takers.ts:48",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/documents/certificate-request-reads.ts:51",
      "from": "layout"
     },
     {
