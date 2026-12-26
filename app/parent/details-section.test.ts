@@ -46,8 +46,8 @@ describe("the contact email on the family's page", () => {
 
 describe("the Confirmation box on the family's page", () => {
   const child = { fullName: "Arjun Test", admissionNo: "DEV-009" } as unknown as Parameters<typeof Details>[0]["child"];
-  /** Arjun's page on 5 April, when a new session has begun and the office had a check open. */
-  function page(mayChange: boolean): string {
+  /** Arjun's page on 5 April, when a new session has begun and the office had a check open; or once Pooja has confirmed, with nothing asked. */
+  function page(mayChange: boolean, confirmed = false): string {
     return renderToStaticMarkup(
       createElement(Details, {
         details: {
@@ -56,8 +56,10 @@ describe("the Confirmation box on the family's page", () => {
           health: { blood_group: null, conditions: null, allergies: null, medicines: null },
         },
         today: "2027-04-05",
-        confirmation: { neededSince: "2027-03-31T18:30:00Z", confirmedAt: null, byName: null, byRelation: null, reason: null },
-        checks: [{ id: "k1", field: "address", note: null, askedBy: "Mrs Gupta", askedAt: "2027-03-20T05:00:00Z" }],
+        confirmation: confirmed
+          ? { neededSince: "2027-03-31T18:30:00Z", confirmedAt: "2027-04-02T05:00:00Z", byName: "Pooja Test", byRelation: "mother", reason: null }
+          : { neededSince: "2027-03-31T18:30:00Z", confirmedAt: null, byName: null, byRelation: null, reason: null },
+        checks: confirmed ? [] : [{ id: "k1", field: "address", note: null, askedBy: "Mrs Gupta", askedAt: "2027-03-20T05:00:00Z" }],
         child, schoolName: "Test School", mayChange, editing: null, setEditing: () => {}, who: null, showAll: false,
         onShowAll: () => {}, onSwitch: () => {},
         save: async () => ({ ok: false as const, error: "", field: null }) as never,
@@ -72,6 +74,13 @@ describe("the Confirmation box on the family's page", () => {
     expect(html).toContain("Mrs Gupta asked you to check: Address");
     expect(buttons(html)).toContain("Confirm");
     expect(html).toContain("Still empty: Birth date, Category");
+  });
+
+  it("once Pooja has confirmed with the category left empty and nothing is asked, it says who confirmed and no longer what is empty", () => {
+    const html = page(true, true);
+    expect(html).toContain("Confirmed by Pooja Test (mother), 2 April 2027");
+    expect(html).not.toContain("Still empty");
+    expect(buttons(html)).not.toContain("Confirm");
   });
 
   it("after Arjun's last day, 31 March, it is gone: she could not confirm, so nothing says she should", () => {

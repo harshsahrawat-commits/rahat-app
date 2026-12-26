@@ -22,6 +22,8 @@ describe("a child's gender and category on his page", () => {
     expect(page).toMatch(/genderAndCategory: details\?\.sees_gender_and_category === true/);
     expect(personal).toMatch(/sees\.genderAndCategory\s*\?\s*\[\s*\{ label: FIELD_LABELS\.gender,[^\n]*\n\s*\{ label: FIELD_LABELS\.social_category,/);
     expect(personal).toMatch(/sees\.details\s*\?\s*\[\{ label: FAMILY_DETAILS_COPY\.dateOfBirth/);
+    // Whoever reads only these two has no Aadhaar or Address line either: "Aadhaar —" would say the family had given none.
+    expect(personal).toMatch(/sees\.details\s*\?\s*\[\s*\{ label: FAMILY_DETAILS_COPY\.aadhaar,[^\n]*\n\s*\{ label: FAMILY_DETAILS_COPY\.address,/);
     // Outside those lines the page never names either value.
     expect(page.match(/details\??\.(gender|social_category)\b/g)?.length).toBe(personal.match(/details\??\.(gender|social_category)\b/g)?.length);
   });

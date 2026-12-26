@@ -143,10 +143,10 @@ describe("Aarav's gender and category (Harsh, 22 December 2026: his parents see 
     expect(changeChildDetail).toHaveBeenLastCalledWith("stu-aarav", { kind: "detail", field: "social_category", value: "general", who: "g-pooja" });
   });
 
-  it("they stand right under his birth date, and Pooja reads who sees them", () => {
+  it("they stand right under his birth date, and Pooja reads who sees them: the family too, for his father reads them from a sign-in of his own", () => {
     const labels = [...page.querySelectorAll("dt")].map((dt) => dt.textContent);
     expect(labels.slice(0, 4)).toEqual(["Full name", "Birth date", "Gender", "Category"]);
-    expect(row("Category").textContent).toContain("Only you, the school's admin and the staff who admit children see both.");
+    expect(row("Category").textContent).toContain("Only the child's family, the school's admin and the staff who admit children see both.");
   });
 
   it("before she confirms, the box names what is still empty; Confirm works all the same", () => {
