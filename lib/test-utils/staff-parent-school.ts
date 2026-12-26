@@ -40,6 +40,7 @@ export const requestRow = (id: string, over: Record<string, unknown> = {}) => ({
   asker_name: "A parent",
   asker_staff_id: null,
   asker_student_id: null,
+  about_pay: false,
   about_student_id: null,
   about_section_id: null,
   about_on: null,
