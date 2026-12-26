@@ -11,8 +11,7 @@ import { GET } from "./route";
 const SCHOOL = "00000000-0000-4000-8000-000000000001";
 const CHILD = "11111111-2222-4333-8444-555555555555";
 const FAMILY: MockResponses = {
-  "rpc.parent_children_display": { data: [{ student_id: CHILD }] },
-  "students.select": { data: [{ id: CHILD, school_id: SCHOOL }] },
+  "rpc.my_own_children": { data: [{ student_id: CHILD, school_id: SCHOOL, on_parent_side: true }] },
 };
 
 function signedIn(responses: MockResponses = {}) {
@@ -52,6 +51,12 @@ describe("GET /api/parent/requests/people", () => {
     const supabase = signedIn(FAMILY);
     expect((await GET(get("99999999-2222-4333-8444-555555555555"))).status).toBe(404);
     expect((await GET(get("nope"))).status).toBe(404);
+    expect(supabase.callsFor("rpc.request_people")).toEqual([]);
+  });
+
+  it("offers nobody to write to about a child whose record was taken back as entered in error (#1593)", async () => {
+    const supabase = signedIn({ "rpc.my_own_children": { data: [{ student_id: CHILD, school_id: SCHOOL, on_parent_side: false }] } });
+    expect((await GET(get(CHILD))).status).toBe(404);
     expect(supabase.callsFor("rpc.request_people")).toEqual([]);
   });
 

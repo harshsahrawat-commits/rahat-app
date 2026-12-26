@@ -164,6 +164,28 @@ dbDescribe("a change with a lower number than one already live", () => {
     testLimit(60_000),
   );
 
+  // The migration that takes the rights Supabase leaves on a new table and its
+  // counter away, from those there are and from the defaults (#46). A fresh test
+  // database starts with those defaults.
+  const defaultsGone = (): Migration => ({ name: live.name, sql: readMigration("20261227090000_tables_grant_only_what_the_app_uses.sql") });
+  const marks = "create table public.bus_marks (id uuid primary key, seq bigint generated always as identity);";
+
+  it(
+    "goes in when it adds a numbered table after the rights a new table started with were taken away",
+    async () => {
+      expect(await differsWhenLate(marks, "late_numbered", defaultsGone())).toEqual([]);
+    },
+    testLimit(60_000),
+  );
+
+  it(
+    "is refused when it hands out a right the higher one takes away from every table",
+    async () => {
+      expect(await differsWhenLate(`${marks} grant truncate on public.bus_marks to authenticated;`, "late_right", defaultsGone())).toEqual(["relation public.bus_marks"]);
+    },
+    testLimit(60_000),
+  );
+
   it(
     "is refused when it rewrites the same function, whose newer words production would lose",
     async () => {
