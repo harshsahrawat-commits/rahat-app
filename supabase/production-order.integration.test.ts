@@ -12,7 +12,8 @@
  * with no database; `npm run test:rls` and the CI job set it.
  */
 
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import pg from "pg";
@@ -64,11 +65,51 @@ describe("which changes arrive late", () => {
     const ci = readFileSync(path.join(__dirname, "..", ".github", "workflows", "ci.yml"), "utf8");
     const job = ci.slice(ci.indexOf("\n  rls-integration:"));
     const step = job.slice(job.indexOf("- name: List the migrations main holds"), job.indexOf("- name: RLS integration tests"));
-    expect(step).toContain('git ls-tree --name-only HEAD^1 supabase/migrations/ > "$RUNNER_TEMP/main-migrations.txt"');
+    expect(step).toContain('git ls-tree --name-only "$main" supabase/migrations/ > "$RUNNER_TEMP/main-migrations.txt"');
     expect(step).toContain('echo "MAIN_MIGRATIONS_FILE=$RUNNER_TEMP/main-migrations.txt" >> "$GITHUB_ENV"');
     expect(step).not.toContain("if:");
     const scripts = JSON.parse(readFileSync(path.join(__dirname, "..", "package.json"), "utf8")).scripts;
     expect(scripts["test:rls"]).toContain("supabase/production-order.integration.test.ts");
+  });
+
+  it("lists main's own migrations also when someone starts the check by hand on a branch", () => {
+    const ci = readFileSync(path.join(__dirname, "..", ".github", "workflows", "ci.yml"), "utf8");
+    const step = ci.slice(ci.indexOf("- name: List the migrations main holds"));
+    const script = step.slice(step.indexOf("run: |") + 6, step.indexOf("\n\n")).replace(/^ {10}/gm, "");
+    const root = mkdtempSync(path.join(tmpdir(), "main-list-"));
+    const git = (folder: string, ...args: string[]) =>
+      execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: path.join(root, folder), encoding: "utf8" }).trim();
+    const commit = (name: string) => {
+      writeFileSync(path.join(root, "origin", "supabase", "migrations", name), "select 1;");
+      git("origin", "add", ".");
+      git("origin", "commit", "-qm", name);
+      return git("origin", "rev-parse", "HEAD");
+    };
+    mkdirSync(path.join(root, "origin", "supabase", "migrations"), { recursive: true });
+    git("origin", "init", "-q", "-b", "main");
+    commit(main[0]);
+    git("origin", "checkout", "-qb", "branch");
+    commit("20260101000000_late.sql");
+    const head = commit("20270101000000_later.sql");
+    git("origin", "checkout", "-q", "--detach", "main");
+    git("origin", "merge", "-q", "--no-ff", "-m", "trial merge", "branch");
+    const trial = git("origin", "rev-parse", "HEAD");
+    git("origin", "update-ref", "refs/pull/1/merge", trial);
+    git("origin", "config", "uploadpack.allowAnySHA1InWant", "true");
+    for (const [event, sha] of [["workflow_dispatch", head], ["pull_request", trial]]) {
+      const clone = `clone-${event}`;
+      mkdirSync(path.join(root, clone));
+      git(clone, "init", "-q");
+      git(clone, "remote", "add", "origin", `file://${path.join(root, "origin")}`);
+      git(clone, "fetch", "-q", "--depth=1", "origin", sha);
+      git(clone, "checkout", "-q", "--detach", sha);
+      execFileSync("bash", ["-e", "-c", script], {
+        cwd: path.join(root, clone),
+        env: { ...process.env, GITHUB_EVENT_NAME: event, GITHUB_SHA: sha, RUNNER_TEMP: path.join(root, clone), GITHUB_ENV: path.join(root, clone, "env") },
+        stdio: "ignore",
+      });
+      expect(migrationsOnMain({ MAIN_MIGRATIONS_FILE: path.join(root, clone, "main-migrations.txt") }), event).toEqual([main[0]]);
+    }
   });
 });
 

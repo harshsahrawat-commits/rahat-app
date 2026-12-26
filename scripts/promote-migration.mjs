@@ -21,7 +21,7 @@
 // A group's lists of migrations travel between the steps as one line, the
 // file names with a space between them.
 
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 import {
   carriedPullRequests,
   checkCandidate,
@@ -33,6 +33,7 @@ import {
   checkUpToDate,
   firstToPromote,
   groupReportText,
+  lastToRewrite,
   listsEveryOpenPullRequest,
   liveFromHere,
   liveNotes,
@@ -42,6 +43,7 @@ import {
   queueVerdict,
   readCliResult,
   readyToStart,
+  rewrittenIn,
   reportText,
   reviewFromComment,
   startedByItself,
@@ -124,6 +126,13 @@ function migrationPaths(files) {
   return added.flatMap((path) => [path, path.replace("supabase/migrations/", "supabase/reverse/")]);
 }
 
+/** Every migration on main with its words, from the checkout this file runs from, which is main's. */
+function migrationsOnMain() {
+  const folder = new URL("../supabase/migrations/", import.meta.url);
+  const names = readdirSync(folder).filter((name) => name.endsWith(".sql"));
+  return Object.fromEntries(names.map((name) => [name, readFileSync(new URL(name, folder), "utf8")]));
+}
+
 /** What checkGroup and liveFromHere need besides a carrier's own facts: each change's own pull request, and the files at each commit. */
 async function groupFacts(known, pr, prs) {
   const sources = await Promise.all(
@@ -139,16 +148,32 @@ async function groupFacts(known, pr, prs) {
   const carried = migrationPaths(known.files);
   const everyPath = [...new Set([...carried, ...sources.flatMap((source) => migrationPaths(source.files))])];
   const here = await contents(everyPath, known.sha);
+  // A file's reverse has the same name in another folder; only the migration
+  // itself says what the change does.
+  const sql = Object.fromEntries(
+    Object.entries(here.text)
+      .filter(([path]) => path.startsWith("supabase/migrations/"))
+      .map(([path, words]) => [path.slice("supabase/migrations/".length), words]),
+  );
+  // Each change's own pull request must hold main's newest version of what it
+  // rewrites, so those files are looked up there too.
+  const onMain = migrationsOnMain();
+  const last = lastToRewrite(onMain);
+  const underneath = Object.values(sql)
+    .flatMap(rewrittenIn)
+    .flatMap((thing) => (last.has(thing) ? [`supabase/migrations/${last.get(thing)}`] : []));
+  const sourcePaths = [...new Set([...everyPath, ...underneath])];
   const blobsAt = {};
   for (const { sha } of liveNotes(known.comments)) blobsAt[sha] ??= (await contents(carried, sha)).blobs;
   return {
     ...known,
     pr,
     blobs: here.blobs,
-    sql: Object.fromEntries(Object.entries(here.text).map(([path, words]) => [path.split("/").at(-1), words])),
+    sql,
+    onMain,
     blobsAt,
     sources: await Promise.all(
-      sources.map(async (source) => ({ ...source, blobs: (await contents(everyPath, source.pull.head.sha)).blobs })),
+      sources.map(async (source) => ({ ...source, blobs: (await contents(sourcePaths, source.pull.head.sha)).blobs })),
     ),
   };
 }

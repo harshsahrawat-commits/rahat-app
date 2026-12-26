@@ -308,11 +308,19 @@ jobs:
       # A database change numbered below one already on main reaches production
       # after it; supabase/production-order.integration.test.ts then compares
       # that order with a fresh database's. The first parent of the commit
-      # checked out is main as this change found it.
+      # checked out is main as this change found it. A run started by hand checks
+      # out the branch itself, whose first parent is only its own last commit, so
+      # there main's list is read from main.
       - name: List the migrations main holds
         run: |
-          git fetch --no-tags --depth=2 origin "$GITHUB_SHA"
-          git ls-tree --name-only HEAD^1 supabase/migrations/ > "$RUNNER_TEMP/main-migrations.txt"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            git fetch --no-tags --depth=1 origin main
+            main=FETCH_HEAD
+          else
+            git fetch --no-tags --depth=2 origin "$GITHUB_SHA"
+            main=HEAD^1
+          fi
+          git ls-tree --name-only "$main" supabase/migrations/ > "$RUNNER_TEMP/main-migrations.txt"
           echo "MAIN_MIGRATIONS_FILE=$RUNNER_TEMP/main-migrations.txt" >> "$GITHUB_ENV"
 
       - name: RLS integration tests

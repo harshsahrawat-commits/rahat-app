@@ -7,9 +7,14 @@
 // fresh database matches production after a lower number arrives late is proved
 // on a real Postgres in supabase/production-order.integration.test.ts.
 
-import { readFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { testLimit } from "../lib/test-time";
 import {
   ACTIONS_APP_ID,
   ACTIONS_BOT,
@@ -21,8 +26,10 @@ import {
   checkGroupPushed,
   checkUpToDate,
   groupReportText,
+  lastToRewrite,
   liveFromHere,
   MAX_GROUP,
+  pullRequestsToWeigh,
   pushStarted,
   readyToStart,
   rewrittenIn,
@@ -109,9 +116,86 @@ function carrier(names = FIVE) {
     files: [...adds(names), { filename: "supabase/migrations.checksums.json", status: "modified" }],
     blobs: blobsFor(names) as Record<string, string>,
     sql: Object.fromEntries(names.map((name) => [name, `create table public.t_${name.slice(0, 14)}(id uuid);`])) as Record<string, string>,
+    onMain: {} as Record<string, string>,
     sources: names.map((name, index) => ownPullRequest(1601 + index, [name])),
   };
 }
+
+/** GitHub as the job sees it: pull requests with their files' words at their head commit. */
+type StandIn = { pr: number; draft: boolean; body: string; files: Record<string, string>; adds: string[]; says?: string[] };
+
+/**
+ * Runs the job's own script (`check` or `find`) against a stand-in GitHub, so
+ * what it gathers is tested and not only what it decides. `slow` names files
+ * whose words arrive last.
+ */
+async function runScript(command: "check" | "find", pr: number, open: StandIn[], slow = "nothing") {
+  const answers = (pull: StandIn) => ({
+    number: pull.pr,
+    state: "open",
+    draft: pull.draft,
+    body: pull.body,
+    head: { sha: headOf(pull.pr), repo: { full_name: REPO } },
+    base: { ref: "main" },
+  });
+  const server = createServer((request, response) => {
+    const url = new URL(request.url ?? "", "http://github");
+    const at = url.pathname.replace(`/repos/${REPO}`, "");
+    const send = (value: unknown, status = 200) => {
+      const answer = () => {
+        response.writeHead(status, { "content-type": "application/json" });
+        response.end(JSON.stringify(value));
+      };
+      if (at.includes(slow)) setTimeout(answer, 150);
+      else answer();
+    };
+    const pull = open.find((each) => at.includes(`/${each.pr}`) || at.includes(headOf(each.pr)) || url.searchParams.get("ref") === headOf(each.pr));
+    if (at === "") return send({ private: false, full_name: REPO });
+    if (at === "/pulls") return send(open.map(answers));
+    if (!pull) return send({}, 404);
+    if (at.endsWith("/files")) return send(adds(pull.adds));
+    if (at.endsWith("/comments")) return send([cleanReview(headOf(pull.pr)), ...(pull.says ?? []).map(botSays)]);
+    if (at.startsWith("/compare/")) return send({ behind_by: 0 });
+    if (at.endsWith("/check-runs")) return send({ check_runs: carrier().checkRuns });
+    if (at.startsWith("/contents/")) {
+      const words = pull.files[at.slice("/contents/".length)];
+      if (words === undefined) return send({}, 404);
+      return send({ type: "file", sha: `blob of ${words}`, encoding: "base64", content: Buffer.from(words).toString("base64") });
+    }
+    return send(answers(pull));
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  const folder = mkdtempSync(path.join(tmpdir(), "promote-script-"));
+  const event = path.join(folder, "event.json");
+  writeFileSync(event, "{}");
+  try {
+    return await new Promise<{ code: number | null; said: string; outputs: string }>((done) => {
+      const run = spawn(process.execPath, [path.join(__dirname, "promote-migration.mjs"), command], {
+        env: {
+          PATH: process.env.PATH,
+          GITHUB_API_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+          GITHUB_REPOSITORY: REPO,
+          GITHUB_REPOSITORY_OWNER: OWNER,
+          GITHUB_EVENT_NAME: "schedule",
+          GITHUB_EVENT_PATH: event,
+          GITHUB_OUTPUT: path.join(folder, "output"),
+          INPUT_PR: String(pr),
+          INPUT_SHA: headOf(pr),
+          INPUT_DRY_RUN: "false",
+        } as unknown as NodeJS.ProcessEnv,
+      });
+      let said = "";
+      run.stdout.on("data", (words) => (said += words));
+      run.stderr.on("data", (words) => (said += words));
+      const output = path.join(folder, "output");
+      run.on("close", (code) => done({ code, said, outputs: existsSync(output) ? readFileSync(output, "utf8") : "" }));
+    });
+  } finally {
+    server.close();
+  }
+}
+/** A migration with its reverse, as files at a commit. */
+const written = (name: string, sql: string, reverse = "select 1;") => ({ [migrationPath(name)]: sql, [reversePath(name)]: reverse });
 
 const history = (names: string[], live: string[]) =>
   cli({
@@ -450,6 +534,92 @@ describe("Group check 5: when two changes in a group rewrite the same thing, the
     expect(checkGroup(facts).problems).toEqual([`${migrationPath(MEDICAL)} is not the same here as in pull request #1602, where it was reviewed.`]);
   });
 
+  const rewritesIt = (words: string) => `create or replace function public.made_up_for_this_test() returns text language sql as $$ select '${words}' $$;`;
+  const together = (medical: Record<string, string>, library: Record<string, string>): StandIn[] => [
+    { pr: 1601, draft: true, body: "The medical room.", files: medical, adds: [MEDICAL] },
+    { pr: 1602, draft: true, body: "The Library.", files: library, adds: [LIBRARY] },
+    { pr: 1900, draft: false, body: "Carries database changes: #1601, #1602", files: { ...medical, ...library }, adds: [MEDICAL, LIBRARY] },
+  ];
+
+  it("reads what a change rewrites from the migration in the job too, never from its reverse, whichever arrives last", async () => {
+    const both = together(written(MEDICAL, rewritesIt("medical"), "drop table public.a;"), written(LIBRARY, rewritesIt("library"), "drop table public.b;"));
+    const reverseOnly = together(written(MEDICAL, "select 1;", rewritesIt("before")), written(LIBRARY, "select 2;", rewritesIt("before")));
+    const [reverseLast, migrationLast, fine, fineToo] = await Promise.all([
+      runScript("check", 1900, both, "supabase/reverse/"),
+      runScript("check", 1900, both, "supabase/migrations/"),
+      runScript("check", 1900, reverseOnly, "supabase/reverse/"),
+      runScript("check", 1900, reverseOnly, "supabase/migrations/"),
+    ]);
+    for (const { code, said } of [reverseLast, migrationLast]) {
+      expect(said).toContain(`${LIBRARY} rewrites function public.made_up_for_this_test, which ${MEDICAL} rewrites just before it.`);
+      expect(code).toBe(1);
+    }
+    for (const { said, outputs } of [fine, fineToo]) {
+      expect(said).toContain("may be promoted as a group");
+      expect(outputs).toContain(`migration=${MEDICAL} ${LIBRARY}\n`);
+    }
+  }, testLimit(20_000));
+
+  const TRANSPORT = "20261223120000_transport_in_the_menu.sql";
+  const FIT_MY_SCHOOL = "20261223010000_fit_my_school.sql";
+  const DEPARTMENTS = "20261201000000_departments.sql";
+  const menu = (pages: string[]) =>
+    `create or replace function public.pages_in_the_menu(p_school uuid) returns text[] language sql as $$ select array[${pages.map((page) => `'${page}'`).join(", ")}] $$;`;
+
+  it("refuses a change whose own pull request was built before main last rewrote the same thing", () => {
+    const facts = carrier([LIBRARY]);
+    facts.onMain = { [FIT_MY_SCHOOL]: menu(["leave", "fit"]) };
+    facts.sql[LIBRARY] = menu(["leave", "fit", "library"]);
+    expect(checkGroup(facts).problems).toEqual([
+      `${LIBRARY} rewrites function public.pages_in_the_menu, which ${FIT_MY_SCHOOL} on main rewrote last. Build pull request #1601 on top of ${FIT_MY_SCHOOL} and have it reviewed again, so the later one keeps what the earlier one added.`,
+    ]);
+    facts.sources[0].blobs[migrationPath(FIT_MY_SCHOOL)] = "main's";
+    expect(checkGroup(facts)).toEqual({ migrations: [LIBRARY], problems: [] });
+  });
+
+  it("refuses the Library's change written from a copy of the menu older than Fit my school's, although its pull request holds main", () => {
+    const facts = carrier([LIBRARY]);
+    facts.onMain = { [DEPARTMENTS]: menu(["leave"]), [FIT_MY_SCHOOL]: menu(["leave", "fit"]) };
+    facts.sources[0].blobs[migrationPath(FIT_MY_SCHOOL)] = "main's";
+    facts.sql[LIBRARY] = menu(["leave", "library"]);
+    expect(checkGroup(facts).problems).toEqual([
+      `${LIBRARY} writes public.pages_in_the_menu(p_school uuid) from the version in ${DEPARTMENTS}, it seems, not from the newest one in ${FIT_MY_SCHOOL}, whose changes it would undo. Write it again from the newest version; if going back is meant, let this change go live by itself.`,
+    ]);
+    facts.sql[LIBRARY] = menu(["leave", "fit", "library"]);
+    expect(checkGroup(facts).problems).toEqual([]);
+  });
+
+  it("refuses the Library's change written from a copy older than transport's in the same group, although it is built on top of it", () => {
+    const facts = carrier([TRANSPORT, LIBRARY]);
+    facts.onMain = { [FIT_MY_SCHOOL]: menu(["leave", "fit"]) };
+    facts.sources[1] = ownPullRequest(1602, [TRANSPORT, LIBRARY]);
+    for (const source of facts.sources) source.blobs[migrationPath(FIT_MY_SCHOOL)] = "main's";
+    facts.sql[TRANSPORT] = menu(["leave", "fit", "transport"]);
+    facts.sql[LIBRARY] = menu(["leave", "fit", "library"]);
+    expect(checkGroup(facts).problems).toEqual([expect.stringContaining(`not from the newest one in ${TRANSPORT}, whose changes it would undo`)]);
+    facts.sql[LIBRARY] = menu(["leave", "fit", "transport", "library"]);
+    expect(checkGroup(facts).problems).toEqual([]);
+  });
+
+  it("asks in the job for main's newest version of what a change rewrites, on the change's own pull request", async () => {
+    const folder = path.join(__dirname, "..", "supabase", "migrations");
+    const newest = lastToRewrite(
+      Object.fromEntries(readdirSync(folder).filter((name) => name.endsWith(".sql")).map((name) => [name, readFileSync(path.join(folder, name), "utf8")])),
+    ).get("function public.school_setting_is_valid") as string;
+    const words = readFileSync(path.join(folder, newest), "utf8");
+    const change = "29991231000000_one_more_setting.sql";
+    const world = (own: Record<string, string>): StandIn[] => [
+      { pr: 1601, draft: true, body: "One more setting.", files: own, adds: [change] },
+      { pr: 1900, draft: false, body: "Carries database changes: #1601", files: { ...own, [migrationPath(newest)]: words }, adds: [change] },
+    ];
+    const [without, withIt] = await Promise.all([
+      runScript("check", 1900, world(written(change, words))),
+      runScript("check", 1900, world({ ...written(change, words), [migrationPath(newest)]: words })),
+    ]);
+    expect(without.said).toContain(`rewrites function public.school_setting_is_valid, which ${newest} on main rewrote last.`);
+    expect(withIt.said).toContain("may be promoted as a group");
+  }, testLimit(20_000));
+
   it("asks nothing of changes that rewrite different things", () => {
     const facts = bothRewriteTheList();
     facts.sql[LIBRARY] = "create or replace function public.library_books() returns int language sql as $$ select 1 $$;";
@@ -480,6 +650,22 @@ describe("Group check 5: when two changes in a group rewrite the same thing, the
       "policy staff read on public.books",
       "policy staff read on public.shelves",
       "view public.open_requests",
+    ]);
+  });
+
+  it("is not fooled by the marks of a comment inside another kind of text", () => {
+    const rewrite = "create or replace function public.school_setting_is_valid() returns boolean language sql as $$ select true $$;";
+    const found = ["function public.school_setting_is_valid"];
+    expect(rewrittenIn(`-- callable via /rest/v1/rpc/* by anon\n${rewrite}\nselect cron.schedule('nightly', '*/5 * * * *', 'select 1');`)).toEqual(found);
+    expect(rewrittenIn(`comment on table public.a is 'see /* here'; ${rewrite} comment on table public.b is 'and */ there';`)).toEqual(found);
+    expect(rewrittenIn(`comment on table public.a is 'it''s -- not a comment'; ${rewrite}`)).toEqual(found);
+    expect(rewrittenIn(`-- it's one apostrophe\n${rewrite}`)).toEqual(found);
+    expect(rewrittenIn(`select $$don't$$; ${rewrite} select $$won't$$;`)).toEqual(found);
+    expect(rewrittenIn(`select e'\\' -- '; ${rewrite}`)).toEqual(found);
+    expect(rewrittenIn(`/* one /* inside */ ${rewrite} */ select 1;`)).toEqual([]);
+    expect(rewrittenIn(`alter table public.a add constraint a_text check (words <> ';'), add constraint a_more check (true);`)).toEqual([
+      "constraint a_more on public.a",
+      "constraint a_text on public.a",
     ]);
   });
 });
@@ -528,6 +714,25 @@ describe("Group check 7: while one group is being pushed and not yet merged, a s
     const own = { pr: 1605, files: adds([MEDICAL]) };
     expect(waitsForAnother(own, [notPushed])).toEqual(["Pull request #1899 carries this change in its group; it goes live from there."]);
     expect(waitsForAnother(own, [{ ...notPushed, draft: true }])).toEqual([]);
+  });
+
+  it("tells the job which change a waiting carrier holds, from GitHub's own list of open pull requests", async () => {
+    const lowest = written(MEDICAL, "select 1;");
+    const open: StandIn[] = [
+      { pr: 1605, draft: false, body: "The medical room.", files: lowest, adds: [MEDICAL] },
+      { pr: 1900, draft: false, body: "Carries database changes: #1605", files: lowest, adds: [MEDICAL] },
+    ];
+    const [weighed] = pullRequestsToWeigh([{ number: 1900, draft: false, body: open[1].body, base: { ref: "main" }, head: { repo: { full_name: REPO } } }], 1605, REPO);
+    expect(carriedPullRequests(weighed.body).prs).toEqual([1605]);
+    const found = await runScript("find", 1605, open);
+    expect(found.said).toContain("Pull request #1900 carries this change in its group; it goes live from there.");
+    expect(found.outputs).toContain("pr=1900\n");
+  }, testLimit(20_000));
+
+  it("does not let a carrier wait for a change it carries itself, whose own push failed earlier", () => {
+    const failed = { pr: 1602, draft: true, files: adds([LIBRARY]), comments: [botSays("Promote migration failed during or after the push")] };
+    expect(waitsForAnother(second, [failed])).toEqual([]);
+    expect(waitsForAnother({ ...second, carries: [1603] }, [failed])).toHaveLength(1);
   });
 
   it("asks in the job which changes a pull request carries, for itself and for every other open one", () => {

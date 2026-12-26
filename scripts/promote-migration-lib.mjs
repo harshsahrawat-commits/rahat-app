@@ -296,6 +296,64 @@ const NAME = String.raw`(?:"[^"]+"|[\w$]+)`;
 const QUALIFIED = String.raw`(?:${NAME}\s*\.\s*)?${NAME}`;
 
 /**
+ * SQL without its comments, read once from start to end, because each kind of
+ * text can hold the marks of another: `/rest/v1/rpc/*` in a line comment
+ * opens no block, and a cron schedule's `*` + `/5` in quotes closes none. The
+ * inside of a $$ body is read the same way, by itself, so an odd quote in one
+ * cannot swallow what follows it. A semicolon in quotes becomes a space, since
+ * it ends no statement.
+ *
+ * @param {string} sql
+ * @returns {string}
+ */
+export function withoutComments(sql) {
+  let out = "";
+  let at = 0;
+  while (at < sql.length) {
+    const rest = sql.slice(at, at + 2);
+    if (rest === "--") {
+      const end = sql.indexOf("\n", at);
+      at = end < 0 ? sql.length : end;
+      continue;
+    }
+    if (rest === "/*") {
+      // Postgres lets block comments hold block comments.
+      let depth = 0;
+      do {
+        const two = sql.slice(at, at + 2);
+        if (two === "/*") depth += 1;
+        if (two === "*/") depth -= 1;
+        at += two === "/*" || two === "*/" ? 2 : 1;
+      } while (depth > 0 && at < sql.length);
+      out += " ";
+      continue;
+    }
+    const quote = sql[at];
+    if (quote === "'" || quote === '"') {
+      const escapes = quote === "'" && /(^|[^\w$])e$/i.test(sql.slice(Math.max(0, at - 2), at));
+      let end = at + 1;
+      while (end < sql.length && sql[end] !== quote) end += escapes && sql[end] === "\\" ? 2 : 1;
+      out += sql.slice(at, end + 1).replace(/;/g, " ");
+      at = end + 1;
+      continue;
+    }
+    const tag = quote === "$" && !/[\w$]/.test(sql[at - 1] ?? "") ? /^\$(?:[A-Za-z_]\w*)?\$/.exec(sql.slice(at, at + 70))?.[0] : undefined;
+    const close = tag ? sql.indexOf(tag, at + tag.length) : -1;
+    if (tag && close >= 0) {
+      out += tag + withoutComments(sql.slice(at + tag.length, close)) + tag;
+      at = close + tag.length;
+      continue;
+    }
+    out += quote;
+    at += 1;
+  }
+  return out;
+}
+
+const plain = (/** @type {string} */ name) => name.replace(/"/g, "").replace(/\s*\.\s*/g, ".").toLowerCase();
+const qualified = (/** @type {string} */ name) => (plain(name).includes(".") ? plain(name) : `public.${plain(name)}`);
+
+/**
  * What a migration makes, replaces or drops as a whole by name: functions,
  * views, policies, triggers and named constraints. Two changes that name the
  * same one do not simply add up: the later one's words replace the earlier
@@ -306,9 +364,7 @@ const QUALIFIED = String.raw`(?:${NAME}\s*\.\s*)?${NAME}`;
  * @returns {string[]}
  */
 export function rewrittenIn(sql) {
-  const text = sql.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n]*/g, " ");
-  const plain = (/** @type {string} */ name) => name.replace(/"/g, "").replace(/\s*\.\s*/g, ".").toLowerCase();
-  const qualified = (/** @type {string} */ name) => (plain(name).includes(".") ? plain(name) : `public.${plain(name)}`);
+  const text = withoutComments(sql);
   const found = new Set();
   const whole = new RegExp(
     String.raw`\b(?:create|alter|drop)\s+(?:or\s+replace\s+)?(?:recursive\s+)?(?:materialized\s+)?(function|procedure|view)\s+(?:if\s+(?:not\s+)?exists\s+)?(${QUALIFIED})`,
@@ -329,21 +385,108 @@ export function rewrittenIn(sql) {
 }
 
 /**
+ * The newest of these migrations to rewrite each thing.
+ *
+ * @param {Record<string, string>} sql migrations' words by file name
+ * @returns {Map<string, string>}
+ */
+export function lastToRewrite(sql) {
+  const last = new Map();
+  for (const name of Object.keys(sql).sort()) for (const thing of rewrittenIn(sql[name])) last.set(thing, name);
+  return last;
+}
+
+/**
+ * The words of each function a migration writes, comments left out, by the
+ * function's name and arguments. The last one counts where a file writes the
+ * same function twice.
+ *
+ * @param {string} sql
+ * @returns {Map<string, Map<string, number>>}
+ */
+function functionWords(sql) {
+  const text = withoutComments(sql);
+  const found = new Map();
+  const start = new RegExp(String.raw`\bcreate\s+(?:or\s+replace\s+)?(?:function|procedure)\s+(${QUALIFIED})\s*\(`, "gi");
+  for (let match = start.exec(text); match; match = start.exec(text)) {
+    let end = start.lastIndex;
+    for (let depth = 1; depth > 0 && end < text.length; end += 1) {
+      if (text[end] === "(") depth += 1;
+      if (text[end] === ")") depth -= 1;
+    }
+    const opens = /\bas\s+(\$\w*\$)/gi;
+    opens.lastIndex = end;
+    const body = opens.exec(text);
+    const close = body ? text.indexOf(body[1], opens.lastIndex) : -1;
+    if (!body || close < 0) continue;
+    const words = new Map();
+    for (const word of text.slice(opens.lastIndex, close).toLowerCase().match(/[\w$]+/g) ?? []) words.set(word, (words.get(word) ?? 0) + 1);
+    const args = text.slice(match.index + match[0].length, end - 1).trim().replace(/\s+/g, " ").toLowerCase();
+    found.set(`${qualified(match[1])}(${args})`, words);
+    start.lastIndex = close;
+  }
+  return found;
+}
+
+/** How many words two versions of a function do not share. */
+function wordsApart(one, other) {
+  let apart = 0;
+  for (const word of new Set([...one.keys(), ...other.keys()])) apart += Math.abs((one.get(word) ?? 0) - (other.get(word) ?? 0));
+  return apart;
+}
+
+/**
+ * The functions a change seems to have copied from an older version: its
+ * words are nearer to an older version than to the newest one before it, so
+ * it would quietly undo what the newest one added. (The Library's menu change
+ * was written from copies older than transport's and Fit my school's, 26
+ * December 2026.) It is a comparison of words, so now and then a change that
+ * goes back on purpose is named too: 8 of the 187 rewrites on main that day.
+ *
+ * @param {string} sql the change's words
+ * @param {Array<{ name: string, sql: string }>} before every migration that comes before it, in order
+ * @returns {Array<{ what: string, older: string, newest: string }>}
+ */
+export function copiedFromOlder(sql, before) {
+  const written = functionWords(sql);
+  /** @type {Map<string, Array<{ name: string, words: Map<string, number> }>>} */
+  const versions = new Map([...written.keys()].map((what) => [what, []]));
+  if (versions.size === 0) return [];
+  for (const each of before) {
+    for (const [what, words] of functionWords(each.sql)) versions.get(what)?.push({ name: each.name, words });
+  }
+  const copied = [];
+  for (const [what, words] of written) {
+    const known = versions.get(what) ?? [];
+    const newest = known.pop();
+    if (!newest || known.length === 0) continue;
+    const nearest = known.map(({ name, words: old }) => ({ name, apart: wordsApart(words, old) })).reduce((best, each) => (each.apart <= best.apart ? each : best));
+    if (nearest.apart < wordsApart(words, newest.words)) copied.push({ what, older: nearest.name, newest: newest.name });
+  }
+  return copied;
+}
+
+/**
  * Everything the job checks about a carrier before it touches production: the
  * carrier passes every check a single change does, and each migration in it is
  * the one its own pull request holds, word for word, reverse included, at a
  * commit with a clean review of its own. Where two changes rewrite the same
  * thing, the later one's own pull request must hold the earlier one, so it was
- * built, tested and reviewed on top of it.
+ * built, tested and reviewed on top of it. The same holds for the newest
+ * migration on main that rewrites a thing, and no function may look copied
+ * from an older version than the newest before it (copiedFromOlder); a change
+ * that goes back on purpose goes live by itself, outside a group.
  *
  * `blobs` are GitHub's fingerprints of files' contents at a commit, by path:
- * the carrier's at its head, each source's at its own head.
+ * the carrier's at its head, each source's at its own head. `sql` holds the
+ * words of the carrier's migrations and `onMain` those of main's, by file name.
  *
  * @param {Parameters<typeof checkCandidate>[0] & {
  *   pr: number,
  *   pull: { body?: string | null },
  *   blobs: Record<string, string>,
  *   sql: Record<string, string>,
+ *   onMain: Record<string, string>,
  *   sources: Array<{ pr: number, pull: Parameters<typeof checkCandidate>[0]["pull"], comments: Parameters<typeof findCleanReview>[0], files: Parameters<typeof pickMigration>[0], blobs: Record<string, string> }>,
  * }} facts
  * @returns {{ migrations: string[] | null, problems: string[] }}
@@ -407,23 +550,32 @@ export function checkGroup(facts) {
     }
   }
 
-  /** @type {Map<string, string>} the last migration so far that rewrites each thing */
-  const lastToRewrite = new Map();
+  /** The last migration so far that rewrites each thing: main's, then the group's. */
+  const last = lastToRewrite(facts.onMain);
+  const before = Object.keys(facts.onMain).sort().map((name) => ({ name, sql: facts.onMain[name] }));
   for (const migration of migrations) {
     const source = ownPullRequest.get(migration);
     if (!source) problems.push(`${migration} has no pull request of its own among those this one carries.`);
-    if (typeof facts.sql[migration] !== "string") {
+    const sql = facts.sql[migration];
+    if (typeof sql !== "string") {
       problems.push(`${migration} could not be read, so what it rewrites is not known.`);
       continue;
     }
-    for (const thing of rewrittenIn(facts.sql[migration])) {
-      const before = lastToRewrite.get(thing);
-      lastToRewrite.set(thing, migration);
-      if (!before || !source || source.blobs[migrationPath(before)]) continue;
+    for (const thing of rewrittenIn(sql)) {
+      const earlier = last.get(thing);
+      last.set(thing, migration);
+      if (!earlier || !source || source.blobs[migrationPath(earlier)]) continue;
+      const where = migrations.includes(earlier) ? "rewrites just before it" : "on main rewrote last";
       problems.push(
-        `${migration} rewrites ${thing}, which ${before} rewrites just before it. Build pull request #${source.pr} on top of ${before} and have it reviewed again, so the later one keeps what the earlier one added.`,
+        `${migration} rewrites ${thing}, which ${earlier} ${where}. Build pull request #${source.pr} on top of ${earlier} and have it reviewed again, so the later one keeps what the earlier one added.`,
       );
     }
+    for (const { what, older, newest } of copiedFromOlder(sql, before)) {
+      problems.push(
+        `${migration} writes ${what} from the version in ${older}, it seems, not from the newest one in ${newest}, whose changes it would undo. Write it again from the newest version; if going back is meant, let this change go live by itself.`,
+      );
+    }
+    before.push({ name: migration, sql });
   }
   return { migrations: problems.length === 0 ? migrations : null, problems };
 }
@@ -719,7 +871,9 @@ export function pushStarted(comments) {
  *
  * A group's carrier (carries names its pull requests) waits only for a push
  * that has not merged: it may take a number lower than one already live, so
- * no order holds it. A single change that a carrier, not a draft, carries
+ * no order holds it, and it never waits for a pull request it carries, which
+ * stays open until the carrier has merged. If that one's change is live
+ * already, the dry run stops the carrier. A single change that a carrier, not a draft, carries
  * waits for that carrier, so it cannot go live twice.
  *
  * @param {{ pr: number, files: Array<{ filename: string, status: string }>, carries?: number[] | null }} candidate
@@ -730,7 +884,7 @@ export function waitsForAnother(candidate, others) {
   const reasons = [];
   const own = addedMigrations(candidate.files)[0];
   for (const other of others) {
-    if (other.pr === candidate.pr) continue;
+    if (other.pr === candidate.pr || candidate.carries?.includes(other.pr)) continue;
     if (pushStarted(other.comments)) {
       reasons.push(`Pull request #${other.pr}'s migration was pushed and it has not merged yet; one migration at a time.`);
       continue;
@@ -759,15 +913,15 @@ export function startedByItself(eventName) {
  * from someone else's copy never counts, so a stranger cannot stop the queue
  * by opening one with an early-named migration.
  *
- * @param {Array<{ number: number, draft?: boolean, base?: { ref?: string }, head?: { repo?: { full_name?: string } | null } }>} open
+ * @param {Array<{ number: number, draft?: boolean, body?: string | null, base?: { ref?: string }, head?: { repo?: { full_name?: string } | null } }>} open
  * @param {number} pr
  * @param {string} fullName this repository, owner/name
- * @returns {Array<{ number: number, draft: boolean }>}
+ * @returns {Array<{ number: number, draft: boolean, body?: string | null }>}
  */
 export function pullRequestsToWeigh(open, pr, fullName) {
   return open
     .filter((pull) => pull.number !== pr && pull.base?.ref === "main" && pull.head?.repo?.full_name === fullName)
-    .map((pull) => ({ number: pull.number, draft: pull.draft === true }));
+    .map((pull) => ({ number: pull.number, draft: pull.draft === true, body: pull.body }));
 }
 
 /**
