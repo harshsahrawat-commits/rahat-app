@@ -7,8 +7,10 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ChildHomework, HandedIn } from "@/lib/parent/homework";
+import type { FamilyLists } from "@/lib/parent/waiting";
 
-type Line = { schoolId: string; key: string; title: string };
+/** What the page needs of a notification here. */
+type Line = Pick<FamilyLists["waiting"][number], "schoolId" | "key" | "what">;
 const rahat = vi.hoisted(() => ({
   handedIn: null as HandedIn | null,
   /** Each list handed in, with what the page said was there. */
@@ -44,7 +46,7 @@ vi.mock("./parent-api", () => ({
   // A piece handed in has no notification any more (GET /api/parent/waiting).
   fetchWaiting: async () => ({
     ok: true,
-    value: { today: "2027-01-06", waiting: rahat.handedIn ? [] : [{ schoolId: "sunrise", key: "homework:h-1", title: "Hindi homework" } satisfies Line], information: [] },
+    value: { today: "2027-01-06", waiting: rahat.handedIn ? [] : [{ schoolId: "sunrise", key: "homework:h-1", what: "Hindi homework" } satisfies Line], information: [] },
   }),
   askHandInLink: async () => ({ ok: true, value: { fileId: "unnamed", url: "https://store.test/up" } }),
   sendFileBytes: async () => ({ ok: true, value: null }),
@@ -68,7 +70,7 @@ import ParentListsProvider, { useParentLists } from "./ParentLists";
 /** What stands under Waiting for you, and in the bell. */
 function Waiting() {
   const { lists } = useParentLists();
-  return createElement("ol", null, lists?.ok ? lists.value.waiting.map((i) => createElement("li", { key: i.key }, i.title)) : null);
+  return createElement("ol", null, lists?.ok ? lists.value.waiting.map((i) => createElement("li", { key: i.key }, i.what)) : null);
 }
 
 let page: HTMLElement;
