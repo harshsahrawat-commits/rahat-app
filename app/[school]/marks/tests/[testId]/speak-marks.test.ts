@@ -1,0 +1,179 @@
+// @vitest-environment happy-dom
+// Speak marks on the page: what the teacher reads when a mark was not caught whole (#1863), and which mark or question
+// a half cut off by a pause takes back. The words come as the Speak control hands them over; no microphone is opened.
+
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { saveMark, askMeant, control } = vi.hoisted(() => ({
+  saveMark: vi.fn(),
+  askMeant: vi.fn(),
+  control: { state: "on", onWords: (() => false) as (words: string) => boolean },
+}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("@/app/actions/marks", () => ({ deleteTest: vi.fn(), releaseTest: vi.fn(), saveMark, saveMarkNote: vi.fn() }));
+vi.mock("@/lib/speech/ask-meant", () => ({ askMeant }));
+vi.mock("@/components/speech/useSpeak", () => ({
+  useSpeak: ({ onWords }: { onWords: (words: string) => boolean }) => {
+    control.onWords = onWords;
+    return { state: control.state, problem: null, start: vi.fn(), stop: vi.fn() };
+  },
+}));
+
+import type { MarkValue } from "@/lib/marks/sheet";
+import TestSheet from "./TestSheet";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let root: Root;
+let page: HTMLDivElement;
+
+const ROWS = ["Aadhya Menon", "Bikash Gogoi", "Harsh Verma", "Aarav Sharma", "Aarav Gupta"].map((name, i) => ({ studentId: `child-${i + 1}`, name, rollNo: String(i + 1), mark: { kind: "none" } as MarkValue, note: null, blank: false }));
+const draw = (rows = ROWS) =>
+  act(async () =>
+    root.render(
+      createElement(TestSheet, {
+        slug: "dev-school",
+        schoolId: "school-1",
+        voiceOn: true,
+        asksNames: true,
+        testId: "test-7",
+        maxMarks: 50,
+        state: "working",
+        mine: true,
+        sharedBefore: false,
+        everPublished: false,
+        testName: "Unit test 7",
+        afterDelete: "/dev-school/marks",
+        rows,
+      }),
+    ),
+  );
+
+beforeEach(async () => {
+  page = document.createElement("div");
+  document.body.append(page);
+  root = createRoot(page);
+  control.state = "on";
+  saveMark.mockResolvedValue({ ok: true });
+  askMeant.mockResolvedValue(null);
+  await draw();
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  page.remove();
+  vi.resetAllMocks();
+});
+
+/** She says each piece, with a pause after it. */
+async function say(...pieces: string[]) {
+  for (const words of pieces) await act(async () => void control.onWords(words));
+}
+/** The rows as the server sends them once these marks are saved. */
+const sends = (saved: Record<string, number>) => draw(ROWS.map((r) => (r.name in saved ? { ...r, mark: { kind: "marks", value: saved[r.name]! } } : r)));
+/** "Speak marks" pressed again: the control opens the microphone, then listens. */
+async function pressAgain() {
+  for (const state of ["off", "starting", "on"]) {
+    control.state = state;
+    await draw();
+  }
+}
+const boxOf = (name: string) => page.querySelector<HTMLInputElement>(`#mark-${ROWS.find((r) => r.name === name)!.studentId}`)!;
+async function type(name: string, value: string) {
+  await act(async () => {
+    boxOf(name).focus();
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(boxOf(name), value);
+    boxOf(name).dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => boxOf(name).blur());
+}
+const press = (words: string, nth = 0) => act(async () => [...page.querySelectorAll("button")].filter((b) => b.textContent === words)[nth]!.click());
+/** What Rahat wrote beside the sheet, newest first. */
+const lines = () => [...page.querySelectorAll('ul[aria-live="polite"] li p')].map((p) => p.textContent);
+
+describe("Speak marks on the page", () => {
+  it("leaves the box empty and says which words it did not catch whole", async () => {
+    await say("Harsh twenty three quarters");
+    expect(boxOf("Harsh Verma").value).toBe("");
+    expect(lines()).toEqual([`Harsh Verma: Didn't catch the whole mark in "twenty three quarters". Say the name and the mark again.`]);
+  });
+
+  it("takes a mark back when a pause cut its half off, and says so", async () => {
+    await say("Harsh twenty");
+    expect(boxOf("Harsh Verma").value).toBe("20");
+    await say("and a half");
+    expect(boxOf("Harsh Verma").value).toBe("");
+    expect(lines()).toEqual([`Harsh Verma: Didn't catch the whole mark in "and a half". Say the name and the mark again.`, "Took back Harsh Verma's mark.", "Harsh Verma: 20"]);
+  });
+
+  it("leaves a mark typed over since as she typed it", async () => {
+    await say("Harsh twenty");
+    await type("Harsh Verma", "20.5");
+    await say("and a half");
+    expect(boxOf("Harsh Verma").value).toBe("20.5");
+  });
+
+  it("joins no half to a mark from before she pressed the button again", async () => {
+    await say("roll order", "twenty");
+    await pressAgain();
+    await say("three quarters");
+    expect([boxOf("Aadhya Menon").value, boxOf("Bikash Gogoi").value]).toEqual(["20", "0.75"]);
+  });
+
+  it("leaves Harsh's saved 18 when his 20 never reached Rahat", async () => {
+    await say("Harsh 18, Bikash 30");
+    await sends({ "Harsh Verma": 18, "Bikash Gogoi": 30 });
+    saveMark.mockRejectedValueOnce(new Error("offline"));
+    await say("Harsh twenty");
+    expect(boxOf("Harsh Verma").value).toBe("18");
+    await say("and a half");
+    expect(boxOf("Harsh Verma").value).toBe("18");
+  });
+
+  it("takes Harsh's 20 back when it was the 18 said before it that never reached Rahat", async () => {
+    let fail = () => {};
+    saveMark.mockReturnValueOnce(new Promise((resolve) => (fail = () => resolve({ ok: false, error: "Couldn't reach Rahat just now. Try again." }))));
+    await say("Harsh 18", "Harsh twenty");
+    await sends({ "Harsh Verma": 20 });
+    await act(async () => fail());
+    expect(boxOf("Harsh Verma").value).toBe("20");
+    await say("and a half");
+    // As after "undo": the box goes back to what it held before the 20.
+    expect(boxOf("Harsh Verma").value).toBe("18");
+    expect(lines()).toContain("Took back Harsh Verma's mark.");
+  });
+
+  describe("with two Aaravs, after \"Aarav ten\" and \"Aarav twenty\"", () => {
+    const choices = () => [...page.querySelectorAll('ul[aria-live="polite"] button')].length;
+
+    it("clears the question that holds the 20 when she taps a child for the ten and then says \"and a half\"", async () => {
+      await say("Aarav ten", "Aarav twenty");
+      // The newest question comes first: the ten's children are the second pair.
+      await press("Aarav Sharma, roll 4", 1);
+      await say("and a half");
+      expect(choices()).toBe(0);
+      expect([boxOf("Aarav Sharma").value, boxOf("Aarav Gupta").value]).toEqual(["10", ""]);
+    });
+
+    it("takes the 20 back when she tapped for both first", async () => {
+      await say("Aarav ten", "Aarav twenty");
+      await press("Aarav Sharma, roll 4", 1);
+      await press("Aarav Gupta, roll 5");
+      expect(boxOf("Aarav Gupta").value).toBe("20");
+      await say("and a half");
+      expect([boxOf("Aarav Sharma").value, boxOf("Aarav Gupta").value]).toEqual(["10", ""]);
+    });
+
+    it("clears the question, not a line about another child's mark that came in after it", async () => {
+      let fail = () => {};
+      saveMark.mockReturnValueOnce(new Promise((resolve) => (fail = () => resolve({ ok: false, error: "Couldn't reach Rahat just now. Try again." }))));
+      await say("Harsh 18", "Aarav twenty");
+      await act(async () => fail());
+      await say("and a half");
+      expect(choices()).toBe(0);
+      expect(lines()).toContain("Harsh Verma's mark wasn't saved. Couldn't reach Rahat just now. Try again.");
+    });
+  });
+});

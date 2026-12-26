@@ -160,7 +160,7 @@ const LEARNED = { staff: 0, found: 0, failed: 0, calls: 1, callsFailed: 0, behin
 const FILE_COPY_OFF = { skipped: true, copied: 0, waiting: 0, overdue: 0, vanished: 0, failed: 0, listFailed: false };
 const NOTE_LINES_OFF = { read: 0, lines: 0, dropped: 0, failed: 0, unreadable: 0, listFailed: false, usd: 0 };
 
-const DOCUMENTS = { purged: 2, erased: 5, waiting: 0, calls: 4, callsFailed: 0 };
+const DOCUMENTS = { purged: 2, erased: 5, waiting: 0, neverKept: 0, calls: 5, callsFailed: 0 };
 /** An hour with no year planner read in: one call that claims nothing. */
 const PLANNERS = { erased: 0, unrecorded: 0, waiting: 0, calls: 1, callsFailed: 0 };
 
