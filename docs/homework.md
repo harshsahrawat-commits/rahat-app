@@ -2,7 +2,7 @@
 purpose: Homework as built. A teacher sets a class homework with the day it is due and up to five worksheets or photos, and every family of the class has one notification for it and reads it on their child's page. Once it is due the teacher can mark who did not do it. The tables and functions, who sets, changes, deletes, marks and reads what, how long it shows, the screens, and what is not built
 read_when: Changing the homework, homework_files or homework_not_done tables, set_homework(), change_homework(), delete_homework(), mark_homework_not_done(), homework_class(), groups_i_set_homework(), parent_child_homework(), child_homework(), homework_file(), who sets or reads homework, a homework notification or Clear all, the Homework page or its side-menu row, the Homework part of a child's page or of Your Class, or the homework endpoints
 kind: living
-verified: 2026-12-26 at 9f28bdc
+verified: 2026-12-26 at fd3d3d7
 ---
 # Homework
 
@@ -140,7 +140,8 @@ shared with whatever else staff add for families: `components/documents/AddFiles
 `lib/documents/staff-files.ts` and `lib/documents/serve-upload.ts`.
 
 A file that is refused leaves the store at once, and one that came up and was
-never kept, because the page was closed first, goes a day later. The clock
+never kept, because the page was closed first, goes a day later, and one that
+was kept and could not be recorded 30 days after it arrived. The clock
 erases an upload no piece has used, 30 days after it arrived, and a
 worksheet's bytes 30 days after it was taken off or its piece was deleted
 (`documents_file_in_use()`), as it does the Workspace's uploads.
