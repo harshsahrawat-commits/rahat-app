@@ -275,7 +275,7 @@ The database enforces the ticks (migration `20261003180000_access_rule_in_force.
   mark yet" and the number Publish asks about leave such a child out, so neither says whether
   they have a mark; another teacher of the group enters it, or the test goes out with a gap.
   The mark sheet, the lists of tests, "Waiting for you" and the Rahat bar leave those children
-  out of their counts, and the sheet and the bar say how many they are and why
+  out of their counts, and the sheet, the bar and a leaver's handover page say how many they are and why
   (`children_closed_to_me_among()` for a teacher's lists, `test_children_closed_to_me()` for one
   test, also for a coordinator, who can't read who is in a group she doesn't teach;
   `app/[school]/marks/read.ts`). Before a delete the sheet says that any mark of theirs goes

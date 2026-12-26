@@ -21,11 +21,21 @@
  *
  * Pure: no React, no Supabase.
  */
+import { MAX_KEYTERMS } from "./door";
 import { NEW_DICTATION, markSaved, matchChild, nextWithoutMark, readSpokenMarks, type Dictation, type SheetChild, type SpokenEntry } from "./spoken-marks";
 
 export type SheetVoice = { dictation: Dictation; leftover: string };
 
 export const NEW_SHEET_VOICE: SheetVoice = { dictation: NEW_DICTATION, leftover: "" };
+
+/**
+ * The names the speech service is told to expect on a mark sheet: the listed children's, then those of the children
+ * whose marks someone else enters (#1672), only while there is room beside "Rahat". Past the limit every full name is
+ * cut into words (lib/speech/sarvam.ts), so the others must never push the listed children over it.
+ */
+export function namesToHear(listed: readonly string[], leftOut: readonly string[]): string[] {
+  return [...listed, ...leftOut.slice(0, Math.max(0, MAX_KEYTERMS - 1 - listed.length))];
+}
 
 export type HeardOnSheet = {
   voice: SheetVoice;
@@ -55,12 +65,13 @@ export function hearOnSheet(voice: SheetVoice, words: string, children: SheetChi
 /**
  * The dictation with roll order's place moved on past a child who has a mark
  * by now, typed by hand since the place was set: roll order never changes a
- * mark already entered. The same voice when nothing changed.
+ * mark already entered. Past a child whose marks someone else enters since
+ * then too, from the top of the sheet. The same voice when nothing changed.
  */
 export function freshNext(voice: SheetVoice, children: SheetChild[]): SheetVoice {
   const d = voice.dictation;
   if (!d.rollOrder || d.next === null) return voice;
-  const at = children.findIndex((c) => c.studentId === d.next);
+  const at = children.findIndex((c) => c.studentId === d.next && !c.elsewhere);
   if (at >= 0 && !children[at].hasMark) return voice;
   return { ...voice, dictation: { ...d, next: nextWithoutMark(children, Math.max(at, 0), d) } };
 }

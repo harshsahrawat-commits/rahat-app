@@ -369,6 +369,9 @@ export type SheetRow = {
   blank: boolean;
 };
 
+/** A child of the class who isn't a row, because someone else enters their marks (#1672). */
+export type LeftOut = { studentId: string; name: string; rollNo: string | null };
+
 export type ReleaseLine = { step: ReleaseStep; by: string | null; at: string };
 
 export type Choice = { value: string; label: string };
@@ -379,6 +382,12 @@ export type TestPage = {
   /** Whether the signed-in person keeps this group's marks (adds, changes, publishes). */
   mine: boolean;
   rows: SheetRow[];
+  /**
+   * The children `test.counts.elsewhere` counts, by name, while the person can still enter marks here: "Aarav" said
+   * or typed for a mark may mean one of them, so every reader of names asks instead of taking the Aarav who is a row.
+   * Empty once the test is published, and for someone who doesn't keep its marks: no name is given a mark then.
+   */
+  leftOut: LeftOut[];
   steps: ReleaseLine[];
   average: { entered: number; value: number | null };
   terms: Choice[];
@@ -424,19 +433,21 @@ export async function readTestPage(actor: Reader, testId: string): Promise<TestP
   // (or sees) are left out, and the page says how many (#1672). The database
   // names them for the test: a coordinator who doesn't teach the group reads
   // its marks and not who is in it.
-  const leftOut = new Set((readData(closedRes) ?? []).filter((c) => !markOf.has(c)));
-  const listed = members.filter((c) => !leftOut.has(c));
+  const closed = new Set((readData(closedRes) ?? []).filter((c) => !markOf.has(c)));
+  const listed = members.filter((c) => !closed.has(c));
   const ids = [...new Set([...listed, ...marks.map((m) => m.student_id)])];
+  // Their names are read too while a name can still be given a mark here.
+  const known = mine && !test.published_at ? [...ids, ...closed] : ids;
   const [studentsRes, placesRes, blanksRes] =
-    ids.length === 0
+    known.length === 0
       ? [null, null, null]
       : await Promise.all([
-          supabase.from("students").select("id, full_name").eq("school_id", schoolId).in("id", ids),
+          supabase.from("students").select("id, full_name").eq("school_id", schoolId).in("id", known),
           supabase
             .from("enrollments")
             .select("student_id, roll_no, valid_from")
             .eq("school_id", schoolId)
-            .in("student_id", ids)
+            .in("student_id", known)
             .lte("valid_from", day)
             .or(`valid_to.is.null,valid_to.gte.${day}`),
           // Only a published test has children left blank on it; the database tells them from marks out of reach.
@@ -459,6 +470,10 @@ export async function readTestPage(actor: Reader, testId: string): Promise<TestP
       note: markOf.get(id)?.notes ?? null,
       blank: blank.has(id),
     }))
+    .sort(compareRoll);
+  const leftOut: LeftOut[] = known
+    .slice(ids.length)
+    .flatMap((id) => (nameOf.has(id) ? [{ studentId: id, name: nameOf.get(id)!, rollNo: rollOf.get(id) ?? null }] : []))
     .sort(compareRoll);
 
   const rawSteps = readData(stepsRes) ?? [];
@@ -493,10 +508,11 @@ export async function readTestPage(actor: Reader, testId: string): Promise<TestP
       // As the sheet counts them: the children it lists.
       counts: countSheet(
         rows.map((r) => r.mark),
-        leftOut.size,
+        closed.size,
       ),
     },
     rows,
+    leftOut,
     steps,
     average: { entered: avg?.marks_entered ?? 0, value: avg?.class_average === null || avg?.class_average === undefined ? null : Number(avg.class_average) },
     ...choices,

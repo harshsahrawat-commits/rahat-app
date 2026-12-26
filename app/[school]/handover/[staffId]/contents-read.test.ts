@@ -9,10 +9,12 @@ import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-m
  */
 
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
+const { groupTests } = vi.hoisted(() => ({ groupTests: vi.fn() }));
 vi.mock("@/app/[school]/marks/read", () => ({
   describeGroups: async (_actor: unknown, ids: string[]) => ids.map((id) => ({ id, label: id })),
-  readGroupTests: async () => [{ id: "t1", name: "Unit Test 1", conductedOn: "2026-07-20", publishedAt: "2026-07-30T10:00:00Z", sharedAt: null, counts: { marked: 5, absent: 0, missing: 0, total: 5 } }],
+  readGroupTests: groupTests,
 }));
+const UNIT_TEST_1 = [{ id: "t1", name: "Unit Test 1", conductedOn: "2026-07-20", publishedAt: "2026-07-30T10:00:00Z", sharedAt: null, counts: { marked: 5, absent: 0, missing: 0, total: 5 } }];
 
 // A Class teacher part's Section, 6-B, and the reads it shares with other screens, which have tests of their own.
 vi.mock("@/app/[school]/classes/read", () => ({
@@ -97,6 +99,7 @@ const testLines = async (viewer: ReturnType<typeof contentsViewer>) =>
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
+  groupTests.mockReset().mockResolvedValue(UNIT_TEST_1);
 });
 
 describe("the remarks still to write in a class part", () => {
@@ -143,6 +146,13 @@ describe("the tests in a class part", () => {
     const verma = actor("teacher", VERMA);
     expect(await testLines(contentsViewer(verma, GUPTA))).toEqual([["Unit Test 1, held Monday, 20 July 2026: published", "/ngps/marks/tests/t1"]]);
     expect((verma.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("rpc.handover_class_tests")).toEqual([]);
+  });
+
+  it("tell Mr Verma that Meera Nair isn't counted when the school has someone else enter her marks (#1672)", async () => {
+    groupTests.mockResolvedValue([{ id: "t2", name: "Unit Test 2", conductedOn: "2026-12-18", publishedAt: null, sharedAt: null, counts: { marked: 4, absent: 0, missing: 0, total: 4, elsewhere: 1 } }]);
+    expect(await testLines(contentsViewer(actor("teacher", VERMA), GUPTA))).toEqual([
+      ["Unit Test 2, held Friday, 18 December 2026: marks entered for 4 of 4; 1 child isn't counted, because you don't enter their marks", "/ngps/marks/tests/t2"],
+    ]);
   });
 });
 

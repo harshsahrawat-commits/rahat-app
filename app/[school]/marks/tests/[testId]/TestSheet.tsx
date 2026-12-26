@@ -42,7 +42,7 @@ import { deleteTest, releaseTest, saveMark, saveMarkNote, type ReleaseAction } f
 import { countSheet, followSheet, formatMarks, parseMark, type MarkValue, type PublishQuestion, type TestState } from "@/lib/marks/sheet";
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
-import type { SheetRow } from "../../read";
+import type { LeftOut, SheetRow } from "../../read";
 import { MARKS_COPY } from "../../copy";
 import SpeakMarks from "./SpeakMarks";
 import SpeakIntoBox, { useSpeakIntoBox } from "@/components/speech/SpeakIntoBox";
@@ -77,9 +77,11 @@ type Props = {
   rows: SheetRow[];
   /** Children of the class who aren't rows, because someone else enters (or sees) their marks (#1672). */
   elsewhere: number;
+  /** Those children by name, on a sheet the teacher can still fill: known when she says a name, never listed. */
+  leftOut: LeftOut[];
 };
 
-export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, maxMarks, state, mine, sharedBefore, everPublished, testName, afterDelete, rows: initial, elsewhere }: Props) {
+export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, maxMarks, state, mine, sharedBefore, everPublished, testName, afterDelete, rows: initial, elsewhere, leftOut }: Props) {
   const [rows, setRowsState] = useState(initial);
   // The rows as they stand this moment: spoken marks can arrive two at once, before React draws the first.
   const rowsNow = useRef(initial);
@@ -106,8 +108,9 @@ export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, 
     rows.map((r) => r.mark),
     elsewhere,
   );
-  // The sheet's children, so a name spoken into a note is written as the school writes it (#1550).
-  const sheetNames = rows.map((r) => r.name).join("\n");
+  // The class's children, so a name spoken into a note is written as the school writes it (#1550), and "Sweta" is
+  // never written as Shweta because Sweta's marks are someone else's to enter (#1672).
+  const sheetNames = [...rows, ...leftOut].map((r) => r.name).join("\n");
   const noteVoice = useMemo(() => (voiceOn ? { schoolId, known: sheetNames.split("\n"), asksNames } : null), [voiceOn, schoolId, sheetNames, asksNames]);
   const editable = mine && state === "working";
   const [next, setNext] = useState<string | null>(null);
@@ -205,7 +208,7 @@ export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, 
       {!editable && state !== "working" ? <p className="mt-4 text-muted text-[15px]">{mine ? COPY.test.frozen : COPY.test.readOnly}</p> : null}
 
       {voiceOn && editable && rows.length > 0 ? (
-        <SpeakMarks schoolId={schoolId} asksAbout={asksNames ? testId : null} rows={rows} currentRows={currentRows} maxMarks={maxMarks} save={saveSpoken} onNext={setNext} />
+        <SpeakMarks schoolId={schoolId} asksAbout={asksNames ? testId : null} rows={rows} leftOut={leftOut} currentRows={currentRows} maxMarks={maxMarks} save={saveSpoken} onNext={setNext} />
       ) : null}
 
       {rows.length > 0 ? (
@@ -353,7 +356,7 @@ function Release({
           {asking ? (
             <div role="group" aria-labelledby="publish-gaps">
               <p id="publish-gaps" className="text-text text-[18px]">
-                {asking.blanks === 0 ? R.noGaps : R.gaps(asking.blanks)}
+                {asking.blanks === 0 ? R.noGaps(elsewhere) : R.gaps(asking.blanks)}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <PrimaryButton

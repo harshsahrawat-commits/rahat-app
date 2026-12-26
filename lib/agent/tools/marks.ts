@@ -202,11 +202,12 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
    * taken for Shweta Mehta of Mathematics, 4-A while a Sweta Rao is in their
    * Science, 4-B. Null, the sheet's alone, when they asked from the test's,
    * the group's or a Section's page; a name said with one of the group's
-   * Sections is judged over the sheet alone (nameInChat).
+   * Sections is judged over the sheet alone (nameInChat). `ofGroup` is every
+   * child of the test's own group, those left out of the sheet too (#1672).
    */
   async function childrenTheyMayMean(
     page: TestPage,
-    roster: readonly RosterChild[],
+    ofGroup: readonly RosterChild[],
   ): Promise<{ children: RosterChild[]; groupOf: Map<string, string> } | null> {
     const group = page.group;
     if (onPageOf(ctx, [page.test.id, group.id, ...group.sections.map((s) => s.id)])) return null;
@@ -218,14 +219,14 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
       others.map((g) => g.id),
       page.test.conductedOn ?? ctx.today,
     );
-    const groupOf = new Map(roster.map((c) => [c.id, group.label] as const));
-    const children = [...roster];
+    const groupOf = new Map(ofGroup.map((c) => [c.id, group.label] as const));
+    const children = [...ofGroup];
     for (const r of rows) {
       if (groupOf.has(r.studentId) || !labelOf.has(r.groupId)) continue;
       groupOf.set(r.studentId, labelOf.get(r.groupId)!);
       children.push({ id: r.studentId, name: r.name, rollNo: r.rollNo, admissionNo: null });
     }
-    return children.length === roster.length ? null : { children, groupOf };
+    return children.length === ofGroup.length ? null : { children, groupOf };
   }
 
   const saveMarks: RahatTool<SaveAsk> = {
@@ -265,22 +266,28 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
         };
       }
 
-      const roster: RosterChild[] = page.rows.map((r) => ({ id: r.studentId, name: r.name, rollNo: r.rollNo, admissionNo: null }));
-      // In a chat, a name is judged over every child of the groups the person keeps (#1550), not this sheet's alone,
+      const onRoster = (c: { studentId: string; name: string; rollNo: string | null }): RosterChild => ({ id: c.studentId, name: c.name, rollNo: c.rollNo, admissionNo: null });
+      const roster = page.rows.map(onRoster);
+      // A name may also mean a child of the class whose marks someone else enters (#1672): "Aarav", with one Aarav on
+      // the sheet and one left out of it, is asked about. No card ever holds the one left out.
+      const notTheirs = page.leftOut.map(onRoster);
+      const ofGroup = [...roster, ...notTheirs];
+      // In a chat, a name is judged over every child of the groups the person keeps (#1550), not this group's alone,
       // unless they named one of its Sections with it; and by the message it came in, typed or spoken (the review of #1636).
-      const pool = turn ? await childrenTheyMayMean(page, roster) : null;
-      const offered = turn ? offeredBy(turn.rahatAsked, pool?.children ?? roster) : null;
+      const pool = turn ? await childrenTheyMayMean(page, ofGroup) : null;
+      const offered = turn ? offeredBy(turn.rahatAsked, pool?.children ?? ofGroup) : null;
       const labels = turn ? (await ctx.sections()).map((s) => s.label) : [];
       const onSheet = new Set(roster.map((c) => c.id));
       const unclear: { asked: string; children?: string[] }[] = [];
       const wrong: { child: string; mark: string; why: string }[] = [];
       const asked = new Map<string, { child: RosterChild; mark: string; pick: PickedChild }>();
       for (const m of marks) {
-        const inChat = turn ? nameInChat(turn, m.child, labels, (pool?.children ?? roster).map((c) => c.name)) : null;
+        const inChat = turn ? nameInChat(turn, m.child, labels, (pool?.children ?? ofGroup).map((c) => c.name)) : null;
         const how: HowNamed = inChat?.how ?? { typed: null };
         const wide = pool !== null && inChat !== null && !page.group.sections.some((s) => inChat.sectionNamed(s.label)) ? pool : null;
-        const among = wide?.children ?? roster;
-        const where = (c: RosterChild) => (wide ? `${named(c)} in ${wide.groupOf.get(c.id)}` : named(c));
+        const among = wide?.children ?? ofGroup;
+        const where = (c: RosterChild) =>
+          `${named(c)}${wide ? ` in ${wide.groupOf.get(c.id)}` : ""}${notTheirs.some((n) => n.id === c.id) ? ", whose marks this person doesn't enter" : ""}`;
         const hit = matchChild(among, m.child, how);
         // The child the person's answer to Rahat's own offer picks ("yes", "roll 4"), when the name fits it.
         // Read over every child they could mean (`offered`), so a "yes" to two children, one in another group, picks neither.
@@ -289,7 +296,7 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
         if ("found" in hit && onSheet.has(hit.found.id)) child = hit.found;
         else {
           // The child this sheet alone would give first, then the others the name fits.
-          const here = wide ? matchChild(roster, m.child, how) : null;
+          const here = among.length > roster.length ? matchChild(roster, m.child, how) : null;
           const fits = [
             ...(here && "found" in here ? [here.found] : here && "several" in here ? here.several : []),
             ...("found" in hit ? [hit.found] : "several" in hit ? hit.several : []),

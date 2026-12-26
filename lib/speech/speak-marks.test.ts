@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { NEW_SHEET_VOICE, freshNext, hearOnSheet, notSavedOnSheet, pickedOnSheet, pressedAgain } from "./speak-marks";
+import { sarvamKeyterms } from "./sarvam";
+import { NEW_SHEET_VOICE, freshNext, hearOnSheet, namesToHear, notSavedOnSheet, pickedOnSheet, pressedAgain } from "./speak-marks";
 import type { SheetChild } from "./spoken-marks";
 
 const sheet: SheetChild[] = [
@@ -256,5 +257,41 @@ describe("spoken pieces on the mark sheet", () => {
       expect(hearOnSheet(NEW_SHEET_VOICE, talk, sheet, 50).used, talk).toBe(false);
     }
     expect(hearOnSheet(NEW_SHEET_VOICE, "Diya Rao sixty", sheet, 50)).toMatchObject({ used: true, entries: [{ kind: "mark", problem: "over_max" }] });
+  });
+});
+
+describe("roll order's place, with a child of the class whose marks someone else enters (#1672)", () => {
+  const children: SheetChild[] = [...sheet, { studentId: "meera", name: "Meera Nair", rollNo: "5", elsewhere: true }];
+
+  it("goes back to the first child without a mark when the child at the place leaves the sheet, never to one who isn't on it", () => {
+    const start = hearOnSheet(NEW_SHEET_VOICE, "roll order", children, 50);
+    expect(start.voice.dictation.next).toBe("aarav-s");
+    // Aarav Sharma's marks were taken away from her while she spoke, so he now comes after the sheet's own children.
+    const left = [...children.slice(1), { ...children[0]!, elsewhere: true as const }];
+    expect(freshNext(start.voice, left).dictation.next).toBe("aarav-g");
+    const marked = left.map((c) => (c.elsewhere ? c : { ...c, hasMark: true }));
+    expect(freshNext(start.voice, marked).dictation.next).toBeNull();
+  });
+
+  it("counts a mark for Meera as words for the sheet, so the microphone keeps listening, and saves nothing", () => {
+    const heard = hearOnSheet(NEW_SHEET_VOICE, "Meera thirty", children, 50);
+    expect(heard).toMatchObject({ used: true, entries: [{ kind: "mark", problem: "elsewhere" }] });
+    expect(heard.voice.dictation.saved).toEqual([]);
+  });
+});
+
+describe("the names the speech service is told on a mark sheet, with children whose marks someone else enters (#1672)", () => {
+  const named = (section: string, n: number) => Array.from({ length: n }, (_, i) => `Child${i + 1} Of${section}`);
+
+  it("are the whole class's when they fit in its 50 terms", () => {
+    expect(sarvamKeyterms(namesToHear(named("3A", 24), named("3B", 25)))).toEqual(["Rahat", ...named("3A", 24), ...named("3B", 25)]);
+  });
+
+  it("keep every listed child's full name in a group of 30 of 3-A and 30 of 3-B, and take of the others only as many as fit", () => {
+    expect(sarvamKeyterms(namesToHear(named("3A", 30), named("3B", 30)))).toEqual(["Rahat", ...named("3A", 30), ...named("3B", 19)]);
+  });
+
+  it("are the listed children's alone when those fill the terms by themselves", () => {
+    for (const listed of [49, 50, 60]) expect(namesToHear(named("3A", listed), named("3B", 5))).toEqual(named("3A", listed));
   });
 });

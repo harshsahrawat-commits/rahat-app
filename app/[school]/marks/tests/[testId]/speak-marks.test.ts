@@ -9,19 +9,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const { saveMark, askMeant, control } = vi.hoisted(() => ({
   saveMark: vi.fn(),
   askMeant: vi.fn(),
-  control: { state: "on", onWords: (() => false) as (words: string) => boolean },
+  // `names` is what the Speak control is given to send with each piece.
+  control: { state: "on", onWords: (() => false) as (words: string) => boolean, names: [] as string[] },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/app/actions/marks", () => ({ deleteTest: vi.fn(), releaseTest: vi.fn(), saveMark, saveMarkNote: vi.fn() }));
 vi.mock("@/lib/speech/ask-meant", () => ({ askMeant }));
 vi.mock("@/components/speech/useSpeak", () => ({
-  useSpeak: ({ onWords }: { onWords: (words: string) => boolean }) => {
+  useSpeak: ({ onWords, names }: { onWords: (words: string) => boolean; names: string[] }) => {
     control.onWords = onWords;
+    control.names = names;
     return { state: control.state, problem: null, start: vi.fn(), stop: vi.fn() };
   },
 }));
 
 import type { MarkValue } from "@/lib/marks/sheet";
+import type { LeftOut } from "../../read";
 import TestSheet from "./TestSheet";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -30,7 +33,7 @@ let root: Root;
 let page: HTMLDivElement;
 
 const ROWS = ["Aadhya Menon", "Bikash Gogoi", "Harsh Verma", "Aarav Sharma", "Aarav Gupta"].map((name, i) => ({ studentId: `child-${i + 1}`, name, rollNo: String(i + 1), mark: { kind: "none" } as MarkValue, note: null, blank: false }));
-const draw = (rows = ROWS) =>
+const draw = (rows = ROWS, leftOut: LeftOut[] = []) =>
   act(async () =>
     root.render(
       createElement(TestSheet, {
@@ -47,7 +50,8 @@ const draw = (rows = ROWS) =>
         testName: "Unit test 7",
         afterDelete: "/dev-school/marks",
         rows,
-        elsewhere: 0,
+        elsewhere: leftOut.length,
+        leftOut,
       }),
     ),
   );
@@ -175,6 +179,62 @@ describe("Speak marks on the page", () => {
       await say("and a half");
       expect(choices()).toBe(0);
       expect(lines()).toContain("Harsh Verma's mark wasn't saved. Couldn't reach Rahat just now. Try again.");
+    });
+  });
+
+  // "Add tests and enter marks" taken away from Mrs Sharma for 3-B, in her group of 3-A and 3-B: these are 3-B's.
+  describe("with children of the class whose marks someone else enters (#1672)", () => {
+    const [AADHYA, , HARSH] = ROWS;
+    const NAIR = { studentId: "nair", name: "Harsh Nair", rollNo: "9" };
+    const MEERA = { studentId: "meera", name: "Meera Nair", rollNo: "10" };
+    const buttons = () => [...page.querySelectorAll('ul[aria-live="polite"] button')].map((b) => b.textContent);
+    beforeEach(() => draw([AADHYA!, HARSH!], [NAIR, MEERA]));
+
+    it("asks which Harsh when Harsh Nair isn't listed, saves nothing, offers only Harsh Verma and says why", async () => {
+      await say("Harsh eighteen");
+      expect(saveMark).not.toHaveBeenCalled();
+      expect(boxOf("Harsh Verma").value).toBe("");
+      expect(lines()).toEqual([`Which child is "harsh eighteen"? Choose, or say the full name and the mark again. You don't enter Harsh Nair's marks.`]);
+      expect(buttons()).toEqual(["Harsh Verma, roll 3"]);
+      await press("Harsh Verma, roll 3");
+      expect(boxOf("Harsh Verma").value).toBe("18");
+    });
+
+    it("says that she doesn't enter Meera Nair's marks, saves nothing and asks no model who was meant", async () => {
+      await say("Meera eighteen");
+      expect(lines()).toEqual(["Nothing was saved. You don't enter Meera Nair's marks."]);
+      await say("Nair twenty");
+      expect(lines()[0]).toBe("Nothing was saved. You don't enter Harsh Nair's or Meera Nair's marks.");
+      expect(buttons()).toEqual([]);
+      expect(saveMark).not.toHaveBeenCalled();
+      expect(askMeant).not.toHaveBeenCalled();
+    });
+
+    it("names Harsh Nair beside the offer when the model thinks a misheard name may be his or Harsh Verma's, and never offers him", async () => {
+      askMeant.mockResolvedValue([[{ id: "child-3", name: "Harsh Verma" }, { id: "nair", name: "Harsh Nair" }]]);
+      await say("Hashik eighteen");
+      expect(lines()).toEqual([`Did you mean Harsh Verma? Rahat heard "hashik eighteen". You don't enter Harsh Nair's marks.`]);
+      expect(buttons()).toEqual(["Harsh Verma, roll 3"]);
+      askMeant.mockResolvedValue([[{ id: "child-3", name: "Harsh Verma" }]]);
+      await say("Hashik nineteen");
+      expect(lines()[0]).toBe(`Did you mean Harsh Verma? Rahat heard "hashik nineteen".`);
+      askMeant.mockResolvedValue([[{ id: "nair", name: "Harsh Nair" }]]);
+      await say("Hashik twenty");
+      expect(lines()[0]).toBe(`No child on this sheet matches "hashik twenty". Say the name again.`);
+      expect(saveMark).not.toHaveBeenCalled();
+    });
+
+    it("goes past them in roll order, and says every child has a mark when the listed ones do", async () => {
+      await say("roll order", "eighteen");
+      expect(lines().slice(0, 2)).toEqual(["Aadhya Menon: 18", "Next in roll order: Aadhya Menon."]);
+      await say("nineteen");
+      expect([boxOf("Aadhya Menon").value, boxOf("Harsh Verma").value]).toEqual(["18", "19"]);
+      await say("roll order");
+      expect(lines()[0]).toBe("Every child in roll order has a mark.");
+    });
+
+    it("sends their names with what she says too, so they are heard as they are written", () => {
+      expect(control.names).toEqual(["Aadhya Menon", "Harsh Verma", "Harsh Nair", "Meera Nair"]);
     });
   });
 });

@@ -66,6 +66,7 @@ describe("Deleting a test that was never published", () => {
           afterDelete: "/dev-school/marks/groups/group-4a-maths",
           rows: [{ studentId: "aarav", name: "Aarav Test", rollNo: "1", mark: { kind: "none" }, note: null, blank: false }],
           elsewhere: 0,
+          leftOut: [],
         }),
       ),
     );
@@ -98,6 +99,7 @@ describe("Deleting a test that was never published", () => {
           afterDelete: "/dev-school/marks/groups/group-remedial",
           rows: [{ studentId: "aarav", name: "Aarav Test", rollNo: "1", mark: { kind: "marks", value: 14 }, note: null, blank: false }],
           elsewhere: 1,
+          leftOut: [],
         }),
       ),
     );

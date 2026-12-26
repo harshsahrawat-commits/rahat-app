@@ -22,6 +22,7 @@ vi.mock("./SpeakMarks", () => ({
 }));
 
 import type { MarkValue } from "@/lib/marks/sheet";
+import type { LeftOut } from "../../read";
 import TestSheet from "./TestSheet";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -44,7 +45,7 @@ afterEach(() => {
 });
 
 const child = (studentId: string, name: string, mark: MarkValue) => ({ studentId, name, rollNo: null, mark, note: null, blank: false });
-function show(diya: MarkValue, { withDiya = true, sharedBefore = false, voiceOn = false } = {}) {
+function show(diya: MarkValue, { withDiya = true, sharedBefore = false, voiceOn = false, leftOut = [] as LeftOut[] } = {}) {
   act(() =>
     root.render(
       createElement(TestSheet, {
@@ -61,7 +62,8 @@ function show(diya: MarkValue, { withDiya = true, sharedBefore = false, voiceOn 
         testName: "Unit test 7",
         afterDelete: "/dev-school/marks",
         rows: [child("aarav", "Aarav Test", { kind: "marks", value: 12 }), ...(withDiya ? [child("diya", "Diya Test", { ...diya })] : [])],
-        elsewhere: 0,
+        elsewhere: leftOut.length,
+        leftOut,
       }),
     ),
   );
@@ -93,6 +95,14 @@ describe("Publish anyway while the teacher keeps typing (#1757)", () => {
     expect(page.textContent).toContain("No child is left without a mark.");
     await act(async () => anyway.click());
     expect(releaseTest).toHaveBeenCalledWith("dev-school", { testId: "test-7", action: "publish", confirmedBlanks: 0 });
+  });
+
+  it("with Meera Nair left off the sheet, because someone else enters her marks, it says only that every child listed has a mark (#1672)", async () => {
+    show({ kind: "none" }, { leftOut: [{ studentId: "meera", name: "Meera Nair", rollNo: "2" }] });
+    act(() => button("Publish").click());
+    await typeAndLeave("14");
+    expect(page.textContent).toContain("Every child listed has a mark.");
+    expect(page.textContent).not.toContain("No child is left without a mark.");
   });
 
   it("A mark refused while Publish is on its way, then typed again: the question no longer says a child has no mark", async () => {

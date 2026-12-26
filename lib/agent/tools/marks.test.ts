@@ -4,7 +4,7 @@ import { CARD_WAITING } from "../cards";
 import { MARKS_ITEM_COPY } from "@/lib/waiting/marks-items";
 import type { ServerSupabase, StaffToolContext } from "./context";
 import { marksTools, pickGroups, TESTS_SHOWN, type MarksReads } from "./marks";
-import type { AnyRahatTool } from "./shape";
+import type { AnyRahatTool, ToolTurn } from "./shape";
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const TEST = uid(100);
@@ -39,6 +39,7 @@ const page = (over: Partial<TestPage> = {}, test: Partial<TestRow> = {}): TestPa
     { studentId: uid(2), name: "Diya Shah", rollNo: "2", mark: { kind: "none" }, note: null, blank: false },
     { studentId: uid(3), name: "Kabir Rao", rollNo: "3", mark: { kind: "none" }, note: null, blank: false },
   ],
+  leftOut: [],
   steps: [],
   average: { entered: 1, value: null },
   terms: [],
@@ -185,6 +186,45 @@ describe("the marks tools, with children whose marks the person doesn't enter (#
     // On a card for the children who are on it, the answer says so too.
     const card = await marksTool("save_marks", marksReads({ page: vi.fn(async () => hers) })).run({ testId: TEST, marks: [{ child: "Diya", mark: "10" }] }, undefined);
     expect(card.output).toMatchObject({ waiting: CARD_WAITING, marks: 1, childrenNotListed: LEFT_OUT });
+  });
+
+  // Another Aarav and a Meera are in the class; the school has someone else enter their marks.
+  const AARAV_NAIR = { studentId: uid(8), name: "Aarav Nair", rollNo: "8" };
+  const MEERA_NAIR = { studentId: uid(9), name: "Meera Nair", rollNo: "9" };
+  const known = { ...hers, leftOut: [AARAV_NAIR, MEERA_NAIR] };
+  const save = (child: string, turn?: ToolTurn, over: Partial<MarksReads> = {}) =>
+    marksTool("save_marks", marksReads({ page: vi.fn(async () => known), ...over })).run({ testId: TEST, marks: [{ child, mark: "18" }] }, undefined, turn);
+  const spoken = (heard: string): ToolTurn => ({ heard, typed: null });
+  const NOT_HERS = ", whose marks this person doesn't enter";
+
+  it("save_marks asks which Aarav she means when Aarav Nair isn't on her sheet, and takes Aarav Mehta by his whole name", async () => {
+    for (const turn of [undefined, spoken("Unit Test 2 marks: Aarav 18"), { heard: "Unit Test 2 marks: Aarav 18", typed: "Unit Test 2 marks: Aarav 18" }]) {
+      const done = await save("Aarav", turn, { groups: vi.fn(async () => [MATHS]) });
+      expect(done.card).toBeUndefined();
+      expect(done.output).toMatchObject({ namesNotClear: [{ asked: "Aarav", children: ["Aarav Mehta (roll 1)", `Aarav Nair (roll 8)${NOT_HERS}`] }] });
+    }
+    expect((await save("Aarav Mehta", spoken("Unit Test 2 marks: Aarav Mehta 18"), { groups: vi.fn(async () => [MATHS]) })).card?.proposal).toMatchObject({ marks: [{ name: "Aarav Mehta", mark: "18" }] });
+  });
+
+  it("save_marks makes no card for Aarav Mehta when Rahat's model passes his whole name and she only said \"Aarav\"", async () => {
+    const done = await save("Aarav Mehta", spoken("Unit Test 2 marks: Aarav 18"), { groups: vi.fn(async () => [MATHS]) });
+    expect(done.card).toBeUndefined();
+    expect(done.output).toMatchObject({ notNamedByThem: ["Aarav Mehta"] });
+  });
+
+  it("save_marks names Meera Nair as a child whose marks she doesn't enter, also after a yes to Rahat's question about her", async () => {
+    for (const turn of [undefined, spoken("Unit Test 2 marks: Meera 18"), { ...spoken("yes"), rahatAsked: "Did you mean Meera Nair (roll 9)?" }]) {
+      const done = await save("Meera", turn, { groups: vi.fn(async () => [MATHS]) });
+      expect(done.card).toBeUndefined();
+      expect(done.output).toMatchObject({ namesNotClear: [{ asked: "Meera", children: [`Meera Nair (roll 9)${NOT_HERS}`] }] });
+    }
+  });
+
+  it("save_marks says so too when she keeps other classes, where Meera Nair may be on the list again", async () => {
+    const children = vi.fn(async () => [{ groupId: SCIENCE.id, studentId: MEERA_NAIR.studentId, name: MEERA_NAIR.name, rollNo: "9" }, { groupId: SCIENCE.id, studentId: uid(20), name: "Zubin Rao", rollNo: "2" }]);
+    const done = await save("Meera", spoken("Unit Test 2 marks: Meera 18"), { groups: vi.fn(async () => [MATHS, SCIENCE]), children });
+    expect(done.card).toBeUndefined();
+    expect(done.output).toMatchObject({ namesNotClear: [{ asked: "Meera", children: [`Meera Nair (roll 9) in Mathematics, 4-A${NOT_HERS}`] }] });
   });
 });
 

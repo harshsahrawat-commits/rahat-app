@@ -18,7 +18,7 @@ const AARAV: SheetRow = { studentId: "aarav", name: "Aarav Mehta", rollNo: "1", 
 type Over = { rows?: SheetRow[]; elsewhere?: number; mine?: boolean; state?: TestState };
 
 function markup(over: Over = {}): string {
-  const props = { slug: "sunrise", schoolId: "s1", voiceOn: false, asksNames: false, testId: "t1", maxMarks: 20, state: "working" as TestState, mine: true, sharedBefore: false, everPublished: false, testName: "Reading test", afterDelete: "/sunrise/marks/groups/g1", rows: [AARAV], elsewhere: 0, ...over };
+  const props = { slug: "sunrise", schoolId: "s1", voiceOn: false, asksNames: false, testId: "t1", maxMarks: 20, state: "working" as TestState, mine: true, sharedBefore: false, everPublished: false, testName: "Reading test", afterDelete: "/sunrise/marks/groups/g1", rows: [AARAV], elsewhere: 0, leftOut: [], ...over };
   return renderToStaticMarkup(createElement(TestSheet, props)).replace(/&#x27;/g, "'");
 }
 

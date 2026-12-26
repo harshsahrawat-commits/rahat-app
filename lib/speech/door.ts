@@ -15,6 +15,9 @@ export const SPEECH_SAMPLE_RATE = 16000;
 /** 100 ms of audio at SPEECH_SAMPLE_RATE: the chunk size services are fed. */
 export const CHUNK_BYTES = (SPEECH_SAMPLE_RATE * 2) / 10;
 
+/** How many terms the service can be told to expect (Sarvam's limit), "Rahat" being the first. */
+export const MAX_KEYTERMS = 50;
+
 /** What a service heard: a partial guess while the teacher speaks, then the final words of a stretch of speech. */
 export type HeardWords = { final: boolean; text: string };
 

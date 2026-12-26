@@ -2,7 +2,7 @@
 // teacher keeps, which the bar reads to judge whether a name could mean a child of another group (#1550).
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { readGroupChildren, readGroupTests, readTestPage, type Reader } from "./read";
+import { countTest, readGroupChildren, readGroupTests, readTestPage, type Reader } from "./read";
 
 const DAY = "2026-11-04";
 const kid = (n: number) => `child-${String(n).padStart(4, "0")}`;
@@ -117,12 +117,61 @@ describe("a test's page, with children whose marks someone else enters (#1672)",
     expect(page.test.counts).toEqual({ marked: 2, absent: 0, missing: 0, total: 2 });
   });
 
+  // Every reader of names is given these, so "Aarav" said for a mark is asked about when another Aarav is left out.
+  describe("the names of the children left out", () => {
+    const CLASS = [
+      { id: "aarav", full_name: "Aarav Mehta", roll_no: "1" },
+      { id: "nair", full_name: "Aarav Nair", roll_no: "12" },
+      { id: "meera", full_name: "Meera Nair", roll_no: "2" },
+    ];
+    const idsAsked = (chain: CallRecord[]) => chain.find((c) => c.method === "in")!.args[1] as string[];
+    /** The class of three, each read answered for the children it asks about alone. */
+    const ofThree = (closed: string[], over: MockResponses = {}) =>
+      reader({
+        "subject_enrollments.select": { data: CLASS.map((c) => since(c.id)) },
+        "rpc.test_children_closed_to_me": { data: closed },
+        "students.select": (chain) => ({ data: CLASS.filter((c) => idsAsked(chain).includes(c.id)).map(({ id, full_name }) => ({ id, full_name })) }),
+        "enrollments.select": (chain) => ({ data: CLASS.filter((c) => idsAsked(chain).includes(c.id)).map((c) => ({ student_id: c.id, roll_no: c.roll_no })) }),
+        ...over,
+      });
+
+    it("come with Mrs Sharma's open sheet, in roll order and never as rows", async () => {
+      const page = (await readTestPage(ofThree(["nair", "meera"]).actor, "t1"))!;
+      expect(page.rows.map((r) => r.name)).toEqual(["Aarav Mehta"]);
+      expect(page.leftOut).toEqual([
+        { studentId: "meera", name: "Meera Nair", rollNo: "2" },
+        { studentId: "nair", name: "Aarav Nair", rollNo: "12" },
+      ]);
+    });
+
+    it("come when every child is left out too, and none come when nobody is", async () => {
+      const none = (await readTestPage(ofThree(["aarav", "nair", "meera"], { "marks.select": { data: [] } }).actor, "t1"))!;
+      expect([none.rows.length, none.leftOut.map((c) => c.name)]).toEqual([0, ["Aarav Mehta", "Meera Nair", "Aarav Nair"]]);
+      expect((await readTestPage(ofThree([]).actor, "t1"))!.leftOut).toEqual([]);
+    });
+
+    it("are neither read nor given once the test is published, or for someone who doesn't keep its marks", async () => {
+      const others: MockResponses[] = [{ "assessments.select": published["assessments.select"] }, { "rpc.groups_i_may_mark_among": { data: [] } }];
+      for (const over of others) {
+        const { actor, supabase } = ofThree(["nair", "meera"], over);
+        const page = (await readTestPage(actor, "t1"))!;
+        expect([page.leftOut, page.test.counts.elsewhere]).toEqual([[], 2]);
+        expect(idsAsked(supabase.callsFor("students"))).toEqual(["aarav"]);
+      }
+    });
+  });
+
   it("a failed read of who is left out fails the page, never lists a child she can't mark", async () => {
     await expect(readTestPage(reader({ "rpc.test_children_closed_to_me": { data: null, error: { message: "boom" } } }).actor, "t1")).rejects.toThrow();
   });
 });
 
 describe("a group's list of tests, with children whose marks someone else enters (#1672)", () => {
+  it("lists and counts a child whose mark she can read though the school has someone else enter it: only those with no mark to show are left out", () => {
+    const counted = countTest(TEST, [since("aarav"), since("meera"), since("kabir")], [mark("aarav", 14), mark("meera", 11)], "2026-12-26", new Set(["meera", "kabir"]));
+    expect(counted).toEqual({ marked: 2, absent: 0, missing: 0, total: 2, elsewhere: 1 });
+  });
+
   it("counts Mrs Sharma's own children, and those left out apart", async () => {
     const { actor, supabase } = reader({ "assessments.select": { data: [TEST, { ...TEST, id: "t2", name: "Spelling" }] } });
     const tests = await readGroupTests(actor, "g1");

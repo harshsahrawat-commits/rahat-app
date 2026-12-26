@@ -240,6 +240,7 @@ const sheet = (children: RosterChild[]): TestPage => ({
   test: testRow(),
   mine: true,
   rows: children.map((c) => ({ studentId: c.id, name: c.name, rollNo: c.rollNo, mark: { kind: "none" }, note: null, blank: false })),
+  leftOut: [],
   steps: [],
   average: { entered: 0, value: null },
   terms: [],

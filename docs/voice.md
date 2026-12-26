@@ -145,7 +145,7 @@ everyday word or another child's exact name, so "Shri Harsha" beside a Harsh nev
 a Gita never names Gita; only one- and two-letter everyday words ("As", "In") stay out of this (#1607 brings joining
 back). A name left as heard is what section 6 asks about, where that is switched on. The names it checks against are only ones the teacher's page already shows
 her: the child and the classmates in the child's Section today for a remark (`readKnownNames`, which reads
-through her own access), the sheet's children for a note. What is sent to Sarvam is unchanged.
+through her own access), the class's children for a note, those whose marks someone else enters too (#1672). What is sent to Sarvam is unchanged.
 Saving while words are still on their way stops listening and does not save yet ("Your last words are still being
 written down. Try again once they are in the box."), so a remark is never saved, nor a notice sent, without the end
 of what was said; when nothing is on its way (a pause, or a microphone still opening), the save goes ahead. While
@@ -246,10 +246,20 @@ bare mark alone, which could land on the roll-order child). Every mark for one c
 the same `saveMark` a typed mark uses, so it meets the same checks and is put back if refused; nothing reaches
 parents until Publish. "What Rahat heard" lists, newest first and eight at most, the words of the latest piece
 and what each did: a mark saved, a mark refused, "Which child is ...?" with a button for each child it could be,
-a name not on the sheet (with an offer, where section 6 is switched on), a mark taken back (the child gets back whatever the row held before), "Going in roll
+a name not on the sheet (with an offer, where section 6 is switched on), a child whose marks someone else enters, a mark taken back (the child gets back whatever the row held before), "Going in roll
 order" and the next child. In roll order the row filled next is tinted and marked "Next". Rahat never answers aloud (answer
 2a). The button shows only on a server with Sarvam's key (`speechIsOn` in `lib/speech/sarvam.ts`), so the live
 site shows nothing until voice is switched on there.
+
+**A child of the class whose marks someone else enters** (#1672; "Add tests and enter marks" taken away for one Section
+of the group) isn't on the sheet, and is still one of the children a name may mean: the page hands them to the reader
+beside its rows (`leftOut` in `app/[school]/marks/read.ts`, `elsewhere` on `SheetChild`). "Aarav eighteen" with Aarav
+Mehta on the sheet and Aarav Nair left off it asks which child, says "You don't enter Aarav Nair's marks." and gives a
+button for Aarav Mehta alone; "Meera Nair fifteen" says "Nothing was saved. You don't enter Meera Nair's marks."
+Roll order steps past them, and after such a mark waits for a name, as after any mark whose child was not settled.
+Sarvam is told their names after the listed ones, as many as fit in its 50 terms (`namesToHear`), so a big group's
+listed names are never cut into words for them. Where section 6 is on, "Did you mean Souvik Das?" goes on "You don't
+enter Sauvik Dey's marks." when the model answered with both.
 
 ## 4. The voice trial
 
@@ -450,7 +460,8 @@ own; a number that is not on the list, or three children for one word, counts as
 
 **The server reads the list itself.** The browser sends her words and which page she is on
 (`lib/speech/ask-meant.ts`) to `POST /api/speech/meant`, which reads the children as her, by the pages' own rules
-(`lib/speech/meant-page.ts`): a sheet that is hers and still open for marks, a child she may write about and the
+(`lib/speech/meant-page.ts`): a sheet that is hers and still open for marks, with the children of the class whose marks
+someone else enters after the listed ones and as children without a mark (never offered one; `markOffer`), a child she may write about and the
 classmates that page shows her (`readRemarkNames`). Anyone else is refused, whatever the browser sends, and a child
 of another Section is neither sent nor offered. It takes thirty questions a minute from one person. It is a route
 and not a server action because Next.js runs a page's actions one after another, so a waiting model would hold up

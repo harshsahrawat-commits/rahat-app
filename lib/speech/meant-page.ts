@@ -54,18 +54,23 @@ async function readPage(actor: StaffActor, page: MeantPage): Promise<PageRead | 
   const sheet = await readTestPage(actor, page.testId);
   if (!sheet || !sheet.mine || testState(sheet.test) !== "working") return null;
   const { group, test, rows } = sheet;
+  // The whole class, those whose marks someone else enters too (#1672): asked about the listed children alone, the
+  // model could only point at one of them. The page offers no mark for a child who isn't listed (./meant-offers.ts).
+  // Whether they have a mark isn't known here, so they count as without one: the model takes a child without a mark
+  // for the likelier, and must not settle on the listed one for that.
+  const everyone = [...rows, ...sheet.leftOut];
   if (page.kind === "marks") {
     return {
       ...onMarkSheet(group.label, test.name),
-      children: rows.map((r) => ({ id: r.studentId, name: r.name })),
-      noMarkYet: rows.flatMap((r, i) => (r.mark.kind === "none" ? [i] : [])),
+      children: everyone.map((r) => ({ id: r.studentId, name: r.name })),
+      noMarkYet: [...rows.flatMap((r, i) => (r.mark.kind === "none" ? [i] : [])), ...sheet.leftOut.map((_, i) => rows.length + i)],
     };
   }
   const child = rows.find((r) => r.studentId === page.studentId);
   if (!child) return null;
   return {
     ...writingAbout(`a teacher of ${group.label}`, `a note beside the mark in ${test.name}`, child.name),
-    children: [...new Set(rows.map((r) => r.name))].map((name) => ({ id: null, name })),
+    children: [...new Set(everyone.map((r) => r.name))].map((name) => ({ id: null, name })),
   };
 }
 

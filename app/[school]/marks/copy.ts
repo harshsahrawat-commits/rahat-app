@@ -146,8 +146,8 @@ export const MARKS_COPY = {
     // Publish with gaps asks first (Harsh, 22 December 2026, audit F-268, pick b).
     gaps: (missing: number) => (missing === 1 ? "1 child has no mark. Publish anyway?" : `${missing} children have no mark. Publish anyway?`),
     anyway: "Publish anyway",
-    // The open question once the last blank is filled (#1757).
-    noGaps: "No child is left without a mark.",
+    // The open question once the last blank is filled (#1757). Whether the children who aren't listed have a mark isn't known here (#1672).
+    noGaps: (elsewhere: number) => (elsewhere > 0 ? "Every child listed has a mark." : "No child is left without a mark."),
     // A box holds a value that is not a mark, so Publish would go without what the teacher typed (#1782).
     boxRefused: (child: string) => `Not published. ${child}'s mark was not taken: correct it first.`,
     back: "Back",
@@ -219,6 +219,11 @@ export const MARKS_COPY = {
     which: (heard: string) => `Which child is "${heard}"? Choose, or say the full name and the mark again.`,
     didYouMean: (name: string, heard: string) => `Did you mean ${name}? Rahat heard "${heard}".`,
     pick: (name: string, roll: string | null) => (roll ? `${name}, roll ${roll}` : name),
+    /** A name that is, or may be, a child's of the class whose marks the school has someone else enter (#1672). */
+    notYours: (names: string[]) => `You don't enter ${names.map((n) => `${n}'s`).join(" or ")} marks.`,
+    notYoursSaved: (names: string[]): string => `Nothing was saved. ${MARKS_COPY.speak.notYours(names)}`,
+    /** A question about a name, with those it may mean whose marks she doesn't enter: they have no button, and this says why. */
+    asked: (question: string, notYours: string[]): string => (notYours.length > 0 ? `${question} ${MARKS_COPY.speak.notYours(notYours)}` : question),
     notOnSheet: (heard: string) => `No child on this sheet matches "${heard}". Say the name again.`,
     refused: (name: string, why: string) => `${name}: ${why}`,
     notWhole: (mark: string) => `Didn't catch the whole mark in "${mark}". Say the name and the mark again.`,
