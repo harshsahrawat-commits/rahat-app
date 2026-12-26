@@ -23,6 +23,7 @@ import type { ChildRemarks } from "./remarks-view";
 import type { FamilyGroup } from "@/lib/parent/groups";
 import type { ChildFees } from "@/lib/parent/fees";
 import type { TaxYear } from "@/lib/fees/tax";
+import type { ChildHomework } from "@/lib/parent/homework";
 import type { ChildResults } from "./results-view";
 import type { ChildRecord, ChildRow, GuideSchool, Loaded, PendingRow } from "./parent-view";
 
@@ -176,6 +177,14 @@ export function fetchChildTests(studentId: string): Promise<Loaded<ChildTest[]>>
   });
 }
 
+/** One child's homework: what the teachers of his classes set, by due day, from 30 days back onwards. */
+export function fetchHomework(studentId: string): Promise<Loaded<ChildHomework>> {
+  return request(
+    `/api/parent/children/${encodeURIComponent(studentId)}/homework`,
+    (b) => b.homework as ChildHomework,
+  );
+}
+
 /** One child's results: every test the school has shared, in every session, newest first. */
 export function fetchResults(studentId: string): Promise<Loaded<ChildResults>> {
   return request(
@@ -306,6 +315,11 @@ export function fetchWaiting(): Promise<Loaded<ParentLists>> {
 /** The parent cleared an item, so it leaves their lists for good. */
 export function clearListItem(schoolId: string, key: string): Promise<Loaded<null>> {
   return request("/api/parent/cleared", () => null, post({ schoolId, key }));
+}
+
+/** Clear all: every one of these leaves the parent's lists for good, or none does. */
+export function clearListItems(items: readonly { schoolId: string; key: string }[]): Promise<Loaded<null>> {
+  return request("/api/parent/cleared", () => null, post({ items: items.map(({ schoolId, key }) => ({ schoolId, key })) }));
 }
 
 /** The family's notices from the last year, newest first, for the Notices page (#448). */
