@@ -28,7 +28,7 @@ export async function registerFor(
   messages: readonly RequestMessage[],
 ): Promise<{ offer: RegisterOffer; where: { sectionId: string; studentId: string; day: string } | null; dayLabel: string } | null> {
   // Whoever takes the child's register that day has the offer, below, whomever the note was sent to: a Class
-  // teacher keeps it on a note their own family sent, which Rahat sends to the office or a co-Class teacher (#934).
+  // teacher keeps it on a note their own family sent, which Rahat sends to the office (#934; no co-Class teacher, #1567).
   if (!isAbsenceNote(r) || !child) return null;
   const today = todayInIndia();
   const mark = readData(

@@ -2595,6 +2595,8 @@ export type Database = {
           owner_answer: string | null
           page: number | null
           place: string | null
+          procedure_name: string | null
+          procedure_steps: string | null
           read_kind: string
           read_sentence: string
           same_as: string | null
@@ -2626,6 +2628,8 @@ export type Database = {
           owner_answer?: string | null
           page?: number | null
           place?: string | null
+          procedure_name?: string | null
+          procedure_steps?: string | null
           read_kind: string
           read_sentence: string
           same_as?: string | null
@@ -2657,6 +2661,8 @@ export type Database = {
           owner_answer?: string | null
           page?: number | null
           place?: string | null
+          procedure_name?: string | null
+          procedure_steps?: string | null
           read_kind?: string
           read_sentence?: string
           same_as?: string | null
@@ -9752,6 +9758,63 @@ export type Database = {
           },
         ]
       }
+      long_leave_plans: {
+        Row: {
+          leave_id: string
+          made_at: string | null
+          made_from: string | null
+          model: string | null
+          plan: Json | null
+          school_id: string
+          tries: number
+          tries_on: string
+          writing_from: string | null
+          writing_id: string | null
+          writing_since: string | null
+        }
+        Insert: {
+          leave_id: string
+          made_at?: string | null
+          made_from?: string | null
+          model?: string | null
+          plan?: Json | null
+          school_id: string
+          tries?: number
+          tries_on: string
+          writing_from?: string | null
+          writing_id?: string | null
+          writing_since?: string | null
+        }
+        Update: {
+          leave_id?: string
+          made_at?: string | null
+          made_from?: string | null
+          model?: string | null
+          plan?: Json | null
+          school_id?: string
+          tries?: number
+          tries_on?: string
+          writing_from?: string | null
+          writing_id?: string | null
+          writing_since?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "long_leave_plans_leave_id_fkey"
+            columns: ["leave_id"]
+            isOneToOne: true
+            referencedRelation: "staff_leaves"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "long_leave_plans_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       marks: {
         Row: {
           assessment_id: string
@@ -11978,6 +12041,7 @@ export type Database = {
           origin: string
           owner_user_id: string | null
           proposed_by: string | null
+          rulebook_id: string | null
           school_id: string
           scope: string
           side: string
@@ -11994,6 +12058,7 @@ export type Database = {
           origin: string
           owner_user_id?: string | null
           proposed_by?: string | null
+          rulebook_id?: string | null
           school_id: string
           scope: string
           side?: string
@@ -12010,6 +12075,7 @@ export type Database = {
           origin?: string
           owner_user_id?: string | null
           proposed_by?: string | null
+          rulebook_id?: string | null
           school_id?: string
           scope?: string
           side?: string
@@ -12017,6 +12083,13 @@ export type Database = {
           stopped_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "rahat_skills_rulebook_fkey"
+            columns: ["rulebook_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "school_rulebook"
+            referencedColumns: ["id", "school_id"]
+          },
           {
             foreignKeyName: "rahat_skills_school_id_fkey"
             columns: ["school_id"]
@@ -12121,6 +12194,50 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      rahat_updates: {
+        Row: {
+          for_whom: string
+          id: string
+          release: string
+          release_key: string
+          released_at: string
+          released_by: string | null
+          school_id: string
+          title: string
+          words: string
+        }
+        Insert: {
+          for_whom?: string
+          id?: string
+          release: string
+          release_key: string
+          released_at?: string
+          released_by?: string | null
+          school_id: string
+          title: string
+          words: string
+        }
+        Update: {
+          for_whom?: string
+          id?: string
+          release?: string
+          release_key?: string
+          released_at?: string
+          released_by?: string | null
+          school_id?: string
+          title?: string
+          words?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rahat_updates_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       recheck_cards: {
         Row: {
@@ -19030,6 +19147,15 @@ export type Database = {
       library_words: { Args: { raw: string }; Returns: string }
       linked_to_child: { Args: { p_school: string; p_student: string }; Returns: boolean }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
+      long_leave_i_plan_from: { Args: { p_staff: string; p_starts_on: string }; Returns: string }
+      long_leave_last_day: {
+        Args: { p_back_on: string; p_ends_on: string; p_school: string; p_starts_on: string }
+        Returns: string
+      }
+      long_leave_plan_begin: {
+        Args: { p_from: string; p_school: string; p_staff: string; p_starts_on: string }
+        Returns: string
+      }
       long_leave_plan_days: { Args: { p_school: string }; Returns: number }
       // Kept by hand: p_layout is empty for a page the office writes itself, and
       // p_instead_of when the maker's screen showed none started.
@@ -19044,6 +19170,12 @@ export type Database = {
         Returns: string
       }
       mark_homework_not_done: { Args: { p_homework: string; p_not_done: boolean; p_student: string }; Returns: boolean }
+      long_leave_plan_save: { Args: { p_model: string; p_plan: Json; p_writing: string }; Returns: boolean }
+      long_leave_tests: {
+        Args: { p_staff: string; p_starts_on: string }
+        Returns: { held_on: string; marks_due_on: string; name: string; teaching_group_id: string }[]
+      }
+      long_leaves_i_plan: { Args: Record<PropertyKey, never>; Returns: string[] }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
       mark_paper_form_mistake: { Args: { p_paper: string }; Returns: undefined }
       mark_pay: {
@@ -19444,6 +19576,16 @@ export type Database = {
         }[]
       }
       my_own_codes: { Args: { s: string }; Returns: string[] }
+      my_rahat_updates: {
+        Args: { p_school: string; p_side: string }
+        Returns: {
+          id: string
+          release: string
+          released_at: string
+          title: string
+          words: string
+        }[]
+      }
       my_responsibilities: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -21530,6 +21672,21 @@ export type Database = {
         }[]
       }
       team_member_name: { Args: Record<PropertyKey, never>; Returns: string | null }
+      team_rahat_updates: {
+        Args: { p_school: string }
+        Returns: {
+          for_whom: string
+          id: string
+          release: string
+          released_at: string
+          title: string
+          words: string
+        }[]
+      }
+      team_release_update: {
+        Args: { p_for: string; p_key: string; p_release: string; p_school: string; p_title: string; p_words: string }
+        Returns: string
+      }
       // Kept by hand: case_id and case_opened_at are empty for a school with
       // no case file open. Answers the Rahat team only; nothing for anyone else.
       team_schools: {
