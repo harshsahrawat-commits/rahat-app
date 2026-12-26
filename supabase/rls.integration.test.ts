@@ -32,7 +32,9 @@ import { bookedFor } from "../lib/leave/long-leave-plan";
 import { REAL_SETUP_KIND_READS } from "../lib/agent/tools/setup-kinds";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
 import { dueDayProblem, dueDays } from "../lib/homework/due-days";
+import { LATE_FEE_LIMITS, lateFeeFrom } from "../lib/library/late-fee";
 import { atLimit, canBeGiven } from "../lib/library/may-give";
+import { RULE_BOXES, RULE_LIMITS, ruleFrom } from "../lib/library/rules";
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk } from "../lib/requests/cover";
 import { sideOf, staffMeFrom } from "../lib/requests/read";
@@ -72455,6 +72457,48 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       on conflict (school_id) do update set charged = excluded.charged, amount = excluded.amount, most = excluded.most`;
     /** Signed in as Mrs Joshi: the school's own late fee. */
     const lateFee = (charged: "none" | "day" | "book", amount: number | null = null, most: number | null = null) => client.query(RULE, [S1, charged, amount, most]);
+    it("the Loan rules page takes exactly the numbers the database takes: the lowest and the highest of each, and not one past them", async () => {
+      await inTx(async (as) => {
+        await library(as);
+        const taken = async (sql: string, values: unknown[]) => {
+          await client.query("savepoint one_number");
+          const refused = await client.query(sql, values).then(() => null, (e: { code?: string }) => e);
+          await client.query("rollback to savepoint one_number");
+          // Only the table's own limits (23514) may refuse here.
+          if (refused) expect(refused.code).toBe("23514");
+          return refused === null;
+        };
+        for (const box of RULE_BOXES) {
+          const [least, most] = RULE_LIMITS[box];
+          for (const n of [least - 1, least, most, most + 1]) {
+            const row = { days: 14, books: 2, renewals: 1, [box]: n };
+            const page = ruleFrom({ days: String(row.days), books: String(row.books), renewals: String(row.renewals) }).ok;
+            expect(page, `${box} ${n}`).toBe(n >= least && n <= most);
+            expect(await taken("update library_rules set loan_days = $2, books_at_once = $3, renewals = $4 where school_id = $1 and borrower = 'child'", [S1, row.days, row.books, row.renewals]), `${box} ${n}`).toBe(page);
+          }
+        }
+        const paisa = 0.01;
+        const { amount, most } = LATE_FEE_LIMITS;
+        const fees: ["day" | "book", number, number | null, boolean][] = [
+          ["day", 0, null, false],
+          ["day", paisa, null, true],
+          ["day", amount, null, true],
+          ["day", amount + paisa, null, false],
+          ["book", amount, null, true],
+          ["book", amount + paisa, null, false],
+          ["day", 10, 10, true],
+          ["day", 10, 10 - paisa, false],
+          ["day", 10, most, true],
+          ["day", 10, most + paisa, false],
+        ];
+        for (const [charged, one, atMost, ok] of fees) {
+          const label = `${charged} ${one} at most ${atMost}`;
+          expect(lateFeeFrom({ charged, amount: one.toFixed(2), most: atMost === null ? "" : atMost.toFixed(2) }).ok, label).toBe(ok);
+          expect(await taken(RULE, [S1, charged, one.toFixed(2), atMost === null ? null : atMost.toFixed(2)]), label).toBe(ok);
+        }
+      });
+    });
+
     /** Signed in as Mrs Joshi, and left so: a copy given to a child whose day was some days ago; the loan, still open. */
     async function lateBook(as: (uid: string | null) => Promise<void>, no: string, days: number, child = s.stuPriA): Promise<string> {
       const { loan_id } = await issue(no, { child });

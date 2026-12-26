@@ -115,6 +115,16 @@ describe("Save on the Loan rules page", () => {
     expect(written(db, "delete")).toEqual([]);
   });
 
+  it("someone who keeps two schools' libraries reads and takes out only this school's rules", async () => {
+    const db = setup({ "rpc.schools_i_keep_library": { data: [SCHOOL, id(2)] } });
+    expect(await landing(saveLoanRules("nextgen", table(WHOLE)))).toBe("/nextgen/library/rules?saved=1");
+    const here = (on: string) => db.callsFor(on).filter((c) => c.method === "eq" && c.args[0] === "school_id" && c.args[1] === SCHOOL).length;
+    expect(here("class_levels")).toBe(1);
+    // Once as the rules are read, and once as the emptied row is taken out.
+    expect(written(db, "delete")).toHaveLength(1);
+    expect(here("library_rules")).toBe(2);
+  });
+
   it("changes nothing for someone who does not keep this school's library, or who is signed out", async () => {
     const db = setup({ "rpc.schools_i_keep_library": { data: [id(2)] } });
     expect(await landing(saveLoanRules("nextgen", table(WHOLE)))).toBe("/nextgen/library/rules?error=not_yours");

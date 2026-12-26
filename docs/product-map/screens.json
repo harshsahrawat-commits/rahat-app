@@ -4035,7 +4035,7 @@
     },
     {
      "label": "Paid / Mark paid",
-     "does": "Says the library has taken the late fee, only at a school whose fees are not in Rahat; it can't be changed afterwards",
+     "does": "Says the library has taken the late fee, when it is not on the child's fees: the school's fees are not in Rahat, or it is left from a past session or one with no fee plan; it can't be changed afterwards",
      "calls": "payLateFee",
      "at": "app/[school]/library/page.tsx:189"
     }

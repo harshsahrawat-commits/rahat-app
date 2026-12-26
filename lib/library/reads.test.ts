@@ -3,7 +3,7 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
 vi.mock("server-only", () => ({}));
 
 import { canBeGiven } from "./may-give";
-import { COPIES_SHOWN, copiesToGive, findBorrowers, findCopies, readLateFee, readPerson, sameTitleAsked, whoOf } from "./reads";
+import { COPIES_SHOWN, copiesToGive, findBorrowers, findCopies, readLateFee, readLostFee, readPerson, readRules, readSavedLoan, readSettledFee, sameTitleAsked, whoOf } from "./reads";
 
 // What the Library page asks the database for, with Supabase mocked; who may
 // borrow is the database's own rule (library_issue(), the tenant-isolation suite).
@@ -130,5 +130,39 @@ describe("a child's late fees on their card", () => {
     expect(await readLateFee(reader({ "library_late_fee_rules.select": { data: null } }))).toBeNull();
     expect(await readLateFee(reader({ "library_late_fee_rules.select": { data: { charged: "none", amount: null, most: null } } }))).toBeNull();
     expect(await readLateFee(reader({ "library_late_fee_rules.select": { data: { charged: "day", amount: 10, most: 100 } } }))).toEqual({ charged: "day", amount: 10, most: 100 });
+  });
+});
+
+describe("the Loan rules page and what the last save says", () => {
+  it("a school that lends 3 books for 14 days with 1 renewal sees exactly that, not 14 books for 3 days", async () => {
+    const actor = reader({
+      "class_levels.select": { data: [{ id: id(3), name: "Class 3" }] },
+      "library_rules.select": { data: [{ borrower: "child", class_level_id: null, loan_days: 14, books_at_once: 3, renewals: 1 }] },
+      "library_late_fee_rules.select": { data: null },
+    });
+    expect([...(await readRules(actor)).rules]).toEqual([["every", { days: 14, books: 3, renewals: 1 }]]);
+  });
+
+  it("a book back 8 days late says what it cost", async () => {
+    const loan = { days_kept_late: 8, library_copies: { accession_no: "1041", library_books: { title: "The Blue Umbrella" } }, library_late_fees: { amount: 80 } };
+    expect(await readSavedLoan(reader({ "library_loans.select": { data: loan } }), id(30))).toEqual({ number: "1041", title: "The Blue Umbrella", daysLate: 8, lateFee: 80 });
+    expect((await readSavedLoan(reader({ "library_loans.select": { data: { ...loan, library_late_fees: null } } }), id(30)))?.lateFee).toBeNull();
+  });
+
+  it("the late fee named when a book is marked lost is that of this copy's own loan, ended as lost today, and no other", async () => {
+    const actor = reader({ "library_loans.select": { data: { id: id(30), library_late_fees: { amount: "70.00" } } } });
+    expect(await readLostFee(actor, id(40), "2026-12-22")).toBe(70);
+    const asked = actor.supabase.callsFor("library_loans").map((c) => [c.method, ...c.args]);
+    for (const only of [["school_id", id(1)], ["copy_id", id(40)], ["outcome", "lost"], ["ended_on", "2026-12-22"]]) expect(asked).toContainEqual(["eq", ...only]);
+    expect(asked).toContainEqual(["order", "created_at", { ascending: false }]);
+    expect(await readLostFee(reader({ "library_loans.select": { data: { id: id(30), library_late_fees: null } } }), id(40), "2026-12-22")).toBeNull();
+  });
+
+  it("a late fee Mrs Joshi (Librarian) waived reads as waived, one she took as paid, and one still owed as neither", async () => {
+    const fee = (waived_at: string | null, paid_at: string | null) =>
+      readSettledFee(reader({ "library_late_fees.select": { data: { waived_at, paid_at, library_loans: { library_copies: { library_books: { title: "Godaan" } } } } } }), id(50));
+    expect(await fee("2026-12-22T10:00:00Z", null)).toEqual({ title: "Godaan", settled: "waived" });
+    expect(await fee(null, "2026-12-22T10:00:00Z")).toEqual({ title: "Godaan", settled: "paid" });
+    expect(await fee(null, null)).toEqual({ title: "Godaan", settled: null });
   });
 });
