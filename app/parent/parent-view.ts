@@ -1,4 +1,5 @@
 import { formatDate, istToday } from "@/lib/dates";
+import { closedByRefusal, consentToAsk, type Consent, type ConsentChild, type ConsentGroup, type ConsentLanguage } from "@/lib/parent/consent";
 import { FAMILY_MESSAGES_PATH } from "@/lib/requests/family-messages";
 import { PARENT_COPY } from "./copy";
 
@@ -172,12 +173,16 @@ export function groupChildren(rows: ChildRow[]): ChildGroup[] {
 export type HomeModel =
   | { kind: "failed"; message: string }
   | { kind: "confirm"; school: PendingSchool }
-  | { kind: "children"; groups: ChildGroup[]; total: number }
+  | { kind: "consent"; group: ConsentGroup; languages: ConsentLanguage[] }
+  | { kind: "children"; groups: ChildGroup[]; total: number; closed: ClosedChildren | null }
   | { kind: "staff" }
   | { kind: "empty" };
 
+/** The children whose family pages a "Don't agree" closed, with the page's words about it. */
+export type ClosedChildren = { children: ConsentChild[]; languages: ConsentLanguage[] };
+
 /**
- * Which screen the parent gets, from the two list reads.
+ * Which screen the parent gets, from the three reads.
  *
  * The order is the ruling, not a preference:
  *
@@ -187,29 +192,42 @@ export type HomeModel =
  *  2. A PENDING CONFIRMATION COMES FIRST, and alone. Nothing about the family
  *     renders beside it — the parent has not yet said this family is theirs,
  *     and until they do the endpoints return nothing about it anyway.
- *  3. Then the children.
- *  4. Then, for a member of staff with no family here, their own home: the
+ *  3. Then the page that asks whether the school may keep the child's record in
+ *     Rahat, alone too, until it is answered (the owner, 22 December 2026,
+ *     option A; docs/parents-consent.md). It comes after the confirmation,
+ *     because only a parent answers it.
+ *  4. Then the children, with those a "Don't agree" closed named beside them,
+ *     so the way to change the answer is always on this screen.
+ *  5. Then, for a member of staff with no family here, their own home: the
  *     owner decided on 2 October 2026 that staff who are not parents are
  *     taken back to it (#202, gap 5). A member of staff who is also a parent
  *     gets their own children above, or the question in rule 2.
- *  5. Then the calm empty state.
+ *  6. Then the calm empty state.
  */
 export function homeModel(
   pending: Loaded<PendingRow[]>,
   children: Loaded<ChildRow[]>,
+  consent: Loaded<Consent>,
   staff = false,
 ): HomeModel {
   if (!pending.ok) return { kind: "failed", message: pending.error };
   if (!children.ok) return { kind: "failed", message: children.error };
+  // Never read as "nothing to answer": the parent would be let past the question.
+  if (!consent.ok) return { kind: "failed", message: consent.error };
 
   const schools = groupPending(pending.value);
   if (schools.length > 0) return { kind: "confirm", school: schools[0]! };
 
-  if (children.value.length > 0) {
+  const asked = consentToAsk(consent.value);
+  if (asked) return { kind: "consent", group: asked, languages: consent.value.languages };
+
+  const closed = closedByRefusal(consent.value, children.value.map((c) => c.id));
+  if (children.value.length > 0 || closed.length > 0) {
     return {
       kind: "children",
       groups: groupChildren(children.value),
       total: children.value.length,
+      closed: closed.length > 0 ? { children: closed, languages: consent.value.languages } : null,
     };
   }
 
@@ -227,9 +245,10 @@ export type GateDecision =
 
 /**
  * What a page UNDER the home (a child's page, and later notices) does with the
- * same two reads.
+ * same three reads.
  *
- * It renders only for a family the parent has already said is theirs. Anything
+ * It renders only for a family the parent has already said is theirs, once the
+ * consent page is answered. Anything
  * else goes back to the home, which is the one place that knows what to do
  * about it: a pending confirmation must render ALONE (homeModel, rule 2), so a
  * link straight to a child's page must not become a way round the question; and
@@ -240,7 +259,8 @@ export type GateDecision =
 export function gateDecision(model: HomeModel): GateDecision {
   if (model.kind === "failed") return { kind: "failed", message: model.message };
   if (model.kind === "staff") return { kind: "staff" };
-  if (model.kind === "children") {
+  // With every child closed by a "Don't agree" there is no family page to show: the home says so.
+  if (model.kind === "children" && model.total > 0) {
     return { kind: "family", groups: model.groups, total: model.total };
   }
   return { kind: "home" };
@@ -427,6 +447,12 @@ export function uploadedOn(timestamp: string | null): string | null {
   if (Number.isNaN(when.getTime())) return null;
   const d = istToday(when);
   return formatDate(`${d.year}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}`);
+}
+
+/** The consent page again, to change the answer for one child (docs/parents-consent.md). */
+export const CONSENT_PATH = "/parent/consent";
+export function consentPath(studentId: string): string {
+  return `${CONSENT_PATH}?child=${encodeURIComponent(studentId)}`;
 }
 
 /** Where the guide lives: one page for the whole family, a school at a time. */

@@ -473,6 +473,14 @@ export function familyChangeLines(
   });
 }
 
+/** Whether the family agreed that the school keeps the child's record in Rahat (docs/parents-consent.md). */
+export const CONSENT_COPY = {
+  heading: "Consent",
+  hint: "Whether the family agreed that the school keeps this record in Rahat. Only a parent can change an answer.",
+  waiting: "Not answered",
+  earlier: "Earlier",
+} as const;
+
 /** The way to the child's fees page, for whoever keeps fees and the admin (docs/fees.md, part 9). */
 export const FEES_LINK_COPY = {
   label: "Fees",

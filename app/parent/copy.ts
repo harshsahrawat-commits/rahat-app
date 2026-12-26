@@ -85,6 +85,14 @@ export const PARENT_COPY = {
     details: "Details",
   },
 
+  /** This parent's answer on the child's page; the page that asks has its words in the database (docs/parents-consent.md). */
+  consent: {
+    heading: "Consent",
+    about: "Whether the school may keep this child's record in Rahat.",
+    change: "Change",
+    none: "There is no answer to change for this child.",
+  },
+
   /**
    * A child's details on the family's page (the families-own-details plan,
    * P2): the family changes them, a change applies when it is saved, and the

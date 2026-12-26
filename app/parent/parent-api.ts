@@ -12,6 +12,7 @@ import type { ChildLeave } from "@/lib/children-leave/leave";
 import type { ChildCollect } from "@/lib/early-collection/read";
 import type { ChildDetails } from "@/lib/parent/details";
 import type { Confirmation, DetailCheck } from "@/lib/parent/confirmation";
+import type { Consent, ConsentAsked, ConsentRefusal } from "@/lib/parent/consent";
 import type { ChildRules } from "@/lib/attendance-rules/parent";
 import type { ChildTest } from "./attendance-rule-view";
 import { NO_ANSWER } from "@/components/app/save-form";
@@ -108,6 +109,33 @@ function post(payload: unknown): RequestInit {
 export function fetchPending(): Promise<Loaded<PendingRow[]>> {
   return request("/api/parent/pending", (b) => (b.pending ?? []) as PendingRow[]);
 }
+
+/**
+ * Whether the consent page is still to be answered, for each confirmed child,
+ * with the page's words when it will be shown (GET /api/parent/consent).
+ * `change` asks for the words even when everything is answered.
+ */
+export function fetchConsent(change = false): Promise<Loaded<Consent>> {
+  return request(`/api/parent/consent${change ? "?change" : ""}`, (b) => ({
+    languages: (b.languages ?? []) as Consent["languages"],
+    children: (b.children ?? []) as Consent["children"],
+  }));
+}
+
+/** The parent's answer. A refusal names the line of the page it belongs to, so it shows in the parent's language. */
+export async function answerConsent(asked: ConsentAsked): Promise<{ ok: true } | { ok: false; error: string; field: ConsentRefusal | null }> {
+  try {
+    const response = await fetch("/api/parent/consent", { ...post(asked), cache: "no-store", credentials: "same-origin" });
+    const answer = (await response.json()) as Envelope;
+    if (answer?.ok === true) return { ok: true };
+    const field = CONSENT_FIELDS.find((f) => f === answer?.field) ?? null;
+    return { ok: false, error: typeof answer?.error === "string" ? answer.error : UNREACHABLE, field };
+  } catch (e) {
+    console.error("[parent] answering the consent page failed:", e);
+    return { ok: false, error: UNREACHABLE, field: null };
+  }
+}
+const CONSENT_FIELDS: readonly ConsentRefusal[] = ["who", "adult", "changed", "failed"];
 
 /** What a read of the family answers: the children, whether the person is also
  *  staff, and the name the school recorded for them, when there is one (#446). */
