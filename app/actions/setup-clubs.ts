@@ -198,8 +198,15 @@ function pointsRefusal(error: { code?: string; message?: string; hint?: string }
  * Who may, how many and for which day is give_house_points()'s to decide
  * (migration 20261224020000), and its table is the record, so the ledger
  * takes no second line of it.
+ *
+ * Changed after a save whose answer was lost, it is refused with `kept`: the
+ * houses that have their points from that save, whose boxes the page empties
+ * before the next one.
  */
-export async function giveHousePoints(slug: string, input: { points: readonly { house: string; points: number }[]; key: string; reason: string; on: string }): Promise<SetupResult> {
+export async function giveHousePoints(
+  slug: string,
+  input: { points: readonly { house: string; points: number }[]; key: string; reason: string; on: string },
+): Promise<SetupResult | (Refusal & { kept: string[] })> {
   const points = Array.isArray(input?.points) ? input.points : [];
   if (points.length === 0) return { ok: false, error: P.nothing };
   if (!points.every((p) => isUuid(p?.house ?? ""))) return { ok: false, error: E.gone };
@@ -217,7 +224,15 @@ export async function giveHousePoints(slug: string, input: { points: readonly { 
     p_reason: typeof input.reason === "string" ? input.reason : "",
     p_on: input.on,
   });
-  if (saved.error) return pointsRefusal(saved.error, "giving house points");
+  if (saved.error) {
+    const refusal = pointsRefusal(saved.error, "giving house points");
+    if (setupErrorKind(saved.error) !== "house_points_saved") return refusal;
+    const already = await actor.supabase.from("house_points").select("group_id").eq("school_id", actor.schoolId).eq("request_key", input.key).is("taken_back_at", null);
+    // Not told which houses have theirs, the page goes on with this save's key, and is refused until it is.
+    if (already.error) return { ok: false, error: COULDNT_REACH };
+    const kept = already.data.map((p) => p.group_id);
+    return kept.length > 0 ? { ...refusal, kept } : { ok: false, error: E.pointsTakenBack, kept };
+  }
   revalidatePath("/[school]", "layout");
   return { ok: true };
 }

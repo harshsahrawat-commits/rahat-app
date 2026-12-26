@@ -131,7 +131,7 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
     points: {
       /** The link beside Houses, and the page it opens. */
       title: "House points",
-      intro: "What each house earned this year. You and the principal see every house: whoever is in charge of a house, its children and their families see that house's total alone.",
+      intro: "What each house earned this year. You and the principal see every house: whoever is in charge of a house, and the families of its children, see that house's total alone.",
       totals: (session: string) => `Points in ${session}`,
       add: "Add points",
       hint: "Fill in only the houses that earned some. To take points off, write a minus first, like -5.",
@@ -297,7 +297,9 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
       childLeft: "One of these children has left the school. Reload the page.",
       pointsDay: "Choose a day of this session, up to today.",
       pointsReason: `Keep it to ${HOUSE_POINTS_REASON_MAX} characters.`,
-      pointsSaved: "Your last save was kept, as Points given shows, and this one was not. Save again to add these too.",
+      /** The boxes of the houses that got their points are emptied with it, so saving again gives them nothing twice. */
+      pointsSaved: "Your last save was kept, as Points given shows, so its boxes are empty again. This one was not kept. Save again with what is still missing.",
+      pointsTakenBack: "Your last save was kept and then taken back, as Points given shows. This one was not kept. Save again to give these points.",
       line: `Keep it to ${CLUB_LINE_MAX} characters.`,
       places: `A whole number from 1 to ${CLUB_PLACES_MAX}, or nothing for no limit.`,
       noClass: `Tick at least one ${t.Class}, or “Every ${t.Class}”.`,
