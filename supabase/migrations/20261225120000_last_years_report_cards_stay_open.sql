@@ -25,35 +25,43 @@
 --      not the present year's ("2025-26 · Final term"), so last year's final card
 --      never reads like this year's.
 --
--- Only the year just before stays open, for as long as the present one is the
--- school's current session. This year's cards work as they did. Nothing here
--- changes who reads a child's marks, attendance, remarks or details.
+-- Only the year just before stays open, and it closes once the year after it has
+-- ended too, whether or not anybody has started the next one by then. A year the
+-- school has archived is closed, and no older one opens in its place. This
+-- year's cards work as they did. Nothing here changes who reads a child's marks,
+-- attendance, remarks or details.
 
 set lock_timeout = '10s';
 
 -- ─── §1 last year, and where each child ended it ────────────────────────────
 
 -- The school year whose cards stay open after it: the latest year before the
--- current one that has ended; or the current one itself once it has ended and nobody has started the
--- next one yet. As the person, so a stranger to the school reads nothing.
+-- current one that has ended; or the current one itself once it has ended and
+-- nobody has started the next one yet. That year is picked first and only then
+-- asked whether it is archived, so archiving it opens no older year. As the
+-- person, so a stranger to the school reads nothing.
 create or replace function public.report_card_last_year(p_school uuid) returns uuid
 language sql stable security invoker set search_path = '' as $$
   select ses.id
     from public.schools sch
     join public.academic_sessions cur on cur.id = sch.current_session_id
-    join public.academic_sessions ses on ses.school_id = sch.id and ses.archived_at is null
-     -- Ended, and not only earlier than the current one: the current session can
-     -- lie ahead (a school's first session, or a start date corrected later).
-     and ses.ends_on < (now() at time zone 'Asia/Kolkata')::date
-     and (ses.ends_on < cur.starts_on or ses.id = cur.id)
-   where sch.id = p_school
-   order by ses.ends_on desc, ses.id
-   limit 1;
+    join lateral (
+      select s.id, s.archived_at
+        from public.academic_sessions s
+       where s.school_id = sch.id
+         -- Ended, and not only earlier than the current one: the current session can
+         -- lie ahead (a school's first session, or a start date corrected later).
+         and s.ends_on < (now() at time zone 'Asia/Kolkata')::date
+         and (s.ends_on < cur.starts_on or s.id = cur.id)
+       order by s.ends_on desc, s.id
+       limit 1
+    ) ses on ses.archived_at is null
+   where sch.id = p_school;
 $$;
 revoke execute on function public.report_card_last_year(uuid) from public, anon;
 grant execute on function public.report_card_last_year(uuid) to authenticated;
 comment on function public.report_card_last_year(uuid) is
-  'The school year whose report cards stay open after it: the latest one before the current session that has ended, or the current session itself once it has ended; never a year still running. Read as the person. (#1649)';
+  'The school year whose report cards stay open after it: the latest one before the current session that has ended, or the current session itself once it has ended; never a year still running, and none once that year is archived. Read as the person. (#1649)';
 
 -- The Section each child ended last year in, for all the school, one Section or
 -- the children named. A child who moved Section during the year is in the later
@@ -179,6 +187,9 @@ grant execute on function public.show_last_years_report_cards(uuid, uuid) to aut
 comment on function public.show_last_years_report_cards(uuid, uuid) is
   'Shows the families a last year''s Section''s report cards for a term, each child''s newest printed one, after the school year has changed; answers how many. Its Class teacher at the end of that year, still at the school, or the admin. Remarks are not touched. A card issued later for the same Section and term then shows at once (finish_issue()). (#1649)';
 
+comment on table public.report_card_releases is
+  'A Section''s report cards for a term, shown to the families: by its Class teacher after the parent-teacher meeting (share_with_families()), or, once the school year has changed, by last year''s Class teacher of the Section or the admin (show_last_years_report_cards()). A card of that term printed later for a child of the Section shows at once (finish_issue()). Read by the school''s staff; written only through those two functions.';
+
 -- For whoever issues, in the week before the year ends: the Sections where a
 -- child's card for the year's last term is neither with them nor issued. A
 -- school that sent and issued no card on Rahat this year hears nothing.
@@ -200,8 +211,10 @@ language sql stable security definer set search_path = '' as $$
      and (e.valid_to is null or e.valid_to >= (now() at time zone 'Asia/Kolkata')::date)
     join public.sections sec on sec.id = e.section_id
     join public.class_levels cl on cl.id = sec.class_level_id
-   -- Rahat has a card for this Class (lib/documents/hpc.ts), and the child was here in that term.
+   -- Rahat has a card for this Class (lib/documents/hpc.ts), the Class keeps no
+   -- progress card in its place, and the child was here in that term.
    where cl.standard_level is not null
+     and cl.id not in (select public.progress_card_classes(p_school))
      and exists (select 1 from public.enrollments then_in
                   where then_in.student_id = e.student_id and then_in.school_id = p_school and then_in.session_id = final.session_id
                     and then_in.status <> 'entered_in_error'
@@ -226,7 +239,7 @@ $$;
 revoke execute on function public.final_cards_not_sent(uuid) from public, anon, service_role;
 grant execute on function public.final_cards_not_sent(uuid) to authenticated;
 comment on function public.final_cards_not_sent(uuid) is
-  'For whoever issues report cards (the admin, or the Sections in their reach for reports.issue): this year''s Sections with children who were at the school in the year''s last term and whose card for it is neither waiting to be issued nor issued, and how many. Nothing when the school sent and issued no card on Rahat this year. (#1649)';
+  'For whoever issues report cards (the admin, or the Sections in their reach for reports.issue): this year''s Sections with children who were at the school in the year''s last term and whose card for it is neither waiting to be issued nor issued, and how many; no Class that keeps a progress card in place of tests (progress_card_classes()). Nothing when the school sent and issued no card on Rahat this year. (#1649)';
 
 -- ─── §3 issuing, typing and sending back ───────────────────────────────────
 

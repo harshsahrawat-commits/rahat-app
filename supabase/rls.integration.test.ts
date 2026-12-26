@@ -27331,7 +27331,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         it("a year still running is never last year, even when the next one is already the current session: the principal can't issue its cards as last year's, and 2025-26, the year that has ended, stays last year", async () => {
           const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
           await inTx(async (as) => {
-            const { last } = await lastYear();
+            const { last, final } = await lastYear();
             const { t2 } = await cardTerms();
             // 2026-27 ends today; 2027-28, which begins tomorrow, is current already (a start date corrected after the press).
             await client.query("set local session_replication_role = replica");
@@ -27357,13 +27357,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await as(P1);
             expect(await which()).toBe(s.sess1);
             expect(await hintFrom(START_T, startT(t2))).toBe("no error");
-            // An archived year is never last year.
+            // Archived, it is closed, and no older year opens in its place: only
+            // the year just before stays open (the coordinator, 22 December 2026).
             await as(null);
             await client.query("set local session_replication_role = replica");
             await client.query("update academic_sessions set archived_at = now() where id = $1", [s.sess1]);
             await client.query("set local session_replication_role = origin");
             await as(P1);
-            expect(await which()).toBe(last);
+            expect(await which()).toBeNull();
+            expect(await hintFrom(START_T, startT(final))).toBe("report_card_term");
           });
         });
 
@@ -27420,6 +27422,87 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await client.query("update enrollments set valid_from = '2026-12-02' where student_id = $1 and valid_to is null", [s.stuPriB]);
             await as(P1);
             expect(await left(s.secPriB)).toBe(0);
+          });
+        });
+
+        it("a Class that keeps a progress card in place of tests, such as UKG, is never on the list of final cards not sent", async () => {
+          await inTx(async (as) => {
+            const { t1 } = await cardTerms();
+            await client.query(
+              "insert into report_card_requests (school_id, student_id, term_id, section_id, status, sent_by) values ($1, $2, $3, $4, 'waiting', $5)",
+              [S1, s.stuPriA, t1, s.secPriA, TPRI],
+            );
+            // The Class of 3-A and 3-B stands in for UKG.
+            await client.query("update class_levels set standard_level = 0 where id = $1", [s.lvl3]);
+            const named = async () =>
+              (await client.query<{ section_id: string }>(NOT_SENT, [S1])).rows.map((r) => r.section_id).filter((id) => [s.secPriA, s.secPriB].includes(id));
+            for (const uid of [P1, ADM]) {
+              await as(uid);
+              expect((await named()).length, uid).toBe(2);
+            }
+            await as(null);
+            await client.query("insert into school_modules (school_id, module_key) values ($1, 'progress_card')", [S1]);
+            for (const uid of [P1, ADM]) {
+              await as(uid);
+              expect(await named(), uid).toEqual([]);
+            }
+          });
+        });
+
+        it("Mrs Sharma's tap for 2-A leaves 2-B's cards alone, and a card issued later for 2-B waits for 2-B's own tap", async () => {
+          await inTx(async (as) => {
+            const { final, last, twoA, twoB } = await lastYear();
+            await client.query("delete from enrollments where session_id = $1 and student_id = $2", [last, s.stuPriB]);
+            await place(s.stuPriB, twoB, last, "2025-04-01", "2026-03-31", "promoted");
+            const aarav = await issued(as, final, s.stuPriA);
+            const meera = await issued(as, final, s.stuPriB);
+            await as(TPRI);
+            expect(one(await client.query<{ n: number }>(SHOW, [twoA, final])).n).toBe(1);
+            await as(null);
+            expect([await seen(aarav.id), await seen(meera.id)]).toEqual([true, false]);
+            await place(s.stuSec, twoB, last, "2025-04-01", "2026-03-31", "promoted");
+            const later = await issued(as, final, s.stuSec);
+            expect(await seen(later.id)).toBe(false);
+          });
+        });
+
+        it("a child recorded as leaving on 31 March, the year's last day, is still on last year's list: the family gets the final card", async () => {
+          await inTx(async (as) => {
+            const { final, last, twoA } = await lastYear();
+            await client.query("delete from enrollments where session_id = $1 and student_id = $2", [last, s.stuPriB]);
+            await place(s.stuPriB, twoA, last, "2025-04-01", "2026-03-31", "withdrawn");
+            await issued(as, final, s.stuPriB);
+            await as(TPRI);
+            expect(await listed()).toEqual([[twoA, final, 1]]);
+          });
+        });
+
+        it("last year's Class teacher who has left the school no longer reads which Sections have cards to show", async () => {
+          await inTx(async (as) => {
+            const { final } = await lastYear();
+            await issued(as, final, s.stuPriA);
+            await client.query("set local session_replication_role = replica");
+            await client.query("update staff set left_on = (now() at time zone 'Asia/Kolkata')::date - 1 where user_id = $1 and school_id = $2", [TPRI, S1]);
+            await client.query("set local session_replication_role = origin");
+            await as(TPRI);
+            expect(await listed()).toEqual([]);
+          });
+        });
+
+        it("a final card that got a number and was never printed still counts as not sent", async () => {
+          await inTx(async (as) => {
+            const { t1, t2 } = await cardTerms();
+            await prefix();
+            await client.query(
+              "insert into report_card_requests (school_id, student_id, term_id, section_id, status, sent_by) values ($1, $2, $3, $4, 'waiting', $5)",
+              [S1, s.stuPriA, t1, s.secPriA, TPRI],
+            );
+            const left = async () =>
+              (await client.query<{ section_id: string; cards: number }>(NOT_SENT, [S1])).rows.find((r) => r.section_id === s.secPriA)?.cards ?? 0;
+            await as(P1);
+            const before = await left();
+            await client.query(START_T, startT(t2));
+            expect(await left()).toBe(before);
           });
         });
       });
