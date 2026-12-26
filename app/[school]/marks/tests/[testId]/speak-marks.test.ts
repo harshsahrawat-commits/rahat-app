@@ -183,6 +183,13 @@ describe("Speak marks on the page", () => {
       expect([boxOf("Aarav Sharma").value, boxOf("Aarav Gupta").value, choices()]).toEqual(["10", "", 0]);
     });
 
+    it("leaves the mark she tapped for when \"quarters\" belongs to the same mark of another child", async () => {
+      await say("Aarav twenty two", "Harsh twenty two and three");
+      await press("Aarav Sharma, roll 4");
+      await say("quarters");
+      expect([boxOf("Aarav Sharma").value, boxOf("Harsh Verma").value]).toEqual(["22", ""]);
+    });
+
     it("clears the question, not a line about another child's mark that came in after it", async () => {
       let fail = () => {};
       saveMark.mockReturnValueOnce(new Promise((resolve) => (fail = () => resolve({ ok: false, error: "Couldn't reach Rahat just now. Try again." }))));

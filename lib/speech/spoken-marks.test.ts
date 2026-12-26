@@ -1066,7 +1066,7 @@ describe("the rarer ways a part of a mark is said are read whole or asked about 
         expect([mark, talk, said(`Harsh ${mark} ${talk}`)[0]]).toEqual([mark, talk, expect.stringContaining("(not_whole)")]);
       }
     }
-    expect(said("Harsh twenty and a half the class is too noisy")[0]).toEqual("harsh: twenty and a half (not_whole)");
+    for (const half of ["twenty and a half", "twenty and one half"]) expect(said(`Harsh ${half} the class is too noisy`)[0]).toEqual(`harsh: ${half} (not_whole)`);
     expect(inOrder("roll order 20½ children sit down", ROLL)).toEqual(["roll order", "aadhya 20 and one half* (not_whole)"]);
   });
 
@@ -1096,6 +1096,9 @@ describe("the rarer ways a part of a mark is said are read whole or asked about 
     for (const next of ["third", "third, 8", "third marks", "third, Dhruv 8"]) {
       expect([next, heard(["roll order 7 and 1", next], ROLL, 10)[1]!.slice(0, 3)]).toEqual([next, ["undo bikash", "undo aadhya", "aadhya third (not_whole)"]]);
     }
+    const kartar = [...SHEET, { studentId: "kartar", name: "Kartar Singh", rollNo: "30" }];
+    expect(heard(["Harsh 7 and Viraj 1", "third"], SHEET, 10)[1]).toEqual([]);
+    expect(heard(["Harsh 7 and 1", "Quarter Singh 8"], kartar, 10)[1]!.filter((e) => e.startsWith("undo"))).toEqual([]);
   });
 
   it("asks when \"so\" or \"now\" stands before \"point five\", \"quarters\" or their count", () => {
@@ -1104,7 +1107,9 @@ describe("the rarer ways a part of a mark is said are read whole or asked about 
     expect(heard(["Harsh twenty", "so point five"])[1]).toEqual(["undo harsh", "harsh point five (not_whole)"]);
     expect(heard(["roll order 20 so 3", "quarters"], ROLL)[1]).toEqual(["undo bikash", "undo aadhya", "aadhya quarters (not_whole)"]);
     expect(heard(["roll order 20 and three", "so quarters"], ROLL)[1]).toEqual(["undo bikash", "undo aadhya", "aadhya quarters (not_whole)"]);
-    expect(said("Harsh twenty. So point to the board")[0]).toEqual("harsh: 20");
+    expect(heard(["roll order 20 and three", "so quarters pens down"], ROLL)[1]!.slice(0, 2)).toEqual(["undo bikash", "undo aadhya"]);
+    expect(said("Harsh twenty, so, and a half pens down")[0]).toEqual("harsh: twenty so and a half (not_whole)");
+    for (const talk of ["So point to the board", "So a half day tomorrow", "Now, um, a half day tomorrow"]) expect([talk, said(`Harsh twenty. ${talk}`)[0]]).toEqual([talk, "harsh: 20"]);
   });
 
   /** The same as `heard`, as the page reads it: words left hanging are put in front of the next piece. */
@@ -1122,7 +1127,15 @@ describe("the rarer ways a part of a mark is said are read whole or asked about 
   });
 
   it("takes the mark back when she stops at \"and\" or \"and a\", and talks straight after the half", () => {
-    for (const [first, second] of [["Harsh twenty and", "half pens down"], ["Harsh twenty and a", "half pens down"], ["Harsh twenty and, um, a", "quarter plates"], ["Harsh twenty and", "a half pens down"]]) {
+    for (const [first, second] of [
+      ["Harsh twenty and", "half pens down"],
+      ["Harsh twenty and a", "half pens down"],
+      ["Harsh twenty and a", "half the class is late"],
+      ["Harsh twenty and, um, a", "quarter plates"],
+      ["Harsh twenty and", "a half pens down"],
+      ["Harsh twenty and", "and a half"],
+      ["Harsh twenty and a", "um, and a half"],
+    ]) {
       expect([first, second, onPage([first!, second!])[1]!.slice(0, 1)]).toEqual([first, second, ["undo harsh"]]);
     }
     expect(onPage(["Harsh twenty", "and", "a", "half pens down"]).map((e) => e[0])).toEqual(["harsh 20", undefined, undefined, "undo harsh"]);

@@ -132,7 +132,7 @@ export type Dictation = {
  * A whole number as it was said, and which mark it became: its place in `Dictation.saved`, or null while Rahat asks
  * about it or refused it. `studentId` is NOT_KNOWN ("") when its name fitted no single child. `before` is the mark in
  * front of a single figure that can be the count of its part ("twenty and three", a pause, "quarters" is one mark), and
- * `and` whether an "and" joined the two. `hanging` is the "and" or "and a" that she stopped at: it is read again in
+ * its `and` whether an "and" joined the two. `hanging` is the "and" or "and a" that she stopped at: it is read again in
  * front of the next stretch, so that "and a", a pause, "half" is read as it is in one breath.
  */
 type LastWhole = { studentId: string; mark: string; saved: SavedMark | null; before?: LastWhole; and?: boolean; hanging?: string[] };
@@ -373,7 +373,7 @@ const SIGN = new RegExp(`(\\d\\s?)?([${Object.keys(WRITTEN_PARTS).join("")}])(\\
 const signsInWords = (transcript: string) =>
   transcript
     .replace(SIGN, (_, figure: string | undefined, sign: string, total: string | undefined) => `${figure ? `${figure} and` : ""} ${WRITTEN_PARTS[sign]} ${total ? "out of " : ""}`)
-    .replace(/(?<![\d.\p{L}\p{M}])\.(?=\d)/gu, " point ");
+    .replace(/(?<![^\s,])\.(?=\d)/g, " point ");
 
 /** The names, smoothed (`nameKey`), that the speech service writes as "quarter". Each is named: a Kothari or a Katara is not heard so. */
 const HEARD_AS_QUARTER = new Set(["Kartar", "Karter", "Carter", "Cartar"].map(nameKey));
@@ -480,7 +480,7 @@ function endsPart(ws: string[], i: number, maxMarks: number, names: SheetNames, 
     return classAt(ws, i + 1) || /^(?:you|us|them|these|those|it)$/.test(ws[i + 1] ?? "") ? "talk" : unsure;
   }
   // "Half the class", with no "a" or count before the half.
-  if (THE.test(w) && classAt(ws, i) && /^(?:half|quarter)$/.test(ws[i - 1] ?? "") && ws[i - 2] !== "a" && figureAt(ws, i - 2) === undefined) return "talk";
+  if (THE.test(w) && classAt(ws, i) && ws[i - 2] !== "a" && figureAt(ws, i - 2) === undefined) return "talk";
   let j = i;
   // Over a filler word or two: "and a half so Viraj forty", "and a half very good, next is Viraj".
   if (!VERBS.has(w)) while (ws[j] !== PAUSE && (FILLER.has(ws[j]) || aboutAMark(ws, j))) j++;
@@ -1062,10 +1062,9 @@ function spoken(ws: string[], i: number, end: number): string {
 export function readSpokenMarks(transcript: string, children: SheetChild[], maxMarks: number, dictation: Dictation = NEW_DICTATION): SpokenReading {
   const ws = words(signsInWords(transcript));
   // "Harsh twenty and a" | "half": see `LastWhole`. What she says again ("and a" | "and a half") is there already.
-  const hanging = dictation.lastWhole?.hanging ?? [];
-  const again = hanging.indexOf(ws.find((w) => !SOUNDS.has(w)) ?? "");
-  const stoppedAt = again < 0 ? hanging : hanging.slice(0, again);
-  ws.unshift(...stoppedAt);
+  const saysItAgain = /^(?:and|a)$/.test(ws.find((w) => !SOUNDS.has(w)) ?? "");
+  const hanging = saysItAgain ? [] : (dictation.lastWhole?.hanging ?? []);
+  ws.unshift(...hanging);
   // The words of the children's names, to tell a name from a number when a
   // word is both: Neel sounds like "nil".
   const nameWords = new Set(children.flatMap((c) => nameWordsOf(c.name)));
@@ -1163,13 +1162,13 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
     const part = partAfter(ws, 0, maxMarks, names);
     if (part) return part.ends === "talk" ? null : part;
     // "Twenty and one" | "third", but not "seven, one" | "third row" or "third is Dhruv".
-    if (!whole?.before || !whole.and || whole.mark !== "1" || ws[start.at] === "quarter" || partsInOne(ws, start.at) === undefined) return null;
+    if (!whole?.before?.and || ws[start.at] === "quarter" || partsInOne(ws, start.at) === undefined) return null;
     const next = skipJoining(ws, start.at + 1);
     return !next.verb && (ws[next.at] === undefined || markAt(ws, next.at) || names.is(next.at)) ? { ...start, end: start.at + 1 } : null;
   };
   const cut = whole && cutOff();
   if (whole && cut) {
-    const said = spoken(ws, partFrom(ws, stoppedAt.length, true).from, cut.end);
+    const said = spoken(ws, partFrom(ws, hanging.length, true).from, cut.end);
     // "Quarters" by itself takes the "three" before the pause for its count, and its mark was the one before that.
     const first = (!cut.sure || manyParts(ws, cut.at)) && Number(whole.mark) < (partsInOne(ws, cut.at) ?? 0) ? whole.before : undefined;
     const child = (first ?? whole).studentId;
@@ -1284,11 +1283,10 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
       // "Twenty and three": the three can be the count of a part that a pause cuts off.
       const joined = partFrom(ws, lastEnd, true);
       const number = lastEnd === 0 ? whole : lastWhole;
-      const before = number && joined.at === i && /^[1-9]$/.test(m.mark) ? { ...number, before: undefined } : undefined;
-      const and = joined.and;
+      const before = number && joined.at === i && /^[1-9]$/.test(m.mark) ? { ...number, before: undefined, and: joined.and } : undefined;
       if (!pending && (target === null || target === NOT_KNOWN)) {
         unclear(said);
-        if (before) lastWhole = { studentId: NOT_KNOWN, mark: m.mark, saved: null, before, and };
+        if (before) lastWhole = { studentId: NOT_KNOWN, mark: m.mark, saved: null, before };
       } else {
         const parsed = m.mark === "absent" || !m.whole ? null : parseMark(m.mark, maxMarks);
         const entry: SpokenEntry = {
@@ -1307,7 +1305,7 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
         afterAMark = true;
         lastWhole =
           /^\d+$/.test(m.mark) && ws[i] !== "full"
-            ? { studentId: entry.match.kind === "one" ? entry.match.studentId : NOT_KNOWN, mark: m.mark, saved: wouldSave(entry) ? d.saved.at(-1)! : null, before, and }
+            ? { studentId: entry.match.kind === "one" ? entry.match.studentId : NOT_KNOWN, mark: m.mark, saved: wouldSave(entry) ? d.saved.at(-1)! : null, before }
             : null;
       }
       lastEnd = m.end;
@@ -1328,9 +1326,6 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
   // The words left over are read again in front of the next ones, so a "half" among them ("Harsh twenty, half pants" |
   // "Diya forty") must not find the 20 still waiting for its part, unless they are only the "point" of "point five".
   const leftover = name.length > 0 || rollNo !== null ? heard.join(" ") : "";
-  let end = ws.length;
-  while (end > lastEnd && (SOUNDS.has(ws[end - 1]) || /^(?:and|a)$/.test(ws[end - 1]))) end--;
-  const stops = ["and", "a"].filter((w) => ws.indexOf(w, end) >= 0);
-  if (lastWhole) lastWhole = leftover && leftover !== "point" ? null : { ...lastWhole, hanging: stops };
+  if (lastWhole) lastWhole = leftover && leftover !== "point" ? null : { ...lastWhole, hanging: ["and", "a"].filter((w) => ws.includes(w, lastEnd)) };
   return { entries, leftover, dictation: { ...d, lastWasMark: afterAMark, lastWhole } };
 }
