@@ -561,10 +561,15 @@ function formatAsked(input: { layoutId: string; studentId?: string | null; termI
   return { ok: true, layoutId: input.layoutId.toLowerCase(), studentId, termId };
 }
 
-/** One of the school's documents in use, filled in from the records the person may see, ready to be made. */
+/**
+ * One of the school's documents in use, filled in from the records the person may see, ready to be made.
+ * One made for a family's request (`forRequest`) is about its child even when the page names no record of
+ * theirs, so its session is the child's own: a child who has left had their last one, not the school's today.
+ */
 async function filledFormat(
   actor: StaffActor,
   { layoutId, studentId, termId }: FormatAsked,
+  { forRequest = false }: { forRequest?: boolean } = {},
 ): Promise<{ ok: true; layoutId: string; studentId: string | null; title: string; body: Json; recorded: Record<string, Json> } | Failure> {
   const fw = words.format;
   const db = actor.supabase;
@@ -587,7 +592,7 @@ async function filledFormat(
   try {
     records = needs.term
       ? await readCardRecords(db, schoolId, { studentId: studentId!, termId: termId!, today })
-      : needs.child
+      : needs.child || forRequest
         ? await readChildRecords(db, schoolId, { studentId: studentId!, today })
         : await readSchoolRecords(db, schoolId, today);
   } catch (error) {
@@ -644,18 +649,20 @@ export async function makeRequestedCertificate(
   }
   if (!request) return { ok: false, error: rw.errors.certificate_closed };
 
+  // Named after the certificate and the child, or the certificate alone when both together are too long for a title.
+  const titled = (certificate: string) => cleanText(rw.title(certificate, request.childName), TITLE_MAX) ?? cleanText(certificate, TITLE_MAX)!;
   let page: { layoutId: string | null; title: string; body: Json; recorded: Record<string, Json> };
   if (input.layoutId) {
     const asked = formatAsked({ layoutId: input.layoutId, studentId: request.studentId, termId: input.termId });
     if (!asked.ok) return asked;
-    const filled = await filledFormat(g.actor, asked);
+    const filled = await filledFormat(g.actor, asked, { forRequest: true });
     if (!filled.ok) return filled;
     // A certificate whose page names no record of the child is still about the request's child.
     page = filled.studentId
       ? filled
-      : { ...filled, title: cleanText(rw.title(filled.title, request.childName), TITLE_MAX)!, recorded: { ...filled.recorded, student_id: request.studentId } };
+      : { ...filled, title: titled(filled.title), recorded: { ...filled.recorded, student_id: request.studentId } };
   } else {
-    page = { layoutId: null, title: cleanText(rw.title(request.certificate, request.childName), TITLE_MAX)!, body: null, recorded: { student_id: request.studentId } };
+    page = { layoutId: null, title: titled(request.certificate), body: null, recorded: { student_id: request.studentId } };
   }
   const { data, error } = await g.actor.supabase.rpc("make_requested_certificate", {
     p_request: request.id,

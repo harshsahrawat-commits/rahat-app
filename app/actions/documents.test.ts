@@ -1133,9 +1133,10 @@ describe("Make certificate, for a certificate a family asked for", () => {
     expect(mockRevalidatePath).toHaveBeenCalledWith(`/sunrise/students/${STUDENT}`);
   });
 
-  it("makes the school's own even when its page leaves the child's name as a blank line, named after Zoya", async () => {
-    mockRecords.school.mockResolvedValueOnce({ values: { "card.today": "7 December 2026" }, lists: { subjects: [], assessments: [], areas: [] } });
-    const page = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Awarded to ____ on " }, { type: "field", attrs: { key: "card.today", label: "" } }] }] };
+  // Part 60's review of #1822: such a page took the school's session today, not the last one of a child who has left.
+  it("makes the school's own even when its page leaves the child's name as a blank line, named after Zoya and filled from her own records", async () => {
+    mockRecords.child.mockResolvedValueOnce({ values: { "card.session": "2025-26" }, lists: { subjects: [], assessments: [], areas: [] } });
+    const page = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Awarded to ____ in " }, { type: "field", attrs: { key: "card.session", label: "" } }] }] };
     const supabase = office({
       "document_layouts.select": {
         data: { id: LAYOUT, name: "Sports certificate", status: "active", source: "example", made_at: "2026-11-03T08:00:00Z", activated_at: "2026-11-03T08:10:00Z", retired_at: null, kind: "certificate", body: page, example_file_id: id(63), unplaced: [] },
@@ -1143,6 +1144,9 @@ describe("Make certificate, for a certificate a family asked for", () => {
     });
     expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: LAYOUT })).toEqual({ ok: true, value: id(41) });
     expect(made(supabase)[0]).toMatchObject({ p_layout: LAYOUT, p_title: "Sports certificate, Zoya Khan" });
+    expect(mockRecords.child).toHaveBeenCalledWith(supabase, SCHOOL, expect.objectContaining({ studentId: STUDENT }));
+    expect(mockRecords.school).not.toHaveBeenCalled();
+    expect(JSON.stringify(made(supabase)[0]!.p_body)).toContain("Awarded to ____ in 2025-26");
     expect(supabase.callsFor("events")[0]!.args[0]).toMatchObject({ payload: { from_school_document: LAYOUT, student_id: STUDENT, certificate_request: REQUEST } });
   });
 
@@ -1150,6 +1154,30 @@ describe("Make certificate, for a certificate a family asked for", () => {
     const supabase = office();
     expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: null, insteadOf: id(40) })).toEqual({ ok: true, value: id(41) });
     expect(made(supabase)).toEqual([{ p_request: REQUEST, p_layout: null, p_title: "Bonafide certificate, Zoya Khan", p_body: null, p_instead_of: id(40) }]);
+  });
+
+  it("names the page after the certificate alone when it and Zoya's name together are too long for a title", async () => {
+    const long = `Certificate ${"of participation ".repeat(10)}in the year 2026`;
+    const asked = { data: [{ ...REQUESTS.data[0]!, certificate: long }] };
+    let supabase = office({ "rpc.certificate_requests_for_office": asked });
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: null })).toEqual({ ok: true, value: id(41) });
+    expect(made(supabase)[0]).toMatchObject({ p_title: long });
+    // And from the school's own whose page names no record of hers.
+    mockRecords.child.mockResolvedValueOnce({ values: {}, lists: { subjects: [], assessments: [], areas: [] } });
+    supabase = office({
+      "rpc.certificate_requests_for_office": asked,
+      "document_layouts.select": {
+        data: { id: LAYOUT, name: long, status: "active", source: "example", made_at: "2026-11-03T08:00:00Z", activated_at: "2026-11-03T08:10:00Z", retired_at: null, kind: "certificate", body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Awarded to ____" }] }] }, example_file_id: id(63), unplaced: [] },
+      },
+    });
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: LAYOUT })).toEqual({ ok: true, value: id(41) });
+    expect(made(supabase)[0]).toMatchObject({ p_title: long });
+  });
+
+  it("replaces no certificate the office's page didn't show: without one named, the database is told of none", async () => {
+    const supabase = office({ "rpc.certificate_requests_for_office": { data: [{ ...REQUESTS.data[0]!, document_id: id(40), document_state: "making", made_by_name: "Mrs Iyer" }] } });
+    await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: null });
+    expect(made(supabase)[0]).toMatchObject({ p_instead_of: null });
   });
 
   it("makes nothing for a request that is closed or not the school's, and says when a colleague started it first", async () => {
