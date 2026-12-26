@@ -755,7 +755,7 @@ function AbilitiesPart({
                 confirmLabel={copy.person.endIt}
                 pendingLabel={copy.person.ending}
                 cancelLabel={ADMIN_COPY.common.cancel}
-                min={a.from}
+                min={a.to && todayInIndia() > a.from ? todayInIndia() : a.from}
                 onEnd={(on) => endAbility(school, a.id, on)}
                 onDone={(on) => onSaid(saidEnded(copy.person, on))}
               />

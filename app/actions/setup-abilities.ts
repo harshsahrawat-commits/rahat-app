@@ -24,9 +24,11 @@ import { staffCopy } from "@/app/[school]/admin/staff/copy";
 import { todayInIndia } from "@/lib/attendance/register";
 import { recordEvent } from "@/lib/events";
 import { isWholeSchoolOnly, permission } from "@/lib/permissions/catalogue";
+import { dayInWords } from "@/lib/school/dates";
 import { departmentAccess, OFFICE_KEY, placeGives } from "@/lib/school/departments";
 import { isUuid } from "@/lib/school/sessions";
 import { setupErrorKind } from "@/lib/school/setup-errors";
+import { endsAfterFilter } from "@/lib/school/still-running";
 import type { SetupResult } from "@/lib/school/setup-result";
 import { checkDay } from "@/lib/school/validate";
 import { DEFAULT_TERMS } from "@/lib/terms";
@@ -181,19 +183,32 @@ export async function endAbility(slug: string, abilityId: string, on: string): P
   if (!gate.ok) return gate;
   const { actor } = gate;
 
+  // As for a job (#647): the end moves a last day earlier, never later. The
+  // database refuses one already past, and a day before today on a dated one.
   const { data, error } = await actor.supabase
     .from("staff_abilities")
     .update({ valid_to: day.day })
     .eq("id", abilityId)
     .eq("school_id", actor.schoolId)
-    .is("valid_to", null)
+    .or(endsAfterFilter(day.day))
     .select("id");
   if (error) {
+    if (setupErrorKind(error) === "ability_is_dated" && day.day < todayInIndia()) {
+      return { ok: false, error: copy.abilities.errors.todayOrLater, field: "endsOn" };
+    }
     return setupErrorKind(error) === "invalid"
       ? { ok: false, error: copy.errors.endsBeforeStarts, field: "endsOn" }
       : abilityRefusal(error, "ability end");
   }
-  if (!data || data.length === 0) return { ok: false, error: copy.errors.gone };
+  if (!data || data.length === 0) {
+    const now = await actor.supabase.from("staff_abilities").select("valid_to").eq("id", abilityId).eq("school_id", actor.schoolId).maybeSingle();
+    if (now.error) return failed("ability read", now.error);
+    const to = now.data?.valid_to ?? null;
+    if (!to) return { ok: false, error: copy.errors.gone };
+    const today = todayInIndia();
+    if (to < today) return { ok: false, error: copy.abilities.errors.alreadyEnded };
+    return { ok: false, error: to === today ? copy.abilities.errors.endsToday : copy.errors.alreadyEnds(dayInWords(to) ?? to), field: "endsOn" };
+  }
 
   await recordEvent(actor.supabase, {
     schoolId: actor.schoolId,

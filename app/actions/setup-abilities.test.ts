@@ -190,4 +190,17 @@ describe("endAbility", () => {
     expect(await endAbility("sunrise", ROW, "2026-12-31")).toMatchObject({ ok: false });
     expect(await endAbility("sunrise", "nope", "2026-12-31")).toMatchObject({ ok: false });
   });
+
+  it("moves a last day that is still ahead earlier, and says so when the day chosen is not earlier (#1977)", async () => {
+    const supabase = setup({ "staff_abilities.update": { data: [{ id: ROW }] } });
+    expect(await endAbility("sunrise", ROW, "2099-01-10")).toEqual({ ok: true, id: ROW });
+    expect(callsOf(supabase, "staff_abilities", "or")[0]!.args).toEqual(["valid_to.is.null,valid_to.gt.2099-01-10"]);
+    setup({ "staff_abilities.update": { data: [] }, "staff_abilities.select": { data: { valid_to: "2099-01-31" } } });
+    expect(await endAbility("sunrise", ROW, "2099-02-15")).toEqual({ ok: false, error: "It already ends on 31 January 2099. To end it sooner, choose an earlier day.", field: "endsOn" });
+  });
+
+  it("asks for today or a later day when the database refuses an earlier one for a permission with a last day ahead", async () => {
+    setup({ "staff_abilities.update": { error: { code: "23514", hint: "ability_is_dated", message: "dated" } } });
+    expect(await endAbility("sunrise", ROW, "2020-01-01")).toEqual({ ok: false, error: "Choose today or a later day.", field: "endsOn" });
+  });
 });

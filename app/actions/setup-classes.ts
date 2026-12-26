@@ -448,7 +448,7 @@ export async function removeClass(slug: string, classId: string): Promise<SetupR
   // A job or ability that names the Class keeps naming it after the Class has
   // gone, and the database then refuses to give it a last day (#1589). A job is
   // ended first, also one with a last day ahead, which can still be moved
-  // earlier (#647). An ability's last day is fixed, so a dated one is waited out.
+  // earlier (#647). A dated ability's last day can be moved earlier too (#1977).
   const today = todayInIndia();
   for (const table of ["responsibility_assignments", "staff_abilities"] as const) {
     const named = await actor.supabase
