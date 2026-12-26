@@ -22,6 +22,7 @@
 
 import Anthropic, { AnthropicError } from "@anthropic-ai/sdk";
 import { FEEDBACK_REVIEW_EFFORT, FEEDBACK_REVIEW_MODEL } from "@/lib/ai-models";
+import { noteClaudeFailure } from "@/lib/claude-credit";
 import { readReviewMessage, reviewParams, reviewRefusal, type FeedbackReview, type ReviewResult } from "./review";
 
 /** A custom_id as the Batches API takes it. */
@@ -54,6 +55,7 @@ export async function startReview(
     const created = await client.messages.batches.create({ requests: [{ custom_id: customId, params }] });
     return { ok: true, batchId: created.id };
   } catch (e) {
+    noteClaudeFailure(e);
     logFailure("sending the batch failed", e);
     return { ok: false, reason: "failed" };
   }
@@ -104,6 +106,9 @@ export async function collectReview(batchId: string, customId: string, review: F
     }
     return { state: "ended", again: "missing" };
   } catch (e) {
+    // Not found here is this batch's number, which a key from a new account cannot see, and says nothing
+    // against the key: the clock looks again for a while and then gives the batch up.
+    if (!(e instanceof Anthropic.APIError && e.status === 404)) noteClaudeFailure(e);
     logFailure("reading the batch failed", e);
     return { state: "failed", reason: "failed" };
   }

@@ -47,6 +47,7 @@ describe("the side menu's places", () => {
       writesNotices: false,
       looksAfterSalaries: false,
       keepsFees: false,
+      keepsTransport: false,
       arrangesCover: false,
       entersTimetable: false,
       followsBoard: false,
@@ -61,12 +62,19 @@ describe("the side menu's places", () => {
         "rpc.groups_i_mark": NONE,
         "rpc.groups_i_see_published": SOME,
         "rpc.groups_i_teach": NONE,
-        "rpc.notice_audiences": { data: ["all_staff"], error: null },
+        "rpc.notice_audiences": { data: [{ audience: "staff", target_id: null, label: "All staff", sort_order: 0 }], error: null },
         "rpc.my_codes": { data: ["pupils.admit"], error: null },
       },
       { role: "principal" },
     );
     expect(await reach).toMatchObject({ seesClasses: true, usesMarks: false, writesNotices: true, runsAdmissions: true, isAdmin: false });
+  });
+
+  it("gives no Notices row to a games teacher whose only audience is one the Notices page does not know yet, so the row never opens a page that isn't theirs", async () => {
+    const offered = (audience: string) =>
+      read({ "rpc.notice_audiences": { data: [{ audience, target_id: "a-1", label: "Football", sort_order: 0 }], error: null } }, { role: "teacher", codes: ["notices.send"] }).reach;
+    expect(await offered("an_audience_not_built_yet")).toMatchObject({ writesNotices: false });
+    expect(await offered("group")).toMatchObject({ writesNotices: true });
   });
 
   it("gives the admin School set-up and Admissions by role, without reading their codes", async () => {
@@ -107,6 +115,16 @@ describe("the side menu's places", () => {
     // The tick alone is not the answer: a school that does not use Rahat's fees gives nobody the row.
     const moduleOff = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_keep_fees": NONE }, { role: "custom", codes: ["fees.manage"] });
     expect(await moduleOff.reach).toMatchObject({ keepsFees: false });
+  });
+
+  it("gives Transport to whoever keeps it at this school, as the database answers it, so a pinned Transport link goes when Mr Khan (Transport in-charge) hands it on or the school stops using it", async () => {
+    const here = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_keep_transport": { data: ["school-dev"], error: null } }, { role: "custom", codes: ["transport.manage"] });
+    expect(await here.reach).toMatchObject({ keepsTransport: true });
+    const elsewhere = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_keep_transport": { data: ["school-other"], error: null } }, { role: "custom", codes: ["transport.manage"] });
+    expect(await elsewhere.reach).toMatchObject({ keepsTransport: false });
+    // The tick alone is not the answer: a school that does not use transport in Rahat gives nobody the page.
+    const moduleOff = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_keep_transport": NONE }, { role: "custom", codes: ["transport.manage"] });
+    expect(await moduleOff.reach).toMatchObject({ keepsTransport: false });
   });
 
   it("gives Cover to whoever arranges cover for a Section of this school, and not for a Section of another school of theirs", async () => {
@@ -175,6 +193,7 @@ describe("the side menu's places", () => {
       writesNotices: false,
       looksAfterSalaries: false,
       keepsFees: false,
+      keepsTransport: false,
       arrangesCover: false,
       entersTimetable: false,
       followsBoard: false,

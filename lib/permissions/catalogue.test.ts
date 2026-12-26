@@ -207,8 +207,8 @@ describe("the permission catalogue", () => {
       // pupils.place left this list when "Move" on a child's record was built (docs/build-plan.md, 4.1).
       "documents.capture",
       "tasks.review",
-      // fees.manage left this list when payments were built (docs/fees.md, part 4).
-      "transport.manage",
+      // fees.manage left this list when payments were built (docs/fees.md, part 4),
+      // and transport.manage when the Transport pages were (docs/transport.md, part 2).
       "library.manage",
     ]);
   });

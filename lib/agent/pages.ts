@@ -13,7 +13,7 @@
  * own side menu leads to (app/[school]/menu-reach.ts, the Quick links' rule
  * in lib/habits/quick-links.ts). A Section's page that asks more than that
  * (its register asks "Take attendance" for that Section) is asked it the way
- * the page asks it, as Quick links do (opensPage, app/[school]/quick-links.ts),
+ * the page asks it, as Quick links do (opensPages, app/[school]/quick-links.ts),
  * so Rahat never opens a page that turns the person away (#619). Two pages,
  * none, or one the person does not have: the model answers instead. The
  * pages' names and addresses are the Quick links' own (SCREEN_TITLES,
@@ -30,12 +30,25 @@
  * 8-B" or "eight B" answering Rahat's "Which Section?" is not a request to
  * open 8-B's page.
  *
+ * A request that asks to go to the attendance register but names no
+ * Section ("Rahat, open the register") opens it for the one Section the
+ * person may open it for, as the page itself asks it; a register they take
+ * comes before those they only read under Classes. When it opens for two or
+ * three Sections, Rahat asks "Which Section?" with a button to each, and
+ * past that asks for the request again with the Section's name (#1583; the
+ * coordinator's answers, 22 and 23 December 2026). Rahat never guesses the
+ * Section: a reply to its question is read as a question of its own. Words
+ * that do not ask to go anywhere ("register") are read as they are, and
+ * other Sections' pages ("the teachers", which may mean the staff list)
+ * still need a Section.
+ *
  * Pure: the Sections, the person's places and the pages' own check are
  * handed in.
  */
 
 import { reachesScreen, SCREEN_TITLES, titleAbout, type QuickLinkReach } from "@/lib/habits/quick-links";
 import { hrefFor } from "@/lib/habits/screens";
+import { BAR_WORDS } from "./bar-words";
 import { findSection, type SectionRef } from "./tools/context";
 
 /**
@@ -43,9 +56,17 @@ import { findSection, type SectionRef } from "./tools/context";
  * it opens only for someone that page would turn away, so a person who may
  * open both is taken to the one they act on.
  */
-type PageWords = { screen: string; words: readonly string[]; aboutSection?: true; insteadOf?: string };
+type PageWords = { screen: string; words: readonly string[]; aboutSection?: true; insteadOf?: string; withoutSection?: readonly string[] };
 
 const REGISTER_WORDS = ["register", "attendance", "attendance register"];
+
+/**
+ * The register's names when no Section is named. "Attendance" alone is left
+ * to the model: "show me the attendance" may ask for the whole school's day
+ * (lib/agent/tools/register.ts) and "take the attendance" tells Rahat who is
+ * absent (the reviewer's first reading of #1788).
+ */
+const UNNAMED_REGISTER_WORDS = ["register", "attendance register"];
 
 /** What a person may call each page. A Section's pages need its label in the question. */
 export const PAGE_WORDS: readonly PageWords[] = [
@@ -74,11 +95,12 @@ export const PAGE_WORDS: readonly PageWords[] = [
   { screen: "/staff", words: ["staff"], insteadOf: "/admin/staff" },
   { screen: "/staff", words: ["people", "colleagues", "all staff"] },
   { screen: "/admin/staff/people", words: ["staff list", "your staff"] },
-  { screen: "/sections/[sectionId]/attendance", words: REGISTER_WORDS, aboutSection: true },
+  // The register may be asked for with no Section: "open the register" opens the one the person takes (#1583).
+  { screen: "/sections/[sectionId]/attendance", words: REGISTER_WORDS, aboutSection: true, withoutSection: UNNAMED_REGISTER_WORDS },
   // The register as it is read under Classes, for whoever reads it without
   // taking it, such as the office or the counsellor (#619); the admin (#1051)
   // and the principal (20261128000000) take any, so open the register itself.
-  { screen: "/classes/sections/[sectionId]/attendance", words: REGISTER_WORDS, aboutSection: true, insteadOf: "/sections/[sectionId]/attendance" },
+  { screen: "/classes/sections/[sectionId]/attendance", words: REGISTER_WORDS, aboutSection: true, insteadOf: "/sections/[sectionId]/attendance", withoutSection: UNNAMED_REGISTER_WORDS },
   { screen: "/marks/sections/[sectionId]", words: ["results", "marks"], aboutSection: true },
   { screen: "/remarks/sections/[sectionId]", words: ["remarks"], aboutSection: true },
   { screen: "/report-cards/[sectionId]", words: ["report cards"], aboutSection: true },
@@ -111,6 +133,16 @@ const SPOKEN_OPENERS = new Set(["rahat", "hey", "okay", "ok", "so", "just", "kin
 const MOST_WORDS = 8;
 
 export type PageMatch = { screen: string; href: string; title: string };
+
+/**
+ * Rahat's question when a request names a Section's page but no Section and
+ * the page opens for more than one: `links` holds a button to each, or none
+ * when more open than an answer shows.
+ */
+export type PageChoice = { ask: string; links: { href: string; title: string }[] };
+
+/** The most Sections offered as buttons: as many as one answer shows (MAX_LINKS in socket.ts). */
+export const MOST_CHOICES = 3;
 
 /**
  * The question as words: lower case, possessives and punctuation gone, a
@@ -183,7 +215,27 @@ function sectionIn(words: string[], sections: readonly SectionRef[], going: bool
     found.push(s);
     if (BEFORE_A_SECTION.has(rest[rest.length - 1] ?? "")) rest.pop();
   };
+  // The most words a Section's label takes, such as three in "4-Rani Lakshmi Bai", and one more
+  // for its Class said apart from its name: "four Rani Lakshmi Bai".
+  const labelWords = sections.map((s) => ({ section: s, count: pageWords(s.label).length }));
+  const longest = Math.min(MOST_WORDS, 1 + Math.max(1, ...labelWords.map((l) => l.count)));
   for (let i = 0; i < words.length; i++) {
+    // A label of three words or more is read whole and only whole, the longest first, so that
+    // asking again with a long name opens it (#1583): "4-Rani Lakshmi Bai" before "4-Rani".
+    // Only a label of as many words, or one fewer for its Class said apart, is compared, so that
+    // a word said twice is not joined into a shorter label: "one, one A" is not 11-A.
+    let long: SectionRef | null = null;
+    let size = 0;
+    for (let n = Math.min(longest, words.length - i); n > 2 && !long; n--) {
+      const near = labelWords.filter((l) => l.count >= n - 1).map((l) => l.section);
+      long = sectionCalled(near, words.slice(i, i + n), going);
+      size = n;
+    }
+    if (long) {
+      add(long);
+      i += size - 1;
+      continue;
+    }
     // "class 4" or "4 a": a Section's label written as two words.
     const pair = i + 1 < words.length ? sectionCalled(sections, [words[i], words[i + 1]], going) : null;
     const one = sectionCalled(sections, [words[i]], going);
@@ -210,25 +262,72 @@ export function mayNamePage(question: string): boolean {
   return words.length > 0 && words.length <= MOST_WORDS;
 }
 
-/** Whether the person may open a Section's page, asked the way the page itself asks it. */
-export type OpensPage = (screen: string, sectionId: string) => Promise<boolean>;
+/** Of some Sections, those whose page the person may open, asked the way the page itself asks it. */
+export type OpensPage = (screen: string, sectionIds: readonly string[]) => Promise<readonly string[]>;
 
-/** The page a question asks to go to, when it is exactly one the person has; otherwise null. */
+/** Of the pages that open, those left once a page that stands in for another that also opens is set aside. */
+const actedOn = (open: readonly PageWords[]) => open.filter((p) => !p.insteadOf || !open.some((o) => o.screen === p.insteadOf));
+
+/**
+ * The page a question asks to go to, when it is exactly one the person has;
+ * Rahat's question when it asks for the attendance register, names no
+ * Section and the register opens for several of theirs; otherwise null.
+ */
 export async function matchPage(
   question: string,
   { school, sections, reach, opens }: { school: string; sections: readonly SectionRef[]; reach: QuickLinkReach; opens: OpensPage },
-): Promise<PageMatch | null> {
+): Promise<PageMatch | PageChoice | null> {
   if (!mayNamePage(question)) return null;
   const { words, going } = saidWords(question);
   const { section, rest } = sectionIn(words, sections, going);
   if (section === "many") return null;
   const phrase = rest.filter((w) => !ONLY_GOING.has(w)).join(" ");
-  const named = PAGE_WORDS.filter((p) => Boolean(p.aboutSection) === (section !== null) && p.words.includes(phrase) && reachesScreen(p.screen, reach));
-  const open = section ? (await Promise.all(named.map(async (p) => ((await opens(p.screen, section.id)) ? [p] : [])))).flat() : named;
-  const pages = open.filter((p) => !p.insteadOf || !open.some((o) => o.screen === p.insteadOf));
-  if (pages.length !== 1) return null;
-  const { screen } = pages[0];
-  const href = hrefFor(school, screen, section ? section.id : null);
-  const title = section ? titleAbout(screen, section.label) : screen === "/" ? "Home" : SCREEN_TITLES[screen];
+  const named = (aboutSection: boolean) => PAGE_WORDS.filter((p) => Boolean(p.aboutSection) === aboutSection && p.words.includes(phrase) && reachesScreen(p.screen, reach));
+  if (section) {
+    const asked = named(true);
+    const open = (await Promise.all(asked.map(async (p) => ((await opens(p.screen, [section.id])).includes(section.id) ? [p] : [])))).flat();
+    const pages = actedOn(open);
+    return pages.length === 1 ? sectionPage(school, pages[0].screen, section) : null;
+  }
+  const pages = actedOn(named(false));
+  if (pages.length > 0) {
+    if (pages.length !== 1) return null;
+    const { screen } = pages[0];
+    const href = hrefFor(school, screen, null);
+    const title = screen === "/" ? "Home" : SCREEN_TITLES[screen];
+    return href && title ? { screen, href, title } : null;
+  }
+  // No page without a Section answers to these words: a request to go to the register that names no Section.
+  if (!going) return null;
+  const unnamed = PAGE_WORDS.filter((p) => p.aboutSection && p.withoutSection?.includes(phrase) && reachesScreen(p.screen, reach));
+  return sectionUnnamed(school, sections, unnamed, opens);
+}
+
+/** A Section's page as the bar opens it, called as Quick links call it. */
+function sectionPage(school: string, screen: string, section: SectionRef): PageMatch | null {
+  const href = hrefFor(school, screen, section.id);
+  const title = titleAbout(screen, section.label);
   return href && title ? { screen, href, title } : null;
+}
+
+/**
+ * A request for one of these Section's pages that names no Section: the page
+ * for the one Section it opens for, Rahat's question when it opens for more,
+ * null when it opens for none. Each page is asked once for every Section.
+ */
+async function sectionUnnamed(school: string, sections: readonly SectionRef[], asked: readonly PageWords[], opens: OpensPage): Promise<PageMatch | PageChoice | null> {
+  if (asked.length === 0 || sections.length === 0) return null;
+  const ids = sections.map((s) => s.id);
+  const openFor = new Map(await Promise.all(asked.map(async (p) => [p.screen, new Set(await opens(p.screen, ids))] as const)));
+  const found = sections.flatMap((s) => {
+    const pages = actedOn(asked.filter((p) => openFor.get(p.screen)!.has(s.id)));
+    const page = pages.length === 1 ? sectionPage(school, pages[0].screen, s) : null;
+    return page ? [{ section: s, page, actsOn: !pages[0].insteadOf }] : [];
+  });
+  // The register a principal takes comes before the many they only read, as one Section's page does before its stand-in.
+  const theirs = found.some((f) => f.actsOn) ? found.filter((f) => f.actsOn) : found;
+  if (theirs.length === 0) return null;
+  if (theirs.length === 1) return theirs[0].page;
+  if (theirs.length <= MOST_CHOICES) return { ask: BAR_WORDS.whichSection, links: theirs.map(({ page }) => ({ href: page.href, title: page.title })) };
+  return { ask: BAR_WORDS.askAgain(theirs[0].section.label), links: [] };
 }
