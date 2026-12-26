@@ -651,6 +651,20 @@ owner chose on 5 December 2026 (audit F-105).
 - If the Class teacher changes mid-session, the old assignment ends and the new
   one begins. Both stay on record, so Rahat can always say who was responsible
   for 8-B on any date.
+- **The job ends with its Section's year, once the next session is started**
+  (#1720, migration `20261225210000`). The Class teacher of 3-A in 2026-27,
+  given no last day, gets that year's when the session after it is started;
+  until then she keeps 3-A, even once the year is over. So does every other
+  responsibility for one Section. One given a later last day ends then too, and
+  one that was to begin after the year (coming back from a long leave) never
+  does. Going back to 2026-27 gives the jobs back as they ran
+  (`section_jobs_ended_by_session` keeps what changed; `section_jobs_back()`),
+  never past the last day of someone who leaves, and a corrected last day of the
+  year moves them with it. Readers only go by a job's last day, with one
+  exception: a Class teacher whose kind of account admits its own children
+  still records, in the new session, that a child of that Section left
+  (`children_i_admit()`), while the child is still admitted and sits in no
+  newer Section.
 - **A last day still ahead can be moved earlier, never later.** A Class
   teacher, a subject teacher or another responsibility holds through its last
   day, so one whose last day is today or still ahead is current. A school's
