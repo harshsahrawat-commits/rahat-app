@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { formatRupees, monthWords } from "@/lib/pay/payslip";
-import { feesForPage, readCurrentSession, readSectionFees, schoolMonths } from "@/lib/fees/reads";
-import { owedByChild, readEarlierYears } from "@/lib/fees/earlier-years";
+import { feesForPage, readCurrentSession, readSectionFees } from "@/lib/fees/reads";
+import { readEarlierOwedByChild, readEarlierYears } from "@/lib/fees/earlier-years";
 import { firstOfMonth } from "@/lib/fees/totals";
 import { FEES_EARLIER_WORDS, FEES_WORDS as words } from "@/lib/fees/words";
 import { isUuid } from "@/lib/school/sessions";
@@ -33,10 +33,7 @@ export default async function SectionFeesPage({ params }: { params: Promise<{ sc
   if (!section) notFound();
   const month = monthWords(firstOfMonth(today));
   const years = await readEarlierYears(actor);
-  const earlier = new Map<string, number>();
-  for (const rows of await Promise.all(years.map((y) => schoolMonths(actor, y.id)))) {
-    for (const [id, owed] of owedByChild(rows)) earlier.set(id, Math.round(((earlier.get(id) ?? 0) + owed) * 100) / 100);
-  }
+  const earlier = await readEarlierOwedByChild(actor, years);
 
   return (
     <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>

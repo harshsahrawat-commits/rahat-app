@@ -67,10 +67,18 @@ describe("the fee pages", () => {
   });
 
   it("Fees not paid: every list, late, waiting and each earlier year's, draws each family's children with LateChildren, which puts a leaving child's last day beside the name (audit d55)", () => {
-    const page = stripComments(readFileSync(path.join(here, "not-paid", "page.tsx"), "utf8"));
-    // The late table is drawn once and used for this year and for each earlier year (#1606), so three in all.
-    expect(page.match(/<LateChildren family=\{f\} school=\{school\}( year=\{[\w.]+\})? \/>/g)?.length).toBe(3);
-    expect(page).not.toMatch(/function Children\b/);
+    const read = (file: string) => stripComments(readFileSync(path.join(here, "not-paid", file), "utf8"));
+    const [page, table, earlier] = [read("page.tsx"), read("LateTable.tsx"), read("EarlierYearLists.tsx")];
+    // The late table is its own part, drawn for this year and for each earlier year (#1606; #2010's first review moved
+    // it and the earlier years' lists out of the page), and it draws each family with LateChildren.
+    expect(table).toMatch(/<LateChildren family=\{f\} school=\{school\} year=\{year\} \/>/);
+    expect(page).toMatch(/<LateTable late=\{late\} school=\{school\} today=\{today\} \/>/);
+    // This year's waiting list, and each earlier year's lists, late and waiting.
+    expect(page.match(/<LateChildren family=\{f\} school=\{school\} \/>/g)?.length).toBe(1);
+    expect(page).toMatch(/<EarlierYearLists years=\{earlier\} school=\{school\} today=\{today\} \/>/);
+    expect(earlier).toMatch(/<LateTable late=\{y\.late\} school=\{school\} today=\{today\} year=\{y\.id\} \/>/);
+    expect(earlier).toMatch(/<LateChildren family=\{f\} school=\{school\} year=\{y\.id\} \/>/);
+    expect(page + table + earlier).not.toMatch(/function Children\b/);
   });
 
   // Accounts' side of the yearly fee certificate for income tax (docs/fees.md, part 9).
@@ -132,9 +140,12 @@ describe("the fee pages", () => {
     expect(record).toMatch(/\{year \? <input type="hidden" name="year" value=\{year\} \/> : null\}/);
   });
 
-  it("a child's fees: an earlier year is marked with its year at the top, and its choices and concessions are changed on this year's page only", () => {
+  it("a child's fees: an earlier year is marked with its year at the top, and its choices and concessions are not offered there", () => {
     const page = src(pages["a child's fees"]);
-    expect(page).toMatch(/year\.earlier \?[\s\S]*?earlierWords\.banner\(year\.name\)/);
+    // The marking and the Earlier years box are one part, drawn with the year the page shows (earlier-years.test.ts draws it).
+    expect(page).toMatch(/<LeavingLine [^\n]*\/>\s*<EarlierYears school=\{school\} studentId=\{studentId\} year=\{year\} owed=\{earlierOwed\} \/>/);
+    // What each earlier year owes is read for that year itself, never for the year the page shows.
+    expect(page).toMatch(/await owedByYear\(earlier, async \(id\) => \(await readChildFees\(actor, id, studentId\)\)\?\.lines \?\? \[\]\)/);
     expect(page).toMatch(/\{!year\.earlier \? \(\s*<div className="mt-8 grid gap-6 xl:grid-cols-2">/);
   });
 
@@ -144,7 +155,7 @@ describe("the fee pages", () => {
     expect(byClass).toMatch(/readFeesByClass\(actor, session\.id, today\)/);
     const section = src(pages["a Section's fees"]);
     expect(section).toMatch(/readSectionFees\(actor, session\.id, sectionId, today\)/);
-    expect(section).toMatch(/owedByChild\(/);
+    expect(section).toMatch(/const earlier = await readEarlierOwedByChild\(actor, years\);/);
     const notPaid = src(path.join("not-paid", "page.tsx"));
     expect(notPaid).toMatch(/readNotPaid\(actor, session\.id, today\)/);
     expect(notPaid).toMatch(/readNotPaid\(actor, y\.id, today\)/);

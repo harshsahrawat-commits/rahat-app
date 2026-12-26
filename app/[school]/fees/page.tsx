@@ -5,9 +5,10 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { formatRupees, monthWords } from "@/lib/pay/payslip";
 import { feesForPage, readCurrentSession, readFeePlan, readFeesByClass } from "@/lib/fees/reads";
 import { firstOfMonth } from "@/lib/fees/totals";
-import { FEES_EARLIER_WORDS, FEES_NOT_PAID_WORDS, FEES_WAYS_WORDS, FEES_WORDS as words } from "@/lib/fees/words";
+import { FEES_NOT_PAID_WORDS, FEES_WAYS_WORDS, FEES_WORDS as words } from "@/lib/fees/words";
 import { readEarlierYearsOwed } from "@/lib/fees/not-paid-read";
 import { readCount } from "@/lib/supabase/read-guard";
+import EarlierYearsLine from "./EarlierYearsLine";
 
 // Fees by Class (docs/fees.md, part 2; the office and Accounts plan's B2,
 // approved 30 November 2026): Mr Arun, who keeps fees, sees each Class of the
@@ -79,20 +80,7 @@ export default async function FeesPage({ params }: { params: Promise<{ school: s
         </div>
       </div>
 
-      {earlier.length > 0 ? (
-        <ul className="mt-6 flex flex-col gap-2">
-          {earlier.map((y) => (
-            <li key={y.id}>
-              <a
-                href={`/${school}/fees/not-paid#year-${y.id}`}
-                className="inline-flex min-h-[44px] items-center rounded-md border border-primary bg-surface px-5 py-3 text-[16px] text-text hover:border-primary-hover"
-              >
-                {FEES_EARLIER_WORDS.stillOwed(y.name, formatRupees(y.owed), y.families)}
-              </a>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <EarlierYearsLine school={school} years={earlier} />
 
       {!session ? (
         <p className={`mt-6 text-[18px] text-text ${PROSE}`}>{words.noSession}</p>

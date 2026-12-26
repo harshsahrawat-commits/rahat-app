@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { owedByChild, owedOf, pickYear, readChildEarlierYears, readEarlierYears, type EarlierYear } from "./earlier-years";
+import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+import { owedAcrossYears, owedByChild, owedByYear, owedOf, pickYear, readChildEarlierYears, readEarlierOwedByChild, readEarlierYears, type EarlierYear } from "./earlier-years";
 import type { FeeLine } from "./reads";
 
 /**
@@ -87,5 +88,61 @@ describe("reading the earlier years", () => {
     const rpc = vi.fn(async () => ({ data: null, error: { message: "boom" } }));
     await expect(readChildEarlierYears({ supabase: { rpc } as never, schoolId: "school-1" }, "kabir")).rejects.toThrow(/boom/);
     await expect(readEarlierYears({ supabase: { rpc } as never, schoolId: "school-1" })).rejects.toThrow(/boom/);
+  });
+});
+
+describe("what each earlier year still owes, year by year", () => {
+  const Y2024: EarlierYear = { id: "2024-25-id", name: "2024-25", startsOn: "2024-04-01" };
+  const linesOf: Record<string, FeeLine[]> = {
+    "2024-25-id": [line("2025-03-01", 3000, 3000)],
+    "2025-26-id": [line("2026-02-01", 4000, 0)],
+    "2026-27-id": [line("2026-04-01", 9000, 0)],
+  };
+
+  it("on Kabir's page, 2025-26 is ₹4,000 from 2025-26's own lines and 2024-25 nothing, and this year's lines are never asked for", async () => {
+    const asked: string[] = [];
+    const owed = await owedByYear([Y2024, LAST_YEAR], async (id) => {
+      asked.push(id);
+      return linesOf[id];
+    });
+    expect(owed).toEqual([
+      { ...Y2024, owed: 0 },
+      { ...LAST_YEAR, owed: 4000 },
+    ]);
+    expect(asked.sort()).toEqual(["2024-25-id", "2025-26-id"]);
+  });
+});
+
+describe("a Section's Earlier years column", () => {
+  const row = (student_id: string, month: string, due: number, paid: number) => ({ student_id, month, due, due_on: `${month.slice(0, 7)}-10`, paid, waiting: 0 });
+
+  it("Kabir owes ₹3,000 from 2024-25 and ₹4,000 from 2025-26: the column reads ₹7,000, both years together, added in paise", () => {
+    const owed = owedAcrossYears([
+      [row("kabir", "2025-03-01", 3000, 0), row("meera", "2025-03-01", 0.1, 0)],
+      [row("kabir", "2026-02-01", 4000, 0), row("meera", "2026-02-01", 0.2, 0), row("rohan", "2026-02-01", 5000, 5000)],
+    ]);
+    expect(owed.get("kabir")).toBe(7000);
+    expect(owed.get("meera")).toBe(0.3);
+    expect(owed.has("rohan")).toBe(false);
+  });
+
+  it("the column reads each earlier year's own months from the database, every year asked, never this year", async () => {
+    const supabase = createMockSupabase({
+      responses: {
+        "rpc.fee_school_months": ((chain: { args: unknown[] }[]) => {
+          const asked = (chain[0].args[0] as { p_session: string }).p_session;
+          return asked === "2024-25-id"
+            ? { data: [row("kabir", "2025-03-01", 3000, 0)], error: null }
+            : asked === "2025-26-id"
+              ? { data: [row("kabir", "2026-02-01", 4000, 0)], error: null }
+              : { data: [row("kabir", "2026-04-01", 9000, 0)], error: null };
+        }) as never,
+      },
+    });
+    const owed = await readEarlierOwedByChild({ supabase: supabase as never, schoolId: "school-1" }, [
+      { id: "2024-25-id", name: "2024-25", startsOn: "2024-04-01" },
+      LAST_YEAR,
+    ]);
+    expect(owed.get("kabir")).toBe(7000);
   });
 });

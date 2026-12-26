@@ -14,8 +14,9 @@
 
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
-import type { FeeLine } from "./reads";
+import { schoolMonths, type FeeLine } from "./reads";
 import type { SchoolMonth } from "./not-paid";
+import { FEES_EARLIER_WORDS, FEES_NOT_PAID_WORDS } from "./words";
 
 type Actor = Pick<StaffActor, "supabase" | "schoolId">;
 
@@ -62,4 +63,39 @@ export function owedByChild(rows: readonly Pick<SchoolMonth, "student_id" | "due
     if (owed > 0) byChild.set(row.student_id, (byChild.get(row.student_id) ?? 0) + owed);
   }
   return new Map([...byChild].map(([id, p]) => [id, p / 100]));
+}
+
+/** What each earlier year still owes on a child's page: each year's own lines, read for that year alone (readLines). */
+export async function owedByYear(
+  years: readonly EarlierYear[],
+  readLines: (sessionId: string) => Promise<readonly Pick<FeeLine, "due" | "paid">[]>,
+): Promise<(EarlierYear & { owed: number })[]> {
+  return Promise.all(years.map(async (y) => ({ ...y, owed: owedOf(await readLines(y.id)) })));
+}
+
+/** Each child's still owed across every earlier year together, added in paise: a Section's Earlier years column. */
+export function owedAcrossYears(perYear: readonly (readonly Pick<SchoolMonth, "student_id" | "due" | "paid">[])[]): Map<string, number> {
+  const total = new Map<string, number>();
+  for (const rows of perYear) {
+    for (const [id, owed] of owedByChild(rows)) total.set(id, (total.get(id) ?? 0) + Math.round(owed * 100));
+  }
+  return new Map([...total].map(([id, p]) => [id, p / 100]));
+}
+
+/** The Earlier years column of a Section's fees: what each child still owes across the school's earlier years. */
+export async function readEarlierOwedByChild(actor: Actor, years: readonly EarlierYear[]): Promise<Map<string, number>> {
+  return owedAcrossYears(await Promise.all(years.map((y) => schoolMonths(actor, y.id))));
+}
+
+/** The place of an earlier year's list on Fees not paid, which the Fees page's line opens. */
+export const earlierYearAnchor = (id: string) => `year-${id}`;
+
+/** The line Fees not paid shows when no family is late this year: of this year alone while earlier years list families below it. */
+export function noneLateLine(thisYear: string, earlierListed: number): string {
+  return earlierListed > 0 ? FEES_EARLIER_WORDS.noneThisYear(thisYear) : FEES_NOT_PAID_WORDS.none;
+}
+
+/** A child's fees page for one of their earlier years, or for this year when `year` is null. */
+export function earlierYearHref(school: string, studentId: string, year: string | null): string {
+  return `/${school}/fees/children/${studentId}${year ? `?year=${year}` : ""}`;
 }

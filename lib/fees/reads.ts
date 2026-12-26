@@ -324,7 +324,11 @@ export async function readChildFees(
  * fees still show for a child leaving in April, whether or not the next
  * session is set up yet (fee_months_of() charges a session only for the
  * months the child was on its roll). onFeesPage says whether the child's
- * fees page, which shows the current session, shows every month counted.
+ * fees page reaches every month counted: it shows the current session and,
+ * under Earlier years, every session before it in which the child was
+ * charged (#1606, docs/fees.md, part 10), so only a month owed in a session
+ * after the current one, while the school has not made it current yet, is
+ * out of its reach.
  * Null for anyone else, so nobody new learns what a family owes; null when
  * the day comes before every session; and null when nothing is owed so far
  * but the month of the last day is not charged yet (its session has no dates,
@@ -352,11 +356,13 @@ export async function readLeaverOwed(
   // lines for the child. A session with dates but no fee plan, or no place for the child, charges nothing
   // (fee_months_of()), and a session's last month is charged whole, so months are compared, not days.
   const reachesLastDay = begun.some((s, i) => s.ends_on.slice(0, 7) >= lastDay.slice(0, 7) && lines[i].length > 0);
-  const elsewhere = counted.some((id, i) => id !== current && stillOwed(lines[i], lastDay).amount > 0);
+  // A session after the current one is not on the fees page yet; the current one and those before it are (#1606).
+  const at = current === null ? -1 : counted.indexOf(current);
+  const afterCurrent = counted.some((_, i) => at >= 0 && i > at && stillOwed(lines[i], lastDay).amount > 0);
   const owed = stillOwed(lines.flat(), lastDay);
   // Nothing owed so far, with the last day's session not set up: "No fees owed" would leave out its months, so nothing shows.
   if (owed.amount === 0 && !reachesLastDay) return null;
-  return { ...owed, onFeesPage: current !== null && counted.includes(current) && !elsewhere };
+  return { ...owed, onFeesPage: current !== null && !afterCurrent };
 }
 
 // ─── A child's payments (docs/fees.md, parts 3 and 4) ───────────────────────

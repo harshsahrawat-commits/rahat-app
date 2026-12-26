@@ -520,7 +520,7 @@ export const FEES_EARLIER_WORDS = {
   /** The marking at the top of an earlier year's page. */
   banner: (year: string) => `Session ${year}, an earlier year`,
   bannerHint: (year: string) =>
-    `Payments recorded here are for ${year}'s months, and their receipts name ${year}. Choices and concessions are changed on this year's page.`,
+    `Payments recorded here are for ${year}'s months, and their receipts name ${year}. ${year}'s choices and concessions are kept as they were and can no longer be changed.`,
   thisYear: "This year",
   /** The Fees page's line and the Section page's column. */
   stillOwed: (year: string, amount: string, families: number) =>
@@ -529,6 +529,8 @@ export const FEES_EARLIER_WORDS = {
   /** Fees not paid, a list for each earlier year. */
   notPaidTitle: (year: string) => `Still owed from ${year}`,
   notPaidIntro: (year: string) => `Families who still owe for ${year}. These are not part of this year's figures.`,
+  /** Fees not paid with nobody late this year while an earlier year has families listed below: this year only. */
+  noneThisYear: (year: string) => `No family is late for ${year}. Every month of ${year} that has fallen due is paid or waiting for you to confirm.`,
 } as const;
 
 /** The principal's and the admin's tile on the home page: numbers only, never a family. */

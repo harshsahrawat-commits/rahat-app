@@ -19,7 +19,7 @@ import {
   type FeePayment,
 } from "@/lib/fees/reads";
 import { paidBy } from "@/lib/fees/receipt-page";
-import { FEES_EARLIER_WORDS as earlierWords, FEES_PAY_WORDS as pay, FEES_TAX_WORDS as tax, FEES_WORDS as words, feesChildError, feesPayError, feesTaxError } from "@/lib/fees/words";
+import { FEES_PAY_WORDS as pay, FEES_TAX_WORDS as tax, FEES_WORDS as words, feesChildError, feesPayError, feesTaxError } from "@/lib/fees/words";
 import { taxYearView, taxYearWords } from "@/lib/fees/tax";
 import { todayInIndia } from "@/lib/attendance/register";
 import { dayInWords } from "@/lib/school/dates";
@@ -32,8 +32,9 @@ import { readSchoolSettings } from "@/lib/settings/read";
 import Outcome from "./Outcome";
 import RecordPayment from "./RecordPayment";
 import LeavingLine from "./LeavingLine";
+import EarlierYears from "./EarlierYears";
 import { byMonth, owedMonths } from "@/lib/fees/owed";
-import { owedOf, pickYear, readChildEarlierYears, type ShownYear } from "@/lib/fees/earlier-years";
+import { owedByYear, pickYear, readChildEarlierYears, type ShownYear } from "@/lib/fees/earlier-years";
 
 // One child's fees (docs/fees.md, parts 2 and 4; the office and Accounts
 // plan's B2): what Kabir owes month by month and head by head and what stands
@@ -161,9 +162,7 @@ export default async function ChildFeesPage({
   const lastDay = leavers.get(studentId) ?? null;
   const leaverOwed = lastDay ? await readLeaverOwed(actor, studentId, lastDay) : null;
   // On this year's page, what each earlier year still owes (#1606); the database works out each line.
-  const earlierOwed = year.earlier
-    ? []
-    : await Promise.all(earlier.map(async (y) => ({ ...y, owed: owedOf((await readChildFees(actor, y.id, studentId))?.lines ?? []) })));
+  const earlierOwed = year.earlier ? [] : await owedByYear(earlier, async (id) => (await readChildFees(actor, id, studentId))?.lines ?? []);
   const error = feesChildError(asked.error);
   const payError = feesPayError(asked.pay_error) ?? feesTaxError(asked.tax_error);
   const notShown = asked.shown === "no";
@@ -204,37 +203,7 @@ export default async function ChildFeesPage({
       <h1 className="mt-3 font-heading font-semibold text-text text-[32px] leading-[1.15]">{words.childTitle(child.name)}</h1>
       {child.admissionNo ? <p className="mt-1 text-[16px] text-muted">{words.admissionNo(child.admissionNo)}</p> : null}
       <LeavingLine lastDay={lastDay} owed={leaverOwed} />
-      {year.earlier ? (
-        <div role="note" className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-primary bg-surface px-5 py-4">
-          <div>
-            <p className="text-[18px] font-semibold text-text">{earlierWords.banner(year.name)}</p>
-            <p className={`mt-1 text-[14px] text-muted ${PROSE}`}>{earlierWords.bannerHint(year.name)}</p>
-          </div>
-          <a href={`/${school}/fees/children/${studentId}`} className={BUTTON}>
-            {earlierWords.thisYear}
-          </a>
-        </div>
-      ) : earlierOwed.length > 0 ? (
-        <section aria-labelledby="earlier-years" className="mt-6 rounded-xl border border-border bg-surface p-5">
-          <h2 id="earlier-years" className="text-[22px] font-semibold text-text">
-            {earlierWords.title}
-          </h2>
-          <p className={`mt-1 text-[14px] text-muted ${PROSE}`}>{earlierWords.hint}</p>
-          <ul className="mt-3 divide-y divide-border">
-            {earlierOwed.map((y) => (
-              <li key={y.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
-                <span className="text-[16px] text-text">
-                  <span className="font-semibold">{y.name}</span>
-                  <span className={y.owed > 0 ? "ml-3 text-text" : "ml-3 text-muted"}>{y.owed > 0 ? earlierWords.owed(formatRupees(y.owed)) : earlierWords.paid}</span>
-                </span>
-                <a href={`/${school}/fees/children/${studentId}?year=${y.id}`} aria-label={earlierWords.openYear(y.name)} className={BUTTON}>
-                  {earlierWords.open}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <EarlierYears school={school} studentId={studentId} year={year} owed={earlierOwed} />
       {error ? (
         <p role="alert" className="mt-4 text-[16px] text-error">
           {error}

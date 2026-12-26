@@ -112,36 +112,37 @@ describe("what a leaving child's family still owes, on the child's page", () => 
     expect(sessionsRead(actor).sort()).toEqual([Y2026, Y2027].sort());
   });
 
-  it("Kabir left on 15 February 2027 owing February, and the school has moved on to 2027-28: ₹7,000 still shows, with no 'Open fees' to a page that lacks it", async () => {
+  // #1606: the fees page now reaches last session's months under Earlier years, so "Open fees" shows (#2010's first review).
+  it("Kabir left on 15 February 2027 owing February, and the school has moved on to 2027-28: ₹7,000 still shows, with 'Open fees' to his page, where Earlier years holds 2026-27", async () => {
     const actor = actorWith(school(Y2027, { [Y2026]: [{ month: "2027-02-01", paid: 0 }] }));
-    expect(await readLeaverOwed(actor, KABIR, "2027-02-15")).toEqual({ amount: 7000, months: ["2027-02-01"], onFeesPage: false });
+    expect(await readLeaverOwed(actor, KABIR, "2027-02-15")).toEqual({ amount: 7000, months: ["2027-02-01"], onFeesPage: true });
     expect(sessionsRead(actor)).toEqual([Y2026]);
   });
 
   // Part 46's first review of #1577, finding 1: every session that began by the last day is counted, not only
   // the one holding the day and the current one, so no month owed in an earlier session is left out.
-  it("Kabir leaves on 15 April 2027 owing February and March, with April paid and the school already in 2027-28: ₹14,000 still shows, never 'No fees owed', with no 'Open fees' to a page that lacks it", async () => {
+  it("Kabir leaves on 15 April 2027 owing February and March, with April paid and the school already in 2027-28: ₹14,000 still shows, never 'No fees owed', with 'Open fees' to his page, where Earlier years holds 2026-27 (#1606)", async () => {
     const actor = actorWith(
       school(Y2027, {
         [Y2026]: [{ month: "2027-02-01", paid: 0 }, { month: "2027-03-01", paid: 0 }],
         [Y2027]: [{ month: "2027-04-01", paid: 7000 }],
       }),
     );
-    expect(await readLeaverOwed(actor, KABIR, "2027-04-15")).toEqual({ amount: 14000, months: ["2027-02-01", "2027-03-01"], onFeesPage: false });
+    expect(await readLeaverOwed(actor, KABIR, "2027-04-15")).toEqual({ amount: 14000, months: ["2027-02-01", "2027-03-01"], onFeesPage: true });
     expect(sessionsRead(actor).sort()).toEqual([Y2026, Y2027].sort());
   });
 
-  it("Kabir leaves on 15 April 2027 owing February and March, and April too in 2027-28: ₹21,000 for all three months", async () => {
+  it("Kabir leaves on 15 April 2027 owing February and March, and April too in 2027-28: ₹21,000 for all three months, with 'Open fees', since his page holds 2027-28 and, under Earlier years, 2026-27 (#1606)", async () => {
     const actor = actorWith(
       school(Y2027, {
         [Y2026]: [{ month: "2027-02-01", paid: 0 }, { month: "2027-03-01", paid: 0 }],
         [Y2027]: [{ month: "2027-04-01", paid: 0 }],
       }),
     );
-    expect(await readLeaverOwed(actor, KABIR, "2027-04-15")).toEqual({ amount: 21000, months: ["2027-02-01", "2027-03-01", "2027-04-01"], onFeesPage: false });
+    expect(await readLeaverOwed(actor, KABIR, "2027-04-15")).toEqual({ amount: 21000, months: ["2027-02-01", "2027-03-01", "2027-04-01"], onFeesPage: true });
   });
 
-  it("Kabir leaves on 15 April 2027 owing March and, in 2027-28, April too, while the school is still in 2026-27: ₹14,000, with no 'Open fees' to a page that shows only 2026-27", async () => {
+  it("Kabir leaves on 15 April 2027 owing March and, in 2027-28, April too, while the school is still in 2026-27: ₹14,000, with no 'Open fees', since his page does not reach 2027-28 before it is made current", async () => {
     const actor = actorWith(
       school(Y2026, {
         [Y2026]: [{ month: "2027-03-01", paid: 0 }],

@@ -187,6 +187,19 @@ describe("last year's unpaid fees after Make current", () => {
     expect(owed).toEqual([{ id: LAST_YEAR, name: "2025-26", owed: 14000, families: 1 }]);
   });
 
+  it("money Kabir's family said it paid for March and Mr Arun has not confirmed yet is not counted as still owed: ₹7,000 for February, 1 family", async () => {
+    const waiting = {
+      ...EARLIER,
+      "rpc.fee_school_months": { data: [lastYear("kabir", "02", 7000), { ...lastYear("kabir", "03", 7000), waiting: 7000 }] },
+    };
+    expect(await readEarlierYearsOwed(actor("teacher", waiting), TODAY)).toEqual([{ id: LAST_YEAR, name: "2025-26", owed: 7000, families: 1 }]);
+  });
+
+  it("a year whose only family's months all wait for Mr Arun to confirm has no line on the Fees page; Fees not paid lists it", async () => {
+    const waiting = { ...EARLIER, "rpc.fee_school_months": { data: [{ ...lastYear("kabir", "03", 7000), waiting: 7000 }] } };
+    expect(await readEarlierYearsOwed(actor("teacher", waiting), TODAY)).toEqual([]);
+  });
+
   it("a year with nothing left to pay is left out", async () => {
     const paid = { ...EARLIER, "rpc.fee_school_months": { data: [lastYear("kabir", "03", 7000, 7000)] } };
     expect(await readEarlierYearsOwed(actor("teacher", paid), TODAY)).toEqual([]);
