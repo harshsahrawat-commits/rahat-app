@@ -80582,6 +80582,11 @@
      "from": "screen"
     },
     {
+     "gate": "staffForPage",
+     "at": "lib/pay/salaries-reads.ts:44",
+     "from": "screen"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "screen"
@@ -102412,6 +102417,11 @@
      "from": "screen"
     },
     {
+     "gate": "staffForPage",
+     "at": "lib/pay/salaries-reads.ts:44",
+     "from": "screen"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
@@ -107101,6 +107111,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/memory/child-attendance.ts:79",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/pay/salaries-reads.ts:44",
      "from": "screen"
     },
     {
@@ -119333,6 +119348,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/documents/certificate-request-reads.ts:27",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/pay/salaries-reads.ts:44",
      "from": "screen"
     },
     {
