@@ -19,6 +19,7 @@ import EarlyCollectionSection from "./EarlyCollectionSection";
 import DetailsSection from "./DetailsSection";
 import DocumentsSection from "./DocumentsSection";
 import LeavingSection from "./LeavingSection";
+import MedicalRoomSection from "./MedicalRoomSection";
 import RemarksSection from "./RemarksSection";
 import ResultsSection from "./ResultsSection";
 import GroupsSection from "./GroupsSection";
@@ -59,7 +60,8 @@ import { useReadAgain } from "./use-read-again";
  * every test shared (step 1's marks flow). Then the remarks their teachers
  * wrote for each parent-teacher meeting, once the Class teacher has shared
  * them (RemarksSection.tsx, step 1's remarks flow). Then the house, clubs and
- * teams the child is in, if any (GroupsSection.tsx). Then the documents the
+ * teams the child is in, if any (GroupsSection.tsx). Then the child's visits to
+ * the medical room (MedicalRoomSection.tsx). Then the documents the
  * school issued for the child and showed the family, each to download
  * (DocumentsSection.tsx, the documents' core, pull request 10, part c).
  * Then "Ask for a certificate", where the parent asks the office for one and
@@ -174,6 +176,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
                 <ResultsSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <RemarksSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <GroupsSection studentId={studentId} childName={firstName(record.value.fullName)} />
+                <MedicalRoomSection studentId={studentId} />
                 <DocumentsSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <CertificatesSection studentId={studentId} childName={firstName(record.value.fullName)} left={left !== null} />
                 {left ? null : <LeavingSection studentId={studentId} childName={firstName(record.value.fullName)} recordedLastDay={listRow?.lastDay ?? null} />}

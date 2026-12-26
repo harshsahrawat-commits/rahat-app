@@ -529,6 +529,35 @@ describe("GET /api/parent/waiting", () => {
     expect(next.waiting.map((i: { key: string }) => i.key)).toEqual([`homework:${RIYA}:${MATHS}`]);
   });
 
+  it("Riya's mother reads that Riya went to the medical room, through the gated function, for each child and not once she cleared it", async () => {
+    const visit = {
+      id: "dddddddd-0000-4000-8000-000000000001",
+      came_at: `${TODAY}T05:10:00+00:00`,
+      reason: "headache",
+      details: null,
+      given: "Water and rest",
+      outcome: "back_to_class",
+      left_at: `${TODAY}T05:25:00+00:00`,
+      written_by_name: "Ms Joseph",
+      reason_kept_back: false,
+      in_error_at: null,
+    };
+    const key = `family-medical-visit:${visit.id}:back_to_class`;
+    const answers = {
+      ...family,
+      "rpc.parent_child_attendance": registers({}),
+      "rpc.family_medical_visits": (chain: CallRecord[]) => ({ data: (chain[0]?.args[0] as { p_student: string }).p_student === RIYA ? [visit] : [] }),
+    };
+    const supabase = signedIn(answers);
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("rpc.family_medical_visits").map((c) => c.args[0])).toEqual([{ p_student: ARJUN }, { p_student: RIYA }]);
+    expect(body.information).toEqual([
+      expect.objectContaining({ key, what: "Riya Sharma went to the medical room", studentId: RIYA, schoolId: SCHOOL_A, href: `/parent/children/${RIYA}?visit=${visit.id}#medical-room` }),
+    ]);
+    signedIn({ ...answers, "cleared_items.select": { data: [{ item_key: key }] } });
+    expect((await (await GET(req())).json()).information).toEqual([]);
+  });
+
   it("tells the family a document reached them or was corrected, through the gated function, never where its file is kept, and leaves out one they cleared", async () => {
     const doc = (over: Record<string, unknown>) => ({
       id: "ffffffff-0000-4000-8000-000000000001",
@@ -839,6 +868,7 @@ describe("GET /api/parent/waiting", () => {
       "fee_pay_claims.select",
       "early_collections.select",
       "rpc.bus_rides_changed",
+      "rpc.family_medical_visits",
       "cleared_items.select",
       "rpc.child_details_confirmation",
       "rpc.child_detail_checks",

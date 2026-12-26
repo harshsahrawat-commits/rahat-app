@@ -424,6 +424,20 @@ export const PARENT_COPY = {
     inCharge: (names: string) => `In charge: ${names}`,
   },
 
+  /** A child's visits to the medical room (MedicalRoomSection.tsx). */
+  medicalRoom: {
+    heading: "Medical room",
+    /** Also said when the nurse kept a visit from the family, so it never claims there was none. */
+    none: "No visits to show.",
+    /** Over each visit: "22 Dec 2026, 10:40 am". */
+    when: (day: string, time: string) => `${day}, ${time}`,
+    given: (what: string) => `Given: ${what}`,
+    keptBack: "The reason is not written here. Ask the school.",
+    wrong: "Written by mistake.",
+    by: (name: string) => `Written by ${name}`,
+    all: "Show all",
+  },
+
   /** A child's documents (DocumentsSection.tsx, documents-view.ts; the documents' core, pull request 10, part c). */
   documents: {
     heading: "Documents",
