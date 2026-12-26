@@ -621,6 +621,8 @@ A family's "90 days" in the rows below are the school's own number of days after
 | homework | deleted_by | staff | kept | A record of who did it, kept with their name. |  |
 | homework_not_done | student_id | child | kept | That a piece was not done stays with it; his family reads it for as long as it reads his homework, the last 30 days before his last day. | `homework_for_child()` |
 | homework_not_done | marked_by | staff | kept | A record of who did it, kept with their name. |  |
+| house_points | given_by | staff | kept | A record of who did it, kept with their name. |  |
+| house_points | taken_back_by | staff | kept | A record of who did it, kept with their name. |  |
 | identity_claims | student_id | child | kept | Where each fact about him came from; kept, never rewritten. |  |
 | identity_claims | verified_by | staff | kept | A record of who did it, kept with their name. |  |
 | import_records | rahat_id | several | kept | Which Rahat record an imported child or member of staff became; kept, so a second import does not add them again. |  |

@@ -69218,6 +69218,476 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       }
     });
 
+    // House points (the owner, 22 December 2026, by voice): "one person who can view everything about each house. So we'll
+    // leave that capability to the admin. Because of course we don't want a particular house teacher or a student in a
+    // particular house to be able to see the number of points other house has." Later that day: "Yes, the principal should
+    // see every house's total." A House master, and a house's own families, see their own house's total (told to him the
+    // same day); nobody else sees any.
+    describe("house points: only the admin and the principal see every house (20261224020000)", () => {
+      const GIVE = "select give_house_points($1, $2::jsonb, $3, $4, $5::date) as n";
+      type Points = [house: string, points: number | null];
+      const list = (points: Points[]) => JSON.stringify(points.map(([house, n]) => ({ house, points: n })));
+      /** One event's points, as the admin saves them. */
+      const give = async (points: Points[], reason: string | null = null, on: string | null = null) => one(await client.query<{ n: number }>(GIVE, [S1, list(points), randomUUID(), reason, on])).n;
+      const giveHint = (points: Points[], on: string | null = null, reason: string | null = null) => hintFrom(GIVE, [S1, list(points), randomUUID(), reason, on]);
+      /** The entry written for a house last, as the admin reads it. */
+      const lastEntry = (house: string, points: number) => insId("select id from house_points where group_id = $1 and points = $2", [house, points]);
+      const TAKE_BACK = "select take_back_house_points($1)";
+      /** The houses whose total the signed-in person is told, by name; one whose name they may not read still counts. */
+      const totals = async () =>
+        Object.fromEntries(
+          (
+            await client.query<{ name: string; points: number }>(
+              "select coalesce(sg.name, t.group_id::text) as name, t.points from house_points_totals($1) t left join student_groups sg on sg.id = t.group_id order by 1",
+              [S1],
+            )
+          ).rows.map((r) => [r.name, r.points]),
+        );
+      const childsHouse = async (student: string) => one(await client.query<{ p: number | null }>("select parent_child_house_points($1) as p", [student])).p;
+      /** The entries a person reads by themselves, straight from the table. */
+      const entries = async () => (await client.query<{ points: number }>("select points from house_points order by points")).rows.map((r) => r.points);
+      /** Udaigiri has 20 for the quiz and 15 for Sports Day, Nilgiri 10; Mrs Sharma is House mistress of Udaigiri, Aarav is in it, and Meera is in Nilgiri. */
+      async function points(as: (uid: string | null) => Promise<void>): Promise<World> {
+        const w = await world(as);
+        await putInCharge(TPRI, "house_master", w.udaigiri);
+        await change(joins(w.udaigiri, s.stuPriA), joins(w.nilgiri, s.stuPriB));
+        await give([[w.udaigiri, 20], [w.nilgiri, 10]], "Inter-house quiz");
+        await give([[w.udaigiri, 15]], "Sports Day", await day(-3));
+        return w;
+      }
+
+      it("the admin gives Udaigiri 20 points for the quiz and 15 for Sports Day three days ago and Nilgiri 10, and sees Udaigiri at 35 and Nilgiri at 10; 5 taken off Udaigiri for a late line-up leaves it 30", async () => {
+        await inTx(async (as) => {
+          const w = await points(as);
+          expect(await totals()).toEqual({ Udaigiri: 35, Nilgiri: 10 });
+          await give([[w.udaigiri, -5]], "Late for assembly");
+          expect(await totals()).toEqual({ Udaigiri: 30, Nilgiri: 10 });
+          const admin = await staffOf(ADM);
+          const rows = (
+            await client.query<{ points: number; reason: string; on: string; given_by: string }>(
+              `select points, reason, given_on::text as on, given_by from house_points where group_id = $1 order by given_on, points`,
+              [w.udaigiri],
+            )
+          ).rows;
+          expect(rows).toEqual([
+            { points: 15, reason: "Sports Day", on: await day(-3), given_by: admin },
+            { points: -5, reason: "Late for assembly", on: await day(0), given_by: admin },
+            { points: 20, reason: "Inter-house quiz", on: await day(0), given_by: admin },
+          ]);
+        });
+      });
+
+      it("a house nobody has given points yet stands at 0 for the admin, and a closed house, a club and a team are not in the list", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          expect(await totals()).toEqual({ Udaigiri: 0, Nilgiri: 0 });
+          await client.query("update student_groups set closed_on = current_date where id = $1", [w.nilgiri]);
+          expect(await totals()).toEqual({ Udaigiri: 0 });
+        });
+      });
+
+      it("Mrs Sharma, House mistress of Udaigiri, sees Udaigiri's 35 and nothing of Nilgiri, nor who gave what; once her time in charge has ended she sees no house", async () => {
+        await inTx(async (as) => {
+          const w = await points(as);
+          await as(TPRI);
+          expect(await totals()).toEqual({ Udaigiri: 35 });
+          expect(await entries()).toEqual([]);
+          await as(null);
+          await client.query(`update responsibility_assignments set valid_to = ${TODAY} - 1 where student_group_id = $1`, [w.udaigiri]);
+          await as(TPRI);
+          expect(await totals()).toEqual({});
+        });
+      });
+
+      it("the principal sees Udaigiri's 35 and Nilgiri's 10 with no entry behind them, and from the day after their last day no house", async () => {
+        await inTx(async (as) => {
+          await points(as);
+          await as(P1);
+          expect(await totals()).toEqual({ Udaigiri: 35, Nilgiri: 10 });
+          expect(await entries()).toEqual([]);
+          await as(null);
+          await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [P1, S1]);
+          await as(P1);
+          expect(await totals()).toEqual({});
+        });
+      });
+
+      it("a head of the primary Classes alone is not the principal, so they see no house's points", async () => {
+        await inTx(async (as) => {
+          await points(as);
+          await as(null);
+          await client.query(
+            `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from) values ($1, $2, 'in_charge', array[$3]::uuid[], '2026-04-01')`,
+            [S1, await staffOf(P1), s.lvl7],
+          );
+          await as(P1);
+          expect(await totals()).toEqual({});
+        });
+      });
+
+      it("nobody else sees any house's points: not Mr Rao who leads a team, not the office, not a parent, not the principal of another school", async () => {
+        await inTx(async (as) => {
+          await points(as);
+          for (const uid of [TSEC, OFF, GPAR, GPAR2, P2]) {
+            await as(uid);
+            expect(await totals(), uid).toEqual({});
+            expect(await entries(), uid).toEqual([]);
+          }
+        });
+      });
+
+      it("Aarav's mother sees Udaigiri's 35 and Meera's mother Nilgiri's 10, each for her own child alone; no member of staff reads a house through a child", async () => {
+        await inTx(async (as) => {
+          await points(as);
+          await as(GPAR);
+          expect(await childsHouse(s.stuPriA)).toBe(35);
+          expect(await childsHouse(s.stuPriB)).toBeNull();
+          await as(GPAR2);
+          expect(await childsHouse(s.stuPriB)).toBe(10);
+          expect(await childsHouse(s.stuPriA)).toBeNull();
+          for (const uid of [P1, TPRI, TSEC, P2]) {
+            await as(uid);
+            expect(await childsHouse(s.stuPriA), uid).toBeNull();
+          }
+        });
+      });
+
+      it("Aarav, moved to Nilgiri today, has Nilgiri's total from today; a child in no house has none, and one in a house with no points yet has 0", async () => {
+        await inTx(async (as) => {
+          const w = await points(as);
+          await change(joins(w.nilgiri, s.stuPriA));
+          await as(GPAR);
+          expect(await childsHouse(s.stuPriA)).toBe(10);
+          await as(ADM);
+          await change(leaves(w.nilgiri, s.stuPriA));
+          await as(GPAR);
+          expect(await childsHouse(s.stuPriA)).toBeNull();
+          await as(ADM);
+          const himgiri = await makeGroup("house", "Himgiri", "red");
+          await change(joins(himgiri, s.stuPriA));
+          await as(GPAR);
+          expect(await childsHouse(s.stuPriA)).toBe(0);
+        });
+      });
+
+      it("Aarav, in Udaigiri for a month and moved to Nilgiri today, has Nilgiri's total and no longer Udaigiri's; Meera, whose place in Udaigiri begins tomorrow, has none yet", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          await give([[w.udaigiri, 20], [w.nilgiri, 10]], "Inter-house quiz");
+          await as(null);
+          await placeSince(w.udaigiri, s.stuPriA, 30);
+          await placeSince(w.udaigiri, s.stuPriB, -1);
+          await as(GPAR);
+          expect(await childsHouse(s.stuPriA)).toBe(20);
+          await as(ADM);
+          await change(joins(w.nilgiri, s.stuPriA));
+          await as(GPAR);
+          expect(await childsHouse(s.stuPriA)).toBe(10);
+          await as(GPAR2);
+          expect(await childsHouse(s.stuPriB)).toBeNull();
+        });
+      });
+
+      it("Aarav, whose last day at the school is today, still has Udaigiri's total today, and none from the day after his last day", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          await give([[w.udaigiri, 20]], "Inter-house quiz");
+          await as(null);
+          const place = await placeSince(w.udaigiri, s.stuPriA, 30);
+          const until = async (days: number) => {
+            await as(null);
+            await client.query("alter table student_group_members disable trigger student_group_members_guard");
+            await client.query("update student_group_members set valid_to = $2::date where id = $1", [place, await day(days)]);
+            await client.query("alter table student_group_members enable trigger student_group_members_guard");
+            await as(GPAR);
+            return childsHouse(s.stuPriA);
+          };
+          expect(await until(0)).toBe(20);
+          expect(await until(-1)).toBeNull();
+        });
+      });
+
+      it("a club is no house: Aarav, in Udaigiri and in the Chess Club, reads Udaigiri's 35, and Meera, in the Chess Club alone, reads nothing", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          // The club first, so that a read taking any group would meet it before the house.
+          await change(joins(w.chess, s.stuPriA), joins(w.chess, s.stuPriB));
+          await change(joins(w.udaigiri, s.stuPriA));
+          await give([[w.udaigiri, 35]], "Inter-house quiz");
+          await as(GPAR);
+          expect((await client.query("select parent_child_house_points($1) as p", [s.stuPriA])).rows).toEqual([{ p: 35 }]);
+          await as(GPAR2);
+          expect(await childsHouse(s.stuPriB)).toBeNull();
+        });
+      });
+
+      it("only the admin gives points or takes them back: not the House mistress of the house, the principal, the office, a parent or another school's principal, and nobody writes to the table by hand", async () => {
+        await inTx(async (as) => {
+          const w = await points(as);
+          await give([[w.udaigiri, 3]]);
+          const entry = await lastEntry(w.udaigiri, 3);
+          for (const uid of [TPRI, P1, OFF, GPAR, P2]) {
+            await as(uid);
+            expect(await giveHint([[w.udaigiri, 5]]), uid).toBe("student_group_not_yours");
+            expect(await hintFrom(TAKE_BACK, [entry]), uid).toBe("house_points_gone");
+          }
+          for (const uid of [ADM, TPRI]) {
+            await as(uid);
+            expect((await attempt("insert into house_points (school_id, group_id, points, given_on) values ($1, $2, 5, current_date)", [S1, w.udaigiri]))?.code, uid).toBe("42501");
+            expect((await attempt("update house_points set points = 99 where id = $1", [entry]))?.code, uid).toBe("42501");
+            expect((await attempt("delete from house_points where id = $1", [entry]))?.code, uid).toBe("42501");
+          }
+          await as(ADM);
+          expect(await totals()).toEqual({ Udaigiri: 38, Nilgiri: 10 });
+        });
+      });
+
+      it("the admin of another school reads no entry and no total of this one, and neither gives its houses points nor takes any back; Udaigiri's 20 still counts", async () => {
+        await inTx(async (as) => {
+          const w = await points(as);
+          const entry = await lastEntry(w.udaigiri, 20);
+          await as(null);
+          const theirAdmin = randomUUID();
+          await addStaff(theirAdmin, S2, "admin", `points-${theirAdmin.slice(0, 8)}`);
+          await as(theirAdmin);
+          expect(one(await client.query<{ here: boolean; there: boolean }>("select is_admin($1) as here, is_admin($2) as there", [S1, S2]))).toEqual({ here: false, there: true });
+          expect(await entries()).toEqual([]);
+          expect(await totals()).toEqual({});
+          expect(await giveHint([[w.udaigiri, 5]])).toBe("student_group_not_yours");
+          expect(await hintFrom(TAKE_BACK, [entry])).toBe("house_points_gone");
+          await as(ADM);
+          expect(await totals()).toEqual({ Udaigiri: 35, Nilgiri: 10 });
+        });
+      });
+
+      it("points typed for the wrong house are taken back: they no longer count for anyone, and the entry stays on record with who took it back and when; it is taken back once", async () => {
+        await inTx(async (as) => {
+          const w = await points(as);
+          await give([[w.udaigiri, 100]], "Debate");
+          const wrong = await lastEntry(w.udaigiri, 100);
+          expect(await totals()).toEqual({ Udaigiri: 135, Nilgiri: 10 });
+          await client.query(TAKE_BACK, [wrong]);
+          expect(await totals()).toEqual({ Udaigiri: 35, Nilgiri: 10 });
+          const row = one(
+            await client.query<{ points: number; reason: string; by: string; at: Date | null }>("select points, reason, taken_back_by as by, taken_back_at as at from house_points where id = $1", [wrong]),
+          );
+          expect(row).toEqual({ points: 100, reason: "Debate", by: await staffOf(ADM), at: expect.any(Date) });
+          expect(await hintFrom(TAKE_BACK, [wrong])).toBe("house_points_gone");
+          await as(GPAR);
+          expect(await childsHouse(s.stuPriA)).toBe(35);
+        });
+      });
+
+      it("what every house earned at one event is saved together or not at all: Udaigiri's 20 is not kept when Nilgiri has closed, when a house is named twice, or when one of them is a club, a team or another school's house", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          await as(null);
+          const theirs = await insId("insert into student_groups (school_id, kind, name) values ($1, 'house', 'Aravali') returning id", [S2]);
+          await as(ADM);
+          expect(await give([[w.udaigiri, 20], [w.nilgiri, 15]], "Inter-house quiz")).toBe(2);
+          for (const other of [w.chess, w.football, theirs, randomUUID()]) expect(await giveHint([[w.udaigiri, 20], [other, 5]]), other).toBe("student_group_gone");
+          expect(await giveHint([[w.udaigiri, 20], [w.udaigiri, 5]])).toBe("house_points_amount");
+          await client.query("update student_groups set closed_on = current_date where id = $1", [w.nilgiri]);
+          expect(await giveHint([[w.udaigiri, 20], [w.nilgiri, 5]])).toBe("student_group_closed");
+          expect(await totals()).toEqual({ Udaigiri: 20 });
+        });
+      });
+
+      it("the quiz points saved twice, because the first answer was lost on the way, count once: Udaigiri stays at 20; changed to 25 in between, the second save is refused, and as a save of its own it counts", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          const key = randomUUID();
+          const quiz = async (points: Points[], on = 0, reason: string | null = "Inter-house quiz") => [S1, list(points), key, reason, await day(on)];
+          const save = async () => one(await client.query<{ n: number }>(GIVE, await quiz([[w.udaigiri, 20], [w.nilgiri, 10]]))).n;
+          // Another school's save is another save, whatever its key.
+          await as(null);
+          const aravali = await insId("insert into student_groups (school_id, kind, name) values ($1, 'house', 'Aravali') returning id", [S2]);
+          await client.query("insert into house_points (school_id, group_id, points, given_on, request_key) values ($1, $2, 5, current_date, $3)", [S2, aravali, key]);
+          await as(ADM);
+          expect(await save()).toBe(2);
+          expect(await save()).toBe(2);
+          expect(await totals()).toEqual({ Udaigiri: 20, Nilgiri: 10 });
+          const changed = {
+            "another number": await quiz([[w.udaigiri, 25], [w.nilgiri, 10]]),
+            "one house fewer": await quiz([[w.udaigiri, 20]]),
+            "another day": await quiz([[w.udaigiri, 20], [w.nilgiri, 10]], -1),
+            "no line": await quiz([[w.udaigiri, 20], [w.nilgiri, 10]], 0, null),
+          };
+          for (const [what, params] of Object.entries(changed)) expect(await hintFrom(GIVE, params), what).toBe("house_points_saved");
+          expect(await totals()).toEqual({ Udaigiri: 20, Nilgiri: 10 });
+          // Nilgiri closes; the same save still has its first answer.
+          await client.query("update student_groups set closed_on = current_date where id = $1", [w.nilgiri]);
+          expect(await save()).toBe(2);
+          await give([[w.udaigiri, 25]], "Inter-house quiz");
+          expect(await totals()).toEqual({ Udaigiri: 45 });
+          // Taken back since, the 20 no longer counts, so the same save is not told that it was kept.
+          await client.query(TAKE_BACK, [await lastEntry(w.udaigiri, 20)]);
+          expect(await hintFrom(GIVE, await quiz([[w.udaigiri, 20], [w.nilgiri, 10]]))).toBe("house_points_saved");
+          expect(await totals()).toEqual({ Udaigiri: 25 });
+        });
+      });
+
+      describe("two at the very same moment", () => {
+        // Committed for real, on two connections, then removed: inTx cannot show one call waiting for another. Houses of their own.
+        const names = { first: "", second: "" };
+        let first: Client;
+        let second: Client;
+        let watch: Client;
+        let lastEvent = "0";
+        let lastOpenDay = "";
+        beforeEach(async () => {
+          lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+          lastOpenDay = one(
+            await client.query<{ d: string }>("select least((now() at time zone 'Asia/Kolkata')::date, a.ends_on)::text as d from academic_sessions a join schools sch on sch.current_session_id = a.id where sch.id = $1", [S1]),
+          ).d;
+          names.first = await makeGroup("house", `Udaigiri ${randomUUID().slice(0, 8)}`, "green");
+          names.second = await makeGroup("house", `Nilgiri ${randomUUID().slice(0, 8)}`, "blue");
+          [first, second, watch] = [0, 1, 2].map(() => new Client({ connectionString: DB_URL })) as [Client, Client, Client];
+          for (const c of [first, second, watch]) {
+            assertLocalDatabase(c);
+            await c.connect();
+          }
+        });
+        afterEach(async () => {
+          for (const c of [first, second]) await c.query("rollback").catch(() => undefined);
+          for (const c of [first, second, watch]) await c.end();
+          await client.query("begin");
+          await client.query("set local session_replication_role = replica");
+          await client.query("delete from events where id > $1::bigint", [lastEvent]);
+          await client.query("commit");
+          await client.query("delete from house_points where group_id = any($1::uuid[])", [[names.first, names.second]]);
+          await client.query("delete from student_groups where id = any($1::uuid[])", [[names.first, names.second]]);
+        });
+        const asAdmin = async (c: Client) => {
+          await c.query("begin");
+          await c.query("set local role authenticated");
+          await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: ADM, role: "authenticated" })]);
+        };
+        // The made-up year is stretched only inside a transaction that rolls back (yearReachesAhead()), and these saves
+        // are kept: from the day after the year ends, they are for its last day.
+        const save = async (c: Client, house: string, key: string) => c.query<{ n: number }>(GIVE, [S1, list([[house, 20]]), key, "Inter-house quiz", lastOpenDay]);
+        /** The second call, once it is seen waiting for the first one's transaction; what it answered, or its hint. */
+        const waitsThen = async (call: () => Promise<{ rows: { n: number }[] }>, letGo: () => Promise<unknown>) => {
+          const pid = one(await second.query<{ pid: number }>("select pg_backend_pid() as pid")).pid;
+          let done = false;
+          const answer = call()
+            .then(
+              (r) => r.rows[0]!.n as number | string,
+              (e: PgError) => e.hint ?? e.code ?? "error",
+            )
+            .finally(() => {
+              done = true;
+            });
+          let waited = false;
+          while (!done && !waited) {
+            waited = one(await watch.query<{ held: boolean }>("select coalesce(wait_event_type = 'Lock', false) as held from pg_stat_activity where pid = $1", [pid])).held;
+            if (!waited) await new Promise((resolve) => setTimeout(resolve, 20));
+          }
+          await letGo();
+          return { waited, answer: await answer };
+        };
+        const kept = async () => (await client.query<{ group_id: string; points: number }>("select group_id, points from house_points where group_id = any($1::uuid[])", [[names.first, names.second]])).rows;
+
+        it("the admin saves 20 for Udaigiri, sees it should be Nilgiri, and saves again before the first has answered: the second waits and is refused, and only Udaigiri has 20", async () => {
+          const key = randomUUID();
+          await asAdmin(first);
+          await save(first, names.first, key);
+          await asAdmin(second);
+          expect(await waitsThen(() => save(second, names.second, key), () => first.query("commit"))).toEqual({ waited: true, answer: "house_points_saved" });
+          await second.query("rollback");
+          expect(await kept()).toEqual([{ group_id: names.first, points: 20 }]);
+        });
+
+        it("the same save pressed twice at once is kept once: the second waits and answers as the first", async () => {
+          const key = randomUUID();
+          await asAdmin(first);
+          expect(one(await save(first, names.first, key)).n).toBe(1);
+          await asAdmin(second);
+          expect(await waitsThen(() => save(second, names.first, key), () => first.query("commit"))).toEqual({ waited: true, answer: 1 });
+          await second.query("commit");
+          expect(await kept()).toEqual([{ group_id: names.first, points: 20 }]);
+        });
+
+        it("points for a house another admin is closing at that moment wait for the closing, and are refused", async () => {
+          await asAdmin(first);
+          await first.query("update student_groups set closed_on = $2 where id = $1", [names.first, await day(0)]);
+          await asAdmin(second);
+          expect(await waitsThen(() => save(second, names.first, randomUUID()), () => first.query("commit"))).toEqual({ waited: true, answer: "student_group_closed" });
+          await second.query("rollback");
+          expect(await kept()).toEqual([]);
+        });
+      });
+
+      it("points are a whole number up to 1000, or down to -1000: 0, no number, 1001 and an empty list are refused", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          for (const n of [0, null, 1001, -1001]) expect(await giveHint([[w.nilgiri, 5], [w.udaigiri, n]]), String(n)).toBe("house_points_amount");
+          expect(await giveHint([])).toBe("house_points_amount");
+          expect(await hintFrom(GIVE, [S1, JSON.stringify({ house: w.udaigiri, points: 5 }), randomUUID(), null, null])).toBe("house_points_amount");
+          expect(await giveHint([[w.udaigiri, 1000]])).toBe("no error");
+          expect(await giveHint([[w.udaigiri, -1000]])).toBe("no error");
+          expect(await totals()).toEqual({ Udaigiri: 0, Nilgiri: 0 });
+        });
+      });
+
+      it("the day is one of this academic year, up to today: tomorrow and the last day of last year are refused; what last year left on record is in nobody's total", async () => {
+        await inTx(async (as) => {
+          const w = await points(as);
+          const starts = one(await client.query<{ d: string; before: string }>("select starts_on::text as d, (starts_on - 1)::text as before from academic_sessions a join schools sch on sch.current_session_id = a.id where sch.id = $1", [S1]));
+          expect(await giveHint([[w.udaigiri, 5]], await day(1))).toBe("house_points_day");
+          expect(await giveHint([[w.udaigiri, 5]], starts.before)).toBe("house_points_day");
+          expect(await giveHint([[w.udaigiri, 5]], starts.d)).toBe("no error");
+          await as(null);
+          await client.query("insert into house_points (school_id, group_id, points, reason, given_on, request_key) values ($1, $2, 400, 'Last year', $3::date, gen_random_uuid())", [S1, w.udaigiri, starts.before]);
+          await as(ADM);
+          expect(await totals()).toEqual({ Udaigiri: 40, Nilgiri: 10 });
+          await as(TPRI);
+          expect(await totals()).toEqual({ Udaigiri: 40 });
+          await as(GPAR);
+          expect(await childsHouse(s.stuPriA)).toBe(40);
+        });
+      });
+
+      it("the academic year ended yesterday and the next one is not made the current one yet: points for today are refused, and points for its last day are kept and counted", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          await as(null);
+          await client.query("update academic_sessions set ends_on = $2::date where id = (select current_session_id from schools where id = $1)", [S1, await day(-1)]);
+          await as(ADM);
+          expect(await giveHint([[w.udaigiri, 5]])).toBe("house_points_day");
+          expect(await totals()).toEqual({ Udaigiri: 0, Nilgiri: 0 });
+          await give([[w.udaigiri, 5]], "Sports Day", await day(-1));
+          expect(await totals()).toEqual({ Udaigiri: 5, Nilgiri: 0 });
+        });
+      });
+
+      it("what the points were for is a short line: spaces around it are dropped, an empty one is none, and one over 120 letters is refused", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          await give([[w.udaigiri, 5]], "  Quiz  ");
+          await give([[w.nilgiri, 5]], "   ");
+          const reasonOf = async (house: string) => one(await client.query<{ r: string | null }>("select reason as r from house_points where group_id = $1", [house])).r;
+          expect(await reasonOf(w.udaigiri)).toBe("Quiz");
+          expect(await reasonOf(w.nilgiri)).toBeNull();
+          expect(await giveHint([[w.udaigiri, 5]], null, "x".repeat(121))).toBe("house_points_reason");
+          expect(await giveHint([[w.udaigiri, 5]], null, "x".repeat(120))).toBe("no error");
+        });
+      });
+
+      it("signed-in people alone run the functions the screens call, nobody runs the sum behind them, and nobody writes to the table", async () => {
+        const can = async (role: string, fn: string) => one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+        for (const fn of ["give_house_points(uuid, jsonb, uuid, text, date)", "take_back_house_points(uuid)", "house_points_totals(uuid)", "parent_child_house_points(uuid)"]) {
+          expect(await can("authenticated", fn), fn).toBe(true);
+          for (const role of ["anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+        }
+        for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, "house_points_this_year(uuid)"), role).toBe(false);
+        const table = async (role: string, what: string) => one(await client.query<{ ok: boolean }>("select has_table_privilege($1, 'public.house_points', $2) as ok", [role, what])).ok;
+        expect(await table("authenticated", "select")).toBe(true);
+        for (const what of ["insert", "update", "delete"]) expect(await table("authenticated", what), what).toBe(false);
+        for (const role of ["anon", "service_role"]) expect(await table(role, "select"), role).toBe(false);
+      });
+    });
+
     it("signed-in people alone run the functions the screens call, and nobody runs the ones behind the rules", async () => {
       const can = async (role: string, fn: string) => one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
       for (const fn of [
