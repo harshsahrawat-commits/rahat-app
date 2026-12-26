@@ -34319,7 +34319,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     // #1814: "admit children" given for one Class, or taken away for one, counted for the whole school here.
-    describe("a child is recorded as left, and the APAAR ID and PEN changed, only by whoever admits children for that child (20261223105000)", () => {
+    describe("a child is recorded as left, and the APAAR ID and PEN changed, only by whoever admits children for that child (20261223115000)", () => {
       const TODAYD = "(now() at time zone 'Asia/Kolkata')::date";
       const dayIs = async (n: number) => one(await client.query<{ d: string }>(`select (${TODAYD} + $1::integer)::text as d`, [n])).d;
       /** On the owner connection: "admit children" given to one person for some Classes, or taken away for them. */
@@ -34356,9 +34356,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ),
         );
       /** On the owner connection: a child on the roll with no Section, admitted to this Class (or to none). */
-      const unplaced = async (level: string | null) => {
+      const unplaced = async (level: string | null, admittedOn = "2026-04-01") => {
         const child = await insStudent(S1, "Meera");
-        await client.query("insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, '2026-04-01', $3)", [S1, child, level]);
+        await client.query("insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, $4, $3)", [S1, child, level, admittedOn]);
         return child;
       };
 
@@ -34714,6 +34714,96 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(TPRI);
           expect(await admits(meera)).toBe(false);
           expect(await setPen(meera)).toBe("child_id_not_allowed");
+        });
+      });
+
+      it("Mrs Rao (teacher), given \"admit children\" for a Class VII Section of the session that ended in March 2026 with no last day, does not handle Meera, just admitted to Class VII", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const old = await insId("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2025-26', '2025-04-01', '2026-03-31') returning id", [S1]);
+          await admitForSection(TSEC, true, await insId("insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, 'A') returning id", [S1, old, s.lvl7]));
+          const meera = await unplaced(s.lvl7);
+          await as(TSEC);
+          expect(await admits(meera)).toBe(false);
+          expect(await setPen(meera)).toBe("child_id_not_allowed");
+        });
+      });
+
+      it("Mr Khan (teacher), whose kind admits only his own children, no longer handles a child who left ten days ago, though the child's place in his group began two days ago and was never closed", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const club = await khansClub();
+          const child = await unplaced(s.lvl7);
+          await place(child, s.secSec, -60, null, "active");
+          await as(ADM);
+          expect(await leave(child, await dayIs(-10))).toBe("no error");
+          await as(null);
+          // As a leaving finds it when the group's place started after the last day: a leaving closes only chosen places.
+          await client.query("set local session_replication_role = replica");
+          await inClub(child, club, -2, null);
+          await client.query("set local session_replication_role = origin");
+          await as(CNS);
+          expect(await admits(child)).toBe(false);
+        });
+      });
+
+      it("A child who left 7-A in March 2026 is no longer handled by last year's Class teacher Mrs Iyer (whose kind admits only her own children) or by Mrs Rao (teacher), given \"admit children\" for last year's 7-A alone, both with no last day; the admin handles the child, and Mrs Gupta (office), who had it taken away for that Section, still does not", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const old = await insId("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2025-26', '2025-04-01', '2026-03-31') returning id", [S1]);
+          const oldA = await insId("insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, 'A') returning id", [S1, old, s.lvl7]);
+          await admitsOwnChildren(TPRI);
+          await nothingElse(TPRI);
+          await classTeacherOf(TPRI, oldA);
+          await admitForSection(TSEC, true, oldA);
+          await admitForSection(OFF, false, oldA);
+          const child = await unplaced(s.lvl7, "2025-06-01");
+          await client.query(
+            `insert into enrollments (school_id, student_id, admission_id, section_id, valid_from, valid_to, status)
+             select $1, $2, a.id, $3, '2025-06-01', '2026-03-20', 'withdrawn' from student_admissions a where a.student_id = $2`,
+            [S1, child, oldA],
+          );
+          const can: Record<string, boolean> = {};
+          for (const [who, uid] of [["Mrs Iyer", TPRI], ["Mrs Rao", TSEC], ["Mrs Gupta", OFF], ["the admin", ADM]] as const) {
+            await as(uid);
+            can[who] = await admits(child);
+          }
+          expect(can).toEqual({ "Mrs Iyer": false, "Mrs Rao": false, "Mrs Gupta": false, "the admin": true });
+        });
+      });
+
+      it("On the session's last day Mrs Iyer (teacher; Class teacher of 7-A), whose kind admits only her own children, and Mrs Rao (teacher), given \"admit children\" for 7-A alone, still handle a child just admitted to Class VII and one who left 7-A; the day after, neither does", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await admitsOwnChildren(TPRI);
+          await nothingElse(TPRI);
+          await classTeacherOf(TPRI, s.secSec);
+          await admitForSection(TSEC, true, s.secSec);
+          const [meera, left] = [await unplaced(s.lvl7), await leaverOf(s.secSec)];
+          for (const [ends, yes] of [[0, true], [-1, false]] as const) {
+            await as(null);
+            await client.query("set local session_replication_role = replica");
+            await client.query(`update academic_sessions set ends_on = ${TODAYD} + $2::integer where id = $1`, [s.sess1, ends]);
+            await client.query("set local session_replication_role = origin");
+            for (const uid of [TPRI, TSEC]) {
+              await as(uid);
+              expect([await admits(meera), await admits(left)]).toEqual([yes, yes]);
+            }
+          }
+        });
+      });
+
+      it("Mr Khan (teacher of a small group from 7-A), whose kind admits only his own children, does not handle a child about to join 7-B, though an old place in his group was never closed", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const club = await khansClub();
+          const child = await unplaced(s.lvl7);
+          await place(child, await sevenB(), 30, null, "active");
+          await client.query("set local session_replication_role = replica");
+          await inClub(child, club, -2, null);
+          await client.query("set local session_replication_role = origin");
+          await as(CNS);
+          expect(await admits(child)).toBe(false);
         });
       });
 

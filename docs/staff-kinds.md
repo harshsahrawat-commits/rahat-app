@@ -300,12 +300,13 @@ register opens for whoever takes that Section's attendance.
   `pupils.admit`. Making the record, the admission and the first place needs it anywhere in
   the school; recording a leaving, taking an admission back, the APAAR ID and PEN, the
   transfer package and the UDISE+ mark need it for that child (`children_i_admit()`, migration
-  `20261223105000`, #1814): given or taken away for some Classes, it counts by the Section the
+  `20261223115000`, #1814): given or taken away for some Classes, it counts by the Section the
   child sits in today, else the last one of their newest stay at the school, else the one they
   are to join, else the Class they were admitted to. A kind that reaches only its own
   children counts the Class teacher of that Section and whoever teaches a group the child was
-  in on their last day there or is still in; before a first Section, whoever is Class teacher
-  of or teaches a Section of the Class admitted to, until that Section's session ends. A child's personal details are to be corrected by the parents alone, and
+  in on their last day there or, while still admitted, is in now; before a first Section, whoever is Class teacher
+  of or teaches a Section of the Class admitted to. These, and the permission given for one
+  Section, last until that Section's session ends. A child's personal details are to be corrected by the parents alone, and
   blood group and health conditions also by the medical room's teacher, nurse or doctor (the
   owner, 5 December 2026, audit F-001, F-003, F-025). The database refuses everyone else
   since migration `20261221200000`; the parents' own screen is not built yet.

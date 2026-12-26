@@ -5,7 +5,7 @@
  * families' notices waiting for the office to record. The admin and the
  * principal read every staff notice of the school. A family's is read by
  * whoever admits that child, and the principal reads every family's
- * (migrations 20261130120000 and 20261223105000), so a family's notice is
+ * (migrations 20261130120000 and 20261223115000), so a family's notice is
  * listed only for whoever admits the child, and only while the child is
  * admitted. And the day-after cards about a member of staff whose last day
  * has passed (readLeaverCards()).

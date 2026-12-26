@@ -1,4 +1,4 @@
--- The way back from 20261223105000_leaving_and_ids_only_for_children_you_admit.sql:
+-- The way back from 20261223115000_leaving_and_ids_only_for_children_you_admit.sql:
 -- puts back the ten functions and five table rules as they were, then drops
 -- the three children_i_admit helpers. It brings #1814 back. Revert the app
 -- first, all three places that ask them: the child's page

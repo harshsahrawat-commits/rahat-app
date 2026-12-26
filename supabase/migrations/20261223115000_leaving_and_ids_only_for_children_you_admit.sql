@@ -16,7 +16,7 @@
 --
 -- Each function below is its newest version with only its "who may" lines
 -- changed; grants and comments stay. Its reverse is
--- supabase/reverse/20261223105000_leaving_and_ids_only_for_children_you_admit.sql.
+-- supabase/reverse/20261223115000_leaving_and_ids_only_for_children_you_admit.sql.
 
 set lock_timeout = '10s';
 
@@ -30,9 +30,12 @@ set lock_timeout = '10s';
 -- else the Class they were admitted to. For a kind of staff that reaches only
 -- its own children, that means the Class teacher of that Section and whoever
 -- teaches a group the child was in on their last day there (the first day, for
--- a place still to come) or is still in, never the whole Section a group is drawn from; and
+-- a place still to come) or, while still
+-- admitted, is in now, never the whole Section a group is drawn from; and
 -- for a child admitted to a Class with no Section yet, whoever is Class teacher
--- of, or teaches, a Section of that Class.
+-- of, or teaches, a Section of that Class. All of this, and a permission given
+-- for one Section, lasts only until that Section's session ends; a permission
+-- taken away for a Section stays taken away.
 
 create or replace function public.children_i_admit()
 returns setof uuid
@@ -41,18 +44,22 @@ language sql stable security definer set search_path = '' as $$
   abil as (select * from public.my_abilities('pupils.admit')),
   resp as (select * from public.my_responsibilities()),
   my_groups as (select public.groups_i_teach() as id),
-  -- The Classes of the Sections they are Class teacher of, or teach, until the
-  -- Section's session ends: a Class teacher post is given no last day, and the
-  -- Class goes on when the Section does not.
-  my_classes as (
-    select sec.school_id, sec.class_level_id
+  -- The Sections whose session has not ended. A Class teacher post and a
+  -- permission given for one Section are often given no last day, and the Class
+  -- goes on when the Section does not, so neither brings a child past that day.
+  live as (
+    select sec.id, sec.school_id, sec.class_level_id
       from public.sections sec
       join public.academic_sessions ses on ses.id = sec.session_id and ses.school_id = sec.school_id
-     cross join (select (now() at time zone 'Asia/Kolkata')::date as day) d
-     where d.day <= ses.ends_on
-       and (sec.id in (select x.section_id from resp x where x.code = 'class_teacher')
-            or sec.id in (select gs.section_id from public.teaching_group_sections gs
-                           where gs.teaching_group_id in (select g.id from my_groups g)))
+     where (now() at time zone 'Asia/Kolkata')::date <= ses.ends_on
+  ),
+  -- The Classes of the Sections they are Class teacher of, or teach.
+  my_classes as (
+    select l.school_id, l.class_level_id
+      from live l
+     where l.id in (select x.section_id from resp x where x.code = 'class_teacher')
+        or l.id in (select gs.section_id from public.teaching_group_sections gs
+                     where gs.teaching_group_id in (select g.id from my_groups g))
   ),
   today as (select (now() at time zone 'Asia/Kolkata')::date as day),
   placed as (
@@ -66,13 +73,13 @@ language sql stable security definer set search_path = '' as $$
   -- belong: the open or newest one, one entered in error only when there is
   -- no other.
   rest as (
-    select stu.id, stu.school_id, me.codes, me.reach, me.is_admin, place.section_id, place.on_day,
+    select stu.id, stu.school_id, me.codes, me.reach, me.is_admin, place.section_id, place.on_day, adm.left_on,
            coalesce(place.class_level_id, adm.class_level_id) as class_level_id
       from public.students stu
       join me on me.school_id = stu.school_id
      cross join today
       left join lateral (
-        select a.id, a.class_level_id
+        select a.id, a.class_level_id, a.left_on
           from public.student_admissions a
          where a.student_id = stu.id and a.school_id = stu.school_id
          order by (a.entered_in_error_at is not null), a.admitted_on desc, a.id
@@ -109,12 +116,13 @@ language sql stable security definer set search_path = '' as $$
                  select 1 from abil a
                   where a.school_id = r.school_id and a.given
                     and (a.scope = 'school' or r.class_level_id = any(a.class_level_ids)
-                         or a.section_id = r.section_id
-                         -- Given for one Section, and the child has none yet: they may still be placed in it.
-                         or (r.section_id is null and exists (
-                               select 1 from public.sections sec
-                                where sec.id = a.section_id and sec.school_id = r.school_id
-                                  and sec.class_level_id = r.class_level_id))))
+                         -- Given for one Section: the child's own, or, for a child with none
+                         -- yet, one of their Class, where they may still be placed.
+                         or exists (
+                           select 1 from live l
+                            where l.id = a.section_id and l.school_id = r.school_id
+                              and (l.id = r.section_id
+                                   or (r.section_id is null and l.class_level_id = r.class_level_id)))))
                or ('pupils.admit' = any(r.codes) and (
                  (r.reach = 'school' and not exists (
                    select 1 from resp x where x.school_id = r.school_id and x.code = 'in_charge'))
@@ -127,14 +135,19 @@ language sql stable security definer set search_path = '' as $$
                      select 1 from my_classes c where c.school_id = r.school_id and c.class_level_id = r.class_level_id)
                    else exists (
                        select 1 from resp x
-                        where x.school_id = r.school_id and x.code = 'class_teacher' and x.section_id = r.section_id)
+                        where x.school_id = r.school_id and x.code = 'class_teacher' and x.section_id = r.section_id
+                          and x.section_id in (select l.id from live l))
                      or exists (
                        select 1 from public.subject_enrollments se
                         where se.student_id = r.id and se.school_id = r.school_id and se.status = 'active'
                           and se.teaching_group_id in (select g.id from my_groups g)
-                          -- One still open counts whatever its first day: withdraw_student() ends the
-                          -- Section's place first, and the admission it writes next closes the group's.
-                          and (se.valid_to is null or r.on_day between se.valid_from and se.valid_to))
+                          -- A group of that Section: a leaving can leave an old place in a group open.
+                          and exists (select 1 from public.teaching_group_sections gs
+                                       where gs.teaching_group_id = se.teaching_group_id and gs.section_id = r.section_id)
+                          and (r.on_day between se.valid_from and coalesce(se.valid_to, r.on_day)
+                               -- While the child is still admitted, one still open counts whatever its first
+                               -- day: withdraw_student() ends the Section's place before the admission.
+                               or (se.valid_to is null and r.left_on is null)))
                  end)
                ))
              )
