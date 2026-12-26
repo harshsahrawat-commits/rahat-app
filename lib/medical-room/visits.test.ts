@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayCount, dayInIndia, daysAround, dayShown, endingLine, familyLine, momentOn, REASON_WORDS, reasonLine, VISIT_REASONS } from "./visits";
+import { dayCount, dayInIndia, daysAround, dayShown, endingElsewhere, endingLine, familyLine, momentOn, REASON_WORDS, reasonLine, VISIT_REASONS } from "./visits";
 
 // 22 December 2026 in India; 10:40 there is 05:10 UTC.
 const TODAY = "2026-12-22";
@@ -22,6 +22,7 @@ describe("a child's visit to the medical room, in words", () => {
   it("Kabir with a fever is still in the medical room, then sent home at 11:40", () => {
     const kabir = { came_at: CAME, outcome: null, left_at: null };
     expect(endingLine(kabir, TODAY)).toBe("Still in the medical room");
+    expect(endingElsewhere(kabir, TODAY)).toBe("Not yet marked as back in class or sent home");
     expect(endingLine({ ...kabir, outcome: "sent_home", left_at: "2026-12-22T06:10:00+00:00" }, TODAY)).toBe("Sent home, 11:40 am");
   });
 

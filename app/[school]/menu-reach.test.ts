@@ -50,6 +50,7 @@ describe("the side menu's places", () => {
       keepsFees: false,
       keepsTransport: false,
       keepsLibrary: false,
+      opensMedicalRoom: false,
       arrangesCover: false,
       entersTimetable: false,
       followsBoard: false,
@@ -160,6 +161,18 @@ describe("the side menu's places", () => {
     expect(await moduleOff.reach).toMatchObject({ keepsTransport: false });
   });
 
+  it("gives Medical room to Ms Joseph, who works in the medical room of this school, and to the admin, who only reads it; not to a nurse of another school or a teacher", async () => {
+    const works = (school: string) => ({ "rpc.notice_audiences": NONE, "rpc.schools_i_record_health": { data: [school], error: null } });
+    expect(await read(works("school-dev"), { role: "custom", codes: ["health.manage"] }).reach).toMatchObject({ opensMedicalRoom: true });
+    expect(await read(works("school-other"), { role: "custom", codes: ["health.manage"] }).reach).toMatchObject({ opensMedicalRoom: false });
+    // Reading a child's health is not working in the medical room: the database's answer decides, not the tick.
+    const teacher = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_record_health": NONE }, { role: "teacher", codes: ["health.see", "health.manage"] });
+    expect(await teacher.reach).toMatchObject({ opensMedicalRoom: false });
+    const failed = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_record_health": FAILED }, { role: "custom", codes: ["health.manage"] });
+    expect(await failed.reach).toMatchObject({ opensMedicalRoom: false });
+    expect(await read({ "rpc.notice_audiences": NONE }, { role: "admin", codes: [] }).reach).toMatchObject({ opensMedicalRoom: true });
+  });
+
   it("gives Cover to whoever arranges cover for a Section of this school, and not for a Section of another school of theirs", async () => {
     const arranges = { data: ["section-here"], error: null };
     const here = read({ "rpc.notice_audiences": NONE, "rpc.sections_i_arrange": arranges, "sections.select": SOME }, { role: "teacher" });
@@ -229,6 +242,7 @@ describe("the side menu's places", () => {
       keepsFees: false,
       keepsTransport: false,
       keepsLibrary: false,
+      opensMedicalRoom: false,
       arrangesCover: false,
       entersTimetable: false,
       followsBoard: false,

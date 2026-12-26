@@ -67,6 +67,20 @@ export function endingLine(visit: { outcome: string | null; left_at: string | nu
   return time ? VISIT_COPY.endedAt(OUTCOME_WORDS[visit.outcome], time) : OUTCOME_WORDS[visit.outcome];
 }
 
+/**
+ * What everyone but the medical room reads while nobody has written how
+ * today's visit ended. Never "Still in the medical room", which the medical
+ * room's own page says: when the nurse forgets to finish a visit, a mother
+ * would read that in the evening with the child at home beside her, and a
+ * Class teacher with him back at his desk.
+ */
+export const NOT_ENDED = "Not yet marked as back in class or sent home";
+
+/** endingLine() for those readers, on a home page or the child's page. */
+export function endingElsewhere(visit: Parameters<typeof endingLine>[0], today: string): string {
+  return !isVisitOutcome(visit.outcome) && dayInIndia(visit.came_at) === today ? NOT_ENDED : endingLine(visit, today);
+}
+
 /** What the family hears of a visit, when that is not simply all of it; null when it is, and for a wrong entry. */
 export function familyLine(visit: { told_family: boolean; outcome: string | null; in_error_at: string | null }): string | null {
   if (visit.told_family || visit.in_error_at) return null;

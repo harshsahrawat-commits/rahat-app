@@ -1,16 +1,17 @@
 // User journeys of people joining, moving within and leaving the school
-// (docs/user-journeys.md, journeys 7, 11, 35 and 17): a new family applies on
-// the public admission form and the office admits the child, the admin adds a
-// new teacher who signs in, the admin adds a Section and plans a child's move
-// into it from tomorrow, and a leaving teacher's handover notes reach the
-// admin and wait for the new teacher who takes her work. What each expects comes from
-// decisions already recorded (docs/admissions.md, docs/staff-kinds.md,
+// (docs/user-journeys.md, journeys 7, 11, 26, 35 and 17): a new family applies
+// on the public admission form and the office admits the child, the admin adds
+// a new teacher who signs in, a new nurse writes a child's visit to the medical
+// room, the admin adds a Section and plans a child's move into it from
+// tomorrow, and a leaving teacher's handover notes reach the admin and wait for
+// the new teacher who takes her work. What each expects comes from decisions
+// already recorded (docs/admissions.md, docs/staff-kinds.md,
 // docs/school-architecture.md, docs/leaving.md), never from what the code
 // happens to do.
 //
 // This file runs last of all (Playwright takes the files in the order of
 // their names, and "welcome" comes after every other): it adds a child to 4-A
-// and teachers to the staff, and gives Sunita a last day, and the journeys
+// and teachers and a nurse to the staff, and gives Sunita a last day, and the journeys
 // before it count the children of 4-A, the teachers free for a substitution
 // and Sunita's classes as the sample school has them; journey 35 adds 4-B and
 // plans Diya's move there for tomorrow, so it comes after 7, which admits
@@ -18,7 +19,7 @@
 // school, or gives one a last day, goes here, and journey 17, which ends
 // Sunita's work, stays the last of all.
 import { testLimit } from "../lib/test-time";
-import { SCHOOL, expect, pdfWords, spoken, step, test, today, walks } from "./kit";
+import { PEOPLE, SCHOOL, expect, pdfWords, spoken, step, test, today, walks } from "./kit";
 
 test("7. A new family applies and the office admits the child: Omkar opens admissions, the Guptas apply for Class IV, and Vihaan joins 4-A's attendance register", async ({ cast }) => {
   walks(
@@ -162,6 +163,103 @@ test("11. A new teacher joins and signs in: Anita adds Ravi Kumar as a TGT who t
   await step("Finish: School set-up tells Ravi the page is for the school's admin", async () => {
     await teacher.goto(`${SCHOOL}/admin`);
     await expect(teacher.getByRole("heading", { level: 1, name: "This page is for the school's admin." })).toBeVisible();
+  });
+});
+
+test("26. A child's visit to the medical room reaches his family: Ms Joseph, the new nurse, writes Aarav's headache and sends him home; Pooja, his mother, reads it each time it changes, and Tarun, his Class teacher, is told", async ({ cast }) => {
+  walks("/[school]/admin/staff/add", "/[school]/medical-room", "/parent", "/parent/children/[studentId]", "/[school]", "/[school]/students/[studentId]");
+  const nurse = { name: "Ms Joseph", email: "ms.joseph@dev-school.test" };
+  const child = "Aarav Test";
+
+  // The sample school has no nurse, so Anita (admin) adds one: people of the kind Medical look after the medical room (docs/staff-kinds.md).
+  const anita = await cast.as("anita");
+  await step("Step 1: Anita adds Ms Joseph, whose account kind is Medical", async () => {
+    await anita.goto(`${SCHOOL}/admin/staff/add`);
+    const add = anita.getByRole("region", { name: "Add person" });
+    await add.getByRole("combobox", { name: /^Account kind/ }).selectOption({ label: "Medical" });
+    await add.getByRole("textbox", { name: /^Full name/ }).fill(nurse.name);
+    await add.getByRole("textbox", { name: /^Email address/ }).fill(nurse.email);
+    await add.getByRole("button", { name: "Add person" }).click();
+    await expect(add.getByText(new RegExp(`^Added ${nurse.name}\\. Their sign-in is ready`))).toBeVisible();
+  });
+
+  const joseph = await cast.asNewcomer(nurse.name, nurse.email);
+  await step("Step 2: Ms Joseph opens Medical room from her side menu, finds Aarav and reads his allergies, his conditions and his mother's phone before writing anything", async () => {
+    // The Medical room's plan (Harsh, 22 December 2026), check 2. The facts are the sample school's, as journey 16 reads them.
+    await joseph.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: "Medical room", exact: true }).click();
+    await expect(joseph.getByRole("heading", { level: 1, name: "Medical room" })).toBeVisible();
+    await joseph.getByRole("searchbox", { name: "Child" }).fill("Aarav");
+    await joseph.getByRole("button", { name: "Find", exact: true }).click();
+    await joseph.getByRole("link", { name: `Write a visit for ${child}` }).click();
+    await expect(joseph.getByRole("heading", { level: 2, name: child })).toBeVisible();
+    for (const fact of ["Peanuts", "Mild asthma", `${PEOPLE.pooja.name} (Mother), 9800000001`]) {
+      await expect(joseph.getByRole("main").getByText(fact, { exact: true })).toBeVisible();
+    }
+  });
+
+  await step("Step 3: Ms Joseph writes his headache, water and rest; he is still in the medical room", async () => {
+    await joseph.getByRole("radio", { name: "Headache", exact: true }).check();
+    await joseph.getByRole("textbox", { name: "Given", exact: true }).fill("Water and rest");
+    // The school has not allowed private visits, so there is nothing to untick (Harsh, 22 December 2026).
+    await expect(joseph.getByText("This child's family is told of every visit.", { exact: true })).toBeVisible();
+    await expect(joseph.getByRole("checkbox", { name: "Tell family" })).toHaveCount(0);
+    await joseph.getByRole("button", { name: "Save visit" }).click();
+    const here = joseph.getByRole("region", { name: "Not finished" }).getByRole("listitem").filter({ hasText: child });
+    await expect(here.getByText("Headache", { exact: true })).toBeVisible();
+    await expect(here.getByText(/^Since \d{1,2}:\d{2} [ap]m$/)).toBeVisible();
+  });
+
+  // Each visit is told to the family as it is written, and the sample school allows no private visits (the plan, checks 3 to 5).
+  const pooja = await cast.as("pooja");
+  const line = (words: string) => pooja.getByRole("region", { name: "For your information" }).getByRole("listitem").filter({ hasText: words });
+  await step("Step 4: Pooja reads on her home page that Aarav went to the medical room, why, what he was given, and that he is not yet marked as back in class or sent home", async () => {
+    await pooja.goto("/parent");
+    await expect(
+      line(`${child} went to the medical room`).getByText(/^Headache · Given: Water and rest · Came \d{1,2}:\d{2} [ap]m · Not yet marked as back in class or sent home$/),
+    ).toBeVisible();
+  });
+
+  await step("Step 5: Ms Joseph finishes the visit, sent home, and nobody is left in the medical room", async () => {
+    await joseph.getByRole("button", { name: `Finish: ${child}` }).click();
+    await joseph.getByRole("radio", { name: "Sent home", exact: true }).check();
+    await joseph.getByRole("button", { name: "Save visit" }).click();
+    await expect(joseph.getByText("Nobody is in the medical room.")).toBeVisible();
+    const row = joseph.getByRole("region", { name: "Visits today" }).getByRole("row").filter({ hasText: child });
+    await expect(row.getByText(/^Sent home, \d{1,2}:\d{2} [ap]m$/)).toBeVisible();
+    await expect(row.getByText(nurse.name, { exact: true })).toBeVisible();
+  });
+
+  await step("Step 6: Pooja's line now says Aarav was sent home, and Open visit brings her to the visit on his page, with Ms Joseph's name", async () => {
+    // As on a slow phone: she presses before any section of his page has come, and the attendance, above the visit,
+    // comes last and pushes it down.
+    await pooja.route(/\/api\/parent\/children\/[^/]+\/.+/, async (route) => {
+      const wait = route.request().url().includes("/attendance") ? 5000 : 3000;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      await route.continue();
+    });
+    await pooja.goto("/parent");
+    await expect(line(`${child} went to the medical room`)).toHaveCount(0);
+    await line(`${child} was sent home from the medical room`).getByRole("link", { name: /^Open visit/ }).click();
+    const visit = pooja.getByRole("region", { name: "Medical room" }).getByRole("listitem").first();
+    await expect(visit.getByText("Headache", { exact: true })).toBeVisible();
+    await expect(visit.getByText("Given: Water and rest", { exact: true })).toBeVisible();
+    await expect(visit.getByText(/^Sent home, \d{1,2}:\d{2} [ap]m$/)).toBeVisible();
+    await expect(visit.getByText(`Written by ${nurse.name}`)).toBeVisible();
+    await expect(pooja.getByRole("region", { name: "Attendance" }).getByRole("status")).toHaveCount(0);
+    await expect(visit).toBeInViewport();
+  });
+
+  // Tarun (teacher; Class teacher of 4-A) hears of it as he hears of a health change (Harsh, 21 December 2026, the
+  // families-own-details plan, Q1 a); only the medical room writes a visit (audit F-003).
+  const tarun = await cast.as("tarun");
+  await step("Finish: Tarun reads it under For your information and on Aarav's page, and has no Medical room in his side menu", async () => {
+    await tarun.goto(SCHOOL);
+    const told = tarun.getByRole("region", { name: "For your information" }).getByRole("listitem").filter({ hasText: `${child} was sent home from the medical room` });
+    await expect(told.getByText(/^Headache · /)).toBeVisible();
+    await expect(tarun.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: "Medical room", exact: true })).toHaveCount(0);
+    await told.getByRole("link", { name: /^Open record/ }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: child })).toBeVisible();
+    await expect(tarun.getByRole("main").getByText(/Water and rest/)).toBeVisible();
   });
 });
 
