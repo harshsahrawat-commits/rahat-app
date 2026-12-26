@@ -80128,7 +80128,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("lost book: found after the family has paid it, paid a part of it, or says it has paid, they are asked for no more, and what they paid stays for the school to settle; it goes by itself when that payment falls through", async () => {
-      for (const [how, amount, standing] of [["paid", 150, "paid"], ["paid", 40, "paid"], ["said", 60, "waiting"]] as const) {
+      // A payment falls through in three ways: Accounts cancels it, the bank returns the cheque, or Accounts does not find what the family says it paid.
+      for (const [how, amount, standing] of [["paid", 150, "paid"], ["cheque", 40, "paid"], ["said", 60, "waiting"]] as const) {
         const now = `${how} ${amount}`;
         await inTx(async (as) => {
           const { session } = await feesWithPlan();
@@ -80136,19 +80137,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await lostLibrary(as);
           await issue("3001", { child: s.stuPriA });
           await client.query(LOST, [await copy("3001"), 150]);
-          await as(how === "paid" ? FEEACC2 : GPAR);
+          await as(how === "said" ? GPAR : FEEACC2);
           const line = (await lostInFees(session))[0]!;
           if (how === "paid") await client.query(PAY, payIt(session, line, amount));
+          else if (how === "cheque") await client.query(PAY.replace("'cash', null", "'cheque', '482913'"), payIt(session, line, amount));
           else await client.query(`select * from fees_claim_payment($1, $2, $3, 'upi', '412345678901', ${TODAY}, $4::jsonb)`, [S1, s.stuPriA, session, JSON.stringify([{ head_id: line.head_id, month: line.month, amount }])]);
           await as(LIBN);
           await client.query(FOUND, [await copy("3001")]);
-          const held = how === "paid" ? "0.00" : `${amount}.00`;
+          const held = how === "said" ? `${amount}.00` : "0.00";
           expect(await owed(), now).toEqual([["3001", "lost", null, "150.00", held, standing]]);
           expect(await hintFrom(WAIVE, [(await lostFee("3001")).fee_id, "Found"]), now).toBe("library_fee_settled");
           await as(FEEACC2);
           expect(await lostInFees(session), now).toMatchObject([{ due: `${amount}.00` }]);
-          // The bank returns the cheque, or Accounts does not find the payment.
-          if (how === "paid") await client.query(`select * from fees_cancel_payment((select id from fee_payments where school_id = $1), 'cancelled', ${TODAY}, 'The bank returned it', $2)`, [S1, createHash("sha256").update(randomUUID()).digest("hex")]);
+          if (how !== "said") await client.query(`select * from fees_cancel_payment((select id from fee_payments where school_id = $1), $3, ${TODAY}, $4, $2)`, [S1, createHash("sha256").update(randomUUID()).digest("hex"), ...(how === "cheque" ? ["returned", "Funds insufficient"] : ["cancelled", "Typed for the wrong child"])]);
           else await client.query("select fees_claim_not_received((select id from fee_pay_claims where school_id = $1), 'Not in the bank')", [S1]);
           expect(await lostInFees(session), now).toEqual([]);
           await as(LIBN);
@@ -80158,8 +80159,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       }
     });
 
-    it("lost book: once Aarav's part-paid book is found, neither Accounts nor his family can pay the rest of it from a page left open, not even after that payment is cancelled or not found", async () => {
-      for (const how of ["paid", "said"] as const) {
+    it("lost book: once Aarav's part-paid book is found, neither Accounts nor his family can pay the rest of it from a page left open, not even after that payment is cancelled, returned by the bank or not found", async () => {
+      for (const how of ["paid", "cheque", "said"] as const) {
         await inTx(async (as) => {
           const { session } = await feesWithPlan();
           await client.query("insert into fee_pay_settings (school_id, upi_on, upi_id, upi_name) values ($1, true, 'school@okbank', 'NextGen')", [S1]);
@@ -80171,6 +80172,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const claim = (reference: string, amount: number) => [S1, s.stuPriA, session, reference, JSON.stringify([{ head_id: line.head_id, month: line.month, amount }])];
           const CLAIM = `select * from fees_claim_payment($1, $2, $3, 'upi', $4, ${TODAY}, $5::jsonb)`;
           if (how === "paid") await client.query(PAY, payIt(session, line, 40));
+          else if (how === "cheque") await client.query(PAY.replace("'cash', null", "'cheque', '482913'"), payIt(session, line, 40));
           else {
             await as(GPAR);
             await client.query(CLAIM, claim("412345678901", 40));
@@ -80184,10 +80186,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(await hintFrom(CLAIM, claim("512345678901", amount)), `${how}: ${amount} said to be paid`).toBe("fees_pay_too_much");
           };
           // While the ₹40 they say they paid waits, the window may still take that ₹40 itself, as Fees does for any line, and never more.
-          for (const amount of how === "paid" ? [110, 1] : [110, 41]) await refused(amount);
+          for (const amount of how === "said" ? [110, 41] : [110, 1]) await refused(amount);
           await as(FEEACC2);
           expect(await lostInFees(session), how).toMatchObject([{ due: "40.00" }]);
-          if (how === "paid") await client.query(`select * from fees_cancel_payment((select id from fee_payments where school_id = $1), 'cancelled', ${TODAY}, 'The bank returned it', $2)`, [S1, createHash("sha256").update(randomUUID()).digest("hex")]);
+          if (how !== "said") await client.query(`select * from fees_cancel_payment((select id from fee_payments where school_id = $1), $3, ${TODAY}, $4, $2)`, [S1, createHash("sha256").update(randomUUID()).digest("hex"), ...(how === "cheque" ? ["returned", "Funds insufficient"] : ["cancelled", "Typed for the wrong child"])]);
           else await client.query("select fees_claim_not_received((select id from fee_pay_claims where school_id = $1), 'Not in the bank')", [S1]);
           for (const amount of [40, 1]) await refused(amount);
           await as(FEEACC2);
