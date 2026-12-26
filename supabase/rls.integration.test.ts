@@ -13810,9 +13810,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     it("the admin may do the office's work but is not asked to: my_own_codes leaves out what only the admin holds (#1025, #1051)", async () => {
       const ownOf = async (uid: string) =>
         one(await asUser(uid, (c) => c.query<{ c: string[] }>("select my_own_codes($1) as c", [S1]))).c;
-      // This admin is in the Office, as a school's first admin is from the start, and everyone in the Office is asked to
-      // admit children (Harsh, 26 December 2026, 20261226120000); an admin outside it is not, below.
-      expect(await ownOf(ADM)).toEqual(["setup.manage", "staff.manage", "pupils.admit"]);
+      expect(await ownOf(ADM)).toEqual(["setup.manage", "staff.manage"]);
       // For everyone else it is my_codes itself.
       for (const uid of [OFF, TPRI, HOD, ALLOT, ACC, MED, LEFT, P2]) {
         expect(await ownOf(uid), uid).toEqual(await codesOf(uid));
@@ -43588,7 +43586,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         [S1, staff, scope, levels],
       );
     const codes = async () => one(await client.query<{ c: string[] }>("select my_codes($1) as c", [S1])).c;
-    const asked = async () => one(await client.query<{ c: string[] }>("select my_own_codes($1) as c", [S1])).c.includes("pupils.admit");
+    const ownCodes = async () => one(await client.query<{ c: string[] }>("select my_own_codes($1) as c", [S1])).c;
+    const asked = async () => (await ownCodes()).includes("pupils.admit");
     const admitted = async () => (await client.query<{ id: string }>("select id from children_i_admit() as c(id) order by id")).rows.map((r) => r.id);
     const inScope = async () => (await client.query<{ id: string }>("select id from children_in_scope('pupils.admit') as c(id) order by id")).rows.map((r) => r.id);
     const everyChild = async () => (await client.query<{ id: string }>("select id from students where school_id = $1 order by id", [S1])).rows.map((r) => r.id);
@@ -43675,30 +43674,50 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("Anita (admin) is asked about admissions and a child leaving while she is in the Office, and outside it only while nobody in the Office can sign in, so a family's leaving notice always asks somebody (#1826)", async () => {
+    // The coordinator, 26 December 2026, keeping #1025: the admin may do the Office's work and is asked to only when nobody else in it can.
+    it("Anita (a school's first admin, in the Office from the start) is not asked about admissions and a child leaving while Mrs Gupta (office clerk) is in it, only Mrs Gupta is; from the day Mrs Gupta has left, Anita is, so a family's leaving notice always asks somebody (#1826)", async () => {
       await inTx(async (as) => {
         await as(null);
         const anita = await staffOf(ADM);
         const gupta = await staffOf(OFF);
-        await client.query("delete from department_members where staff_id = $1", [gupta]);
+        await client.query("delete from department_members where staff_id = any($1)", [[anita, gupta]]);
+        await inOffice(anita, -5);
         await onlyInOffice(anita);
+        const place = await inOffice(gupta, -5);
         await as(ADM);
-        expect(await asked()).toBe(true);
-
-        // Mrs Gupta (office) takes the Office over.
-        await as(null);
-        await inOffice(gupta);
-        await onlyInOffice(gupta);
-        await as(ADM);
-        expect(await asked()).toBe(false);
+        // She may do it all the same.
+        expect(await codes()).toContain("pupils.admit");
+        expect(await admitted()).toEqual(await everyChild());
+        const before = await ownCodes();
+        expect(before).toEqual(["setup.manage", "staff.manage"]);
         await as(OFF);
         expect(await asked()).toBe(true);
 
-        // Mr Das (front desk) has not signed in yet, and is the only one left in it.
+        // Mrs Gupta's last day in the Office is today, then was yesterday.
         await as(null);
-        const das = await frontDesk("das", null);
-        await inOffice(das);
-        await onlyInOffice(das);
+        await client.query(`update department_members set valid_to = ${TODAY} where id = $1`, [place]);
+        await as(ADM);
+        expect(await asked()).toBe(false);
+        await as(null);
+        await client.query(`update department_members set valid_to = ${TODAY} - 1 where id = $1`, [place]);
+        await as(ADM);
+        // She is asked to admit children besides, and nothing else she may do.
+        expect((await ownCodes()).sort()).toEqual([...before, "pupils.admit"].sort());
+
+        // Two admins with nobody else in the Office are both asked, so neither leaves it to the other.
+        await as(null);
+        await client.query("insert into auth.users (id, email) values ($1, 'second@example.test')", [IYER]);
+        const second = await insId("insert into staff (school_id, user_id, role, full_name, email) values ($1, $2, 'admin', 'Second Admin', 'second@example.test') returning id", [S1, IYER]);
+        await inOffice(second);
+        for (const uid of [ADM, IYER]) {
+          await as(uid);
+          expect(await asked(), uid).toBe(true);
+        }
+
+        // Outside the Office herself, with nobody left in it who can sign in: Mr Das (front desk) has not signed in yet.
+        await as(null);
+        await inOffice(await frontDesk("das", null));
+        await client.query("delete from department_members where staff_id = any($1)", [[anita, second]]);
         await as(ADM);
         expect(await asked()).toBe(true);
         // Nobody else is asked because of it.

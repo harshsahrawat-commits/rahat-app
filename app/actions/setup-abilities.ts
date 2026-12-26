@@ -21,6 +21,7 @@ import { revalidatePath } from "next/cache";
 import { gateAdmin } from "@/app/[school]/admin/action-gate";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { staffCopy } from "@/app/[school]/admin/staff/copy";
+import { todayInIndia } from "@/lib/attendance/register";
 import { recordEvent } from "@/lib/events";
 import { isWholeSchoolOnly, permission } from "@/lib/permissions/catalogue";
 import { departmentAccess, OFFICE_KEY, placeGives } from "@/lib/school/departments";
@@ -112,7 +113,9 @@ export async function recordAbility(slug: string, input: AbilityInput): Promise<
 
   // Everyone in the Office admits children, whatever is taken away here (Harsh, 26 December 2026; my_abilities(),
   // migration 20261226120000), so a take-away that would do nothing is refused with what does stop them.
+  // One dated before today is asked about today: the place may have begun after that day.
   if (input.given !== true && departmentAccess(OFFICE_KEY) === code) {
+    const today = todayInIndia();
     const places = await actor.supabase
       .from("department_members")
       .select("valid_from, valid_to, carries_access, departments!inner(name, built_in_key, is_on), staff!inner(joined_on, left_on)")
@@ -132,7 +135,7 @@ export async function recordAbility(slug: string, input: AbilityInput): Promise<
           leftOn: m.staff.left_on,
         },
         code,
-        from.day,
+        from.day > today ? from.day : today,
       ),
     );
     if (office) return { ok: false, error: copy.abilities.errors.inOffice(office.departments.name), field: "codes" };

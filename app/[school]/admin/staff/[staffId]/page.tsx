@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { permission, permissionSentence, PERMISSIONS } from "@/lib/permissions/catalogue";
-import { departmentAccess, OFFICE_KEY, officeOutweighing } from "@/lib/school/departments";
+import { OFFICE_KEY, officeOutweighing } from "@/lib/school/departments";
 import { isUuid } from "@/lib/school/sessions";
 import { schoolBySlug } from "@/lib/supabase/access";
 import { createClient } from "@/lib/supabase/server";
@@ -169,7 +169,11 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
     const p = permission(code);
     return (p ? permissionSentence(p, terms) : code).replace(/\.$/, "");
   };
-  const outweighed = officeOutweighing(readData(officeRes) ?? [], person, today);
+  const officePlaces = readData(officeRes) ?? [];
+  const outweighed = (a: { code: string; given: boolean }) => {
+    const office = officeOutweighing(a, officePlaces, person, today);
+    return office === null ? undefined : copy.abilities.outweighed(office);
+  };
   const abilities: AbilityView[] = (readData(abilitiesRes) ?? []).map((a) => ({
     id: a.id,
     what: sentence(a.code),
@@ -182,7 +186,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
           : copy.abilities.inSection(a.section_id ? (sectionNames.get(a.section_id) ?? "") : ""),
     from: a.valid_from,
     to: a.valid_to,
-    note: !a.given && outweighed && a.code === departmentAccess(OFFICE_KEY) ? copy.abilities.outweighed(outweighed) : undefined,
+    note: outweighed(a),
   }));
   // Never an admin-only code, nor one whose feature is not built yet.
   const abilityChoices = PERMISSIONS.filter((p) => !("adminOnly" in p) && !("notBuilt" in p)).map((p) => ({

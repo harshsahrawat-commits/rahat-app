@@ -122,7 +122,7 @@ migration `20261130120000_notice_period.sql`:
   (`children_i_admit()`, #1814: somebody given it for Class VII alone sees none
   of 3-A's), and the admin and the principal read every family's, though Waiting for you
   lists a notice only for whoever admits the child by their own place, and for
-  the admin while nobody in the Office can act (#1826, migration
+  the admin while nobody else in the Office can act (#1826, migration
   `20261226120000`); his parents read their own
   through `parent_child_leaving_notices()`.
 

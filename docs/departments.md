@@ -67,13 +67,14 @@ bar refuse to take it away then and name what does stop her: end her place in
 the Office. Someone outside the Office who admits children by their kind of
 account, or by an ability of their own, still does.
 
-**The admin is asked when nobody in the Office can act** (#1826). "Waiting for
-you" puts the Office's work to those who hold it by their own place
-(`my_own_codes()`). While nobody in the Office has a sign-in and has joined
-(`request_office_today()`), it counts "admit children" as the admin's own
-too, so a family's leaving notice always reaches somebody. Someone in the
-Office who is on leave that day still counts as able to act. An admin who is
-in the Office is asked like anyone in it.
+**The admin is asked only when nobody else in the Office can act** (#1826).
+"Waiting for you" puts the Office's work to those who hold it by their own
+place (`my_own_codes()`). An admin in the Office, as a school's first admin is
+from the start, may do that work but is not asked to while a clerk in it can
+(#1025). While nobody but an admin in the Office has a sign-in and has joined
+(`request_office_today()`), "Waiting for you" counts "admit children" as the
+admin's own, so a family's leaving notice always reaches somebody. Someone in
+the Office who is on leave that day still counts as able to act.
 
 Remove on the Departments page deletes the row, and the database writes the
 removal's `department.member_removed` line in the events ledger itself, in

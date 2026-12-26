@@ -321,6 +321,8 @@ describe("taking away salaries or health information that Finance or Medical giv
     expect(inOffice.card).toBeUndefined();
     expect(inOffice.output).toEqual(refused);
     expect((await stop([place(63, "office")], { where: "classes", classes: ["Class I"] })).output).toEqual(refused);
+    // From 1 October, before his place there began on 20 October: today, 5 November, it would do nothing.
+    expect((await stop([place(63, "office", { from: "2026-10-20" })], { on: "2026-10-01" })).output).toEqual(refused);
     // His Office kind of account gives it too, so outside the Office it is taken away as before.
     const offered = { proposal: { staffId: uid(63), code: "pupils.admit", given: false, scope: "school" } };
     expect((await stop([place(63, "office", { to: "2026-11-04" })])).card).toMatchObject(offered);

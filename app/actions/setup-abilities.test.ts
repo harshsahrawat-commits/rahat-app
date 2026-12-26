@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
 /**
@@ -42,6 +42,10 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("recordAbility", () => {
   it("checks the form before asking anything: a real, non-admin ability, and where it applies", async () => {
     setup();
@@ -82,6 +86,9 @@ describe("recordAbility", () => {
         },
       ],
     });
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-26T04:30:00Z") });
+    });
     const run = async (places: object, input: object = {}) => {
       const supabase = setup({ "department_members.select": places as never, "staff_abilities.insert": { data: { id: ROW } } });
       const result = await recordAbility("sunrise", { ...admit, ...input });
@@ -102,6 +109,14 @@ describe("recordAbility", () => {
         const filters = callsOf(supabase, "department_members", "eq").map((c) => c.args);
         expect(filters).toEqual([["school_id", SCHOOL], ["staff_id", PERSON], ["departments.built_in_key", "office"]]);
       }
+    });
+
+    it("is refused from 1 December, before her place in the Office began on 10 December, since today, 26 December, it would do nothing", async () => {
+      expect(await run(place({ valid_from: "2026-12-10" }), { from: "2026-12-01" })).toMatchObject({ result: { ok: false, field: "codes" }, written: 0 });
+      // Her place ended yesterday: a take-away from an earlier day stops what her kind of account gives.
+      expect(await run(place({ valid_to: "2026-12-25" }), { from: "2026-12-01" })).toMatchObject({ result: { ok: true }, written: 1 });
+      // Her place ends on 31 December: the take-away begins the day after.
+      expect(await run(place({ valid_to: "2026-12-31" }), { from: "2027-01-01" })).toMatchObject({ result: { ok: true }, written: 1 });
     });
 
     it("is recorded when she is not in the Office, or her place there has ended or not begun that day", async () => {

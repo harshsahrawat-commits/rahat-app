@@ -171,16 +171,21 @@ export function placeGives(place: AccessPlace, code: string, day: string): boole
   return (place.carriesAccess || place.key === OFFICE_KEY) && place.isOn && departmentAccess(place.key) === code && countsOn(place, day);
 }
 
-/** The name of the Office a person's place gives "admit children" through on a day, as their Staff page reads their places; null when none does. */
+/** Whether an ability is a take-away of the Office's own work, the one kind a place in the Office outweighs. */
+export const takesOfficeWork = (ability: { code: string; given: boolean }) => !ability.given && ability.code === departmentAccess(OFFICE_KEY);
+
+/** The name of the Office whose place makes an ability on someone's Staff page do nothing on a day, as that page reads their places; null when none does. */
 export function officeOutweighing(
+  ability: { code: string; given: boolean },
   places: readonly { valid_from: string; valid_to: string | null; carries_access: boolean; departments: { name: string; built_in_key: string | null; is_on: boolean } }[],
   person: { joined_on: string | null; left_on: string | null },
   day: string,
 ): string | null {
+  if (!takesOfficeWork(ability)) return null;
   const place = places.find((m) =>
     placeGives(
       { key: m.departments.built_in_key, isOn: m.departments.is_on, carriesAccess: m.carries_access, from: m.valid_from, to: m.valid_to, joinedOn: person.joined_on, leftOn: person.left_on },
-      "pupils.admit",
+      ability.code,
       day,
     ),
   );

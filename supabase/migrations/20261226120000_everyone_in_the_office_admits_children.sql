@@ -19,9 +19,11 @@
 --      and Medical keep) nor a take-away on the Staff page stops it. To stop
 --      someone, the admin takes them out of the Office: department_gives()
 --      and my_abilities().
---   3. While nobody in the Office can act today (its people have not joined or
---      signed in yet), the admin, who may admit children anyway, is asked to:
---      my_own_codes(), which "Waiting for you" reads.
+--   3. The admin may admit children anyway, but is not asked to (#1025), also
+--      when they sit in the Office, as a school's first admin does from the
+--      start: a clerk in it is. While nobody but an admin in the Office can act
+--      today (its people have left it, or have not joined or signed in yet),
+--      the admin is asked: my_own_codes(), which "Waiting for you" reads.
 --
 -- WHAT STAYS. Someone outside the Office who admits children by their kind of
 -- account or because the admin gave it to them, for every child or for some
@@ -88,13 +90,19 @@ create or replace function public.my_own_codes(s uuid) returns text[]
   language sql stable security definer set search_path = '' as $$
   select coalesce(array_agg(c order by ord), '{}')
   from unnest(public.my_codes(s)) with ordinality as t(c, ord)
-  where public.holds_ability(s, c)
-    -- The Office's work with nobody there to do it is the admin's (#1826).
-    or (c = 'pupils.admit'
-        and exists (select 1 from public.my_staffing() me where me.school_id = s and me.is_admin)
-        and not exists (select 1 from public.request_office_today(s)));
+  where case
+    -- The admin is asked to do the Office's work only while nobody else in the Office can (#1826). Another admin in it
+    -- does not count: each would leave it to the other, and nobody would be asked.
+    when c = 'pupils.admit' and exists (select 1 from public.my_staffing() me where me.school_id = s and me.is_admin)
+      then not exists (
+        select 1
+        from public.request_office_today(s) as o(id)
+        join public.staff st on st.id = o.id
+        where st.role <> 'admin')
+    else public.holds_ability(s, c)
+  end;
 $$;
 comment on function public.my_own_codes(uuid) is
-  'What the caller is asked to do in a school, as against what they may do: my_codes() less what they hold only as the admin (#1025, #1051), except that the admin is asked to admit children and record leavings while nobody in the Office can (#1826).';
+  'What the caller is asked to do in a school, as against what they may do: my_codes() less what they hold only as the admin (#1025, #1051), except that the admin is asked to admit children and record leavings while nobody but an admin in the Office can (#1826).';
 
 reset lock_timeout;

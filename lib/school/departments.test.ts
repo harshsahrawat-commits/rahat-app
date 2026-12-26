@@ -221,13 +221,16 @@ describe("the access a department carries (D5)", () => {
     expect(officeAdmitsWords("Mrs Gupta", "Front desk")).toContain("everyone in Front desk admits children");
   });
 
-  it("outweighs a take-away on Mrs Gupta's Staff page only on days her place in the Office counts", () => {
+  it("outweighs a take-away of admitting children on Mrs Gupta's Staff page, not what was given to her or a take-away of other work, and only on days her place in the Office counts", () => {
+    const taken = { code: "pupils.admit", given: false };
     const place = { valid_from: "2026-06-01", valid_to: "2026-12-26", carries_access: false, departments: { name: "Office", built_in_key: "office", is_on: true } };
     const gupta = { joined_on: "2026-06-01", left_on: null };
-    expect(officeOutweighing([place], gupta, "2026-12-26")).toBe("Office");
-    expect(officeOutweighing([place], gupta, "2026-12-27")).toBeNull();
-    expect(officeOutweighing([place], { ...gupta, left_on: "2026-12-20" }, "2026-12-26")).toBeNull();
-    expect(officeOutweighing([{ ...place, departments: { ...place.departments, built_in_key: "finance" } }], gupta, "2026-12-26")).toBeNull();
+    expect(officeOutweighing(taken, [place], gupta, "2026-12-26")).toBe("Office");
+    expect(officeOutweighing(taken, [place], gupta, "2026-12-27")).toBeNull();
+    expect(officeOutweighing(taken, [place], { ...gupta, left_on: "2026-12-20" }, "2026-12-26")).toBeNull();
+    expect(officeOutweighing(taken, [{ ...place, departments: { ...place.departments, built_in_key: "finance" } }], gupta, "2026-12-26")).toBeNull();
+    expect(officeOutweighing({ ...taken, given: true }, [place], gupta, "2026-12-26")).toBeNull();
+    expect(officeOutweighing({ ...taken, code: "notices.send" }, [place], gupta, "2026-12-26")).toBeNull();
     expect(officeOutweighsWords("Office")).toBe("no effect while they are in the Office");
   });
 

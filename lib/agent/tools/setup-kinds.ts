@@ -42,6 +42,7 @@ import {
   placeGivesOnOrAfter,
   type AccessPlace,
   type DepartmentAccessCode,
+  takesOfficeWork,
 } from "@/lib/school/departments";
 import { readData } from "@/lib/supabase/read-guard";
 import {
@@ -315,7 +316,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
             kind: k ? kindWords(r, k) : "No kind of account",
             abilitiesNow: now.map(
               (x) =>
-                `${at.words(x)} (${x.to === null ? `from ${formatDate(x.from)}` : `${formatDate(x.from)} to ${formatDate(x.to)}`}${office && !x.given && x.code === departmentAccess(OFFICE_KEY) ? `; ${officeOutweighsWords(office.department)}` : ""})`,
+                `${at.words(x)} (${x.to === null ? `from ${formatDate(x.from)}` : `${formatDate(x.from)} to ${formatDate(x.to)}`}${office && takesOfficeWork(x) ? `; ${officeOutweighsWords(office.department)}` : ""})`,
             ),
             ...(earlier.length > 0 ? { abilitiesEarlier: earlier.slice(0, 30).map((x) => `${at.words(x)} (${formatDate(x.from)} to ${formatDate(x.to)})`) } : {}),
             ...(through.size > 0 ? { throughDepartments: [...through] } : {}),
@@ -519,9 +520,10 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
       const kindGives = k !== null && k.codes.includes(code);
       // A place in Finance or Medical gives its access for the whole school, as a kind would, and a take-away wins over it
       // from its first day, so a place that begins after that day counts too (#967).
-      // A place in the Office is no such source: no take-away wins over it, so the card is refused below.
+      // A place in the Office is no such source: no take-away wins over it, so the card is refused below. One dated
+      // before today is asked about today, since the place may have begun after that day (#1852's review).
       const placeGiving = (c: string) => inDepartments.find((d) => d.staffId === p.id && d.key !== OFFICE_KEY && placeGivesOnOrAfter(d, c, day));
-      const officePlace = given ? undefined : inDepartments.find((d) => d.staffId === p.id && d.key === OFFICE_KEY && placeGives(d, code, day));
+      const officePlace = given ? undefined : inDepartments.find((d) => d.staffId === p.id && d.key === OFFICE_KEY && placeGives(d, code, day > ctx.today ? day : ctx.today));
       if (officePlace) return not(officeAdmitsWords(p.name, officePlace.department), "In the Office");
       const departmentGives = placeGiving(code);
       // A take-away of a code that reaches everything this card would, from the day on and with no last day: whatever

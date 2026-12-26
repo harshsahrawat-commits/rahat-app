@@ -1150,8 +1150,9 @@ no "Another Section", and Marks stays out of the admin's
 side menu. This is what the owner chose on 5 December 2026 (audit F-151): the
 admin's "Waiting for you" and "For your information" show her own jobs, gaps in
 the school's set-up and what she should know, and a department's work only
-when she is in it, or, for admissions and a child leaving, while nobody in the
-Office can act (#1826, migration `20261226120000`). Who receives requests to the office (the Office department, which
+when she is in it, except admissions and a child leaving, which wait for her
+only while nobody else in the Office can act, whether or not she is in it
+(#1826, migration `20261226120000`). Who receives requests to the office (the Office department, which
 a school's first admin is in from the start) is unchanged, and a salary question goes to whoever looks
 after salaries by their kind, an ability or a place in Finance
 (`pay_office_today()`), and to the admin only when nobody does
