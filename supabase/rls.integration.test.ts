@@ -20387,7 +20387,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("when the admin makes 2027-28 current early, in December, this year's open cards stay Mrs Sharma's alone: she still saves Aarav's, and the admin neither reads nor writes them, nor last year's (#1798 review)", async () => {
+    it("when the admin makes 2027-28 current early, in December, this year's open cards stay Mrs Sharma's alone: she still saves Aarav's, and the admin neither reads nor writes them, nor last year's, even on 2026-27's last day; from the day after, the admin reads Aarav's card (#1798 review)", async () => {
       await inTx(async (as) => {
         await as(null);
         const u = await ukgA();
@@ -20416,6 +20416,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await writeHint(u.aarav, u.term1, FULL)).toBe("progress_card_not_class_teacher");
         expect(await shareHint(u.section, u.term1)).toBe("progress_card_not_class_teacher");
         expect(await shareHint(lastA, firstTerm)).toBe("progress_card_not_class_teacher");
+        // On 2026-27's last day, with 2027-28 already current, the year still runs: the admin keeps none of its cards.
+        await as(null);
+        await yearEndsOn(TODAY);
+        await as(ADM);
+        expect((await client.query("select id from progress_cards")).rows).toEqual([]);
+        expect(await writeHint(u.aarav, u.term1, FULL)).toBe("progress_card_not_class_teacher");
+        // From the day after it is last year's, and its open cards are the admin's to read too.
+        await as(null);
+        await yearEndsOn(`${TODAY} - 1`);
+        await as(ADM);
+        expect((await client.query<{ id: string }>("select id from progress_cards")).rows.map((r) => r.id)).toEqual([card]);
       });
     });
 
