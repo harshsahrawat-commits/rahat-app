@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { todayInIndia } from "@/lib/attendance/register";
-import { familyCalendar, type ParentCalendarRow } from "@/lib/calendar/parent";
+import { familyCalendar, type ParentCalendarRow, type ParentPtmRow } from "@/lib/calendar/parent";
 
 export const runtime = "nodejs";
 
@@ -23,7 +23,10 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
  * row-level security still applies underneath. Each child's calendar comes
  * from `parent_child_calendar()`, which carries the confirmation gate and
  * never says who added a day nor an exam week's date for marks (migrations
- * 20261030140000 and 20261030160000).
+ * 20261030140000 and 20261030160000). Where the school gives
+ * parent-teacher meeting times by roll number, `parent_child_ptm_times()`
+ * (migration 20261224175000) adds each place's roll number and the times, so
+ * a meeting day names each child's own slot.
  *
  * A failed read is a 502, never an empty calendar: a parent must not read
  * that nothing is coming when Rahat does not know.
@@ -59,12 +62,16 @@ export async function GET(req: Request) {
   if (students.error) return failed(session.user.id, students.error);
   const children = (students.data ?? []).map((s) => ({ id: s.id, fullName: s.full_name }));
 
-  const calendars = await Promise.all(children.map((c) => supabase.rpc("parent_child_calendar", { stu: c.id })));
-  const broken = calendars.find((r) => r.error);
+  const [calendars, times] = await Promise.all([
+    Promise.all(children.map((c) => supabase.rpc("parent_child_calendar", { stu: c.id }))),
+    Promise.all(children.map((c) => supabase.rpc("parent_child_ptm_times", { stu: c.id }))),
+  ]);
+  const broken = [...calendars, ...times].find((r) => r.error);
   if (broken) return failed(session.user.id, broken.error);
 
   const rows = new Map<string, ParentCalendarRow[]>(children.map((c, i) => [c.id, calendars[i]!.data ?? []]));
-  return json({ ok: true, ...familyCalendar(children, rows, today) });
+  const ptm = new Map<string, ParentPtmRow[]>(children.map((c, i) => [c.id, times[i]!.data ?? []]));
+  return json({ ok: true, ...familyCalendar(children, rows, today, ptm) });
 }
 
 /** A read failed: never the parent's fault, so the rate slot goes back and the

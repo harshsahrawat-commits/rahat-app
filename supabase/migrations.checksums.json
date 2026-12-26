@@ -294,13 +294,17 @@
     "20261223210000_library_books_and_who_has_them.sql": "sha256:100a0f3de23ff99afeb2fdfb90a6df0072c431fd8857ea1d52a01a80d252cce1",
     "20261223230000_club_choices.sql": "sha256:dd040304d3fc41d9835befd34470869bfaddc5fde981c13e2fb64a15323444f3",
     "20261224020000_house_points.sql": "sha256:4cf6a9f6fc1a69f612a2bce7ef3a86772932394d174ea2087e9efdb3516bf536",
+    "20261224080000_progress_card_for_the_youngest_classes.sql": "sha256:1f102c33424e7c9ac02cfb35334dc1eaa893a89a9585778ab8cf6a99fd5d12b0",
     "20261224110000_a_procedures_steps_become_a_school_skill.sql": "sha256:a2af05ee5f054205d98f764ad963330683f18b1f2654f1926e5299e52f6956d9",
     "20261224130000_new_updates_in_rahat.sql": "sha256:0eab18976f5f0d112cde5288d6a7e12841309105ab6a3b8c72b15c9c9621fa14",
     "20261224140000_thanks_for_feedback_in_updates.sql": "sha256:59f7833801501390f055e8679d359b6f587c13d74840774eca635ca662deff30",
     "20261224150000_rahat_keeps_its_plan_for_a_long_leave.sql": "sha256:8da30cc8c7471d8d6aac9d495fa25f8551b99b921f6c2bd1fc5d71a3533a51ee",
     "20261224160000_whoever_keeps_fees_sees_a_leaving_childs_last_day.sql": "sha256:ded8cacc3e04ac6b18c1f38f8b633bb7006b566661544b0f712821673991748a",
     "20261224170000_there_is_no_co_class_teacher.sql": "sha256:7f08f886f89079657bcdc5f3354a61fc3d1b847cda330c13806d4dc5967579d5",
+    "20261224175000_families_come_to_ptm_by_roll_number.sql": "sha256:f01e0733e9f24256649a11c46bd597db385139e224f1300494b9deb2c32e2aeb",
+    "20261224180000_homework_handed_in_online.sql": "sha256:b9286ebd5aec873dcf7bf97bb6974c2ecb49139eae2fd3c9ec13bf6267e7e585",
     "20261224220000_library_late_fees.sql": "sha256:8c8878a351eb15d99382bae9335fc9835de5098c99847c94ca1ede48f1f2bfdd",
+    "20261224230000_next_years_sections_are_listed_before_the_year_begins.sql": "sha256:101f3666c4cba169d1d970c8fc064206800d5f25096e8cd1340353fa9d48b77f",
     "20261225030000_each_parents_answer_on_consent.sql": "sha256:4c987a7af3f69d35025856aafd33120636918284760156375aedcfb7b3a35a87",
     "20261225040000_rahat_asks_families_before_official_forms.sql": "sha256:95944f050e8e818a82102c56cf54a7a9579aec6d1b2692a1365979d4fe126289",
     "20261225110000_families_see_earlier_years_fees.sql": "sha256:229d83a3f2cdacd1f6591e03d975cc5c43377e213cc957532c3c412f4171b5f8",
@@ -315,6 +319,7 @@
     "20261226130000_admin_hears_of_a_certificate_request_only_they_can_answer.sql": "sha256:0fd00e8029e52dae7325c58dc52f17ceb50273f966c2b7e0b8bcb515ac3a9632",
     "20261226150000_a_bus_keeps_a_persons_two_stays_apart.sql": "sha256:84e398e0df03674bab6ac2843f865994def845453d9d1d82f71fb4c3164401a3",
     "20261226180000_library_in_the_menu_and_its_department.sql": "sha256:21af3acc86bb9060dfd2ba85a11a4ae7ac8c94322f1c3e5cd76109fa885580b9",
+    "20261226190000_an_ability_for_one_section_ends_with_its_year.sql": "sha256:3f13a97d8b28766f8ccbfb264c32a88b390f86e18ed6c4f2ee5a63d700ba6d19",
     "20261227090000_tables_grant_only_what_the_app_uses.sql": "sha256:65abfebf4570912fbc0647667b60e6924459c184e31e345a23548e15ea363ba4"
   }
 }
