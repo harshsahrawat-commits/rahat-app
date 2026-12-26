@@ -20,6 +20,7 @@ const SKILL = {
   proposed_by: null,
   decided_at: null,
   decided_by: null,
+  rulebook_id: null,
 };
 const SCHOOL_SKILL = { ...SKILL, id: "skill-2", name: "PTM slips", scope: "school", current_version: 1, proposed_by: "user-sharma", decided_at: "2026-10-22T04:00:00Z", decided_by: "user-bose" };
 
@@ -62,6 +63,30 @@ describe("the reads behind Your skills", () => {
     // Only the runs that did the skill's job, not those that only changed or read it (#599).
     expect(runs).toContainEqual(expect.objectContaining({ method: "eq", args: ["followed_skill", true] }));
     expect(db.callsFor("rahat_skills")).toContainEqual(expect.objectContaining({ method: "in", args: ["status", ["active", "waiting"]] }));
+  });
+
+  it("knows a school skill that came from a line in School rules from one the admin approved", async () => {
+    const cash = { ...SCHOOL_SKILL, id: "skill-3", name: "Cash counting", proposed_by: null, decided_by: null, rulebook_id: "rule-1" };
+    const db = createMockSupabase({ user: { id: "user-das" }, responses: { "rahat_skills.select": { data: [SCHOOL_SKILL, cash] } } });
+    const page = await readSkillsPage(db as unknown as ServerSupabase, "school-1", "user-das");
+    expect(page.skills.map((s) => [s.name, s.fromRules ?? false])).toEqual([
+      ["PTM slips", false],
+      ["Cash counting", true],
+    ]);
+    expect(String(db.callsFor("rahat_skills").find((c) => c.method === "select")?.args[0])).toContain("rulebook_id");
+  });
+
+  it("knows, for the admin, a skill whose line in School rules is taken out from one whose line is in use", async () => {
+    const cash = { ...SCHOOL_SKILL, id: "skill-3", name: "Cash counting", proposed_by: null, decided_by: null, rulebook_id: "rule-1", school_rulebook: { removed_at: "2026-11-05T04:00:00Z" } };
+    const bus = { ...cash, id: "skill-4", name: "Late bus", rulebook_id: "rule-2", school_rulebook: { removed_at: null } };
+    const db = createMockSupabase({ user: { id: "user-bose" }, responses: { "rahat_skills.select": { data: [SCHOOL_SKILL, cash, bus] } } });
+    const page = await readSkillsPage(db as unknown as ServerSupabase, "school-1", "user-bose");
+    expect(page.skills.map((s) => [s.name, s.ruleOut ?? false])).toEqual([
+      ["PTM slips", false],
+      ["Cash counting", true],
+      ["Late bus", false],
+    ]);
+    expect(String(db.callsFor("rahat_skills").find((c) => c.method === "select")?.args[0])).toContain("school_rulebook(removed_at)");
   });
 
   it("reads nothing more when the person has no skills", async () => {

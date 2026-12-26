@@ -7,8 +7,8 @@ import { readData } from "@/lib/supabase/read-guard";
 import { createClient } from "@/lib/supabase/server";
 import { CASE_COPY, caseSchool } from "../case-view";
 import PlanDocument from "./PlanDocument";
-import { GapAnswers, HeadsChoices, MakePlan, RulesFor, VersionMarks } from "./PlanForms";
-import { choicesView, gapsView, PLAN_COPY, placeChoices, planBody, planNow, planPdfHref, ruleForChoices, rulesView, samePlan, versionsView, type PlanCase, type VersionView } from "./plan-view";
+import { GapAnswers, HeadsChoices, MakePlan, ProceduresWithSteps, RulesFor, VersionMarks } from "./PlanForms";
+import { choicesView, gapsView, PLAN_COPY, placeChoices, planBody, planNow, planPdfHref, proceduresView, ruleForChoices, rulesView, samePlan, versionsView, type PlanCase, type VersionView } from "./plan-view";
 
 /**
  * The week-two plan of a school's case file, for the Rahat team
@@ -210,6 +210,13 @@ export default async function PlanPage({ params }: { params: Promise<{ school: s
             </h2>
             <p className={`${PROSE} mt-2 ${muted}`}>{w.rules.lead}</p>
             <RulesFor slug={school.slug} rules={rulesView(c)} choices={ruleForChoices(c.whoFor)} />
+          </section>
+          <section aria-labelledby="plan-procedures">
+            <h2 id="plan-procedures" className={h2}>
+              {w.procedures.title}
+            </h2>
+            <p className={`${PROSE} mt-2 ${muted}`}>{w.procedures.lead}</p>
+            <ProceduresWithSteps slug={school.slug} rules={proceduresView(c)} />
           </section>
         </div>
       </div>
