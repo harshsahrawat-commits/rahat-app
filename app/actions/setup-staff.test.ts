@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/test-utils/supabase-mock";
 import { HAND_ON_OPEN } from "@/lib/staff-page/hand-on";
+import { DOCUMENTS_WORDS } from "@/lib/documents/words";
+import { CERTIFICATE_REQUEST_WORDS } from "@/lib/documents/certificate-requests";
+import { relievingLetterTitle } from "@/lib/leaving/relieving-letter";
 
 /**
  * The Staff actions with Supabase, the admin gate, the admin client and the
@@ -489,6 +492,65 @@ describe("updateStaffMember", () => {
       error: "This person still signs, or sent, a paper that is still being signed. Once it is signed and finished, or withdrawn, move the joining day.",
       field: "joinedOn",
     });
+  });
+
+  it("names a paper by the title Rahat gave it once, the person first: Aarav Kumar's transfer certificate, not \"Transfer certificate, Aarav Kumar\" again after his name (#1980)", async () => {
+    const refused = { code: "P0001", hint: "joining_day_signing_open", message: "a joining day moves ahead only once no open paper waits on that person" };
+    const later = { ...edit, joinedOn: "2027-01-05" };
+    const refusal = (title: string, about: string | null, sender: string, sent: boolean, person = "Mr Mehta") =>
+      setup({ "staff.update": { error: { ...refused, details: JSON.stringify({ person, title, about, sender, sent }) } } });
+    // Issue fills the school's transfer certificate for Aarav Kumar and names it after him.
+    refusal(DOCUMENTS_WORDS.format.title("Transfer certificate", "Aarav Kumar"), "Aarav Kumar", "Mrs Kapoor", false);
+    expect(await updateStaffMember("sunrise", PERSON, later)).toEqual({
+      ok: false,
+      error: "Mr Mehta still signs Aarav Kumar's transfer certificate, which Mrs Kapoor sent. Mr Mehta can sign it, or Mrs Kapoor can withdraw it. Then move Mr Mehta's joining day.",
+      field: "joinedOn",
+    });
+    // A family asked for a bonafide certificate for Aarav Kumar, made on a blank page.
+    refusal(CERTIFICATE_REQUEST_WORDS.title("Bonafide certificate", "Aarav Kumar"), "Aarav Kumar", "Mrs Kapoor", false);
+    expect(await updateStaffMember("sunrise", PERSON, later)).toMatchObject({
+      error: expect.stringMatching(/^Mr Mehta still signs Aarav Kumar's bonafide certificate, which Mrs Kapoor sent\./),
+    });
+    // The school's own CBSE form keeps its capitals once the name comes off.
+    refusal(DOCUMENTS_WORDS.format.title("CBSE registration", "Aarav Kumar"), "Aarav Kumar", "Mrs Kapoor", false);
+    expect(await updateStaffMember("sunrise", PERSON, later)).toMatchObject({
+      error: expect.stringMatching(/^Mr Mehta still signs Aarav Kumar's CBSE registration, which Mrs Kapoor sent\./),
+    });
+    // Mr Rao sent Ms Iyer's relieving letter, titled as relievingLetterTitle() makes it.
+    refusal(relievingLetterTitle("Ms Iyer"), "Ms Iyer", "Mr Rao", true, "Mr Rao");
+    expect(await updateStaffMember("sunrise", PERSON, later)).toEqual({
+      ok: false,
+      error: "Mr Rao sent Ms Iyer's relieving letter, which is still being signed. Mr Rao can finish it once everyone has signed, or withdraw it now. Then move Mr Rao's joining day.",
+      field: "joinedOn",
+    });
+    // A title that holds the name somewhere else is named as typed, in quotes, so the name is never said twice.
+    refusal("Aarav Kumar's TC for Class 8", "Aarav Kumar", "Mrs Kapoor", false);
+    expect(await updateStaffMember("sunrise", PERSON, later)).toMatchObject({
+      error: expect.stringMatching(/^Mr Mehta still signs "Aarav Kumar's TC for Class 8", which Mrs Kapoor sent\./),
+    });
+  });
+
+  it("says whoever signs in Mr Rao's place can sign it when Mr Rao, whose last day has passed, is taken back with a joining day ahead, since he signs nothing until he is back (#1980)", async () => {
+    const refused = { code: "P0001", hint: "joining_day_signing_open", message: "a joining day moves ahead only once no open paper waits on that person" };
+    const back = { ...edit, joinedOn: "2099-01-05", leftOn: null };
+    const details = (left: boolean, sender: string | null = "Mrs Kapoor") =>
+      JSON.stringify({ person: "Mr Rao", title: DOCUMENTS_WORDS.format.title("Transfer certificate", "Aarav Kumar"), about: "Aarav Kumar", sender, sent: false, left });
+    // Mr Rao (teacher) has left; the database says so, and the save takes him back from a day ahead.
+    setup({ "staff.update": { error: { ...refused, details: details(true) } } });
+    expect(await updateStaffMember("sunrise", PERSON, back)).toEqual({
+      ok: false,
+      error:
+        "Aarav Kumar's transfer certificate, which Mrs Kapoor sent, still has Mr Rao's place to sign. Whoever signs in Mr Rao's place can sign it, or Mrs Kapoor can withdraw it. Then move Mr Rao's joining day.",
+      field: "joinedOn",
+    });
+    // With no sender named, whoever sent it can withdraw it.
+    setup({ "staff.update": { error: { ...refused, details: details(true, null) } } });
+    expect(await updateStaffMember("sunrise", PERSON, back)).toMatchObject({
+      error: "Aarav Kumar's transfer certificate still has Mr Rao's place to sign. Whoever signs in Mr Rao's place can sign it, or whoever sent it can withdraw it. Then move Mr Rao's joining day.",
+    });
+    // Still at work (his last day not yet passed), he signs it himself.
+    setup({ "staff.update": { error: { ...refused, details: details(false) } } });
+    expect(await updateStaffMember("sunrise", PERSON, back)).toMatchObject({ error: expect.stringMatching(/ Mr Rao can sign it, or Mrs Kapoor can withdraw it\./) });
   });
 
   it("reports a row that is gone", async () => {

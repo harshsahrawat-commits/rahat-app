@@ -180,24 +180,30 @@ describe("setupErrorKind", () => {
     expect(emptyDepartmentOf(null)).toEqual(nothing);
   });
 
-  it("reads the person, the paper, whom it is about, its sender and who sent it out of a joining-day refusal, and says nothing it was not told (#1980)", () => {
+  it("reads the person, the paper, whom it is about, its sender, who sent it and whether the person has left out of a joining-day refusal, and says nothing it was not told (#1980)", () => {
     // The detail exactly as joining_day_waits_for_open_papers() builds it.
     expect(JOINING_DAY_MIGRATION).toContain(
-      "detail = jsonb_build_object('person', new.full_name, 'title', v_paper.title, 'about', v_paper.about,\n                                        'sender', v_paper.sender, 'sent', v_paper.sent)::text;",
+      "detail = jsonb_build_object('person', new.full_name, 'title', v_paper.title, 'about', v_paper.about,\n                                        'sender', v_paper.sender, 'sent', v_paper.sent,\n                                        'left', old.left_on is not null and old.left_on < v_today)::text;",
     );
     expect(
-      openPaperOf({ details: '{"person": "Mr Mehta", "title": "Transfer certificate", "about": "Aarav Kumar", "sender": "Mrs Kapoor", "sent": false}' }),
-    ).toEqual({ person: "Mr Mehta", title: "Transfer certificate", about: "Aarav Kumar", sender: "Mrs Kapoor", sent: false });
+      openPaperOf({ details: '{"person": "Mr Mehta", "title": "Transfer certificate", "about": "Aarav Kumar", "sender": "Mrs Kapoor", "sent": false, "left": false}' }),
+    ).toEqual({ person: "Mr Mehta", title: "Transfer certificate", about: "Aarav Kumar", sender: "Mrs Kapoor", sent: false, left: false });
+    // Mr Rao has left and is being taken back.
+    expect(openPaperOf({ details: '{"person": "Mr Rao", "title": "Transfer certificate", "about": "Aarav Kumar", "sender": "Mrs Kapoor", "sent": false, "left": true}' })).toMatchObject({
+      person: "Mr Rao",
+      left: true,
+    });
     // A paper about nobody.
-    expect(openPaperOf({ details: '{"person": "Mr Rao", "title": "Annual day circular", "about": null, "sender": "Mr Rao", "sent": true}' })).toEqual({
+    expect(openPaperOf({ details: '{"person": "Mr Rao", "title": "Annual day circular", "about": null, "sender": "Mr Rao", "sent": true, "left": false}' })).toEqual({
       person: "Mr Rao",
       title: "Annual day circular",
       about: null,
       sender: "Mr Rao",
       sent: true,
+      left: false,
     });
-    const nothing = { person: null, title: null, about: null, sender: null, sent: null };
-    expect(openPaperOf({ details: '{"person": " ", "title": 4, "sent": "yes"}' })).toEqual(nothing);
+    const nothing = { person: null, title: null, about: null, sender: null, sent: null, left: null };
+    expect(openPaperOf({ details: '{"person": " ", "title": 4, "sent": "yes", "left": "no"}' })).toEqual(nothing);
     for (const details of [undefined, null, "", "Failing row contains (…)", "[1]", "null"]) {
       expect(openPaperOf({ details }), String(details)).toEqual(nothing);
     }

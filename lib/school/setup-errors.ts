@@ -188,8 +188,9 @@ export function emptyDepartmentOf(error: { details?: string | null } | null | un
 /**
  * The open paper a "joining_day_signing_open" refusal is about: the person
  * whose joining day was to move, the paper's title, whom it is about (a child
- * or a colleague, null for a paper about nobody), its sender, and whether the
- * person sent it. The trigger puts them in the error's detail as JSON
+ * or a colleague, null for a paper about nobody), its sender, whether the
+ * person sent it, and whether the person has left (their last day passed, so
+ * whoever holds their post signs their place). The trigger puts them in the error's detail as JSON
  * (joining_day_waits_for_open_papers(), #1980). Nulls for anything missing or
  * not that JSON, so the words can still be said without them.
  */
@@ -199,6 +200,7 @@ export function openPaperOf(error: { details?: string | null } | null | undefine
   about: string | null;
   sender: string | null;
   sent: boolean | null;
+  left: boolean | null;
 } {
   const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
   try {
@@ -211,12 +213,13 @@ export function openPaperOf(error: { details?: string | null } | null | undefine
         about: text(d.about),
         sender: text(d.sender),
         sent: typeof d.sent === "boolean" ? d.sent : null,
+        left: typeof d.left === "boolean" ? d.left : null,
       };
     }
   } catch {
     // Not JSON: fall through.
   }
-  return { person: null, title: null, about: null, sender: null, sent: null };
+  return { person: null, title: null, about: null, sender: null, sent: null, left: null };
 }
 
 export function setupErrorKind(error: DbError): SetupErrorKind {
