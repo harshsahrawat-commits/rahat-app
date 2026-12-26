@@ -32,11 +32,9 @@ export function leaveSetupCopy(t: Terms = DEFAULT_TERMS) {
     year: {
       heading: "The leave year",
       session: (session: string, from: string, to: string) =>
-        `A leave year begins with your academic session and runs until the next one begins. This one is ${session}, from ${from} to ${to}. Each person's days start again with the next session.`,
-      undated: (from: string, to: string) =>
-        `No academic session is dated for this leave year yet, so it follows your sessions' dates: from ${from} to ${to}.`,
+        `A leave year is your academic session. This one is ${session}, from ${from} to ${to}. Each person's days start again with the next session.`,
       aprilToMarch: (from: string, to: string) =>
-        `With no academic session yet, a leave year runs from April to March: this one from ${from} to ${to}.`,
+        `With no academic session for today, a leave year runs from April to March: this one from ${from} to ${to}.`,
       month: (month: string, from: string, to: string) =>
         `A leave year begins on 1 ${month}: this one runs from ${from} to ${to}. Each person's days start again on 1 ${month}.`,
       short: (month: string | null, from: string, to: string) =>
@@ -197,8 +195,9 @@ export function leaveSetupCopy(t: Terms = DEFAULT_TERMS) {
         daysWrong: "Days are whole or half, from 0 to 366, such as 12 or 7.5.",
         gone: "That person or kind of leave is no longer here. Reload the page.",
         // The database did not take the leave year the page sent: the year
-        // changed since the page was read.
-        year: "These days couldn't be saved for this leave year. Reload the page.",
+        // changed since the page was read, or today falls between two
+        // sessions whose April the last session still holds (#875).
+        year: "These days couldn't be saved for this leave year. Reload the page. If today falls between two academic sessions, set them once the next session has begun.",
       },
     },
 

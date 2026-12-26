@@ -10,7 +10,7 @@ import type { LeaveSetupCopy } from "./copy";
 import type { LeaveYear } from "./read";
 
 export type LeaveYearLines = {
-  /** The leave year today: the session, a month, the session dates, April to March, or a short year. */
+  /** The leave year today: the session, a month, April to March, or a short year. */
   yearLine: string;
   /** One or two lines for each change waiting, soonest first. */
   waitingLines: string[];
@@ -29,9 +29,7 @@ export function leaveYearLines(year: LeaveYear, copy: LeaveSetupCopy, inWords: (
       ? c.month(monthName(year.month), from, to)
       : year.session
         ? c.session(year.session, from, to)
-        : year.hasSessions
-          ? c.undated(from, to)
-          : c.aprilToMarch(from, to);
+        : c.aprilToMarch(from, to);
   const waitingLines = year.waiting.flatMap((w) => {
     const begins = inWords(w.fromDay);
     return [

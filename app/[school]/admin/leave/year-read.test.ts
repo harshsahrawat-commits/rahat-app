@@ -46,14 +46,13 @@ describe("the leave year School set-up > Leave shows", () => {
     const supabase = createMockSupabase({
       responses: {
         "rpc.leave_year_of": { data: [{ starts_on: "2026-04-01", ends_on: "2027-03-31", share: 1, ...NONE }] },
-        "academic_sessions.select": { data: [{ name: "2026-27", starts_on: "2026-04-01" }] },
+        "academic_sessions.select": { data: [{ name: "2026-27" }] },
       },
     });
     expect(await readLeaveYear(supabase as never, SCHOOL, "2026-12-09")).toEqual({
       startsOn: "2026-04-01",
       endsOn: "2027-03-31",
       session: "2026-27",
-      hasSessions: true,
       short: false,
       month: null,
       waiting: [],
@@ -67,14 +66,13 @@ describe("the leave year School set-up > Leave shows", () => {
           "2026-12-09": { starts_on: "2026-04-01", ends_on: "2027-03-31", share: 1, starts_month: null, next_from: "2027-04-01", next_month: 1 },
           "2027-04-01": { starts_on: "2027-04-01", ends_on: "2027-12-31", share: 0.75, ...NONE, starts_month: 1 },
         }),
-        "academic_sessions.select": { data: [{ name: "2026-27", starts_on: "2026-04-01" }] },
+        "academic_sessions.select": { data: [{ name: "2026-27" }] },
       },
     });
     expect(await readLeaveYear(supabase as never, SCHOOL, "2026-12-09")).toEqual({
       startsOn: "2026-04-01",
       endsOn: "2027-03-31",
       session: "2026-27",
-      hasSessions: true,
       short: false,
       month: null,
       waiting: [{ fromDay: "2027-04-01", month: 1, endsOn: "2027-12-31", share: 0.75 }],
@@ -89,7 +87,7 @@ describe("the leave year School set-up > Leave shows", () => {
           "2027-04-01": { starts_on: "2027-04-01", ends_on: "2027-12-31", share: 0.75, starts_month: 1, next_from: "2028-01-01", next_month: null },
           "2028-01-01": { starts_on: "2028-01-01", ends_on: "2028-03-31", share: 0.25, ...NONE },
         }),
-        "academic_sessions.select": { data: [{ name: "2026-27", starts_on: "2026-04-01" }] },
+        "academic_sessions.select": { data: [{ name: "2026-27" }] },
       },
     });
     expect((await readLeaveYear(supabase as never, SCHOOL, "2026-12-12")).waiting).toEqual([
