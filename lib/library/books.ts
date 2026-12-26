@@ -59,13 +59,15 @@ export type Book = {
   isbn: string | null;
   subject: string | null;
   shelf: string | null;
+  /** The price printed on the book, in rupees; null until the school gives it. */
+  mrp: number | null;
   copies: BookCopy[];
 };
 
 /** One title of this school with its copies, or null when the school has no such title. */
 export async function readBook(actor: Reader, id: string): Promise<Book | null> {
   const { supabase, schoolId } = actor;
-  const book = readData(await supabase.from("library_books").select("id, title, author, publisher, isbn, subject, shelf").eq("school_id", schoolId).eq("id", id).maybeSingle());
+  const book = readData(await supabase.from("library_books").select("id, title, author, publisher, isbn, subject, shelf, mrp").eq("school_id", schoolId).eq("id", id).maybeSingle());
   if (!book) return null;
   // Every copy, in pages: a textbook bank holds more of one title than one answer carries.
   // The rows library_loans holds open are the copies that are out.
@@ -82,6 +84,7 @@ export async function readBook(actor: Reader, id: string): Promise<Book | null> 
   );
   return {
     ...book,
+    mrp: book.mrp === null ? null : Number(book.mrp),
     copies: copies.map((c) => ({
       id: c.id,
       number: c.accession_no,

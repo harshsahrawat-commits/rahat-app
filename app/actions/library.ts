@@ -3,7 +3,8 @@
 /**
  * The Library page's saves (docs/library.md, part 2): a book given to a child
  * or a member of staff, renewed, taken back, marked lost, and found again;
- * and a late fee waived with its reason, or taken by the library (part 3).
+ * and a late fee, or the MRP of a book a child lost (part 7), waived with its
+ * reason or taken by the library (part 3).
  *
  * Each answers the address of Library, on the same person, with what happened
  * (?done= and the loan, copy or late fee it happened to) or ?error=<word>
@@ -17,7 +18,8 @@
  */
 
 import { revalidatePath } from "next/cache";
-import { saveMark } from "@/lib/fees/plan-form";
+import { amountFrom, saveMark } from "@/lib/fees/plan-form";
+import { MRP_MOST } from "@/lib/library/books-words";
 import { copiesToGive, sameTitleAsked, whoOf } from "@/lib/library/reads";
 import { libraryWords } from "@/lib/library/words-kept";
 import { libraryErrorOf, type LibraryDone, type LibraryError } from "@/lib/library/words";
@@ -168,18 +170,21 @@ export async function returnBook(slug: string, form: FormData): Promise<string> 
 /**
  * Marks a copy lost, which ends the loan it is on, or found, back on the shelf.
  * Lost names the loan it was pressed for: a page left open while the copy came
- * back and went to someone else would otherwise end that person's loan.
+ * back and went to someone else would otherwise end that person's loan. A child's
+ * family pays the MRP typed with it, 0 for nothing (the owner, 26 December
+ * 2026); staff pay none, so none is asked of them.
  */
 async function standing(slug: string, form: FormData, to: "lost" | "shelf"): Promise<string> {
   return saved(slug, form, async (actor) => {
     const copy = await copyHere(actor, text(form, "copy"));
     if (!copy.ok) return copy;
+    let mrp: number | null | undefined;
     if (to === "lost") {
       const loan = text(form, "loan").toLowerCase();
       if (!isUuid(loan)) return { ok: false, error: "try_again" };
       const { data, error } = await actor.supabase
         .from("library_loans")
-        .select("id")
+        .select("id, student_id")
         .eq("id", loan)
         .eq("copy_id", copy.id)
         .eq("school_id", actor.schoolId)
@@ -187,8 +192,12 @@ async function standing(slug: string, form: FormData, to: "lost" | "shelf"): Pro
         .maybeSingle();
       if (error) return refused(error, "reading a copy's loan");
       if (!data) return { ok: false, error: "ended" };
+      if (data.student_id) {
+        mrp = amountFrom(text(form, "mrp"));
+        if (mrp === undefined || mrp === null || mrp > MRP_MOST) return { ok: false, error: "mrp" };
+      }
     }
-    const { error } = await actor.supabase.rpc("library_mark_copy", { p_copy: copy.id, p_standing: to });
+    const { error } = await actor.supabase.rpc("library_mark_copy", { p_copy: copy.id, p_standing: to, ...(typeof mrp === "number" ? { p_mrp: mrp } : {}) });
     return error ? refused(error, "marking a copy") : { ok: true, done: to === "lost" ? "lost" : "found", at: { copy: copy.id } };
   });
 }
@@ -201,15 +210,20 @@ export async function markBookFound(slug: string, form: FormData): Promise<strin
   return standing(slug, form, "shelf");
 }
 
-/** The late fee, only if it is this school's. */
+/** The late fee, or the charge for a lost book, only if it is this school's. */
 async function feeHere(actor: StaffActor, id: string): Promise<{ ok: true; id: string } | Refused> {
   if (!isUuid(id)) return { ok: false, error: "try_again" };
-  const { data, error } = await actor.supabase.from("library_late_fees").select("id").eq("id", id.toLowerCase()).eq("school_id", actor.schoolId).maybeSingle();
+  const [late, lost] = await Promise.all([
+    actor.supabase.from("library_late_fees").select("id").eq("id", id.toLowerCase()).eq("school_id", actor.schoolId).maybeSingle(),
+    actor.supabase.from("library_lost_charges").select("id").eq("id", id.toLowerCase()).eq("school_id", actor.schoolId).maybeSingle(),
+  ]);
+  const error = late.error ?? lost.error;
   if (error) return refused(error, "reading a late fee");
-  return data ? { ok: true, id: data.id } : { ok: false, error: "not_yours" };
+  const fee = late.data ?? lost.data;
+  return fee ? { ok: true, id: fee.id } : { ok: false, error: "not_yours" };
 }
 
-/** Waives a child's late fee, with the reason typed. */
+/** Waives a child's late fee or lost book, with the reason typed. */
 export async function waiveLateFee(slug: string, form: FormData): Promise<string> {
   return saved(slug, form, async (actor) => {
     const fee = await feeHere(actor, text(form, "fee"));
@@ -219,7 +233,7 @@ export async function waiveLateFee(slug: string, form: FormData): Promise<string
   });
 }
 
-/** Marks a child's late fee paid to the library: at a school whose fees are not in Rahat, or for one left from a past session or a session with no fee plan. */
+/** Marks a child's late fee or lost book paid to the library: at a school whose fees are not in Rahat, or for one left from a past session or a session with no fee plan. */
 export async function payLateFee(slug: string, form: FormData): Promise<string> {
   return saved(slug, form, async (actor) => {
     const fee = await feeHere(actor, text(form, "fee"));

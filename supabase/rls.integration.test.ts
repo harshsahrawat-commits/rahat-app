@@ -79127,7 +79127,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       return loan_id;
     }
     const back = (loan: string) => client.query("select library_return($1)", [loan]);
-    type LateFee = { fee_id: string; title: string; accession_no: string | null; days: number; amount: string; owed: string; standing: string; in_fees: boolean; waived_reason: string | null };
+    type LateFee = { fee_id: string; kind: "late" | "lost"; title: string; accession_no: string | null; days: number | null; amount: string; owed: string; standing: string; in_fees: boolean; waived_reason: string | null };
     const LATE_FEES = "select * from library_child_late_fees($1, $2)";
     const lateFees = async (child = s.stuPriA) => (await client.query<LateFee>(LATE_FEES, [S1, child])).rows;
     const WAIVE = "select library_waive_late_fee($1, $2)";
@@ -79346,7 +79346,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const asks: boolean[] = [];
         const compare = async (label: string) => {
           const running = (await client.query<{ late_fee_so_far: string }>("select late_fee_so_far from library_child_books($1, $2)", [S1, s.stuPriA])).rows.map((r) => Number(r.late_fee_so_far)).filter((n) => n > 0);
-          const owed = (await lateFees()).filter((f) => f.standing === "owed" || f.standing === "waiting").map((f) => ({ waiting: f.standing === "waiting" }));
+          const owed = (await lateFees()).filter((f) => f.standing === "owed" || f.standing === "waiting").map((f) => ({ waiting: f.standing === "waiting", kind: f.kind }));
           const page = needsAllow((await out()).length, running.length, owed);
           await client.query("savepoint before_giving");
           expect(await issueHint("1043", { child: s.stuPriA }, null, day), label).toBe(page ? "library_late_fee" : "no error");
@@ -80188,6 +80188,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query(LOST, [await copy("3001"), 150]);
         await issue("3002", { child: s.stuPriA });
         expect(await issueHint("3003", { child: s.stuPriA }, null, await dayOf(14))).toBe("no error");
+        // The page, which works it out again to say so before Give is pressed, agrees.
+        const owed = (await lateFees()).map((f) => ({ waiting: f.standing === "waiting", kind: f.kind }));
+        expect(owed).toEqual([{ waiting: false, kind: "lost" }]);
+        expect(needsAllow((await out()).length, 0, owed)).toBe(false);
       });
     });
 

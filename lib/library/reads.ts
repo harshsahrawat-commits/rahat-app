@@ -22,6 +22,7 @@ import { everyRow } from "@/lib/fees/reads";
 import type { LateFee } from "@/lib/library/late-fee";
 import { canBeGiven } from "@/lib/library/may-give";
 import { keyOf, type Rule, type RuleKey } from "@/lib/library/rules";
+import type { ChargeKind, FoundCharge } from "@/lib/library/words";
 import { libraryWords } from "@/lib/library/words-kept";
 import { sectionLabel } from "@/lib/school/labels";
 import { isUuid } from "@/lib/school/sessions";
@@ -267,7 +268,7 @@ export type Person = {
   timesLate: number;
   /** What each late book they have would cost if it came back today, by its loan; only a child's, and only above zero. */
   feeSoFar: Map<string, number>;
-  /** A child's late fees still to be paid, the newest first. */
+  /** A child's late fees and lost books still to be paid, the newest first. */
   lateFees: OwedFee[];
   /** Who allowed each book they have that was given in spite of a late fee, by its loan. */
   allowedBy: Map<string, string>;
@@ -275,8 +276,11 @@ export type Person = {
 
 export type OwedFee = {
   id: string;
+  /** A late fee, or the MRP of a book the child lost. */
+  kind: ChargeKind;
   title: string;
-  days: number;
+  /** The days counted; null for a lost book. */
+  days: number | null;
   /** The day the book came back or was marked lost. */
   until: string;
   amount: number;
@@ -301,7 +305,7 @@ async function readAllowedBy(actor: Reader, student: string): Promise<Map<string
   return new Map(loans.flatMap((l) => (names.get(l.allowed_by) ? [[l.id, names.get(l.allowed_by)!] as const] : [])));
 }
 
-/** What one child owes the library in late fees, what the late books they have now come to, and who allowed a book in spite of them. */
+/** What one child owes the library in late fees and for lost books, what the late books they have now come to, and who allowed a book in spite of them. */
 async function readChildFees(actor: Reader, student: string): Promise<Pick<Person, "feeSoFar" | "lateFees" | "allowedBy">> {
   const [allowedBy, books, fees] = await Promise.all([
     readAllowedBy(actor, student),
@@ -315,6 +319,7 @@ async function readChildFees(actor: Reader, student: string): Promise<Pick<Perso
       .filter((f) => f.standing === "owed" || f.standing === "waiting")
       .map((f) => ({
         id: f.fee_id,
+        kind: f.kind === "lost" ? ("lost" as const) : ("late" as const),
         title: f.title,
         days: f.days,
         until: f.ended_on,
@@ -363,12 +368,12 @@ export async function readSavedLoan(actor: Reader, id: string): Promise<SavedLoa
   return row ? { number: row.library_copies.accession_no, title: row.library_copies.library_books.title, daysLate: row.days_kept_late, lateFee: row.library_late_fees === null ? null : Number(row.library_late_fees.amount) } : null;
 }
 
-/** The late fee of the loan that marking a copy lost ended today; null when it was on the shelf, or not late. */
-export async function readLostFee(actor: Reader, copy: string, today: string): Promise<number | null> {
+/** What marking a copy lost today costs the family: the late fee of the loan it ended, and the book's MRP; null for each not charged. */
+export async function readLostFee(actor: Reader, copy: string, today: string): Promise<{ lateFee: number | null; mrp: number | null }> {
   const row = readData(
     await actor.supabase
       .from("library_loans")
-      .select("id, library_late_fees(amount)")
+      .select("id, library_late_fees(amount), library_lost_charges(amount)")
       .eq("school_id", actor.schoolId)
       .eq("copy_id", copy)
       .eq("outcome", "lost")
@@ -377,18 +382,45 @@ export async function readLostFee(actor: Reader, copy: string, today: string): P
       .limit(1)
       .maybeSingle(),
   );
-  return row?.library_late_fees ? Number(row.library_late_fees.amount) : null;
+  return {
+    lateFee: row?.library_late_fees ? Number(row.library_late_fees.amount) : null,
+    mrp: row?.library_lost_charges ? Number(row.library_lost_charges.amount) : null,
+  };
 }
 
-/** The book of one settled late fee of this school, for the line that says it was waived or paid. */
-export async function readSettledFee(actor: Reader, id: string): Promise<{ title: string; settled: "waived" | "paid" | null } | null> {
+/** What became of the MRP charged for a copy that was found today; null when none was charged, or it was waived before. */
+export async function readFoundCharge(actor: Reader, copy: string, today: string): Promise<FoundCharge | null> {
   const row = readData(
     await actor.supabase
-      .from("library_late_fees")
-      .select("waived_at, paid_at, library_loans!inner(library_copies!inner(library_books!inner(title)))")
+      .from("library_lost_charges")
+      .select("amount, waived_at, library_loans!inner(copy_id)")
       .eq("school_id", actor.schoolId)
-      .eq("id", id)
+      .eq("library_loans.copy_id", copy)
+      .gte("found_at", `${today}T00:00:00+05:30`)
+      .order("found_at", { ascending: false })
+      .limit(1)
       .maybeSingle(),
   );
-  return row ? { title: row.library_loans.library_copies.library_books.title, settled: row.waived_at ? "waived" : row.paid_at ? "paid" : null } : null;
+  return row ? { amount: Number(row.amount), settled: row.waived_at ? "gone" : "paid" } : null;
+}
+
+/** The MRP of the book of each copy, in rupees, where the school has given one: what Mark lost proposes. */
+export async function readMrps(actor: Reader, copies: string[]): Promise<Map<string, number>> {
+  if (copies.length === 0) return new Map();
+  const rows = readData(await actor.supabase.from("library_copies").select("id, library_books!inner(mrp)").eq("school_id", actor.schoolId).in("id", copies)) ?? [];
+  return new Map(rows.flatMap((r) => (r.library_books.mrp === null ? [] : [[r.id, Number(r.library_books.mrp)] as const])));
+}
+
+export type SettledFee = { kind: ChargeKind; title: string; settled: "waived" | "paid" | null };
+
+/** The book of one settled late fee or lost book of this school, for the line that says it was waived or paid. */
+export async function readSettledFee(actor: Reader, id: string): Promise<SettledFee | null> {
+  const SETTLED = "waived_at, paid_at, library_loans!inner(library_copies!inner(library_books!inner(title)))" as const;
+  const [late, lost] = await Promise.all([
+    actor.supabase.from("library_late_fees").select(SETTLED).eq("school_id", actor.schoolId).eq("id", id).maybeSingle(),
+    actor.supabase.from("library_lost_charges").select(SETTLED).eq("school_id", actor.schoolId).eq("id", id).maybeSingle(),
+  ]);
+  const [fee, charge] = [readData(late), readData(lost)];
+  const row = fee ?? charge;
+  return row ? { kind: fee ? "late" : "lost", title: row.library_loans.library_copies.library_books.title, settled: row.waived_at ? "waived" : row.paid_at ? "paid" : null } : null;
 }

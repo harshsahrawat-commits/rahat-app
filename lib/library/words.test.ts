@@ -5,9 +5,10 @@ import { LIBRARY_ERRORS, LIBRARY_WORDS as W, libraryDone, libraryError, libraryE
 
 const SQL = readFileSync(path.join(__dirname, "../../supabase/migrations/20261223210000_library_books_and_who_has_them.sql"), "utf8");
 const FEES_SQL = readFileSync(path.join(__dirname, "../../supabase/migrations/20261224220000_library_late_fees.sql"), "utf8");
-// It makes the giving functions again, so their refusals are read from it first.
 const ALLOW_SQL = readFileSync(path.join(__dirname, "../../supabase/migrations/20261227070000_a_late_fee_needs_the_librarians_word.sql"), "utf8");
-const body = (name: string) => (ALLOW_SQL + SQL + FEES_SQL).match(new RegExp(`function public\\.${name}\\([\\s\\S]*?\\n\\$\\$;`))?.[0] ?? "";
+const MRP_SQL = readFileSync(path.join(__dirname, "../../supabase/migrations/20261227150000_a_lost_library_books_mrp.sql"), "utf8");
+/** A function as the newest of the four migrations that writes it leaves it. */
+const body = (name: string) => [...(SQL + FEES_SQL + ALLOW_SQL + MRP_SQL).matchAll(new RegExp(`create (?:or replace )?function public\\.${name}\\([\\s\\S]*?\\n\\$\\$;`, "g"))].at(-1)?.[0] ?? "";
 
 describe("the Library page's words", () => {
   it("has its own words for every refusal of giving, renewing, taking back and marking a copy, and of settling a late fee", () => {
@@ -34,8 +35,23 @@ describe("the Library page's words", () => {
     expect(W.done.given("Godaan", "Aarav Mehta", "2027-01-11")).toBe("Godaan is given to Aarav Mehta, until 11 Jan 2027.");
     expect(W.done.returned("Godaan", 7, null)).toBe("Godaan is back. It was 7 days late.");
     expect(W.done.returned("Godaan", 7, 70)).toBe("Godaan is back. It was 7 days late. The late fee is ₹70.");
-    expect(W.done.lost("Godaan", 70)).toBe("Godaan is marked lost. The late fee is ₹70.");
+    expect(W.done.lost("Godaan", 70, null)).toBe("Godaan is marked lost. The late fee is ₹70.");
     expect(W.done.returned("Godaan", 0, null)).toBe("Godaan is back.");
+  });
+
+  it("a lost book's MRP is named beside its late fee, and in words of its own when it is waived or paid", () => {
+    expect(W.done.lost("Godaan", 60, 250)).toBe("Godaan is marked lost. The family pays its MRP, ₹250. The late fee is ₹60.");
+    expect(W.done.lost("Godaan", null, null)).toBe("Godaan is marked lost.");
+    expect(W.done.waived("Godaan", "lost")).toBe("The MRP of Godaan is waived.");
+    expect(W.done.paid("Godaan", "late")).toBe("The late fee for Godaan is paid.");
+    expect(W.owes(310, false)).toBe("Owes ₹310");
+    expect(W.owes(60, true)).toBe("Owes ₹60 in late fees");
+  });
+
+  it("a lost book found says the family no longer pays its MRP, or, once they have paid, that the school settles it with them", () => {
+    expect(W.done.found("Godaan", null)).toBe("Godaan is back on the shelf.");
+    expect(W.done.found("Godaan", { amount: 250, settled: "gone" })).toBe("Godaan is back on the shelf. The family no longer pays its MRP, ₹250.");
+    expect(W.done.found("Godaan", { amount: 250, settled: "paid" })).toBe("Godaan is back on the shelf. The family has paid for it, or says so, so the school settles the ₹250 with them.");
   });
 
   it("a late fee's line says how many days were counted and until when, never that each day was charged: a school may charge once for the book, or stop at its most", () => {

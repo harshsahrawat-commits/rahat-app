@@ -28,6 +28,7 @@ const HERE: MockResponses = {
   "library_copies.select": { data: { id: COPY } },
   "library_loans.select": { data: { id: LOAN } },
   "library_late_fees.select": { data: { id: FEE } },
+  "library_lost_charges.select": { data: null },
 };
 
 function setup(responses: MockResponses = {}) {
@@ -189,7 +190,7 @@ describe("Library's saves", () => {
     const supabase = setup({ "library_loans.select": { data: null }, "rpc.library_mark_copy": { data: null } });
     expect(await landing(markBookLost("nextgen", form({ person: CHILD, copy: COPY, loan: LOAN })))).toBe(`${AT}&error=ended`);
     expect(supabase.callsFor("library_loans").map((c) => [c.method, ...c.args])).toEqual([
-      ["select", "id"],
+      ["select", "id, student_id"],
       ["eq", "id", LOAN],
       ["eq", "copy_id", COPY],
       ["eq", "school_id", SCHOOL],
@@ -198,6 +199,32 @@ describe("Library's saves", () => {
     ]);
     expect(await landing(markBookLost("nextgen", form({ copy: COPY })))).toBe("/nextgen/library?error=try_again");
     expect(asked(supabase)).toEqual([]);
+  });
+
+  it("Aarav loses Godaan: the MRP Mrs Joshi (Librarian) sees or types goes with Lost, and 0 charges nothing", async () => {
+    const supabase = setup({ "library_loans.select": { data: { id: LOAN, student_id: AARAV } }, "rpc.library_mark_copy": { data: null } });
+    for (const typed of ["250", "₹1,250.50", "0"]) expect(await landing(markBookLost("nextgen", form({ person: CHILD, copy: COPY, loan: LOAN, mrp: typed })))).toBe(`${AT}&done=lost&copy=${COPY}`);
+    expect(asked(supabase)).toEqual([250, 1250.5, 0].map((mrp) => ["rpc.library_mark_copy", { p_copy: COPY, p_standing: "lost", p_mrp: mrp }]));
+  });
+
+  it("a child's book is not marked lost with no MRP, or with one that is no price: the page says so and the loan stands", async () => {
+    const supabase = setup({ "library_loans.select": { data: { id: LOAN, student_id: AARAV } } });
+    for (const typed of ["", "abc", "-5", "100001"]) expect(await landing(markBookLost("nextgen", form({ copy: COPY, loan: LOAN, mrp: typed }))), typed).toBe("/nextgen/library?error=mrp");
+    expect(asked(supabase)).toEqual([]);
+  });
+
+  it("Mrs Sharma (teacher) loses a book: no MRP is asked of her, and one put in the form is not passed on", async () => {
+    const supabase = setup({ "library_loans.select": { data: { id: LOAN, student_id: null } }, "rpc.library_mark_copy": { data: null } });
+    expect(await landing(markBookLost("nextgen", form({ copy: COPY, loan: LOAN, mrp: "250" })))).toBe(`/nextgen/library?done=lost&copy=${COPY}`);
+    expect(asked(supabase)).toEqual([["rpc.library_mark_copy", { p_copy: COPY, p_standing: "lost" }]]);
+  });
+
+  it("the MRP of a lost book is waived or marked paid as a late fee is, once it is found to be this school's", async () => {
+    const supabase = setup({ "library_late_fees.select": { data: null }, "library_lost_charges.select": { data: { id: FEE } }, "rpc.library_waive_late_fee": { data: null }, "rpc.library_late_fee_paid": { data: null } });
+    expect(await landing(waiveLateFee("nextgen", form({ person: CHILD, fee: FEE, reason: "Lost in the flood" })))).toBe(`${AT}&done=waived&fee=${FEE}`);
+    expect(await landing(payLateFee("nextgen", form({ person: CHILD, fee: FEE })))).toBe(`${AT}&done=paid&fee=${FEE}`);
+    expect(asked(supabase).map(([fn]) => fn)).toEqual(["rpc.library_waive_late_fee", "rpc.library_late_fee_paid"]);
+    for (const table of ["library_late_fees", "library_lost_charges"]) expect(supabase.callsFor(table)).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
   });
 
   it("a day a book cannot have come back on is said in words about coming back, not about giving", async () => {

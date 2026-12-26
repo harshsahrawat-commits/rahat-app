@@ -3,7 +3,7 @@
  * each refusal of a save becomes.
  */
 
-import { libraryError, libraryErrorOf, type LibraryError } from "./words";
+import { foundCharge, libraryError, libraryErrorOf, type FoundCharge, type LibraryError } from "./words";
 
 const s = (n: number) => (n === 1 ? "" : "s");
 
@@ -13,6 +13,7 @@ const BOOK_ERRORS = {
   numbers: "Give each copy its own number of up to 30 letters, with a comma between two copies. Nothing was saved.",
   number_twice: "The same number is typed twice. Nothing was saved.",
   number_taken: "Another copy already has that number. Nothing was saved.",
+  mrp: "The MRP is the price printed on the book, in rupees, above 0 and at most ₹1,00,000. Leave it empty when you do not know it. Nothing was saved.",
   same_book: "The library already has a book with this title, author and ISBN. Nothing was saved.",
 } as const;
 
@@ -34,7 +35,9 @@ export function bookError(asked: string | undefined): string | null {
 const copyWords = (no: string | null) => (no === null ? "copy with no number" : `copy ${no}`);
 
 /** The boxes of a book, of Add copies, and of Add book, which has both, by the name each has in its form. */
-export const BOOK_BOXES = ["title", "author", "publisher", "isbn", "subject", "shelf"] as const;
+export const BOOK_BOXES = ["title", "author", "publisher", "isbn", "subject", "shelf", "mrp"] as const;
+/** The highest MRP a book may have, in rupees, as library_books' own check has it (20261227150000). */
+export const MRP_MOST = 100_000;
 export const COPY_BOXES = ["numbers", "reference"] as const;
 export const NEW_BOOK_BOXES = [...BOOK_BOXES, ...COPY_BOXES] as const;
 
@@ -52,7 +55,8 @@ export const BOOKS_WORDS = {
   previous: "Previous",
 
   add: "Add book",
-  boxes: { title: "Title", author: "Author", publisher: "Publisher", isbn: "ISBN", subject: "Subject", shelf: "Shelf" },
+  boxes: { title: "Title", author: "Author", publisher: "Publisher", isbn: "ISBN", subject: "Subject", shelf: "Shelf", mrp: "MRP" },
+  mrpHint: "In rupees, as printed. A child who loses the book pays it.",
   numbers: "Numbers",
   numbersHint: "The accession number written in each copy, with a comma or a new line between two copies.",
   reference: "Reference",
@@ -80,6 +84,7 @@ export const BOOKS_WORDS = {
   done: {
     book: "The book is saved.",
     copy: "The copy is saved.",
+    found: (charge: FoundCharge | null) => `The copy is back on the shelf.${foundCharge(charge)}`,
     added: (copies: number, already: number) =>
       [`${copies} ${copies === 1 ? "copy" : "copies"} added.`, already > 0 ? `${already} number${s(already)} ${already === 1 ? "was" : "were"} in the library already, or ${already === 1 ? "is" : "are"} now on a book given before it had one.` : null]
         .filter(Boolean)
@@ -88,10 +93,11 @@ export const BOOKS_WORDS = {
 } as const;
 
 /** What the last save did, from the address it answered with; null for anything else. */
-export function booksDone(asked: { saved?: string; added?: string; already?: string }): string | null {
+export function booksDone(asked: { saved?: string; added?: string; already?: string }, charge: FoundCharge | null = null): string | null {
   const count = (v: string | undefined) => (v && /^\d{1,5}$/.test(v) ? Number(v) : null);
   const added = count(asked.added);
   if (added !== null) return BOOKS_WORDS.done.added(added, count(asked.already) ?? 0);
   if (asked.saved === "book") return BOOKS_WORDS.done.book;
+  if (asked.saved === "found") return BOOKS_WORDS.done.found(charge);
   return asked.saved === "copy" ? BOOKS_WORDS.done.copy : null;
 }

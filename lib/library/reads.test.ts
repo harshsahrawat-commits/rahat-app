@@ -3,7 +3,7 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
 vi.mock("server-only", () => ({}));
 
 import { canBeGiven } from "./may-give";
-import { COPIES_SHOWN, copiesToGive, findBorrowers, findCopies, readLateFee, readLostFee, readPerson, readRules, readSavedLoan, readSettledFee, sameTitleAsked, whoOf } from "./reads";
+import { COPIES_SHOWN, copiesToGive, findBorrowers, findCopies, readFoundCharge, readLateFee, readLostFee, readMrps, readPerson, readRules, readSavedLoan, readSettledFee, sameTitleAsked, whoOf } from "./reads";
 
 // What the Library page asks the database for, with Supabase mocked; who may
 // borrow is the database's own rule (library_issue(), the tenant-isolation suite).
@@ -99,13 +99,13 @@ describe("finding a book and a person", () => {
 describe("a child's late fees on their card", () => {
   const book = (n: number, soFar: number) => ({ loan_id: id(n), late_fee_so_far: soFar });
   const fee = (n: number, standing: string, owed: number, inFees = false) => ({
-    fee_id: id(n), title: "Godaan", accession_no: "2001", ended_on: "2027-01-05", days: 5, amount: 50, owed, standing, in_fees: inFees, waived_reason: null,
+    fee_id: id(n), kind: "late", title: "Godaan", accession_no: "2001", ended_on: "2027-01-05", days: 5, amount: 50, owed, standing, in_fees: inFees, waived_reason: null,
   });
   const card = (kind: "child" | "staff") => {
     const actor = reader({
       "rpc.library_borrower": { data: [{ at_school: true, loan_days: 14, books_at_once: 2, times_late: 1 }] },
       "rpc.library_child_books": { data: [book(20, 30), book(21, 0)] },
-      "rpc.library_child_late_fees": { data: [fee(30, "owed", 50), fee(31, "owed", 20, true), fee(32, "waiting", 50, true), fee(33, "paid", 0), fee(34, "waived", 0)] },
+      "rpc.library_child_late_fees": { data: [fee(30, "owed", 50), fee(31, "owed", 20, true), fee(32, "waiting", 50, true), fee(33, "paid", 0), fee(34, "waived", 0), { ...fee(35, "owed", 250), kind: "lost", days: null, amount: 250 }] },
     });
     return { actor, person: readPerson(actor as never, { kind, id: id(4) }, "2027-01-10") };
   };
@@ -116,7 +116,10 @@ describe("a child's late fees on their card", () => {
       [id(30), 50, 50, false, false],
       [id(31), 20, 50, false, true],
       [id(32), 50, 50, true, true],
+      [id(35), 250, 250, false, false],
     ]);
+    // A lost book has its own line, with no days counted.
+    expect(person.lateFees.map((f) => [f.kind, f.days])).toEqual([["late", 5], ["late", 5], ["late", 5], ["lost", null]]);
     expect([...person.feeSoFar]).toEqual([[id(20), 30]]);
   });
 
@@ -169,19 +172,38 @@ describe("the Loan rules page and what the last save says", () => {
   });
 
   it("the late fee named when a book is marked lost is that of this copy's own loan, ended as lost today, and no other", async () => {
-    const actor = reader({ "library_loans.select": { data: { id: id(30), library_late_fees: { amount: "70.00" } } } });
-    expect(await readLostFee(actor, id(40), "2026-12-22")).toBe(70);
+    const actor = reader({ "library_loans.select": { data: { id: id(30), library_late_fees: { amount: "70.00" }, library_lost_charges: { amount: "250.00" } } } });
+    expect(await readLostFee(actor, id(40), "2026-12-22")).toEqual({ lateFee: 70, mrp: 250 });
     const asked = actor.supabase.callsFor("library_loans").map((c) => [c.method, ...c.args]);
     for (const only of [["school_id", id(1)], ["copy_id", id(40)], ["outcome", "lost"], ["ended_on", "2026-12-22"]]) expect(asked).toContainEqual(["eq", ...only]);
     expect(asked).toContainEqual(["order", "created_at", { ascending: false }]);
-    expect(await readLostFee(reader({ "library_loans.select": { data: { id: id(30), library_late_fees: null } } }), id(40), "2026-12-22")).toBeNull();
+    expect(await readLostFee(reader({ "library_loans.select": { data: { id: id(30), library_late_fees: null, library_lost_charges: null } } }), id(40), "2026-12-22")).toEqual({ lateFee: null, mrp: null });
+  });
+
+  it("a lost book found today says what became of its MRP, waived or left for the school to settle, and only this school's copy is asked about", async () => {
+    const found = (waived_at: string | null) => reader({ "library_lost_charges.select": { data: { amount: "250.00", waived_at } } });
+    const actor = found("2026-12-22T10:00:00Z");
+    expect(await readFoundCharge(actor, id(40), "2026-12-22")).toEqual({ amount: 250, settled: "gone" });
+    const asked = actor.supabase.callsFor("library_lost_charges").map((c) => [c.method, ...c.args]);
+    for (const only of [["eq", "school_id", id(1)], ["eq", "library_loans.copy_id", id(40)], ["gte", "found_at", "2026-12-22T00:00:00+05:30"], ["order", "found_at", { ascending: false }]]) expect(asked).toContainEqual(only);
+    expect(await readFoundCharge(found(null), id(40), "2026-12-22")).toEqual({ amount: 250, settled: "paid" });
+    expect(await readFoundCharge(reader({ "library_lost_charges.select": { data: null } }), id(40), "2026-12-22")).toBeNull();
+  });
+
+  it("Lost proposes the MRP the school gave the book, and nothing for a book it gave none", async () => {
+    const actor = reader({ "library_copies.select": { data: [{ id: id(40), library_books: { mrp: "250.00" } }, { id: id(41), library_books: { mrp: null } }] } });
+    expect([...(await readMrps(actor, [id(40), id(41)]))]).toEqual([[id(40), 250]]);
+    expect(actor.supabase.callsFor("library_copies")).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", id(1)] }));
+    expect((await readMrps(actor, [])).size).toBe(0);
   });
 
   it("a late fee Mrs Joshi (Librarian) waived reads as waived, one she took as paid, and one still owed as neither", async () => {
     const fee = (waived_at: string | null, paid_at: string | null) =>
       readSettledFee(reader({ "library_late_fees.select": { data: { waived_at, paid_at, library_loans: { library_copies: { library_books: { title: "Godaan" } } } } } }), id(50));
-    expect(await fee("2026-12-22T10:00:00Z", null)).toEqual({ title: "Godaan", settled: "waived" });
-    expect(await fee(null, "2026-12-22T10:00:00Z")).toEqual({ title: "Godaan", settled: "paid" });
-    expect(await fee(null, null)).toEqual({ title: "Godaan", settled: null });
+    expect(await fee("2026-12-22T10:00:00Z", null)).toEqual({ kind: "late", title: "Godaan", settled: "waived" });
+    expect(await fee(null, "2026-12-22T10:00:00Z")).toEqual({ kind: "late", title: "Godaan", settled: "paid" });
+    expect(await fee(null, null)).toEqual({ kind: "late", title: "Godaan", settled: null });
+    const lost = reader({ "library_late_fees.select": { data: null }, "library_lost_charges.select": { data: { waived_at: null, paid_at: "2026-12-22T10:00:00Z", library_loans: { library_copies: { library_books: { title: "Godaan" } } } } } });
+    expect(await readSettledFee(lost, id(51))).toEqual({ kind: "lost", title: "Godaan", settled: "paid" });
   });
 });

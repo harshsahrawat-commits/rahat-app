@@ -15,15 +15,15 @@
  */
 
 import { revalidatePath } from "next/cache";
-import { saveMark } from "@/lib/fees/plan-form";
-import { BOOK_BOXES, bookErrorOf, COPY_BOXES, NEW_BOOK_BOXES, type BookError } from "@/lib/library/books-words";
+import { amountFrom, saveMark } from "@/lib/fees/plan-form";
+import { BOOK_BOXES, bookErrorOf, COPY_BOXES, MRP_MOST, NEW_BOOK_BOXES, type BookError } from "@/lib/library/books-words";
 import { libraryWords } from "@/lib/library/words-kept";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
 
 /** What a box may hold, as the tables' own checks have it. */
 const LONGEST = { title: 200, author: 200, publisher: 200, isbn: 20, subject: 60, shelf: 40 } as const;
-type Details = { title: string } & Record<Exclude<keyof typeof LONGEST, "title">, string | null>;
+type Details = { title: string } & Record<Exclude<keyof typeof LONGEST, "title">, string | null> & { mrp: number | null };
 
 type Outcome = { ok: true; asked: Record<string, string> } | { ok: false; error: BookError; typed?: Record<string, string> };
 
@@ -37,13 +37,15 @@ const long = (text: string, most: number) => Array.from(text).length > most;
 function details(form: FormData): { ok: true; book: Details } | { ok: false; error: BookError } {
   const title = words(form, "title");
   if (!title || long(title, LONGEST.title)) return { ok: false, error: "title" };
-  const rest = { author: null, publisher: null, isbn: null, subject: null, shelf: null } as Omit<Details, "title">;
+  const rest = { author: null, publisher: null, isbn: null, subject: null, shelf: null } as Omit<Details, "title" | "mrp">;
   for (const box of Object.keys(rest) as (keyof typeof rest)[]) {
     const typed = words(form, box);
     if (long(typed, LONGEST[box])) return { ok: false, error: "too_long" };
     rest[box] = typed || null;
   }
-  return { ok: true, book: { title, ...rest } };
+  const mrp = amountFrom(words(form, "mrp"));
+  if (mrp === null || mrp === 0 || (mrp ?? 0) > MRP_MOST) return { ok: false, error: "mrp" };
+  return { ok: true, book: { title, ...rest, mrp: mrp ?? null } };
 }
 
 function refused(error: { code?: string; hint?: string | null; message?: string }, what: string): Outcome {
@@ -112,7 +114,7 @@ export async function addCopies(slug: string, form: FormData): Promise<string> {
     if (!isUuid(id)) return { ok: false, error: "try_again" };
     const { data, error } = await actor.supabase
       .from("library_books")
-      .select("title, author, publisher, isbn, subject, shelf")
+      .select("title, author, publisher, isbn, subject, shelf, mrp")
       .eq("id", id)
       .eq("school_id", actor.schoolId)
       .maybeSingle();
@@ -164,7 +166,7 @@ export async function markCopy(slug: string, form: FormData): Promise<string> {
     const standing = words(form, "standing");
     if (!isUuid(id) || !["shelf", "lost", "withdrawn"].includes(standing)) return { ok: false, error: "try_again" };
     // library_mark_copy() acts on any library the person keeps: only a copy of this school's is handed to it.
-    const here = await actor.supabase.from("library_copies").select("id").eq("id", id).eq("school_id", actor.schoolId).maybeSingle();
+    const here = await actor.supabase.from("library_copies").select("id, standing").eq("id", id).eq("school_id", actor.schoolId).maybeSingle();
     if (here.error) return refused(here.error, "reading a copy");
     if (!here.data) return { ok: false, error: "not_yours" };
     if (standing === "lost") {
@@ -175,6 +177,8 @@ export async function markCopy(slug: string, form: FormData): Promise<string> {
       if (out.data.length > 0) return { ok: false, error: "copy_out" };
     }
     const { error } = await actor.supabase.rpc("library_mark_copy", { p_copy: id, p_standing: standing });
-    return error ? refused(error, "marking a copy") : { ok: true, asked: { saved: "copy" } };
+    if (error) return refused(error, "marking a copy");
+    // A lost copy found again: the page says what became of the MRP its family was charged.
+    return { ok: true, asked: standing === "shelf" && here.data.standing === "lost" ? { saved: "found", copy: id } : { saved: "copy" } };
   });
 }

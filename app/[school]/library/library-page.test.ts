@@ -80,6 +80,13 @@ describe("the Library page", () => {
     expect(page).toMatch(/\{lateFee && person\.who\.kind === "child" \? <p[^>]*>\{W\.feeIfLate\(lateFee\)\}/);
   });
 
+  it("Lost asks for the MRP of a child's book only: a member of staff pays none, and what is proposed is the book's own", () => {
+    const lost = page.slice(page.indexOf("function LostForm"), page.indexOf("function PersonBook"));
+    expect(lost).toMatch(/\{loan\.isStaff \? null : <TextField [^\n]*name="mrp"[^\n]*defaultValue=\{mrp \?\? ""\}[^\n]* required /);
+    expect(page.match(/<LostForm /g)).toHaveLength(2);
+    expect(page.match(/<LostForm [^\n]*mrp=\{/g)).toHaveLength(2);
+  });
+
   it("the Loan rules page is not found for anyone who does not keep the library", () => {
     expect(read("rules", "page.tsx")).toMatch(/const actor = await libraryForPage\(school\);\s*if \(!actor\) notFound\(\);/);
   });

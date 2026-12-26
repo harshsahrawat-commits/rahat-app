@@ -9658,6 +9658,7 @@ export type Database = {
           created_at: string
           id: string
           isbn: string | null
+          mrp: number | null
           publisher: string | null
           school_id: string
           shelf: string | null
@@ -9671,6 +9672,7 @@ export type Database = {
           created_at?: string
           id?: string
           isbn?: string | null
+          mrp?: number | null
           publisher?: string | null
           school_id: string
           shelf?: string | null
@@ -9683,6 +9685,7 @@ export type Database = {
           created_at?: string
           id?: string
           isbn?: string | null
+          mrp?: number | null
           publisher?: string | null
           school_id?: string
           shelf?: string | null
@@ -9973,6 +9976,90 @@ export type Database = {
           },
           {
             foreignKeyName: "library_loans_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      library_lost_charges: {
+        Row: {
+          amount: number
+          created_at: string
+          found_at: string | null
+          id: string
+          loan_id: string
+          month: string
+          paid_at: string | null
+          paid_to: string | null
+          school_id: string
+          session_id: string | null
+          student_id: string
+          taken: number
+          waived_at: string | null
+          waived_by: string | null
+          waived_reason: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          found_at?: string | null
+          id?: string
+          loan_id: string
+          month: string
+          paid_at?: string | null
+          paid_to?: string | null
+          school_id: string
+          session_id?: string | null
+          student_id: string
+          taken?: number
+          waived_at?: string | null
+          waived_by?: string | null
+          waived_reason?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          found_at?: string | null
+          id?: string
+          loan_id?: string
+          month?: string
+          paid_at?: string | null
+          paid_to?: string | null
+          school_id?: string
+          session_id?: string | null
+          student_id?: string
+          taken?: number
+          waived_at?: string | null
+          waived_by?: string | null
+          waived_reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_lost_charges_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: true
+            referencedRelation: "library_loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_lost_charges_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_lost_charges_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "library_lost_charges_student_id_school_id_fkey"
             columns: ["student_id", "school_id"]
             isOneToOne: false
             referencedRelation: "students"
@@ -19455,10 +19542,11 @@ export type Database = {
         Returns: {
           accession_no: string | null
           amount: number
-          days: number
+          days: number | null
           ended_on: string
           fee_id: string
           in_fees: boolean
+          kind: string
           owed: number
           standing: string
           title: string
@@ -19569,7 +19657,7 @@ export type Database = {
           title: string
         }[]
       }
-      library_mark_copy: { Args: { p_copy: string; p_standing: string }; Returns: undefined }
+      library_mark_copy: { Args: { p_copy: string; p_mrp?: number; p_standing: string }; Returns: undefined }
       library_on: { Args: { s: string }; Returns: boolean }
       library_open_days: {
         Args: { p_days: string[]; p_students: string[]; s: string }
@@ -19626,6 +19714,7 @@ export type Database = {
           accession_no: string
           author: string
           isbn: string
+          mrp: number | null
           ord: number
           publisher: string
           reference: boolean

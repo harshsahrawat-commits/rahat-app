@@ -4,9 +4,10 @@ import { TextAreaField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields"
 import { addBook, addCopies, markCopy, saveBook, saveCopy } from "@/app/actions/library-books";
 import { SaveForm } from "@/components/app/SaveForm";
 import Button from "@/components/ui/Button";
+import { todayInIndia } from "@/lib/attendance/register";
 import { BOOKS_SHOWN, readBook, readBooks, type Book, type BookCopy } from "@/lib/library/books";
 import { BOOK_BOXES, bookError, booksDone, BOOKS_WORDS as W, COPY_BOXES, NEW_BOOK_BOXES } from "@/lib/library/books-words";
-import { libraryForPage } from "@/lib/library/reads";
+import { libraryForPage, readFoundCharge } from "@/lib/library/reads";
 import { LIBRARY_WORDS } from "@/lib/library/words";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { isUuid } from "@/lib/school/sessions";
@@ -24,8 +25,8 @@ const TICK = "h-5 w-5 accent-primary";
 type Search = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
-/** The six boxes of a book, empty for a new one. */
-function BookBoxes({ id, book }: { id: string; book?: Partial<Omit<Book, "id" | "copies">> }) {
+/** The boxes of a book, empty for a new one; the MRP as it stands on the book, or as it was typed. */
+function BookBoxes({ id, book }: { id: string; book?: Partial<Omit<Book, "id" | "copies" | "mrp">> & { mrp?: string | number | null } }) {
   const B = W.boxes;
   return (
     <div className="grid gap-4 md:grid-cols-2">
@@ -35,6 +36,7 @@ function BookBoxes({ id, book }: { id: string; book?: Partial<Omit<Book, "id" | 
       <TextField id={`${id}-isbn`} name="isbn" label={B.isbn} defaultValue={book?.isbn ?? ""} maxLength={20} />
       <TextField id={`${id}-subject`} name="subject" label={B.subject} defaultValue={book?.subject ?? ""} maxLength={60} />
       <TextField id={`${id}-shelf`} name="shelf" label={B.shelf} defaultValue={book?.shelf ?? ""} maxLength={40} />
+      <TextField id={`${id}-mrp`} name="mrp" label={B.mrp} hint={W.mrpHint} defaultValue={book?.mrp ?? ""} inputMode="decimal" autoComplete="off" maxLength={12} />
     </div>
   );
 }
@@ -73,9 +75,14 @@ export default async function BooksPage({ params, searchParams }: { params: Prom
   const q = first(asked.q).slice(0, 200).trim();
   const from = q ? 0 : Math.min(Math.max(Math.trunc(Number(first(asked.from))) || 0, 0), 1_000_000);
   const id = first(asked.book).toLowerCase();
-  const [{ books, total, more }, book] = await Promise.all([readBooks(actor, q, from), isUuid(id) ? readBook(actor, id) : null]);
+  const foundCopy = first(asked.saved) === "found" && isUuid(first(asked.copy)) ? first(asked.copy).toLowerCase() : null;
+  const [{ books, total, more }, book, charge] = await Promise.all([
+    readBooks(actor, q, from),
+    isUuid(id) ? readBook(actor, id) : null,
+    foundCopy ? readFoundCharge(actor, foundCopy, todayInIndia()) : null,
+  ]);
   const wrong = bookError(first(asked.error));
-  const done = wrong ? null : booksDone({ saved: first(asked.saved), added: first(asked.added), already: first(asked.already) });
+  const done = wrong ? null : booksDone({ saved: first(asked.saved), added: first(asked.added), already: first(asked.already) }, charge);
   const at = (next: Record<string, string>) => `/${school}/library/books?${new URLSearchParams({ ...(q ? { q } : {}), ...next })}`;
   // A refused save comes back with what was typed, so only the mistake is typed again; null when nothing did.
   const typedIn = (of: "new" | "more" | "edit", boxes: readonly string[]): Record<string, string> | null => {

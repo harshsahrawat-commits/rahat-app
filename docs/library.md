@@ -70,7 +70,7 @@ is typed (`library_leaving_books()`) are for whoever may admit that child
 (everyone in the Office department, for every child; anyone else given
 admissions, for the Classes they were given) and, for staff, the admin. Everyone else is refused.
 
-This part keeps the days a book was late; what they cost is part 3. Rahat counts no price of a lost book.
+This part keeps the days a book was late; what they cost is part 3. What the family of a child who loses a book pays is part 7.
 
 ## Part 2: the Library page (20261226180000)
 
@@ -155,6 +155,32 @@ Joshi". Meera, who brought every book back and still owes, may borrow.
 | `library_issue()`, `library_give_by_title()`, `library_give_new_copy()` | Refuse such a child with a book out (`library_late_fee`) unless `p_allow` is true. The number of books the school allows comes first: Allow never goes past it. |
 | `library_loans.allowed_by` | Who allowed it; empty when nothing stood against the child, even if `p_allow` was sent. |
 | Library, a child's card | Says before Give that another book needs the librarian's word (`needsAllow()`, compared with the database in the tenant-isolation suite). Allow is a form of its own with nothing to type, so Enter after a scanned number never presses it. |
+
+## Part 7: a lost book's MRP (20261227150000)
+
+A child who loses a book pays its MRP, on top of any late fee up to that day; a
+member of staff pays nothing (the owner, 26 December 2026). Aarav (Class 6-B)
+loses Godaan 4 days late: his family owes its MRP, ₹150, and the late fee, ₹4,
+each on its own line.
+
+| Piece | What it does |
+|---|---|
+| `library_books.mrp` | The price printed on the book, in rupees, or empty until someone gives it: on the Books page, in the school's sheet (`library_add_books()` keeps the highest of a title's lines), or by the librarian as she marks a copy lost. |
+| `library_mark_copy(p_copy, p_standing, p_mrp)` | Lost, for a child's loan, charges `p_mrp`, or the book's own MRP when none is given. 0, or none anywhere, charges nothing. A typed MRP is kept on a book that had none. |
+| `library_lost_charges` | One line a lost loan: the amount, whether it was waived (who, when, why), what the Library itself took of it (`taken`), and `found_at`, when the book was found afterwards. |
+| Rahat's own fee head "Lost library book" | Beside "Library late fee", in the month the book was lost: paid, waived and refused by the same functions and the same rules (part 3). `library_charges_of()` holds the two together, and `library_child_late_fees()` says which a line is (`kind`). |
+| Found, before anything is paid | The charge goes: waived, with the reason "The book was found". |
+| Found, once it is paid, partly paid, or the family says it has paid | The charge stays with `found_at`, and the school settles it with the family. |
+| The librarian's word (part 6) | A late fee asks for it; an MRP still owed does not. |
+
+| On the screens | What it does |
+|---|---|
+| Library, More, Mark lost | For a child's book, MRP, filled from the book when it has one, and needed: 0 charges nothing. For a member of staff there is no box. |
+| Library, a child's card | "Lost on 5 Jan 2027, to be paid at its MRP" beside the late fees, under To pay, with the same Waive and Paid. |
+| Library and Books, Found | The line after it says that the family no longer pays, or that the school settles it with them (`readFoundCharge()`). |
+
+A later migration that writes `fee_months_of()` again must keep both of the
+Library's heads in it.
 
 ## Not built yet
 

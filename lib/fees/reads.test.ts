@@ -221,7 +221,8 @@ describe("what a leaving child's family still owes, on the child's page", () => 
 });
 
 describe("the Fee plan page", () => {
-  it("leaves out the Library's own head, which has no amounts to type and nobody may change", async () => {
+  // Two heads since the owner had a child pay for a lost book, beside the late fee (26 December 2026).
+  it("leaves out the Library's own heads, late fees and lost books, which have no amounts to type and nobody may change", async () => {
     const actor = actorWith({
       "fee_plans.select": { data: { id: OTHER, concessions_combine: "larger" } },
       "fee_heads.select": { data: [] },
@@ -229,7 +230,7 @@ describe("the Fee plan page", () => {
     });
     await readFeePlan(actor, OTHER);
     const calls = (actor.supabase as unknown as ReturnType<typeof createMockSupabase>).callsFor("fee_heads");
-    expect(calls.filter((c) => c.method === "neq").map((c) => c.args)).toEqual([["charged_by", "library"]]);
+    expect(calls.filter((c) => c.method === "in").map((c) => c.args)).toEqual([["charged_by", ["class", "choice"]]]);
   });
 });
 
@@ -253,8 +254,8 @@ describe("marking which fees count for income tax, and a child's tax years", () 
       { sessionId: "s-26", session: "2026-27", heads: [{ id: "h1", name: "Tuition", counts: true }, { id: "h2", name: "Transport", counts: null }] },
     ]);
     const calls = (actor.supabase as unknown as { calls: { table: string; method: string; args: unknown[] }[] }).calls;
-    // The Library's own head is Rahat's: it never counts, and Mr Arun is not asked about it.
-    expect(calls).toContainEqual({ table: "fee_heads", method: "neq", args: ["charged_by", "library"] });
+    // The Library's own heads are Rahat's: they never count, and Mr Arun is not asked about them.
+    expect(calls).toContainEqual({ table: "fee_heads", method: "in", args: ["charged_by", ["class", "choice"]] });
     for (const table of ["fee_plans", "academic_sessions", "fee_heads"]) {
       expect(calls, table).toContainEqual({ table, method: "eq", args: ["school_id", SCHOOL] });
     }

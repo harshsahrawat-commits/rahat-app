@@ -17,8 +17,9 @@ export const canBeGiven = (copy: { standing: string; referenceOnly: boolean; isO
  * Whether a child is given another book only when the librarian allows it: they
  * have a book out, and a late fee to pay, from a book that came back or running
  * now on one that is late (the owner, 26 December 2026). A late fee the family
- * says it has paid is Accounts' to confirm and holds nothing up. Staff pay no
- * late fee, so none is ever read for them.
+ * says it has paid is Accounts' to confirm and holds nothing up, and nor does
+ * the MRP of a book the child lost, which is no late fee. Staff pay no late
+ * fee, so none is ever read for them.
  */
-export const needsAllow = (booksOut: number, feesRunning: number, owed: readonly { waiting: boolean }[]): boolean =>
-  booksOut > 0 && (feesRunning > 0 || owed.some((f) => !f.waiting));
+export const needsAllow = (booksOut: number, feesRunning: number, owed: readonly { waiting: boolean; kind: "late" | "lost" }[]): boolean =>
+  booksOut > 0 && (feesRunning > 0 || owed.some((f) => f.kind === "late" && !f.waiting));

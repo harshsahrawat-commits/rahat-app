@@ -15,9 +15,11 @@ import {
   findCopies,
   libraryForPage,
   readCopy,
+  readFoundCharge,
   readLateFee,
   readLoans,
   readLostFee,
+  readMrps,
   readPerson,
   readSavedLoan,
   readSettledFee,
@@ -43,8 +45,10 @@ import { GiveDays } from "./GiveDays";
 // they owe (part 3), each waived with a reason or marked paid here, then gives
 // them a book by its number or its title, with the day it is wanted back (the
 // owner, 22 December 2026). A child with a book out and a late fee to pay gets
-// another only after Give was refused and Allow is pressed (part 5). The same Find box finds a book and who has it, and
-// beside it are the books that are out, the late ones first. What is open lives
+// another only after Give was refused and Allow is pressed (part 6). The family
+// of a child who loses a book pays its MRP, asked for as Lost is pressed (part
+// 7). The same Find box finds a book and who has it, and beside it are the
+// books that are out, the late ones first. What is open lives
 // in the address (?find=, ?person=, ?copy=, ?list=), so Back shows the same
 // thing. Only for whoever keeps the library, and the admin (libraryForPage());
 // the rest find it not there.
@@ -81,13 +85,15 @@ function ReturnButton({ school, loan, keep }: { school: string; loan: Loan; keep
   );
 }
 
-function LostForm({ school, loan, keep }: { school: string; loan: Loan; keep: Keep }) {
+/** Mark lost, with the MRP the family of a child then pays; a member of staff pays none, so none is asked. */
+function LostForm({ school, loan, keep, mrp }: { school: string; loan: Loan; keep: Keep; mrp: number | undefined }) {
   return (
     <SaveForm action={markBookLost.bind(null, school)} className="flex max-w-[24rem] flex-col items-start gap-3">
       <input type="hidden" name="copy" value={loan.copyId} />
       <input type="hidden" name="loan" value={loan.id} />
       <Kept {...keep} />
       <p className="text-[15px] leading-[1.5] text-muted">{W.lostNote}</p>
+      {loan.isStaff ? null : <TextField id={`mrp-${loan.id}`} name="mrp" label={W.mrp} hint={W.mrpHint} defaultValue={mrp ?? ""} inputMode="decimal" autoComplete="off" maxLength={12} required width={WIDTH.date} />}
       <Button type="submit" variant="secondary" aria-label={W.lostOf(loan.title)}>
         {W.markLost}
       </Button>
@@ -107,7 +113,7 @@ function DueDay({ loan }: { loan: Loan }) {
 }
 
 /** One book on the person's card: Return in one press; a new day, an earlier return or a lost book one step further. */
-function PersonBook({ school, loan, keep, today, days, feeSoFar, allowedBy, href }: { school: string; loan: Loan; keep: Keep; today: string; days: number | null; feeSoFar: number | undefined; allowedBy: string | undefined; href: string }) {
+function PersonBook({ school, loan, keep, today, days, feeSoFar, allowedBy, mrp, href }: { school: string; loan: Loan; keep: Keep; today: string; days: number | null; feeSoFar: number | undefined; allowedBy: string | undefined; mrp: number | undefined; href: string }) {
   const next = days === null ? "" : addDays(today, days);
   return (
     <li className="py-4">
@@ -152,7 +158,7 @@ function PersonBook({ school, loan, keep, today, days, feeSoFar, allowedBy, href
                     {W.return}
                   </Button>
                 </SaveForm>
-                <LostForm school={school} loan={loan} keep={keep} />
+                <LostForm school={school} loan={loan} keep={keep} mrp={mrp} />
               </div>
             ),
           },
@@ -164,7 +170,7 @@ function PersonBook({ school, loan, keep, today, days, feeSoFar, allowedBy, href
   );
 }
 
-/** One late fee a child still owes: waived with a reason, or taken by the library where it is not on the child's fees: the school's fees are not in Rahat, or it is left from a past session or one with no fee plan. */
+/** One late fee, or lost book, a child still owes: waived with a reason, or taken by the library where it is not on the child's fees: the school's fees are not in Rahat, or it is left from a past session or one with no fee plan. */
 function OwedLateFee({ school, fee, keep }: { school: string; fee: OwedFee; keep: Keep }) {
   const hidden = (
     <>
@@ -174,7 +180,7 @@ function OwedLateFee({ school, fee, keep }: { school: string; fee: OwedFee; keep
   );
   const waive = {
     word: W.waive,
-    label: W.waiveFor(fee.title),
+    label: W.waiveFor(fee.title, fee.kind),
     step: (
       <SaveForm action={waiveLateFee.bind(null, school)} className="flex flex-wrap items-end gap-3">
         {hidden}
@@ -185,7 +191,7 @@ function OwedLateFee({ school, fee, keep }: { school: string; fee: OwedFee; keep
   };
   const paid = {
     word: W.paid,
-    label: W.paidFor(fee.title),
+    label: W.paidFor(fee.title, fee.kind),
     step: (
       <SaveForm action={payLateFee.bind(null, school)} className="flex flex-wrap items-center gap-4">
         {hidden}
@@ -200,7 +206,7 @@ function OwedLateFee({ school, fee, keep }: { school: string; fee: OwedFee; keep
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1">
         <div className="min-w-0">
           <span className="text-[17px] text-text">{fee.title}</span>
-          <span className="block text-[15px] text-muted">{W.feeDays(fee.days, fee.until)}</span>
+          <span className="block text-[15px] text-muted">{fee.days === null ? W.lostOn(fee.until) : W.feeDays(fee.days, fee.until)}</span>
         </div>
         <div className="text-[16px] tabular-nums text-text">
           <span className="font-medium">{W.feeOwed(fee.owed, fee.amount)}</span>
@@ -250,14 +256,17 @@ export default async function LibraryPage({
   const looking = people !== null && !who && !copyId;
 
   // The book and the day a save names are read again here, never taken from the address.
-  const [person, copy, savedLoan, savedCopy, lostFee, settledFee] = await Promise.all([
+  const [person, copy, savedLoan, savedCopy, lostFee, foundFee, settledFee] = await Promise.all([
     who ? readPerson(actor, who, today) : null,
     copyId ? readCopy(actor, copyId) : null,
     doneWord && doneLoan ? readSavedLoan(actor, doneLoan) : null,
     (doneWord === "lost" || doneWord === "found") && copyId === null && isUuid(ask("copy")) ? readCopy(actor, ask("copy").toLowerCase()) : null,
     doneWord === "lost" && isUuid(ask("copy")) ? readLostFee(actor, ask("copy").toLowerCase(), today) : null,
+    doneWord === "found" && isUuid(ask("copy")) ? readFoundCharge(actor, ask("copy").toLowerCase(), today) : null,
     (doneWord === "waived" || doneWord === "paid") && isUuid(ask("fee")) ? readSettledFee(actor, ask("fee").toLowerCase()) : null,
   ]);
+  // The MRP that Mark lost proposes, for the children's books among those whose Lost can be opened here.
+  const mrps = await readMrps(actor, loans.filter((l) => !l.isStaff && (person ? whoAt(l.who) === whoAt(person.who) : l.copyId === copy?.id)).map((l) => l.copyId));
   const error = libraryError(ask("error"));
   const openLoan = doneLoan ? loans.find((l) => l.id === doneLoan) : undefined;
   const markedCopy = savedCopy ?? copy;
@@ -265,9 +274,9 @@ export default async function LibraryPage({
   if (!error && doneWord === "given" && openLoan) done = W.done.given(openLoan.title, openLoan.name, openLoan.dueOn);
   else if (!error && doneWord === "renewed" && openLoan) done = W.done.renewed(openLoan.title, openLoan.dueOn);
   else if (!error && doneWord === "returned" && savedLoan && !openLoan) done = W.done.returned(savedLoan.title, savedLoan.daysLate, savedLoan.lateFee);
-  else if (!error && doneWord === "lost" && markedCopy?.standing === "lost") done = W.done.lost(markedCopy.title, lostFee);
-  else if (!error && doneWord === "found" && markedCopy?.standing === "shelf") done = W.done.found(markedCopy.title);
-  else if (!error && settledFee?.settled && settledFee.settled === doneWord) done = W.done[settledFee.settled](settledFee.title);
+  else if (!error && doneWord === "lost" && markedCopy?.standing === "lost") done = W.done.lost(markedCopy.title, lostFee?.lateFee ?? null, lostFee?.mrp ?? null);
+  else if (!error && doneWord === "found" && markedCopy?.standing === "shelf") done = W.done.found(markedCopy.title, foundFee);
+  else if (!error && settledFee?.settled && settledFee.settled === doneWord) done = W.done[settledFee.settled](settledFee.title, settledFee.kind);
 
   const typed = { number: ask("number", 60), title: ask("title"), author: ask("author") };
   const givenDays = { due: isDay(ask("due")) ? ask("due") : "", on: isDay(ask("on")) && ask("on") <= today ? ask("on") : "" };
@@ -292,6 +301,7 @@ export default async function LibraryPage({
     const name = person.borrower?.name ?? theirs[0]?.name ?? W.unlisted;
     const lateNow = theirs.filter((l) => l.daysLate > 0).length;
     const owes = person.lateFees.reduce((paise, f) => paise + Math.round(f.owed * 100), 0) / 100;
+    const onlyLate = person.lateFees.every((f) => f.kind === "late");
     const full = atLimit(theirs.length, person.limit);
     const word = needsAllow(theirs.length, person.feeSoFar.size, person.lateFees);
     const refused = word && ask("error") === "late_fee";
@@ -307,21 +317,21 @@ export default async function LibraryPage({
           {owes > 0 ? (
             <>
               <span className="text-muted"> · </span>
-              <span className="font-medium text-error">{W.owes(owes)}</span>
+              <span className="font-medium text-error">{W.owes(owes, onlyLate)}</span>
             </>
           ) : null}
         </p>
         {theirs.length > 0 ? (
           <ul aria-label={W.booksOf(name)} className="mt-3 divide-y divide-border border-t border-border">
             {theirs.map((l) => (
-              <PersonBook key={l.id} school={school} loan={l} keep={keep} today={today} days={person.days} feeSoFar={person.feeSoFar.get(l.id)} allowedBy={person.allowedBy.get(l.id)} href={to({ copy: l.copyId })} />
+              <PersonBook key={l.id} school={school} loan={l} keep={keep} today={today} days={person.days} feeSoFar={person.feeSoFar.get(l.id)} allowedBy={person.allowedBy.get(l.id)} mrp={mrps.get(l.copyId)} href={to({ copy: l.copyId })} />
             ))}
           </ul>
         ) : null}
         {person.lateFees.length > 0 ? (
           <div className="mt-2 border-t border-border pt-4">
             <h3 id="late-fees" className="text-[18px] font-semibold text-text">
-              {W.lateFees}
+              {onlyLate ? W.lateFees : W.toPay}
             </h3>
             <ul aria-labelledby="late-fees" className="mt-1 divide-y divide-border">
               {person.lateFees.map((f) => (
@@ -427,7 +437,7 @@ export default async function LibraryPage({
                   {W.lost}
                 </summary>
                 <div className="mt-3">
-                  <LostForm school={school} loan={loan} keep={{ list }} />
+                  <LostForm school={school} loan={loan} keep={{ list }} mrp={mrps.get(loan.copyId)} />
                 </div>
               </details>
             </div>

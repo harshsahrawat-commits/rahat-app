@@ -23,6 +23,9 @@ import { addTotals, totalsByChild, type ChildTotals } from "./totals";
 import type { SchoolMonth } from "./not-paid";
 import { stillOwed, type LeaverOwed } from "./owed";
 
+/** Who is charged a head of the school's own making; the Library's two heads are Rahat's (fee_heads_charged_by_check). */
+const SCHOOLS_OWN_HEADS = ["class", "choice"];
+
 /** Whether this person keeps fees at this school, as the database answers it. */
 export async function keepsFeesAt(actor: Pick<StaffActor, "supabase" | "schoolId">): Promise<boolean> {
   const schools = readData(await actor.supabase.rpc("schools_i_keep_fees")) ?? [];
@@ -85,8 +88,8 @@ export async function readFeePlan(actor: Pick<StaffActor, "supabase" | "schoolId
       .select("id, name, charged_by, months, due_day, sort_order, created_at")
       .eq("school_id", schoolId)
       .eq("plan_id", plan.id)
-      // The Library's head (docs/library.md, part 3) is Rahat's own: it has no amounts to type and nobody may change it.
-      .neq("charged_by", "library")
+      // The Library's two heads (docs/library.md, parts 3 and 7) are Rahat's own: they have no amounts to type and nobody may change them.
+      .in("charged_by", SCHOOLS_OWN_HEADS)
       .order("sort_order")
       .order("created_at"),
     supabase.from("fee_concessions").select("id, name, percent, created_at").eq("school_id", schoolId).eq("plan_id", plan.id).order("created_at"),
@@ -458,8 +461,8 @@ export async function readTaxHeads(actor: Pick<StaffActor, "supabase" | "schoolI
         .from("fee_heads")
         .select("id, plan_id, name, counts_for_tax")
         .eq("school_id", schoolId)
-        // The Library's own head never counts (20261224220000), so there is nothing to mark.
-        .neq("charged_by", "library")
+        // The Library's own heads never count (20261224220000, 20261227150000), so there is nothing to mark.
+        .in("charged_by", SCHOOLS_OWN_HEADS)
         .order("sort_order")
         .order("created_at")
         .order("id")

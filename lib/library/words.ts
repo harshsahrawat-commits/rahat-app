@@ -1,7 +1,7 @@
 /**
  * The words of the Library pages (docs/library.md), and which of them each
  * refusal of the database becomes. The hints are the ones the functions of
- * 20261223210000, 20261224220000 and 20261227070000 raise.
+ * 20261223210000, 20261224220000, 20261227070000 and 20261227150000 raise.
  */
 
 import { formatDate } from "@/lib/dates";
@@ -31,9 +31,10 @@ export const LIBRARY_ERRORS = {
   renewals: "This book has been renewed as often as the library allows.",
   renew_early: "This would not move the day the book is due, so it was not renewed. Choose a later day.",
   ended: "This book has already come back.",
-  reason: "Type why the late fee is waived, at most 200 letters.",
-  fee_settled: "This late fee is already paid, in part or in full, or waived, or the family says it has paid.",
-  fee_in_fees: "This school takes late fees with the school fees, so it is paid there.",
+  mrp: "Type the MRP printed on the book, in rupees and at most ₹1,00,000, or 0 to charge nothing. The book is not marked lost.",
+  reason: "Type why it is waived, at most 200 letters.",
+  fee_settled: "This is already paid, in part or in full, or waived, or the family says it has paid.",
+  fee_in_fees: "This school takes the library's money with the school fees, so it is paid there.",
 } as const;
 
 export type LibraryError = keyof typeof LIBRARY_ERRORS;
@@ -55,6 +56,7 @@ const BY_HINT: Readonly<Record<string, LibraryError>> = {
   library_due: "due",
   library_words: "words",
   library_number_taken: "number_taken",
+  library_mrp: "mrp",
   library_reason: "reason",
   library_fee_settled: "fee_settled",
   library_fee_in_fees: "fee_in_fees",
@@ -73,6 +75,19 @@ export function libraryError(asked: string | undefined): string | null {
 const s = (n: number) => (n === 1 ? "" : "s");
 /** What the family is told of a late fee when the book ends its loan; nothing when there is none. */
 const feeOf = (fee: number | null) => (fee ? ` The late fee is ${formatRupees(fee)}.` : "");
+
+/** What a family owes the library for: a book brought back late, or one the child lost. */
+export type ChargeKind = "late" | "lost";
+/** What becomes of a lost book's MRP when the book is found: taken away, or already paid and so the school's to settle. */
+export type FoundCharge = { amount: number; settled: "gone" | "paid" };
+
+/** What the librarian is told of the MRP when a lost book is found; nothing where none was charged. */
+export const foundCharge = (charge: FoundCharge | null) =>
+  charge === null
+    ? ""
+    : charge.settled === "gone"
+      ? ` The family no longer pays its MRP, ${formatRupees(charge.amount)}.`
+      : ` The family has paid for it, or says so, so the school settles the ${formatRupees(charge.amount)} with them.`;
 
 /** A school's own late fee in words: "₹10 a day, at most ₹100". */
 export const lateFeeWords = (fee: LateFee) =>
@@ -126,6 +141,8 @@ lateBooks: (now: number, before: number) =>
   returnedOnHint: "For a book that came back earlier than today.",
   lost: "Lost",
   lostNote: "The loan ends, and this copy can't be given again until it is found.",
+  mrp: "MRP",
+  mrpHint: "In rupees, as printed on the book. The family pays it, and any late fee. Type 0 to charge nothing.",
   markLost: "Mark lost",
   lostOf: (title: string) => `Mark ${title} lost`,
   otherFor: (title: string) => `More for ${title}`,
@@ -154,7 +171,10 @@ lateBooks: (now: number, before: number) =>
   renewFor: (title: string, name: string) => `Renew ${title} for ${name}`,
 
   lateFees: "Late fees",
-  owes: (amount: number) => `Owes ${formatRupees(amount)} in late fees`,
+  // The heading when a lost book is among them.
+  toPay: "To pay",
+  owes: (amount: number, onlyLate: boolean) => `Owes ${formatRupees(amount)}${onlyLate ? " in late fees" : ""}`,
+  lostOn: (day: string) => `Lost on ${formatDate(day)}, to be paid at its MRP`,
   soFar: (amount: number) => `Late fee so far ${formatRupees(amount)}`,
   // The days that count, which can be fewer than the days late: days before the book was typed into Rahat are free.
   // Never "charged for": a school may charge once for the book, or stop at its most.
@@ -164,11 +184,11 @@ lateBooks: (now: number, before: number) =>
   feeWaiting: "The family says it is paid. Accounts will confirm it.",
   feeIfLate: (fee: LateFee) => `If it comes back late, the family pays ${lateFeeWords(fee)}.`,
   waive: "Waive",
-  waiveFor: (title: string) => `Waive the late fee for ${title}`,
+  waiveFor: (title: string, kind: ChargeKind) => (kind === "lost" ? `Waive the MRP of ${title}` : `Waive the late fee for ${title}`),
   reason: "Reason",
   reasonHint: "Such as: he was in hospital. It stays on record.",
   paid: "Paid",
-  paidFor: (title: string) => `The late fee for ${title} is paid`,
+  paidFor: (title: string, kind: ChargeKind) => (kind === "lost" ? `The MRP of ${title} is paid` : `The late fee for ${title} is paid`),
   paidNote: (amount: number) => `The library has taken ${formatRupees(amount)}. This can't be changed afterwards.`,
   markPaid: "Mark paid",
 
@@ -184,10 +204,10 @@ lateBooks: (now: number, before: number) =>
     given: (title: string, name: string, day: string) => `${title} is given to ${name}, until ${formatDate(day)}.`,
     renewed: (title: string, day: string) => `${title} is now due on ${formatDate(day)}.`,
     returned: (title: string, daysLate: number, fee: number | null) => (daysLate > 0 ? `${title} is back. It was ${daysLate} day${s(daysLate)} late.` : `${title} is back.`) + feeOf(fee),
-    lost: (title: string, fee: number | null) => `${title} is marked lost.${feeOf(fee)}`,
-    waived: (title: string) => `The late fee for ${title} is waived.`,
-    paid: (title: string) => `The late fee for ${title} is paid.`,
-    found: (title: string) => `${title} is back on the shelf.`,
+    lost: (title: string, fee: number | null, mrp: number | null) => `${title} is marked lost.${mrp ? ` The family pays its MRP, ${formatRupees(mrp)}.` : ""}${feeOf(fee)}`,
+    waived: (title: string, kind: ChargeKind) => (kind === "lost" ? `The MRP of ${title} is waived.` : `The late fee for ${title} is waived.`),
+    paid: (title: string, kind: ChargeKind) => (kind === "lost" ? `The MRP of ${title} is paid.` : `The late fee for ${title} is paid.`),
+    found: (title: string, charge: FoundCharge | null) => `${title} is back on the shelf.${foundCharge(charge)}`,
   },
 } as const;
 

@@ -19,7 +19,7 @@ const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")
 const SCHOOL = id(1);
 const BOOK = id(2);
 const COPY = id(3);
-const UMBRELLA = { title: "The Blue Umbrella", author: "Ruskin Bond", publisher: null, isbn: null, subject: "Fiction", shelf: "B2" };
+const UMBRELLA = { title: "The Blue Umbrella", author: "Ruskin Bond", publisher: null, isbn: null, subject: "Fiction", shelf: "B2", mrp: 250 };
 
 function setup(responses: MockResponses = {}) {
   const supabase = createMockSupabase({ user: { id: "joshi" }, responses });
@@ -47,7 +47,7 @@ beforeEach(() => {
 describe("the Books page's saves", () => {
   it("The Blue Umbrella typed with 1041, 1042 and 1043 is handed over as three copies of one book", async () => {
     const supabase = setup({ "rpc.library_add_books": { data: [{ books_added: 1, copies_added: 3, copies_already: 0 }] } });
-    const typed = { title: " The Blue  Umbrella ", author: "Ruskin Bond", subject: "Fiction", shelf: "B2", numbers: "1041, 1042,\n1043" };
+    const typed = { title: " The Blue  Umbrella ", author: "Ruskin Bond", subject: "Fiction", shelf: "B2", mrp: "₹250", numbers: "1041, 1042,\n1043" };
     expect(await landing(addBook("nextgen", form(typed)))).toBe(`${PAGE}?added=3&already=0`);
     expect(supabase.callsFor("rpc.library_add_books")[0]!.args[0]).toEqual({
       p_school: SCHOOL,
@@ -118,12 +118,30 @@ describe("the Books page's saves", () => {
     const supabase = setup({ "library_books.update": { data: [{ id: BOOK }] }, "library_copies.update": { data: [] } });
     expect(await landing(saveBook("nextgen", form({ book: BOOK, title: "The Blue Umbrella", shelf: "" })))).toBe(`${PAGE}?book=${BOOK}&saved=book`);
     expect(supabase.callsFor("library_books").map((c) => [c.method, ...c.args])).toEqual([
-      ["update", { title: "The Blue Umbrella", author: null, publisher: null, isbn: null, subject: null, shelf: null }],
+      ["update", { title: "The Blue Umbrella", author: null, publisher: null, isbn: null, subject: null, shelf: null, mrp: null }],
       ["eq", "id", BOOK],
       ["eq", "school_id", SCHOOL],
       ["select", "id"],
     ]);
     expect(await landing(saveCopy("nextgen", form({ copy: COPY, number: "1041" })))).toBe(`${PAGE}?error=not_yours`);
+  });
+
+  it("an MRP that is no price is refused and comes back as typed, and an empty one means nobody knows it yet", async () => {
+    const supabase = setup({ "library_books.update": { data: [{ id: BOOK }] } });
+    for (const mrp of ["abc", "0", "100001"]) {
+      const to = await landing(saveBook("nextgen", form({ book: BOOK, title: "The Blue Umbrella", mrp })));
+      expect(to, mrp).toMatch(new RegExp(`\\?book=${BOOK}&error=mrp&`));
+      expect(new URLSearchParams(to.split("?")[1]).get("edit_mrp"), mrp).toBe(mrp);
+    }
+    expect(supabase.callsFor("library_books")).toHaveLength(0);
+    expect(await landing(saveBook("nextgen", form({ book: BOOK, title: "The Blue Umbrella", mrp: "" })))).toBe(`${PAGE}?book=${BOOK}&saved=book`);
+  });
+
+  it("a lost copy found again names itself, so the page can say what became of the MRP its family was charged", async () => {
+    setup({ "library_copies.select": { data: { id: COPY, standing: "lost" } }, "rpc.library_mark_copy": { data: null } });
+    expect(await landing(markCopy("nextgen", form({ copy: COPY, book: BOOK, standing: "shelf" })))).toBe(`${PAGE}?book=${BOOK}&saved=found&copy=${COPY}`);
+    setup({ "library_copies.select": { data: { id: COPY, standing: "withdrawn" } }, "rpc.library_mark_copy": { data: null } });
+    expect(await landing(markCopy("nextgen", form({ copy: COPY, book: BOOK, standing: "shelf" })))).toBe(`${PAGE}?book=${BOOK}&saved=copy`);
   });
 
   it("a copy with no number yet is marked Reference without one, and a copy that has a number never loses it", async () => {
