@@ -69783,6 +69783,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("check 4b: once Anita's admin account is Kavita's, School Two cannot give that sign-in a place under Anita's address, or under none, as a teacher, as its bus marshal or as a mother; under Kavita's address, the one it signs in with now, it can", async () => {
+      // A school saving Anita at the very moment of the hand-over had looked
+      // her address up before it: what it saves names Anita's address, but the
+      // sign-in it carries is now Kavita's (part 68's second reading of #1571).
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        const marshal = "insert into staff (school_id, bus_user_id, kind_id, full_name, email) select $1, $2, k.id, 'Anita, marshal at School Two', $3 from staff_kinds k where k.school_id = $1 and k.built_in_key = 'marshal'";
+        const teacher = "insert into staff (school_id, user_id, role, full_name, email) values ($1, $2, 'teacher', 'Anita at School Two', $3)";
+        const mother = "insert into guardians (school_id, full_name, user_id, email) values ($1, 'Anita, a mother at School Two', $2, $3)";
+        for (const sql of [marshal, teacher, mother]) {
+          expect(await hintFrom(sql, [S2, ADM, "adm@example.test"]), sql).toBe("admin_hand_on_moved");
+          expect(await hintFrom(sql, [S2, ADM, null]), sql).toBe("admin_hand_on_moved");
+        }
+        expect(await hintFrom(teacher, [S2, ADM, KAVITA.toUpperCase()])).toBe("no error");
+        // Mrs Sharma's sign-in was never handed on, so its places are as before.
+        expect(await hintFrom(teacher, [S2, TPRI, null])).toBe("no error");
+      });
+    });
+
     it("check 5: at the hand-over Anita's diary, chats with Rahat and their steps, cards, scheduled tasks, her own skills, reminders, screen visits, habit summaries, the changes Rahat made to her screens and the skills Rahat found in her routines are erased, Let Rahat work while I'm gone is switched off and her remembered devices are forgotten, and the Supermemory copy of her diary is named for removal; Mrs Sharma's stay", async () => {
       await inTx(async (as) => {
         const adm = await staffOf(ADM);
@@ -71206,6 +71228,102 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("delete from staff where user_id = $1", [anita]);
         await client.query("delete from auth.users where id = $1", [anita]);
         await other.end();
+      }
+    });
+
+    // The two orders of one race: Mrs Kapoor hands Anita's admin account to
+    // Kavita while School Two's admin saves Anita as its bus marshal (part
+    // 68's second reading of #1571). Committed for real, on two connections,
+    // then removed: inTx cannot show one waiting for the other. An admin
+    // account made for each test stands in for Anita's, so the school's own
+    // admin account, which later tests read, is left as it was.
+    const raceAnita = async () => {
+      const anita = randomUUID();
+      const label = `anita-race-${anita.slice(0, 8)}`;
+      await addStaff(anita, S1, "admin", label);
+      return { anita, address: `${label}@example.test`, adm: await staffOf(anita) };
+    };
+    const MARSHAL_AT_TWO =
+      "insert into staff (school_id, bus_user_id, kind_id, full_name, email) select $1, $2, k.id, 'Anita, marshal at School Two', $3 from staff_kinds k where k.school_id = $1 and k.built_in_key = 'marshal'";
+    const signInAs = async (c: Client, uid: string) => {
+      await c.query("begin");
+      await c.query("set local role authenticated");
+      await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: uid, role: "authenticated" })]);
+    };
+    const settles = (q: Promise<unknown>) => {
+      const out = { done: false, hint: "" };
+      const ends = q.then(
+        () => {
+          out.done = true;
+          out.hint = "no error";
+        },
+        (e: { hint?: string; code?: string }) => {
+          out.done = true;
+          out.hint = e.hint ?? e.code ?? "no hint";
+        },
+      );
+      return { out, ends };
+    };
+    const removeRace = async (other: Client, anita: string, lastEvent: string) => {
+      await other.query("rollback").catch(() => undefined);
+      await client.query("rollback").catch(() => undefined);
+      await client.query("reset role");
+      await client.query("begin");
+      await client.query("set local session_replication_role = replica");
+      await client.query("delete from events where id > $1", [lastEvent]);
+      await client.query("commit");
+      await client.query("delete from staff where $1 in (user_id, bus_user_id)", [anita]);
+      await client.query("delete from auth.sessions where user_id = $1", [anita]);
+      await client.query("delete from auth.refresh_tokens where user_id = $1", [anita]);
+      await client.query("delete from auth.users where id = $1", [anita]);
+      await other.end();
+    };
+
+    it("while School Two is saving Anita as its bus marshal, Mrs Kapoor's hand-over of Anita's admin account waits for it, and is then refused: that sign-in opens School Two's bus too", async () => {
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+      const { anita, address, adm } = await raceAnita();
+      try {
+        await other.query("begin");
+        await other.query(MARSHAL_AT_TWO, [S2, anita, address]);
+        await signInAs(client, P1);
+        const handing = settles(client.query(HAND, [S1, adm, "Kavita Rao", KAVITA]));
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        expect(handing.out.done).toBe(false);
+        await other.query("commit");
+        await handing.ends;
+        expect(handing.out.hint).toBe("admin_hand_on_shared");
+        await client.query("rollback");
+        // Nothing moved: the account still signs in with Anita's address.
+        expect(one(await client.query<{ email: string }>("select email from auth.users where id = $1", [anita])).email).toBe(address);
+      } finally {
+        await removeRace(other, anita, lastEvent);
+      }
+    });
+
+    it("while Mrs Kapoor hands Anita's admin account to Kavita, School Two's save of Anita as its bus marshal waits for it, and is then refused: the sign-in it carries opens Kavita's account now, not Anita's", async () => {
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+      const { anita, address, adm } = await raceAnita();
+      try {
+        await signInAs(client, P1);
+        await handOn(adm);
+        // School Two's admin looked Anita's address up before the hand-over, so it saves that address.
+        await other.query("begin");
+        const saving = settles(other.query(MARSHAL_AT_TWO, [S2, anita, address]));
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        expect(saving.out.done).toBe(false);
+        await client.query("commit");
+        await saving.ends;
+        expect(saving.out.hint).toBe("admin_hand_on_moved");
+        await other.query("rollback");
+        expect((await client.query("select 1 from staff where school_id = $1 and $2 in (user_id, bus_user_id)", [S2, anita])).rowCount).toBe(0);
+      } finally {
+        await removeRace(other, anita, lastEvent);
       }
     });
   });

@@ -1417,7 +1417,12 @@ Section in its seats and next roll number.
   removal its server did not finish is done by Rahat's clock
   (`admin_hand_ons_to_finish()`).
   An account whose sign-in also opens another account (staff at another
-  school, or a family's) is not handed on.
+  school, a driver's or marshal's bus sign-in anywhere, or a family's) is not
+  handed on. Should School Two be saving that sign-in at the very moment of
+  the hand-over, one waits for the other: a save that finished first stops
+  the hand-over, and one that comes after it is refused while it still names
+  the old address (`handed_on_sign_in_guard()`), so Kavita's sign-in never
+  gets a place at School Two under Anita's name.
 
 ### How a school gets its first admin
 

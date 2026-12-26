@@ -65,7 +65,14 @@
 --      clock finishes a step nobody did (admin_hand_ons_to_finish()). An
 --      account whose sign-in opens another account too (staff elsewhere, a
 --      driver's or marshal's bus sign-in in staff.bus_user_id anywhere, or a
---      family's) is not handed on, so nothing else passes with it.
+--      family's) is not handed on, so nothing else passes with it. The
+--      check waits for any step that is giving that sign-in a place at the
+--      same moment (the per-account lock of staff_b_bus_sign_in() and
+--      add_rahat_team_member()), and handed_on_sign_in_guard() refuses one
+--      that comes after the hand-over still naming the old address (hint
+--      admin_hand_on_moved): School Two, which looked Anita's address up
+--      before her account became Kavita's, cannot then give Kavita's
+--      sign-in a place there under Anita's name.
 --      admin_hand_on_offered() asks its first three refusals as a question,
 --      for the person's page.
 --   §4 staff_role_write_guard(): the hand-over may change only the name,
@@ -92,8 +99,8 @@
 --
 -- HINTS: admin_hand_on_who, admin_hand_on_account, admin_hand_on_own,
 -- admin_hand_on_shared, admin_hand_on_name, admin_hand_on_email,
--- admin_hand_on_same, admin_hand_on_taken, admin_account_stays,
--- staff_held_since, signing_image.
+-- admin_hand_on_same, admin_hand_on_taken, admin_hand_on_moved,
+-- admin_account_stays, staff_held_since, signing_image.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. A new nullable column nothing deployed
 -- writes, null on every row, so every rule that reads it answers as before;
@@ -104,7 +111,12 @@
 -- (20261214040000) keep their latest bodies with only the hand-over's lines
 -- added, as do requests_guard() (20261110150000) and
 -- request_recipients_guard() (20261122050000), which only let one more
--- change through, and only for an account handed on. One rule is new for the deployed app: the
+-- change through, and only for an account handed on. The new triggers on
+-- staff and guardians (handed_on_sign_in_guard()) refuse only a sign-in
+-- that was handed on, which needs held_since, so they refuse nothing the
+-- deployed app does; they wait on the same per-account lock that the
+-- deployed bus sign-in and Rahat team steps already take, held for a few
+-- milliseconds. One rule is new for the deployed app: the
 -- Staff page offers a last day on the admin account, and the guard now
 -- refuses it on a school's last admin account. Until this pull request's code
 -- is live, that refusal reads as "the last day is before the joining day";
@@ -397,6 +409,14 @@ begin
     raise exception 'the principal or another admin hands on an admin account, never its holder'
       using errcode = 'insufficient_privilege', hint = 'admin_hand_on_own';
   end if;
+  -- One at a time for this sign-in, with every step that gives it a place at
+  -- a school or a family (staff_b_bus_sign_in(), rahat_team_account_guard(),
+  -- handed_on_sign_in_guard() below, add_rahat_team_member()): School Two
+  -- saving Anita as its bus marshal at this very moment is waited for, and
+  -- seen by the check below; one that comes after this hand-over waits for
+  -- it, and is refused by handed_on_sign_in_guard(), since the sign-in it
+  -- carries is Kavita's by then (part 68's second reading of #1571).
+  perform pg_advisory_xact_lock(hashtextextended('rahat_team_account:' || v_target.user_id::text, 0));
   -- A driver's or marshal's sign-in is kept in staff.bus_user_id
   -- (20261223130000), so the other account may be either column: Anita,
   -- School One's admin and School Two's bus marshal, would hand Kavita that
@@ -644,6 +664,62 @@ revoke execute on function public.hand_on_admin_account(uuid, uuid, text, text) 
 grant execute on function public.hand_on_admin_account(uuid, uuid, text, text) to authenticated;
 comment on function public.hand_on_admin_account(uuid, uuid, text, text) is
   'The principal in force or another admin (never its holder) hands a school''s admin account to the next person (audit F-039; Harsh, 16 December 2026): the account keeps its work and takes the next holder''s name and address, with no phone of the person before; what is erased when someone leaves (the diary, chats with Rahat and their steps, cards, scheduled tasks, own skills, reminders, habit records) goes at once, Rahat stops working for the account while away and forgets its remembered devices. The sign-in moves to the next address and every session ends in the same transaction. Refused for an account whose sign-in opens another account too, an address that signs in elsewhere, or the address it already has. Answers the name and address before and the Supermemory copies to remove; Rahat''s server tells both addresses and removes the copies.';
+
+-- A sign-in handed on is given a new place only with the address it signs in
+-- with now. A school that saves someone looks their address up first and then
+-- saves the account it found with that address (setup-staff.ts, the bus
+-- sign-in, a parent's sign-in). Should Anita's admin account be handed to
+-- Kavita between the two, School Two's save would give Kavita's sign-in a place
+-- at School Two under Anita's name and address. The address the row names
+-- tells the two apart: a sign-in that was handed on (staff.held_since) is
+-- placed only under the address it signs in with now. It takes the same lock
+-- as the hand-over, so a save that waited for one reads it here.
+create function public.handed_on_sign_in_guard() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_account uuid;
+  v_row uuid;
+  v_signs_in text;
+begin
+  if tg_table_name = 'staff' then
+    v_account := coalesce(new.bus_user_id, new.user_id);
+    v_row := new.id;
+    if v_account is null or (
+      tg_op = 'UPDATE' and new.school_id = old.school_id
+      and v_account is not distinct from coalesce(old.bus_user_id, old.user_id)
+    ) then
+      return new;
+    end if;
+  else
+    v_account := new.user_id;
+    if v_account is null or (tg_op = 'UPDATE' and v_account is not distinct from old.user_id) then
+      return new;
+    end if;
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('rahat_team_account:' || v_account::text, 0));
+  if exists (
+    select 1 from public.staff a
+     where a.user_id = v_account and a.held_since is not null and a.id is distinct from v_row
+  ) then
+    select lower(u.email) into v_signs_in from auth.users u where u.id = v_account;
+    if new.email is null or lower(btrim(new.email)) is distinct from v_signs_in then
+      raise exception 'this sign-in was handed on to someone else, so it is given a place here only with the address it signs in with now'
+        using errcode = 'check_violation', hint = 'admin_hand_on_moved';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.handed_on_sign_in_guard() from public, anon, authenticated, service_role;
+comment on function public.handed_on_sign_in_guard() is
+  'Refuses giving a member of staff (user_id or bus_user_id) or a guardian a sign-in that was handed on with an admin account (staff.held_since), unless the row names the address it signs in with now (hint admin_hand_on_moved): a school that looked Anita''s address up before her account was handed to Kavita would otherwise give Kavita''s sign-in a place under Anita''s name. Takes the per-account lock of hand_on_admin_account(), so a save that waited for a hand-over sees it. Fired only by the triggers on staff and guardians.';
+-- Named to run after staff_b_bus_sign_in, which settles which column holds the sign-in.
+create trigger staff_handed_on_sign_in
+  before insert or update of user_id, bus_user_id, school_id on public.staff
+  for each row execute function public.handed_on_sign_in_guard();
+create trigger guardians_handed_on_sign_in
+  before insert or update of user_id on public.guardians
+  for each row execute function public.handed_on_sign_in_guard();
 
 -- What is left after the hand-over's transaction is Rahat's server's: it
 -- tells the next holder's address (step 'told_next') and the address
