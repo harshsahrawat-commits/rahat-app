@@ -2481,6 +2481,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "office_list",
         "anyone",
         "Parents only",
+        // Private visits to the medical room: from 10 to 18 (20261223200000).
+        10,
+        18,
+        19,
+        12.5,
       ];
       for (const key of [...SETTING_KEYS, "colour"]) {
         for (const value of candidates) {
@@ -14929,6 +14934,977 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
           // Nine people, four reads and a write each: past the default 5 seconds on GitHub's runners (main 0326f11).
         }, testLimit(20000));
+      });
+
+      describe("the medical room writes each child's visit; his family, his Class teacher and whoever reads his health read it (Harsh, 22 December 2026, the Medical room's plan; 20261223200000)", () => {
+        // Kabir is in 3-A, whose Class teacher is CT3; MED is Ms Joseph, the nurse.
+        const DAY_START = `(${TODAY}::timestamp at time zone 'Asia/Kolkata')`;
+        const ready = async ({ privateFrom }: { privateFrom?: number } = {}) => {
+          const mother = await family();
+          await client.query("update staff set full_name = 'Ms Joseph' where user_id = $1", [MED]);
+          // A school that lets a child keep a visit private from an age, which Kabir and Riya reach today.
+          if (privateFrom !== undefined) {
+            await privateFromAge(S1, privateFrom);
+            for (const child of [s.stuPriA, s.stuPriB]) await bornOn(child, `${TODAY} - interval '${privateFrom} years'`);
+          }
+          return mother;
+        };
+        /** The age from which the school's children may keep a visit private; null: it does not allow it. */
+        const privateFromAge = async (school: string, age: number | null) => {
+          await client.query("delete from school_settings where school_id = $1 and key = 'private_visits_from_age'", [school]);
+          if (age !== null) await client.query("insert into school_settings (school_id, key, value) values ($1, 'private_visits_from_age', $2::jsonb)", [school, JSON.stringify(age)]);
+        };
+        const bornOn = (student: string, day: string) => client.query(`update students set date_of_birth = (${day})::date where id = $1`, [student]);
+        const mayBePrivate = async (student: string) => (await rowOf<{ may: boolean }>("select medical_visit_may_be_private($1) as may", [student])).may;
+        type New = { reason?: string | null; details?: string | null; given?: string | null; came?: string; outcome?: string | null; left?: string; tell?: boolean | null; key?: string | null };
+        const addSql = (n: New) =>
+          `select add_medical_visit($1, $2, $3, $4, ${n.came ?? "null"}, $5, ${n.left ?? "null"}, $6, $7) as id`;
+        const addArgs = (student: string, n: New) => [student, n.reason === undefined ? "headache" : n.reason, n.details ?? null, n.given ?? null, n.outcome ?? null, n.tell ?? null, n.key === undefined ? randomUUID() : n.key];
+        const visit = (student: string, n: New = {}) => insId(addSql(n), addArgs(student, n));
+        const refusedVisit = (student: string, n: New = {}) => attempt(addSql(n), addArgs(student, n));
+        const finish = (id: string, outcome: string | null, given: string | null = null, left = "null") =>
+          client.query(`select finish_medical_visit($1, $2, $3, ${left})`, [id, outcome, given]);
+        const refusedFinish = (id: string, outcome: string | null, given: string | null = null, left = "null") =>
+          attempt(`select finish_medical_visit($1, $2, $3, ${left})`, [id, outcome, given]);
+        type FamilyLine = { reason: string | null; details: string | null; given: string | null; outcome: string | null; came_at: Date; left_at: Date | null; written_by_name: string; reason_kept_back: boolean; in_error_at: Date | null };
+        const familyReads = async (student: string) =>
+          (await client.query<FamilyLine>("select * from family_medical_visits($1)", [student])).rows;
+        type Told = { student_name: string; reason: string | null; outcome: string | null; told_family: boolean; in_error_at: Date | null };
+        const toldNow = async () => (await client.query<Told>("select * from medical_visits_to_tell_me(now() - interval '7 days')")).rows;
+        const thisMinute = async () => (await rowOf<{ t: Date }>("select date_trunc('minute', now()) as t")).t;
+        const staffIdOf = async (uid: string) => (await rowOf<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [uid, S1])).id;
+
+        it("Ms Joseph writes Kabir's headache, water and rest, back to class: it is saved with the time and her name, and his mother reads it at once; no other family does", async () => {
+          await inTx(async (as) => {
+            await ready();
+            await as(MED);
+            const id = await visit(s.stuPriA, { given: " Water and rest ", outcome: "back_to_class" });
+            const saved = await rowOf<Record<string, unknown>>("select * from medical_visits where id = $1", [id]);
+            const now = await thisMinute();
+            expect(saved).toMatchObject({
+              school_id: S1, student_id: s.stuPriA, reason: "headache", given: "Water and rest", outcome: "back_to_class",
+              written_by_name: "Ms Joseph", finished_by_name: "Ms Joseph", told_family: true, came_at: now, left_at: now, in_error_at: null,
+            });
+            await as(GPAR);
+            expect(await familyReads(s.stuPriA)).toEqual([
+              expect.objectContaining({ reason: "headache", details: null, given: "Water and rest", outcome: "back_to_class", came_at: now, left_at: now, written_by_name: "Ms Joseph", reason_kept_back: false, in_error_at: null }),
+            ]);
+            expect(await familyReads(s.stuPriB)).toEqual([]);
+            // The family reads through its own function, never the table; another family, and the staff, read nothing there.
+            expect(await idsNow("medical_visits")).toEqual([]);
+            for (const uid of [GPAR2, CT3, MED, ADM, P2]) {
+              await as(uid);
+              expect(await familyReads(s.stuPriA), uid).toEqual([]);
+            }
+          });
+        });
+
+        it("Kabir comes with a fever and is still in the medical room until Ms Joseph sends him home; his mother's line then says so, and what was written before stays", async () => {
+          await inTx(async (as) => {
+            await ready();
+            await as(MED);
+            const id = await visit(s.stuPriA, { reason: "fever", details: "101 F", given: "Water" });
+            await as(GPAR);
+            expect(await familyReads(s.stuPriA)).toEqual([expect.objectContaining({ reason: "fever", outcome: null, left_at: null, given: "Water" })]);
+            await as(MED);
+            // He is there once at a time: a second visit without an ending is refused.
+            expect(await refusedVisit(s.stuPriA)).toMatchObject({ code: "23505", hint: "open" });
+            expect(await refusedFinish(id, null)).toMatchObject({ hint: "outcome" });
+            expect(await refusedFinish(id, "asleep")).toMatchObject({ hint: "outcome" });
+            expect(await refusedFinish(id, "sent_home", "x".repeat(501))).toMatchObject({ hint: "given" });
+            expect(await refusedFinish(id, "sent_home", null, "now() + interval '2 minutes'")).toMatchObject({ hint: "left_at" });
+            expect(await refusedFinish(id, "sent_home", null, "now() - interval '1 day'")).toMatchObject({ hint: "left_at" });
+            await finish(id, "sent_home", "\nParacetamol, half a tablet\n");
+            await as(GPAR);
+            expect(await familyReads(s.stuPriA)).toEqual([
+              expect.objectContaining({ reason: "fever", details: "101 F", given: "Water\nParacetamol, half a tablet", outcome: "sent_home", left_at: await thisMinute() }),
+            ]);
+            await as(MED);
+            expect(await refusedFinish(id, "back_to_class")).toMatchObject({ hint: "finished" });
+            // Later the same day he can come again. Line breaks alone are not something given.
+            const again = await visit(s.stuPriA, { reason: "unwell", details: "\n\n", given: "\n\n" });
+            await finish(again, "back_to_class", "\n \n");
+            expect(await rowOf("select details, given from medical_visits where id = $1", [again])).toEqual({ details: null, given: null });
+          });
+        });
+
+        it("Ms Joseph presses Save again after the Wi-Fi dropped: Kabir's paracetamol is saved once; the same press with something changed, on another child or by another nurse is told it is saved already", async () => {
+          await inTx(async (as) => {
+            await ready();
+            await as(MED);
+            const key = randomUUID();
+            const dose: New = { reason: "fever", details: "101 F", given: "Paracetamol, 5 ml", outcome: "back_to_class", came: `greatest(${DAY_START}, now() - interval '5 minutes')`, left: "now()", tell: true, key };
+            const id = await visit(s.stuPriA, dose);
+            expect(await visit(s.stuPriA, dose)).toBe(id);
+            // Words typed with a blank at the end are the same words.
+            expect(await visit(s.stuPriA, { ...dose, given: "Paracetamol, 5 ml\n" })).toBe(id);
+            const changed: [string, New][] = [
+              [s.stuPriA, { ...dose, reason: "headache" }],
+              [s.stuPriA, { ...dose, details: null }],
+              [s.stuPriA, { ...dose, given: "Paracetamol, 10 ml" }],
+              [s.stuPriA, { ...dose, outcome: "sent_home" }],
+              [s.stuPriA, { ...dose, came: "now() - interval '9 minutes'" }],
+              [s.stuPriA, { ...dose, left: "now() - interval '2 minutes'" }],
+              // A time cleared since is a change too: empty means now, or not known.
+              [s.stuPriA, { ...dose, came: undefined }],
+              [s.stuPriA, { ...dose, left: undefined }],
+              [s.stuPriA, { ...dose, tell: false }],
+              [s.stuPriB, dose],
+            ];
+            for (const [child, n] of changed) expect(await refusedVisit(child, n), JSON.stringify(n)).toMatchObject({ code: "23505", hint: "saved" });
+            expect(await refusedVisit(s.stuPriA, { ...dose, key: null })).toMatchObject({ hint: "key" });
+            expect((await client.query("select given from medical_visits")).rows).toEqual([{ given: "Paracetamol, 5 ml" }]);
+            // Still in the medical room: the same press again is not a second visit either.
+            const open: New = { key: randomUUID() };
+            const riyas = await visit(s.stuPriB, open);
+            expect(await visit(s.stuPriB, open)).toBe(riyas);
+            // Both times left empty, he was back in class at once: the same press, until a time is typed.
+            const quick: New = { outcome: "back_to_class", key: randomUUID() };
+            expect(await visit(s.stuPriA, quick)).toBe(await visit(s.stuPriA, quick));
+            for (const typed of [{ came: "now()" }, { left: "now()" }]) {
+              expect(await refusedVisit(s.stuPriA, { ...quick, ...typed }), JSON.stringify(typed)).toMatchObject({ hint: "saved" });
+            }
+            // One time typed and the other left empty is the same press too, and which one was typed counts.
+            for (const [one, both] of [["came", "left"], ["left", "came"]] as const) {
+              const half: New = { outcome: "back_to_class", [one]: "now()", key: randomUUID() };
+              expect(await visit(s.stuPriA, half), one).toBe(await visit(s.stuPriA, half));
+              expect(await refusedVisit(s.stuPriA, { ...half, [both]: "now()" }), one).toMatchObject({ hint: "saved" });
+              expect(await refusedVisit(s.stuPriA, { ...half, [one]: undefined }), one).toMatchObject({ hint: "saved" });
+            }
+            // Finished, or marked as a wrong entry, from another device in between: the record no longer says what she pressed.
+            await finish(riyas, "back_to_class");
+            expect(await refusedVisit(s.stuPriB, open)).toMatchObject({ hint: "saved" });
+            await client.query("select medical_visit_in_error($1)", [riyas]);
+            const wrong: New = { ...quick, key: randomUUID() };
+            await client.query("select medical_visit_in_error($1)", [await visit(s.stuPriA, wrong)]);
+            expect(await refusedVisit(s.stuPriA, wrong)).toMatchObject({ hint: "saved" });
+            // Another nurse's press is never answered with this one's visit.
+            await as(null);
+            await client.query("update medical_visits set written_by_staff_id = (select id from staff where user_id = $1 and school_id = $2) where id = $3", [ADM, S1, id]);
+            await as(MED);
+            expect(await refusedVisit(s.stuPriA, dose)).toMatchObject({ hint: "saved" });
+          });
+          // Many saves in one case: past the default 5 seconds on GitHub's runners.
+        }, testLimit(20000));
+
+        it("A school that has not allowed private visits: Ms Joseph cannot switch Tell family off for any child, however old, and his mother reads every visit (Harsh, 22 December 2026)", async () => {
+          await inTx(async (as) => {
+            await ready();
+            for (const years of [8, 13, 18]) {
+              await as(null);
+              await bornOn(s.stuPriA, `${TODAY} - interval '${years} years'`);
+              await as(MED);
+              expect(await mayBePrivate(s.stuPriA), `${years} years`).toBe(false);
+              expect(await refusedVisit(s.stuPriA, { tell: false }), `${years} years`).toMatchObject({ code: "22023", hint: "tell_family" });
+            }
+            // Another school's choice is not this one's.
+            await as(null);
+            await privateFromAge(S2, 10);
+            await as(MED);
+            expect(await mayBePrivate(s.stuPriA)).toBe(false);
+            expect(await refusedVisit(s.stuPriA, { tell: false })).toMatchObject({ hint: "tell_family" });
+            await visit(s.stuPriA, { reason: "injury", details: "Fell at break", outcome: "back_to_class" });
+            await as(GPAR);
+            expect(await familyReads(s.stuPriA)).toEqual([expect.objectContaining({ reason: "injury", details: "Fell at break", reason_kept_back: false })]);
+          });
+        });
+
+        it("A school that has chosen other numbers in its settings, 1 substitution a day and a pass mark of 33, and no age for private visits: Ms Joseph cannot keep a visit from Kabir's family", async () => {
+          await inTx(async (as) => {
+            await ready();
+            await client.query("insert into school_settings (school_id, key, value) values ($1, 'cover_max_a_day', '1'), ($1, 'pass_mark_percent', '33')", [S1]);
+            await bornOn(s.stuPriA, `${TODAY} - interval '8 years'`);
+            await as(MED);
+            expect(await mayBePrivate(s.stuPriA)).toBe(false);
+            expect(await refusedVisit(s.stuPriA, { tell: false })).toMatchObject({ code: "22023", hint: "tell_family" });
+          });
+        });
+
+        it("A school that allows private visits from 13: Kabir may keep one from his 13th birthday itself; the day before it, and with no date of birth in Rahat, his family is always told; and so at 10 and at 18 (Harsh, 22 December 2026)", async () => {
+          await inTx(async (as) => {
+            await ready();
+            const birthday = (age: number) => `(${TODAY} - interval '${age} years')::date`;
+            const cases: [number, string, boolean][] = [
+              ...[10, 13, 18].flatMap((age): [number, string, boolean][] => [[age, birthday(age), true], [age, `${birthday(age)} + 1`, false]]),
+              [13, `${birthday(13)} - 200`, true], [13, `${birthday(13)} + 200`, false], [13, "null", false],
+            ];
+            // Riya, 19, may at any of them: each child goes by her or his own birthday.
+            await bornOn(s.stuPriB, birthday(19));
+            for (const [age, born, may] of cases) {
+              await as(null);
+              await privateFromAge(S1, age);
+              await bornOn(s.stuPriA, born);
+              await as(MED);
+              // The page asks what the save checks.
+              expect(await mayBePrivate(s.stuPriA), `${age}: ${born}`).toBe(may);
+              expect(await mayBePrivate(s.stuPriB), `Riya, ${age}`).toBe(true);
+              if (may) {
+                const id = await visit(s.stuPriA, { tell: false, outcome: "back_to_class" });
+                expect(await rowOf("select told_family from medical_visits where id = $1", [id]), `${age}: ${born}`).toEqual({ told_family: false });
+              } else {
+                expect(await refusedVisit(s.stuPriA, { tell: false, outcome: "back_to_class" }), `${age}: ${born}`).toMatchObject({ code: "22023", hint: "tell_family" });
+                // Told is never refused, and is what a visit is when nothing is said.
+                const id = await visit(s.stuPriA, { outcome: "back_to_class" });
+                expect(await rowOf("select told_family from medical_visits where id = $1", [id]), `${age}: ${born}`).toEqual({ told_family: true });
+              }
+            }
+            // An age kept as 13.0 is 13.
+            await as(null);
+            await privateFromAge(S1, null);
+            await client.query("insert into school_settings (school_id, key, value) values ($1, 'private_visits_from_age', '13.0')", [S1]);
+            await bornOn(s.stuPriA, birthday(13));
+            await as(MED);
+            expect(await mayBePrivate(s.stuPriA)).toBe(true);
+          });
+          // Many saves in one case: past the default 5 seconds on GitHub's runners.
+        }, testLimit(20000));
+
+        it("Only the medical room is told whether a child's visit may be private, and only for a child it writes for", async () => {
+          await inTx(async (as) => {
+            await ready({ privateFrom: 13 });
+            for (const uid of [ADM, P2, CT3, CNS, OFF, GPAR, GPAR2]) {
+              await as(uid);
+              expect(await mayBePrivate(s.stuPriA), uid).toBe(false);
+            }
+            await as(MED);
+            expect(await mayBePrivate(s.stuPriA)).toBe(true);
+            await as(null);
+            await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+            await as(MED);
+            expect(await mayBePrivate(s.stuPriA)).toBe(false);
+          });
+        });
+
+        it("The admin alone sets the age; when she raises it or stops allowing private visits, a visit already kept stays kept and the next one is told", async () => {
+          await inTx(async (as) => {
+            await ready({ privateFrom: 13 });
+            await as(MED);
+            const key = randomUUID();
+            const kept: New = { reason: "other", details: "Afraid to say at home", tell: false, outcome: "back_to_class", key };
+            const id = await visit(s.stuPriA, kept);
+            for (const uid of [MED, P2, CT3, GPAR]) {
+              await as(uid);
+              const set = await attempt("insert into school_settings (school_id, key, value) values ($1, 'private_visits_from_age', '10')", [S1]);
+              expect(set?.code, uid).toBe("42501");
+              expect((await client.query("update school_settings set value = '10' where key = 'private_visits_from_age'")).rowCount, uid).toBe(0);
+            }
+            await as(ADM);
+            expect((await client.query("update school_settings set value = '14' where school_id = $1 and key = 'private_visits_from_age'", [S1])).rowCount).toBe(1);
+            await as(MED);
+            expect(await refusedVisit(s.stuPriA, { tell: false })).toMatchObject({ hint: "tell_family" });
+            await as(ADM);
+            expect((await client.query("delete from school_settings where school_id = $1 and key = 'private_visits_from_age'", [S1])).rowCount).toBe(1);
+            await as(MED);
+            expect(await refusedVisit(s.stuPriA, { tell: false })).toMatchObject({ hint: "tell_family" });
+            // The same press again finds the visit it saved before the change.
+            expect(await visit(s.stuPriA, kept)).toBe(id);
+            await as(GPAR);
+            expect(await familyReads(s.stuPriA)).toEqual([]);
+          });
+        });
+
+        it("Kept from his family, a visit is not there for them and his Class teacher's line gives no reason, though she reads it on his page; sent home is always told, without the reason", async () => {
+          await inTx(async (as) => {
+            await ready({ privateFrom: 13 });
+            await as(MED);
+            const id = await visit(s.stuPriA, { reason: "other", details: "Afraid to say at home", tell: false });
+            await as(GPAR);
+            expect(await familyReads(s.stuPriA)).toEqual([]);
+            await as(CT3);
+            expect(await toldNow()).toEqual([expect.objectContaining({ student_name: "Kabir Mehta", reason: null, told_family: false, outcome: null })]);
+            expect(await rowOf("select reason, details from medical_visits where id = $1", [id])).toEqual({ reason: "other", details: "Afraid to say at home" });
+            await as(MED);
+            await finish(id, "sent_home", "Water");
+            await as(GPAR);
+            expect(await familyReads(s.stuPriA)).toEqual([
+              expect.objectContaining({ reason: null, details: null, given: null, outcome: "sent_home", reason_kept_back: true, left_at: await thisMinute() }),
+            ]);
+            // Back in class, a kept visit stays kept.
+            await as(MED);
+            await visit(s.stuPriB, { tell: false, outcome: "back_to_class" });
+            await as(GPAR);
+            expect(await familyReads(s.stuPriB)).toEqual([]);
+          });
+        });
+
+        it("Kabir's Class teacher has a line and his teachers, the principal and the counsellor read the visit on his page; Accounts, the office and a teacher who doesn't teach him read nothing", async () => {
+          await inTx(async (as) => {
+            await ready();
+            await as(MED);
+            const id = await visit(s.stuPriA, { outcome: "back_to_class" });
+            await as(CT3);
+            expect(await toldNow()).toEqual([expect.objectContaining({ student_name: "Kabir Mehta", reason: "headache", outcome: "back_to_class", in_error_at: null })]);
+            for (const uid of [TPRI, CT3, P1, CNS, VP, MED, ADM]) {
+              await as(uid);
+              expect(await idsNow("medical_visits"), uid).toEqual([id]);
+            }
+            for (const uid of [ACC, OFF, TSEC, HOD, EXM, LEFT, P2]) {
+              await as(uid);
+              expect(await idsNow("medical_visits"), uid).toEqual([]);
+            }
+            // Only his Class teacher is told; the nurse wrote it herself.
+            for (const uid of [TPRI, P1, CNS, VP, MED, ADM, ACC, OFF, TSEC, LEFT, P2, GPAR]) {
+              await as(uid);
+              expect(await toldNow(), uid).toEqual([]);
+            }
+          });
+        });
+
+        it("Kabir's mother teaches at the school and is his Class teacher: a visit kept from his family is kept from her staff sign-in too, and one told to the family is not", async () => {
+          await inTx(async (as) => {
+            await ready({ privateFrom: 13 });
+            const parent = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Ct Three', $2) returning id", [S1, CT3]);
+            await client.query(
+              "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)",
+              [S1, s.stuPriA, parent, CT3],
+            );
+            await as(MED);
+            const kept = await visit(s.stuPriA, { reason: "other", details: "Afraid to say at home", tell: false });
+            await as(CT3);
+            expect(await idsNow("medical_visits")).toEqual([]);
+            expect(await toldNow()).toEqual([]);
+            expect(await familyReads(s.stuPriA)).toEqual([]);
+            await as(TPRI);
+            expect(await idsNow("medical_visits")).toEqual([kept]);
+            await as(MED);
+            const told = await visit(s.stuPriA, { outcome: "back_to_class" });
+            await as(CT3);
+            expect(await idsNow("medical_visits")).toEqual([told]);
+            expect((await toldNow()).map((v) => v.reason)).toEqual(["headache"]);
+            // The link the office gave her but she has not confirmed, or said is not hers, hides it as well (review of #1554).
+            for (const link of ["confirmed_at = null, confirmed_by = null", `denied_at = now(), denied_by = '${CT3}'`]) {
+              await as(null);
+              await client.query(`update student_guardians set ${link} where guardian_id = $1`, [parent]);
+              await as(CT3);
+              expect(await idsNow("medical_visits"), link).toEqual([told]);
+              expect((await toldNow()).map((v) => v.reason), link).toEqual(["headache"]);
+            }
+          });
+        });
+
+        it("Ms Joseph is Kabir's mother: a visit she writes and keeps from the family stays in front of her, so she can finish it; one another nurse kept is not shown to her", async () => {
+          await inTx(async (as) => {
+            await ready({ privateFrom: 13 });
+            const parent = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Ms Joseph', $2) returning id", [S1, MED]);
+            await client.query(
+              "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)",
+              [S1, s.stuPriA, parent, MED],
+            );
+            await as(MED);
+            const hers = await visit(s.stuPriA, { reason: "fever", tell: false });
+            expect(await idsNow("medical_visits")).toEqual([hers]);
+            await finish(hers, "back_to_class");
+            const second = await visit(s.stuPriA, { reason: "other", details: "Afraid to say at home", tell: false, outcome: "back_to_class" });
+            await as(null);
+            await client.query("update medical_visits set written_by_staff_id = null, written_by_name = 'Ms Paul' where id = $1", [second]);
+            await as(MED);
+            expect(await idsNow("medical_visits")).toEqual([hers]);
+          });
+        });
+
+        it("Ms Three, 3-A's Class teacher, has a child of her own elsewhere in the school: Kabir's kept visit still reaches her, on his page and as her line", async () => {
+          await inTx(async (as) => {
+            await ready({ privateFrom: 13 });
+            const parent = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Ct Three', $2) returning id", [S1, CT3]);
+            await client.query(
+              "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)",
+              [S1, s.stuPriB, parent, CT3],
+            );
+            await as(MED);
+            const kept = await visit(s.stuPriA, { reason: "other", details: "Afraid to say at home", tell: false });
+            await as(CT3);
+            expect(await idsNow("medical_visits")).toEqual([kept]);
+            expect((await toldNow()).map((v) => v.student_name)).toEqual(["Kabir Mehta"]);
+          });
+        });
+
+        it("Kabir's mother is the principal: a visit kept from his family stays kept from her on the 91st day after he left, when the family's own time is over", async () => {
+          await inTx(async (as) => {
+            await ready({ privateFrom: 13 });
+            const parent = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'P One', $2) returning id", [S1, P1]);
+            await client.query(
+              "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)",
+              [S1, s.stuPriA, parent, P1],
+            );
+            await as(MED);
+            const kept = await visit(s.stuPriA, { reason: "other", details: "Afraid to say at home", tell: false });
+            await as(null);
+            await client.query(`update enrollments set valid_to = ${TODAY} - 91, status = 'withdrawn' where student_id = $1 and valid_to is null`, [s.stuPriA]);
+            await client.query(`update student_admissions set left_on = ${TODAY} - 91, leaving_reason = 'Moved city' where student_id = $1`, [s.stuPriA]);
+            await as(P1);
+            expect((await rowOf<{ theirs: boolean }>("select is_guardian_of($1, $2) as theirs", [S1, s.stuPriA])).theirs).toBe(false);
+            expect(await idsNow("medical_visits")).toEqual([]);
+            // Another who reads his health still does.
+            await as(CNS);
+            expect(await idsNow("medical_visits")).toEqual([kept]);
+          });
+        });
+
+        it("Only 3-A's Class teacher of today is told: not one whose time ended yesterday though she still teaches Kabir, not one whose time begins tomorrow, not one who holds the school's own post of co-Class teacher, not an admin who is his Class teacher, not a nurse who is and wrote the visit herself", async () => {
+          const visitOfKabir = async (as: (uid: string | null) => Promise<void>) => {
+            await ready();
+            await as(MED);
+            return visit(s.stuPriA, { outcome: "back_to_class" });
+          };
+          await inTx(async (as) => {
+            const id = await visitOfKabir(as);
+            await as(null);
+            await makeClassTeacher(TPRI, s.secPriA);
+            await as(TPRI);
+            expect(await toldNow()).toHaveLength(1);
+            await as(null);
+            await client.query(`update responsibility_assignments set valid_to = ${TODAY} - 1 where code = 'class_teacher' and section_id = $1`, [s.secPriA]);
+            await as(TPRI);
+            expect(await toldNow()).toEqual([]);
+            expect(await idsNow("medical_visits")).toEqual([id]);
+          });
+          // She teaches Kabir, so she reads his visit on his page either way.
+          for (const [code, from] of [["class_teacher", `${TODAY} + 1`], ["co_class_teacher", TODAY]]) {
+            await inTx(async (as) => {
+              const id = await visitOfKabir(as);
+              await as(null);
+              await client.query("delete from responsibility_assignments where code = 'class_teacher' and section_id = $1", [s.secPriA]);
+              await client.query("insert into vocab (school_id, domain, code, label) values ($1, 'responsibility', 'co_class_teacher', 'Co-class teacher') on conflict do nothing", [S1]);
+              await client.query(`insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, $3, $4, ${from})`, [S1, await staffIdOf(TPRI), code, s.secPriA]);
+              await as(TPRI);
+              expect(await toldNow(), code).toEqual([]);
+              expect(await idsNow("medical_visits"), code).toEqual([id]);
+            });
+          }
+          for (const uid of [ADM, MED]) {
+            await inTx(async (as) => {
+              const id = await visitOfKabir(as);
+              await as(null);
+              await makeClassTeacher(uid, s.secPriA);
+              await as(uid);
+              expect(await toldNow(), uid).toEqual([]);
+              expect(await idsNow("medical_visits"), uid).toEqual([id]);
+            });
+          }
+        });
+
+        it("Once the school's year has turned, last year's Class teacher of Kabir is not told, though his place in 3-A was never closed and as principal she still reads his health", async () => {
+          await inTx(async (as) => {
+            await ready();
+            await as(MED);
+            const id = await visit(s.stuPriA, { outcome: "back_to_class" });
+            await as(null);
+            await makeClassTeacher(P1, s.secPriA);
+            await as(P1);
+            expect(await toldNow()).toHaveLength(1);
+            await as(null);
+            await client.query("update schools set current_session_id = (select id from academic_sessions where school_id = $1 and name = '2027-28') where id = $1", [S1]);
+            await as(P1);
+            expect(await toldNow()).toEqual([]);
+            expect(await idsNow("medical_visits")).toEqual([id]);
+          });
+        });
+
+        it("The admin reads every child's visits, in charge of Class VII alone or not", async () => {
+          await inTx(async (as) => {
+            await ready({ privateFrom: 13 });
+            await client.query(
+              "insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from) values ($1, $2, 'in_charge', $3, '2026-04-01')",
+              [S1, await staffIdOf(ADM), [s.lvl7]],
+            );
+            await as(MED);
+            const id = await visit(s.stuPriA, { outcome: "back_to_class", tell: false });
+            await as(ADM);
+            expect(await idsNow("medical_visits")).toEqual([id]);
+          });
+        });
+
+        it("Whoever cannot write Kabir's visit cannot finish or correct one: a teacher given the health tick by hand, and a nurse whose health access to 3-A was taken away", async () => {
+          for (const [uid, given] of [[TPRI, true], [MED, false]] as const) {
+            await inTx(async (as) => {
+              await ready();
+              await as(MED);
+              const id = await visit(s.stuPriA);
+              await as(ADM);
+              await client.query(
+                `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from)
+                 values ($1, (select id from staff where user_id = $2 and school_id = $1), 'health.manage', $3, 'section', $4, ${TODAY})`,
+                [S1, uid, given, s.secPriA],
+              );
+              await as(uid);
+              // Each still stands on one side of the rule: she holds the tick for him, or works in the medical room.
+              const { tick, room } = await rowOf<{ tick: boolean; room: boolean }>(
+                "select $2::uuid in (select children_in_scope('health.manage')) as tick, $1::uuid in (select schools_i_record_health()) as room",
+                [S1, s.stuPriA],
+              );
+              expect({ tick, room }, uid).toEqual({ tick: given, room: !given });
+              expect((await refusedVisit(s.stuPriA))?.code, uid).toBe("42501");
+              expect((await refusedFinish(id, "back_to_class"))?.code, uid).toBe("42501");
+              expect((await attempt("select medical_visit_in_error($1)", [id]))?.code, uid).toBe("42501");
+            });
+          }
+        });
+
+        it("When the admin takes 3-A's health away from Kabir's Class teacher, his visit reaches her no more", async () => {
+          await inTx(async (as) => {
+            await ready();
+            await as(MED);
+            await visit(s.stuPriA);
+            await as(ADM);
+            await client.query(
+              `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, section_id, valid_from)
+               values ($1, (select id from staff where user_id = $2 and school_id = $1), 'health.see', false, 'section', null, $3, ${TODAY})`,
+              [S1, CT3, s.secPriA],
+            );
+            await as(CT3);
+            expect(await toldNow()).toEqual([]);
+          });
+        });
+
+        it("Only the medical room writes, finishes or corrects a visit, exactly as staff_may_add_medical_visit() says for each person; the admin, the principal, his teachers, his family and another school cannot", async () => {
+          await inTx(async (as) => {
+            await ready();
+            await as(MED);
+            const id = await visit(s.stuPriA);
+            const allowed: string[] = [];
+            for (const uid of [MED, ADM, P1, VP, CNS, TPRI, CT3, TSEC, OFF, ACC, LEFT, GPAR, P2]) {
+              await as(uid);
+              const may = (await rowOf<{ may: boolean }>("select staff_may_add_medical_visit($1) as may", [s.stuPriA])).may;
+              const saved = (await refusedVisit(s.stuPriA, { outcome: "back_to_class" })) === null;
+              expect(saved, uid).toBe(may);
+              if (may) {
+                allowed.push(uid);
+                continue;
+              }
+              expect((await refusedFinish(id, "back_to_class"))?.code, uid).toBe("42501");
+              expect((await attempt("select medical_visit_in_error($1)", [id]))?.code, uid).toBe("42501");
+            }
+            expect(allowed).toEqual([MED]);
+            // A child of another school is not hers.
+            await as(MED);
+            expect((await refusedVisit(s.stuS2))?.code).toBe("42501");
+            // The nurse whose health access the admin took away writes no more.
+            await as(null);
+            await client.query(
+              `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+               values ($1, (select id from staff where user_id = $2 and school_id = $1), 'health.manage', false, 'school', '2026-04-01')`,
+              [S1, MED],
+            );
+            await as(MED);
+            expect((await refusedVisit(s.stuPriB))?.code).toBe("42501");
+            expect((await refusedFinish(id, "back_to_class"))?.code).toBe("42501");
+            expect((await attempt("select medical_visit_in_error($1)", [id]))?.code).toBe("42501");
+          });
+        });
+
+        it("Written on Kabir by mistake: it stays marked with her name and the time, his family reads only that it was a mistake, and his Class teacher's line gives no reason", async () => {
+          await inTx(async (as) => {
+            await ready();
+            await as(MED);
+            const id = await visit(s.stuPriA, { details: "Fell in the lab", given: "Bandage", outcome: "sent_home" });
+            await client.query("select medical_visit_in_error($1)", [id]);
+            expect(await rowOf("select reason, in_error_by_name, in_error_at is not null as marked from medical_visits where id = $1", [id])).toEqual({
+              reason: "headache", in_error_by_name: "Ms Joseph", marked: true,
+            });
+            expect(await attempt("select medical_visit_in_error($1)", [id])).toMatchObject({ hint: "in_error" });
+            await as(GPAR);
+            expect(await familyReads(s.stuPriA)).toEqual([
+              expect.objectContaining({ reason: null, details: null, given: null, outcome: null, left_at: null, in_error_at: expect.any(Date) }),
+            ]);
+            await as(CT3);
+            expect(await toldNow()).toEqual([expect.objectContaining({ reason: null, outcome: null, left_at: null, in_error_at: expect.any(Date) })]);
+            // A wrong entry that said he was still there is over: it cannot be finished, and he can come for real.
+            await as(MED);
+            const open = await visit(s.stuPriB);
+            await client.query("select medical_visit_in_error($1)", [open]);
+            expect(await refusedFinish(open, "back_to_class")).toMatchObject({ hint: "finished" });
+            await visit(s.stuPriB);
+          });
+        });
+
+        it("Nobody rewrites or deletes a saved visit; this morning's is written this afternoon with its own time, and yesterday's or tomorrow's is refused", async () => {
+          await inTx(async (as) => {
+            await ready();
+            await as(MED);
+            const id = await visit(s.stuPriA, { came: DAY_START, outcome: "back_to_class" });
+            expect(await rowOf(`select came_at = ${DAY_START} as own_time, came_on = ${TODAY} as today, left_at from medical_visits where id = $1`, [id])).toEqual({
+              own_time: true, today: true, left_at: null,
+            });
+            const bad: [New, string][] = [
+              [{ came: `${DAY_START} - interval '1 minute'` }, "came_at"],
+              [{ came: "now() + interval '2 minutes'" }, "came_at"],
+              [{ reason: null }, "reason"],
+              [{ reason: "bored" }, "reason"],
+              [{ reason: "other" }, "details"],
+              [{ reason: "other", details: "   " }, "details"],
+              [{ reason: "other", details: "\n\r\n\t\u00a0" }, "details"],
+              [{ details: "x".repeat(501) }, "details"],
+              [{ given: "x".repeat(501) }, "given"],
+              [{ outcome: "asleep" }, "outcome"],
+              [{ left: "now()" }, "left_at"],
+              [{ outcome: "back_to_class", left: "now() + interval '2 minutes'" }, "left_at"],
+              [{ outcome: "back_to_class", left: "now() - interval '2 minutes'" }, "left_at"],
+              [{ came: DAY_START, outcome: "back_to_class", left: `${DAY_START} - interval '1 minute'` }, "left_at"],
+            ];
+            for (const [n, hint] of bad) expect((await refusedVisit(s.stuPriA, n))?.hint, JSON.stringify(n)).toBe(hint);
+            for (const uid of [MED, ADM, CT3, P1]) {
+              await as(uid);
+              expect((await attempt("update medical_visits set reason = 'fever' where id = $1", [id]))?.message, uid).toMatch(/permission denied/i);
+              expect((await attempt("delete from medical_visits where id = $1", [id]))?.message, uid).toMatch(/permission denied/i);
+              expect(
+                (await attempt(`insert into medical_visits (school_id, student_id, came_on, came_at, reason, written_by_name) values ($1, $2, ${TODAY}, now(), 'fever', 'Me')`, [S1, s.stuPriA]))?.message,
+                uid,
+              ).toMatch(/permission denied/i);
+              expect((await attempt("select medical_visit_to_change($1)", [id]))?.message, uid).toMatch(/permission denied/i);
+            }
+          });
+        });
+
+        it("A visit nobody finished yesterday can be finished today, with the time he left unknown or yesterday's own time", async () => {
+          await inTx(async (as) => {
+            await ready();
+            const yesterdays = async (student: string) =>
+              insId(
+                `insert into medical_visits (school_id, student_id, came_on, came_at, reason, written_by_name, request_key)
+                 values ($1, $2, ${TODAY} - 1, ${DAY_START} - interval '10 hours', 'fever', 'Ms Joseph', gen_random_uuid()) returning id`,
+                [S1, student],
+              );
+            const kabirs = await yesterdays(s.stuPriA);
+            const riyas = await yesterdays(s.stuPriB);
+            await as(MED);
+            // Yesterday's does not stop today's.
+            await visit(s.stuPriA);
+            await finish(kabirs, "back_to_class");
+            expect(await rowOf("select outcome, left_at from medical_visits where id = $1", [kabirs])).toEqual({ outcome: "back_to_class", left_at: null });
+            expect(await refusedFinish(riyas, "back_to_class", null, "now()")).toMatchObject({ hint: "left_at" });
+            // He came at 2 pm: yesterday, but before he came, is no time to leave either.
+            expect(await refusedFinish(riyas, "back_to_class", null, `${DAY_START} - interval '11 hours'`)).toMatchObject({ hint: "left_at" });
+            // Kept to the minute, as the time he came is.
+            await finish(riyas, "back_to_class", null, `${DAY_START} - interval '9 hours' + interval '40 seconds'`);
+            expect(await rowOf(`select left_at = ${DAY_START} - interval '9 hours' as own_time from medical_visits where id = $1`, [riyas])).toEqual({ own_time: true });
+          });
+        });
+
+        it("Every answer of the visit form is saved as Ms Joseph gives it: the eight reasons, the three endings, 500 letters in each box, each time typed or left empty, and Tell family", async () => {
+          await inTx(async (as) => {
+            await ready({ privateFrom: 13 });
+            await as(MED);
+            const me = await staffIdOf(MED);
+            const row = (id: string) => rowOf<Record<string, unknown>>(
+              `select reason, details, given, outcome, came_at, left_at, told_family, written_by_staff_id, finished_by_staff_id, finished_by_name,
+                      finished_at is not null as finished, in_error_at from medical_visits where id = $1`, [id]);
+            const long = "x".repeat(500);
+            for (const reason of ["fever", "headache", "stomach_ache", "injury", "breathing", "regular_medicine", "unwell", "other"]) {
+              const id = await visit(s.stuPriA, { reason, details: long, given: long, outcome: "back_to_class" });
+              expect(await row(id), reason).toMatchObject({ reason, details: long, given: long, outcome: "back_to_class" });
+            }
+            // Tell family ticked, unticked, or not said at all: told unless she unticks it.
+            for (const [tell, told] of [[true, true], [false, false], [null, true]] as const) {
+              expect(await row(await visit(s.stuPriA, { outcome: "sent_home", tell })), String(tell)).toMatchObject({ outcome: "sent_home", told_family: told });
+            }
+            // Both times empty is now; the time he came alone leaves the other unknown; the time he left alone is kept.
+            const now = await thisMinute();
+            const start = (await rowOf<{ t: Date }>(`select ${DAY_START} as t`)).t;
+            const times: [New, Date, Date | null][] = [
+              [{}, now, now],
+              [{ came: DAY_START }, start, null],
+              [{ left: "now()" }, now, now],
+              [{ came: DAY_START, left: DAY_START }, start, start],
+              [{ came: DAY_START, left: "now()" }, start, now],
+            ];
+            for (const [typed, came, left] of times) {
+              expect(await row(await visit(s.stuPriA, { ...typed, outcome: "back_to_class" })), JSON.stringify(typed)).toMatchObject({ came_at: came, left_at: left });
+            }
+            // Still here: nobody has finished it. Finishing adds what else was given, up to 500 letters more, and says who did.
+            const open = await visit(s.stuPriA, { given: long });
+            expect(await row(open)).toMatchObject({ outcome: null, left_at: null, written_by_staff_id: me, finished: false, finished_by_staff_id: null, finished_by_name: null });
+            await finish(open, "back_to_class", long);
+            expect(await row(open)).toMatchObject({ given: `${long}\n${long}`, outcome: "back_to_class", left_at: now, finished: true, finished_by_staff_id: me, finished_by_name: "Ms Joseph" });
+            // Nothing given before, or nothing more now.
+            const first = await visit(s.stuPriA);
+            await finish(first, "back_to_class", "Water");
+            const before = await visit(s.stuPriA, { given: "Water" });
+            await finish(before, "sent_home");
+            for (const id of [first, before]) expect(await row(id)).toMatchObject({ given: "Water" });
+          });
+          // Many saves in one case: past the default 5 seconds on GitHub's runners.
+        }, testLimit(20000));
+
+        it("Blanks around what Ms Joseph types are taken off, of every kind a paste can bring, a line break inside stays one, and a box of blanks alone is empty", async () => {
+          await inTx(async (as) => {
+            await ready();
+            const blanks = [" ", "\t", "\n", "\r", "\r\n", "\f", "\v", "\u00a0", "\u200b", "\ufeff"];
+            await as(MED);
+            for (const blank of blanks) {
+              const named = JSON.stringify(blank);
+              expect((await refusedVisit(s.stuPriA, { reason: "other", details: blank }))?.hint, named).toBe("details");
+              const id = await visit(s.stuPriA, { details: `${blank}Fell\r\nin PT${blank}`, given: blank, outcome: "back_to_class" });
+              expect(await rowOf("select details, given from medical_visits where id = $1", [id]), named).toEqual({ details: "Fell\nin PT", given: null });
+            }
+          });
+        }, testLimit(20000));
+
+        it("Two nurses share the medical room: Ms Paul finishes what Ms Joseph wrote, Ms Joseph marks it as a wrong entry, and each name stays beside what she did; a nurse with no name on her record is written as Medical room", async () => {
+          await inTx(async (as) => {
+            await ready();
+            const [joseph, paul] = [await staffIdOf(MED), await staffIdOf(ACC)];
+            await client.query("update staff set full_name = 'Ms Paul', kind_id = (select kind_id from staff where id = $1) where id = $2", [joseph, paul]);
+            const names = (id: string) => rowOf(
+              "select written_by_staff_id, written_by_name, finished_by_staff_id, finished_by_name, in_error_by_staff_id, in_error_by_name from medical_visits where id = $1", [id]);
+            await as(MED);
+            const id = await visit(s.stuPriA);
+            await as(ACC);
+            await finish(id, "back_to_class");
+            await as(MED);
+            await client.query("select medical_visit_in_error($1)", [id]);
+            expect(await names(id)).toEqual({
+              written_by_staff_id: joseph, written_by_name: "Ms Joseph", finished_by_staff_id: paul, finished_by_name: "Ms Paul",
+              in_error_by_staff_id: joseph, in_error_by_name: "Ms Joseph",
+            });
+            await as(null);
+            await client.query("update staff set full_name = E'\\u00a0' where id = $1", [joseph]);
+            await as(MED);
+            const [quick, open] = [await visit(s.stuPriA, { outcome: "back_to_class" }), await visit(s.stuPriA)];
+            await finish(open, "back_to_class");
+            for (const unnamed of [quick, open]) {
+              await client.query("select medical_visit_in_error($1)", [unnamed]);
+              expect(await names(unnamed)).toMatchObject({ written_by_name: "Medical room", finished_by_name: "Medical room", in_error_by_name: "Medical room" });
+            }
+            await as(ACC);
+            const pauls = await visit(s.stuPriA, { outcome: "back_to_class" });
+            await as(MED);
+            await client.query("select medical_visit_in_error($1)", [pauls]);
+            expect(await names(pauls)).toMatchObject({ written_by_name: "Ms Paul", in_error_by_name: "Medical room" });
+          });
+        });
+
+        it("3-A's Class teacher is a nurse too: she is told what Ms Paul wrote, finished or marked last, never what she did last herself", async () => {
+          await inTx(async (as) => {
+            await ready();
+            await client.query("update staff set full_name = 'Ms Paul', kind_id = (select kind_id from staff where id = $1) where id = $2", [await staffIdOf(MED), await staffIdOf(ACC)]);
+            await makeClassTeacher(MED, s.secPriA);
+            const told = async () => {
+              await as(MED);
+              return (await toldNow()).length;
+            };
+            await as(ACC);
+            const pauls = await visit(s.stuPriA);
+            expect(await told()).toBe(1);
+            await finish(pauls, "back_to_class");
+            expect(await told()).toBe(0);
+            await as(ACC);
+            await client.query("select medical_visit_in_error($1)", [pauls]);
+            expect(await told()).toBe(1);
+            const hers = await visit(s.stuPriA);
+            expect(await told()).toBe(1);
+            await as(ACC);
+            await finish(hers, "back_to_class");
+            expect(await told()).toBe(2);
+            await client.query("select medical_visit_in_error($1)", [hers]);
+            expect(await told()).toBe(1);
+          });
+        });
+
+        it("A Class teacher hears only of what changed since the time she asks from, the newest change first: a visit of last week finished today is news again, and one made Class teacher from tomorrow hears nothing yet", async () => {
+          await inTx(async (as) => {
+            await ready();
+            const since = async (from: string) =>
+              (await client.query<{ id: string; changed_at: Date }>(`select id, changed_at from medical_visits_to_tell_me(${from})`)).rows;
+            await as(null);
+            const [old, wrong] = [randomUUID(), randomUUID()];
+            for (const id of [old, wrong]) {
+              await client.query(
+                `insert into medical_visits (id, school_id, student_id, came_on, came_at, reason, outcome, finished_at, finished_by_name, written_by_name, written_at, request_key)
+                 values ($1, $2, $3, ${TODAY} - 9, ${DAY_START} - interval '9 days', 'fever', $4, case when $4::text is not null then now() - interval '8 days' end,
+                         case when $4::text is not null then 'Ms Joseph' end, 'Ms Joseph', now() - interval '9 days', gen_random_uuid())`,
+                [id, S1, s.stuPriA, id === wrong ? "back_to_class" : null],
+              );
+            }
+            await as(CT3);
+            expect(await toldNow()).toEqual([]);
+            expect((await since("now() - interval '10 days'")).map((v) => v.id)).toEqual([wrong, old]);
+            await as(MED);
+            await finish(old, "back_to_class");
+            await as(CT3);
+            expect((await since("now() - interval '7 days'")).map((v) => v.id)).toEqual([old]);
+            // Last week's wrong entry can still be marked today.
+            await as(MED);
+            await client.query("select medical_visit_in_error($1)", [wrong]);
+            const marked = (await rowOf<{ t: Date }>("select in_error_at as t from medical_visits where id = $1", [wrong])).t;
+            await as(CT3);
+            const both = await since("now() - interval '7 days'");
+            expect(both.map((v) => v.id)).toEqual([wrong, old]);
+            expect(both[0].changed_at).toEqual(marked);
+            expect(await since("clock_timestamp() + interval '1 minute'")).toEqual([]);
+            await as(null);
+            await client.query(`update responsibility_assignments set valid_from = ${TODAY} + 1 where code = 'class_teacher' and section_id = $1`, [s.secPriA]);
+            await as(CT3);
+            expect(await toldNow()).toEqual([]);
+          });
+        });
+
+        it("Kabir moves from 3-A to 3-B today: 3-B's Class teacher is told of his visit and 3-A's is not; once he has left the school, nobody is", async () => {
+          await inTx(async (as) => {
+            await ready();
+            await makeClassTeacher(TPRI, s.secPriB);
+            await as(MED);
+            await visit(s.stuPriA, { outcome: "back_to_class" });
+            const toldTo = async () => {
+              const told: string[] = [];
+              for (const uid of [CT3, TPRI]) {
+                await as(uid);
+                if ((await toldNow()).length > 0) told.push(uid);
+              }
+              await as(null);
+              return told;
+            };
+            expect(await toldTo()).toEqual([CT3]);
+            // The whole move, a day at a time: from tomorrow, then from today, then gone since yesterday.
+            await client.query("set local session_replication_role = replica");
+            const place = (await rowOf<{ id: string }>("select id from enrollments where student_id = $1 and valid_to is null", [s.stuPriA])).id;
+            await client.query(`update enrollments set valid_to = ${TODAY}, status = 'section_changed' where id = $1`, [place]);
+            const next = await insId(
+              `insert into enrollments (school_id, student_id, admission_id, session_id, section_id, status, valid_from)
+               select school_id, student_id, admission_id, session_id, $2, 'active', ${TODAY} + 1 from enrollments where id = $1 returning id`,
+              [place, s.secPriB],
+            );
+            await client.query("set local session_replication_role = origin");
+            expect(await toldTo()).toEqual([CT3]);
+            await client.query("set local session_replication_role = replica");
+            await client.query(`update enrollments set valid_to = ${TODAY} - 1 where id = $1`, [place]);
+            await client.query(`update enrollments set valid_from = ${TODAY} where id = $1`, [next]);
+            await client.query("set local session_replication_role = origin");
+            expect(await toldTo()).toEqual([TPRI]);
+            await client.query("set local session_replication_role = replica");
+            await client.query(`update enrollments set valid_from = ${TODAY} - 1, valid_to = ${TODAY} - 1, status = 'withdrawn' where id = $1`, [next]);
+            await client.query("set local session_replication_role = origin");
+            expect(await toldTo()).toEqual([]);
+          });
+        });
+
+        it("Kabir's mother reads his visits with the newest first, and one kept from her that ended with him sent home, then marked as a wrong entry, says only that it was a mistake", async () => {
+          await inTx(async (as) => {
+            await ready({ privateFrom: 13 });
+            await as(MED);
+            await visit(s.stuPriA, { reason: "injury", came: DAY_START, outcome: "back_to_class" });
+            await as(null);
+            await client.query(`update medical_visits set came_on = ${TODAY} - 1, came_at = came_at - interval '1 day'`);
+            await as(MED);
+            const kept = await visit(s.stuPriA, { reason: "other", details: "Afraid to say at home", given: "Water", outcome: "sent_home", tell: false });
+            await client.query("select medical_visit_in_error($1)", [kept]);
+            await as(GPAR);
+            expect(await familyReads(s.stuPriA)).toEqual([
+              expect.objectContaining({ reason: null, details: null, given: null, outcome: null, left_at: null, in_error_at: expect.any(Date) }),
+              expect.objectContaining({ reason: "injury", outcome: "back_to_class", in_error_at: null }),
+            ]);
+          });
+        });
+
+        it("Two presses of Save at the same moment save one visit, and two nurses finishing it at the same moment finish it once: the second waits for the first", async () => {
+          // Committed for real, on two connections, then removed: one transaction cannot show one call waiting for another.
+          const other = new Client({ connectionString: DB_URL });
+          assertLocalDatabase(other);
+          await other.connect();
+          const begin = async (c: Client) => {
+            await c.query("begin");
+            await c.query("set local role authenticated");
+            await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: MED, role: "authenticated" })]);
+          };
+          /** What the call on the other connection answers, after the first one's commit; it must still be waiting before. */
+          const waits = async (call: Promise<{ rows: { id?: string }[] }>) => {
+            let settled = false;
+            const answer = call.then((r) => r.rows[0]?.id ?? "done", (e: { hint?: string }) => e.hint ?? "refused with no hint").finally(() => {
+              settled = true;
+            });
+            await new Promise((resolve) => setTimeout(resolve, 300));
+            expect(settled).toBe(false);
+            await client.query("commit");
+            const said = await answer;
+            await other.query("rollback");
+            return said;
+          };
+          const press: New = { reason: "fever", key: randomUUID() };
+          try {
+            await begin(client);
+            const id = await visit(s.stuPriA, press);
+            await begin(other);
+            expect(await waits(other.query(addSql(press), addArgs(s.stuPriA, press)))).toBe(id);
+            for (const [first, second, hint] of [
+              ["select finish_medical_visit($1, 'back_to_class', null, null)", "select finish_medical_visit($1, 'sent_home', null, null)", "finished"],
+              ["select medical_visit_in_error($1)", "select medical_visit_in_error($1)", "in_error"],
+            ]) {
+              await begin(client);
+              await client.query(first, [id]);
+              await begin(other);
+              expect(await waits(other.query(second, [id]))).toBe(hint);
+            }
+            expect((await client.query("select outcome from medical_visits where student_id = $1", [s.stuPriA])).rows).toEqual([{ outcome: "back_to_class" }]);
+          } finally {
+            await client.query("rollback").catch(() => undefined);
+            await other.query("rollback").catch(() => undefined);
+            await other.end();
+            await client.query("delete from medical_visits where student_id = $1", [s.stuPriA]);
+          }
+        });
+
+        it("The table itself refuses a visit that makes no sense, whoever writes it", async () => {
+          await inTx(async (as) => {
+            await ready();
+            const good: Record<string, string> = {
+              school_id: `'${S1}'`, student_id: `'${s.stuPriA}'`, came_on: TODAY, came_at: DAY_START, reason: "'fever'", written_by_name: "'Ms Joseph'", request_key: "gen_random_uuid()",
+            };
+            const insert = (over: Record<string, string>) => {
+              const row = { ...good, ...over };
+              return `insert into medical_visits (${Object.keys(row).join(", ")}) values (${Object.values(row).join(", ")})`;
+            };
+            const done = { outcome: "'back_to_class'", finished_at: "now()", finished_by_name: "'Ms Joseph'" };
+            const bad: Record<string, string>[] = [
+              { reason: "'bored'" }, { reason: "'other'" }, { details: "''" }, { details: "repeat('x', 501)" }, { given: "''" }, { given: "repeat('x', 1002)" },
+              { ...done, outcome: "'asleep'" }, { came_on: `${TODAY} - 1` }, { outcome: "'sent_home'" }, { finished_at: "now()", finished_by_name: "'Ms Joseph'" },
+              { ...done, finished_by_name: "null" }, { left_at: DAY_START }, { ...done, left_at: `${DAY_START} - interval '1 minute'` },
+              { ...done, came_at: `${DAY_START} + interval '10 hours'`, left_at: `${DAY_START} + interval '9 hours'` },
+              { ...done, left_at: `${DAY_START} + interval '1 day'` }, { in_error_at: "now()" }, { in_error_by_name: "'Ms Joseph'" },
+            ];
+            for (const over of bad) expect((await attempt(insert(over)))?.code, JSON.stringify(over)).toBe("23514");
+            expect((await attempt(insert({ student_id: `'${s.stuS2}'` })))?.code).toBe("23503");
+            const key = randomUUID();
+            await client.query(insert({ ...done, request_key: `'${key}'` }));
+            expect((await attempt(insert({ ...done, request_key: `'${key}'` })))?.code).toBe("23505");
+            // One visit still open a day; the same key in another school is another form.
+            await client.query(insert({}));
+            expect(await attempt(insert({}))).toMatchObject({ code: "23505", constraint: "medical_visits_one_open_a_day" });
+            const theirs = randomUUID();
+            await client.query(insert({ ...done, school_id: `(select school_id from students where id = '${s.stuS2}')`, student_id: `'${s.stuS2}'`, request_key: `'${theirs}'` }));
+            await as(MED);
+            await visit(s.stuPriB, { key: theirs });
+          });
+        });
+
+        it("On Riya's last day a visit is still written; the day after Kabir's none can be, his earlier ones stay and a wrong entry can still be marked; the attendance register does not change", async () => {
+          await inTx(async (as) => {
+            await ready();
+            const registerNow = async () => (await client.query("select * from attendance where student_id = $1 order by id", [s.stuPriA])).rows;
+            const register = await registerNow();
+            const leftOn = async (student: string, day: string) => {
+              await as(null);
+              await client.query(`update enrollments set valid_to = ${day}, status = 'withdrawn' where student_id = $1 and valid_to is null`, [student]);
+              await client.query(`update student_admissions set left_on = ${day}, leaving_reason = 'Moved city' where student_id = $1`, [student]);
+            };
+            await as(MED);
+            const id = await visit(s.stuPriA, { outcome: "sent_home" });
+            await as(null);
+            expect(await registerNow()).toEqual(register);
+            await leftOn(s.stuPriB, TODAY);
+            await leftOn(s.stuPriA, `${TODAY} - 1`);
+            await as(MED);
+            const riyas = await visit(s.stuPriB);
+            expect((await rowOf<{ may: boolean }>("select staff_may_add_medical_visit($1) as may", [s.stuPriA])).may).toBe(false);
+            expect((await refusedVisit(s.stuPriA))?.code).toBe("42501");
+            expect((await idsNow("medical_visits")).sort()).toEqual([id, riyas].sort());
+            await client.query("select medical_visit_in_error($1)", [id]);
+          });
+          await inTx(async (as) => {
+            await as(null);
+            await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+            await as(MED);
+            expect((await refusedVisit(s.stuPriA))?.code).toBe("42501");
+          });
+        });
       });
 
       describe("a family keeps a contact email beside the email it signs in with, checked with a one-time code first, and the school's office keeps the sign-in email (audit F-011 b; the families plan, reading 5; 20261222175000)", () => {

@@ -616,6 +616,10 @@ A family's "90 days" in the rows below are the school's own number of days after
 | leaver_files | passed_to | account | kept | Who received her files, kept as a record; the files themselves are theirs now. |  |
 | lessons | staff_id | staff | open | Each lesson of hers that the admin hands over with Apply on the plan for her notice period ends on her last day, and the colleague's begins the day after; a moved last day moves both (`apply_notice_plan()`, L6). One not handed over stays hers and shows on the Substitution page under "Lessons of teachers who have left", with a card in Waiting for you for whoever arranges substitution (L3), until each of her lessons still to come has a substitute for its day (`confirm_cover()`, L6b). | L6b, #1106 |
 | marks | student_id | child | kept | His marks are kept. A test held after his last day with a mark for him refuses the leaving. | `withdraw_student()` |
+| medical_visits | student_id | child | kept | His visits to the medical room are kept with his record; none is written after his last day (`staff_may_add_medical_visit()`), and his family reads them for its 90 days. | 20261223200000 |
+| medical_visits | written_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261223200000 |
+| medical_visits | finished_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261223200000 |
+| medical_visits | in_error_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261223200000 |
 | meeting_cant_come | student_id | child | kept | A family's "I can't come", kept. |  |
 | meeting_cant_come | staff_id | staff | kept | Her "I can't come", kept. |  |
 | meeting_cant_come | answered_by | account | kept | A record of who did it, kept with their name. |  |
