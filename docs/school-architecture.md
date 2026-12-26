@@ -1171,7 +1171,10 @@ page that arranges a list, and the first day that makes the places
   `test_average(test)` for staff who read the test, and, for a confirmed parent,
   `parent_child_results(child)`, which adds when parents first saw each test and
   when a correction to their child's mark reached them. Both leave it empty below
-  five marks and count no absent child.
+  five marks and count no absent child. `test_average` also leaves it empty for a
+  person from whom one to four of the counted marks are closed, since the average
+  beside the others would give them away (#1713): the test's page says they
+  can't see it, and the results tables say "Not shown".
 - One mark for each child for each test: a number out of the test's maximum, or
   "absent", as today.
 - **A pass decision uses the applicable reviewed scheme.** The school's own

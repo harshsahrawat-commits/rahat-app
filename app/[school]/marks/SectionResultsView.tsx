@@ -83,7 +83,7 @@ export default function SectionResultsView({ school, results }: { school: string
                   </th>
                   {s.tests.map((t) => (
                     <td key={t.id} className={`${cell} tabular-nums ${t.average === null ? "text-muted" : "text-text"}`}>
-                      {t.average === null ? COPY.averageLater : formatMarks(t.average)}
+                      {t.average !== null ? formatMarks(t.average) : t.averageClosed ? COPY.averageClosed : COPY.averageLater}
                     </td>
                   ))}
                 </tr>

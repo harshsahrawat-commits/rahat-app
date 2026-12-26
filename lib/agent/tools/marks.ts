@@ -176,7 +176,13 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
           stands: stands(t),
           keptByThisPerson: page.mine,
           counts: { marked: t.counts.marked, absent: t.counts.absent, noMarkYet: t.counts.missing, children: t.counts.total },
-          classAverage: page.average.value === null ? "Shown once 5 marks are in" : formatMarks(Number(page.average.value.toFixed(2))),
+          classAverage:
+            page.average.value !== null
+              ? formatMarks(Number(page.average.value.toFixed(2)))
+              : // Five marks in and no average: one of them is closed to this person (#1713).
+                page.average.entered >= 5
+                ? "You can't see the class average for this test"
+                : "Shown once 5 marks are in",
           children: page.rows.map((r) => ({ name: r.name, rollNo: r.rollNo, mark: markShown(r.mark) })),
         },
         line: `${t.name}, ${page.group.label}: ${t.counts.marked} marked, ${t.counts.missing} without`,

@@ -48,7 +48,7 @@ describe("inPieces", () => {
 });
 
 describe("one child's results (#456)", () => {
-  function childWith(testCount: number) {
+  function childWith(testCount: number, average: { marks_entered?: number; class_average: number | null } = { class_average: 18 }) {
     const tests = Array.from({ length: testCount }, (_, i) => test(i));
     const marks = tests.map((t, i) => ({ assessment_id: t.id, status: "submitted", obtained_marks: i % 26 }));
     return actorWith({
@@ -58,7 +58,7 @@ describe("one child's results (#456)", () => {
         data: (inList(chain, "id") ?? []).map((id) => ({ id, subject_id: "sub1" })),
       }),
       "subjects.select": { data: [{ id: "sub1", name: "Mathematics" }] },
-      "rpc.test_average": { data: [{ class_average: 18 }] },
+      "rpc.test_average": { data: [average] },
     });
   }
 
@@ -75,6 +75,13 @@ describe("one child's results (#456)", () => {
     expect(Math.max(...groupLists.map((l) => l.length))).toBeLessThanOrEqual(IDS_PER_READ);
     expect(results.every((r) => r.subject === "Mathematics" && r.average === 18)).toBe(true);
     expect(supabase.callsFor("rpc.test_average")).toHaveLength(320);
+  });
+
+  it("tells a class average closed to the person from one that waits for five marks (#1713)", async () => {
+    const of = async (marks_entered: number) => (await readChildResults(childWith(1, { marks_entered, class_average: null }).actor, "child1"))[0]!;
+    expect((await of(6)).averageClosed).toBe(true);
+    expect((await of(5)).averageClosed).toBe(true);
+    expect((await of(4)).averageClosed).toBeUndefined();
   });
 
   it("reads a child's marks past the 1,000 rows one response holds", async () => {

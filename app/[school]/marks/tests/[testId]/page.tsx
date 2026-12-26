@@ -95,7 +95,12 @@ export default async function TestPage({
         {COPY.test.facts({ label: group.label, heldOn: test.conductedOn, outOf, dueBy: state === "working" ? dueOn(test, calendar) : null })}
       </p>
       <p className="mt-1 text-text text-[18px]">
-        {average.value === null ? COPY.test.averageLater : COPY.test.average(formatMarks(average.value), outOf)}
+        {average.value !== null
+          ? COPY.test.average(formatMarks(average.value), outOf)
+          : // Five marks in and no average: it would give away a mark closed to this person (#1713).
+            average.entered >= 5
+            ? COPY.test.averageClosed
+            : COPY.test.averageLater}
       </p>
       {mine && state === "working" ? (
         <ChangeDetails

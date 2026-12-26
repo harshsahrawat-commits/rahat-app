@@ -51,7 +51,7 @@ export default function ChildMarks({ school, results }: { school: string; result
                 <td className={`${cell} text-text`}>{formatDate(r.conductedOn)}</td>
                 <td className={`${cell} tabular-nums ${r.mark.kind === "absent" ? "text-primary-hover" : "text-text"}`}>{markText(r)}</td>
                 <td className={`${cell} tabular-nums ${r.average === null ? "text-muted text-[15px]" : "text-text"}`}>
-                  {r.average === null ? RESULTS.averageLater : formatMarks(r.average)}
+                  {r.average !== null ? formatMarks(r.average) : r.averageClosed ? RESULTS.averageClosed : RESULTS.averageLater}
                 </td>
               </tr>
             ))}
