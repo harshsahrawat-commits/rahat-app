@@ -52,6 +52,8 @@ export type DutyItem = {
   sectionId: string | null;
   /** The day the house, club or team it is for was closed; null while that runs, and for any other. */
   groupClosedOn: string | null;
+  /** The house, club or team it is for, which has a page of its own; null for every other responsibility. */
+  studentGroupId: string | null;
   from: string;
   to: string | null;
 };
@@ -202,6 +204,7 @@ export async function readStaffWork(
       where,
       sectionId: d.section_id,
       groupClosedOn: (d.student_group_id && studentGroups.closedOn.get(d.student_group_id)) || null,
+      studentGroupId: d.student_group_id ?? null,
       from: d.valid_from,
       to: d.valid_to,
     });

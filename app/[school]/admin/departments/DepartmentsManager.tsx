@@ -39,7 +39,7 @@ import {
   takeBackDepartmentJob,
 } from "@/app/actions/setup-departments";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
-import { OFFICE_KEY } from "@/lib/school/departments";
+import { accessHasTick, OFFICE_KEY } from "@/lib/school/departments";
 import type { SetupResult } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
 import { ADMIN_COPY } from "../copy";
@@ -256,6 +256,7 @@ function headAhead(m: DepartmentMemberView, today: string): boolean {
 
 function memberParts(copy: DepartmentsCopy, d: DepartmentView, m: DepartmentMemberView, today: string): string[] {
   const words = copy.member;
+  const ticked = d.access !== null && accessHasTick(d.access) ? d.access : null;
   const dates =
     m.to !== null ? words.until(day(m.from), day(m.to)) : m.from > today ? words.from(day(m.from)) : words.since(day(m.from));
   const head =
@@ -273,8 +274,8 @@ function memberParts(copy: DepartmentsCopy, d: DepartmentView, m: DepartmentMemb
     ...(m.leftOn !== null && m.leftOn >= today ? [words.leaves(day(m.leftOn))] : []),
     ...(m.signsIn ? [] : [m.ownBus ? words.ownBus : words.noSignIn]),
     // What the place lets them see (D5): only said when it is not what the card says for everyone.
-    ...(d.access !== null && m.signsIn && !m.carriesAccess ? [words.noAccess(d.name, d.access)] : []),
-    ...(d.access !== null && m.signsIn && m.accessTaken ? [words.accessTaken(d.access)] : []),
+    ...(ticked !== null && m.signsIn && !m.carriesAccess ? [words.noAccess(d.name, ticked)] : []),
+    ...(ticked !== null && m.signsIn && m.accessTaken ? [words.accessTaken(ticked)] : []),
     ...m.jobs.map((j) => j.name),
   ];
 }
@@ -305,6 +306,8 @@ function MemberRow({
   // answers at once; a refusal puts it back to what the database holds, with the reason beneath.
   const [askedAccess, setAskedAccess] = useState(m.carriesAccess);
   const heads = headAhead(m, today);
+  // Everyone in the Office does its work, so its rows have no box (accessHasTick).
+  const ticked = d.access !== null && accessHasTick(d.access) ? d.access : null;
   const unheld = d.jobs.filter((j) => !m.jobs.some((held) => held.id === j.id));
 
   return (
@@ -317,18 +320,17 @@ function MemberRow({
         </span>
       </p>
       <div className="flex flex-wrap items-center gap-x-3">
-        {d.access !== null && m.signsIn ? (
+        {ticked !== null && m.signsIn ? (
           <AccessBox
-            label={words.access(d.access)}
-            ariaLabel={words.accessAria(m.name, d.name, d.access)}
+            label={words.access(ticked)}
+            ariaLabel={words.accessAria(m.name, d.name, ticked)}
             checked={access.pending ? askedAccess : m.carriesAccess}
             pending={access.pending}
             onChange={() => {
-              const code = d.access!;
               const carries = !m.carriesAccess;
               setAskedAccess(carries);
               access.run(() => setDepartmentAccess(school, m.id, carries), {
-                onDone: () => onDone((carries ? words.accessOn : words.accessOff)(m.name, d.name, code, d.accessWaits)),
+                onDone: () => onDone((carries ? words.accessOn : words.accessOff)(m.name, d.name, ticked, d.accessWaits)),
               });
             }}
           />
@@ -511,7 +513,7 @@ function AddMemberForm({
       ) : null}
       {chosenPerson !== undefined && chosenPerson.signsIn && d.access !== null ? (
         <p className="text-[15px] leading-[1.5] text-muted">
-          {chosenPerson.takenAway.includes(d.access)
+          {accessHasTick(d.access) && chosenPerson.takenAway.includes(d.access)
             ? words.accessTakenNote(chosenPerson.name, d.name, d.access)
             : words.accessNote(chosenPerson.name, d.name, d.access, d.isOn, d.accessWaits)}
         </p>

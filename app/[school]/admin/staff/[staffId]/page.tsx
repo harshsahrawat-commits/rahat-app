@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { permission, permissionSentence, PERMISSIONS } from "@/lib/permissions/catalogue";
+import { OFFICE_KEY, officeOutweighing } from "@/lib/school/departments";
 import { isUuid } from "@/lib/school/sessions";
 import { schoolBySlug } from "@/lib/supabase/access";
 import { createClient } from "@/lib/supabase/server";
@@ -13,6 +14,7 @@ import { readSessions } from "../../structure-reads";
 import { staffCopy } from "../copy";
 import { readOpenNotices, readResponsibilityKinds } from "../read";
 import { todayInIndia } from "@/lib/attendance/register";
+import { kindNoticeDays } from "@/lib/leaving/notice";
 import { readRolesContext } from "../roles-read";
 import type { KindOption, DesignationOption, StaffView } from "../StaffManager";
 import { doesLine, readStaffWork } from "../work-read";
@@ -60,14 +62,14 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
   const copy = staffCopy(terms);
   const supabase = await createClient();
 
-  const [personRes, kindsRes, titlesRes, abilitiesRes, sessions, responsibilityKinds] = await Promise.all([
+  const [personRes, kindsRes, titlesRes, abilitiesRes, officeRes, sessions, responsibilityKinds] = await Promise.all([
     supabase
       .from("staff")
       .select("id, full_name, email, user_id, bus_user_id, kind_id, designation_id, joined_on, left_on")
       .eq("id", staffId)
       .eq("school_id", found.id)
       .maybeSingle(),
-    supabase.from("staff_kinds").select("id, name, built_in_key, no_sign_in, status").eq("school_id", found.id).order("name"),
+    supabase.from("staff_kinds").select("id, name, built_in_key, no_sign_in, status, notice_days").eq("school_id", found.id).order("name"),
     supabase
       .from("staff_designations")
       .select("id, name, kind_id, archived_at")
@@ -80,6 +82,13 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
       .eq("school_id", found.id)
       .eq("staff_id", staffId)
       .order("valid_from", { ascending: false }),
+    // Their places in the Office, which outweigh a take-away of "admit children" (migration 20261226120000).
+    supabase
+      .from("department_members")
+      .select("valid_from, valid_to, carries_access, departments!inner(name, built_in_key, is_on)")
+      .eq("school_id", found.id)
+      .eq("staff_id", staffId)
+      .eq("departments.built_in_key", OFFICE_KEY),
     readSessions(supabase, found.id, null),
     readResponsibilityKinds(supabase, found.id),
   ]);
@@ -162,6 +171,11 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
     const p = permission(code);
     return (p ? permissionSentence(p, terms) : code).replace(/\.$/, "");
   };
+  const officePlaces = readData(officeRes) ?? [];
+  const outweighed = (a: { code: string; given: boolean }) => {
+    const office = officeOutweighing(a, officePlaces, person, today);
+    return office === null ? undefined : copy.abilities.outweighed(office);
+  };
   const abilities: AbilityView[] = (readData(abilitiesRes) ?? []).map((a) => ({
     id: a.id,
     what: sentence(a.code),
@@ -174,6 +188,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
           : copy.abilities.inSection(a.section_id ? (sectionNames.get(a.section_id) ?? "") : ""),
     from: a.valid_from,
     to: a.valid_to,
+    note: outweighed(a),
   }));
   // Never an admin-only code, nor one whose feature is not built yet.
   const abilityChoices = PERMISSIONS.filter((p) => !("adminOnly" in p) && !("notBuilt" in p)).map((p) => ({
@@ -202,7 +217,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
         school={found.slug}
         terms={terms}
         person={view}
-        noticeRule={{ days: settings.staffNoticeDays, today }}
+        noticeRule={{ days: settings.staffNoticeDays, byKind: kindNoticeDays(kinds.map((k) => ({ id: k.id, noticeDays: k.notice_days }))), today }}
         kinds={kindOptions}
         designations={designationOptions}
         kindKey={kind?.built_in_key ?? null}

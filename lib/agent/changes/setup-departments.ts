@@ -30,7 +30,7 @@
 import { z } from "zod";
 import { departmentsCopy } from "@/app/[school]/admin/departments/copy";
 import { formatDate } from "@/lib/dates";
-import { DEPARTMENT_ACCESS_CODES, DEPARTMENT_JOB_MAX, DEPARTMENT_NAME_MAX, DEPARTMENT_PURPOSE_MAX, type DepartmentAccessCode } from "@/lib/school/departments";
+import { accessHasTick, DEPARTMENT_ACCESS_CODES, DEPARTMENT_JOB_MAX, DEPARTMENT_NAME_MAX, DEPARTMENT_PURPOSE_MAX, TICKED_ACCESS_CODES, type TickedAccessCode } from "@/lib/school/departments";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { andWords, wasDue } from "./setup-teaching";
 import type { ChangeSpec } from "./spec";
@@ -61,15 +61,17 @@ const Job = Name(DEPARTMENT_JOB_MAX);
 const Person = Name(FIELD_LIMITS.fullName);
 /** The access a department carries for its members (D5), by its code. */
 const Access = z.enum(DEPARTMENT_ACCESS_CODES).nullable();
+/** The same for a department that is switched on or off, or a tick: never the Office's, which is always on and has none. */
+const Ticked = z.enum(TICKED_ACCESS_CODES);
 
 /** What being in Finance, Medical or Transport lets a person do, in the middle of a sentence, as the Departments page says it. */
-const ACCESS_LETS: Record<DepartmentAccessCode, string> = {
+const ACCESS_LETS: Record<TickedAccessCode, string> = {
   "pay.manage": "see and record every employee's salary",
   "health.manage": "see and record every child's health information",
   "transport.manage": "look after the school's buses and see every child's stop",
 };
 /** The same access, named as a thing. */
-const ACCESS_THING: Record<DepartmentAccessCode, string> = {
+const ACCESS_THING: Record<TickedAccessCode, string> = {
   "pay.manage": "salaries",
   "health.manage": "health information",
   "transport.manage": "bus lists",
@@ -140,7 +142,7 @@ export const DepartmentSwitchOn = z.object({
   /** The Office is never off, so this is false; kept for the words. */
   office: z.boolean(),
   /** Finance's salaries, Medical's health information, Transport's buses: what being in it lets a person do once on (D5). */
-  access: Access,
+  access: Ticked.nullable(),
   /** That access starts only once the school uses Rahat's transport. */
   accessWaits: z.boolean().optional(),
   /** Finance: salary questions go to it once it is on. */
@@ -171,7 +173,7 @@ export const DepartmentSwitchOff = z
     toId: Id,
     /** The department that takes its work, in a sentence ("the Office", "Finance"). */
     to: Name(DEPARTMENT_NAME_MAX + 4),
-    access: Access,
+    access: Ticked.nullable(),
   })
   .refine((d) => d.toId !== d.departmentId, { message: "a department's work goes to another department" });
 export type DepartmentSwitchOff = z.infer<typeof DepartmentSwitchOff>;
@@ -225,7 +227,7 @@ function joinLines(m: MemberAdd): string[] {
     m.office
       ? `In ${m.department}, they read the messages sent to the office, families' messages included.`
       : `In ${m.department}, they read the messages sent to ${m.department}.`,
-    ...(m.access ? [m.accessTaken ? COPY.add.accessTakenNote(m.person, m.department, m.access) : COPY.add.accessNote(m.person, m.department, m.access, m.isOn, m.accessWaits === true)] : []),
+    ...(m.access ? [accessHasTick(m.access) && m.accessTaken ? COPY.add.accessTakenNote(m.person, m.department, m.access) : COPY.add.accessNote(m.person, m.department, m.access, m.isOn, m.accessWaits === true)] : []),
   ];
 }
 
@@ -343,7 +345,7 @@ export const AccessSet = z.object({
   memberId: Id,
   department: Department,
   person: Person,
-  code: z.enum(DEPARTMENT_ACCESS_CODES),
+  code: Ticked,
   carries: z.boolean(),
   /** That access starts only once the school uses Rahat's transport. */
   accessWaits: z.boolean().optional(),

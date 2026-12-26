@@ -91,12 +91,14 @@ import { CONTROLS, oneOf, readChoice } from "@/lib/habits/choices";
 import { GUESS_COPY, isoWeekday, NO_GUESSES, prefillSection, REGISTER_SCREEN } from "@/lib/habits/guesses";
 import { inRecentOrder, readRecent } from "@/lib/habits/recent";
 import { busTurnsSoon } from "@/lib/transport/your-bus-read";
+import { newsClearedByAll } from "@/lib/waiting/clear-all";
 import { BELL_COPY } from "@/lib/waiting/items";
 import { INFO_COPY, isNewTo } from "@/lib/waiting/information";
 import { noticesCopy } from "@/lib/notices/compose";
 import { schoolNewsItems, type NewsItem } from "@/lib/notices/staff-items";
 import WaitingCard from "@/components/app/WaitingCard";
 import InformationCard from "@/components/app/InformationCard";
+import ClearAllButton from "@/components/app/ClearAllButton";
 import ClearButton from "@/components/app/ClearButton";
 import PromiseDoneButton from "@/components/app/PromiseDoneButton";
 import ReminderButtons from "@/components/app/ReminderButtons";
@@ -628,9 +630,12 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
           </section>
 
           <section aria-labelledby="for-your-information">
-            <h2 id="for-your-information" className="font-heading font-semibold text-text text-[26px]">
-              {INFO_COPY.heading}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <h2 id="for-your-information" className="font-heading font-semibold text-text text-[26px]">
+                {INFO_COPY.heading}
+              </h2>
+              <ClearAllButton school={school} keys={newsClearedByAll(information.items).map((item) => item.key)} heading={INFO_COPY.heading} />
+            </div>
             {information.items.length > 0 ? (
               <ul className="mt-5 divide-y divide-border rounded-md border border-border bg-surface">
                 {information.items.map((item) => (
@@ -687,7 +692,17 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                       r.what
                     )}
                   </p>
-                  {r.where ? <p className="mt-1 text-muted text-[15px] leading-[1.5]">{r.where}</p> : null}
+                  {r.where ? (
+                    <p className="mt-1 text-muted text-[15px] leading-[1.5]">
+                      {r.group ? (
+                        <a href={`/${school}/clubs/${r.group}`} className="text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted">
+                          {r.where}
+                        </a>
+                      ) : (
+                        r.where
+                      )}
+                    </p>
+                  ) : null}
                 </li>
               ))}
             </ul>

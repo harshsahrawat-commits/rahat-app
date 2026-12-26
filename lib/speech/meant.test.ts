@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HEARD_NAME_CANDIDATES } from "@/lib/ai-models";
-import { doubtfulNames } from "./doubtful-names";
-import { MEANT_SYSTEM, meantPrompt, meantWith, readMeant, type MeantClaude, type MeantQuestion } from "./meant";
+import { doubtfulNames, nameHeard } from "./doubtful-names";
+import { MEANT_SYSTEM, meantPrompt, meantWith, readMeant, writingAbout, type MeantClaude, type MeantQuestion } from "./meant";
 
 const SOUVIK: MeantQuestion = {
   speaker: "a teacher of Mathematics, 3-A",
@@ -11,6 +11,9 @@ const SOUVIK: MeantQuestion = {
   children: ["Aarav Sharma", "Souvik Das", "Divya Nambiar"],
   noMarkYet: [1, 2],
 };
+
+/** The same children where she writes a remark: her sentence is sent, not the name alone. */
+const REMARK: MeantQuestion = { ...writingAbout("the Class teacher of 3-A", "a remark", "Souvik Das"), said: "", doubtful: [], children: SOUVIK.children };
 
 function claude(meant: { word: number; children: number[] }[] | null) {
   const sent: Record<string, unknown>[] = [];
@@ -86,13 +89,24 @@ describe("what is sent to the model", () => {
     ["Rohaan got forty two point five, then nil.", "Rohaan got …, then …."],
     ["Rohaan got full marks.", "Rohaan got …."],
     ["Rohaan got ३६ in UT1.", "Rohaan got … in UT…."],
-    ["Rohaan got a full mark, or cent per cent.", "Rohaan got a …, or …."],
+    ["Rohaan got a full mark, or cent per cent.", "Rohaan got … …, or …."],
     ["Rohaan got an A, and B2 in Science.", "Rohaan got an …, and … in Science."],
     ["A grade for Rohaan.", "… grade for Rohaan."],
-    ["A quiet child. I sat with Rohaan.", "A quiet child. I sat with Rohaan."],
+    ["A quiet child. I sat with Rohaan.", "… quiet child. I sat with Rohaan."],
     ["Rohaan sat with Neel and read the second chapter.", "Rohaan sat with Neel and read the second chapter."],
   ])("holds no mark said beside the name in a note or a remark: \"%s\"", (said, sent) => {
-    expect(meantPrompt({ ...SOUVIK, said, doubtful: ["Rohaan"] })).toContain(`<said>\n${sent}\n</said>`);
+    expect(meantPrompt({ ...REMARK, said, doubtful: ["Rohaan"] })).toContain(`<said>\n${sent}\n</said>`);
+  });
+
+  // On a mark sheet only the name is sent, its mark already off, and a letter can be a piece of it.
+  it.each([
+    ["John V thirty", "john v"], ["S wavik thirty", "s wavik"], ["Yes a swee nineteen", "yes … swee"],
+    ["Rohaan b thirty", "rohaan …"], ["Rohaan A thirty", "rohaan …"], ["Rohaan a plus thirty", "rohaan … plus"], ["Rohaan a grade thirty", "rohaan … grade"], ["Rohaan a star thirty", "rohaan … star"], ["Rohaan o thirty", "rohaan …"],
+  ])("keeps the letter that is a piece of a name on a mark sheet, and no grade: \"%s\"", (heard, sent) => {
+    const name = nameHeard(heard)!;
+    const prompt = meantPrompt({ ...SOUVIK, said: name, doubtful: [name] });
+    expect(prompt).toContain(`<said>\n${sent}\n</said>`);
+    expect(prompt).toContain(`1. ${sent}\n</words_that_match_nobody>`);
   });
 
   // The child whose name sounds like the number is in the Section too (the second review of #1634).
@@ -105,11 +119,11 @@ describe("what is sent to the model", () => {
   ])("holds no mark said first, and asks about no child for it: \"%s\" beside %s", (said, other, sent) => {
     const doubt = doubtfulNames(said, [other, "Rohan Gupta"])!;
     expect(doubt.words).toEqual(["Rohaan"]);
-    expect(meantPrompt({ ...SOUVIK, said: doubt.said, doubtful: doubt.words })).toContain(`<said>\n${sent}\n</said>`);
+    expect(meantPrompt({ ...REMARK, said: doubt.said, doubtful: doubt.words })).toContain(`<said>\n${sent}\n</said>`);
   });
 
   it("holds no mark even where the word asked about is one: \"Nine\"", () => {
-    const prompt = meantPrompt({ ...SOUVIK, said: "Nine out of ten.", doubtful: ["Nine"] });
+    const prompt = meantPrompt({ ...REMARK, said: "Nine out of ten.", doubtful: ["Nine"] });
     expect(prompt).toContain("<said>\n… out of ….\n</said>");
     expect(prompt).toContain("<words_that_match_nobody>\n1. …\n</words_that_match_nobody>");
   });

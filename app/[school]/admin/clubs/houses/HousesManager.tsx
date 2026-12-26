@@ -24,6 +24,7 @@ import { ADMIN_COPY } from "../../copy";
 import { PrimaryButton, SecondaryButton, TextButton } from "../../ui/buttons";
 import { FormMessage } from "../../ui/fields";
 import { useSetupAction } from "../../ui/useSetupAction";
+import SectionLinks from "../../../clubs/SectionLinks";
 import ColourSpot from "../ColourSpot";
 import { clubsCopy, type ClubsCopy } from "../copy";
 import type { HouseView, HousesPage, SectionChild, SectionHousesView } from "./read";
@@ -72,25 +73,22 @@ export default function HousesManager({
 
   return (
     <div className="mt-8 grid items-start gap-8 @min-[56rem]:grid-cols-[17rem_minmax(0,1fr)]">
-      <nav aria-label={copy.sections}>
-        <ul className="grid max-h-[14rem] gap-1.5 overflow-y-auto @min-[36rem]:grid-cols-3 @min-[56rem]:max-h-none @min-[56rem]:grid-cols-1">
-          {sections.map((s) => (
-            <li key={s.id}>
-              <SectionLink
-                copy={copy}
-                section={s}
-                href={href(s.id)}
-                shown={s.id === shown.id}
-                onPress={(event) => {
-                  if (unsaved.length === 0 && !busy) return;
-                  event.preventDefault();
-                  setSaveFirst(!busy);
-                }}
-              />
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <SectionLinks
+        label={copy.sections}
+        sections={sections.map((s) => ({
+          id: s.id,
+          label: s.label,
+          state: s.children === 0 ? copy.empty : s.without === 0 ? copy.allGiven : copy.left(s.without),
+          marked: s.without > 0,
+        }))}
+        shown={shown.id}
+        href={href}
+        onPress={(event) => {
+          if (unsaved.length === 0 && !busy) return;
+          event.preventDefault();
+          setSaveFirst(!busy);
+        }}
+      />
 
       <section aria-labelledby="section-shown" className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-border pb-3">
@@ -176,36 +174,6 @@ export default function HousesManager({
         )}
       </section>
     </div>
-  );
-}
-
-function SectionLink({
-  copy,
-  section: s,
-  href,
-  shown,
-  onPress,
-}: {
-  copy: ClubsCopy["houses"];
-  section: SectionHousesView;
-  href: string;
-  shown: boolean;
-  onPress: (event: React.MouseEvent) => void;
-}) {
-  const state = s.children === 0 ? copy.empty : s.without === 0 ? copy.allGiven : copy.left(s.without);
-  return (
-    // A plain link: Next.js 15.5 stalls its Link on long pages (#252).
-    <a
-      href={href}
-      onClick={onPress}
-      aria-current={shown ? "true" : undefined}
-      className={`flex min-h-[44px] items-center justify-between gap-3 rounded-md border px-3 py-2 text-[15px] focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2 ${
-        shown ? "border-text bg-text text-bg" : "border-border text-text hover:bg-surface"
-      }`}
-    >
-      <span className="font-medium">{s.label}</span>
-      <span className={`text-right ${shown ? "text-bg/85" : s.without > 0 ? "text-text" : "text-muted"}`}>{state}</span>
-    </a>
   );
 }
 

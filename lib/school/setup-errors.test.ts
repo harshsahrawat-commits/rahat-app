@@ -96,7 +96,7 @@ const STUDENT_GROUPS_MIGRATION = readFileSync(
   path.join(__dirname, "../../supabase/migrations", "20261223080000_clubs_houses_and_teams.sql"),
   "utf8",
 );
-const STUDENT_GROUP_HINTS = ["responsibility_group_wrong", "student_group_closed", "student_group_gone", "student_group_child_gone"];
+const STUDENT_GROUP_HINTS = ["responsibility_group_wrong", "student_group_closed", "student_group_gone", "student_group_child_gone", "student_group_not_yours"];
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
 ).join("\n");

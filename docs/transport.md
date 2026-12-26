@@ -2,7 +2,7 @@
 purpose: Transport as built, part by part. The Transport in-charge's pages. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, Driver and Marshal as user types with a sign-in to their own bus and their one page, Your bus, the checks, and what is not built yet
 read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes, bus_ride_changes or staff.bus_user_id, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
 kind: living
-verified: 2026-12-26 at a0588361
+verified: 2026-12-26 at 8659dfc4
 ---
 # Transport
 
@@ -137,7 +137,9 @@ the log, and the families it reaches read it.
   that ends before the day the person was already due back belongs to the stay
   before it, and stands when that day moves
   (`staff_joining_day_moves_bus()`, and `set_bus_crew()` when the bus is given
-  to somebody else before that day comes). A place or a turn that goes for good
+  to somebody else before that day comes). Two turns of one person that stand
+  side by side, one in each stay, stay two when the bus's days change
+  (`bus_days_set_many()`; #1855, `20261226150000`). A place or a turn that goes for good
   this way is in the log under whoever saved the change, and a joining day taken
   back later does not return it: the Transport in-charge gives the bus again. A
   turn that is only read shorter is not in the log, because the person's own
@@ -379,9 +381,7 @@ other address of the school sends them back to it.
 
 ## Not built yet
 
-The late-bus notice to one bus's families; a family asking for a stop.
-Until those pages come, the list shown before a member of staff's last day is
-saved does not say that a bus is left without its driver or marshal. After
+The late-bus notice to one bus's families; a family asking for a stop. After
 those: the boarding
 record, handing a small child over at the stop, and late and early messages;
 and the best routes Rahat works out, which write through the functions above.

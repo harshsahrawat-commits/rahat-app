@@ -90,7 +90,7 @@ export type DepartmentView = {
   jobs: DepartmentJobView[];
   /** The first day from today with nobody in it; null when covered for good (as the database reads it). */
   firstEmptyDay: string | null;
-  /** The access being in it carries for its members (departmentAccess): Finance salaries, Medical health information, Transport the buses with every child's stop; null for every other. */
+  /** The access being in it carries for its members (departmentAccess): Finance salaries, Medical health information, Transport the buses with every child's stop, the Office admitting children; null for every other. */
   access: DepartmentAccessCode | null;
   /**
    * That access starts only once the school uses Rahat's transport
@@ -138,7 +138,8 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
     supabase.from("subjects").select("id, name").eq("school_id", schoolId),
     supabase.rpc("subject_department_staff", { s: schoolId }),
     // Abilities taken away for the whole school that a department would otherwise give, in force today: the
-    // access rule reads them first (has_ability()), so they win over a place in Finance, Medical or Transport.
+    // access rule reads them first (has_ability()), so they win over a place in Finance, Medical or Transport. Not
+    // "admit children": everyone in the Office does, whatever was taken away (migration 20261226120000).
     supabase
       .from("staff_abilities")
       .select("staff_id, code")

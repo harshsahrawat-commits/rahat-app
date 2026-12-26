@@ -139,71 +139,29 @@ export function nameHeard(heard: string): string | null {
   return kept.some((w) => /^\p{L}{3,}/u.test(w) && !FILLER.has(w)) ? kept.join(" ") : null;
 }
 
-/** A word or a number of what she said, "28.5" whole. */
-const SAID = /\p{N}+(?:[.,]\p{N}+)*|\p{L}[\p{L}\p{M}'’]*/gu;
-
-/** What stands after an "A" that begins a sentence where it is the grade, with `NEVER_AFTER_AN_A`: "A plus", "A went to Rohaan". */
-const AFTER_A_GRADE = new Set(["grade", "plus", "minus", "star", "went", "goes", "given"]);
-/** What no small "a" stands before, so that one there is the grade: "got a in Maths", "Rohaan a today". */
-const NEVER_AFTER_AN_A = new Set(
-  ("for in and or but to from again on at by with of is was the this today yesterday tomorrow now because since when though although too also overall which " +
-    "as both every each grades he she they we it his her their our my if unless until till during despite without throughout already instead made makes").split(" "),
-);
-/** Nor before a time that was: "his a last term", "Rohaan managed a last Monday". */
-const LAST_TERM = /^(?:last|next) (?:term|year|month|week|night|semester|(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?!\p{L})/u;
-/** And what may stand after an "a" elsewhere, but not after "got", "gave Rohaan" and the like: "got a so he smiled", "got a after the retest". */
-const AFTER_A_GOT =
-  /^(?:grade|so|twice|thrice|once|after|before|all|here|there|then|even|only|like|not|easily|finally|straight away|thanks to|most of|i|you|(?:last|next) (?:time|test|exam)|(?:first|second|third|fourth) time|[\p{L}\p{N}]+ times)(?!\p{L})/u;
+/** A word or a number of what she said, "28.5" whole. An apostrophe at its end is left out, for it can close a quotation: 'A', ‘thirty’. */
+const SAID = /\p{N}+(?:[.,]\p{N}+)*|\p{L}(?:[\p{L}\p{M}'’]*[\p{L}\p{M}])?/gu;
 
 /**
- * What she said with every number and grade letter as "…", so that a mark said beside a name in a note or a remark
- * ("Rohaan got 36", "Thirty-six and a half for Rohaan", "full marks", "an A") goes to no model. Every number, because
- * nothing here can tell a mark from another one, and with no exception for a word in doubt: a number is never in doubt
- * (`ordinary`). Numbers are known in figures and in English words, as on the mark sheet.
+ * What she said with every number and every letter by itself but "I" as "…", so that a mark said beside a name in a note or
+ * a remark ("Rohaan got 36", "Thirty-six and a half for Rohaan", "full marks", "an A") goes to no model. Every one, because
+ * nothing here can tell a mark from another number, or a grade from the word "a", and with no exception for a word in doubt:
+ * a number is never in doubt (`ordinary`). Numbers are known in figures and in English words, as on the mark sheet.
+ *
+ * `nameAlone`: `said` is the name off a mark sheet (`nameHeard`), where a letter can be a piece of it ("john v" for Jahnavi).
+ * There only the letters that are grades go, a to f and o.
  */
-export function withoutMarks(said: string): string {
+export function withoutMarks(said: string, nameAlone = false): string {
   const ts = [...said.matchAll(SAID)].map((m) => ({ start: m.index, end: m.index + m[0].length, word: m[0] }));
   const ws = ts.map((t) => t.word.toLowerCase());
-  // A capital letter by itself is a grade, also as "A's" or "Bs", but for "I", an "As" that begins a sentence, and an
-  // "A" that does ("A quiet child") unless the next word shows it to be the grade ("A in Maths", "As and Bs").
+  // Every letter by itself, but "I", with no look at the words around it: no list of the wordings a grade is said in is ever
+  // whole ("got a twice", "a straight-a-student", "from e-to-d"), and an "a" too many costs the model nothing ("made … card").
+  // Also "A's" and "Bs", but not an "As" with a word straight after it that begins a sentence ("As and Bs" does).
   const grade = (i: number) => {
-    const letter = /^(\p{Lu})(?:['’]s)?$|^([A-HOS])s$/u.exec(ts[i]!.word);
-    if (!letter || letter[1] === "I") return false;
-    const first = /(?:^|[.!?।:\n])\s*$/.test(said.slice(0, ts[i]!.start)) && /^ \p{L}/u.test(said.slice(ts[i]!.end));
-    if (!first || !/^As?$/.test(ts[i]!.word)) return true;
-    return ts[i]!.word === "A" ? AFTER_A_GRADE.has(ws[i + 1]!) || NEVER_AFTER_AN_A.has(ws[i + 1]!) : /^(?:in|and)$/.test(ws[i + 1]!);
-  };
-  // Small letters: "got a c" (but not "e-learning" and "e.g."), "two b's", and an "a" that is the grade: "got an a", any
-  // before a word that no "a" stands before ("got a in Maths", "Rohaan a today", "a or b", but "came to a in the end"),
-  // "got a plus", "gave Rohaan a plus", "Her grade is a minus" (but not "a plus point", nor "It is a plus for Rohaan"),
-  // "got a last term", "straight a grades", and any with no word straight after it ("Her grade is a.", "a
-  // straight-a-student", but not "now-a-days").
-  const small = (i: number) => {
     const { word, start, end } = ts[i]!;
-    if (/^[a-fo]['’]s$/.test(word)) return true;
-    if (/^[b-fo]$/.test(word)) return !/\p{L}[.-]$/u.test(said.slice(0, start)) && !/^[.-]\p{L}/u.test(said.slice(end));
-    if (word !== "a" || (/now-$/i.test(said.slice(0, start)) && /^-day/i.test(said.slice(end)))) return false;
-    const [before, earlier, next] = [ws[i - 1] ?? "", ws[i - 2] ?? "", ws[i + 1] ?? ""];
-    if (/^(?:an|the|his|their|our|my|straight)$/.test(before) || !/^[^\S\n]+["“‘'(]*[\p{L}\p{N}]/u.test(said.slice(end))) return true;
-    const rest = said.slice(end).toLowerCase();
-    // "a to-do list", "a so-so day" and "a IT teacher".
-    if (/^[^\S\n]+(?:to-do|so-so)(?!\p{L})/u.test(rest) || ts[i + 1]?.word === "IT") return false;
-    const got = /^(?:got|gets?|scored|secured|received|earned|grade)$/.test(before);
-    if (NEVER_AFTER_AN_A.has(next)) return !(before === "to" && /^(?:came|comes?)$/.test(earlier) && /^\s+in the end/.test(rest));
-    if (before === "her" && next === "back") return true;
-    if (LAST_TERM.test(rest.trimStart())) return true;
-    if (next === "while") return got;
-    const isGrade = /^(?:is|was|are|were)$/.test(before) && /^(?:grade|mark|result)s?$/.test(earlier);
-    if (/^(?:plus|minus)$/.test(next)) {
-      // "It is also a plus for Rohaan." Any other in doubt goes: "wrote a plus" may be a grade on his card.
-      const said = /^(?:also|always|really)$/.test(before) ? earlier : before;
-      const praise = /^(?:is|was|are|were|be|been|being|as|became|become|it['’]s|that['’]s|he['’]s|she['’]s)$/.test(said) && !isGrade;
-      const student = /^[^\S\n]+\p{L}+[^\S\n]+(?:student|child|grade)(?!\p{L})/u.test(rest);
-      return (!praise || student) && !/^[^\S\n]+\p{L}+[^\S\n]+(?:points?|signs?|side)(?!\p{L})/u.test(rest);
-    }
-    const rose = before === "to" && /^(?:[a-fo]|improved|dropped|slipped|moved|rose|jumped|went|up|down)$/.test(earlier);
-    const given = /^(?:given|awarded)$/.test(before) || (next === "grade" && /^(?:has|had|have)$/.test(before)) || [earlier, ws[i - 3]].some((w) => /^(?:gave|gives?|giving|given|awarded)$/.test(w ?? ""));
-    return (got || isGrade || rose || given) && AFTER_A_GOT.test(rest.trimStart());
+    if (nameAlone) return /^[a-fo]$/.test(word);
+    if (word === "As" && /(?:^|[.!?।:\n])\s*$/.test(said.slice(0, start)) && /^ \p{L}/u.test(said.slice(end))) return /^(?:in|and)$/.test(ws[i + 1]!);
+    return /^(?![iI])\p{L}(?:['’]s)?$|^[A-HOS]s$/u.test(word);
   };
   // "XII marks", "XII out of XX", and not "Class XII" nor "I mark".
   const roman = (i: number) =>
@@ -215,7 +173,7 @@ export function withoutMarks(said: string): string {
     if (/^(?:dozens?|centum)$/.test(ws[i]!)) return i + 1;
     if (ws[i] === "cent" && ws[i + 1] === "percent") return i + 2;
     if (ws[i] === "cent" && ws[i + 1] === "per" && ws[i + 2] === "cent") return i + 3;
-    return /\p{N}/u.test(ws[i]!) || isNumber(ws[i]!) || grade(i) || small(i) || roman(i) ? i + 1 : i;
+    return /\p{N}/u.test(ws[i]!) || isNumber(ws[i]!) || grade(i) || roman(i) ? i + 1 : i;
   };
   let left = "";
   let at = 0;
