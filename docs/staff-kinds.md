@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-26 at 8659dfc4
+verified: 2026-12-26 at 62c64c89
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -412,8 +412,9 @@ day, because the keepers' checks (`schools_i_keep_fees()`, `schools_i_keep_trans
 staff added before their joining day (#1580)"), and one of its tests fails when a read rule on a
 table that holds a child asks nothing but `is_school_staff(school_id)`. A rule that adds other
 conditions to it, or a function, is not caught by that test, so a new one that names a child
-asks `staff_has_joined()` itself. Not yet covered (#1616): the hand-on paths that pick the next
-person for a card by their last day only.
+asks `staff_has_joined()` itself. The steps where Rahat picks the next person to hand work on to
+(the next holder of a signing place or a notice, the Class teacher told of a pattern, the teacher
+named on an attendance register) count a person from their joining day too (`20261226010000`, #1616).
 
 **The tidy-up (`20261003230000_access_rule_tidy_up.sql`).** Column grants on `students` (all
 but `date_of_birth`, `father_name` and `mother_name`) and `class_roster` without them; table

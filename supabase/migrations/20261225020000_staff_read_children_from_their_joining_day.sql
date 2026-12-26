@@ -43,8 +43,9 @@
 --
 -- Not here: the steps that pick another person to hand work on to (the next
 -- holder of a signing place or a notice, the Class teacher told of a pattern,
--- the named teacher of an attendance register) still look only at the last
--- day; that is issue #1616, not who reads what. Nor are the three keepers'
+-- the named teacher of an attendance register). They already count a person
+-- from their joining day (20261226010000, #1616, live), and this migration
+-- re-creates none of them. Nor are the three keepers'
 -- checks already on main that count everyone from their joining day with no
 -- exception for the admin account (schools_i_keep_fees(),
 -- schools_i_keep_transport(), schools_i_keep_library()): an admin added with
