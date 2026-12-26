@@ -96,7 +96,10 @@ create trigger rahat_update_thanks_stay before update on public.rahat_update_tha
 
 -- Whom an update thanks for one group of feedback: each sender, on the side
 -- they sent it from, who sent it before the update was released and still
--- reads that update there, by the same rules as my_rahat_updates().
+-- reads that update there, by the same rules as my_rahat_updates(). They are
+-- found by their sign-in, not by the piece's staff_id or guardian_id: removing
+-- somebody from the school empties those for good, and whoever is removed and
+-- added again reads the update and is thanked like anyone else.
 create or replace function public.rahat_update_thanks_whom(p_update uuid, p_group uuid)
 returns table (person uuid, side text)
 language sql stable security definer set search_path = '' as $$
@@ -108,7 +111,6 @@ language sql stable security definer set search_path = '' as $$
      and case f.side
        when 'staff' then
          u.for_whom in ('everyone', 'staff')
-         and f.staff_id is not null
          and exists (
            select 1
              from public.staff st
@@ -119,7 +121,6 @@ language sql stable security definer set search_path = '' as $$
          )
        else
          u.for_whom in ('everyone', 'families')
-         and f.guardian_id is not null
          and exists (
            select 1
              from public.student_guardians sg

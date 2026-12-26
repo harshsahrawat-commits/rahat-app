@@ -56770,8 +56770,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query(THANK, [answered, group]);
         await as(TPRI);
         expect(await thanked(S1, "staff")).toEqual([answered]);
-        // TPRI sent it from the staff side: the parent side thanks them for nothing.
-        expect(await thanked(S1, "parent")).toEqual([]);
         await as(GPAR);
         expect(await thanked(S1, "parent")).toEqual([answered]);
         await as(P1);
@@ -56847,6 +56845,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const update = await release(S1, "Attendance in every lesson");
         await client.query(THANK, [update, group]);
         await as(null);
+        expect((await client.query("select linked_by from rahat_update_thanks where update_id = $1", [update])).rows).toEqual([{ linked_by: TEAM }]);
         // Nobody empties her name together with a change to the link itself.
         expect(await hintFrom("update rahat_update_thanks set linked_by = null, linked_at = now() - interval '1 day' where update_id = $1", [update])).toBe("rahat_thanks_kept");
         expect((await client.query("delete from auth.users where id = $1", [TEAM])).rowCount).toBe(1);
@@ -56955,6 +56954,220 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await offered(everyone)).toEqual([
           { group_id: both, senders: 1 },
           { group_id: fromPooja, senders: 0 },
+        ]);
+      });
+    });
+
+    describe("the team counts, and is offered, exactly the people who read the update on the side they wrote from", () => {
+      // team_update_feedback() works out again the rule of my_rahat_updates(), so
+      // each person here is a group's only sender and the two are held together,
+      // for an update for everyone, for the staff and for the families.
+      const NEW = "00000000-7ea0-7ea0-7ea0-0000000000e1"; // a sign-in made for the case
+      const WARDEN = "00000000-7ea0-7ea0-7ea0-0000000000e2"; // on a kind of account the school added
+      type Act = (as: (uid: string | null) => Promise<void>) => Promise<unknown>;
+      const nothing: Act = async () => undefined;
+      const lastDay = (daysAgo: number): Act => async () =>
+        client.query("update staff set left_on = (now() at time zone 'Asia/Kolkata')::date - $3::int where user_id = $1 and school_id = $2", [TSEC, S1, daysAgo]);
+      const addStaffNew = "insert into staff (school_id, user_id, role, full_name) values ($1, $2, 'teacher', 'Meena Rao')";
+      const newTeacher: Act = async () => {
+        await client.query("insert into auth.users (id, email) values ($1, 'thanks-new@example.test')", [NEW]);
+        await client.query(addStaffNew, [S1, NEW]);
+      };
+      const removeStaff: Act = async () => client.query("delete from staff where user_id = $1 and school_id = $2", [NEW, S1]);
+      const addParentNew: Act = async () =>
+        client.query(
+          `with g as (insert into guardians (school_id, full_name, user_id) values ($1, 'Kavita Rao', $2) returning id)
+           insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+           select $1, $3, g.id, 'mother', now(), $2 from g`,
+          [S1, NEW, s.stuPriA],
+        );
+      const newParent: Act = async (as) => {
+        await client.query("insert into auth.users (id, email) values ($1, 'thanks-new@example.test')", [NEW]);
+        await addParentNew(as);
+      };
+      const removeParent: Act = async () => client.query("delete from guardians where user_id = $1 and school_id = $2", [NEW, S1]);
+      const childLeaves = (daysAgo: number): Act => async (as) => {
+        await as(OFF);
+        await client.query("select withdraw_student($1, (now() at time zone 'Asia/Kolkata')::date - $2::integer, 'Moving to Pune')", [s.stuPriA, daysAgo]);
+      };
+      const STAFF = ["everyone", "staff"];
+      const FAMILY = ["everyone", "families"];
+      const NONE: string[] = [];
+      /** Who, the side they wrote from, their sign-in, what is there before they write, what changes after, and the updates they then read. */
+      const people: Array<[string, string, string, Act, Act, string[]]> = [
+        ["the principal", "staff", P1, nothing, nothing, STAFF],
+        ["the admin", "staff", ADM, nothing, nothing, STAFF],
+        ["a teacher", "staff", TPRI, nothing, nothing, STAFF],
+        ["an office clerk", "staff", OFF, nothing, nothing, STAFF],
+        ["the counsellor", "staff", CNS, nothing, nothing, STAFF],
+        [
+          "a warden, on a kind of account the school added",
+          "staff",
+          WARDEN,
+          async () => {
+            await client.query("insert into auth.users (id, email) values ($1, 'thanks-warden@example.test')", [WARDEN]);
+            await client.query(
+              `with k as (insert into staff_kinds (school_id, name, description, codes) values ($1, 'Thanked warden', 'Looks after the boarders', '{}'::text[]) returning id)
+               insert into staff (school_id, user_id, role, kind_id, full_name) select $1, $2, 'teacher', k.id, 'Hostel Warden' from k`,
+              [S1, WARDEN],
+            );
+          },
+          nothing,
+          STAFF,
+        ],
+        ["a teacher on their last day", "staff", TSEC, nothing, lastDay(0), STAFF],
+        ["a teacher whose last day was yesterday", "staff", TSEC, nothing, lastDay(1), NONE],
+        [
+          "a teacher who left Dev School and now teaches at Other School",
+          "staff",
+          TSEC,
+          nothing,
+          async (as) => {
+            await lastDay(1)(as);
+            await client.query("insert into staff (school_id, user_id, role, full_name) values ($1, $2, 'teacher', 'Teaches elsewhere')", [S2, TSEC]);
+          },
+          NONE,
+        ],
+        ["a teacher removed from the school", "staff", NEW, newTeacher, removeStaff, NONE],
+        [
+          "a teacher removed from the school by mistake and added again",
+          "staff",
+          NEW,
+          newTeacher,
+          async (as) => {
+            await removeStaff(as);
+            await client.query(addStaffNew, [S1, NEW]);
+          },
+          STAFF,
+        ],
+        ["a parent who said yes to a child here", "parent", GPAR, nothing, nothing, FAMILY],
+        ["a parent on their child's last day", "parent", GPAR, nothing, childLeaves(0), FAMILY],
+        ["a parent whose child's last day was yesterday", "parent", GPAR, nothing, childLeaves(1), NONE],
+        ["a parent whose child's record is archived", "parent", GPAR, nothing, async () => client.query("update students set archived_at = now() where id = $1", [s.stuPriA]), NONE],
+        [
+          "a parent whose only child still at a school is at Other School",
+          "parent",
+          GPAR2,
+          nothing,
+          async () => client.query("update students set archived_at = now() where id = $1", [s.stuPriB]),
+          NONE,
+        ],
+        [
+          "a parent whose yes to the child was given with another sign-in",
+          "parent",
+          GPAR,
+          nothing,
+          async () =>
+            client.query("update student_guardians set confirmed_by = $1 where school_id = $2 and student_id = $3 and confirmed_by = $4", [GPAR4, S1, s.stuPriA, GPAR]),
+          NONE,
+        ],
+        [
+          "a parent who has since said the child is not theirs",
+          "parent",
+          GPAR2,
+          nothing,
+          async (as) => {
+            await as(GPAR2);
+            expect(one(await client.query<{ ok: boolean }>("select parent_deny_links($1) as ok", [S1])).ok).toBe(true);
+          },
+          NONE,
+        ],
+        ["a parent removed from the child's record", "parent", NEW, newParent, removeParent, NONE],
+        [
+          "a parent removed from the child's record by mistake and added again",
+          "parent",
+          NEW,
+          newParent,
+          async (as) => {
+            await removeParent(as);
+            await addParentNew(as);
+          },
+          FAMILY,
+        ],
+      ];
+      for (const [who, side, uid, before, after, reads] of people) {
+        it(`${who}: ${reads.length ? `thanked on an update for ${reads.join(" and one for the ")}` : "reads no update, and is never counted"}`, async () => {
+          await inTx(async (as) => {
+            await makeTeam(as);
+            await as(null);
+            await before(as);
+            await as(uid);
+            const piece = await send(S1, side, "I want attendance in each lesson.");
+            await as(null);
+            await after(as);
+            const group = await groupOf(as, [piece], "build_for_this_school", S1);
+            await as(TEAM);
+            const updates: Array<[string, string]> = [];
+            for (const forWhom of ["everyone", "staff", "families"]) updates.push([forWhom, await release(S1, `For ${forWhom}`, forWhom)]);
+            const offered: string[] = [];
+            for (const [forWhom, update] of updates) {
+              const list = (await client.query("select group_id, senders, linked from team_update_feedback($1)", [update])).rows;
+              if (list.length) {
+                expect(list, forWhom).toEqual([{ group_id: group, senders: 1, linked: false }]);
+                offered.push(forWhom);
+                await client.query(THANK, [update, group]);
+              } else {
+                expect(await hintFrom(THANK, [update, group]), forWhom).toBe("rahat_thanks_group");
+              }
+            }
+            await as(uid);
+            const names = (ids: string[]) => updates.filter(([, id]) => ids.includes(id)).map(([forWhom]) => forWhom);
+            expect(names(await mine(S1, side)), "reads").toEqual(reads);
+            expect(offered, "counted for the team").toEqual(reads);
+            expect(names(await thanked(S1, side)), "thanked").toEqual(reads);
+          });
+        });
+      }
+    });
+
+    it("a teacher whose own child is at the school is thanked only on the side they wrote from, and counts as one person when they wrote from both", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(null);
+        await client.query(
+          `with g as (insert into guardians (school_id, full_name, user_id) values ($1, 'Tarun, as a parent', $2) returning id)
+           insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+           select $1, $3, g.id, 'father', now(), $2 from g`,
+          [S1, TPRI, s.stuPriB],
+        );
+        await as(TPRI);
+        const asTeacher = await send(S1, "staff", "I want attendance in each lesson.");
+        const alsoAsTeacher = await send(S1, "staff", "Let me print the day's list.");
+        const asParent = await send(S1, "parent", "Show me the lists my child is on.");
+        const fromStaffSide = await groupOf(as, [asTeacher], "build_for_this_school", S1);
+        const fromBothSides = await groupOf(as, [alsoAsTeacher, asParent], "build_for_this_school", S1, "Lists on paper");
+        await as(TEAM);
+        const attendance = await release(S1, "Attendance in every lesson");
+        const lists = await release(S1, "Print any list");
+        await client.query(THANK, [attendance, fromStaffSide]);
+        await client.query(THANK, [lists, fromBothSides]);
+        expect((await client.query("select group_id, senders from team_update_feedback($1) where linked", [lists])).rows).toEqual([{ group_id: fromBothSides, senders: 1 }]);
+        await as(TPRI);
+        expect((await mine(S1, "parent")).sort()).toEqual([attendance, lists].sort());
+        expect((await thanked(S1, "staff")).sort()).toEqual([attendance, lists].sort());
+        expect(await thanked(S1, "parent")).toEqual([lists]);
+      });
+    });
+
+    it("feedback linked to one update is still offered for another it also answers, not shown as linked there, and an update's own linked feedback comes first", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TPRI);
+        const attendance = await groupOf(as, [await send(S1, "staff", "I want attendance in each lesson.")], "build_for_this_school", S1, "Attendance in every lesson");
+        await as(TSEC);
+        const lists = await groupOf(as, [await send(S1, "staff", "Let me print the day's list.")], "build_for_this_school", S1, "Print the day's list");
+        await as(TEAM);
+        const first = await release(S1, "Attendance in every lesson, and on paper");
+        const second = await release(S1, "Attendance in every lesson, on the phone too");
+        await client.query(THANK, [first, lists]);
+        const list = async (update: string) => (await client.query("select group_id, linked from team_update_feedback($1)", [update])).rows;
+        expect(await list(first)).toEqual([
+          { group_id: lists, linked: true },
+          { group_id: attendance, linked: false },
+        ]);
+        expect(await list(second)).toEqual([
+          { group_id: attendance, linked: false },
+          { group_id: lists, linked: false },
         ]);
       });
     });

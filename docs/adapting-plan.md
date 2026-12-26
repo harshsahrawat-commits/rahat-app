@@ -1481,7 +1481,9 @@ they read on that side (as `my_rahat_updates()` decides) that answer feedback
 they sent from that side at that school, so that person alone reads "Thank
 you: your feedback asked for this" on it. Someone who has left, whose child
 has left, or for whose side the update is not meant is thanked for nothing,
-and feedback sent from another school thanks nobody here. Its reverse is
+and feedback sent from another school thanks nobody here. Somebody removed
+from the school by mistake and added again with the same sign-in reads the
+update and is thanked like anyone who never left. Its reverse is
 `supabase/reverse/20261224140000_thanks_for_feedback_in_updates.sql`.
 
 ### 5.9 A real school on the live system
