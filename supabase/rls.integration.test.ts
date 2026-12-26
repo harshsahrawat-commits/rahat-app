@@ -50298,8 +50298,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           [S5, child, g, confirmed, uid],
         );
       };
-      /** On the owner connection: the Office switched on, headed by the teacher in no department above, with Mr Arun in it. */
+      /** On the owner connection: the Office switched on, headed by the teacher in no department above, with Mr Arun in it (toTheOffice() says why each may be). */
       const officeOf = async (w: World) => {
+        await toTheOffice(w);
         const office = await insId("select id from departments where school_id = $1 and built_in_key = 'office'", [S5]);
         await client.query("update departments set is_on = true where id = $1", [office]);
         await client.query(
@@ -50423,6 +50424,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await inTx(async () => {
           const w = await school();
           const office = await officeOf(w);
+          // His second head: Mrs Iyer heads Sports too, which anyone may be in beside the Office (Harsh, 26 December 2026).
+          const sports = await insId("select id from departments where school_id = $1 and built_in_key = 'sports'", [S5]);
+          await client.query(
+            `insert into department_members (school_id, department_id, staff_id, is_head, head_from) values ($1, $2, $3, true, ${TODAY}), ($1, $2, $4, false, null)`,
+            [S5, sports, w.hd, w.ar],
+          );
+          await client.query("update departments set is_on = true where id = $1", [sports]);
           const aarav = await insStudent(S5, "Aarav Rao");
           const request = await fatherAsked(office, aarav, 2);
           await client.query("set local session_replication_role = replica");

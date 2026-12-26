@@ -252,14 +252,16 @@ describe("updateStaffMember", () => {
       "staff.update": { data: [{ id: PERSON, updated_at: AT }] },
       "staff_leaving_ends.select": {
         data: [
-          { kind: "department", row_id: "m1", last_change: "back", head_stays_ended: true },
-          { kind: "department", row_id: "m2", last_change: "taken", head_stays_ended: false },
+          { kind: "department", row_id: "m1", ended_to: "2026-12-31", last_change: "back", head_stays_ended: true },
+          { kind: "department", row_id: "m2", ended_to: "2026-12-31", last_change: "taken", head_stays_ended: false },
         ],
       },
       "department_members.select": {
         data: [
-          { id: "m1", departments: { name: "Finance", built_in_key: "finance" } },
-          { id: "m2", departments: { name: "Office", built_in_key: "office" } },
+          { id: "m1", department_id: "d-finance", valid_to: null, departments: { name: "Finance", built_in_key: "finance" } },
+          { id: "m2", department_id: "d-office", valid_to: "2026-12-31", departments: { name: "Office", built_in_key: "office" } },
+          // Put back in the Office after the last day.
+          { id: "m3", department_id: "d-office", valid_to: null, departments: { name: "Office", built_in_key: "office" } },
         ],
       },
     });
