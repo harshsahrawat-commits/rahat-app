@@ -45057,7 +45057,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       one(await client.query<{ s: string; e: string; share: number }>("select starts_on::text as s, ends_on::text as e, share::float8 as share from leave_year_of($1, $2::date)", [S1, day]));
     const pad = (n: number) => String(n).padStart(2, "0");
 
-    it("a school that sets nothing keeps today's rules: the leave year is its academic session, every year is a full one, and a leave needs a plan from 15 days", async () => {
+    it("a school that sets nothing keeps today's rules: the leave year is its academic session (or April to March), every year is a full one, and a leave needs a plan from 15 days", async () => {
       await inTx(async (as) => {
         await people();
         const today = await todayIs();
@@ -45072,66 +45072,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(TPRI);
         expect(await shareOf(today)).toEqual({ ...old, share: 1 });
         expect((await keptOn(await staffOf(TPRI), today)).map((r) => r.allowed)).toEqual([12, 182, 10]);
-      });
-    });
-
-    // Harsh, 22 December 2026: schools differ, so no leave year is counted from a fixed 1 April (20261225160000).
-    it("leave years follow each school's own session dates: a break belongs to the year before it, a session longer than a year stays one year, and a year with no session dated yet begins on the same day of the year", async () => {
-      await inTx(async () => {
-        const school = async (slug: string, sessions: [string, string][]) => {
-          const id = await insId("insert into schools (name, slug) values ($1, $1) returning id", [slug]);
-          for (const [from, to] of sessions) {
-            await client.query("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, $2, $3, $4)", [id, from, from, to]);
-          }
-          return id;
-        };
-        const yearOn = async (id: string, day: string) => {
-          const s = one(await client.query<{ d: string }>("select leave_session_year_start($1, $2::date)::text as d", [id, day])).d;
-          const e = one(await client.query<{ d: string }>("select leave_session_year_end($1, $2::date)::text as d", [id, s])).d;
-          return `${s} to ${e}`;
-        };
-        const june = await school("june-school", [
-          ["2026-06-10", "2027-04-30"],
-          ["2027-06-14", "2028-04-30"],
-        ]);
-        expect(await yearOn(june, "2026-12-01")).toBe("2026-06-10 to 2027-06-13");
-        // The break between the two sessions.
-        expect(await yearOn(june, "2027-05-20")).toBe("2026-06-10 to 2027-06-13");
-        expect(await yearOn(june, "2027-06-14")).toBe("2027-06-14 to 2028-06-13");
-        // No session dated yet, and before the first one.
-        expect(await yearOn(june, "2028-07-01")).toBe("2028-06-14 to 2029-06-13");
-        expect(await yearOn(june, "2026-05-01")).toBe("2025-06-10 to 2026-06-09");
-        // Two years with no session recorded between: still one year at a time, meeting the next session.
-        const gap = await school("gap-school", [
-          ["2024-01-05", "2024-12-20"],
-          ["2027-01-04", "2027-12-20"],
-        ]);
-        expect(await yearOn(gap, "2025-03-01")).toBe("2025-01-05 to 2026-01-04");
-        expect(await yearOn(gap, "2026-06-01")).toBe("2026-01-05 to 2027-01-03");
-        // A next session that starts a few days past a year never leaves a leave year a few days long.
-        const late = await school("late-school", [
-          ["2026-06-10", "2027-04-30"],
-          ["2028-06-14", "2029-04-30"],
-        ]);
-        expect(await yearOn(late, "2028-06-12")).toBe("2027-06-10 to 2028-06-13");
-        // A session longer than a year stays one leave year to its last day (#875).
-        const long = await school("long-school", [["2026-04-01", "2027-05-31"]]);
-        for (const day of ["2026-05-01", "2027-04-12"]) expect(await yearOn(long, day), day).toBe("2026-04-01 to 2027-05-31");
-        expect(await yearOn(long, "2027-06-14")).toBe("2027-06-01 to 2028-05-31");
-        // Before the next session, a stretch just under six months joins the year before it, and six months is a year of its own.
-        const under = await school("under-school", [
-          ["2024-06-10", "2025-04-30"],
-          ["2025-12-09", "2026-04-30"],
-        ]);
-        expect(await yearOn(under, "2025-08-01")).toBe("2024-06-10 to 2025-12-08");
-        const over = await school("over-school", [
-          ["2024-06-10", "2025-04-30"],
-          ["2025-12-10", "2026-04-30"],
-        ]);
-        expect(await yearOn(over, "2025-08-01")).toBe("2025-06-10 to 2025-12-09");
-        // A school with no session at all has no dates to follow: April to March.
-        const none = await school("new-school", []);
-        expect(await yearOn(none, "2027-01-15")).toBe("2026-04-01 to 2027-03-31");
       });
     });
 
