@@ -7735,6 +7735,7 @@
     "'Pass mark': 'Pass mark: 33%' or 'No pass mark set', a box with %, and a note that the principal and the admin see it as the pass line on each Section's 'How it is doing' page in Classes, with no pass line while none is set",
     "'Who parents can write to': 'Anyone on your staff' (their child's Class teacher and subject teachers, the office and the principal first, then any member of staff on Rahat) or 'Their child's teachers and the principal', and 'Parents can always write to the office.'",
     "'Teachers' answers given again': 'Given again for 36 hours' or 'Never given again', a box of hours (0 to 168, empty for Rahat's 36), and a note on how a teacher's typed answer is given, with their name, to the other parents of that Section or subject who ask the same, checked first; while no checker is switched on, that Rahat isn't giving answers again yet",
+    "'Private visits', to the medical room (Harsh, 22 December 2026): 'Not allowed. Families are told of every visit.' or 'Allowed from 13 years', a box 'From age' (10 to 18, empty for none), and a note on what a private visit is, that a child sent home is always told of, and that a child with no date of birth counts as younger",
     "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'",
     "'Early collection' (docs/early-collection.md; audit F-012 c, F-100 c): 'When a child leaves before the last bell, who may collect them at reception?' with Off (where every school starts), Parents only, Family list and Office list, each with a line on what it means, a note that the office checks an ID and records each collection, the Class teacher is told and the Section's attendance register shows when the child left, and that changing who keeps the list takes everyone off it, and 'Save'"
    ],
@@ -7792,6 +7793,12 @@
      "does": "Saves how many hours a teacher's typed answer may be given again, 0 for never; an empty box goes back to Rahat's 36",
      "calls": "app/actions/setup-settings.saveStandingAnswerHours",
      "at": "app/[school]/admin/settings/SettingsManager.tsx:723"
+    },
+    {
+     "label": "Save (Private visits)",
+     "does": "Saves the age from which a child may keep a visit to the medical room private from the family; an empty box allows none, and families are told of every visit",
+     "calls": "app/actions/setup-settings.savePrivateVisitsFromAge",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:909"
     },
     {
      "label": "Save (Early collection)",

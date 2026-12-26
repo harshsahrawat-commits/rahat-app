@@ -1293,7 +1293,9 @@ kept with. Rahat gives a kept answer again only once a checker is switched on
 **Private visits to the medical room** (`private_visits_from_age`, migration
 `20261223200000`; Harsh, 22 December 2026): from which age, 10 to 18, a child
 may keep a visit between them and the medical room. None is chosen at first,
-and the family is then told of every visit. No screen sets it yet.
+and the family is then told of every visit. The admin sets it on Settings,
+"Private visits", and each school is asked in its onboarding week
+([question 34](school-onboarding-plan.md#the-onboarding-week-questions)).
 
 More settings are added as they are needed.
 

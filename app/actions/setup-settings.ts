@@ -31,6 +31,10 @@
  * Rahat's 2, and removes the row), whether it suggests the principal, and
  * whom it puts first among the free.
  *
+ * Private visits to the medical room (Harsh, 22 December 2026) are one more:
+ * from which age a child may keep a visit from the family. An empty box
+ * removes the row, and the family is told of every visit.
+ *
  * The school's details (its name, board and UDISE code) are not settings:
  * they are columns of the school's own row in `schools`, written as the admin
  * (the row's update policy admits the admin, migration 20260627120001:148).
@@ -83,7 +87,14 @@ const notAdmin: Refusal = { ok: false, error: ADMIN_COPY.refusals.notAdmin };
 
 /** The registry's reason for refusing a value, in words, against the field. */
 function inputRefusal(reason: Extract<SettingInput, { ok: false }>["reason"], key?: SettingKey): Refusal {
-  const own = key === "standing_answer_hours" ? copy.standingAnswers.errors : key === "late_work_step_days" ? copy.lateWork.errors : copy.errors;
+  const own =
+    key === "standing_answer_hours"
+      ? copy.standingAnswers.errors
+      : key === "late_work_step_days"
+        ? copy.lateWork.errors
+        : key === "private_visits_from_age"
+          ? copy.privateVisits.errors
+          : copy.errors;
   const error = reason === "not_an_option" ? copy.errors.notAnOption : reason === "not_a_whole_number" ? own.notWholeNumber : own.outOfRange;
   return { ok: false, error, field: "value" };
 }
@@ -101,6 +112,8 @@ function settingRefusal(error: DbError, key: SettingKey): Refusal {
               ? copy.standingAnswers.errors.outOfRange
               : key === "late_work_step_days"
                 ? copy.lateWork.errors.outOfRange
+                : key === "private_visits_from_age"
+                ? copy.privateVisits.errors.outOfRange
                 : key === "cover_max_a_day"
                 ? timetableCover.maxADayWrong
                 : copy.errors.notAnOption,
@@ -317,7 +330,8 @@ async function clearSetting(
     | "leaver_access_days"
     | "family_leaver_access_days"
     | "long_leave_plan_days"
-    | "early_collection",
+    | "early_collection"
+    | "private_visits_from_age",
 ): Promise<SetupResult> {
   const { data, error } = await actor.supabase
     .from("school_settings")
@@ -477,6 +491,31 @@ export async function saveLateWorkStepDays(slug: string, raw: string): Promise<S
   if (!saved.ok) return saved;
 
   await recordSetting(actor, saved.id, "school_setting.updated", "late_work_step_days", value);
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: saved.id };
+}
+
+/**
+ * School set-up › Settings, "Private visits" (Harsh, 22 December 2026): the
+ * age, as typed, from which a child may keep a visit between them and the
+ * medical room, a whole number from 10 to 18. An empty box removes the row,
+ * so the family is told of every visit. medical_visit_may_be_private() reads
+ * it as each visit is written; visits already written stay as they are.
+ */
+export async function savePrivateVisitsFromAge(slug: string, raw: string): Promise<SetupResult> {
+  const parsed = parseSettingInput("private_visits_from_age", String(raw ?? ""));
+  if (!parsed.ok) return inputRefusal(parsed.reason, "private_visits_from_age");
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  if (parsed.value === null) return clearSetting(actor, "private_visits_from_age");
+  const value = parsed.value as number;
+
+  const saved = await writeSetting(actor, "private_visits_from_age", value);
+  if (!saved.ok) return saved;
+
+  await recordSetting(actor, saved.id, "school_setting.updated", "private_visits_from_age", value);
   revalidatePath("/[school]", "layout");
   return { ok: true, id: saved.id };
 }
