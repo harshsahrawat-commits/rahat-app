@@ -61,7 +61,7 @@ describe("what a family is sent", () => {
     expect(round?.answer).toEqual({ clubs: [], at: "2026-12-22T06:00:00Z", by: "Pooja Test", relation: null });
   });
 
-  it("a family whose first choice has closed since is asked again, with the other two where they were", () => {
+  it("a family whose first choice is no longer on offer is asked again, with the other two where they were", () => {
     const said = { answered: false, chosen_at: "2026-12-22T06:00:00Z", chosen_by_name: "Pooja Test" };
     const round = toFamilyClubRound([row("a", "Aeromodelling", { ...said, choice: 3 }), row("c", "Chess Club", said), row("m", "Music", { ...said, choice: 2 })])!;
     expect(round.askAgain).toBe(true);
@@ -89,7 +89,7 @@ describe("a first, a second and a third choice", () => {
     expect(startingPicks({ clubs: [{ id: "m" }, { id: "a" }], answer: { clubs: [null, "m", "a"] } })).toEqual(["m", "a"]);
   });
 
-  it("\"No club\" is ticked as the page opens only when this family said so, not when every club it chose has closed", () => {
+  it("\"No club\" is ticked as the page opens only when this family said so, not when every club it chose is no longer on offer", () => {
     const said = (row0: Partial<Row>) => toFamilyClubRound([row("m", "Music", { chosen_at: "2026-12-22T10:00:00Z", ...row0 })])!;
     expect(saidNoClub(said({ answered: true }))).toBe(true);
     expect(saidNoClub(said({ answered: false }))).toBe(false);

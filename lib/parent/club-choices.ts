@@ -36,7 +36,7 @@ export type FamilyClub = {
 };
 
 export type FamilyClubAnswer = {
-  /** First choice first; empty for no club this time. A null stands for a choice that has closed since. */
+  /** First choice first; empty for no club this time. A null stands for a choice no longer on offer to the child. */
   clubs: (string | null)[];
   at: string;
   by: string;
@@ -50,7 +50,7 @@ export type FamilyClubRound = {
   /** By name. */
   clubs: FamilyClub[];
   answer: FamilyClubAnswer | null;
-  /** A club the family had chosen has closed, so the school asks again. */
+  /** A club the family had chosen has closed, or is not for the child's Class any more, so the school asks again. */
   askAgain: boolean;
   /** How the places are given once the last day is over, as the school picked when it asked. */
   placesBy: ClubPlacesBy;
@@ -96,7 +96,7 @@ export function whenClubsFill(round: Pick<FamilyClubRound, "clubs" | "placesBy" 
   return round.placesBy === "draw" && round.takeTurns ? "turns" : round.placesBy;
 }
 
-/** This family's answer is "no club this time". One whose every chosen club has closed since said no such thing, and is asked again. */
+/** This family's answer is "no club this time". One whose every chosen club is no longer on offer said no such thing, and is asked again. */
 export function saidNoClub(round: Pick<FamilyClubRound, "answer" | "askAgain">): boolean {
   return round.answer !== null && !round.askAgain && round.answer.clubs.length === 0;
 }
