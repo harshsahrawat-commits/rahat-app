@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 1e683542
+verified: 2026-12-26 at 44288352
 ---
 
 # How Rahat understands a school
@@ -972,6 +972,12 @@ Nothing about a child's place changes until the new year's first day: only a
 saved list makes places, then (Harsh, 22 December 2026). Not built yet: the
 page that arranges a list, and the first day that makes the places
 ([part 13](#13-built-now-and-later)).
+
+Last year's report cards don't close with the year (#1649, migration
+`20261225120000`; [documents.md](documents.md), section 5): the database lets
+whoever issues them still issue last year's, and last year's Class teacher of
+the Section, or the admin, show them to the families. The screens that offer it
+are not built yet.
 
 ## 9. Records: attendance, tests and marks
 
