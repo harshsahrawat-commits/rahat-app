@@ -67,7 +67,7 @@ export async function prepareReplies(deps: PrepareDeps): Promise<PrepareOutcome>
     const runId = await deps.run({
       conversation: c,
       requestKey: key,
-      words: PREPARED_WORDS.question(c.askerName, c.title),
+      words: PREPARED_WORDS.question,
       title: PREPARED_WORDS.chatTitle(c.askerName, c.title),
       note: preparedReplyNote(c),
     });

@@ -326,6 +326,8 @@ describe("the side menu", () => {
   it("raises a child on their own page, by the id in its address", () => {
     expect(parentPlace(childPath("c1"))).toEqual({ kind: "child", id: "c1" });
     expect(parentPlace(childPath("a b/c"))).toEqual({ kind: "child", id: "a b/c" });
+    // Choosing the child's clubs is still that child's page.
+    expect(parentPlace(`${childPath("c1")}/clubs`)).toEqual({ kind: "child", id: "c1" });
   });
 
   it("raises nothing for a page that belongs to no place, or an address it cannot read", () => {
