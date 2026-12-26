@@ -23,11 +23,19 @@ language sql stable set search_path = '' as $$
       (select public.transfer_is_tc_title(l.name) from public.document_layouts l where l.id = p_layout and l.kind = 'certificate'),
       false)
     or public.transfer_is_tc_title(coalesce(
-      regexp_replace(p_title, '\m' || (
-        select string_agg(w.word, '[^[:alnum:]]*' order by w.n)
-          from public.students s, regexp_split_to_table(s.full_name, '[^[:alnum:]]+') with ordinality w(word, n)
+      regexp_replace(p_title, (
+        -- The name stays where only its first or last letter makes "T.C."
+        -- with the letter beside it: "T.C. Arun" for C. Arun, "Arun T.C." for
+        -- Arun T. The same pattern as certificate_sent_asks_family() (#1943).
+        select '\m(?:(?!c\M)|(?<!\mt\.?' || sp.one || '))'
+            || string_agg(w.word, '[^[:alnum:]]*' order by w.n)
+            || '\M(?:(?<!\mt)|(?!\.?' || sp.one || 'c\M))'
+          from public.students s,
+               regexp_split_to_table(s.full_name, '[^[:alnum:]]+') with ordinality w(word, n),
+               (values ('[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]?')) sp(one)
          where s.id = p_student and w.word <> ''
-      ) || '\M', ' ', 'gi'),
+         group by sp.one
+      ), ' ', 'gi'),
       p_title));
 $$;
 revoke execute on function public.transfer_issue_is_tc(text, uuid, uuid) from public, anon, authenticated, service_role;

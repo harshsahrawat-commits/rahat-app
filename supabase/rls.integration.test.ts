@@ -35035,6 +35035,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("a page somebody wrote is a transfer certificate by its title without the child's name, and where one letter of the name makes T.C. with the letter beside it the name stays (#1970)", async () => {
+        const cases: [name: string, title: string, isTc: boolean][] = [
+          ["C. Arun", "T.C. Arun", true],
+          ["C. Arun", "TC Arun", true],
+          ["C. Arun", "T C Arun", true],
+          ["C. Arun", "T.\u00a0C. Arun", true],
+          ["Arun T.", "Arun T.C.", true],
+          ["Arun T.", "Arun T C", true],
+          ["Arun T", "Arun TC", true],
+          ["C. Arun", "Sports day, C. Arun", false],
+          ["Arun T.", "Arun T. Certificate of sports", false],
+          ["T.C. Arun T.", "T.C. Arun T. Certificate of sports", false],
+          ["Arun T.C.", "SPORTS CERTIFICATE, ARUN T.C.", false],
+          ["Arun T.C.", "Arun T.C., sports certificate of Arun T.C.", false],
+          ["Arun T.C.", "House T Arun T.C.", false],
+          ["T.C. Arun", "T.C. Arun C house", false],
+          ["Arun T.C.", "TC, Arun T.C.", true],
+          ["T.C. Arun", "Transfer certificate, T.C. Arun", true],
+        ];
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await client.query("reset role");
+          for (const [name, title, isTc] of cases) {
+            await client.query("update students set full_name = $2 where id = $1", [s.stuPriA, name]);
+            const { rows } = await client.query<{ tc: boolean }>("select transfer_issue_is_tc($1, null, $2) as tc", [title, s.stuPriA]);
+            expect(rows[0]!.tc, `${name}: ${title}`).toBe(isTc);
+          }
+        });
+      });
+
       it("on Aarav's last day the office is reminded to release him in UDISE+ with his TC's number, marks it once, and a second press changes nothing; his teacher and his family cannot (check 6)", async () => {
         await inTx(async (as) => {
           await as(null);
