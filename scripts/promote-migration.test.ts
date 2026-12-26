@@ -893,6 +893,11 @@ describe("Check 18: a pull request that already has its review and its checks st
     expect(on).toContain("paths:\n      - supabase/migrations/**");
   });
 
+  it("runs while the repository is public, and is skipped only while it is private", () => {
+    const conditions = settings.split("\n").filter((line) => /^\s*if:/.test(line)).map((line) => line.trim());
+    expect(conditions).toEqual(["if: ${{ !github.event.repository.private }}"]);
+  });
+
   it("is named exactly as the job that promotes waits for it", () => {
     const name = /\nname: (.+)\n/.exec(settings)?.[1];
     const listed = /workflows: \[(.+)\]/.exec(WORKFLOW)?.[1].split(", ");

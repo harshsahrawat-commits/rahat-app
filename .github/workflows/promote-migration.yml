@@ -80,7 +80,7 @@
 # exact commit returns (CLAUDE.md): the issue_comment, workflow_run, public
 # and schedule triggers come out of this file, and a thread starts
 # the job by hand only after the owner's own line in its thread names the
-# migration and the commit.
+# commit and every migration in it.
 
 name: Promote migration
 # Names each run by what started it, so the thread can find its own run.
