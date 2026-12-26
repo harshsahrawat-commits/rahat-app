@@ -62,14 +62,15 @@ const line = (text: string) => text.replace(/[<>\p{Cc}]/gu, " ").replace(/\s+/g,
 const numbered = (items: readonly string[]) => items.map((item, i) => `${i + 1}. ${line(item)}`).join("\n");
 
 export function meantPrompt(q: MeantQuestion): string {
+  const sent = (text: string) => withoutMarks(text, q.noMarkYet !== undefined);
   const tag = (name: string, text: string) => `<${name}>\n${text}\n</${name}>`;
   return [
     tag("speaker", line(q.speaker)),
     tag("page", line(q.page)),
     tag("children", numbered(q.children)),
     ...(q.noMarkYet ? [tag("without_a_mark_yet", q.noMarkYet.length === q.children.length ? "all of them" : q.noMarkYet.map((i) => i + 1).join(", ") || "none")] : []),
-    tag("said", line(withoutMarks(q.said))),
-    tag("words_that_match_nobody", numbered(q.doubtful.map(withoutMarks))),
+    tag("said", line(sent(q.said))),
+    tag("words_that_match_nobody", numbered(q.doubtful.map(sent))),
   ].join("\n");
 }
 

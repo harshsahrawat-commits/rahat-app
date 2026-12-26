@@ -24,7 +24,7 @@ const LINK = "inline-flex min-h-[44px] items-center text-[16px] text-primary und
  * documents-view.ts; this component fetches and draws.
  *
  * For a leaving child, the school transfer package comes first (L8c of
- * docs/leaving-plan.md, Part 7): "Aarav's school transfer package: 4 of 5
+ * docs/leaving-plan.md, Part 7): "Aarav's school transfer package: 3 of 4
  * ready", and "Download package", which fetches the ready
  * documents the family sees below and joins them into one PDF in the browser,
  * as the report cards' "Download all" does
