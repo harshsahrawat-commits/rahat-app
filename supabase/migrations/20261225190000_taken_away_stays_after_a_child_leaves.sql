@@ -9,8 +9,7 @@
 -- by mistake never stood and is skipped). What gives access is judged on
 -- today's place as before, so nobody gains anything.
 --
--- The function is 20261225003000's (lane 2's piece M, which goes in first),
--- with that one change.
+-- The function is 20261124210000's, with that one change.
 
 create or replace function public.children_in_scope(p_code text) returns setof uuid
 language sql stable security definer set search_path = '' as $$
@@ -107,18 +106,9 @@ language sql stable security definer set search_path = '' as $$
   select stu.id
   from public.students stu
   join public.my_staffing() adm on adm.school_id = stu.school_id
-  where adm.is_admin and public.admin_holds(p_code)
-  union
-  select inc.student_id
-  from public.next_year_incoming_children() inc
-  where p_code = 'marks.see_published'
-    and not exists (
-      select 1 from abil a
-      where a.school_id = inc.school_id and not a.given
-        and (a.scope = 'school' or inc.class_level_id = any(a.class_level_ids) or a.section_id = inc.section_id)
-    );
+  where adm.is_admin and public.admin_holds(p_code);
 $$;
 revoke execute on function public.children_in_scope(text) from public, anon;
 grant execute on function public.children_in_scope(text) to authenticated;
 comment on function public.children_in_scope(text) is
-  'The children, in every school the signed-in person works at, within their reach for a permission code, judged on each child''s place in a Section today (the same order as sections_in_scope): every child of the admin''s school for a code admin_holds() lists; for published marks, the children coming up to whoever arranges their list for next year (next_year_incoming_children()). What was taken away for a Section or Class still counts on a child with no place today, by the last Section they sat in. #64, #1025, #1712, lane 2.';
+  'The children, in every school the signed-in person works at, within their reach for a permission code, judged on each child''s place in a Section today (the same order as sections_in_scope): every child of the admin''s school for a code admin_holds() lists. What was taken away for a Section or Class still counts on a child with no place today, by the last Section they sat in. #64, #1025, #1712.';
