@@ -81,6 +81,14 @@ describe("the school's buses", () => {
     await expect(readBusStaff(actorWith({ "staff.select": down }), { buses: [], turns: [] }, TODAY)).rejects.toThrow();
   });
 
+  it("only this school's buses are asked for, and the turns that still hold today, a last day today among them", async () => {
+    // Someone who keeps transport at two schools reads both in the database, so each page asks for its own.
+    const actor = actorWith({ "buses.select": buses, "rpc.bus_crew_of": crew, "staff.select": { data: [] } });
+    await readBuses(actor, TODAY);
+    expect(actor.mock.callsFor("buses")).toContainEqual({ table: "buses", method: "eq", args: ["school_id", SCHOOL] });
+    expect(actor.mock.callsFor("rpc.bus_crew_of")).toContainEqual({ table: "rpc.bus_crew_of", method: "or", args: [`valid_to.is.null,valid_to.gte.${TODAY}`] });
+  });
+
   it("a removed bus is never asked for, and the admin is never offered as a driver", async () => {
     const actor = actorWith({ "buses.select": buses, "rpc.bus_crew_of": { data: [] }, "staff.select": { data: [] } });
     await readBusStaff(actor, await readBuses(actor, TODAY), TODAY);
@@ -147,6 +155,18 @@ describe("the school's routes and their stops", () => {
     }
   });
 
+  it("a route lists its own stops alone, and none that was removed", async () => {
+    // Two reads of the stops: one counts them for the cards, one names them.
+    const two = { data: [{ id: "market", route_id: ROUTE, name: "Sector 21 market" }, { id: "gate", route_id: "pitampura", name: "Temple gate" }] };
+    const actor = actorWith({ ...everything(), "bus_stops.select": (chain) => ((chain.find((c) => c.method === "range")?.args[0] ?? 0) === 0 ? two : { data: [] }) });
+    const [route] = await readRoutesWithStops(actor, TODAY);
+    expect(route!.stops.map((s) => s.name)).toEqual(["Sector 21 market"]);
+    const asked = (method: string) => actor.mock.callsFor("bus_stops").filter((c) => c.method === method).map((c) => c.args);
+    expect(asked("is")).toHaveLength(asked("select").length);
+    for (const of of asked("is")) expect(of).toEqual(["removed_at", null]);
+    for (const of of asked("eq")) expect(of).toEqual(["school_id", SCHOOL]);
+  });
+
   it("a removed route or stop is never asked for", async () => {
     const actor = actorWith({ "bus_routes.select": routes, "bus_route_buses.select": once(runs), "bus_stops.select": once(stops) });
     await readRoutes(actor, TODAY);
@@ -181,6 +201,31 @@ describe("the children on the buses", () => {
     const actor = actorWith({ "students.select": { data: [] }, "enrollments.select": { data: [] } });
     expect((await readChildren(actor, ["child1"], TODAY)).has("child1")).toBe(false);
     expect(actor.mock.callsFor("students")).toContainEqual({ table: "students", method: "eq", args: ["school_id", SCHOOL] });
+  });
+
+  it("around the new school year a child is in the Section of the day: 6-B up to 31 March, 7-B from 1 April", async () => {
+    // The database answers the places that have begun; an open one lasts at most to its school year's last day (enrollments_guard()).
+    const stint = (id: string, name: string, level: string, from: string, ends: string) => ({
+      student_id: id, valid_from: from, valid_to: null,
+      sections: { name, class_levels: { name: `Class ${level}`, short_name: level }, academic_sessions: { ends_on: ends } },
+    });
+    const all = [
+      stint("aarav", "B", "7", "2027-04-01", "2028-03-31"),
+      stint("aarav", "B", "6", "2026-04-01", "2027-03-31"),
+      // Diya has no place for the new year yet.
+      stint("diya", "A", "4", "2026-04-01", "2027-03-31"),
+    ];
+    const on = async (day: string) => {
+      const actor = actorWith({
+        "students.select": { data: [{ id: "aarav", full_name: "Aarav Sharma" }, { id: "diya", full_name: "Diya Nair" }] },
+        "enrollments.select": { data: all.filter((p) => p.valid_from <= day) },
+      });
+      const children = await readChildren(actor, ["aarav", "diya"], day);
+      return [children.get("aarav")!.section, children.get("diya")!.section];
+    };
+    expect(await on("2027-03-31")).toEqual(["6-B", "4-A"]);
+    expect(await on("2027-04-01")).toEqual(["7-B", null]);
+    expect(await on("2027-04-05")).toEqual(["7-B", null]);
   });
 
   it("check 2: Aarav's page says what his family is told: no bus up to 3 January, and Bus 4 at 7:05 from the 4th", async () => {
@@ -241,6 +286,8 @@ describe("the log of every change", () => {
     const actor = actorWith({ "bus_changes.select": { data: [] } });
     await readChanges(actor, null, 2, TODAY);
     const calls = actor.mock.callsFor("bus_changes");
+    // This school's log alone, also for someone who keeps transport at two schools.
+    expect(calls.filter((c) => c.method === "eq").map((c) => c.args)).toEqual([["school_id", SCHOOL]]);
     expect(calls.find((c) => c.method === "range")?.args).toEqual([50, 100]);
     expect(calls.find((c) => c.method === "order")?.args).toEqual(["changed_at", { ascending: false }]);
   });
@@ -269,7 +316,11 @@ describe("the log of every change", () => {
   it("a child is named with the Section they are in today, so two Aarav Sharmas are told apart", async () => {
     const students = { data: [{ id: "a", full_name: "Aarav Sharma" }, { id: "b", full_name: "Aarav Sharma" }, { id: "c", full_name: "Diya Nair" }] };
     const place = (id: string, name: string, level: string) => ({ student_id: id, sections: { name, class_levels: { name: `Class ${level}`, short_name: level } } });
-    const got = await readChildNames(actorWith({ "students.select": students, "enrollments.select": { data: [place("a", "B", "6"), place("b", "A", "4")] } }), ["a", "b", "c"], TODAY);
+    const actor = actorWith({ "students.select": students, "enrollments.select": { data: [place("a", "B", "6"), place("b", "A", "4")] } });
+    const got = await readChildNames(actor, ["a", "b", "c"], TODAY);
     expect([...got.values()]).toEqual(["Aarav Sharma (6-B)", "Aarav Sharma (4-A)", "Diya Nair"]);
+    // Never a Section entered in error, one still to begin or one that has ended.
+    const asked = actor.mock.callsFor("enrollments").map((c) => [c.method, ...c.args]);
+    for (const only of [["neq", "status", "entered_in_error"], ["lte", "valid_from", TODAY], ["or", `valid_to.is.null,valid_to.gte.${TODAY}`]]) expect(asked).toContainEqual(only);
   });
 });

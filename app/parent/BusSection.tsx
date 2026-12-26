@@ -13,7 +13,9 @@ import type { Loaded } from "./parent-view";
  *
  * Nothing is drawn while it loads or when there is nothing to show, not even
  * the heading: most schools do not use transport in Rahat, and a family there
- * sees it nowhere (check 10).
+ * sees it nowhere (check 10). "See bus" on the news of a change names this
+ * part, and the page brings the parent to it when it arrives, unless they have
+ * moved on by then (ScrollToHash, in ChildDashboard.tsx).
  */
 export default function BusSection({ studentId }: { studentId: string }) {
   const [result, setResult] = useState<Loaded<Rides | null> | null>(null);
@@ -29,13 +31,7 @@ export default function BusSection({ studentId }: { studentId: string }) {
     };
   }, [studentId]);
 
-  const drawn = result !== null && (!result.ok || result.value !== null);
-  // "See bus" on the news of a change opens this part, which is not on the page yet when the browser looks for it.
-  useEffect(() => {
-    if (drawn && window.location.hash === "#bus") document.getElementById("bus")?.scrollIntoView({ block: "start", behavior: "instant" });
-  }, [drawn]);
-
-  if (result === null || !drawn) return null;
+  if (result === null || (result.ok && result.value === null)) return null;
   return (
     <section id="bus" aria-labelledby="bus-heading" className="scroll-mt-6">
       <h2 id="bus-heading" className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">

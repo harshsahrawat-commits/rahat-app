@@ -288,6 +288,18 @@ function SignCard({
     );
   }
 
+  if (state === "paper") {
+    // The family signed the printed slip in ink and the school recorded it (should-have a80): nothing to sign here.
+    const paper = sign.paper!;
+    return (
+      <section aria-labelledby={headingId} className={FRAME}>
+        {heading}
+        <p className="text-[18px] leading-[1.5] text-text">{w.signedOnPaper(dayOf(paper.at), FAMILY_SIGNING_WORDS.answers[paper.answer] ?? paper.answer)}</p>
+        <p className="text-[15px] leading-[1.5] text-muted">{w.paperHint}</p>
+      </section>
+    );
+  }
+
   if (state === "finishing") {
     async function finish() {
       setBusy("finish");

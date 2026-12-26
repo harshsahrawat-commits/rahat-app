@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-23 at 4df4053
+verified: 2026-12-23 at d66a6936
 ---
 # When someone leaves the school
 
@@ -212,7 +212,8 @@ from the day after it (the plan's Part 3, built in L6; the admin's screen,
   periods, by the long-leave plan's rules with no end date
   (`lib/leave/long-leave-plan.ts`, with `subjectOnly`): the school's
   substitution order, at most its "substitutions a day" of extra periods on
-  any one day, never the principal unless the school allows it. A period a
+  any one day, counting the classes its Apply has already handed over and
+  those a long leave's plan gave, never the principal unless the school allows it. A period a
   colleague is already booked as a substitute in, on any day from the
   handover on, is not free, as the timetable's guard counts it (one for
   her own lessons too: Apply calls it off only after moving a swap's
@@ -225,7 +226,8 @@ from the day after it (the plan's Part 3, built in L6; the admin's screen,
   (the same day first); only a lesson that has begun by the handover day
   moves, as Apply allows. A swap never moves a lesson a long leave's plan gave
   the colleague, told as the timetable upload tells it (`markTemporary()`): a
-  moved one would stay with them if the teacher came back early. Swaps follow the same order as the classes: never the
+  moved one would stay with them if the teacher came back early. Nor does it
+  move a class this plan's Apply has already handed to them. Swaps follow the same order as the classes: never the
   principal unless the school allows it, and then only when nobody else's
   swap fits, then the fewest moves, then the school's substitution order. Each Section she is Class teacher of on
   her last day gets a proposed next Class teacher, by the long-leave plan's
@@ -609,7 +611,7 @@ whose access has closed.
 | notice_recipients | staff_id | staff | open | A notice still waiting for her answer stays open, and the sender's count shows her as not done. | L15, #1192 |
 | notice_recipients | done_by | account | kept | A record of who did it, kept with their name. |  |
 | notice_recipients | replied_by | account | kept | A record of who did it, kept with their name. |  |
-| notices | sender_staff_id | staff | moves | Her notices still collecting answers can be reminded, withdrawn and read (with what came with them and the files given in answer), from the day after her last day, by the next holder of what each was sent to (a Section's or a child's Class teacher, a teaching group's teacher, a department's head) and by the admin, who find them among the notices they hold, never among the notices they sent; the rest stay as she left them. Worked out when read, so a last day moved later gives them back. | `notice_held_by_me()`, `notices_i_hold()`, `notices_held_for_me()` |
+| notices | sender_staff_id | staff | moves | Her notices still collecting answers can be reminded, withdrawn and read (with what came with them and the files given in answer), from the day after her last day, by the next holder of what each was sent to (a Section's or a child's Class teacher, a teaching group's teacher, whoever is in charge of a house, a club or a team, a department's head) and by the admin, who find them among the notices they hold, never among the notices they sent; the rest stay as she left them. Worked out when read, so a last day moved later gives them back. | `notice_held_by_me()`, `notices_i_hold()`, `notices_held_for_me()` |
 | notices | sender_user_id | staff | kept | Her sign-in on a notice she sent, kept as it was sent; what it still waits on is the row above. |  |
 | notices | withdrawn_by_user_id | staff | kept | Who withdrew a notice, with their name that day (`withdrawn_by_name`): the sender, or the colleague holding it after the sender left, whom its page, the notice as it reached staff and families, and the Rahat bar name (#1149). Kept as it was written. |  |
 | notices | closed_by_user_id | staff | kept | Who closed an overdue notice to families, with their name that day (`closed_by_name`): the sender, or after the sender's last day the admin, whom its page, the family's page and the Rahat bar name (should-have a46). Kept as it was written. |  |

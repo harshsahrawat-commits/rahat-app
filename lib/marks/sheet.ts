@@ -123,7 +123,9 @@ export function readyToPublish(counts: SheetCounts): boolean {
 /**
  * The question "N children have no mark. Publish anyway?" while the teacher keeps typing (Harsh, 22 December 2026,
  * audit F-268, pick b; part 55's review of #1740): the number asked about follows the sheet, so it never names
- * children who now have a mark, and the question closes once no child is blank. `seen` is the sheet's count when the
+ * children who now have a mark. At 0 the question stays open with no child blank, and its button reads Publish:
+ * leaving a mark's box saves it, so a question that closed then took the button away under the teacher's mouse and
+ * the press was lost (#1757). `seen` is the sheet's count when the
  * number was taken, so a number the database gave (Publish found blanks the page did not count) stays until the
  * sheet's own count moves.
  */
@@ -131,7 +133,7 @@ export type PublishQuestion<Action> = { action: Action; blanks: number; seen: nu
 
 export function followSheet<Action>(question: PublishQuestion<Action> | null, missing: number): PublishQuestion<Action> | null {
   if (!question || question.seen === missing) return question;
-  return missing === 0 ? null : { ...question, blanks: missing, seen: missing };
+  return { ...question, blanks: missing, seen: missing };
 }
 
 /** Where a test stands, from its own columns. */

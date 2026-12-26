@@ -15,7 +15,7 @@
 import { addDays } from "@/lib/calendar/days";
 import { shortTime } from "@/lib/timetable/times";
 import { TRIPS, type StopForTrips, type Trip } from "./form";
-import { ahead, firstOf, onDay, type Ahead, type Route, type Span, type Stop } from "./view";
+import { ahead, firstOf, onDay, stopsInOrder, type Ahead, type Route, type Span, type Stop } from "./view";
 
 /** A child's place as bus_places holds it: a stop for one journey, from a day, until a day or open. */
 export type Place = { studentId: string; stopId: string; trip: Trip; from: string; to: string | null };
@@ -50,10 +50,10 @@ export function ridersOf(places: readonly Place[], stops: readonly { id: string 
     .sort((a, b) => at(a, "to_school") - at(b, "to_school") || at(a, "to_home") - at(b, "to_home") || name(a.id).localeCompare(name(b.id), "en-IN"));
 }
 
-/** The children who ride on one `day`, one way or both, in the order the bus meets them that day: the Bus list. */
-export function ridersOn(places: readonly Place[], stops: readonly { id: string }[], names: ReadonlyMap<string, { name: string }>, day: string): Rider[] {
+/** The children who ride on one `day`, one way or both, in the order the bus meets them that day, whatever order the stops are given in: the Bus list. */
+export function ridersOn(places: readonly Place[], stops: readonly Stop[], names: ReadonlyMap<string, { name: string }>, day: string): Rider[] {
   const riding = places.filter((p) => p.from <= day && (p.to === null || p.to >= day));
-  return ridersOf(riding, stops, names, day);
+  return ridersOf(riding, stopsInOrder(stops, day), names, day);
 }
 
 /**

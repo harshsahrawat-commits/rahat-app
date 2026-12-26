@@ -122,11 +122,13 @@ export type Stop = { id: string; name: string; times: Record<Trip, Ahead<string>
 
 /**
  * The stops in the order the bus reaches them on the way to school; a stop
- * used only on the way home comes after them, in the order of the way home. A
- * stop that is not used yet goes by its first planned time.
+ * used only on the way home comes after them, in the order of the way home.
+ * For one `day`, by that day's times: the days the road is dug up can swap two
+ * stops. With no day, a stop that is not used yet goes by its first planned
+ * time.
  */
-export function stopsInOrder(stops: readonly Stop[]): Stop[] {
-  const first = (stop: Stop, trip: Trip) => firstOf(stop.times[trip]);
+export function stopsInOrder(stops: readonly Stop[], day?: string): Stop[] {
+  const first = (stop: Stop, trip: Trip) => (day === undefined ? firstOf(stop.times[trip]) : onDay(stop.times[trip], day));
   const by = (a: string | null, b: string | null) => (a === b ? 0 : a === null ? 1 : b === null ? -1 : a.localeCompare(b));
   return [...stops].sort(
     (a, b) =>
@@ -137,10 +139,10 @@ export function stopsInOrder(stops: readonly Stop[]): Stop[] {
 /** A route in use: its name, how many stops it has, and which bus runs it, by id. */
 export type Route = { id: string; name: string; stopCount: number; bus: Ahead<string> };
 
-/** The routes a bus runs today or is to run, with what holds for it on each. */
-export function routesOf(busId: string, routes: readonly Route[]): { route: Route; when: Span<string | null> }[] {
+/** The routes a bus runs today or is to run, each with all the days it does: Bus 4 up to 10 January, and again from the 16th once it is back from the workshop. */
+export function routesOf(busId: string, routes: readonly Route[]): { route: Route; when: Span<string | null>[] }[] {
   return routes.flatMap((route) => {
-    const when = [route.bus.now, ...route.bus.next].find((s) => s.value === busId);
-    return when ? [{ route, when }] : [];
+    const when = [route.bus.now, ...route.bus.next].filter((s) => s.value === busId);
+    return when.length > 0 ? [{ route, when }] : [];
   });
 }
