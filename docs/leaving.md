@@ -626,6 +626,8 @@ A family's "90 days" in the rows below are the school's own number of days after
 | feedback_to_rahat | staff_id | staff | kept | A member of staff's feedback stays with the Rahat team, which reads them as no longer at the school once they leave; it never goes to the school. |  |
 | feedback_to_rahat | written_by | account | kept | Who sent a piece of feedback, kept with it; they read back only their own. |  |
 | files | uploaded_by | account | kept | A record of who did it, kept with their name. |  |
+| first_admission_corrections | student_id | child | kept | Each correction of his first admission, with what it was before, is kept with his record, whether or not he has left (`correct_first_admission()`). | 20261227140000 |
+| first_admission_corrections | recorded_by | staff | kept | A record of who did it, kept with their name. | 20261227140000 |
 | fit_request_answers | written_by | account | kept | Who wrote an answer on a Fit my school request (the admin, or someone on the Rahat team), kept with it. |  |
 | fit_requests | asked_by | account | kept | The admin who sent a Fit my school request, kept with it; whoever is the school's admin reads the school's requests, an earlier admin's included (`is_admin`). Her waiting cards are cancelled the day after her last day, so a Ready request of hers becomes Not now. | `docs/fit-my-school.md` |
 | fit_requests | staff_id | staff | kept | The admin's staff row on a Fit my school request, kept with her name; emptied if the row is ever deleted. | `docs/fit-my-school.md` |
