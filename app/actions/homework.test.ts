@@ -11,17 +11,18 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * first, which function is called with what, and the refusals in words.
  */
 
-const { mockStaffForAction, mockRevalidatePath, mockUploadUrl, mockDownload, mockUpload } = vi.hoisted(() => ({
+const { mockStaffForAction, mockRevalidatePath, mockUploadUrl, mockDownload, mockUpload, mockRemove } = vi.hoisted(() => ({
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
   mockUploadUrl: vi.fn(),
   mockDownload: vi.fn(),
   mockUpload: vi.fn(),
+  mockRemove: vi.fn(),
 }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/supabase/admin", () => ({
-  createAdminClient: () => ({ storage: { from: () => ({ createSignedUploadUrl: mockUploadUrl, download: mockDownload, upload: mockUpload }) } }),
+  createAdminClient: () => ({ storage: { from: () => ({ createSignedUploadUrl: mockUploadUrl, download: mockDownload, upload: mockUpload, remove: mockRemove }) } }),
 }));
 
 import { changeHomework, deleteHomework, homeworkFileLink, keepHomeworkFile, setHomework } from "./homework";
@@ -230,13 +231,15 @@ describe("Adding a worksheet or photo", () => {
   beforeEach(() => {
     mockUploadUrl.mockResolvedValue({ data: { token: "t0k" }, error: null });
     mockDownload.mockResolvedValue({ data: new Blob([PDF]), error: null });
+    mockUpload.mockResolvedValue({ data: {}, error: null });
+    mockRemove.mockResolvedValue({ data: [], error: null });
   });
 
-  it("Mrs Rao's PDF gets a one-time link into her own upload folder", async () => {
+  it("Mrs Rao's PDF gets a one-time link to where her own files come up", async () => {
     setup(teaches);
     const link = await homeworkFileLink("sunrise", { type: "application/pdf", size: 120_000 });
     if (!link.ok) throw new Error(link.error);
-    expect(link).toMatchObject({ token: "t0k", path: `${SCHOOL}/uploads/user-1/${link.fileId}.pdf` });
+    expect(link).toMatchObject({ token: "t0k", path: `arriving/${SCHOOL}/uploads/user-1/${link.fileId}.pdf` });
     expect(mockUploadUrl).toHaveBeenCalledWith(link.path);
   });
 
@@ -280,9 +283,11 @@ describe("Adding a worksheet or photo", () => {
       fileId: WORKSHEET,
       name: "Page 12.pdf",
     });
-    // Read past the store's cache, which would else go on handing out the file as it came.
-    expect(mockDownload).toHaveBeenCalledWith(`${SCHOOL}/uploads/user-1/${WORKSHEET}.pdf`, { cacheNonce: expect.any(String) });
-    expect(mockUpload).not.toHaveBeenCalled();
+    // Read where it came up, and kept in her own folder, where the database looks for it.
+    const kept = `${SCHOOL}/uploads/user-1/${WORKSHEET}.pdf`;
+    expect(mockDownload.mock.calls).toEqual([[`arriving/${kept}`]]);
+    expect(mockUpload.mock.calls).toEqual([[kept, PDF, { contentType: "application/pdf" }]]);
+    expect(mockRemove.mock.calls).toEqual([[[`arriving/${kept}`]]]);
     expect(supabase.callsFor("rpc.record_upload")[0]!.args[0]).toEqual({
       p_school_id: SCHOOL,
       p_file_id: WORKSHEET,
@@ -298,7 +303,7 @@ describe("Adding a worksheet or photo", () => {
       ok: false,
       error: "That file isn't the PDF or photo it says it is. Choose it again.",
     });
-    mockDownload.mockResolvedValueOnce({ data: null, error: { message: "not found" } });
+    mockDownload.mockResolvedValue({ data: null, error: { message: "not found" } });
     expect(await keepHomeworkFile("sunrise", { fileId: WORKSHEET, type: "application/pdf", name: "page12.pdf" })).toEqual({
       ok: false,
       error: "Couldn't add that file. Try again.",
@@ -363,8 +368,11 @@ describe("Adding a worksheet or photo", () => {
           .toBuffer(),
       );
       store.clear();
-      store.set(ADDRESS, taken);
-      mockDownload.mockImplementation(async (path: string) => ({ data: new Blob([new Uint8Array(store.get(path)!)]), error: null }));
+      store.set(`arriving/${ADDRESS}`, taken);
+      mockDownload.mockImplementation(async (path: string) =>
+        store.has(path) ? { data: new Blob([new Uint8Array(store.get(path)!)]), error: null } : { data: null, error: { message: "not found" } },
+      );
+      mockRemove.mockImplementation(async (paths: string[]) => ({ data: paths.filter((path) => store.delete(path)), error: null }));
       mockUpload.mockImplementation(async (path: string, bytes: Uint8Array) => {
         store.set(path, bytes);
         return { data: { path }, error: null };
@@ -375,7 +383,7 @@ describe("Adding a worksheet or photo", () => {
       expect(Buffer.from((await sharp(taken).metadata()).exif!).toString("latin1")).toContain("N\0");
       const supabase = setup(teaches);
       expect(await keep()).toMatchObject({ ok: true, fileId: PHOTO });
-      expect(mockUpload).toHaveBeenCalledWith(ADDRESS, expect.anything(), { contentType: "image/jpeg", upsert: true });
+      expect([...store.keys()]).toEqual([ADDRESS]);
 
       const served = await serveUpload({ data: [{ storage_path: ADDRESS, content_type: "image/jpeg", original_name: "page12.jpg" }], error: null });
       if (!served.ok) throw new Error(served.why);
