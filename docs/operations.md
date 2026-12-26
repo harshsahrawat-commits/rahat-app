@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the five document buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac and the repository public by day)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-12-26 at 0ebb44ad
+verified: 2026-12-26 at 8340948
 ---
 
 # Operations
@@ -581,7 +581,11 @@ Supabase is the address in `NEXT_PUBLIC_SUPABASE_URL`: sign-in calls and uploads
 
 ## The React fix inside Next.js
 
-Next.js 15.5 carries its own copy of React, and that copy can forget that a page's data arrived, so a link or a save appears to do nothing (#252). `scripts/react-ping/` changes the one faulty line after every install and before every build, and a build whose browser scripts lack the fix stops. It holds for one exact Next.js version, pinned in `package.json`: a different version stops the install with a message naming it. Before moving Next.js, read `pingSuspendedRoot` in the new version's `node_modules/next/dist/compiled/react-dom/cjs/react-dom-client.production.js`, and go by that line, not by the React version it is labelled with (Next.js 16.0.0 to 16.2.12 say 19.3.0-canary and still hold the faulty line). Only if it already reads `? prepareFreshStack(root, 0) : (workInProgressRootPingedLanes |= pingedLanes)`, delete `scripts/react-ping/`, its three `package.json` scripts and this section, and if not, set the new version in `patch-lib.mjs` and `package.json`.
+Next.js 15.5 carries its own copy of React, and that copy can forget that a page's data arrived, so a link or a save appears to do nothing (#252). `scripts/react-ping/` changes the one faulty line after every install and before every build, and a build whose browser scripts lack the fix stops. It holds for one exact Next.js version, pinned in `package.json`: a different version stops the install with a message naming it. Before moving Next.js, read `pingSuspendedRoot` in the new version's `node_modules/next/dist/compiled/react-dom/cjs/react-dom-client.production.js`, and go by that line, not by the React version it is labelled with (Next.js 16.0.0 to 16.2.12 say 19.3.0-canary and still hold the faulty line). Only if it already reads `? prepareFreshStack(root, 0) : (workInProgressRootPingedLanes |= pingedLanes)`, delete `scripts/react-ping/`, its part of the three `package.json` scripts and this section (while the fix below stays, move the check of the version into `scripts/passed-on-saves/patch.mjs`), and if not, set the new version in `patch-lib.mjs` and `package.json`.
+
+## The fix for passed-on saves inside Next.js
+
+A save (a server action) is sent to whatever page the browser is on, so one sent just after another page was pressed reaches a page whose code may not hold it. Next.js passes it on to the first place whose code does, and in 15.5 that can be an API address, which cannot run a save: it refuses, Next.js answers "200 {}", and the save is gone without a word (#2003; #1633 was the same). `scripts/passed-on-saves/` changes that one choice, after every install and before every build, so a save is passed on to a page. Like the React fix it holds for the one Next.js version pinned in `scripts/react-ping/patch-lib.mjs`, and a changed line stops the install. Before moving Next.js, read `selectWorkerForForwarding` in the new version's `node_modules/next/dist/server/app-render/action-utils.js`: only if it no longer takes `Object.keys(workers)[0]` whatever that is, delete `scripts/passed-on-saves/`, its part of the two `package.json` scripts and this section. Editors still send what a person leaves behind through an address of their own (`lib/documents/leaving-send.ts`), because a page that is closing can drop any other request.
 
 ## Knowing when production is down
 

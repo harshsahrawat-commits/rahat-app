@@ -2,7 +2,7 @@
 purpose: Homework as built. A teacher sets a class homework with the day it is due and up to five worksheets or photos, and every family of the class has one notification for it and reads it on their child's page. Once it is due the teacher can mark who did not do it. The tables and functions, who sets, changes, deletes, marks and reads what, how long it shows, the screens, and what is not built
 read_when: Changing the homework, homework_files or homework_not_done tables, set_homework(), change_homework(), delete_homework(), mark_homework_not_done(), homework_class(), groups_i_set_homework(), parent_child_homework(), child_homework(), homework_file(), who sets or reads homework, a homework notification or Clear all, the Homework page or its side-menu row, the Homework part of a child's page or of Your Class, or the homework endpoints
 kind: living
-verified: 2026-12-26 at 0ebb44ad
+verified: 2026-12-26 at 8340948
 ---
 # Homework
 
@@ -70,6 +70,16 @@ Once the last tap is kept, Rahat reads its pages again, so a child's page
 opened before shows the mark. It waits with that while a homework form holds
 words, a day or worksheets that are not saved, because a read that fails would
 take them away (`app/[school]/homework/read-again.ts`).
+
+**A page she presses while a Save is on its way** opens once the Save is
+answered, is read once more in case it was read before her words were kept, and
+she stays on it; without one, the Homework page opens (#1959). A Save that
+leaves after she has gone, because it waited for a tap, is passed on to a page
+that can keep it (`docs/operations.md`, "The fix for passed-on saves inside
+Next.js"). One case is still open: after two quick page presses a Save can stay
+in her browser and never leave it (#2031). A refusal that comes after she has
+left is not told to her, and a tap refused then still stops the Save that
+waited for it (#2019).
 
 There is no list of homework teacher by teacher for the principal or the
 admin: Rahat never watches a teacher's work item by item. They meet homework on

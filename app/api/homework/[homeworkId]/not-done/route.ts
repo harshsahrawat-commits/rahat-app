@@ -7,9 +7,9 @@ export const runtime = "nodejs";
  * POST /api/homework/[homeworkId]/not-done — one tap on "Not done" beside a
  * child, `{ school, studentId, notDone }`.
  *
- * It is an address of its own because a teacher taps and goes on: Next.js
- * sends a server action to whatever page the browser is on by then, and drops
- * it there (#1633, lib/documents/leaving-send.ts). The tap is the server
+ * It is an address of its own because a teacher taps and goes on, and a plain
+ * request always arrives and is always answered, whatever page she is on by
+ * then (#1633, lib/documents/leaving-send.ts). The tap is the server
  * action's (app/actions/homework.ts), which checks who is signed in and what
  * they may mark, so there is one set of rules; middleware refuses a request
  * sent from another site.
