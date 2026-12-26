@@ -214,8 +214,11 @@ office and no claim, also once her child's admission was taken back as entered i
 error (`my_own_children()`, which the parent side reads too, #1593); her Messages list, Waiting for you, bell, late work and
 Rahat bar there leave it out (`readStaffLists()`, `onStaffLists()`), and
 Rahat prepares no reply to it: it lives on her parent side (#934, the
-coordinator's choice of 22 December 2026). Once her parent pages list no child
-any more she has no parent side to open, so it stays on her staff lists (#1593). Rahat never offers a parent
+coordinator's choice of 22 December 2026). It stays on her staff lists when her
+parent side has no page to answer it on: once her parent pages list no child
+any more (#1593), and for the one child whose family pages her answer on the
+consent page keeps closed ([parents-consent.md](parents-consent.md)), while her
+questions about her other children wait on her parent side. Rahat never offers a parent
 themselves to write to, so a Class teacher's own family sends a reason for
 an absence to the office (a school's own "Co-class teacher" duty reaches
 nothing, #1567), or the child's other parent

@@ -26,8 +26,8 @@ import FamilyHome from "./FamilyHome";
  *
  * THE CONSENT PAGE COMES AFTER THE CHILD IS CONFIRMED and before anything
  * else of the family's (the owner, 22 December 2026; docs/parents-consent.md):
- * one page for the children of one school, then the next school's. A page the
- * words or a name changed under is drawn afresh, from its top, saying so.
+ * one page for the children of one school, then the next school's. A page that
+ * changed while it was open is drawn afresh, from its top, saying so.
  *
  * THE WELCOME GUIDE OPENS BY ITSELF ONCE (docs/admissions.md, step 11): when
  * the last question is answered, the children the parent has just said yes to

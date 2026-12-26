@@ -45,7 +45,7 @@ export default function ConsentPage({
   /** The last press was refused because the page had changed, and this is the page as it now stands. */
   changed?: boolean;
   onAnswered: (agreed: boolean) => Promise<void> | void;
-  /** The words or a name on the page changed while it was open: read them again and draw the page afresh, with `changed`. */
+  /** The page changed while it was open (its words, a name, a child off the list, a parent with a sign-in of their own): read it again and draw it afresh, with `changed`. */
   onWordsChanged: () => Promise<void> | void;
 }) {
   const id = useId();
