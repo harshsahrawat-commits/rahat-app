@@ -41,6 +41,14 @@ describe("The second copy of uploaded files", () => {
     expect(target.calls.writes).toHaveLength(1);
   });
 
+  it("leaves out a photo that has only come up, still with the place in it, and does not wait for it", async () => {
+    const source = store({ "workspace-files": { "arriving/s1/uploads/mrs-rao/a.jpg": { bytes: "with the place", modified: 2 }, "s1/uploads/mrs-rao/a.jpg": { bytes: "clean", modified: 3 } } });
+    const target = store({});
+    const counts = await runFileCopyClock({ settings, clients: { source: source.client, target: target.client }, buckets: ["workspace-files"] });
+    expect(target.calls.writes).toEqual(["copy/workspace-files/s1/uploads/mrs-rao/a.jpg"]);
+    expect(counts).toMatchObject({ copied: 1, waiting: 0, overdue: 0 });
+  });
+
   it("copies the newest files first when more wait than one run may copy, and says how many still wait", async () => {
     const many: Record<string, { bytes: string; modified: number }> = {};
     for (let i = 0; i < FILES_PER_RUN + 5; i += 1) many[`f${i}`] = { bytes: "x", modified: i };
