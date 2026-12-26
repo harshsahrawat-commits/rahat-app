@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { opensRegister, registerRequestActions } from "@/lib/requests/cover";
 import type { StaffActor } from "@/lib/school/staff-actor";
@@ -32,5 +34,30 @@ describe("a request to take a Section's attendance, on the page of the teacher a
   it("never to someone who isn't a teacher, and a failed read is an error, not a no", async () => {
     expect(await registerWouldOpen(arun(days(null), "office"), FRIDAY)).toBe(false);
     await expect(registerWouldOpen(arun({ data: null, error: { message: "down" } }), FRIDAY)).rejects.toThrow();
+  });
+
+  it("the days read are Mr Arun's own, not another teacher's", async () => {
+    const mrArun = arun(days(null));
+    await registerWouldOpen(mrArun, FRIDAY);
+    const asked = (mrArun.supabase as unknown as ReturnType<typeof createMockSupabase>).callsFor("staff");
+    expect(asked.filter((c) => c.method === "eq").map((c) => c.args)).toEqual([["id", "staff-arun"]]);
+  });
+});
+
+// The page itself, read as text: vitest here has no DOM (app/[school]/surviving-screens.test.ts explains).
+describe("the request's page asks whether the attendance register would open to the teacher", () => {
+  const page = readFileSync(fileURLToPath(new URL("./page.tsx", import.meta.url)), "utf8")
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, "")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/[^\n]*/g, "");
+
+  it("Mr Arun joins on Monday: Friday's request asks about Friday, the request's own day, and not only whether he is a teacher (#1616)", () => {
+    expect(page).toMatch(/\bteacher: await registerWouldOpen\(actor, r\.aboutOn\),/);
+  });
+
+  it("he reads that he doesn't work here that day; someone in the office reads that only a teacher can take it", () => {
+    expect(page).toMatch(
+      /takesRegisterWhenAsked\(actor\.role\)\s*\?\s*COVER_WORDS\.conversation\.notThatDay\(coverLabel\)\s*:\s*COVER_WORDS\.conversation\.notATeacher\(coverLabel\)/,
+    );
   });
 });
