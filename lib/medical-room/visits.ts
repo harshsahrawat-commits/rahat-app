@@ -47,9 +47,12 @@ export const VISIT_COPY = {
   endedAt: (how: string, time: string) => `${how}, ${time}`,
   wrongEntry: "Wrong entry",
   wrongEntryBy: (name: string, when: string) => `Wrong entry, marked by ${name}, ${when}`,
+  finishedBy: (name: string) => `Finished by ${name}`,
   notTold: "Not told to the family",
   /** A private visit whose child went home: the family knows that much. */
   toldWithoutReason: "The family is told without the reason",
+  /** The same visit once it is a wrong entry: they were told he went home, then that it was a mistake. */
+  knowsMistakeOnly: "The family knows it was a mistake, not the reason",
 } as const;
 
 /** "Headache", "Injury: fell in the corridor", and for "Other" only what was written. */
@@ -67,10 +70,36 @@ export function endingLine(visit: { outcome: string | null; left_at: string | nu
   return time ? VISIT_COPY.endedAt(OUTCOME_WORDS[visit.outcome], time) : OUTCOME_WORDS[visit.outcome];
 }
 
-/** What the family hears of a visit, when that is not simply all of it; null when it is, and for a wrong entry. */
+/**
+ * What everyone but the medical room reads while nobody has written how
+ * today's visit ended. Never "Still in the medical room", which the medical
+ * room's own page says: when the nurse forgets to finish a visit, a mother
+ * would read that in the evening with the child at home beside her, and a
+ * Class teacher with him back at his desk.
+ */
+export const NOT_ENDED = "Not yet marked as back in class or sent home";
+
+/** endingLine() for those readers, on a home page or the child's page. */
+export function endingElsewhere(visit: Parameters<typeof endingLine>[0], today: string): string {
+  return !isVisitOutcome(visit.outcome) && dayInIndia(visit.came_at) === today ? NOT_ENDED : endingLine(visit, today);
+}
+
+/**
+ * What the family hears of a visit, when that is less than this reader sees;
+ * null when it is all of it. Of a wrong entry they read that it was a mistake,
+ * unless they never heard of the visit: then nobody should mention it to them,
+ * nor the reason of a private one whose child went home. The Class teacher's
+ * line sends her to the child's page for this (lib/waiting/medical-visit-item.ts).
+ */
 export function familyLine(visit: { told_family: boolean; outcome: string | null; in_error_at: string | null }): string | null {
-  if (visit.told_family || visit.in_error_at) return null;
-  return visit.outcome === "sent_home" ? VISIT_COPY.toldWithoutReason : VISIT_COPY.notTold;
+  if (visit.told_family) return null;
+  if (visit.outcome !== "sent_home") return VISIT_COPY.notTold;
+  return visit.in_error_at ? VISIT_COPY.knowsMistakeOnly : VISIT_COPY.toldWithoutReason;
+}
+
+/** "Finished by Ms Thomas", when it was not the one who wrote the visit: what was given may be hers. */
+export function finishedByLine(visit: { written_by_name: string; finished_by_name: string | null }): string | null {
+  return visit.finished_by_name && visit.finished_by_name !== visit.written_by_name ? VISIT_COPY.finishedBy(visit.finished_by_name) : null;
 }
 
 /** The day in India a moment falls on, YYYY-MM-DD. */

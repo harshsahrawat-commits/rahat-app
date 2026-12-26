@@ -272,6 +272,16 @@ describe("what the staff menu holds", () => {
     expect(MENU_COPY.library).toBe("Library");
   });
 
+  it("gives the medical room and the admin Medical room after Library and before School set-up, as the database answers it (Harsh, 22 December 2026)", () => {
+    expect(menu).toMatch(/\{opensMedicalRoom \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/medical-room`\}[^>]*label=\{MENU_COPY\.medicalRoom\}/);
+    expect(menu.indexOf("/medical-room`")).toBeGreaterThan(menu.indexOf("/library`"));
+    expect(menu.indexOf("/medical-room`")).toBeLessThan(menu.indexOf("/admin`"));
+    expect(reach).toMatch(/supabase\.rpc\("schools_i_record_health"\)/);
+    expect(layouts[0]).toMatch(/opensMedicalRoom=\{opensMedicalRoom\}/);
+    expect(MENU_COPY.medicalRoom).toBe("Medical room");
+    expect(currentPlace("/nextgen/medical-room", "nextgen")).toBe("medicalRoom");
+  });
+
   it("gives everyone My pay at the foot, after My memory and before My details", () => {
     // Not behind a condition: the comment before it is stripped to {}.
     expect(menu).toMatch(/<\/li>\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/pay`\}/);

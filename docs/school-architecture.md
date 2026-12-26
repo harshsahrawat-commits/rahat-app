@@ -2469,12 +2469,20 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   kept visit is also kept from the child's own parent who works at the school,
   whatever the state of the link and however long ago the child left
   (`linked_to_child()`), except from the nurse who wrote it, who has to finish
-  it. It knows a parent by the sign-in on the child's guardian record: a parent
+  it; a nurse whose own save such a visit refuses is not told that there is one
+  (`addMedicalVisit()`). It knows a parent by the sign-in on the child's guardian record: a parent
   on the staff whose record carries no sign-in is not recognised. A visit
-  changes nothing in the attendance register. The family reads each visit as a
+  changes nothing in the attendance register.
+  The nurse writes and finishes visits on the Medical room page
+  (`app/[school]/medical-room`, from the side menu: whoever
+  `schools_i_record_health()` names, and the admin, who only reads), which
+  shows the child's emergency card before anything is written, who is still
+  there, and any day's visits; it offers "Tell family" to untick only where
+  `medical_visit_may_be_private()` allows it, and elsewhere says that the
+  family is told; whoever reads the child's full health sees them
+  under "Medical room" on the child's page. The family reads each visit as a
   line under "For your information" and under "Medical room" on the child's
-  page of its app (`GET /api/parent/children/[studentId]/medical-visits`). The
-  school's own page is not built yet, so no visit is written.
+  page of its app (`GET /api/parent/children/[studentId]/medical-visits`).
   Decided by Harsh on 14 Dec 2026 (the memory page plan): every member of
   staff of the school sees an "In an emergency" box at the top of each child's
   page, with the child's blood group, conditions, allergies and the family's
