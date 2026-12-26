@@ -217,7 +217,8 @@ test("47. Families come to the parent-teacher meeting at their child's time: Ani
     await card.getByRole("textbox", { name: /^Slot length/ }).fill("30");
     await card.getByRole("button", { name: "Save", exact: true }).click();
     await expect(card.getByText("Saved.")).toBeVisible();
-    await expect(card.getByText(`${first}, then ${second}, and so on.`)).toBeVisible();
+    // Slots of 30 minutes for 2 roll numbers from 9 am: the 29th slot, 11 pm to 11:30 pm, is the last before midnight.
+    await expect(card.getByText(`${first}, then ${second}, and so on. The times reach roll number 58 before midnight; a later roll number gets no time.`)).toBeVisible();
   });
 
   // Tarun (teacher; Class teacher of 4-A) sees which families come in each slot.

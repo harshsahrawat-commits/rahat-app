@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PTM_WORDS, ptmSlot, sectionSlots, wholeRoll } from "./ptm-times";
+import { lastRollWithTime, PTM_WORDS, ptmSlot, sectionSlots, wholeRoll } from "./ptm-times";
 
 // Harsh, 5 December 2026 (audit F-286): on a parent-teacher meeting day "the
 // parents are expected to show at particular time gaps", for example roll
@@ -38,6 +38,15 @@ describe("parent-teacher meeting times by roll number", () => {
     const late = { from: "22:00", per_slot: 15, minutes: 60 };
     expect(ptmSlot("15", late)).toEqual({ from: "22:00", to: "23:00", firstRoll: 1, lastRoll: 15 });
     expect(ptmSlot("16", late)).toBeNull();
+  });
+
+  it("says up to which roll number the times reach before midnight, so Settings can tell the admin: 210 from 9 am at 15 an hour, 15 from 10 pm, none from 11:30 pm", () => {
+    expect(lastRollWithTime(NINE_BY_FIFTEEN)).toBe(210);
+    expect(ptmSlot("210", NINE_BY_FIFTEEN)).toEqual({ from: "22:00", to: "23:00", firstRoll: 196, lastRoll: 210 });
+    expect(ptmSlot("211", NINE_BY_FIFTEEN)).toBeNull();
+    expect(lastRollWithTime({ from: "22:00", per_slot: 15, minutes: 60 })).toBe(15);
+    expect(lastRollWithTime({ from: "23:30", per_slot: 15, minutes: 60 })).toBe(0);
+    expect(ptmSlot("1", { from: "23:30", per_slot: 15, minutes: 60 })).toBeNull();
   });
 
   it("lists Mrs Sharma's 8-B by time, each time with its children in roll-number order, and the children with no time at the end", () => {
