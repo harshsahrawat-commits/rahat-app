@@ -279,6 +279,7 @@
     "20261223080000_clubs_houses_and_teams.sql": "sha256:0fcb43c6fb317a4ef0cc29571bfcefdee82a40768be0f52f6ed5852eb4546d3e",
     "20261223090000_buses_and_which_child_boards_where.sql": "sha256:f2d23373be9fbd4cb00283d2c410476280289612fb1e0da6edc913683acb6515",
     "20261223095000_notice_to_a_house_club_or_team.sql": "sha256:00dacbc3848095a149994af005b5542f668638950b7b74a45783b2134dae0bcb",
-    "20261223100000_families_ask_for_a_certificate.sql": "sha256:0b016615fcd71d4b2fc157649bb515c654faaaba2328ef5bb133b9e8495c8ea4"
+    "20261223100000_families_ask_for_a_certificate.sql": "sha256:0b016615fcd71d4b2fc157649bb515c654faaaba2328ef5bb133b9e8495c8ea4",
+    "20261226080000_a_save_from_an_older_tab_gets_its_answer.sql": "sha256:ad19dde3803a8a5452c452f5f6ceab5b36402508259fc9691d4f0e81681c26f4"
   }
 }
