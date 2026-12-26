@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-12-22 at 52ea2d8
+verified: 2026-12-26 at 336cf02b
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -361,9 +361,9 @@ detail) wait for them.
 | # | Ask the school | Decision behind it | Until answered |
 | --- | --- | --- | --- |
 | 1 | Who is your admin: the principal herself, or an employee you give the work? | F-029, 5 Dec. Admin is a separate account with its own sign-in, never a toggle on a teacher or principal. | The Rahat team creates the first admin by hand. |
-| 2 | Which positions exist: principal, vice principals, in-charges, department heads, others? | F-257, 5 Dec. Ten kinds of staff account today; the week shows what is missing. | The ten kinds. |
+| 2 | Which positions exist: principal, vice principals, in-charges, department heads, others? | F-257, 5 Dec. Twelve kinds of staff account today, Driver and Marshal among them since 22 Dec; the week shows what is missing. | The twelve kinds. |
 | 3 | How much of the school does each vice principal or in-charge see: which Classes? | F-036, 5 Dec. The Rahat team sets her Classes in the week. | The Rahat team sets her Classes in the week. |
-| 4 | Does the principal see staff pay with names and amounts, or only the month's counts? | F-017, 5 Dec. Differs by school: owner-run schools want it, hired principals may not get it. | Counts only. Built: a place in Finance or "Look after salaries" gives the names. |
+| 4 | Does the principal see staff pay with names and amounts, or only the month's counts? | F-017, 5 Dec. Differs by school: owner-run schools want it, hired principals may not get it. | Counts only. Built: the admin gives her "See salaries" to read every payslip without recording (b22, migration `20261223070000`), or "Look after salaries" or a place in Finance to read and record. |
 | 5 | Who handles money and salary questions? At least one person, who can sign in. | Decision 19 of the capability 6 plan, 22 Nov. No school goes live without one. | Finance is switched on before go-live; no school goes live without someone. |
 | 6 | Who approves the principal's own leave, or does she take it freely? | F-056, 5 Dec. Built: the person holding Leave approver for the whole school. | Her leave is approved at once. |
 | 7 | Who arranges substitutions (the "Substitution in Charge")? | F-260, 5 Dec. An add-on job any employee can hold. | Not set until the school names someone. |
@@ -378,15 +378,15 @@ detail) wait for them.
 | # | Ask the school | Decision behind it | Until answered |
 | --- | --- | --- | --- |
 | 13 | Which documents must follow a set layout (report card, transfer certificate, others)? Please share an example of each. | F-156, 5 Dec. A layout comes from the week, from the admin's upload, or from a member of staff with a task. | Rahat's own layouts. |
-| 14 | Who issues each document: report card, transfer certificate, relieving letter, character certificate, others? | F-123, F-062, F-066, 5 Dec. Examples: report card by the Class teacher's approval; transfer certificate by the office or HR; relieving letter by whoever the school gives it to. | Each kind has its own issue tick, given through a kind of staff or to one person (built, migration `20261221230000`). Until the school answers, the principal issues every kind but the relieving letter and the admin issues every kind. Making a relieving letter stays the admin's: who makes it is not built, so that answer is kept in the school's rulebook. |
+| 14 | Who issues each document: report card, transfer certificate, relieving letter, character certificate, others? | F-123, F-062, F-066, 5 Dec. Examples: report card by the Class teacher's approval; transfer certificate by the office or HR; relieving letter by whoever the school gives it to. | Each kind has its own issue tick, given through a kind of staff or to one person (built, migration `20261221230000`). Until the school answers, the principal issues every kind but the relieving letter and the admin issues every kind. Whoever issues relieving letters makes them too (migration `20261223160000`, audit F-062), so the school's answer for the relieving letter covers both. |
 | 15 | Whose signatures does your school need on a transfer certificate? | F-066, 5 Dec. Harsh does not know the legal rule; the school tells us. | Class teacher, "Checked by" and principal (as built). |
-| 16 | What goes in the package given to a leaving child's new school? | F-097, 5 Dec. Differs by school. | Cover page, transfer certificate, report cards, this session's progress, and as built a character certificate as a fifth part when the school has one (F-097 gives it separately; not built yet). |
+| 16 | What goes in the package given to a leaving child's new school? | F-097, 5 Dec. Differs by school. | Cover page, transfer certificate, report cards and this session's progress; a character certificate is given separately (F-097, built in migration `20261223170000`). A school that wants it in the package says so here. |
 | 17 | Is a transfer certificate held back for unpaid fees, or issued anyway? | F-021, 5 Dec. Each school chooses; no default. | No default: the school must choose. |
 | 18 | What are your fee heads, and which concessions do you give (siblings, staff children, others)? | Office and Accounts release, 2 Dec. Per-school settings asked in the week. Fees are not built yet. | Waits for fees. |
 | 19 | Who follows up a family that has not paid after the automatic reminders? | F-024, 5 Dec. Reminders go out by themselves; after 3 days without an answer Accounts calls or writes on WhatsApp. | Accounts. |
-| 20 | How many days' notice does staff give, the same for everyone or different for each kind of staff? | F-153, 5 Dec. Built: one number for the whole staff; per-kind is not built. | One number. |
+| 20 | How many days' notice does staff give, the same for everyone or different for each kind of staff? | F-153, 5 Dec. Built: one number for the whole staff in School set-up › Settings › Notice period, and a kind of staff can have its own on its card under Staff › Kinds of account (migration `20261223180000`). | One number. |
 | 21 | How many days' notice does a family give before a child leaves? | `docs/leaving.md`, 5 Dec. A shorter notice warns and is never refused. | One number for the whole school (built). |
-| 22 | How many days can a leaver still open their own things after the last day? Staff: payslips, own files. Families: the child's pages and documents. | F-063 (staff, built, the question is not), #1187 (families: 90 days the same everywhere for now, F-065). | Staff 2 days, families 90. |
+| 22 | How many days can a leaver still open their own things after the last day? Staff: payslips, own files. Families: the child's pages and documents. | F-063 (staff), #1187 (families). Both built: the admin sets them in School set-up › Settings › Notice period, "Staff access" (0 to 14) and "Family access" (0 to 365, migration `20261223140000`); a dismissal or a sudden resignation uses the staff number (F-064). | Staff 2 days, families 90. |
 | 23 | Who moves children into next year's Sections, and who decides each child's Section? | F-172, 5 Dec. A teacher the admin chooses holds the allotment job. | No default: the admin names the teacher. |
 
 #### Guide 3: Teachers, Class teachers and the timetable
@@ -504,6 +504,9 @@ six sessions, with correct responsibilities and authorised views.
 - [ ] Add school-defined house lists with editable names/colours, dated memberships,
   activities, council appointments and event participation. NextGen's four houses
   are configuration data; they do not determine another school's house list.
+  The lists and dated memberships are in the database (`20261223080000`) and the
+  admin makes the lists in School set-up and gives the children their houses
+  there; activities, councils and events are not built yet.
 - [ ] Add fee schedules, concessions, charges, payments, allocations and corrections
   with school-configured values; use NextGen as the first full dataset and model
   payment history without initiating real charges.

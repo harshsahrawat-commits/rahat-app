@@ -90,6 +90,21 @@ const LEAVE_APPROVER_MIGRATION = readFileSync(
   "utf8",
 );
 const LEAVE_APPROVER_HINTS = ["responsibility_department_unknown"];
+// Putting someone in charge of a house, club or team, and giving children
+// their houses, meet these hints of the migration that keeps them.
+const STUDENT_GROUPS_MIGRATION = readFileSync(
+  path.join(__dirname, "../../supabase/migrations", "20261223080000_clubs_houses_and_teams.sql"),
+  "utf8",
+);
+const STUDENT_GROUP_HINTS = ["responsibility_group_wrong", "student_group_closed", "student_group_gone", "student_group_child_gone", "student_group_not_yours"];
+// The admin account handed on (audit F-039): of the re-poured staff guard's
+// hints, the Staff page can meet the one that keeps a school's last admin
+// account without a last day.
+const ADMIN_HAND_ON_MIGRATION = readFileSync(
+  path.join(__dirname, "../../supabase/migrations", "20261223150000_the_admin_account_handed_on.sql"),
+  "utf8",
+);
+const ADMIN_HAND_ON_HINTS = ["admin_account_stays"];
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
 ).join("\n");
@@ -116,6 +131,8 @@ describe("setupErrorKind", () => {
     for (const hint of CASE_FILE_HINTS) expect(CASE_FILE_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of MEMBERSHIP_GUARD_HINTS) expect(MEMBERSHIP_GUARD_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of LEAVE_APPROVER_HINTS) expect(LEAVE_APPROVER_MIGRATION).toContain(`hint = '${hint}'`);
+    for (const hint of STUDENT_GROUP_HINTS) expect(STUDENT_GROUPS_MIGRATION).toContain(`hint = '${hint}'`);
+    for (const hint of ADMIN_HAND_ON_HINTS) expect(ADMIN_HAND_ON_MIGRATION).toContain(`hint = '${hint}'`);
     expect(
       new Set([
         ...raised,
@@ -126,6 +143,8 @@ describe("setupErrorKind", () => {
         ...CASE_FILE_HINTS,
         ...MEMBERSHIP_GUARD_HINTS,
         ...LEAVE_APPROVER_HINTS,
+        ...STUDENT_GROUP_HINTS,
+        ...ADMIN_HAND_ON_HINTS,
       ]),
     ).toEqual(new Set(TRIGGER_HINTS));
   });

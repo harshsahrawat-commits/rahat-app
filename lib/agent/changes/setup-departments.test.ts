@@ -5,6 +5,7 @@ import { SETUP_WORDS } from "./setup-run";
 import {
   addDepartmentChange,
   addDepartmentMemberChange,
+  departmentAccessChange,
   departmentHeadChange,
   endDepartmentMemberChange,
   giveDepartmentJobChange,
@@ -103,6 +104,12 @@ describe("School set-up's cards for departments", () => {
       "Sunita Teacher joins Finance from 22 Nov 2026",
       "In Finance, they read the messages sent to Finance.",
       "Joining Finance lets Sunita Teacher see and record every employee's salary.",
+    ]);
+    // Everyone in the Office admits children, whatever the Staff page took away (Harsh, 26 December 2026).
+    expect(addDepartmentMemberChange.lines({ ...ADD, departmentId: OFFICE, department: "Office", office: true, access: "pupils.admit", accessTaken: true })).toEqual([
+      "Sunita Teacher joins Office from 22 Nov 2026",
+      "In Office, they read the messages sent to the office, families' messages included.",
+      "Joining the Office lets Sunita Teacher admit children, record a child leaving and do the rest of the office's work for every child.",
     ]);
     expect(addDepartmentMemberChange.lines({ ...ADD, signsIn: false })).toEqual([
       "Sunita Teacher joins Finance from 22 Nov 2026",
@@ -216,6 +223,39 @@ describe("Approve on a department card", () => {
     expect(await head.carryOut(HEAD, CTX)).toMatchObject({ ok: true, summary: "Made Neha Kapoor head of Finance from 22 Nov 2026" });
     const already = setupDepartmentRuntimes(actions(), now({ place: vi.fn(async () => placeNow({ isHead: true, headFrom: "2026-04-01" })) })).set_department_head!;
     expect((await already.carryOut(HEAD, CTX)).ok).toBe(false);
+  });
+
+  it("says on the card what being in Transport lets a person do, before the admin puts Sunita Teacher in it", () => {
+    const lines = addDepartmentMemberChange.lines({ ...ADD, department: "Transport", access: "transport.manage" });
+    expect(lines).toContain("Joining Transport lets Sunita Teacher look after the school's buses and see every child's stop.");
+  });
+
+  it("says it before the school uses Rahat's transport too, when putting Sunita Teacher in Transport and when switching Transport on", () => {
+    const waits = { access: "transport.manage", accessWaits: true } as const;
+    const will = "being in Transport lets";
+    expect(addDepartmentMemberChange.lines({ ...ADD, department: "Transport", ...waits })).toContain(
+      `Once the school uses Rahat's transport, ${will} Sunita Teacher look after the school's buses and see every child's stop.`,
+    );
+    expect(addDepartmentMemberChange.lines({ ...ADD, department: "Transport", isOn: false, ...waits })).toContain(
+      "Once Transport is switched on and the school uses Rahat's transport, being in it lets Sunita Teacher look after the school's buses and see every child's stop.",
+    );
+    expect(switchDepartmentOnChange.lines({ departmentId: FINANCE, name: "Transport", office: false, finance: false, ...waits })).toContain(
+      `Once the school uses Rahat's transport, ${will} a person look after the school's buses and see every child's stop, unless you untick it for them.`,
+    );
+  });
+
+  it("says, when Neha Kapoor's box for bus lists is ticked or unticked before the school uses Rahat's transport, what she will see from then, never that she sees it now", async () => {
+    const TICK: AccessSet = { ...ACCESS, department: "Transport", code: "transport.manage", carries: true };
+    const LETS = "look after the school's buses and see every child's stop.";
+    expect(departmentAccessChange.lines(TICK)).toEqual(["Neha Kapoor sees bus lists through Transport again", `Being in Transport lets them ${LETS}`]);
+    const waiting: AccessSet = { ...TICK, accessWaits: true };
+    expect(departmentAccessChange.lines(waiting)).toEqual([
+      "Neha Kapoor will see bus lists through Transport once the school uses Rahat's transport",
+      `From then, being in Transport lets them ${LETS}`,
+    ]);
+    expect(departmentAccessChange.lines({ ...waiting, carries: false })[0]).toBe("Neha Kapoor won't see bus lists through Transport once the school uses Rahat's transport");
+    const rt = setupDepartmentRuntimes(actions(), now({ place: vi.fn(async () => placeNow({ carriesAccess: false })) })).set_department_access!;
+    expect(await rt.carryOut(waiting, CTX)).toMatchObject({ ok: true, summary: "Neha Kapoor will see bus lists through Transport once the school uses Rahat's transport" });
   });
 
   it("unticks access with Undo that ticks it back, unless it was ticked again since", async () => {

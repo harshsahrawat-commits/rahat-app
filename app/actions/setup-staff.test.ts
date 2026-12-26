@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/test-utils/supabase-mock";
+import { HAND_ON_OPEN } from "@/lib/staff-page/hand-on";
 
 /**
  * The Staff actions with Supabase, the admin gate, the admin client and the
@@ -411,6 +412,20 @@ describe("updateStaffMember", () => {
     expect(await updateStaffMember("sunrise", PERSON, toSupport)).toMatchObject({ ok: false, field: "joinedOn" });
     setup({ "staff.update": { error: refused }, "staff.select": { data: { kind_id: SUPPORT_KIND } }, "staff_kinds.select": teacherKind });
     expect(await updateStaffMember("sunrise", PERSON, edit)).toMatchObject({ ok: false, field: "joinedOn" });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
+  // The words follow whether Hand on reaches schools yet: until then they never point to a button the page does not show
+  // (HAND_ON_OPEN off until the leave balance counts from the hand-over, the coordinator, 22 December 2026).
+  it("refuses a last day on the only admin account in use and says what to do: make the next person an admin first while Hand on is off, or hand the account on once it is on (the database's rule, audit F-039, 20261223150000)", async () => {
+    setup({ "staff.update": { error: { code: "23514", hint: "admin_account_stays", message: "the school's last admin account stays" } } });
+    expect(await updateStaffMember("sunrise", PERSON, { ...edit, leftOn: "2026-12-31" })).toEqual({
+      ok: false,
+      error: HAND_ON_OPEN
+        ? "This admin account cannot be given a last day while it is the only one in use. When the person looking after it leaves, the principal hands it on to the next person from its page on People."
+        : "This admin account cannot be given a last day while it is the only one in use. Make the next person an admin first, then give this one its last day.",
+      field: "leftOn",
+    });
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 

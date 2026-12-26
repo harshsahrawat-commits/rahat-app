@@ -122,11 +122,31 @@ $f$;
 alter table storage.objects enable row level security;
 `;
 
+/** The repository's migrations, by file name, in the order of their numbers. */
+export function repositoryMigrations(): string[] {
+  return readdirSync(join(process.cwd(), "supabase", "migrations"))
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+}
+
+/** One migration of the repository, as the text a database runs. */
+export function readMigration(file: string): string {
+  return readFileSync(join(process.cwd(), "supabase", "migrations", file), "utf8");
+}
+
 /**
  * Make a fresh database called `name` on the disposable server and replay
- * the migrations onto it. Returns its address.
+ * the migrations onto it, in the order of their numbers unless `migrations`
+ * gives another (supabase/production-order.integration.test.ts replays the
+ * order production received them in, and leaves out the documents bucket where
+ * a few made-up migrations stand in for the real ones). Returns its address.
  */
-export async function freshDatabase(baseUrl: string, name: string): Promise<string> {
+export async function freshDatabase(
+  baseUrl: string,
+  name: string,
+  migrations: Array<{ name: string; sql: string }> = repositoryMigrations().map((file) => ({ name: file, sql: readMigration(file) })),
+  documentsBucket = true,
+): Promise<string> {
   const base = new URL(baseUrl);
   if (!LOCAL_HOSTS.includes(base.hostname) || Number(base.port) === LOCAL_SUPABASE_DB_PORT) {
     throw new Error(
@@ -148,11 +168,12 @@ export async function freshDatabase(baseUrl: string, name: string): Promise<stri
   await db.connect();
   try {
     await db.query(SHIM);
-    const dir = join(process.cwd(), "supabase", "migrations");
-    for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
-      await db.query(readFileSync(join(dir, file), "utf8"));
+    for (const migration of migrations) {
+      await db.query(migration.sql).catch((error: Error) => {
+        throw new Error(`${migration.name} failed on the database ${name}: ${error.message}`, { cause: error });
+      });
     }
-    await db.query(readFileSync(join(process.cwd(), "supabase", "storage", "documents_bucket.sql"), "utf8"));
+    if (documentsBucket) await db.query(readFileSync(join(process.cwd(), "supabase", "storage", "documents_bucket.sql"), "utf8"));
   } finally {
     await db.end();
   }

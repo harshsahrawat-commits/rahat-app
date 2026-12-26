@@ -23,13 +23,13 @@
 
 import { z } from "zod";
 import { MARKS_COPY } from "@/app/[school]/marks/copy";
-import { readGroupTests, readMarkGroups, readTestPage, type MarkGroup, type TestPage, type TestRow } from "@/app/[school]/marks/read";
+import { readGroupChildren, readGroupTests, readMarkGroups, readTestPage, type GroupChild, type MarkGroup, type TestPage, type TestRow } from "@/app/[school]/marks/read";
 import { formatMarks, parseMark, testState, type MarkValue } from "@/lib/marks/sheet";
 import { MARKS_ITEM_COPY } from "@/lib/waiting/marks-items";
 import { CARD_WAITING } from "../cards";
 import { MARKS_MAX, MARKS_TOOL, SheetMarks, marksTitle } from "../changes/marks";
-import type { StaffToolContext } from "./context";
-import { matchChild, type RosterChild } from "./register";
+import { onPageOf, type StaffToolContext } from "./context";
+import { answerTo, lastMessage, matchChild, nameInChat, namedByNobody, offeredBy, type HowNamed, type PickedChild, type RosterChild } from "./register";
 import type { AnyRahatTool, RahatTool } from "./shape";
 
 /** The newest tests of a group one read lists. */
@@ -42,6 +42,8 @@ export type MarksReads = {
   tests(ctx: StaffToolContext, groupId: string): Promise<TestRow[]>;
   /** One test's mark sheet, or null when the person may not read it. */
   page(ctx: StaffToolContext, testId: string): Promise<TestPage | null>;
+  /** The children of these groups on a day, for a name weighed over every group the person keeps (#1550). */
+  children(ctx: StaffToolContext, groupIds: readonly string[], day: string): Promise<GroupChild[]>;
 };
 
 const reader = (ctx: StaffToolContext) => ({ supabase: ctx.db, schoolId: ctx.schoolId });
@@ -50,6 +52,7 @@ export const REAL_MARKS_READS: MarksReads = {
   groups: (ctx) => readMarkGroups(reader(ctx)),
   tests: (ctx, groupId) => readGroupTests(reader(ctx), groupId),
   page: (ctx, testId) => readTestPage(reader(ctx), testId),
+  children: (ctx, groupIds, day) => readGroupChildren(reader(ctx), groupIds, day),
 };
 
 const squash = (s: string) => s.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
@@ -183,6 +186,39 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
 
   type SaveAsk = { testId: string; marks: { child: string; mark: string }[] };
 
+  /**
+   * Every child the person could mean by a name on a marks card (the
+   * coordinator, 22 December 2026, for #1550): the test's own group's, and
+   * those of each other group they keep on the test's day, so "Sweta" is not
+   * taken for Shweta Mehta of Mathematics, 4-A while a Sweta Rao is in their
+   * Science, 4-B. Null, the sheet's alone, when they asked from the test's,
+   * the group's or a Section's page; a name said with one of the group's
+   * Sections is judged over the sheet alone (nameInChat).
+   */
+  async function childrenTheyMayMean(
+    page: TestPage,
+    roster: readonly RosterChild[],
+  ): Promise<{ children: RosterChild[]; groupOf: Map<string, string> } | null> {
+    const group = page.group;
+    if (onPageOf(ctx, [page.test.id, group.id, ...group.sections.map((s) => s.id)])) return null;
+    const others = (await reads.groups(ctx)).filter((g) => g.id !== group.id);
+    if (others.length === 0) return null;
+    const labelOf = new Map(others.map((g) => [g.id, g.label] as const));
+    const rows = await reads.children(
+      ctx,
+      others.map((g) => g.id),
+      page.test.conductedOn ?? ctx.today,
+    );
+    const groupOf = new Map(roster.map((c) => [c.id, group.label] as const));
+    const children = [...roster];
+    for (const r of rows) {
+      if (groupOf.has(r.studentId) || !labelOf.has(r.groupId)) continue;
+      groupOf.set(r.studentId, labelOf.get(r.groupId)!);
+      children.push({ id: r.studentId, name: r.name, rollNo: r.rollNo, admissionNo: null });
+    }
+    return children.length === roster.length ? null : { children, groupOf };
+  }
+
   const saveMarks: RahatTool<SaveAsk> = {
     name: MARKS_TOOL,
     does: "draft",
@@ -200,7 +236,7 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
         .max(MARKS_MAX)
         .describe("Each child the person named and their mark"),
     }),
-    async run({ testId, marks }) {
+    async run({ testId, marks }, _signal, turn) {
       if (marks.length === 0) return { output: { notProposed: "Name each child and their mark." }, line: "Nothing to propose" };
       const page = await reads.page(ctx, testId);
       if (!page) return noSuchTest(testId);
@@ -221,18 +257,43 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
       }
 
       const roster: RosterChild[] = page.rows.map((r) => ({ id: r.studentId, name: r.name, rollNo: r.rollNo, admissionNo: null }));
+      // In a chat, a name is judged over every child of the groups the person keeps (#1550), not this sheet's alone,
+      // unless they named one of its Sections with it; and by the message it came in, typed or spoken (the review of #1636).
+      const pool = turn ? await childrenTheyMayMean(page, roster) : null;
+      const offered = turn ? offeredBy(turn.rahatAsked, pool?.children ?? roster) : null;
+      const labels = turn ? (await ctx.sections()).map((s) => s.label) : [];
+      const onSheet = new Set(roster.map((c) => c.id));
       const unclear: { asked: string; children?: string[] }[] = [];
       const wrong: { child: string; mark: string; why: string }[] = [];
-      const asked = new Map<string, { child: RosterChild; mark: string }>();
+      const asked = new Map<string, { child: RosterChild; mark: string; pick: PickedChild }>();
       for (const m of marks) {
-        const hit = matchChild(roster, m.child);
-        if (!("found" in hit)) {
-          unclear.push("several" in hit ? { asked: m.child, children: hit.several.map(named) } : { asked: m.child });
-          continue;
+        const inChat = turn ? nameInChat(turn, m.child, labels, (pool?.children ?? roster).map((c) => c.name)) : null;
+        const how: HowNamed = inChat?.how ?? { typed: null };
+        const wide = pool !== null && inChat !== null && !page.group.sections.some((s) => inChat.sectionNamed(s.label)) ? pool : null;
+        const among = wide?.children ?? roster;
+        const where = (c: RosterChild) => (wide ? `${named(c)} in ${wide.groupOf.get(c.id)}` : named(c));
+        const hit = matchChild(among, m.child, how);
+        // The child the person's answer to Rahat's own offer picks ("yes", "roll 4"), when the name fits it.
+        // Read over every child they could mean (`offered`), so a "yes" to two children, one in another group, picks neither.
+        const answer = turn && offered ? answerTo(turn, m.child, offered) : null;
+        let child: RosterChild;
+        if ("found" in hit && onSheet.has(hit.found.id)) child = hit.found;
+        else {
+          // The child this sheet alone would give first, then the others the name fits.
+          const here = wide ? matchChild(roster, m.child, how) : null;
+          const fits = [
+            ...(here && "found" in here ? [here.found] : here && "several" in here ? here.several : []),
+            ...("found" in hit ? [hit.found] : "several" in hit ? hit.several : []),
+          ].filter((c, i, all) => all.findIndex((o) => o.id === c.id) === i);
+          if (!answer || !onSheet.has(answer.id) || !fits.some((c) => c.id === answer.id)) {
+            unclear.push(fits.length > 0 ? { asked: m.child, children: fits.map(where) } : { asked: m.child });
+            continue;
+          }
+          child = answer;
         }
         const why = markProblem(m.mark, t.maxMarks);
-        if (why) wrong.push({ child: hit.found.name, mark: m.mark, why });
-        else asked.set(hit.found.id, { child: hit.found, mark: asCard(m.mark) });
+        if (why) wrong.push({ child: child.name, mark: m.mark, why });
+        else asked.set(child.id, { child, mark: asCard(m.mark), pick: { asked: m.child, child, among, typed: how.typed ?? null, answered: answer?.id === child.id, mark: asCard(m.mark) } });
       }
       if (unclear.length > 0 || wrong.length > 0) {
         return {
@@ -244,6 +305,21 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
           },
           line: unclear.length > 0 ? "Some names are not clear" : "Some marks are not right",
         };
+      }
+      // In a chat, only children the person named go on the card, as on the register card (#631): the model may pass a
+      // child's whole name from the sheet though the person's own words name someone else too ("Mohammad" said, with a
+      // Mohammed Khan in the group) or nobody at all.
+      if (turn) {
+        const notNamed = namedByNobody(turn.heard, [...asked.values()].map((a) => a.pick), roster, asked.size === roster.length, null, lastMessage(turn));
+        if (notNamed.length > 0) {
+          return {
+            output: {
+              notProposed: `Only children the person named in this chat go on a marks card. Ask the person to name each child with their mark.`,
+              notNamedByThem: notNamed,
+            },
+            line: "Not named by the person",
+          };
+        }
       }
 
       const now = new Map(page.rows.map((r) => [r.studentId, cardMark(r.mark)] as const));

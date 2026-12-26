@@ -15,6 +15,10 @@
 // (task P6), opens a message to the admin, who changes these records
 // (lib/staff-page/ask-change.ts).
 //
+// "Hand on this account", below both parts on an admin account's page only,
+// is where the principal or another admin hands the school's admin account to
+// the next person who looks after it (audit F-039; HandOn.tsx).
+//
 // From her name on People, the staff list in every employee's side menu (../page.tsx),
 // "Open page" under "Your page" on My details, and "Staff page" on her page in
 // School set-up. Someone who is not on this school's staff, or an address that is not
@@ -29,10 +33,13 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { ASK_CHANGE_BUTTON, askChangeHref, offersAskChange } from "@/lib/staff-page/ask-change";
+import { HAND_ON_OPEN } from "@/lib/staff-page/hand-on";
 import { readStaffPage } from "@/lib/staff-page/read";
 import { LEARNED_WORDS } from "@/lib/staff-page/learned-words";
 import { STAFF_PAGE_WORDS as W } from "@/lib/staff-page/words";
+import { readData } from "@/lib/supabase/read-guard";
 import DeleteLine from "./DeleteLine";
+import HandOn from "./HandOn";
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; staffId: string }> }): Promise<Metadata> {
   const { school, staffId } = await params;
@@ -54,6 +61,12 @@ export default async function StaffPage({ params }: { params: Promise<{ school: 
   // After her last day the nightly checks stop, so the page shows no Part B lines (read.ts leaves them out).
   const left = page.leftOn !== null && page.leftOn < todayInIndia();
   const { held, substitutions, leave } = page.partA;
+  // "Hand on this account" (audit F-039): only on an admin account's page, and
+  // only for a reader the database lets hand it on (the principal in force or
+  // another admin, never its holder). Not shown to schools yet (HAND_ON_OPEN).
+  const offersHandOn =
+    HAND_ON_OPEN &&
+    readData(await actor.supabase.rpc("admin_hand_on_offered", { p_school: actor.schoolId, p_staff: page.staffId })) === true;
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
@@ -116,6 +129,7 @@ export default async function StaffPage({ params }: { params: Promise<{ school: 
           )}
         </section>
       </div>
+      {offersHandOn ? <HandOn slug={school} staffId={page.staffId} holder={page.name} /> : null}
     </section>
   );
 }

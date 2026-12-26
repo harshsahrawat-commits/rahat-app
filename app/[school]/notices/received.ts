@@ -17,6 +17,7 @@ import { isAdminRole } from "@/lib/roles";
 import { staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { INFO_DAYS } from "@/lib/waiting/information";
+import { readClosedAt } from "./read";
 
 /** The person's notices at the school in the address, from the last year, or null when they are not its staff. */
 export const staffNotices = cache(async (slug: string): Promise<StaffNoticeRow[] | null> => {
@@ -28,12 +29,19 @@ export const staffNotices = cache(async (slug: string): Promise<StaffNoticeRow[]
 /**
  * The notices the person sent here in the last year that asked one child's
  * parents for a reply and still stand, with when the family replied
- * (sent_notices(), and the recipients' rows their sender reads).
+ * (sent_notices(), and the recipients' rows their sender reads). A notice
+ * closed past its deadline (should-have a46) stays only for a reply that came
+ * before: no reply can come once it is closed, so none is waited for.
  */
 export async function readAskedReplies(actor: StaffActor): Promise<AskedReply[]> {
-  const sent = (readData(await actor.supabase.rpc("sent_notices", { s: actor.schoolId })) ?? []).filter(
+  const asked = (readData(await actor.supabase.rpc("sent_notices", { s: actor.schoolId })) ?? []).filter(
     (n) => n.asks_reply && n.withdrawn_at === null,
   );
+  const closed = await readClosedAt(
+    actor,
+    asked.filter((n) => n.reply_count === 0).map((n) => n.notice_id),
+  );
+  const sent = asked.filter((n) => n.reply_count > 0 || !closed.has(n.notice_id));
   const answered = sent.filter((n) => n.reply_count > 0).map((n) => n.notice_id);
   const replies =
     answered.length > 0

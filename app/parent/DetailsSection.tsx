@@ -15,7 +15,6 @@ import {
   parentLabel,
   updatedBy,
   valueShown,
-  whoKey,
   type ChildDetails,
   type ChildField,
   type FamilyParent,
@@ -24,8 +23,10 @@ import {
 } from "@/lib/parent/details";
 import { changeChildDetail, contactEmailStep, fetchChildDetails, type ChildDetailsRead, type ContactEmailAnswer, type ContactEmailAsked, type DetailChangeAsked, type DetailSaved } from "./parent-api";
 import { asksSeen, checkLabel, checkLine, confirmationLine, isDue, type Confirmation, type DetailCheck } from "@/lib/parent/confirmation";
-import { MISSING_VALUE, type ChildRecord, type Loaded } from "./parent-view";
+import { MISSING_VALUE, type ChildRecord } from "./parent-view";
 import { useParentLists } from "./ParentLists";
+import { useWho } from "./who-choice";
+import { useReadAgain } from "./use-read-again";
 import { PARENT_COPY } from "./copy";
 
 const W = PARENT_COPY.childDetails;
@@ -74,10 +75,9 @@ export default function DetailsSection({
   schoolId: string;
   schoolName: string | null;
   left: boolean;
-  /** Called after the child's name changes, so the page's heading reads it again. */
-  onNameChanged: () => void;
+  /** Called after the child's name changes, with the name the save answered with, for the page's heading. */
+  onNameChanged: (fullName?: string) => void;
 }) {
-  const [result, setResult] = useState<Loaded<ChildDetailsRead> | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -90,22 +90,13 @@ export default function DetailsSection({
       setSaving(false);
     }
   };
+  const read = useCallback(() => fetchChildDetails(studentId), [studentId]);
+  const [result, readAgain, put] = useReadAgain(read);
+  useEffect(() => setEditing(null), [read]);
+
   const [who, setWho] = useWho(schoolId, result?.ok ? result.value.signedIn : "");
 
   const { reread } = useParentLists();
-
-  const read = useCallback(() => fetchChildDetails(studentId), [studentId]);
-  useEffect(() => {
-    let live = true;
-    setResult(null);
-    setEditing(null);
-    void read().then((next) => {
-      if (live) setResult(next);
-    });
-    return () => {
-      live = false;
-    };
-  }, [read]);
 
   return (
     <section id="details" aria-labelledby="details-heading" className="scroll-mt-6">
@@ -134,95 +125,56 @@ export default function DetailsSection({
             who={who}
             showAll={showAll}
             onShowAll={() => setShowAll(true)}
-            save={async (change) => {
-              const answer = await whileSaving(() => changeChildDetail(studentId, change));
-              if (answer.ok) {
-                setWho(change.who);
-                setEditing(null);
-                // A confirmation, or a change of a detail the school asked about, may take "Check Aarav's details" out of
-                // Waiting for you, which is on this page too.
-                if ((result.value.confirmation && isDue(result.value.confirmation)) || result.value.checks.length > 0) reread();
-                // A failed second read keeps what is on screen: the change itself was saved.
-                void read().then((next) => {
-                  if (next.ok) setResult(next);
-                });
-                if (change.kind === "detail" && change.field === "full_name") onNameChanged();
-              } else if (answer.field === "who") {
-                // The parent picked may no longer be named from this sign-in (given a sign-in of their own, or their
-                // link denied, while the page was open): forget them and read the parents again, so the question
-                // offers only those who may still be named.
-                setWho(null);
-                void read().then((next) => {
-                  if (next.ok) setResult(next);
-                });
-              }
-              return answer;
-            }}
-            onSwitch={() => setWho(null)}
-            contactEmail={async (asked) => {
-              const answer = await whileSaving(() => contactEmailStep(studentId, asked));
-              const readAgain = () =>
-                void read().then((next) => {
-                  if (next.ok) setResult(next);
-                });
-              if (answer.ok) {
-                setWho(asked.who);
-                // A new contact email, or none any more: read the page again so it and Changes show it.
-                if (asked.step !== "send") {
+            save={(change) =>
+              whileSaving(async () => {
+                const answer = await changeChildDetail(studentId, change);
+                if (answer.ok) {
+                  setWho(change.who);
                   setEditing(null);
-                  readAgain();
+                  // A confirmation, or a change of a detail the school asked about, may take "Check Aarav's details" out of
+                  // Waiting for you, which is on this page too.
+                  if ((result.value.confirmation && isDue(result.value.confirmation)) || result.value.checks.length > 0) reread();
+                  // The save answers with the details as they now stand. Without them, read again, not waited for.
+                  if (answer.now) put(answer.now);
+                  else void readAgain();
+                  if (change.kind === "detail" && change.field === "full_name") onNameChanged(answer.now?.details.fullName);
+                } else if (answer.field === "who") {
+                  // The parent picked may no longer be named from this sign-in (given a sign-in of their own, or their
+                  // link denied, while the page was open): forget them and read the parents again, so the question
+                  // offers only those who may still be named. Nothing else is changed until that read answers.
+                  setWho(null);
+                  await readAgain();
                 }
-              } else if (answer.field === "who") {
-                // As for a refused save above: ask again, offering only those who may still be named.
-                setWho(null);
-                readAgain();
-              } else if (asked.step === "check" && answer.field === null) {
-                // Not kept, and the earlier one may have gone with it: show what holds now.
-                readAgain();
-              }
-              return answer;
-            }}
+                return answer;
+              })
+            }
+            onSwitch={() => setWho(null)}
+            contactEmail={(asked) =>
+              whileSaving(async () => {
+                const answer = await contactEmailStep(studentId, asked);
+                if (answer.ok) {
+                  setWho(asked.who);
+                  // A new contact email, or none any more: read the page again so it and Changes show it.
+                  if (asked.step !== "send") {
+                    setEditing(null);
+                    void readAgain();
+                  }
+                } else if (answer.field === "who") {
+                  // As for a refused save above: ask again, offering only those who may still be named.
+                  setWho(null);
+                  await readAgain();
+                } else if (asked.step === "check" && answer.field === null) {
+                  // Not kept, and the earlier one may have gone with it: show what holds now.
+                  void readAgain();
+                }
+                return answer;
+              })
+            }
           />
         </Saving.Provider>
       )}
     </section>
   );
-}
-
-/**
- * The parent this visit speaks as, kept in the tab's session storage per school
- * and per sign-in: asked once per visit (plan reading 2), and asked again when
- * someone else signs in on the same tab. Until the page knows who is signed in,
- * nothing is remembered.
- */
-function useWho(schoolId: string, signedIn: string): [string | null, (id: string | null) => void] {
-  const key = signedIn ? whoKey(schoolId, signedIn) : null;
-  const [who, setWhoState] = useState<string | null>(null);
-  useEffect(() => {
-    if (!key) {
-      setWhoState(null);
-      return;
-    }
-    try {
-      setWhoState(window.sessionStorage.getItem(key));
-    } catch {
-      setWhoState(null);
-    }
-  }, [key]);
-  const setWho = useCallback(
-    (id: string | null) => {
-      setWhoState(id);
-      if (!key) return;
-      try {
-        if (id) window.sessionStorage.setItem(key, id);
-        else window.sessionStorage.removeItem(key);
-      } catch {
-        // A browser that keeps nothing asks again next time; the change itself is saved.
-      }
-    },
-    [key],
-  );
-  return [who, setWho];
 }
 
 type Save = (change: DetailChangeAsked) => Promise<DetailSaved>;
@@ -643,6 +595,13 @@ function SaveForm({
   children: (busy: boolean, error: (field?: string) => string | null) => React.ReactNode;
 }) {
   const [picked, setPicked] = useState(speaker?.id ?? "");
+  // Switch, under the details or under Early collection, clears the tick too: a form opened as Sunita does not stay
+  // ticked as her once the page asks who this is again, so nobody saves as her by mistake (#1663).
+  const [speaking, setSpeaking] = useState(speaker?.id ?? "");
+  if ((speaker?.id ?? "") !== speaking) {
+    setSpeaking(speaker?.id ?? "");
+    setPicked(speaker?.id ?? "");
+  }
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<{ error: string; field: string | null } | null>(null);
   const asking = speaker === null;

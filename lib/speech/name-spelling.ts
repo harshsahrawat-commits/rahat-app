@@ -24,7 +24,7 @@
  */
 
 import { everydayWord } from "./everyday-words";
-import { couldBe, nameKey, softSlip } from "./spoken-marks";
+import { anotherName, couldBe, nameKey, softSlip } from "./spoken-marks";
 
 export type Respelt = {
   /** The words, with each name the page knows written as the school writes it. */
@@ -56,7 +56,9 @@ function tokens(text: string): Token[] {
  * The names' words as the school writes them, and each two words of one name run together ("Sri Harsha", heard as
  * "Sriharsha"). A name is cut into words the way the spoken words are (`tokens`), at anything that is not a letter,
  * so "Mohd. Faiz", "S.Priya" and "Karthik.R" give Mohd and Faiz, S and Priya, Karthik and R; an initial is too
- * short to be looked at, and two words make one only when the school writes them a space apart.
+ * short to be looked at, and two words make one only when the school writes them a space apart and neither is an
+ * initial: "Kabir R" would otherwise give a second way of writing Kabir, "Kabir R", which sounds the same, so a heard
+ * "Kabeer" fitted two and stayed as heard, and the check on two heard words below lost its child (review of #1586).
  */
 function knownWords(names: readonly string[]): { words: Known[]; asWritten: Set<string> } {
   const words = new Map<string, Known>();
@@ -67,7 +69,8 @@ function knownWords(names: readonly string[]): { words: Known[]; asWritten: Set<
       asWritten.add(part.base);
       words.set(part.base, { key: nameKey(part.base), written: part.base });
       const next = parts[i + 1];
-      if (next && part.tail === "" && name.slice(part.end, next.start) === " ") {
+      const pair = next && part.base.length > 1 && next.base.length > 1;
+      if (pair && part.tail === "" && name.slice(part.end, next.start) === " ") {
         words.set(`${part.base} ${next.base}`, { key: nameKey(part.base + next.base), written: `${part.base} ${next.base}` });
       }
     });
@@ -81,7 +84,8 @@ function onlyFit(heard: string, known: Known[]): string | null {
   if (key.length < MIN_LETTERS) return null;
   // The same sound (Kabeer and Kabir) wins over a near one.
   const same = known.filter((k) => k.key === key);
-  const fits = same.length > 0 ? same : known.filter((k) => couldBe(key, k.key));
+  // A word that is itself another name (Vijay, with a Vinay on the page) is never respelt into it (./different-names.ts).
+  const fits = same.length > 0 ? same : known.filter((k) => couldBe(key, k.key) && !anotherName(key, k.key));
   const written = new Set(fits.map((k) => k.written));
   if (written.size !== 1) return null;
   // Taken only when the one near name differs by vowels and h's ("Aadya" for Aadhya, "Savik" for Souvik): a
@@ -112,6 +116,8 @@ export function spellNamesAsTheSchoolDoes(words: string, names: readonly string[
     // a remark is worse than a name left as heard: "Shri Harsha" beside a Harsh, "Om Prakaash" beside a Prakash and an
     // Om, or "San Geeta" beside a Gita names none of them. This is asked before a school's own word or an everyday word
     // is skipped, and across a hyphen or several spaces; only one- and two-letter everyday words ("As", "In") stay out.
+    // The two together need only be a slip from the child's name, not a soft one: "Jai Laxmi" beside a Jayalakshmi and
+    // a Lakshmi, "Jay Deep" beside a Jaideep and a Dip, also name none of them (review of #1586).
     const n = ts[i + 1];
     const short = (w: string) => w.length < 3 && everydayWord(w);
     if (
@@ -121,7 +127,7 @@ export function spellNamesAsTheSchoolDoes(words: string, names: readonly string[
       const key = nameKey(t.base + n.base);
       const same = known.filter((k) => k.key === key);
       const pool = same.length > 0 ? same : known.filter((k) => couldBe(key, k.key));
-      const theirs = pool.length > 0 && pool.every((k) => softSlip(key, k.key))
+      const theirs = pool.length > 0
         ? new Set(pool.flatMap((k) => k.written.split(" ")))
         : null;
       const another = (heard: string) =>

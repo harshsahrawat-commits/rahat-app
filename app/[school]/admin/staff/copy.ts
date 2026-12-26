@@ -10,8 +10,9 @@
  * (docs/school-architecture.md, part 7).
  */
 
-import { officeStartingSentence } from "@/lib/school/departments";
+import { officeAdmitsWords, officeOutweighsWords, officeStartingSentence } from "@/lib/school/departments";
 import type { Terms } from "@/lib/terms";
+import { HAND_ON_OPEN } from "@/lib/staff-page/hand-on";
 import { FIELD_LIMITS } from "@/lib/text-input";
 
 export type StaffCopy = ReturnType<typeof staffCopy>;
@@ -224,6 +225,8 @@ export function staffCopy(t: Terms) {
       none: "None: they can do what their kind of account gives.",
       given: "Given",
       takenAway: "Taken away",
+      /** Beside a take-away of "admit children" that their place in the Office outweighs. */
+      outweighed: (office: string) => officeOutweighsWords(office),
       give: "Give ability",
       take: "Take away",
       ability: "Ability",
@@ -252,6 +255,8 @@ export function staffCopy(t: Terms) {
         noSignIn: "This person never signs in, so there is nothing to give or take away.",
         alreadyEnded: "That ability has already ended. Reload the page.",
         invalid: "That ability, or where it applies, isn't one Rahat can record.",
+        /** Taking "admit children" from someone in the Office, where everyone does it (officeAdmitsWords). */
+        inOffice: (office: string) => officeAdmitsWords("This person", office),
       },
     },
     designations: {
@@ -364,6 +369,17 @@ export function staffCopy(t: Terms) {
       approving: "Approving…",
       approved: (name: string) => `Added ${name}. You can now put staff on it.`,
       neverProposed: "Rahat never suggests School set-up or managing staff: those stay with the Admin.",
+      /**
+       * A kind's own notice days (Harsh, 5 December 2026, audit F-153: "This
+       * number can be the same for every employee of the school or even might
+       * vary"). Empty is the school's notice, on School set-up.
+       */
+      noticeLabel: "Notice period",
+      noticeHint:
+        "Days' notice someone on this kind gives before their last day. A whole number from 0 to 180. Leave it empty for the school's notice, set in School set-up.",
+      noticeSuffix: "days",
+      /** The kind's card, when it has notice days of its own. */
+      noticeMark: (n: number) => (n === 0 ? "No notice" : n === 1 ? "1 day's notice" : `${n} days' notice`),
     },
 
     /** Who is Class teacher of each Section (docs/school-architecture.md, part 7). */
@@ -486,6 +502,13 @@ export function staffCopy(t: Terms) {
       emailNotForSchools: "That email address cannot be given a sign-in at a school. Use another address for this person.",
       lastAdmin: "Your school's last admin cannot be removed or changed to another kind.",
       leftBeforeJoined: "A person cannot leave before they joined.",
+      // A school's admin account stays (audit F-039): the database refuses its
+      // last day while no other admin account is in use without one, and the
+      // principal or another admin hands it on instead. Until Hand on reaches
+      // schools (HAND_ON_OPEN), the way on is another admin account first.
+      adminAccountStays: HAND_ON_OPEN
+        ? "This admin account cannot be given a last day while it is the only one in use. When the person looking after it leaves, the principal hands it on to the next person from its page on People."
+        : "This admin account cannot be given a last day while it is the only one in use. Make the next person an admin first, then give this one its last day.",
       /**
        * A department that is switched on always has someone in it (the owner,
        * 20 November 2026), so the database refuses a last day or a removal that
@@ -523,6 +546,10 @@ export function staffCopy(t: Terms) {
       descriptionRequired: "Say in a sentence or two what this person does.",
       descriptionTooLong: `Keep the description under ${FIELD_LIMITS.kindDescription} characters.`,
       codesInvalid: "One of those isn't something a kind can do.",
+      kindNoticeDays: "A kind's notice is a whole number of days from 0 to 180. Leave it empty for the school's notice.",
+      /** Keeping fees or transport reads every child's, so a kind that reaches only its own children cannot (Permission.everyChild). */
+      needsEveryChild: (sentence: string) =>
+        `"${sentence}" is for a kind that reaches every child. Choose "Every child in the school", or untick it.`,
       adminOnly: "School set-up and managing staff stay with the Admin.",
       adminKindFixed: "The Admin kind cannot be changed or retired.",
       notRahatsKind: "Only Rahat's own kinds have a default to go back to.",
@@ -554,6 +581,7 @@ export function staffCopy(t: Terms) {
       classesUnknown: `Choose ${t.Classes} from your school, each once.`,
       givenForClasses: `This responsibility is given for ${t.Classes} or for the whole school, not for a ${t.Section} or a subject.`,
       departmentsUnknown: "Only a Leave approver holds departments. Choose switched-on departments of your school, each once.",
+      groupGone: "That house, club or team is closed or no longer there. Reload the page.",
       tooMuchAtOnce: "That is more than Rahat records at once. Add the rest on their page.",
       sectionHasClassTeacher: (name: string) =>
         `This ${t.Section} already has a Class teacher${name ? `, ${name}` : ""}. A ${t.Section} has one at a time: use Replace on the Class teachers list.`,

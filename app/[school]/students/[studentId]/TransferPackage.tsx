@@ -4,7 +4,7 @@
  * "School transfer package" on a leaving child's record (L8b of
  * docs/leaving-plan.md, Part 7; docs/leaving.md, "The school transfer
  * package"), for the office and the admin once the child's last day is
- * recorded: the line "Aarav's school transfer package: 4 of 5 ready" and
+ * recorded: the line "Aarav's school transfer package: 3 of 4 ready" and
  * each document that applies, with its number once it stands, or what it
  * still waits on, and which of the child's APAAR ID and PEN the cover page
  * would leave blank. From the last day, "UDISE+ done" says the office
@@ -24,7 +24,7 @@ import { useState } from "react";
 import { markUdiseReleased, sendTransferPackage } from "@/app/actions/transfer-package";
 import { TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import Button from "@/components/ui/Button";
-import { checkNewSchoolEmail, coverComing, hasCover, SEND_WORDS, sentLine } from "@/lib/leaving/send-package";
+import { checkNewSchoolEmail, coverComing, hasCover, SEND_WORDS, sentLine, type FamilyKeeps } from "@/lib/leaving/send-package";
 import { COULDNT_REACH } from "@/lib/documents/words";
 import { missingIdsLine, packageLine, packageParts, TRANSFER_WORDS, type PackageRow, type TransferClockState } from "@/lib/leaving/transfer-package";
 
@@ -44,6 +44,7 @@ export default function TransferPackage({
   udise,
   idsMissing,
   sends,
+  familyKeeps,
 }: {
   school: string;
   studentId: string;
@@ -57,6 +58,8 @@ export default function TransferPackage({
   idsMissing: string[];
   /** Each time it was emailed to the new school, newest first. */
   sends: PackageSend[];
+  /** Until when the family keeps the package in Documents, and whether that day has passed. */
+  familyKeeps: FamilyKeeps;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -120,6 +123,7 @@ export default function TransferPackage({
         clock={clock}
         lastDay={rows[0]?.last_day ?? ""}
         sends={sends}
+        familyKeeps={familyKeeps}
       />
     </section>
   );
@@ -136,6 +140,7 @@ function SendToNewSchool({
   clock,
   lastDay,
   sends,
+  familyKeeps,
 }: {
   school: string;
   studentId: string;
@@ -149,6 +154,7 @@ function SendToNewSchool({
   clock: TransferClockState;
   lastDay: string;
   sends: PackageSend[];
+  familyKeeps: FamilyKeeps;
 }) {
   const W = SEND_WORDS;
   const [email, setEmail] = useState("");
@@ -198,7 +204,7 @@ function SendToNewSchool({
         <p className="text-[15px] text-muted">{SEND_WORDS.errors.notRecorded}</p>
       ) : anyReady ? (
         <>
-          <p className="max-w-[70ch] text-[15px] leading-[1.55] text-muted">{W.explain(first)}</p>
+          <p className="max-w-[70ch] text-[15px] leading-[1.55] text-muted">{W.explain(first, familyKeeps)}</p>
           <div className="flex flex-wrap items-end gap-3">
             <TextField
               id="transfer-new-school-email"

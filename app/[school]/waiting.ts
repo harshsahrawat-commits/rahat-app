@@ -184,6 +184,8 @@ import { noticeWaitingItem } from "@/lib/leaving/notice";
 import { familyNoticeItem } from "@/lib/leaving/family-notice";
 import { readLeaverCards, readOpenFamilyNotices, readOpenStaffNotices, readUdiseWaiting } from "./leaving-notice-reads";
 import { udiseItem } from "@/lib/leaving/transfer-package";
+import { readCertificateRequests } from "@/lib/documents/certificate-request-reads";
+import { certificateRequestItem } from "@/lib/documents/certificate-requests";
 
 export type StaffWaiting = {
   /** Today in India, the day the list was read for. */
@@ -202,7 +204,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const calendars = await schoolCalendars(actor.schoolId);
   const own = ownCodes(actor);
   const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover, covering, leave, rechecks, datedRechecks, ruleWarnings, late, circulars, leavingNotices] = await Promise.all([
-    // The admin may take any register and admit children but is not asked to (#1025, #1051): admitting by the person's own codes.
+    // The admin may take any register and admit children but is not asked to (#1025, #1051), unless nobody else in the Office can act (#1826): admitting by the person's own codes.
     isAdminRole(actor.role) ? [] : registerItems(actor, slug, today, calendars),
     own.then((codes) => (can({ codes }, "pupils.admit") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
@@ -243,10 +245,12 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
       isAdminRole(actor.role) ? readOpenStaffNotices(actor).then((open) => open.map((n) => noticeWaitingItem(slug, n))) : [],
       // The day after a last day, one card for each leaver anything still points at: the admin's, and the principal's once it climbs (L14).
       isAdminRole(actor.role) || actor.role === "principal" ? readLeaverCards(actor).then((cards) => cards.map((c) => leaverCardItem(slug, c))) : [],
-      // By the person's own codes, as the admissions work is: the admin may record a leaving too but is not asked to (#1025).
+      // By the person's own codes, as the admissions work is: the admin may record a leaving too but is asked to only while nobody else in the Office can act (#1826).
       own.then((codes) => (can({ codes }, "pupils.admit") ? readOpenFamilyNotices(actor) : [])).then((open) => open.flatMap((n) => familyNoticeItem(slug, n, today) ?? [])),
       // The UDISE+ reminder from each leaving child's last day, by the same own codes (L8b).
       own.then((codes) => (can({ codes }, "pupils.admit") ? readUdiseWaiting(actor) : [])).then((list) => list.map((w) => udiseItem(w, slug))),
+      // The certificates families asked for that the office has still to make (the office plan's A3), by the same own codes.
+      own.then((codes) => (can({ codes }, "pupils.admit") ? readCertificateRequests(actor) : [])).then((asked) => asked.flatMap((r) => certificateRequestItem(slug, r) ?? [])),
     ]).then((lists) => lists.flat()),
   ]);
   const marks = tests.flatMap((t) => enterMarksItem(slug, t, today, marksCalendar(calendars, t.classLevelIds)) ?? []);

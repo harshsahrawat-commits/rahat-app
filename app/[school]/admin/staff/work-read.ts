@@ -19,7 +19,7 @@ import { readData } from "@/lib/supabase/read-guard";
 import { andList } from "../subjects/copy";
 import { todayInIndia } from "../subjects/logic";
 import { readAssignments, type AssignmentRow } from "../teaching/read";
-import { readResponsibilities, type ResponsibilityRow } from "./read";
+import { readResponsibilities, readStudentGroups, type ResponsibilityRow } from "./read";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -47,9 +47,13 @@ export type DutyItem = {
   id: string;
   code: string;
   label: string;
-  /** Where it applies, in words: "8-B", "Class I to Class V", "Mathematics", "Finance"; null when nowhere in particular. */
+  /** Where it applies, in words: "8-B", "Class I to Class V", "Mathematics", "Finance", "Chess Club"; null when nowhere in particular. */
   where: string | null;
   sectionId: string | null;
+  /** The day the house, club or team it is for was closed; null while that runs, and for any other. */
+  groupClosedOn: string | null;
+  /** The house, club or team it is for, which has a page of its own; null for every other responsibility. */
+  studentGroupId: string | null;
   from: string;
   to: string | null;
 };
@@ -107,7 +111,7 @@ export async function readStaffWork(
     ...new Set([...groupSections.map((g) => g.section_id), ...duties.map((d) => d.section_id).filter((x): x is string => !!x)]),
   ];
   const heldDepartmentIds = [...new Set(duties.flatMap((d) => d.department_ids ?? []))];
-  const [sections, classesRes, subjectsRes, departmentsRes] = await Promise.all([
+  const [sections, classesRes, subjectsRes, departmentsRes, studentGroups] = await Promise.all([
     inBatches(sectionIds, async (batch) =>
       readData(await supabase.from("sections").select("id, name, class_level_id").eq("school_id", schoolId).in("id", batch)) ?? [],
     ),
@@ -117,6 +121,7 @@ export async function readStaffWork(
     heldDepartmentIds.length === 0
       ? null
       : supabase.from("departments").select("id, name, sort_order").eq("school_id", schoolId).in("id", heldDepartmentIds).order("sort_order").order("name"),
+    readStudentGroups(supabase, schoolId, duties),
   ]);
   const classes = readData(classesRes) ?? [];
   const classOf = new Map(classes.map((c) => [c.id, c] as const));
@@ -191,12 +196,15 @@ export async function readStaffWork(
     else if (d.section_id) where = labelOfSection.get(d.section_id) ?? null;
     else if (oneClassNamed(d)) where = classOf.get(oneClassNamed(d)!)?.name ?? null;
     else if (d.subject_id) where = subjectName.get(d.subject_id) ?? null;
+    else if (d.student_group_id) where = studentGroups.called.get(d.student_group_id) ?? null;
     of(d.staff_id).duties.push({
       id: d.id,
       code: d.code,
       label: responsibilityLabels.get(d.code) ?? d.code,
       where,
       sectionId: d.section_id,
+      groupClosedOn: (d.student_group_id && studentGroups.closedOn.get(d.student_group_id)) || null,
+      studentGroupId: d.student_group_id ?? null,
       from: d.valid_from,
       to: d.valid_to,
     });

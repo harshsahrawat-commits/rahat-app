@@ -80,7 +80,8 @@ describe("the list before Save on a member of staff's last day", () => {
       "staff.select": { data: [{ id: RAO, full_name: "Arjun Rao", email: null }], error: null },
     });
     const result = await previewStaffLeaving("sunrise", { staffId: SHARMA, day: "2026-12-31" });
-    expect(rpcs(db)).toEqual([["rpc.staff_leaving_stands", { p_school: SCHOOL, p_staff: SHARMA, p_day: "2026-12-31" }]]);
+    const asked = { p_school: SCHOOL, p_staff: SHARMA, p_day: "2026-12-31" };
+    expect(rpcs(db)).toEqual([["rpc.staff_leaving_stands", asked], ["rpc.bus_jobs_left_by", asked]]);
     expect(result).toEqual({
       ok: true,
       items: [
@@ -129,6 +130,28 @@ describe("the list before Save on a child's leaving", () => {
       ],
     });
     expect(rpcs(db)).toEqual([["rpc.child_leaving_stands", { p_school: SCHOOL, p_student: AARAV, p_day: "2026-12-31" }]]);
+  });
+
+  it("names Aarav's house and his club for what each is, and says try again when that cannot be read", async () => {
+    const stands: MockResponses = {
+      "rpc.child_leaving_stands": {
+        data: [
+          { item: "student_group", ref: id(95), on_day: null, title: "Chess Club", group_id: null },
+          { item: "student_group", ref: id(96), on_day: null, title: "Nilgiri", group_id: null },
+        ],
+        error: null,
+      },
+    };
+    office({ ...stands, "student_groups.select": { data: [{ id: id(95), kind: "club" }, { id: id(96), kind: "house" }], error: null } });
+    expect(await previewChildLeaving("sunrise", { studentId: AARAV, day: "2026-12-31" })).toEqual({
+      ok: true,
+      items: [
+        { kind: "studentGroup", name: "Chess Club", of: "club" },
+        { kind: "studentGroup", name: "Nilgiri", of: "house" },
+      ],
+    });
+    office({ ...stands, "student_groups.select": { data: null, error: { message: "boom" } } });
+    expect(await previewChildLeaving("sunrise", { studentId: AARAV, day: "2026-12-31" })).toEqual({ ok: false, error: w.tryAgain });
   });
 
   it("is only for whoever admits children", async () => {

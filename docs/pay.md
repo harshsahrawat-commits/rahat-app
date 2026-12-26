@@ -1,8 +1,8 @@
 ---
-purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
-read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "Not received", the principal's salaries tile, or the bar's my_pay
+purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the ticks "Look after salaries" and "See salaries", the owner's decisions and what is not built
+read_when: Changing pay_batches, payslips or their functions, the ticks pay.manage and pay.see, My pay, the Salaries page, the monthly sheet's upload, "Not received", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-12-22 at 76e5b63
+verified: 2026-12-26 at d43897e
 ---
 # Salaries
 
@@ -82,6 +82,33 @@ looks after salaries by their kind, an ability or a place in Finance
 (`pay_office_today()`, `pay_finance_route()`), and to the admin only when
 nobody does ("Not received" below).
 
+### See salaries
+
+A second tick, **See salaries: every employee's payslips, without recording
+them** (`pay.see`, migration `20261223070000`; should-have b22, audit F-017),
+lets the admin show the school's pay to someone who should not record it,
+most often the principal of a school whose owners want her to see it. No
+kind of Rahat's holds it, so a school that changes nothing shows the
+principal the month's counts only (the onboarding plan's default, Guide 1,
+row 4); the admin gives it to one person on the Staff page, or to a kind,
+for the whole school only (`staff_abilities_pay_see_whole_school`), from
+their joining day. With it Mrs Priya (principal) has Salaries in the side
+menu and reads every month, every person's month and every payslip
+(`schools_i_see_pay()`), with no boxes to tick, no "Upload sheet", no "Tick
+paid" and no leave without pay: recording stays with "Look after salaries"
+(`pay_recorder()` asks `schools_i_pay()`), and so do salary questions
+(`reads_salary_questions_today()`, audit F-129), which go to whoever
+records. Each of the two ticks shows every payslip, so taking one away leaves
+the other showing them, and the Rahat bar says so (`change_ability` in
+`lib/agent/tools/setup-kinds.ts`): its card taking "Look after salaries" from
+Ms Kapoor, who sits in Finance and was also given "See salaries", says she can
+no longer record each month's salaries and still sees every payslip; asked to
+take away only "See salaries" while Finance lets her look after salaries, it
+names Finance and how to stop that instead. Harsh's words for F-017: "In some schools, the main people that own
+the school assign or hire someone to be a principal. Then it is their
+decision on whether they want the principal to be able to view the
+payments, payslips, or whatever".
+
 ## The records
 
 Migration `20261115220000_salaries.sql` holds two tables, both written only
@@ -122,8 +149,9 @@ at most 40 lines, each label 1 to 60 characters.
 | --- | --- |
 | Every employee, while on the staff | Their own payslips, every version (`payslips`' rule, through `my_staff_ids()`) |
 | A member of staff in their last days after leaving (two by default, `docs/leaving.md`, "A member of staff's last days") | Their own payslips, every version (`payslips`' rule, through `my_leaving_days()`) |
-| Whoever looks after salaries, by their kind, an ability or a place in Finance, and the school's admin | Every payslip and every save of the school (`schools_i_pay()`) |
-| The principal | The month's numbers only, through `pay_month_counts()`: how many were on the staff on some day of it, how many have a payslip, how many are paid. Never a name or an amount, unless they have a place in Finance (the row above). Decided by Harsh on 5 Dec 2026 (audit F-017): whether the principal sees names and amounts is each school's own choice, asked during its onboarding week: where the owners run the school themselves they may want her to see everything, and where they hired her they decide. Today the admin gives it to her alone with "Look after salaries" or a place in Finance |
+| Whoever looks after salaries, by their kind, an ability or a place in Finance, and the school's admin | Every payslip and every save of the school, and they record (`schools_i_pay()`) |
+| Whoever the admin gives "See salaries" (`pay.see`) | Every payslip and every save of the school, and records nothing (`schools_i_see_pay()`, which also answers whoever looks after salaries) |
+| The principal | The month's numbers only, through `pay_month_counts()`: how many were on the staff on some day of it, how many have a payslip, how many are paid. Never a name or an amount, unless the admin gives her "See salaries" or "Look after salaries", or she has a place in Finance (the rows above). Decided by Harsh on 5 Dec 2026 (audit F-017): whether the principal sees names and amounts is each school's own choice, asked during its onboarding week: where the owners run the school themselves they may want her to see everything, and where they hired her they decide |
 | Other staff, parents, another school | Nothing but their own (other staff's own payslips), unless a member of staff has a place in Finance (the row above) |
 
 Of the school's pay, a leaver reads only their own payslips, and those only on
@@ -183,7 +211,17 @@ staff row in this school, never the database's rule alone: that rule lets
 whoever looks after salaries read the whole school's payslips, and "My pay"
 must stay their own (`app/[school]/pay/pay-pages.test.ts` holds both reads
 to it). My pay reads every version a page at a time, so no month is left off
-however many corrections the months had.
+however many corrections the months had. On an admin account handed on to the next person, My pay
+and the paid-month line start with the first month that begins on or after
+the hand-over (`my_own_pay_from()`, migration `20261223150000`): Kavita never
+sees Anita's payslips as hers, and they stay on Salaries as the school's
+records, under Anita's name: Salaries, the month's sheet and its template,
+and a payslip's PDF name the person of that month at her own address
+(`pay_names_in_month()`), though the account's staff record now carries
+Kavita's ([leaving](leaving.md), "When the admin account is handed on"). The
+sheet counts an employee code only from payslips of the same person's
+months (`admin_hand_over_months()`, `holderOf()`), so Anita's code finds
+nobody in Kavita's months and Kavita's template row has none.
 
 **The PDF.** `GET /api/pay/<payslip id>/pdf` prints that version afresh as
 an A4 payslip with headless Chromium (`lib/pay/print.ts`,
@@ -202,11 +240,13 @@ correction was recorded.
 
 ## Salaries
 
-Whoever looks after salaries, and the school's admin, has **Salaries** in the side menu (a banknote,
+Whoever looks after salaries, whoever the admin gives "See salaries", and the school's admin, has **Salaries** in the side menu (a banknote,
 after Admissions and before School set-up), shown by the database's own
-answer, `schools_i_pay()` (`app/[school]/menu-reach.ts`). Every page of it
-asks the same first (`salariesForPage()` in `lib/pay/salaries-reads.ts`);
-everyone else, the principal included, finds it not there.
+answer, `schools_i_see_pay()` (`app/[school]/menu-reach.ts`). Every page of it
+asks the same first (`salariesForPage()` in `lib/pay/salaries-reads.ts`), and
+`schools_i_pay()` beside it, so someone who only sees salaries gets every
+page without its boxes, "Upload sheet", "Tick paid" or leave without pay;
+everyone else, the principal included unless she is given one of the two ticks, finds it not there.
 The principal's view is one count with no amounts, on the home page (below).
 
 - **The months** (`app/[school]/salaries/page.tsx`): a card for this month,

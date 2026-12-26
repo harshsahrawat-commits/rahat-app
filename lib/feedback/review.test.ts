@@ -183,7 +183,7 @@ describe("what Rahat checks in the model's answer before the Rahat team sees it"
     expect(look("Already does", "timetable")).toMatchObject({ look: "already_does", place: "timetable", unsure: null });
     expect(look("already_does", "/marks")).toMatchObject({ place: "/marks", unsure: null });
     expect(look("already-does", "/parent/notices")).toMatchObject({ place: "/parent/notices", unsure: null });
-    expect(look("already_does", "/homework")).toMatchObject({ place: null, unsure: expect.stringContaining("not where") });
+    expect(look("already_does", "/canteen")).toMatchObject({ place: null, unsure: expect.stringContaining("not where") });
     expect(look("setting", "setting.parents_may_message")).toMatchObject({ look: "setting", place: "setting.parents_may_message", unsure: null });
     expect(look("setting", "classes")).toMatchObject({ place: null, unsure: expect.stringContaining("named none that exists") });
     expect(look("module", "period_attendance")).toMatchObject({ place: "period_attendance", unsure: null });

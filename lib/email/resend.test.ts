@@ -34,6 +34,17 @@ describe("sending an email", () => {
     expect(fetchSpy.mock.calls[0]![0]).toBe("https://api.resend.com/emails");
   });
 
+  it("carries its key to Resend, so a send tried again within a day is one email, and an email with no key carries none", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    await sendEmail({ ...MAIL, idempotencyKey: "rahat-admin-hand-on-school-1-41-next" });
+    await sendEmail(MAIL);
+    const headers = fetchSpy.mock.calls.map((c) => (c as [string, RequestInit])[1].headers as Record<string, string>);
+    expect(headers[0]!["Idempotency-Key"]).toBe("rahat-admin-hand-on-school-1-41-next");
+    expect(headers[1]!).not.toHaveProperty("Idempotency-Key");
+    // The key is a header, never part of the email.
+    expect(JSON.parse(String((fetchSpy.mock.calls[0]! as [string, RequestInit])[1].body))).not.toHaveProperty("idempotencyKey");
+  });
+
   it("is skipped with no key and no local Mailpit", async () => {
     vi.stubEnv("RESEND_API_KEY", "");
     vi.stubEnv("LOCAL_MAILPIT_URL", "");
@@ -63,6 +74,14 @@ describe("sending an email", () => {
       expect(await sendEmail(MAIL)).toEqual({ ok: false, skipped: true });
     }
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("gives Resend the email's own key when it has one, so the same email is not sent twice, and none otherwise", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    await sendEmail({ ...MAIL, idempotencyKey: "claude-credit/2026-12-23" });
+    await sendEmail(MAIL);
+    expect(fetchSpy.mock.calls[0][1].headers).toMatchObject({ "Idempotency-Key": "claude-credit/2026-12-23" });
+    expect(fetchSpy.mock.calls[1][1].headers).not.toHaveProperty("Idempotency-Key");
   });
 
   it("reports a refused send without throwing", async () => {
