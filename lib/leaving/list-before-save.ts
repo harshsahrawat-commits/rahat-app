@@ -14,6 +14,7 @@ export type NoLine = { noLine: string };
 
 /** Each registry row about a member of staff (or a sign-in) that is not simply kept: the staff list's kinds, or why none. */
 export const STAFF_LIST_COVERS: Readonly<Record<string, readonly StandItem["kind"][] | NoLine>> = {
+  "bus_crew.staff_id": ["bus"],
   "department_members.staff_id": ["job", "head"],
   "document_shares.user_id": { noLine: "A document shared with her closes to her; it stays with its owner." },
   "document_signers.user_id": ["signature"],
@@ -47,6 +48,7 @@ export const STAFF_LIST_COVERS: Readonly<Record<string, readonly StandItem["kind
 
 /** Each registry row about a child (or his family) that is not simply kept: the child list's kinds, or why none. */
 export const CHILD_LIST_COVERS: Readonly<Record<string, readonly ChildStandItem["kind"][] | NoLine>> = {
+  "bus_places.student_id": { noLine: "His place on the bus ends with the save itself." },
   "child_pattern_checks.student_id": { noLine: "The nightly checks stop looking at him by themselves; nothing waits on anyone." },
   "enrollments.student_id": { noLine: "His place in his Section ends with the save itself." },
   "guardians.user_id": { noLine: "His family's sign-in stays open (L10)." },
@@ -62,6 +64,7 @@ export const CHILD_LIST_COVERS: Readonly<Record<string, readonly ChildStandItem[
   "student_admissions.student_id": { noLine: "His admission ends with the save itself." },
   "student_guardians.student_id": { noLine: "His family stays linked to him (L10)." },
   "student_guardians.guardian_id": { noLine: "His family stays linked to him (L10)." },
+  "student_group_members.student_id": ["studentGroup"],
   "student_leaves.student_id": { noLine: "His leave stays as his family reported it (L14)." },
   "subject_enrollments.student_id": ["group", "test"],
 };

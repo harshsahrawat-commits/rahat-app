@@ -7,6 +7,7 @@ import { PERMISSION_CODES } from "@/lib/permissions/catalogue";
 import {
   countsOn,
   DEPARTMENT_ACCESS,
+  accessHasTick,
   departmentAccess,
   firstEmptyDay,
   headDays,
@@ -15,10 +16,16 @@ import {
   OFFICE_KEY,
   officeInWords,
   officeStartingSentence,
+  officeAdmitsWords,
+  officeOutweighing,
+  officeOutweighsWords,
+  placeGives,
+  placeGivesOnOrAfter,
   PRESET_DEPARTMENTS,
   PRESET_DEPARTMENT_JOBS,
   staffsOn,
   subjectDepartments,
+  type AccessPlace,
   type MembershipDays,
 } from "./departments";
 
@@ -28,7 +35,7 @@ const MIGRATION = readFileSync(
 );
 const SEED = MIGRATION.match(/function public\.seed_default_departments[\s\S]*?\n\$\$;/)?.[0] ?? "";
 const ACCESS_MIGRATION = readFileSync(
-  path.join(__dirname, "../../supabase/migrations/20261122070000_departments_carry_access.sql"),
+  path.join(__dirname, "../../supabase/migrations/20261226120000_everyone_in_the_office_admits_children.sql"),
   "utf8",
 );
 const ACCESS_CODE = ACCESS_MIGRATION.match(/function public\.department_access_code[\s\S]*?\n\$\$;/)?.[0] ?? "";
@@ -191,20 +198,114 @@ describe("the access a department carries (D5)", () => {
     expect(Object.fromEntries(rows)).toEqual(DEPARTMENT_ACCESS);
   });
 
-  it("is carried only by Rahat's own departments, each code one the catalogue knows, and never by the Office", () => {
+  it("is carried only by Rahat's own departments, and each code is one the catalogue knows", () => {
     for (const [key, code] of Object.entries(DEPARTMENT_ACCESS)) {
       expect(PRESET_DEPARTMENTS.map((d) => d.key), key).toContain(key);
       expect(PERMISSION_CODES, code).toContain(code);
     }
-    expect(departmentAccess(OFFICE_KEY)).toBeNull();
   });
 
-  it("is Finance's salaries and Medical's health information, and nothing for a department of the school's own", () => {
+  // Harsh, 26 December 2026: "let everyone in the office department handle admissions as well as when a child is leaving"
+  // (migration 20261226120000). Until then the Office carried nothing.
+  it("is admitting children for everyone in the Office, with no tick to take it from one person, as Finance's, Medical's and Transport's have", () => {
+    expect(departmentAccess(OFFICE_KEY)).toBe("pupils.admit");
+    expect(accessHasTick("pupils.admit")).toBe(false);
+    expect(accessHasTick("pay.manage")).toBe(true);
+    expect(accessHasTick("health.manage")).toBe(true);
+    expect(accessHasTick("transport.manage")).toBe(true);
+  });
+
+  it("says why admitting children is not taken from someone in the Office, by the school's own name for it", () => {
+    expect(officeAdmitsWords("Mrs Gupta", "Office")).toBe(
+      "Mrs Gupta is in the Office, and everyone in the Office admits children and records a child leaving. To stop them, end their place in the Office on the Departments page. If their kind of account or an ability of their own gives it too, also take it away on their Staff page, from the day after their place ends.",
+    );
+    expect(officeAdmitsWords("Mrs Gupta", "Front desk")).toContain("everyone in Front desk admits children");
+  });
+
+  it("outweighs a take-away of admitting children on Mrs Gupta's Staff page, not what was given to her or a take-away of other work, and only on days her place in the Office counts", () => {
+    const taken = { code: "pupils.admit", given: false };
+    const place = { valid_from: "2026-06-01", valid_to: "2026-12-26", carries_access: false, departments: { name: "Office", built_in_key: "office", is_on: true } };
+    const gupta = { joined_on: "2026-06-01", left_on: null };
+    expect(officeOutweighing(taken, [place], gupta, "2026-12-26")).toBe("Office");
+    expect(officeOutweighing(taken, [place], gupta, "2026-12-27")).toBeNull();
+    expect(officeOutweighing(taken, [place], { ...gupta, left_on: "2026-12-20" }, "2026-12-26")).toBeNull();
+    expect(officeOutweighing(taken, [{ ...place, departments: { ...place.departments, built_in_key: "finance" } }], gupta, "2026-12-26")).toBeNull();
+    expect(officeOutweighing({ ...taken, given: true }, [place], gupta, "2026-12-26")).toBeNull();
+    expect(officeOutweighing({ ...taken, code: "notices.send" }, [place], gupta, "2026-12-26")).toBeNull();
+    expect(officeOutweighsWords("Office")).toBe("no effect while they are in the Office");
+  });
+
+  it("is Finance's salaries, Medical's health information and Transport's buses, and nothing for a department of the school's own", () => {
     expect(departmentAccess("finance")).toBe("pay.manage");
     expect(departmentAccess("medical")).toBe("health.manage");
+    expect(departmentAccess("transport")).toBe("transport.manage");
     expect(departmentAccess("sports")).toBeNull();
     expect(departmentAccess(null)).toBeNull();
     // A key is matched as it is, not through the object's own properties.
     expect(departmentAccess("toString")).toBeNull();
+  });
+});
+
+describe("placeGives: whether a place in Finance or Medical gives its access on a day (as department_gives() reads it, #967)", () => {
+  const FINANCE: AccessPlace = { key: "finance", isOn: true, carriesAccess: true, from: "2026-06-01", to: null, joinedOn: null, leftOn: null };
+
+  it("gives Finance's salaries on any day its place covers, and not Medical's health information", () => {
+    expect(placeGives(FINANCE, "pay.manage", "2026-11-05")).toBe(true);
+    expect(placeGives(FINANCE, "pay.manage", "2026-06-01")).toBe(true);
+    expect(placeGives(FINANCE, "health.manage", "2026-11-05")).toBe(false);
+    expect(placeGives({ ...FINANCE, key: "medical" }, "health.manage", "2026-11-05")).toBe(true);
+  });
+
+  it("gives nothing once the admin unticks it, while the department is off, or from the Office or a department of the school's own", () => {
+    expect(placeGives({ ...FINANCE, carriesAccess: false }, "pay.manage", "2026-11-05")).toBe(false);
+    expect(placeGives({ ...FINANCE, isOn: false }, "pay.manage", "2026-11-05")).toBe(false);
+    expect(placeGives({ ...FINANCE, key: OFFICE_KEY }, "pay.manage", "2026-11-05")).toBe(false);
+    expect(placeGives({ ...FINANCE, key: null }, "pay.manage", "2026-11-05")).toBe(false);
+  });
+
+  it("gives nothing before the place starts or after its last day, before the person joins the school or after they leave", () => {
+    expect(placeGives(FINANCE, "pay.manage", "2026-05-31")).toBe(false);
+    expect(placeGives({ ...FINANCE, to: "2026-11-04" }, "pay.manage", "2026-11-05")).toBe(false);
+    expect(placeGives({ ...FINANCE, to: "2026-11-05" }, "pay.manage", "2026-11-05")).toBe(true);
+    expect(placeGives({ ...FINANCE, joinedOn: "2026-11-06" }, "pay.manage", "2026-11-05")).toBe(false);
+    expect(placeGives({ ...FINANCE, joinedOn: "2026-11-05" }, "pay.manage", "2026-11-05")).toBe(true);
+    expect(placeGives({ ...FINANCE, leftOn: "2026-11-04" }, "pay.manage", "2026-11-05")).toBe(false);
+    expect(placeGives({ ...FINANCE, leftOn: "2026-11-05" }, "pay.manage", "2026-11-05")).toBe(true);
+  });
+});
+
+describe("placeGives: a place in the Office admits children (Harsh, 26 December 2026)", () => {
+  const PLACE: AccessPlace = { key: OFFICE_KEY, isOn: true, carriesAccess: true, from: "2026-06-01", to: null, joinedOn: null, leftOn: null };
+
+  it("gives admitting children on the days the place covers, and nothing of Finance's or Medical's", () => {
+    expect(placeGives(PLACE, "pupils.admit", "2026-12-26")).toBe(true);
+    expect(placeGives(PLACE, "pupils.admit", "2026-05-31")).toBe(false);
+    expect(placeGives({ ...PLACE, to: "2026-12-25" }, "pupils.admit", "2026-12-26")).toBe(false);
+    expect(placeGives({ ...PLACE, leftOn: "2026-12-25" }, "pupils.admit", "2026-12-26")).toBe(false);
+    expect(placeGives(PLACE, "health.manage", "2026-12-26")).toBe(false);
+    expect(placeGives({ ...PLACE, key: "finance" }, "pupils.admit", "2026-12-26")).toBe(false);
+  });
+
+  it("gives it even where the place's own tick is off, which Finance's and Medical's heed", () => {
+    expect(placeGives({ ...PLACE, carriesAccess: false }, "pupils.admit", "2026-12-26")).toBe(true);
+    expect(placeGives({ ...PLACE, key: "medical", carriesAccess: false }, "health.manage", "2026-12-26")).toBe(false);
+  });
+});
+
+describe("placeGivesOnOrAfter: whether a place gives its access on a day or any day after it (#967)", () => {
+  const FINANCE: AccessPlace = { key: "finance", isOn: true, carriesAccess: true, from: "2026-12-01", to: null, joinedOn: null, leftOn: null };
+
+  it("counts a place that begins later, or a person who joins later, from the day asked", () => {
+    expect(placeGivesOnOrAfter(FINANCE, "pay.manage", "2026-11-05")).toBe(true);
+    expect(placeGivesOnOrAfter({ ...FINANCE, from: "2026-06-01", joinedOn: "2026-11-20" }, "pay.manage", "2026-11-05")).toBe(true);
+    expect(placeGivesOnOrAfter(FINANCE, "health.manage", "2026-11-05")).toBe(false);
+  });
+
+  it("gives nothing once the place's last day or the person's last day at school is before the day asked, nor when it never covers a day", () => {
+    expect(placeGivesOnOrAfter({ ...FINANCE, from: "2026-06-01", to: "2026-11-30" }, "pay.manage", "2026-12-01")).toBe(false);
+    expect(placeGivesOnOrAfter({ ...FINANCE, from: "2026-06-01", leftOn: "2026-11-30" }, "pay.manage", "2026-12-01")).toBe(false);
+    expect(placeGivesOnOrAfter({ ...FINANCE, to: "2026-12-31", joinedOn: "2027-01-05" }, "pay.manage", "2026-11-05")).toBe(false);
+    expect(placeGivesOnOrAfter({ ...FINANCE, carriesAccess: false }, "pay.manage", "2026-11-05")).toBe(false);
+    expect(placeGivesOnOrAfter({ ...FINANCE, isOn: false }, "pay.manage", "2026-11-05")).toBe(false);
   });
 });

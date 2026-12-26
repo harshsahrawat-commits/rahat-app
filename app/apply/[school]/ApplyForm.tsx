@@ -51,6 +51,7 @@ import {
   ACCEPT,
   DOCUMENT_KINDS,
   DOCUMENTS_BUCKET,
+  asTaken,
   fileProblem,
   kindsFor,
   MAX_FILES,
@@ -230,7 +231,8 @@ export default function ApplyForm({
     goTo(steps[stepIndex + 1]!);
   }
 
-  function addFile(kind: DocumentKind, file: File) {
+  function addFile(kind: DocumentKind, chosen: File) {
+    const file = asTaken(chosen);
     const why = fileProblem(file);
     setFileProblems((p) => ({ ...p, [kind]: why ? copy.documents.problems[why] : undefined }));
     if (why) return;
@@ -389,7 +391,6 @@ export default function ApplyForm({
         main: draft.main,
         signIn: draft.signIn,
         address: draft.address,
-        locality: draft.locality,
         pincode: draft.pincode,
         // The same home: the locality chosen for points too.
         entry: { ...fresh.entry, localityId: draft.entry.localityId, localityTyped: draft.entry.localityTyped },
@@ -625,10 +626,6 @@ export default function ApplyForm({
         {step === "home" ? (
           <>
             <TextAreaField id={id("address")} label={copy.home.address} hint={copy.home.addressHint} rows={3} value={draft.address} onChange={(e) => set({ address: e.target.value })} error={problem("address")} />
-            {/* An entry-level form asks the locality on "Your points", from the school's list. */}
-            {isEntry(klass) && asksLocality(klass.scheme) ? null : (
-              <TextField id={id("locality")} label={copy.home.locality} optional={copy.child.optional} hint={copy.home.localityHint} value={draft.locality} onChange={(e) => set({ locality: e.target.value })} error={problem("locality")} />
-            )}
             <TextField id={id("pincode")} label={copy.home.pincode} inputMode="numeric" autoComplete="postal-code" value={draft.pincode} onChange={(e) => set({ pincode: e.target.value })} error={problem("pincode")} width="w-full sm:max-w-[10rem]" />
           </>
         ) : null}
@@ -677,7 +674,6 @@ export default function ApplyForm({
                 </div>
               </>
             ) : null}
-            <TextAreaField id={id("latestRecord")} label={copy.schooling.latestRecord} hint={copy.schooling.latestRecordHint} rows={2} value={draft.latestRecord} onChange={(e) => set({ latestRecord: e.target.value })} error={problem("latestRecord")} />
             {asksClassX(klass) ? (
               <fieldset className="flex min-w-0 flex-col gap-4 rounded-md border border-border p-4">
                 <legend className="px-1 text-[18px] font-medium text-text">{copy.schooling.classX.heading}</legend>
@@ -750,15 +746,6 @@ export default function ApplyForm({
 
         {step === "finish" ? (
           <>
-            <section className="flex flex-col gap-4" aria-labelledby={id("ids")}>
-              <h3 id={id("ids")} className="text-[18px] font-medium text-text">
-                {copy.finish.heading}
-              </h3>
-              <p className="-mt-2 text-[15px] leading-[1.55] text-muted">{copy.finish.intro}</p>
-              <Identifier field="apaarId" label={copy.finish.apaar} hint={copy.finish.apaarHint} value={draft.apaarId} declined={draft.apaarDeclined} copy={copy} problem={problem("apaarId")} onValue={(v) => set({ apaarId: v })} onDeclined={(v) => set({ apaarDeclined: v })} />
-              <Identifier field="pen" label={copy.finish.pen} hint={copy.finish.penHint} value={draft.pen} declined={draft.penDeclined} copy={copy} problem={problem("pen")} onValue={(v) => set({ pen: v })} onDeclined={(v) => set({ penDeclined: v })} />
-              <Identifier field="aadhaar" label={copy.finish.aadhaar} hint={copy.finish.aadhaarHint} value={draft.aadhaar} declined={draft.aadhaarDeclined} copy={copy} problem={problem("aadhaar")} onValue={(v) => set({ aadhaar: v })} onDeclined={(v) => set({ aadhaarDeclined: v })} />
-            </section>
             {klass && session ? (
               <div className="rounded-md border border-border bg-surface p-4 text-[18px] leading-[1.55] text-text">
                 <p>{copy.finish.reviewFor([draft.firstName.trim(), draft.lastName.trim()].filter(Boolean).join(" "), klass.name, session.name)}</p>
@@ -774,6 +761,20 @@ export default function ApplyForm({
                 {copy.finish.declare}
               </CheckChip>
               {problem("declared") ? <p className="text-[15px] text-primary-hover">{problem("declared")}</p> : null}
+            </div>
+            <div id={id("consent")} tabIndex={-1} className="focus:outline-none flex flex-col gap-1.5">
+              <CheckChip checked={draft.consent} onChange={() => set({ consent: !draft.consent })} readOnly={sending}>
+                {copy.finish.consent(page.school.name)}
+              </CheckChip>
+              {problem("consent") ? <p className="text-[15px] text-primary-hover">{problem("consent")}</p> : null}
+              <details className="text-[15px] leading-[1.55] text-text">
+                <summary className="cursor-pointer underline underline-offset-4 decoration-muted/60">{copy.finish.dataUse.label}</summary>
+                <ul className="mt-2 flex flex-col gap-1.5">
+                  {[...copy.finish.dataUse.lines, ...(isEntry(klass) ? [copy.finish.dataUse.published] : [])].map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </details>
             </div>
           </>
         ) : null}
@@ -979,44 +980,6 @@ function PersonChoice({
         />
       )}
       {problem ? <p className="mt-1.5 text-[15px] text-primary-hover">{problem}</p> : null}
-    </div>
-  );
-}
-
-/** An optional identity number, with "Rather not say". */
-function Identifier({
-  field,
-  label,
-  hint,
-  value,
-  declined,
-  copy,
-  problem,
-  onValue,
-  onDeclined,
-}: {
-  field: Field;
-  label: string;
-  hint: string;
-  value: string;
-  declined: boolean;
-  copy: Copy;
-  problem: string | null;
-  onValue: (v: string) => void;
-  onDeclined: (v: boolean) => void;
-}): ReactNode {
-  return (
-    <div className="flex flex-col gap-2">
-      {declined ? (
-        <p className="text-[15px] font-medium text-text">{label}</p>
-      ) : (
-        <TextField id={id(field)} label={label} optional={copy.child.optional} hint={hint} inputMode="numeric" autoComplete="off" value={value} onChange={(e) => onValue(e.target.value)} error={problem} />
-      )}
-      <div>
-        <CheckChip checked={declined} onChange={() => onDeclined(!declined)}>
-          {copy.finish.decline}
-        </CheckChip>
-      </div>
     </div>
   );
 }

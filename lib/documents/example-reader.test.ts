@@ -10,14 +10,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * answer is made a layout in example-layout.ts.
  */
 
-const { mockParse, MockAPIError } = vi.hoisted(() => {
+const { mockCreate, MockAPIError } = vi.hoisted(() => {
   class MockAPIError extends Error {}
-  return { mockParse: vi.fn(), MockAPIError };
+  return { mockCreate: vi.fn(), MockAPIError };
 });
 vi.mock("@anthropic-ai/sdk", () => {
   class Anthropic {
     static APIError = MockAPIError;
-    messages = { parse: mockParse };
+    messages = { create: mockCreate };
   }
   return { default: Anthropic, AnthropicError: MockAPIError };
 });
@@ -79,11 +79,11 @@ describe("reading a card", () => {
   it("asks nothing without a key", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     expect(await readExampleCard(PDF)).toEqual({ ok: false, reason: "no_key" });
-    expect(mockParse).not.toHaveBeenCalled();
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 
   it("makes one call on the card's model (Opus 5.5, the owner's pick) and effort, and returns the reading with the tokens it used", async () => {
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: READING, usage: USAGE });
+    mockCreate.mockResolvedValue({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(READING) }], usage: USAGE });
     expect(EXAMPLE_CARD_MODEL).toBe("claude-opus-5-5");
     expect(await readExampleCard(PDF)).toEqual({
       ok: true,
@@ -91,8 +91,8 @@ describe("reading a card", () => {
       model: "claude-opus-5-5",
       usage: { inputTokens: 5200, outputTokens: 6100 },
     });
-    expect(mockParse).toHaveBeenCalledTimes(1);
-    const request = mockParse.mock.calls[0]![0];
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    const request = mockCreate.mock.calls[0]![0];
     expect(request.model).toBe("claude-opus-5-5");
     expect(request.output_config.effort).toBe("low");
     expect(request.output_config.format).toBeDefined();
@@ -102,33 +102,35 @@ describe("reading a card", () => {
   });
 
   it("reads on another of the compared models, or at another effort, when the by-hand check names one", async () => {
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: READING, usage: USAGE });
+    mockCreate.mockResolvedValue({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(READING) }], usage: USAGE });
     for (const model of EXAMPLE_CARD_CANDIDATES) {
-      mockParse.mockClear();
+      mockCreate.mockClear();
       expect(await readExampleCard(PDF, model)).toMatchObject({ ok: true, model });
-      expect(mockParse.mock.calls[0]![0]).toMatchObject({ model, output_config: { effort: "low" } });
+      expect(mockCreate.mock.calls[0]![0]).toMatchObject({ model, output_config: { effort: "low" } });
     }
     expect(EXAMPLE_CARD_CANDIDATES).toContain(EXAMPLE_CARD_MODEL);
-    mockParse.mockClear();
+    mockCreate.mockClear();
     await readExampleCard(PDF, EXAMPLE_CARD_MODEL, "medium");
-    expect(mockParse.mock.calls[0]![0]).toMatchObject({ model: "claude-opus-5-5", output_config: { effort: "medium" } });
+    expect(mockCreate.mock.calls[0]![0]).toMatchObject({ model: "claude-opus-5-5", output_config: { effort: "medium" } });
     for (const model of EXAMPLE_CARD_CANDIDATES) expect(MODEL_PRICES[model], model).toBeDefined();
   });
 
   it("comes back with a reason when the model declines, the answer doesn't parse, or the call fails", async () => {
-    mockParse.mockResolvedValueOnce({ stop_reason: "refusal", parsed_output: null, usage: USAGE });
+    mockCreate.mockResolvedValueOnce({ stop_reason: "refusal", content: [], usage: USAGE });
     expect(await readExampleCard(PDF)).toEqual({ ok: false, reason: "refused" });
-    mockParse.mockResolvedValueOnce({ stop_reason: "max_tokens", parsed_output: null, usage: USAGE });
+    mockCreate.mockResolvedValueOnce({ stop_reason: "max_tokens", content: [], usage: USAGE });
     expect(await readExampleCard(PDF)).toEqual({ ok: false, reason: "failed" });
-    mockParse.mockRejectedValueOnce(new MockAPIError("overloaded"));
+    mockCreate.mockResolvedValueOnce({ stop_reason: "end_turn", content: [{ type: "text", text: '{"is_card":1}' }], usage: USAGE });
     expect(await readExampleCard(PDF)).toEqual({ ok: false, reason: "failed" });
-    mockParse.mockRejectedValueOnce(new Error("socket hang up"));
+    mockCreate.mockRejectedValueOnce(new MockAPIError("overloaded"));
+    expect(await readExampleCard(PDF)).toEqual({ ok: false, reason: "failed" });
+    mockCreate.mockRejectedValueOnce(new Error("socket hang up"));
     expect(await readExampleCard(PDF)).toEqual({ ok: false, reason: "failed" });
   });
 
   it("comes back with a reason when a photo can't be read", async () => {
     expect(await readExampleCard({ kind: "image", data: Buffer.from("not a picture") })).toEqual({ ok: false, reason: "failed" });
-    expect(mockParse).not.toHaveBeenCalled();
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 });
 
@@ -167,6 +169,12 @@ describe("reading one of the school's other documents", () => {
     expect(prompt).toContain('"son/daughter of", "S/o", "D/o" or "Father\'s name" is child.father');
     expect(prompt).toContain('"studying in Class" is child.class');
     expect(prompt).toContain('"Date of admission" is child.joined');
+    // A transfer certificate's leaving lines are records once the office has recorded the leaving (#749), no longer places left empty.
+    expect(prompt).toContain('"Date on which the pupil\'s name was struck off the rolls", "Date of leaving" or "Date the pupil left the school" is child.left_on');
+    expect(prompt).toContain('"Reason for leaving" is child.leaving_reason');
+    // A character certificate's "from ... to ..." sentence ends on the same recorded last day (#749).
+    expect(prompt).toContain('the two dates of "was a student of this school from ... to ..." are child.joined and child.left_on');
+    expect(prompt).not.toContain("a reason for leaving, the date the child left");
     expect(prompt).toContain("any other date line, such as \"Date:\" or \"Dated\", is card.today");
     // A date a parent or child writes when signing stays empty (#519: a consent form's signature date was filled with today's).
     expect(prompt).toContain("except a date beside a parent's or a child's signature, which they write themselves when they sign, so it stays empty");
@@ -174,14 +182,14 @@ describe("reading one of the school's other documents", () => {
   });
 
   it("makes one call on the documents' model and effort with the kind's instructions", async () => {
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: { is_document: true, blocks: [], unplaced: [] }, usage: USAGE });
+    mockCreate.mockResolvedValue({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ is_document: true, blocks: [], unplaced: [] }) }], usage: USAGE });
     expect(await readExampleDocument(PDF, "letter")).toEqual({
       ok: true,
       reading: { is_document: true, blocks: [], unplaced: [] },
       model: EXAMPLE_DOCUMENT_MODEL,
       usage: { inputTokens: 5200, outputTokens: 6100 },
     });
-    const request = mockParse.mock.calls[0]![0];
+    const request = mockCreate.mock.calls[0]![0];
     expect(request.model).toBe(EXAMPLE_DOCUMENT_MODEL);
     expect(request.output_config.effort).toBe(EXAMPLE_DOCUMENT_EFFORT);
     expect(request.system).toBe(documentPrompt("letter"));
@@ -193,9 +201,9 @@ describe("reading one of the school's other documents", () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     expect(await readExampleDocument(PDF, "form")).toEqual({ ok: false, reason: "no_key" });
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
-    mockParse.mockResolvedValueOnce({ stop_reason: "refusal", parsed_output: null, usage: USAGE });
+    mockCreate.mockResolvedValueOnce({ stop_reason: "refusal", content: [], usage: USAGE });
     expect(await readExampleDocument(PDF, "form")).toEqual({ ok: false, reason: "refused" });
-    mockParse.mockRejectedValueOnce(new Error("socket hang up"));
+    mockCreate.mockRejectedValueOnce(new Error("socket hang up"));
     expect(await readExampleDocument(PDF, "form")).toEqual({ ok: false, reason: "failed" });
   });
 });

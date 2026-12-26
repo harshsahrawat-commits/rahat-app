@@ -3,14 +3,18 @@
  * the owner's answers of 29 October 2026), for every child they have
  * confirmed, across every school:
  *   - a notice that needs the family (Urgent, or "Needs them") is in
- *     "Waiting for you" and the bell until a parent presses Done (with a
- *     deadline) or "I know" (without) on it, an urgent one pinned on top;
- *     with a deadline it enters the bell its "about how many days" before
- *     the deadline, or two days before without them, and an undated one from
- *     the day it was sent;
+ *     "Waiting for you" and the bell, an urgent one pinned on top. With a
+ *     deadline it stays until a parent presses Done on it, and enters the bell
+ *     its "about how many days" before the deadline, or two days before
+ *     without them. With no deadline there is nothing to press on it: it is in
+ *     the bell from the day it was sent, with a quiet Clear beside "Read
+ *     notice", and stays in each parent's own list until that parent clears it
+ *     (Harsh, 22 December 2026, in place of "I know"). Opening it stores
+ *     nothing: Rahat records nothing about when a parent looks at things
+ *     (audit F-076);
  *   - a notice for information is in "For your information" for 30 days, or
  *     until they clear it.
- * The first press counts for the family (migration 20261029180000,
+ * The first press of Done counts for the family (migration 20261029180000,
  * mark_notice_done()). A notice that asked the family for a reply (one
  * child's parents only) carries "Reply" instead: the first reply counts for
  * the family, and once replies close without one it leaves the list. A notice that reached two of the family's children is
@@ -18,6 +22,9 @@
  * A withdrawn notice leaves every list. One its sender reminded the families
  * about (lib/notices/reminder.ts, migration 20261111010000) enters the bell
  * from the day of the reminder, with "Reminded on 12 Nov 2026" on its card.
+ * One its sender closed after its deadline (should-have a46,
+ * lib/notices/closing.ts) needs nothing more from the family: it leaves
+ * "Waiting for you" and the bell, and takes no Done or reply, its words kept.
  *
  * Pure: no Supabase, no React.
  */
@@ -27,7 +34,7 @@ import { addDays } from "@/lib/attendance/register";
 import { formatDate } from "@/lib/dates";
 import { REPLY_LIMIT } from "@/lib/notices/compose";
 import { REMINDER_WORDS, remindedStartsBefore } from "@/lib/notices/reminder";
-import { INFO_DAYS, type InfoItem } from "@/lib/waiting/information";
+import { INFO_COPY, INFO_DAYS, type InfoItem } from "@/lib/waiting/information";
 import { BELL_DAYS, type WaitingItem } from "@/lib/waiting/items";
 
 /** One row of parent_notices(): a notice and one of the parent's children it reached. */
@@ -53,6 +60,9 @@ export type ParentNoticeRow = {
   reminded_at: string | null;
   /** Who withdrew it (migration 20261202170000, #1149); null when its sender did before Rahat kept it. */
   withdrawn_by_name?: string | null;
+  /** When it was closed past its deadline, and by whom (migration 20261223050000, should-have a46). */
+  closed_at?: string | null;
+  closed_by_name?: string | null;
 };
 
 /** Which children and school an item is about: the first child, and every one it reached. */
@@ -76,8 +86,10 @@ export type FamilyNotice = {
   withdrawnByName: string | null;
   /** The children it reached, by name, in the family's order. */
   children: { id: string; name: string }[];
-  /** When a parent pressed Done or "I know", once every child's row is marked; else null. */
+  /** When a parent pressed Done, once every child's row is marked; else null. */
   doneAt: string | null;
+  /** The parent asking cleared it from their own list; set only where that was read (./cleared.ts), and never for a notice Clear is not on. */
+  cleared?: true;
   /** It asked the family for a reply. */
   asksReply: boolean;
   /** The last day to reply, YYYY-MM-DD in India, when it asked for one. */
@@ -86,7 +98,21 @@ export type FamilyNotice = {
   reply: { text: string; at: string } | null;
   /** When its sender reminded the families who hadn't done it, or null. */
   remindedAt: string | null;
+  /** When its sender closed it past its deadline (should-have a46), or null. */
+  closedAt: string | null;
+  /** Who closed it, by name that day; null while it is open. */
+  closedByName: string | null;
 };
+
+/**
+ * Whether the family's Notices page marks it as waiting: by the same rule as
+ * "Waiting for you" (needsFamily) and, for one Clear is on, only while that
+ * list still holds it, so clearing it in the bell takes the mark off the page
+ * behind it at once. `waiting`: the keys in the parent's list, or null while
+ * it isn't known.
+ */
+export const marksWaiting = (n: FamilyNotice, today: string, waiting: ReadonlySet<string> | null) =>
+  needsFamily(n, today) && (waiting === null || !leavesByClear(n) || waiting.has(noticeKey(n.id)));
 
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
@@ -113,12 +139,9 @@ export const PARENT_NOTICE_COPY = {
       information: "For information",
     } satisfies Record<FamilyNotice["level"], string>,
     done: "Done",
-    know: "I know",
     saving: "Saving…",
     doneHint: "Press Done once you've done what it asks. It counts for your whole family.",
-    knowHint: "Press I know once you've read it. It counts for your whole family.",
     doneOn: (day: string) => `Done on ${day}.`,
-    knownOn: (day: string) => `Seen on ${day}.`,
     withdrawn: (name: string, day: string) => `Withdrawn by ${name} on ${day}. Its text is no longer shown.`,
     replyLabel: "Your reply",
     replyHint: (sender: string, day: string) =>
@@ -144,9 +167,10 @@ const LEVELS = new Set(["urgent", "waiting", "information"]);
 /**
  * The family's notices, one each, newest first: each notice's rows for every
  * child it reached folded together, the children named in the family's
- * order (`names`; a child not among them is left out).
+ * order (`names`; a child not among them is left out). `cleared`: the keys
+ * the parent asking cleared from their own list (./cleared.ts).
  */
-export function familyNotices(rows: readonly ParentNoticeRow[], names: ReadonlyMap<string, string>): FamilyNotice[] {
+export function familyNotices(rows: readonly ParentNoticeRow[], names: ReadonlyMap<string, string>, cleared: ReadonlySet<string> = new Set()): FamilyNotice[] {
   const order = [...names.keys()];
   const byNotice = new Map<string, ParentNoticeRow[]>();
   for (const r of rows) {
@@ -176,10 +200,13 @@ export function familyNotices(rows: readonly ParentNoticeRow[], names: ReadonlyM
         withdrawnByName: first.withdrawn_at ? (first.withdrawn_by_name ?? null) : null,
         children,
         doneAt: done,
+        ...(cleared.has(noticeKey(first.notice_id)) && leavesByClear({ dueOn: first.due_on, asksReply: first.asks_reply }) ? { cleared: true as const } : {}),
         asksReply: first.asks_reply,
         repliesCloseOn: first.asks_reply ? first.replies_close_on : null,
         reply: replied ? { text: replied.reply_text!, at: replied.replied_at! } : null,
         remindedAt: first.reminded_at ?? null,
+        closedAt: first.closed_at ?? null,
+        closedByName: first.closed_at ? (first.closed_by_name ?? null) : null,
       };
     })
     .sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt) || a.id.localeCompare(b.id));
@@ -199,26 +226,47 @@ const detailOf = (n: FamilyNotice) =>
 /** The key a notice's item carries, at its school: the same in both lists, so a clear names it. */
 export const noticeKey = (noticeId: string) => `notice:${noticeId}`;
 
-/** Whether the family may still reply to it: it asked, none has, and replies have not closed. */
+/**
+ * Whether a notice leaves the list by Clear, not by an answer: it has no
+ * deadline, so there is no Done to press, and it asks for no reply.
+ */
+export const leavesByClear = (n: Pick<FamilyNotice, "dueOn" | "asksReply">) => n.dueOn === null && !n.asksReply;
+
+/** Whether the family may still reply to it: it asked, none has, replies have not closed, and its sender has not closed it. */
 export const repliesOpen = (n: FamilyNotice, today: string) =>
-  n.asksReply && n.reply === null && n.withdrawnAt === null && n.repliesCloseOn !== null && today <= n.repliesCloseOn;
+  n.asksReply && n.reply === null && n.withdrawnAt === null && n.closedAt === null && n.repliesCloseOn !== null && today <= n.repliesCloseOn;
 
 /**
  * Whether a notice still needs the family: it asks something of them (Urgent
- * or "Needs you"), and no parent has pressed Done or "I know" on it, or, if
- * it asked for a reply, replied while replies are open. A withdrawn notice
- * needs nothing.
+ * or "Needs you"), and no parent has pressed Done on it, or, if it asked for
+ * a reply, replied while replies are open. One with no deadline needs a parent
+ * until that parent clears it. A withdrawn notice, or one its sender closed
+ * after its deadline, needs nothing.
  */
 export function needsFamily(n: FamilyNotice, today: string): boolean {
   return (
-    n.withdrawnAt === null && n.level !== "information" && n.doneAt === null && (!n.asksReply || repliesOpen(n, today))
+    n.withdrawnAt === null &&
+    n.closedAt === null &&
+    n.level !== "information" &&
+    n.doneAt === null &&
+    !n.cleared &&
+    (!n.asksReply || repliesOpen(n, today))
   );
 }
 
 /**
+ * Whether the notice's page still shows its level ("Needs you", "Urgent") in
+ * its side panel: not on a withdrawn notice, nor on one its sender closed
+ * before the family did it, whose page says it no longer needs anything from
+ * them (decision 11, should-have a46).
+ */
+export const levelShown = (n: FamilyNotice) => n.withdrawnAt === null && (n.closedAt === null || n.doneAt !== null);
+
+/**
  * The notices waiting for the family: those that need them, until a parent
- * presses Done or "I know", or replies to one that asked; one that asked and
- * whose replies closed without one is no longer waiting.
+ * presses Done, or replies to one that asked; one that asked and whose
+ * replies closed without one is no longer waiting. One with no deadline
+ * carries Clear beside "Read notice" instead.
  */
 export function parentNoticeWaiting(notices: readonly FamilyNotice[], today: string): (WaitingItem & NoticeWhose)[] {
   return notices
@@ -238,7 +286,9 @@ export function parentNoticeWaiting(notices: readonly FamilyNotice[], today: str
         urgent: n.level === "urgent",
         ...(startsBefore !== undefined ? { startsBefore } : {}),
         href: `/parent/notices/${n.id}`,
-        action: n.asksReply ? PARENT_NOTICE_COPY.reply : PARENT_NOTICE_COPY.action,
+        ...(leavesByClear(n)
+          ? { action: INFO_COPY.clear, clears: true, alsoOpens: PARENT_NOTICE_COPY.action }
+          : { action: n.asksReply ? PARENT_NOTICE_COPY.reply : PARENT_NOTICE_COPY.action }),
         ...whoseOf(n),
       };
     });

@@ -77,6 +77,8 @@ describe("POST /api/parent/notices/[noticeId]/reply", () => {
       ["notice_reply_closed", "Replies to this notice have closed."],
       ["notice_already_replied", "Your family has already replied."],
       ["notice_withdrawn", "This notice was withdrawn."],
+      // Closed by its sender after its deadline (decision 11, should-have a46).
+      ["notice_closed", "This notice was closed, so it no longer takes answers."],
     ]) {
       signedIn({ ...MINE, "rpc.reply_to_notice": { error: { code: "23514", hint, message: "x" } } });
       const res = await POST(req({ text: "Yes" }), params(NOTICE));

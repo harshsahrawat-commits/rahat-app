@@ -145,11 +145,11 @@ ${DOCUMENT_RECORDS}
 
 Placing records:
 - Put a record wherever the document has a place to fill: a blank line or dots inside a sentence ("This is to certify that ________ son/daughter of ________ is a bonafide student of Class ____"), the blank after a label, an empty cell, or, on a filled document, where that child's details are. A record inside a sentence is a run between the sentence's printed words.
-- Use a record only when the document's words clearly mean it. "Name of the student" is child.name; "son/daughter of", "S/o", "D/o" or "Father's name" is child.father; "Mother's name" is child.mother; "Parent's/Guardian's name" is child.guardians; "studying in Class" is child.class and "Class and Section" is child.class_section; "Date of admission" is child.joined; "Date of birth" is child.date_of_birth (Rahat writes a date in words, as "4 March 2015"); "Certificate No.", "Ref. No." or "Circular No." is card.number; "Date of issue" is card.date; any other date line, such as "Date:" or "Dated", is card.today, except a date beside a parent's or a child's signature, which they write themselves when they sign, so it stays empty; "Session" or "Academic year" is card.session; the school's name inside the document's words is card.school; the principal's name is card.principal.
+- Use a record only when the document's words clearly mean it. "Name of the student" is child.name; "son/daughter of", "S/o", "D/o" or "Father's name" is child.father; "Mother's name" is child.mother; "Parent's/Guardian's name" is child.guardians; "studying in Class" is child.class and "Class and Section" is child.class_section; "Date of admission" is child.joined; "Date on which the pupil's name was struck off the rolls", "Date of leaving" or "Date the pupil left the school" is child.left_on and "Reason for leaving" is child.leaving_reason; the two dates of "was a student of this school from ... to ..." are child.joined and child.left_on; "Date of birth" is child.date_of_birth (Rahat writes a date in words, as "4 March 2015"); "Certificate No.", "Ref. No." or "Circular No." is card.number; "Date of issue" is card.date; any other date line, such as "Date:" or "Dated", is card.today, except a date beside a parent's or a child's signature, which they write themselves when they sign, so it stays empty; "Session" or "Academic year" is card.session; the school's name inside the document's words is card.school; the principal's name is card.principal.
 - Words that change with the child, such as "son/daughter", "he/she" or "his/her", stay as printed: Rahat has no record for them.
 - Lists: only when the document has a table with one row per subject, write a single row with the subject records in their columns (subjects.name, then subjects.marks, subjects.grade, subjects.remark as the columns show). Rahat repeats that row for each of the child's subjects. Do the same for assessments (one row per test) and areas of learning (one row per area).
 - Never copy one child's details into the layout: no names, numbers, dates, marks, grades, remarks, amounts or signatures from a filled document. Put the record there, or leave the place empty.
-- When a place has no record that fits, such as a fee amount, a reason for leaving, the date the child left, conduct, a photograph, or a place for a parent to write, tick or sign, keep its label and leave the place empty, and list it in unplaced with reason no_record. Do not list a place for the school's own signature or stamp.
+- When a place has no record that fits, such as a fee amount, conduct, a photograph, or a place for a parent to write, tick or sign, keep its label and leave the place empty, and list it in unplaced with reason no_record. Do not list a place for the school's own signature or stamp.
 - When you are not sure which record a place is, leave it empty and list it in unplaced with reason unsure, naming the record it might be in maybe. Never guess.
 
 unplaced: every place to fill that you left empty. label is the document's own words for it, as printed. block is the position of its block in your blocks list, counting from 0, or -1. maybe is a record key, or none. note is one short sentence in plain English for the admin, under 120 characters, saying where it is and what it is.
@@ -220,18 +220,22 @@ async function readPage<S extends z.ZodType>(
   try {
     const content = await blocks();
     const client = new Anthropic({ timeout: 270_000, maxRetries: 0 });
-    const response = await client.messages.parse({
+    // create(), not parse(): a declined answer need not fit the shape, and parse()
+    // would throw on it before the stop reason could be read (#508).
+    const format = zodOutputFormat(schema);
+    const response = await client.messages.create({
       model,
       max_tokens: MAX_TOKENS,
       system,
       messages: [{ role: "user", content }],
-      output_config: { effort, format: zodOutputFormat(schema) },
+      output_config: { effort, format },
     });
     if (response.stop_reason === "refusal") return { ok: false, reason: "refused" };
-    if (!response.parsed_output) return { ok: false, reason: "failed" };
+    const answer = response.content.find((block) => block.type === "text");
+    if (!answer) return { ok: false, reason: "failed" };
     return {
       ok: true,
-      reading: response.parsed_output as z.infer<S>,
+      reading: format.parse(answer.text) as z.infer<S>,
       model,
       usage: { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens },
     };

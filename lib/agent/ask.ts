@@ -37,7 +37,7 @@
  */
 
 import { readMenuReach } from "@/app/[school]/menu-reach";
-import { opensPage } from "@/app/[school]/quick-links";
+import { opensPages } from "@/app/[school]/quick-links";
 import { todayInIndia } from "@/lib/attendance/register";
 import { can } from "@/lib/permissions/check";
 import { isAdminRole } from "@/lib/roles";
@@ -49,11 +49,11 @@ import { supabaseCardStore } from "./card-records";
 import { changeRuntime } from "./changes/carry-out";
 import { parentBriefing, staffBriefing } from "./briefing";
 import { supabaseRecords } from "./records";
-import { matchPage, mayNamePage } from "./pages";
+import { matchPage, mayNamePage, mayReply } from "./pages";
 import { readOpenOffers } from "./skill-offers-read";
 import { readShelf, readSkillInUse, readSkillVersion } from "./skills-read";
 import type { Asker, SocketDeps } from "./socket";
-import { staffToolContext, staffTools, type AnyRahatTool } from "./tools";
+import { schoolSetUpTools, staffToolContext, staffTools, type AnyRahatTool } from "./tools";
 import { screenNote } from "./tools/documents";
 import type { ServerSupabase } from "./tools/context";
 import { parentToolContext, parentTools } from "./tools/parents";
@@ -67,9 +67,12 @@ type StaffAsking = {
   db: ServerSupabase;
   /**
    * Whether the person admits children (pupils.admit) by their own place in the school, for the answers Rahat drafts for the
-   * office (prepare-answers.ts): the admin may admit children but is not asked to, so gets no drafts (#1025).
+   * office (prepare-answers.ts): the admin may admit children but is not asked to, so gets no drafts (#1025),
+   * unless nobody else in the Office can act (#1826).
    */
   admits: boolean;
+  /** The names of School set-up's tools, whose changes Fit my school's reading may propose (lib/fit/reading.ts). */
+  setUp: ReadonlySet<string>;
 };
 
 export async function staffAsker(slug: string, place: string | null = null): Promise<StaffAsking | { ok: false; refusal: StaffRefusal }> {
@@ -131,14 +134,14 @@ export async function presentAsker(
 async function staffAsking(actor: StaffActor, userId: string, o: { present: boolean; place?: string | null }): Promise<StaffAsking> {
   const asker: Asker = { userId, schoolId: actor.schoolId, side: "staff", staffId: actor.staffId };
   const ctx = staffToolContext(actor.supabase, { id: actor.schoolId, slug: actor.slug }, todayInIndia(), { admin: isAdminRole(actor.role), codes: actor.codes }, userId, o.place ?? null);
-  const pages: SocketDeps["pages"] = async (question) => {
-    // Every question is tried, so one too long to name a page reads nothing.
-    if (!mayNamePage(question)) return null;
+  const pages: SocketDeps["pages"] = async (question, after) => {
+    // Every question is tried, so one too long to name a page, or to answer Rahat's "Which Section?", reads nothing.
+    if (!mayNamePage(question) && !(after && mayReply(question))) return null;
     const [sections, reach] = await Promise.all([
       ctx.sections(),
       readMenuReach(actor.supabase, { schoolId: actor.schoolId, userId, role: actor.role, codes: actor.codes, today: ctx.today }),
     ]);
-    return matchPage(question, { school: actor.slug, sections, reach, opens: (screen, sectionId) => opensPage(actor, screen, sectionId) });
+    return matchPage(question, { school: actor.slug, sections, reach, after, opens: (screen, sectionIds) => opensPages(actor, screen, sectionIds) });
   };
   const setAtOnce: SocketDeps["setAtOnce"] = async (cardId) => {
     const answer = await decideCard(
@@ -167,6 +170,7 @@ async function staffAsking(actor: StaffActor, userId: string, o: { present: bool
     db: actor.supabase,
     // A failed read drafts nothing on this visit; the next visit asks again.
     admits: can({ codes: await ownCodes(actor).catch(() => []) }, "pupils.admit"),
+    setUp: new Set(schoolSetUpTools(ctx).map((t) => t.name)),
   };
 }
 

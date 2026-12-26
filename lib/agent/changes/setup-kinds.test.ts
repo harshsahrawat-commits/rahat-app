@@ -7,19 +7,21 @@ import {
   ABILITY_CODES,
   ABILITY_ENDED_LINE,
   ABILITY_STAYS_LINE,
+  AbilityGive,
   changeKindChange,
   endAbilityChange,
   giveAbilityChange,
   KIND_CODES,
   kindInUseChange,
   makeKindChange,
+  OFFICE_STILL_ADMITS_LINE,
   NOTHING_TICKED_LINE,
   REACH_WORDS,
   resetKindChange,
   SETUP_KIND_CHANGES,
+  SETUP_KIND_SUMMARIES,
   ticked,
   ticksFor,
-  type AbilityGive,
   type KindChange,
   type KindMake,
   type KindReset,
@@ -52,6 +54,8 @@ const CHANGE: KindChange = {
   noSignIn: false,
   holders: 2,
 };
+/** The Office kind with "admit children" unticked. */
+const NO_ADMIT: KindChange = { ...CHANGE, ticks: ticksFor(OFFICE_CODES.filter((c) => c !== "pupils.admit")) };
 const RESET: KindReset = {
   schoolId: SCHOOL,
   kindId: uid(32),
@@ -105,11 +109,13 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     expect(KIND_CODES).toContain("fees.manage");
     // Built since payments (docs/fees.md part 4), "Keep fees" is given to one person for the whole school only (staff_abilities_fees_whole_school).
     expect(ABILITY_CODES).toContain("fees.manage");
-    expect(ABILITY_CODES).not.toContain("transport.manage");
+    // So is "Keep transport", built since the Transport pages (docs/transport.md part 2).
+    expect(ABILITY_CODES).toContain("transport.manage");
+    expect(ABILITY_CODES).not.toContain("library.manage");
     expect(ABILITY_CODES).toContain("health.see");
     expect(makeKindChange.schema.safeParse({ ...MAKE, ticks: [...MAKE.ticks, { code: "setup.manage", on: true }] }).success).toBe(false);
     expect(giveAbilityChange.schema.safeParse({ ...GIVE, code: "staff.manage" }).success).toBe(false);
-    expect(giveAbilityChange.schema.safeParse({ ...GIVE, code: "transport.manage" }).success).toBe(false);
+    expect(giveAbilityChange.schema.safeParse({ ...GIVE, code: "library.manage" }).success).toBe(false);
     // Where it applies is whole: Classes for classes, a Section for section.
     expect(giveAbilityChange.schema.safeParse({ ...GIVE, scope: "classes" }).success).toBe(false);
     expect(giveAbilityChange.schema.safeParse({ ...GIVE, scope: "section" }).success).toBe(false);
@@ -147,6 +153,10 @@ describe("School set-up's cards for kinds of account and abilities", () => {
       REACH_WORDS.own,
       "The one person on it gets this at once.",
     ]);
+    // Unticking "admit children" takes nothing from anyone in the Office, so the card says so (Harsh, 26 December 2026), and only then.
+    expect(changeKindChange.lines(NO_ADMIT)).toContain(OFFICE_STILL_ADMITS_LINE);
+    expect(resetKindChange.lines({ ...RESET, before: { ...RESET.before, codes: ["pupils.admit"] }, codes: [] })).toContain(OFFICE_STILL_ADMITS_LINE);
+    expect(changeKindChange.lines(CHANGE)).not.toContain(OFFICE_STILL_ADMITS_LINE);
     expect(resetKindChange.lines(RESET)[0]).toBe("Teacher goes back to Rahat's default ticks");
     expect(resetKindChange.lines(RESET)).toContain(REACH_WORDS.own);
     expect(resetKindChange.lines(RESET)).toContain("Its name and description stay as the school wrote them.");
@@ -163,6 +173,90 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     expect(giveAbilityChange.lines({ ...GIVE, given: false, scope: "classes", classIds: [uid(11), uid(12)], classNames: ["Class I", "Class II"] })[0]).toBe(
       "Sunita Teacher Test can no longer see children's health information in Class I and Class II, from 9 Nov 2026",
     );
+    // #967: taken away from what a place in Finance gives, the card names the place, never the kind, which gives no such thing.
+    expect(giveAbilityChange.lines({ ...GIVE, code: "pay.manage", given: false, through: "Accounts office" })).toEqual([
+      "Sunita Teacher Test can no longer look after salaries: see every employee's pay and record each month's across the school, from 9 Nov 2026",
+      "Their place in Accounts office gives it; this takes it away for them alone.",
+      ABILITY_STAYS_LINE,
+    ]);
+    expect(giveAbilityChange.lines({ ...GIVE, given: false })[1]).toBe("Their kind of account gives it; this takes it away for them alone.");
+    // #1626's review: taking away what Medical gives says it goes through that place, and names what else lets the person
+    // see health information without working out whose children that leaves; the line kept once approved says the same.
+    const MEDICAL = { ...GIVE, code: "health.manage", given: false, through: "Medical" } as const;
+    expect(giveAbilityChange.lines({ ...MEDICAL, person: "Omkar Office Test" })).toEqual([
+      "Omkar Office Test can no longer see or record children's health information through their place in Medical across the school, from 9 Nov 2026",
+      "Their place in Medical gives it; this takes it away for them alone.",
+      ABILITY_STAYS_LINE,
+    ]);
+    expect(giveAbilityChange.lines({ ...MEDICAL, seenAlsoBy: "their kind of account (Teacher)" })).toEqual([
+      "Sunita Teacher Test can no longer see or record children's health information through their place in Medical across the school, from 9 Nov 2026",
+      "Their place in Medical gives it; this takes it away for them alone.",
+      "Seeing children's health information also comes from their kind of account (Teacher), and this leaves that as it is.",
+      ABILITY_STAYS_LINE,
+    ]);
+    expect(SETUP_KIND_SUMMARIES.give({ ...MEDICAL, seenAlsoBy: "their kind of account (Teacher)" })).toBe(
+      "Sunita Teacher Test can no longer see or record children's health information through their place in Medical across the school from 9 Nov 2026",
+    );
+    // Taking away only seeing it (health.see) from someone who also records it names what lets them record it.
+    const SEE = { ...GIVE, given: false } as const;
+    expect(giveAbilityChange.lines({ ...SEE, managedAlsoBy: "their place in Medical" })).toEqual([
+      "Sunita Teacher Test can no longer see children's health information across the school, from 9 Nov 2026",
+      "Their kind of account gives it; this takes it away for them alone.",
+      "Seeing and recording children's health information also comes from their place in Medical, and this leaves that as it is: take that away too to stop it.",
+      ABILITY_STAYS_LINE,
+    ]);
+    expect(SETUP_KIND_SUMMARIES.give(SEE)).toBe("Sunita Teacher Test can no longer see children's health information across the school from 9 Nov 2026");
+    // What else lets them see goes only on a take-away of what Medical gives; what else lets them record, only on a
+    // take-away of seeing; neither on a card that gives.
+    expect(AbilityGive.safeParse({ ...MEDICAL, seenAlsoBy: "their kind of account (Teacher)" }).success).toBe(true);
+    expect(AbilityGive.safeParse({ ...MEDICAL, given: true, seenAlsoBy: "their kind of account (Teacher)" }).success).toBe(false);
+    expect(AbilityGive.safeParse({ ...MEDICAL, through: undefined, seenAlsoBy: "their kind of account (Teacher)" }).success).toBe(false);
+    expect(AbilityGive.safeParse({ ...SEE, seenAlsoBy: "their kind of account (Teacher)" }).success).toBe(false);
+    expect(AbilityGive.safeParse({ ...SEE, managedAlsoBy: "their place in Medical" }).success).toBe(true);
+    expect(AbilityGive.safeParse({ ...GIVE, managedAlsoBy: "their place in Medical" }).success).toBe(false);
+    expect(AbilityGive.safeParse({ ...MEDICAL, managedAlsoBy: "their place in Medical" }).success).toBe(false);
+    // #1626's third review: an ability of their own or a school's own kind that gives health.manage only shows children's
+    // health information (schools_i_record_health(), 20261221200000), so the card says "seeing" for it, never "recording".
+    expect(giveAbilityChange.lines({ ...SEE, managedAlsoBy: "their place in Medical", managedSeenBy: "an ability given to them on its own" })).toEqual([
+      "Sunita Teacher Test can no longer see children's health information across the school, from 9 Nov 2026",
+      "Their kind of account gives it; this takes it away for them alone.",
+      "Seeing and recording children's health information also comes from their place in Medical, and this leaves that as it is: take that away too to stop it.",
+      "Seeing children's health information also comes from an ability given to them on its own (health.manage), and this leaves that as it is.",
+      ABILITY_STAYS_LINE,
+    ]);
+    expect(AbilityGive.safeParse({ ...SEE, managedSeenBy: "their kind of account (Nurse aide)" }).success).toBe(true);
+    expect(AbilityGive.safeParse({ ...GIVE, managedSeenBy: "their kind of account (Nurse aide)" }).success).toBe(false);
+    expect(AbilityGive.safeParse({ ...MEDICAL, managedSeenBy: "an ability given to them on its own" }).success).toBe(false);
+    // Part 54's review of #1582: See salaries (pay.see) and looking after salaries (pay.manage) each show every
+    // employee's payslips, so a card that takes one away while the other stays never says they no longer see them, and
+    // names what still shows them.
+    const PAY = { ...GIVE, person: "Tarun Teacher Test", code: "pay.manage", given: false, through: "Finance" } as const;
+    expect(giveAbilityChange.lines({ ...PAY, paySeenAlsoBy: "an ability given to them on its own" })).toEqual([
+      "Tarun Teacher Test can no longer record each month's salaries across the school, from 9 Nov 2026",
+      "Their place in Finance gives it; this takes it away for them alone.",
+      "Seeing every employee's payslips also comes from an ability given to them on its own (pay.see), and this leaves that as it is.",
+      ABILITY_STAYS_LINE,
+    ]);
+    expect(SETUP_KIND_SUMMARIES.give({ ...PAY, paySeenAlsoBy: "an ability given to them on its own" })).toBe(
+      "Tarun Teacher Test can no longer record each month's salaries across the school from 9 Nov 2026",
+    );
+    // With nothing else showing them, the card says what goes, as before.
+    expect(giveAbilityChange.lines(PAY)[0]).toBe("Tarun Teacher Test can no longer look after salaries: see every employee's pay and record each month's across the school, from 9 Nov 2026");
+    const SEE_PAY = { ...GIVE, person: "Tarun Teacher Test", code: "pay.see", given: false } as const;
+    expect(giveAbilityChange.lines({ ...SEE_PAY, paidAlsoBy: "their place in Finance" })).toEqual([
+      "Tarun Teacher Test no longer has See salaries across the school, from 9 Nov 2026",
+      "Their kind of account gives it; this takes it away for them alone.",
+      "Every employee's payslips still show through their place in Finance, which lets them look after salaries (pay.manage), and this leaves that as it is: take that away too to stop it.",
+      ABILITY_STAYS_LINE,
+    ]);
+    // What else shows the payslips goes only on a take-away of the other tick, never on a card that gives.
+    expect(AbilityGive.safeParse({ ...PAY, paySeenAlsoBy: "their kind of account (Teacher)" }).success).toBe(true);
+    expect(AbilityGive.safeParse({ ...PAY, through: undefined, paySeenAlsoBy: "their kind of account (Teacher)" }).success).toBe(true);
+    expect(AbilityGive.safeParse({ ...PAY, given: true, through: undefined, paySeenAlsoBy: "their kind of account (Teacher)" }).success).toBe(false);
+    expect(AbilityGive.safeParse({ ...SEE_PAY, paySeenAlsoBy: "their kind of account (Teacher)" }).success).toBe(false);
+    expect(AbilityGive.safeParse({ ...SEE_PAY, paidAlsoBy: "their place in Finance" }).success).toBe(true);
+    expect(AbilityGive.safeParse({ ...SEE_PAY, given: true, paidAlsoBy: "their place in Finance" }).success).toBe(false);
+    expect(AbilityGive.safeParse({ ...PAY, paidAlsoBy: "their place in Finance" }).success).toBe(false);
     expect(endAbilityChange.lines(END)).toEqual([
       "Sunita Teacher Test's ability ends: Given: see children's health information, across the school",
       "Its last day is 5 Nov 2026; it has held since 1 Apr 2026.",

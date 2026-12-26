@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { documentPdfHref, fetchDocuments, fetchTransferPackage, signedCopyHref } from "./parent-api";
+import { documentPdfHref, fetchDocuments, fetchTransferPackage, paperSlipHref, signedCopyHref } from "./parent-api";
 import { answersLine, correctionLine, documentLine, signedLine, type ChildDocuments, type SignedCopyRow } from "./documents-view";
 import type { Loaded } from "./parent-view";
 import { PARENT_COPY } from "./copy";
@@ -24,7 +24,7 @@ const LINK = "inline-flex min-h-[44px] items-center text-[16px] text-primary und
  * documents-view.ts; this component fetches and draws.
  *
  * For a leaving child, the school transfer package comes first (L8c of
- * docs/leaving-plan.md, Part 7): "Aarav's school transfer package: 4 of 5
+ * docs/leaving-plan.md, Part 7): "Aarav's school transfer package: 3 of 4
  * ready", and "Download package", which fetches the ready
  * documents the family sees below and joins them into one PDF in the browser,
  * as the report cards' "Download all" does
@@ -78,11 +78,12 @@ export default function DocumentsSection({ studentId, childName }: { studentId: 
               <ul className="mt-5 divide-y divide-border border-y border-border">
                 {result.value.documents.map((doc) => {
                   const replaced = doc.replacedBy !== null;
+                  const muted = replaced || !doc.stands;
                   const correction = correctionLine(doc);
                   return (
                     <li key={doc.id} className={`flex flex-wrap items-center gap-x-6 gap-y-2 py-4 ${replaced ? "pl-6 sm:pl-10" : ""}`}>
                       <div className="min-w-0 flex-1">
-                        <p className={`text-[18px] leading-[1.4] ${replaced ? "text-muted" : "text-text"}`}>
+                        <p className={`text-[18px] leading-[1.4] ${muted ? "text-muted" : "text-text"}`}>
                           {doc.title}
                           {replaced ? <span className="ml-3 rounded-sm border border-border px-1.5 py-0.5 text-[13px] text-muted">{COPY.replacedTag}</span> : null}
                         </p>
@@ -208,9 +209,16 @@ function SignedForms({ studentId, signed }: { studentId: string; signed: readonl
                 <p className="mt-1 text-muted text-[15px] tabular-nums">{signedLine(copy)}</p>
                 {answers ? <p className="mt-0.5 text-muted text-[15px]">{answers}</p> : null}
               </div>
-              <a href={signedCopyHref(studentId, copy.id)} className={LINK}>
-                {SIGNED.downloadCopy}
-              </a>
+              {copy.paper ? (
+                // The photo of the slip signed in ink, as the school recorded it (a80).
+                <a href={paperSlipHref(studentId, copy.id)} className={LINK}>
+                  {SIGNED.downloadPhoto}
+                </a>
+              ) : (
+                <a href={signedCopyHref(studentId, copy.id)} className={LINK}>
+                  {SIGNED.downloadCopy}
+                </a>
+              )}
             </li>
           );
         })}

@@ -109,7 +109,7 @@ import { fontStack, type DocumentFont } from "@/lib/documents/fonts";
 import type { LetterheadView } from "@/lib/documents/look";
 import type { Highlight } from "@/lib/documents/editor/highlights";
 import { RAHAT_WRITING, RAHAT_WROTE, type WritingDetail, type WroteDetail } from "@/lib/documents/rahat-writes";
-import { replaceableOf, type Replaceable } from "@/lib/documents/corrections";
+import { namesCorrecting, replaceableOf, type Replaceable } from "@/lib/documents/corrections";
 import { ISSUE_KINDS } from "@/lib/documents/issue";
 import type { IssueEntry, IssueStart } from "@/lib/documents/issued";
 import type { Colleague, DocumentView, VersionEntry } from "@/lib/documents/reads";
@@ -169,6 +169,7 @@ export default function DocumentPage({
   mentionable = [],
   signers,
   signingSuggestion = null,
+  requestNote = "",
   font,
   letterhead,
   headingColour = null,
@@ -193,6 +194,8 @@ export default function DocumentPage({
   signers: Colleague[];
   /** A leaver's transfer certificate: the signers its Issue panel starts with (S3). */
   signingSuggestion?: SigningSuggestion | null;
+  /** What Request issue's note starts with: who asked for this certificate and what for, when a family did (the office plan's A3). */
+  requestNote?: string;
   font: DocumentFont;
   /** The school's letterhead (School set-up › Documents), drawn where the document places it. */
   letterhead: LetterheadView;
@@ -285,6 +288,9 @@ export default function DocumentPage({
   const [correctingId, setCorrectingId] = useState<string | null>(correcting?.id ?? null);
   // Once it is replaced, or no longer the person's to correct, the line about it goes.
   const correctingNow = mayIssue ? (replaceable.find((x) => x.id === correctingId) ?? null) : null;
+  // The line naming it, and a copy saved from the page, only where a copy could still correct it: never a
+  // relieving letter the person can only read, whose copy is about nobody (namesCorrecting()).
+  const correctingLine = correctingNow && namesCorrecting({ aboutStaff: Boolean(view.staffId), canEdit }) ? correctingNow : null;
   // Everyone else who may edit a document sends it to be issued, unless it waits already, and
   // so does an issuer who may issue only some kinds (each kind has its own tick, migration 20261221230000).
   // A letter about a member of staff (a relieving letter) is never sent to be issued (L11).
@@ -984,10 +990,10 @@ export default function DocumentPage({
         </div>
       ) : null}
 
-      {correctingNow ? (
+      {correctingLine ? (
         <div role="status" className={`${BANNER} bg-primary-tint text-text`}>
           <p className="min-w-0 flex-1">
-            {canEdit ? ISSUE_WORDS.correcting(correctingNow.number) : ISSUE_WORDS.correctingReadOnly(correctingNow.number)}
+            {canEdit ? ISSUE_WORDS.correcting(correctingLine.number) : ISSUE_WORDS.correctingReadOnly(correctingLine.number)}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {canEdit ? (
@@ -1032,7 +1038,8 @@ export default function DocumentPage({
             <a href={`/api/issued/${entry.id}/pdf?school=${view.schoolId}`} className={`${QUIET_BUTTON} underline underline-offset-4`}>
               {ISSUE_WORDS.download}
             </a>
-            {mayIssue && issuesKind(entry.kind) && !entry.replacedBy && correctingNow?.id !== entry.id ? (
+            {/* Only where the line Correct opens is shown (correctingLine), or the button would do nothing. */}
+            {mayIssue && issuesKind(entry.kind) && !entry.replacedBy && correctingNow?.id !== entry.id && namesCorrecting({ aboutStaff: Boolean(view.staffId), canEdit }) ? (
               <Button type="button" variant="secondary" onClick={() => startCorrecting(entry.id)}>
                 {ISSUE_WORDS.correct}
               </Button>
@@ -1073,7 +1080,7 @@ export default function DocumentPage({
           <div className="flex flex-wrap gap-2">
             {/* Saved to correct an issued copy: the copy opens with that copy named, so its Issue replaces it. */}
             <Link
-              href={`/${school}/workspace/${copyId}${correctingNow ? `?correct=${correctingNow.id}` : ""}`}
+              href={`/${school}/workspace/${copyId}${correctingLine ? `?correct=${correctingLine.id}` : ""}`}
               className={`${QUIET_BUTTON} underline underline-offset-4`}
             >
               {w.openCopy}
@@ -1249,6 +1256,7 @@ export default function DocumentPage({
             documentId={documentId}
             mode="send"
             title={view.title}
+            note={requestNote}
             start={issueStart}
             saveFirst={saveAndStopEditing}
             onClose={() => setSending(false)}

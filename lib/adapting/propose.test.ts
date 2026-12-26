@@ -11,14 +11,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * exception.
  */
 
-const { mockParse, mockCreate, MockAPIError } = vi.hoisted(() => {
+const { mockCreate, MockAPIError } = vi.hoisted(() => {
   class MockAPIError extends Error {}
-  return { mockParse: vi.fn(), mockCreate: vi.fn(), MockAPIError };
+  return { mockCreate: vi.fn(), MockAPIError };
 });
 vi.mock("@anthropic-ai/sdk", () => {
   class Anthropic {
     static APIError = MockAPIError;
-    messages = { parse: mockParse, create: mockCreate };
+    messages = { create: mockCreate };
   }
   return { default: Anthropic, AnthropicError: MockAPIError };
 });
@@ -53,7 +53,7 @@ describe("the year planner", () => {
   };
 
   it("reads the pages for the session named, with the Classes given, into a calendar proposal", async () => {
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: READING, usage: USAGE });
+    mockCreate.mockResolvedValue({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(READING) }], usage: USAGE });
     const result = await proposeSetUp(planner({ classes: [{ id: "c6", name: "Class VI" }, { id: "c7", name: " Class VII " }, { id: "", name: "Class VIII" }] }));
     expect(result).toMatchObject({ ok: true, model: DEFAULT_MODEL, usage: null, pictures: [] });
     if (!result.ok || result.proposal.kind !== "calendar") throw new Error("expected a calendar proposal");
@@ -61,23 +61,23 @@ describe("the year planner", () => {
     expect(result.proposal.days).toEqual([
       { kind: "exam", name: "Half-yearly examination", startsOn: "2026-09-21", endsOn: "2026-09-30", wholeSchool: false, classes: ["c6"], flags: [], note: null, noClasses: false },
     ]);
-    const asked = mockParse.mock.calls[0]![0].messages[0].content.at(-1).text;
+    const asked = mockCreate.mock.calls[0]![0].messages[0].content.at(-1).text;
     expect(asked).toContain("The session: 2026-27, from 2026-04-01 to 2027-03-31.");
     expect(asked).toContain("The school's Classes, in order: Class VI, Class VII.");
   });
 
   it("with no Classes, asks for every day as the whole school's", async () => {
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: { saturdays: "all", days: [] }, usage: USAGE });
+    mockCreate.mockResolvedValue({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ saturdays: "all", days: [] }) }], usage: USAGE });
     await proposeSetUp(planner());
-    expect(mockParse.mock.calls[0]![0].messages[0].content.at(-1).text).toContain("(none added yet: use whole_school)");
+    expect(mockCreate.mock.calls[0]![0].messages[0].content.at(-1).text).toContain("(none added yet: use whole_school)");
   });
 
   it("takes up to three photos as the pages of one planner", async () => {
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: { saturdays: "all", days: [] }, usage: USAGE });
+    mockCreate.mockResolvedValue({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ saturdays: "all", days: [] }) }], usage: USAGE });
     const page = { name: "page.jpg", type: "image/jpeg", bytes: photo };
     const result = await proposeSetUp(planner({ files: [page, page, page] }));
     expect(result.ok).toBe(true);
-    expect(mockParse.mock.calls[0]![0].messages[0].content.filter((b: { type: string }) => b.type === "image")).toHaveLength(3);
+    expect(mockCreate.mock.calls[0]![0].messages[0].content.filter((b: { type: string }) => b.type === "image")).toHaveLength(3);
   });
 
   it("refuses a session that is not one, before any call", async () => {
@@ -88,7 +88,7 @@ describe("the year planner", () => {
     ]) {
       expect(await proposeSetUp(planner({ session }))).toEqual({ ok: false, reason: "session" });
     }
-    expect(mockParse).not.toHaveBeenCalled();
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 
   it("refuses pages the Calendar page would refuse, before any call", async () => {
@@ -99,16 +99,16 @@ describe("the year planner", () => {
     expect(await proposeSetUp(planner({ files: [{ ...page, type: "image/webp" }] }))).toEqual({ ok: false, reason: "type" });
     expect(await proposeSetUp(planner({ files: [{ ...page, bytes: Buffer.alloc(11 * 1024 * 1024, 0xff) }] }))).toEqual({ ok: false, reason: "size" });
     expect(await proposeSetUp(planner({ files: [{ ...page, bytes: Buffer.from("not a picture") }] }))).toEqual({ ok: false, reason: "unreadable" });
-    expect(mockParse).not.toHaveBeenCalled();
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 
   it("passes a failed reading on as its reason", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     expect(await proposeSetUp(planner())).toEqual({ ok: false, reason: "no_key" });
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
-    mockParse.mockResolvedValueOnce({ stop_reason: "refusal", parsed_output: null, usage: USAGE });
+    mockCreate.mockResolvedValueOnce({ stop_reason: "refusal", content: [], usage: USAGE });
     expect(await proposeSetUp(planner())).toEqual({ ok: false, reason: "refused" });
-    mockParse.mockRejectedValueOnce(new MockAPIError("overloaded"));
+    mockCreate.mockRejectedValueOnce(new MockAPIError("overloaded"));
     expect(await proposeSetUp(planner())).toEqual({ ok: false, reason: "failed" });
   });
 });
@@ -123,45 +123,45 @@ describe("the report card and the school's other documents", () => {
   const CARD: CaseFile = { name: "card.pdf", type: "application/pdf", bytes: Buffer.from("%PDF-1.4 card") };
 
   it("rebuilds a report card as a checked layout, with the model and its tokens", async () => {
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: { is_card: true, ...PAGE }, usage: USAGE });
+    mockCreate.mockResolvedValue({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ is_card: true, ...PAGE }) }], usage: USAGE });
     const result = await proposeSetUp({ reader: "report_card", file: CARD });
     expect(result).toMatchObject({ ok: true, model: EXAMPLE_CARD_MODEL, usage: { inputTokens: 12000, outputTokens: 900 }, pictures: [] });
     if (!result.ok || result.proposal.kind !== "report_card") throw new Error("expected a report card proposal");
     expect(result.proposal.placed).toBe(1);
     expect(result.proposal.body).toMatchObject({ type: "doc" });
-    expect(mockParse.mock.calls[0]![0].messages[0].content[0]).toMatchObject({ type: "document" });
+    expect(mockCreate.mock.calls[0]![0].messages[0].content[0]).toMatchObject({ type: "document" });
   });
 
   it("rebuilds another document of the kind said, and sends a picture as a picture", async () => {
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: { is_document: true, ...PAGE }, usage: USAGE });
+    mockCreate.mockResolvedValue({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ is_document: true, ...PAGE }) }], usage: USAGE });
     const result = await proposeSetUp({ reader: "document", kind: "certificate", file: { name: "bonafide.jpg", type: "image/jpeg", bytes: photo } });
     expect(result).toMatchObject({ ok: true, model: EXAMPLE_DOCUMENT_MODEL, proposal: { kind: "document", documentKind: "certificate", placed: 1 } });
-    expect(mockParse.mock.calls[0]![0].system).toContain("a certificate the school issues for one child");
-    expect(mockParse.mock.calls[0]![0].messages[0].content[0]).toMatchObject({ type: "image" });
+    expect(mockCreate.mock.calls[0]![0].system).toContain("a certificate the school issues for one child");
+    expect(mockCreate.mock.calls[0]![0].messages[0].content[0]).toMatchObject({ type: "image" });
   });
 
   it("sends a Word file as its words and tables", async () => {
     const made = bodyFromHtml("<h1>Bonafide Certificate</h1><p>This is to certify that the student is studying in this school.</p>");
     if (!made.ok) throw new Error("the page could not be made");
     const word = await documentWord({ title: "Bonafide", body: made.body, font: "tinos" });
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: { is_document: true, ...PAGE }, usage: USAGE });
+    mockCreate.mockResolvedValue({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ is_document: true, ...PAGE }) }], usage: USAGE });
     const result = await proposeSetUp({ reader: "document", kind: "certificate", file: { name: "bonafide.docx", type: WORD_TYPE, bytes: word } });
     expect(result.ok).toBe(true);
-    const sent = mockParse.mock.calls[0]![0].messages[0].content[0];
+    const sent = mockCreate.mock.calls[0]![0].messages[0].content[0];
     expect(sent.type).toBe("text");
     expect(sent.text).toContain("<document>");
     expect(sent.text).toContain("Bonafide Certificate");
   });
 
   it("says when the model found the file is not a card or a school's document, with what the call used", async () => {
-    mockParse.mockResolvedValueOnce({ stop_reason: "end_turn", parsed_output: { is_card: false, blocks: [], unplaced: [] }, usage: USAGE });
+    mockCreate.mockResolvedValueOnce({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ is_card: false, blocks: [], unplaced: [] }) }], usage: USAGE });
     expect(await proposeSetUp({ reader: "report_card", file: CARD })).toEqual({
       ok: false,
       reason: "not_this_kind",
       model: EXAMPLE_CARD_MODEL,
       usage: { inputTokens: 12000, outputTokens: 900 },
     });
-    mockParse.mockResolvedValueOnce({ stop_reason: "end_turn", parsed_output: { is_document: false, blocks: [], unplaced: [] }, usage: USAGE });
+    mockCreate.mockResolvedValueOnce({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ is_document: false, blocks: [], unplaced: [] }) }], usage: USAGE });
     expect(await proposeSetUp({ reader: "document", kind: "letter", file: CARD })).toMatchObject({ ok: false, reason: "not_this_kind" });
   });
 
@@ -175,7 +175,7 @@ describe("the report card and the school's other documents", () => {
       reason: "unreadable",
     });
     expect(await proposeSetUp({ reader: "document", file: CARD, kind: "receipt" as never })).toEqual({ ok: false, reason: "type" });
-    expect(mockParse).not.toHaveBeenCalled();
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 });
 
@@ -249,7 +249,7 @@ describe("the timetable sheet", () => {
       [5, "2", "4-A", "English", "Ravi Verma", null],
     ]);
     expect(result.proposal.teachers.map((t) => t.staffId)).toEqual(["s-sara", null]);
-    expect(mockParse).not.toHaveBeenCalled();
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 
   it("reads an Excel file's first visible sheet, a merged cell's words once", async () => {
@@ -366,14 +366,14 @@ describe("a student list's layout, read by a model where the code leaves somethi
   const list = (over: Partial<Extract<ProposeRequest, { reader: "student_list" }>> = {}): Extract<ProposeRequest, { reader: "student_list" }> => ({ reader: "student_list", file: PREP, session: SESSION, answers: NONE, layout: true, ...over });
 
   it("asks the model for the Class words alone, keeps its checked answer in the reading's answers, and makes the same records again without it", async () => {
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: LAYOUT, usage: USAGE });
+    mockCreate.mockResolvedValue({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(LAYOUT) }], usage: USAGE });
     const result = await proposeSetUp(list());
     expect(result).toMatchObject({ ok: true, model: DEFAULT_MODEL, usage: { inputTokens: 12000, outputTokens: 900 } });
     if (!result.ok || result.proposal.kind !== "student_list") throw new Error("expected a student list");
     expect(result.proposal.counts.children).toBe(2);
     expect(result.proposal.answers.classes).toEqual([{ key: "prep ii", words: "Prep-II", choice: { kind: "named", level: -1 } }]);
     expect(result.proposal.layout).toEqual({ read: true, proposed: [{ what: "class", key: "prep ii", words: "Prep-II" }], unsure: LAYOUT.unsure, dropped: [] });
-    const call = mockParse.mock.calls[0]![0];
+    const call = mockCreate.mock.calls[0]![0];
     expect(call).toMatchObject({ model: DEFAULT_MODEL, system: LAYOUT_PROMPT, output_config: { effort: "medium" } });
     const sent = call.messages[0].content as string;
     expect(sent).toContain('Row 2: A "Rose Thomas" | B "Prep-II" | C "A" | D "06/04/2026" | E "98XXXXXXXX"');
@@ -384,7 +384,7 @@ describe("a student list's layout, read by a model where the code leaves somethi
     if (!again.ok || again.proposal.kind !== "student_list") throw new Error("expected a student list");
     expect(again.proposal.fingerprint).toBe(result.proposal.fingerprint);
     expect(again.model).toBeNull();
-    expect(mockParse).toHaveBeenCalledTimes(1);
+    expect(mockCreate).toHaveBeenCalledTimes(1);
   });
 
   it("asks no model when the reading is not the Rahat team's, or nothing is left", async () => {
@@ -394,18 +394,18 @@ describe("a student list's layout, read by a model where the code leaves somethi
     expect(answered).toMatchObject({ ok: true, model: null, usage: null });
     if (!answered.ok || answered.proposal.kind !== "student_list") throw new Error("expected a student list");
     expect(answered.proposal.layout).toBeUndefined();
-    expect(mockParse).not.toHaveBeenCalled();
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 
   it("keeps the code's reading, with a note, when the model refuses, fails or has no key", async () => {
-    mockParse.mockResolvedValue({ stop_reason: "refusal", parsed_output: null, usage: USAGE });
+    mockCreate.mockResolvedValue({ stop_reason: "refusal", content: [], usage: USAGE });
     const refused = await proposeSetUp(list());
     expect(refused).toMatchObject({ ok: true, model: DEFAULT_MODEL, usage: { inputTokens: 12000, outputTokens: 900 } });
     if (!refused.ok || refused.proposal.kind !== "student_list") throw new Error("expected a student list");
     expect(refused.proposal.layout).toEqual({ read: false, reason: "refused" });
     expect(refused.proposal.answers).toEqual(NONE);
     expect(refused.proposal.counts.children).toBe(1);
-    mockParse.mockRejectedValue(new MockAPIError("overloaded"));
+    mockCreate.mockRejectedValue(new MockAPIError("overloaded"));
     const failed = await proposeSetUp(list());
     expect(failed).toMatchObject({ ok: true, model: null, usage: null, proposal: { layout: { read: false, reason: "failed" } } });
     vi.stubEnv("ANTHROPIC_API_KEY", "");
@@ -415,12 +415,12 @@ describe("a student list's layout, read by a model where the code leaves somethi
 
   it("reads the sheet's Class and Section from the name the file was uploaded under, where the case gives the file a made-up one", async () => {
     const oneSection = csv("file.csv", ["Green Valley School - Student List", "Name,Date of Admission", "Asha Rani,06/04/2026", "Ravi Kumar,06/04/2026"].join("\n"));
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: { headings_row: null, columns: [], classes: [], under: "VIII-B", unsure: [] }, usage: USAGE });
+    mockCreate.mockResolvedValue({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ headings_row: null, columns: [], classes: [], under: "VIII-B", unsure: [] }) }], usage: USAGE });
     const result = await proposeSetUp(list({ file: oneSection, fileName: "VIII-B students.csv" }));
     if (!result.ok || result.proposal.kind !== "student_list") throw new Error("expected a student list");
     expect(result.proposal.answers.under).toBe("VIII-B");
     expect(result.proposal.counts.children).toBe(2);
-    const sent = mockParse.mock.calls[0]![0].messages[0].content as string;
+    const sent = mockCreate.mock.calls[0]![0].messages[0].content as string;
     expect(sent).toContain('The file: "VIII-B students.csv".');
     expect(sent).not.toContain('"file.csv"');
     // With only the made-up name, the same answer is not in the sheet or its name, and is left out.
@@ -432,9 +432,9 @@ describe("a student list's layout, read by a model where the code leaves somethi
 
   it("reads a list whose headings the code could not find, from the model's headings and columns", async () => {
     const odd = csv("list.csv", ["Learner,Form,Group,Date of Admission", "Asha Rani,8,B,06/04/2026", "Ravi Kumar,8,A,06/04/2026"].join("\n"));
-    mockParse.mockResolvedValue({
+    mockCreate.mockResolvedValue({
       stop_reason: "end_turn",
-      parsed_output: { headings_row: 1, columns: [{ column: "A", holds: "name" }, { column: "B", holds: "class" }, { column: "C", holds: "section" }], classes: [], under: null, unsure: [] },
+      content: [{ type: "text", text: JSON.stringify({ headings_row: 1, columns: [{ column: "A", holds: "name" }, { column: "B", holds: "class" }, { column: "C", holds: "section" }], classes: [], under: null, unsure: [] }) }],
       usage: USAGE,
     });
     const result = await proposeSetUp(list({ file: odd }));
@@ -442,7 +442,7 @@ describe("a student list's layout, read by a model where the code leaves somethi
     expect(result.proposal.answers).toMatchObject({ headingsRow: 1, columns: ["name", "class", "section", "admittedOn"] });
     expect(result.proposal.counts.children).toBe(2);
     // Without the model, the same list has no headings Rahat knows, and the reading's cost is still recorded.
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: { headings_row: null, columns: [], classes: [], under: null, unsure: [] }, usage: USAGE });
+    mockCreate.mockResolvedValue({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ headings_row: null, columns: [], classes: [], under: null, unsure: [] }) }], usage: USAGE });
     expect(await proposeSetUp(list({ file: odd }))).toEqual({ ok: false, reason: "no_headings", model: DEFAULT_MODEL, usage: { inputTokens: 12000, outputTokens: 900 } });
   });
 });

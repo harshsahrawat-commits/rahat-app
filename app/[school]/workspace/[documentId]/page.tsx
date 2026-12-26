@@ -33,10 +33,14 @@
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { readCorrecting, readIssuesOf, readIssueStart } from "@/lib/documents/issued";
+import { readCertificateRequests } from "@/lib/documents/certificate-request-reads";
+import { issueNoteFor, officeActsOn } from "@/lib/documents/certificate-requests";
+import { ISSUE_KINDS } from "@/lib/documents/issue";
+import { readCorrecting, readIssuesOf, readIssueStart, readStandingRelievingLetter } from "@/lib/documents/issued";
 import { isSchoolDocumentKind } from "@/lib/documents/school-documents";
 import { readDocumentLook } from "@/lib/documents/look-read";
 import { currentStaff, listVersions, readDocument, readOriginalUpload, readSlidesTemplateId } from "@/lib/documents/reads";
+import { can } from "@/lib/permissions/check";
 import { isAdminRole } from "@/lib/roles";
 import { readLeaverSigners, transferCertificateSigners } from "@/lib/admissions/leaving";
 import { relievingLetterSigners } from "@/lib/leaving/relieving-letter";
@@ -86,9 +90,13 @@ export default async function WorkspaceDocumentPage({
   const [request, correcting] = await Promise.all([
     isDocument && !view.deletedAt && !view.isTemplate ? readRequestState(actor.supabase, { ...where, isOwner }) : Promise.resolve(NO_REQUEST),
     // The copy "Correct it" names, while it can still be replaced; otherwise the page opens as it would.
+    // A relieving letter with none named offers the letter that stands about its person, wherever that
+    // was issued from: only one can stand, so a second letter is its correction (audit F-062).
     isDocument && !view.deletedAt && typeof correct === "string" && isUuid(correct)
       ? readCorrecting(actor.supabase, { schoolId: actor.schoolId, issueId: correct.toLowerCase() })
-      : Promise.resolve(null),
+      : isDocument && !view.deletedAt && !view.isTemplate && view.staffId
+        ? readStandingRelievingLetter(actor.supabase, { schoolId: actor.schoolId, staffId: view.staffId, documentId: view.id })
+        : Promise.resolve(null),
   ]);
   // The school's current staff: whom the owner shares with, and whom the issuer asks to sign. And for
   // a presentation, which deck is the school's slide template (the slides plan, pull request 7).
@@ -159,6 +167,15 @@ export default async function WorkspaceDocumentPage({
       })
     : null;
 
+  // Made for a family's request (the office plan's A3): Request issue starts by telling the principal who asked and what
+  // for. Whoever issues every kind has no Request issue (DocumentPage.tsx); whoever issues only some still sends the rest.
+  const issuesEveryKind = issueStart?.mayIssue === true && ISSUE_KINDS.every((k) => issueStart.kinds.includes(k));
+  const askedFor =
+    isDocument && issueStart?.child && !issuesEveryKind && can(actor, "pupils.admit")
+      ? (await readCertificateRequests(actor, issueStart.child.id)).find((r) => r.documentId === view.id && officeActsOn(r))
+      : undefined;
+  const requestNote = askedFor ? issueNoteFor(askedFor) : "";
+
   return (
     <section className={`${PAGE_GUTTER} py-8 md:py-10`}>
       <DocumentPage
@@ -172,6 +189,7 @@ export default async function WorkspaceDocumentPage({
         mentionable={mentionable}
         signers={issueStart?.mayIssue ? staff : []}
         signingSuggestion={signingSuggestion}
+        requestNote={requestNote}
         font={look.font}
         letterhead={look.letterhead}
         headingColour={look.headingColour}

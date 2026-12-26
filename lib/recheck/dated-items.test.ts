@@ -101,7 +101,7 @@ describe("the worked-out re-check cards in Waiting for you", () => {
     expect(noticeNoteItem("sunrise", note)).toEqual({
       key: "recheck:notice:n1:break:1",
       what: "The calendar now closes Friday 27 November, the deadline of Science fair consent",
-      detail: "Winter break · Parents of 4-A still see that deadline. To give another, use Withdraw & edit on the notice.",
+      detail: "Winter break · Parents of 4-A still see that deadline. To give another, open the notice and use Withdraw & edit while you can still write to them.",
       arrivedAt: "2026-11-20T20:00:00Z",
       href: "/sunrise/notices/n1",
       action: "Open notice",

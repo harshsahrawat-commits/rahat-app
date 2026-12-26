@@ -101,7 +101,8 @@ function stateWords(card: ShownCard): string | null {
   }
 }
 
-export function CardView({ card: given }: { card: ShownCard }) {
+/** `declineLabel`: the decline button's word where a page names it its own way (Fit my school's "Not now", the owner, 8 December 2026). */
+export function CardView({ card: given, declineLabel }: { card: ShownCard; declineLabel?: string }) {
   const at = useContext(CardsContext);
   const refresh = useRefreshPage();
   const ids = useId();
@@ -380,7 +381,7 @@ export function CardView({ card: given }: { card: ShownCard }) {
             ) : null}
             {editing ? null : (
               <button type="button" disabled={busy !== null} onClick={() => void decide("decline")} className={PLAIN}>
-                {CARD_WORDS.decline}
+                {declineLabel ?? CARD_WORDS.decline}
               </button>
             )}
           </div>

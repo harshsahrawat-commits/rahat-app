@@ -35,6 +35,7 @@ import { departmentsCopy } from "@/app/[school]/admin/departments/copy";
 import { readDepartmentsPage, type DepartmentMemberView, type DepartmentsPage, type DepartmentView } from "@/app/[school]/admin/departments/read";
 import { formatDate } from "@/lib/dates";
 import {
+  accessHasTick,
   countsOn,
   DEPARTMENT_JOB_MAX,
   DEPARTMENT_NAME_MAX,
@@ -42,9 +43,11 @@ import {
   firstEmptyDay,
   headshipOn,
   OFFICE_KEY,
+  OFFICE_STOP_TOO,
   officeInWords,
   PRESET_DEPARTMENTS,
   type DepartmentAccessCode,
+  type TickedAccessCode,
 } from "@/lib/school/departments";
 import { dayInWords } from "@/lib/school/dates";
 import { readData } from "@/lib/supabase/read-guard";
@@ -113,12 +116,14 @@ const NAME = z.string().trim().min(1).max(80);
 const DEPARTMENT = z.string().trim().min(1).max(60);
 const DATE = z.iso.date().nullable();
 
-/** What being in Finance or Medical lets a person do, as the Departments page says it. */
+/** What being in Finance, Medical, Transport or the Office lets a person do, as the Departments page says it. */
 const ACCESS_WORDS: Record<DepartmentAccessCode, string> = {
   "pay.manage": "see and record every employee's salary",
   "health.manage": "see and record every child's health information",
+  "transport.manage": "look after the school's buses and see every child's stop",
+  "pupils.admit": "admit children, record a child leaving and do the rest of the office's work for every child",
 };
-const ACCESS_THING: Record<DepartmentAccessCode, string> = { "pay.manage": "salaries", "health.manage": "health information" };
+const ACCESS_THING: Record<TickedAccessCode, string> = { "pay.manage": "salaries", "health.manage": "health information", "transport.manage": "bus lists" };
 
 /** Words that only say "a department" around its name: "the Finance department", "Exam cell team". */
 const FILLER = new Set(["the", "department", "departments", "dept", "team", "s"]);
@@ -179,8 +184,8 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
       else facts.push(`since ${day(m.from)}`);
       if (m.to !== null) facts.push(`last day in it ${day(m.to)}`);
       if (m.leftOn !== null && (m.to === null || m.leftOn < m.to)) facts.push(`last day at the school ${day(m.leftOn)}`);
-      if (d.access && m.accessTaken) facts.push(`${ACCESS_THING[d.access]} taken away on their Staff page`);
-      else if (d.access && !m.carriesAccess) facts.push(`no ${ACCESS_THING[d.access]} through ${d.name}`);
+      if (d.access && accessHasTick(d.access) && m.accessTaken) facts.push(`${ACCESS_THING[d.access]} taken away on their Staff page`);
+      else if (d.access && accessHasTick(d.access) && !m.carriesAccess) facts.push(`no ${ACCESS_THING[d.access]} through ${d.name}`);
     }
     return facts;
   }
@@ -191,13 +196,16 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
   }
 
   /**
-   * What a place in Finance or Medical gives, in words for the model. Whose access is unticked is the
+   * What a place in Finance, Medical, Transport or the Office gives, in words for the model. The Office's has no
+   * tick: everyone in it has it, whatever the Staff page took away (Harsh, 26 December 2026). Whose access is unticked is the
    * admin's to read (placeFacts), so everyone else is told the exception without the names, and not to
    * say whether a named person has it (the walkthrough of #976 heard "it lets both of them see
    * salaries" from the principal's question).
    */
   function accessRule(d: DepartmentView, access: DepartmentAccessCode): string {
-    const when = d.isOn ? "" : ", once it is switched on";
+    if (!accessHasTick(access)) return `${ACCESS_WORDS[access]}: everyone in it, whatever their Staff page took away; to stop someone, end their place in it. ${OFFICE_STOP_TOO}`;
+    const first = [...(d.isOn ? [] : ["it is switched on"]), ...(d.accessWaits ? ["the school uses Rahat's transport, which it does not yet"] : [])];
+    const when = first.length === 0 ? "" : `, once ${first.join(" and ")}`;
     const whose = ctx.who.admin ? " (shown on their place)" : "; only the admin sees whose, so do not say whether a particular person in it has it";
     return `${ACCESS_WORDS[access]}${when}, except for anyone the admin unticks it for${whose}`;
   }
@@ -242,7 +250,7 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
     does: "read",
     description: [
       "The school's departments as School set-up's Departments page holds them, for any member of staff: each work department (the Office, Finance, HR, Medical and the rest, by the school's own names, and the school's own) with what it is for, whether it is switched on, who is in it today, its head, and its named jobs with who holds each (who handles payslips: whoever holds Payslips in Finance); where an off department's work goes; where this person's own salary question goes; and the subject departments, each subject's Head of department.",
-      "department: one department by name, a work department or a subject (with who teaches the subject this session); person: the departments a person is in. For the school's admin, also each place's days, who joins later, whose access through Finance or Medical is unticked, and what switching an off department on needs.",
+      "department: one department by name, a work department or a subject (with who teaches the subject this session); person: the departments a person is in. For the school's admin, also each place's days, who joins later, whose access through Finance, Medical or Transport is unticked, and what switching an off department on needs.",
     ].join(" "),
     input: z.object({
       department: DEPARTMENT.nullable().describe('A department or subject by name ("Finance", "the Office", "Science"), or null for all'),
@@ -424,7 +432,7 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
             "Can't switch on yet",
           );
         }
-        const c = DepartmentSwitchOn.safeParse({ departmentId: d.id, name: d.name, office: d.builtInKey === OFFICE_KEY, access: d.access, finance: d.builtInKey === "finance" });
+        const c = DepartmentSwitchOn.safeParse({ departmentId: d.id, name: d.name, office: d.builtInKey === OFFICE_KEY, access: d.access, ...(d.accessWaits ? { accessWaits: true } : {}), finance: d.builtInKey === "finance" });
         if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
         return card(SWITCH_DEPARTMENT_ON_TOOL, SETUP_DEPARTMENT_TITLES.switchOn(d.name), c.data, true, `switch ${d.name} on`);
       }
@@ -440,7 +448,7 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
       // An off department with no department named sends its work to the Office.
       const goesNow = d.workGoesTo?.id ?? page.departments.find((x) => x.builtInKey === OFFICE_KEY)?.id ?? null;
       if (!d.isOn && goesNow === to.id) return not(`The work of ${d.name} goes to ${to.builtInKey === OFFICE_KEY ? officeInWords(to.name) : to.name} already.`, "Already so");
-      const c = DepartmentSwitchOff.safeParse({ departmentId: d.id, name: d.name, wasOn: d.isOn, toId: to.id, to: to.builtInKey === OFFICE_KEY ? officeInWords(to.name) : to.name, access: d.access });
+      const c = DepartmentSwitchOff.safeParse({ departmentId: d.id, name: d.name, wasOn: d.isOn, toId: to.id, to: to.builtInKey === OFFICE_KEY ? officeInWords(to.name) : to.name, access: d.accessWaits ? null : d.access });
       if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
       return card(SWITCH_DEPARTMENT_OFF_TOOL, SETUP_DEPARTMENT_TITLES.switchOff(d.name, d.isOn, c.data.to), c.data, true, d.isOn ? `switch ${d.name} off` : `send the work of ${d.name} to ${to.name}`);
     },
@@ -452,8 +460,8 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
     name: "change_department_member",
     does: "draft",
     description: [
-      "Proposes, as a card, one of the Departments page's steps on who is in a work department: add puts a member of staff in it from a day (on; today when null); end ends their place on its last day (on); remove takes off a place put in by mistake that begins today or later; make_head names them its head from today (or from their place's first day, when later), one head at a time; end_head ends their headship; untick_access and tick_access, in Finance or Medical only, stop or start their place letting them see the department's records (salaries, children's health information) while they still get its work.",
-      "A department that is switched on always has someone in it who can sign in on every day ahead, so ending or removing the last such place is refused. Being in Finance lets a person see and record every employee's salary, and Medical every child's health information, unless unticked. Only a person put in from today or later, and an access tick, can be undone. It changes nothing until the admin presses Approve. Only for the school's admin.",
+      "Proposes, as a card, one of the Departments page's steps on who is in a work department: add puts a member of staff in it from a day (on; today when null); end ends their place on its last day (on); remove takes off a place put in by mistake that begins today or later; make_head names them its head from today (or from their place's first day, when later), one head at a time; end_head ends their headship; untick_access and tick_access, in Finance, Medical or Transport only, stop or start their place letting them see the department's records (salaries, children's health information, the buses with every child's stop) while they still get its work.",
+      "A department that is switched on always has someone in it who can sign in on every day ahead, so ending or removing the last such place is refused. Being in Finance lets a person see and record every employee's salary, and Medical every child's health information, unless unticked; everyone in the Office admits children and records a child leaving, with nothing to untick, so to stop someone end their place in it and, where their kind of account or an ability of their own gives it too, take it away on their Staff page from the day after. Only a person put in from today or later, and an access tick, can be undone. It changes nothing until the admin presses Approve. Only for the school's admin.",
     ].join(" "),
     input: z.object({
       do: z.enum(["add", "end", "remove", "make_head", "end_head", "untick_access", "tick_access"]),
@@ -485,6 +493,7 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
           office: d.builtInKey === OFFICE_KEY,
           isOn: d.isOn,
           access: d.access,
+          ...(d.accessWaits ? { accessWaits: true } : {}),
           staffId: found.id,
           person: found.name,
           signsIn: found.signsIn,
@@ -544,11 +553,13 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
 
       // untick_access or tick_access
       if (d.access === null) return not(E.noAccess, "No access to untick");
+      if (!accessHasTick(d.access)) return not(E.officeNoTick(d.name), "Nothing to untick");
       const carries = a.do === "tick_access";
+      if (m.carriesAccess === carries && carries && d.accessWaits) return not(`${m.name}'s place in ${d.name} is ticked already: they will see ${ACCESS_THING[d.access]} once the school uses Rahat's transport.`, "Already so");
       if (m.carriesAccess === carries) return not(carries ? `${m.name}'s place in ${d.name} lets them see ${ACCESS_THING[d.access]} already.` : `${m.name}'s place in ${d.name} doesn't let them see ${ACCESS_THING[d.access]} already.`, "Already so");
-      const c = AccessSet.safeParse({ memberId: m.id, department: d.name, person: m.name, code: d.access, carries });
+      const c = AccessSet.safeParse({ memberId: m.id, department: d.name, person: m.name, code: d.access, carries, ...(d.accessWaits ? { accessWaits: true } : {}) });
       if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
-      const title = SETUP_DEPARTMENT_TITLES.access(m.name, d.name, d.access, carries);
+      const title = SETUP_DEPARTMENT_TITLES.access(c.data);
       const proposed = card(DEPARTMENT_ACCESS_TOOL, title, c.data, false, `${carries ? "tick" : "untick"} ${m.name}'s ${ACCESS_THING[d.access]} in ${d.name}`);
       // Ticking it back does not undo the Staff page: a right taken away there still wins.
       return carries && m.accessTaken

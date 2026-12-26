@@ -99,7 +99,7 @@ const part = (p: string, issue: string | null, applies = true) => ({
   last_day: "2026-12-15",
   recorded: true,
 });
-const AARAV_PACKAGE = [part("transfer_certificate", TC), part("report_cards", null), part("progress_record", PR), part("character_certificate", null, false), part("cover_page", TP)];
+const AARAV_PACKAGE = [part("transfer_certificate", TC), part("report_cards", null), part("progress_record", PR), part("cover_page", TP)];
 const issueRow = (i: string, kind: string, number: string, title: string, at: string) => ({ id: i, kind, number, title, issued_at: at, pdf_file_id: `f-${i}` });
 const AARAV_ISSUES = [
   issueRow(TC, "certificate", "NGPS/CT/2026-27/0004", "Transfer Certificate", "2026-12-14T10:00:00Z"),
@@ -115,6 +115,7 @@ const SENT = SEND_WORDS.errors;
 function sendSetup(responses: MockResponses = {}, codes: string[] = ["pupils.admit"]) {
   return setupWithUser(
     {
+      "rpc.i_admit_child": { data: true, error: null },
       "rpc.transfer_package": { data: AARAV_PACKAGE, error: null },
       "issued_documents.select": { data: AARAV_ISSUES, error: null },
       "files.select": { data: AARAV_ISSUES.map((i) => ({ id: i.pdf_file_id, storage_path: `school/issued/${i.id}.pdf` })), error: null },
@@ -177,8 +178,10 @@ describe("Aarav's parents give the new school's email address and ask, and the o
   it("reads Aarav's package, and when his APAAR ID or PEN last changed, as the person pressing it, for the school in the address", async () => {
     const db = sendSetup();
     await sendTransferPackage("ngps", CHILD, "office@punepublic.edu.in");
+    // i_admit_child joined with #1814: a parent on the staff reads the package as the family, and only whoever admits the child sends it.
     // child_ids joined with the families-own-details plan, P6: a cover page printed before a number changed prints the old one.
     expect(db.calls.filter((c) => c.method === "rpc").map((c) => [c.table, c.args[0]])).toEqual([
+      ["rpc.i_admit_child", { p_student: CHILD }],
       ["rpc.transfer_package", { p_school: SCHOOL, p_student: CHILD }],
       ["rpc.child_ids", { p_student: CHILD }],
     ]);
@@ -202,6 +205,19 @@ describe("Aarav's parents give the new school's email address and ask, and the o
     expect(await sendTransferPackage("ngps", CHILD, "office@punepublic.edu.in")).toEqual({ ok: false, error: SENT.notAllowed });
     expect(mockSendTrackedEmail).not.toHaveBeenCalled();
     expect(mockAdminRpc).not.toHaveBeenCalled();
+  });
+
+  it("Mrs Gupta (office), who no longer admits children for Class III, sends nothing for her own son of 3-A, though as his mother she may read his package", async () => {
+    sendSetup({ "rpc.i_admit_child": { data: false, error: null } });
+    expect(await sendTransferPackage("ngps", CHILD, "office@punepublic.edu.in")).toEqual({ ok: false, error: SENT.notAllowed });
+    expect(mockSendTrackedEmail).not.toHaveBeenCalled();
+    expect(mockAdminRpc).not.toHaveBeenCalled();
+  });
+
+  it("when Rahat cannot check who admits Aarav, nothing goes and the office is asked to try again", async () => {
+    sendSetup({ "rpc.i_admit_child": { data: null, error: { code: "57014", message: "x" } } });
+    expect(await sendTransferPackage("ngps", CHILD, "office@punepublic.edu.in")).toEqual({ ok: false, error: SENT.tryAgain });
+    expect(mockSendTrackedEmail).not.toHaveBeenCalled();
   });
 
   it("when the email went but its record did not keep, says the package went and that it was not noted", async () => {
@@ -228,7 +244,7 @@ describe("Aarav's parents give the new school's email address and ask, and the o
   it("with nothing in the package ready, says so and sends nothing", async () => {
     sendSetup({
       "rpc.transfer_package": {
-        data: [part("transfer_certificate", null), part("report_cards", null, false), part("progress_record", null), part("character_certificate", null, false), part("cover_page", null)],
+        data: [part("transfer_certificate", null), part("report_cards", null, false), part("progress_record", null), part("cover_page", null)],
         error: null,
       },
     });

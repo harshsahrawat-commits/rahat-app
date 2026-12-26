@@ -7,7 +7,7 @@
 export const PAY_WORDS = {
   /** The page's heading. */
   title: "My pay",
-  intro: "Your salary month by month, as your school's accounts office records it on Rahat. Only you and whoever looks after salaries at your school see it.",
+  intro: "Your salary month by month, as your school's accounts office records it on Rahat. Only you, your school's admin, whoever looks after salaries and whoever the admin lets see salaries can see it.",
   back: "Back home",
   empty: "Nothing here yet. When your school's accounts office records a month's salary on Rahat, it appears here.",
   /** "Paid on 1 November 2026", or this. */

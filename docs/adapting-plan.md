@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-12-22 at 3b79cd97
+verified: 2026-12-26 at 2db3329
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -1233,9 +1233,37 @@ the loader's connection that refuses any database not on this machine.
   two answers, and no line is left out (`null` leaves a setting as it is).
   The record keeps the value before, and a put back sets it again unless the
   school changed it since.
+- **The week's timetable goes in with it** (22 December 2026;
+  `lib/adapting/apply-timetable.ts` decides, `apply-timetable-db.ts` writes),
+  after the lists, so it finds the Sections and teachers they bring in. The
+  sheet is matched to the school by the code School set-up's Upload from Excel
+  uses (`readUploadedWeek()`), and the periods, rooms and subjects the school
+  does not have yet are added. The lessons start today, or on the first day of
+  a session that has not begun, and Who teaches what is filled from them.
+  - *When the periods ring* is not on a timetable sheet, so Claude Code writes
+    it in a file and the command takes it as `PLAN_BELL=<file.json>`; without
+    it nothing is applied. `null` leaves the timetable to set up by hand.
+  - *A row that matches nobody or nothing* stops the plan and is named with
+    its row, in the words School set-up uses.
+  - *Lessons left out and named:* one teacher taking two Sections together,
+    children of a Section split between two subjects at one time, and a
+    subject only some Sections of a Class have. Each needs a teaching group
+    the school makes. A Section with no lessons on the timetable is named too.
+  - *A row the reading left out* for an empty cell or its day, such as a
+    subject whose teacher is still to come, is no lesson, and still counts for
+    what each Section has: 8-A's Science goes in while 8-B's has no teacher
+    yet. A lesson beside a row that does not say its subject is left out and
+    named. The reading keeps what such a row says (`leftOut`); one kept
+    before that is refused until the sheet is read again.
+  - *What the school already has stays:* a week it has set for the session, a
+    period's times, and who teaches a subject.
+  - *Put back* takes the whole week and its Who teaches what off, and lessons
+    already taught end yesterday. The week stays once the school changed any
+    lesson of it, a substitute took one, or its session has ended. The
+    periods, rooms and subjects stay.
 - **Not yet here:** the procedures as school skills, each drawn as a flow
-  diagram (below); and the timetable, report card, letterhead, documents and
-  salary sheet, which the command names as still to set up by hand.
+  diagram (below); and the report card, letterhead, documents and salary
+  sheet, which the command names as still to set up by hand (#1596).
 - **The owner's answers of 28 November 2026**, for the parts still to come:
   - *Procedures.* A procedure the school shares, in an interview, a document
     or a list of steps, goes into the case like any other answer and is read
@@ -1483,7 +1511,8 @@ reads) and `feedback_review_save()` (one review's groups in one go: a piece
 the review did not read, or a group no longer open, is left out, and a new
 group left with no piece is not kept). Rahat's clock runs it each hour
 (`lib/feedback/clock.ts`; `docs/operations.md`, "Rahat's clock"). A review
-that came back unanswered is sent again as a new batch, three times at most,
+that came back unanswered is sent again as a new batch, three times at most
+(an hour when Claude could not take it is not counted, for fourteen days),
 rather than asked directly, so it always costs the batch price. Its reverse
 is `supabase/reverse/20261202150000_feedback_review.sql`.
 

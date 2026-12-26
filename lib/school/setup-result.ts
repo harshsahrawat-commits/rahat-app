@@ -25,18 +25,24 @@ export type SetupField =
   | "leftOn"
   | "description"
   | "codes"
+  /** A kind of staff's own notice days (audit F-153). */
+  | "noticeDays"
   // Class teachers, responsibilities and teaching groups (step 4b)
   | "staff"
   // The notice period's family box (docs/leaving-plan.md, Part 1)
   | "family"
   // The notice period's box for the days after a member of staff's last day (Part 9)
   | "leaver"
+  // Its box for the days a family keeps after their child's last day (#1187)
+  | "familyLeaver"
   | "responsibility"
   | "section"
   | "sections"
   | "classLevel"
   | "departments"
   | "subject"
+  // The house, club or team a teacher is in charge of (20261223080000)
+  | "studentGroup"
   | "from"
   | "endsOn"
   | "label"

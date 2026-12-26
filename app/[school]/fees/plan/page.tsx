@@ -1,16 +1,18 @@
 import { ConfirmDeleteSave } from "@/components/app/ConfirmDeleteSave";
 import { SaveForm } from "@/components/app/SaveForm";
+import ScrollToHash from "@/components/app/ScrollToHash";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { formatRupees } from "@/lib/pay/payslip";
-import { SCHOOL_YEAR_MONTHS, monthShort, monthsWords } from "@/lib/fees/plan-form";
-import { feesForPage, readClassLevels, readCurrentSession, readFeePlan, type FeeHead, type FeePlan, type ClassLevel } from "@/lib/fees/reads";
+import { firstMonthOf, monthShort, monthsWords, yearMonths } from "@/lib/fees/plan-form";
+import { feesForPage, readClassLevels, readCurrentSession, readFeePlan, readTaxHeads, type FeeHead, type FeePlan, type ClassLevel, type TaxHeads } from "@/lib/fees/reads";
 import { FEE_PLAN_WORDS as words, feePlanError } from "@/lib/fees/words";
 import {
   addFeeChoice,
   addFeeConcession,
   addFeeHead,
+  markFeesForTax,
   removeFeeChoice,
   removeFeeConcession,
   removeFeeHead,
@@ -26,10 +28,17 @@ import {
 // and how two of them count for one child. Rahat never invents a fee (the
 // owner, 30 November and 2 December 2026).
 //
+// Below the plan, "Income tax" (part 9): which heads count on the yearly fee
+// certificate. It lists every session's heads, not only the current one's,
+// because the certificate asked for in April counts the session that ended.
+//
 // Only for whoever keeps fees at this school today with the fees module on,
 // and the admin (feesForPage(), the database's schools_i_keep_fees()); the
 // rest find it not there. Every form posts to a server action and comes back
-// with ?saved or ?error, so the page needs no script.
+// with ?saved or ?error (Income tax's with ?tax_saved or ?tax_error, said
+// under its own heading). Its Save, and the link from a child's fees, open the
+// page at #tax, which ScrollToHash brings into view: the page streams in
+// behind the school's loading line, so the browser alone stays at the top.
 export const metadata: Metadata = { title: `${words.title} — Rahat` };
 
 const BOX =
@@ -46,7 +55,7 @@ export default async function FeePlanPage({
   searchParams,
 }: {
   params: Promise<{ school: string }>;
-  searchParams: Promise<{ saved?: string; error?: string }>;
+  searchParams: Promise<{ saved?: string; error?: string; tax_saved?: string; tax_error?: string; tax_moved?: string }>;
 }) {
   const { school } = await params;
   const actor = await feesForPage(school);
@@ -56,9 +65,11 @@ export default async function FeePlanPage({
 
   const session = await readCurrentSession(actor);
   const [plan, classes] = session ? await Promise.all([readFeePlan(actor, session.id), readClassLevels(actor)]) : [null, []];
+  const taxHeads = await readTaxHeads(actor);
 
   return (
     <div className={`${PAGE_GUTTER} py-8 sm:py-12`}>
+      <ScrollToHash />
       <p>
         <a href={`/${school}/fees`} className="text-[15px] text-muted underline underline-offset-4 decoration-muted/40 hover:text-text">
           ← {words.back}
@@ -83,10 +94,11 @@ export default async function FeePlanPage({
       ) : (
         <>
           <Combine school={school} plan={plan} />
-          <Heads school={school} plan={plan} classes={classes} />
+          <Heads school={school} plan={plan} classes={classes} firstMonth={firstMonthOf(session.startsOn)} />
           <Concessions school={school} plan={plan} />
         </>
       )}
+      <IncomeTax school={school} sessions={taxHeads} saved={asked.tax_saved === "moved" ? words.taxMoved : asked.tax_saved === "1" ? words.saved : null} error={feePlanError(asked.tax_error)} moved={asked.tax_moved === "1"} />
     </div>
   );
 }
@@ -145,7 +157,7 @@ function Combine({ school, plan }: { school: string; plan: FeePlan }) {
   );
 }
 
-function Heads({ school, plan, classes }: { school: string; plan: FeePlan; classes: ClassLevel[] }) {
+function Heads({ school, plan, classes, firstMonth }: { school: string; plan: FeePlan; classes: ClassLevel[]; firstMonth: number }) {
   return (
     <section id="heads" className="mt-10">
       <h2 className="font-heading text-[26px] font-semibold text-text">{words.headsTitle}</h2>
@@ -172,7 +184,7 @@ function Heads({ school, plan, classes }: { school: string; plan: FeePlan; class
               </div>
             </div>
             <p className="mt-1 text-[16px] text-muted">
-              {head.chargedBy === "class" ? words.byClass : words.byChoice} · {monthsWords(head.months)} · {words.dueOn(head.dueDay)}
+              {head.chargedBy === "class" ? words.byClass : words.byChoice} · {monthsWords(head.months, firstMonth)} · {words.dueOn(head.dueDay)}
             </p>
             {head.chargedBy === "class" ? (
               <ClassAmounts school={school} head={head} plan={plan} classes={classes} />
@@ -182,7 +194,7 @@ function Heads({ school, plan, classes }: { school: string; plan: FeePlan; class
           </li>
         ))}
       </ul>
-      <AddHead school={school} plan={plan} />
+      <AddHead school={school} plan={plan} firstMonth={firstMonth} />
     </section>
   );
 }
@@ -259,7 +271,7 @@ function ChoiceAmounts({ school, head, plan }: { school: string; head: FeeHead; 
   );
 }
 
-function AddHead({ school, plan }: { school: string; plan: FeePlan }) {
+function AddHead({ school, plan, firstMonth }: { school: string; plan: FeePlan; firstMonth: number }) {
   return (
     <SaveForm action={addFeeHead.bind(null, school)} className="mt-6 flex flex-col gap-4 rounded-xl border border-dashed border-edge p-5">
       <input type="hidden" name="plan" value={plan.id} />
@@ -286,7 +298,7 @@ function AddHead({ school, plan }: { school: string; plan: FeePlan }) {
         <legend className={LABEL}>{words.months}</legend>
         <p className={HINT}>{words.monthsHint}</p>
         <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
-          {SCHOOL_YEAR_MONTHS.map((month) => (
+          {yearMonths(firstMonth).map((month) => (
             <label key={month} className="flex min-h-[44px] items-center gap-2">
               <input type="checkbox" name="months" value={month} defaultChecked className="h-5 w-5" />
               <span className="text-[16px] text-text">{monthShort(month)}</span>
@@ -387,6 +399,62 @@ function Concessions({ school, plan }: { school: string; plan: FeePlan }) {
           </div>
         </SaveForm>
       ) : null}
+    </section>
+  );
+}
+
+/** Which heads count on the yearly fee certificate for income tax, a form for each session, the newest first; open while a head is still to be marked. */
+function IncomeTax({ school, sessions, saved, error, moved }: { school: string; sessions: TaxHeads[]; saved: string | null; error: string | null; moved: boolean }) {
+  return (
+    <section id="tax" aria-labelledby="tax-title" className="mt-12 scroll-mt-6">
+      <h2 id="tax-title" className="font-heading text-[26px] font-semibold text-text">{words.taxTitle}</h2>
+      <p className={`mt-1 text-[16px] text-muted ${PROSE}`}>{words.taxHint}</p>
+      {error ? (
+        <p role="alert" className="mt-3 text-[16px] text-error">
+          {error}
+          {moved ? ` ${words.taxMovedToo}` : null}
+        </p>
+      ) : saved ? (
+        <p role="status" className="mt-3 text-[16px] text-text">
+          {saved}
+        </p>
+      ) : null}
+      {sessions.length === 0 ? <p className="mt-4 text-[16px] text-text">{words.taxNoHeads}</p> : null}
+      {sessions.map((s, at) => {
+        const left = s.heads.filter((h) => h.counts === null).length;
+        return (
+          <details key={s.sessionId} open={at === 0 || left > 0} className="mt-4 rounded-xl border border-border bg-surface p-5">
+            <summary className="cursor-pointer text-[18px] font-semibold text-text">
+              {s.session} <span className="ml-2 text-[15px] font-normal text-muted">{words.taxLeft(left)}</span>
+            </summary>
+            <SaveForm action={markFeesForTax.bind(null, school)} className="mt-3 flex flex-col gap-4">
+              <div className="grid gap-x-10 xl:grid-cols-2">
+                {s.heads.map((h) => (
+                  <fieldset key={h.id} className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-border/60 py-2">
+                    <legend className="float-left min-w-[12rem] flex-1 text-[16px] text-text">
+                      {h.name}
+                      {h.counts === null ? <span className="ml-2 text-[14px] text-muted">{words.taxUnmarked}</span> : null}
+                    </legend>
+                    {/* What this page showed, so Save sends only what the person changed (markFeesForTax()). */}
+                    <input type="hidden" name={`was-${h.id}`} value={h.counts === null ? "" : h.counts ? "yes" : "no"} />
+                    {(["yes", "no"] as const).map((value) => (
+                      <label key={value} className="flex min-h-[44px] items-center gap-2">
+                        <input type="radio" name={`head-${h.id}`} value={value} defaultChecked={h.counts === (value === "yes")} className="h-5 w-5" />
+                        <span className="text-[16px] text-text">{value === "yes" ? words.taxCounts : words.taxNotCounted}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                ))}
+              </div>
+              <div>
+                <button type="submit" className={BUTTON}>
+                  {words.taxSave}
+                </button>
+              </div>
+            </SaveForm>
+          </details>
+        );
+      })}
     </section>
   );
 }
