@@ -106631,7 +106631,7 @@
      "kind": "link",
      "written": "/${school}/fees/children/${studentId}",
      "pattern": "/*/fees/children/*",
-     "at": "app/[school]/students/[studentId]/page.tsx:645",
+     "at": "app/[school]/students/[studentId]/page.tsx:648",
      "from": "screen",
      "targets": [
       "/[school]/fees/children/[studentId]"
