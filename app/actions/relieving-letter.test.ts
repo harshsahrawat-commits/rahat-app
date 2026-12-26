@@ -3,17 +3,18 @@ import { RELIEVING_WORDS } from "@/lib/leaving/relieving-letter";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
 /**
- * "Make letter" on a leaver's page in School set-up (L11b), as
- * a server action with Supabase and "who is asking" mocked: only the admin
- * asks, the letter is filled from the person's staff record and the
- * school's name, and create_staff_letter() makes it in the admin's own
- * Workspace. That only the admin may, and only for someone with a saved
- * last day, is the database's (migration 20261203090000, the
+ * "Make letter" on a leaver's page in School set-up (L11b) and in the
+ * Workspace page's "Relieving letters", as a server action with Supabase and
+ * "who is asking" mocked: only whoever holds "Issue relieving letters" (the
+ * admin always) asks, the letter is filled from the person's staff record
+ * and the school's name, and create_staff_letter() makes it in the maker's
+ * own Workspace. That only they may, and only for someone with a saved last
+ * day, is the database's (migrations 20261203090000 and 20261223160000, the
  * tenant-isolation suite).
  */
 
-const { mockGateAdmin, mockRevalidatePath } = vi.hoisted(() => ({ mockGateAdmin: vi.fn(), mockRevalidatePath: vi.fn() }));
-vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin }));
+const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({ mockStaffForAction: vi.fn(), mockRevalidatePath: vi.fn() }));
+vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 
 import { makeRelievingLetter } from "./relieving-letter";
@@ -26,7 +27,7 @@ const w = RELIEVING_WORDS;
 
 const khan = { id: KHAN, full_name: "Imran Khan", email: "khan@school.test", joined_on: "2019-04-01", left_on: "2026-11-16", staff_designations: { name: "PGT Mathematics" } };
 
-function admin(responses: MockResponses = {}) {
+function maker(codes: string[], responses: MockResponses = {}) {
   const supabase = createMockSupabase({
     user: { id: id(9) },
     responses: {
@@ -36,9 +37,11 @@ function admin(responses: MockResponses = {}) {
       ...responses,
     },
   });
-  mockGateAdmin.mockResolvedValue({ ok: true, actor: { supabase, schoolId: SCHOOL, slug: "nextgen", staffId: id(9) } });
+  mockStaffForAction.mockResolvedValue({ ok: true, actor: { supabase, schoolId: SCHOOL, slug: "nextgen", staffId: id(9), userId: id(9), role: "office", fullName: null, codes } });
   return supabase;
 }
+/** The admin holds "Issue relieving letters" in every school (admin_holds()), as my_codes() answers. */
+const admin = (responses: MockResponses = {}) => maker(["setup.manage", "documents.issue_relieving"], responses);
 
 type Node = { type?: string; text?: string; content?: Node[] };
 const textOf = (n: Node): string => (n.text ?? "") + (n.content ?? []).map(textOf).join(" ");
@@ -48,7 +51,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
-describe("Make letter on Mr Khan's page in School set-up", () => {
+describe("Make letter for Mr Khan, on his page in School set-up or the Workspace", () => {
   it("check 1: makes a letter in the school's letterhead, filled with his name, post, the day he joined and his last day, in the admin's Workspace", async () => {
     const db = admin();
     const result = await makeRelievingLetter("nextgen", { staffId: KHAN });
@@ -63,6 +66,16 @@ describe("Make letter on Mr Khan's page in School set-up", () => {
     const words = textOf(args.p_body);
     for (const fact of ["Imran Khan", "PGT Mathematics", "1 April 2019", "16 November 2026", "NextGen Public School"]) expect(words).toContain(fact);
     expect(mockRevalidatePath).toHaveBeenCalledWith(`/nextgen/admin/staff/${KHAN}`);
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/nextgen/workspace");
+  });
+
+  it("Mrs Iyer in the office, given 'Issue relieving letters', makes Mr Khan's letter herself; Mr Verma, who issues only school letters, is told who makes them and the database is never asked (audit F-062)", async () => {
+    const iyer = maker(["documents.issue_relieving"]);
+    expect(await makeRelievingLetter("nextgen", { staffId: KHAN })).toEqual({ ok: true, documentId: LETTER });
+    expect(iyer.calls.some((c) => c.method === "rpc" && c.table === "rpc.create_staff_letter")).toBe(true);
+    const verma = maker(["documents.issue_letters"]);
+    expect(await makeRelievingLetter("nextgen", { staffId: KHAN })).toEqual({ ok: false, error: w.errors.notIssuer });
+    expect(verma.calls.length).toBe(0);
   });
 
   it("is not offered before his last day is saved", async () => {
@@ -79,12 +92,21 @@ describe("Make letter on Mr Khan's page in School set-up", () => {
 
   it("says so when the database refuses the person asking", async () => {
     admin({ "rpc.create_staff_letter": { data: null, error: { code: "42501", hint: "documents_not_issuer" } } });
-    expect(await makeRelievingLetter("nextgen", { staffId: KHAN })).toEqual({ ok: false, error: w.errors.notAdmin });
+    expect(await makeRelievingLetter("nextgen", { staffId: KHAN })).toEqual({ ok: false, error: w.errors.notIssuer });
   });
 
-  it("asks nothing of the database for someone who is not the admin", async () => {
-    mockGateAdmin.mockResolvedValue({ ok: false, error: "Only the school's admin can do this." });
-    expect(await makeRelievingLetter("nextgen", { staffId: KHAN })).toEqual({ ok: false, error: "Only the school's admin can do this." });
+  it("tells Mrs Iyer (office; issues relieving letters) that the admin or another issuer makes her own letter, and Mr Verma (office; issues relieving letters) that someone else is writing Mr Khan's, as the database refuses them (audit F-062)", async () => {
+    maker(["documents.issue_relieving"], { "rpc.create_staff_letter": { data: null, error: { code: "42501", hint: "documents_own_letter" } } });
+    expect(await makeRelievingLetter("nextgen", { staffId: KHAN })).toEqual({ ok: false, error: w.errors.ownLetter });
+    maker(["documents.issue_relieving"], { "rpc.create_staff_letter": { data: null, error: { code: "23505", hint: "documents_letter_being_written" } } });
+    expect(await makeRelievingLetter("nextgen", { staffId: KHAN })).toEqual({ ok: false, error: w.errors.beingWritten });
+  });
+
+  it("asks someone signed out to sign in again, and someone not on the school's staff is told who makes letters", async () => {
+    mockStaffForAction.mockResolvedValue({ ok: false, refusal: "sign_in" });
+    expect(await makeRelievingLetter("nextgen", { staffId: KHAN })).toEqual({ ok: false, error: "Sign in again." });
+    mockStaffForAction.mockResolvedValue({ ok: false, refusal: "not_staff" });
+    expect(await makeRelievingLetter("nextgen", { staffId: KHAN })).toEqual({ ok: false, error: w.errors.notIssuer });
   });
 
   it("refuses an address that is not a member of staff's", async () => {

@@ -55,7 +55,8 @@ export type Permission = {
   /**
    * Held only by a kind that reaches every child, never by one that reaches
    * only the children in the person's care: the database refuses it there
-   * (staff_kinds_fees_whole_school, staff_kinds_transport_whole_school).
+   * (staff_kinds_fees_whole_school, staff_kinds_transport_whole_school,
+   * staff_kinds_library_whole_school).
    */
   everyChild?: true;
 };
@@ -136,11 +137,12 @@ export const PERMISSIONS = [
   { code: "documents.issue_forms", sentence: "Issue forms, such as a consent form." },
   { code: "documents.issue_other", sentence: "Issue the school's other documents." },
   // A letter about a member of staff who leaves (the leaving plan, L11;
-  // docs/leaving.md, "The relieving letter"). Staff, not children, so it is
+  // docs/leaving.md, "The relieving letter"), made and issued by its holder
+  // (audit F-062, migration 20261223160000). Staff, not children, so it is
   // given or taken for the whole school only (staff_abilities_relieving_whole_school).
   {
     code: "documents.issue_relieving",
-    sentence: "Issue relieving letters to staff who leave.",
+    sentence: "Make and issue relieving letters to staff who leave.",
     wholeSchool: true,
   },
   // Seeing salaries without recording them (docs/pay.md; audit F-017, Harsh,
@@ -197,7 +199,17 @@ export const PERMISSIONS = [
     wholeSchool: true,
     everyChild: true,
   },
-  { code: "library.manage", sentence: "Keep the library's books and loans.", notBuilt: "Not in Rahat yet." },
+  // The Library (20261223210000, docs/library.md): the school's books and who
+  // has them. The school's, not a Section's, so given or taken for the whole
+  // school only (staff_kinds_library_whole_school too). Its records are in the
+  // database; "not built" goes with the pull request that brings its pages.
+  {
+    code: "library.manage",
+    sentence: "Keep the library's books and loans.",
+    wholeSchool: true,
+    everyChild: true,
+    notBuilt: "Not in Rahat yet.",
+  },
 ] as const satisfies readonly Permission[];
 
 export type PermissionCode = (typeof PERMISSIONS)[number]["code"];
