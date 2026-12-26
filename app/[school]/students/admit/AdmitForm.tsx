@@ -31,6 +31,7 @@ import Link from "next/link";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { acceptCopy } from "@/app/[school]/admissions/[applicationId]/accept/copy";
 import { admitChild, type AdmitField, type AdmitInput, type SameChild } from "@/app/actions/admit";
+import { CATEGORIES, CATEGORY_WORDS, GENDERS, GENDER_WORDS } from "@/lib/admissions/gender-category";
 import type { KnownParent } from "@/lib/admissions/known-parents";
 import { signInArrival } from "@/lib/admissions/parent-sign-in-arrival";
 import type { AdmitContext, AdmitSection } from "@/lib/admissions/read";
@@ -67,6 +68,8 @@ export default function AdmitForm({
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
+  const [gender, setGender] = useState("");
+  const [category, setCategory] = useState("");
   const [admissionNo, setAdmissionNo] = useState(context.suggestedAdmissionNo ?? "");
   const [classId, setClassId] = useState("");
   const [sectionId, setSectionId] = useState("");
@@ -133,6 +136,8 @@ export default function AdmitForm({
       firstName,
       lastName,
       dateOfBirth,
+      gender,
+      category,
       admissionNo,
       classLevelId: classId,
       sectionId: sectionId || null,
@@ -249,6 +254,24 @@ export default function AdmitForm({
             readOnly={pending}
             width={WIDTH.date}
           />
+          <div className="grid gap-5 sm:grid-cols-2">
+            <SelectField id={ids("gender")} label={copy.details.gender} hint={copy.details.hint} value={gender} onChange={(e) => setGender(e.target.value)} disabled={pending} width="w-full">
+              <option value="">{copy.details.later}</option>
+              {GENDERS.map((g) => (
+                <option key={g} value={g}>
+                  {GENDER_WORDS[g]}
+                </option>
+              ))}
+            </SelectField>
+            <SelectField id={ids("category")} label={copy.details.category} hint={copy.details.hint} value={category} onChange={(e) => setCategory(e.target.value)} disabled={pending} width="w-full">
+              <option value="">{copy.details.later}</option>
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {CATEGORY_WORDS[c]}
+                </option>
+              ))}
+            </SelectField>
+          </div>
         </fieldset>
 
         <fieldset className={PANEL}>

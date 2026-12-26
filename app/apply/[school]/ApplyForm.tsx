@@ -30,6 +30,7 @@ import {
   chosenClass,
   emptyDraft,
   firstProblem,
+  CATEGORIES,
   GENDERS,
   isEntry,
   namedPeople,
@@ -80,6 +81,7 @@ import {
   type PublicEntryClass,
   type PublicEntryScheme,
 } from "@/lib/admissions/entry-claims";
+import { CATEGORY_WORDS } from "@/lib/admissions/gender-category";
 import { monthsInWords } from "@/lib/admissions/settings";
 import { formatDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/client";
@@ -593,6 +595,14 @@ export default function ApplyForm({
               />
               {problem("gender") ? <p className="mt-1.5 text-[15px] text-primary-hover">{problem("gender")}</p> : null}
             </div>
+            <SelectField id={id("category")} label={copy.child.category} hint={copy.child.categoryHint} value={draft.category} onChange={(e) => set({ category: e.target.value as Draft["category"] })}>
+              <option value="">{copy.child.categorySkipped}</option>
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {CATEGORY_WORDS[c]}
+                </option>
+              ))}
+            </SelectField>
           </>
         ) : null}
 

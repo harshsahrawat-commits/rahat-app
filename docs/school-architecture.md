@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 44288352
+verified: 2026-12-27 at 58d871c
 ---
 
 # How Rahat understands a school
@@ -2339,8 +2339,11 @@ The owner's decisions:
   (`students.gender`: girl, boy or transgender, the admission form's words)
   and his category (`students.social_category`: General, SC, ST, OBC or EWS, the list in
   CBSE's notice of 7 December 2026; UDISE+ asks about EWS apart), which both
-  forms need. Both are empty until his family gives them, and
-  only his family changes them, through `family_change_detail()`. The family,
+  forms need. Admission fills them where they were given (the family's
+  application, or the office under Admit a child, migration
+  `20261227220000`); otherwise they are empty until his family gives them.
+  After admission only his family changes them, through
+  `family_change_detail()`. The family,
   the admin and whoever holds `pupils.admit` for him read them, his Class
   teacher and other staff do not, though they may read his date of birth: a
   category is a person's caste, and only whoever fills the forms needs it.

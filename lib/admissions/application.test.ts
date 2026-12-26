@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ageAgainstRule,
   checkApplication,
+  CONSENT_VERSION,
   checkStep,
   emptyDraft,
   firstProblem,
@@ -175,6 +176,20 @@ describe("the application as it is sent", () => {
     for (const over of [{ apaar_id: "123412341234" }, { pen: "12345678901" }, { aadhaar: "123412341234" }, { apaar_declined: true }, { pen_declined: true }, { aadhaar_declined: true }, { latest_record: "Class 7, 85%" }, { locality: "Pitampura" }]) {
       expect(checkApplication({ ...a, ...over }, TODAY)).toBeNull();
     }
+  });
+
+  it("sends the category the parent chose, or none, with the date of the wording they agreed to", () => {
+    expect(toApplication(filled(), klass())).toMatchObject({ social_category: null, consent_version: CONSENT_VERSION });
+    const chosen = toApplication(filled({ category: "obc" }), klass());
+    expect(chosen.social_category).toBe("obc");
+    expect(checkApplication(chosen, TODAY)).toEqual(chosen);
+    // A page loaded before the form asked either still sends.
+    expect(checkApplication({ ...chosen, social_category: undefined, consent_version: undefined }, TODAY)).not.toBeNull();
+    for (const over of [{ social_category: "mbc" }, { social_category: "" }, { consent_version: "newest" }, { consent_version: 1 }]) {
+      expect(checkApplication({ ...chosen, ...over }, TODAY)).toBeNull();
+    }
+    expect(restoreDraft({ category: "sc" }).category).toBe("sc");
+    expect(restoreDraft({ category: "mbc" }).category).toBe("");
   });
 
   it("is refused by the server when its shape or a rule is wrong", () => {
