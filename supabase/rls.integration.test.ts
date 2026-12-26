@@ -29963,6 +29963,798 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  // The rules come from the shape agreed on #1871 (26 December 2026): the same checks as the first time; an earlier day
+  // ends everything on the new day; a later one gives back what the old day ended, up to the new day, and names what
+  // can't come back. Both days stay on record with who and why. Meera (stuPriB) is in 3-B, Aarav (stuPriA) in 3-A.
+  describe("The office corrects a child's last day once it is recorded (#1871; 20261226210000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const LEAVE = `select withdraw_student($1, ${TODAY} + $2::integer, 'Moved to Pune')`;
+    const CORRECT = `select correct_last_day($1, ${TODAY} + $2::integer, ${TODAY} + $3::integer, $4) as r`;
+    const PREVIEW = `select preview_last_day($1, ${TODAY} + $2::integer, ${TODAY} + $3::integer) as r`;
+    const WHY = "The family's letter says another day";
+    type As = (uid: string | null) => Promise<void>;
+    type Result = {
+      changes: { item: string; ref: string; title: string | null; was: string | null; now: string | null }[];
+      missing: { item: string; ref: string; title: string | null; why: string }[];
+    };
+    const day = async (n: number) => one(await client.query<{ d: string }>(`select (${TODAY} + $1::integer)::text as d`, [n])).d;
+    const correct = async (student: string, from: number, to: number) => one(await client.query<{ r: Result }>(CORRECT, [student, from, to, WHY])).r;
+    const missing = (r: Result) => r.missing.map((m) => [m.item, m.title, m.why].filter(Boolean).join(" ")).sort();
+
+    /** Everything the child has from today on, one line each: what, its name, and its days counted from today. */
+    const standing = async (student: string) =>
+      (
+        await client.query<{ line: string }>(
+          `select what || ' ' || name || ': ' || case when f > 0 then f::text else '' end || '..' || coalesce(t::text, 'open') as line
+             from (
+               select 1 as n, 'Section' as what, sec.name, e.valid_from - ${TODAY} as f, e.valid_to - ${TODAY} as t
+                 from enrollments e join sections sec on sec.id = e.section_id where e.student_id = $1
+               union all
+               select 2, 'group', coalesce(g.name, sub.name), se.valid_from - ${TODAY}, se.valid_to - ${TODAY}
+                 from subject_enrollments se join teaching_groups g on g.id = se.teaching_group_id join subjects sub on sub.id = g.subject_id
+                where se.student_id = $1
+               union all
+               select 3, 'in', sg.name, m.valid_from - ${TODAY}, m.valid_to - ${TODAY}
+                 from student_group_members m join student_groups sg on sg.id = m.group_id where m.student_id = $1
+               union all
+               select 4, p.post || ' of', sg.name, p.valid_from - ${TODAY}, p.valid_to - ${TODAY}
+                 from student_group_posts p join student_group_members m on m.id = p.member_id join student_groups sg on sg.id = m.group_id
+                where m.student_id = $1
+               union all
+               select 5, 'bus', p.trip || ' ' || st.name, p.valid_from - ${TODAY}, p.valid_to - ${TODAY}
+                 from bus_places p join bus_stops st on st.id = p.stop_id where p.student_id = $1
+             ) all_of_it
+            where t is null or t >= 0
+            order by n, line`,
+          [student],
+        )
+      ).rows.map((r) => r.line);
+
+    /** On the owner connection: a group children are ticked into, drawing from 3-A and 3-B. */
+    const tickedGroup = async (name: string) => {
+      const subject = await insId("insert into subjects (school_id, name) values ($1, $2) returning id", [S1, name]);
+      const group = await insId(
+        "insert into teaching_groups (school_id, session_id, subject_id, kind, name) values ($1, $2, $3, 'custom', $4) returning id",
+        [S1, s.sess1, subject, name],
+      );
+      for (const section of [s.secPriA, s.secPriB]) {
+        await client.query("insert into teaching_group_sections (school_id, session_id, teaching_group_id, section_id) values ($1, $2, $3, $4)", [S1, s.sess1, group, section]);
+      }
+      return { group, subject };
+    };
+    const tick = (g: { group: string; subject: string }, student: string, from: number, to: number | null = null) =>
+      insId(
+        `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from, valid_to)
+         values ($1, $2, $3, $4, $5, 'chosen', ${TODAY} + $6::integer, ${TODAY} + $7::integer) returning id`,
+        [S1, student, s.sess1, g.subject, g.group, from, to],
+      );
+    const makeGroup = (kind: string, name: string) => insId("insert into student_groups (school_id, kind, name) values ($1, $2, $3) returning id", [S1, kind, name]);
+    const joins = (group: string, student: string, from: number, to: number | null = null) =>
+      insId(
+        `insert into student_group_members (school_id, group_id, student_id, valid_from, valid_to)
+         values ($1, $2, $3, ${TODAY} + $4::integer, ${TODAY} + $5::integer) returning id`,
+        [S1, group, student, from, to],
+      );
+    const stopOf = async (bus: string, seats: number, stop: string) => {
+      const busId = await insId("insert into buses (school_id, name, seats) values ($1, $2, $3) returning id", [S1, bus, seats]);
+      const route = await insId("insert into bus_routes (school_id, name) values ($1, $2) returning id", [S1, `${bus} route`]);
+      const id = await insId("insert into bus_stops (school_id, route_id, name) values ($1, $2, $3) returning id", [S1, route, stop]);
+      await client.query(`insert into bus_route_buses (school_id, route_id, bus_id, valid_from) values ($1, $2, $3, ${TODAY} - 60)`, [S1, route, busId]);
+      for (const trip of ["to_school", "to_home"]) {
+        await client.query(`insert into bus_stop_times (school_id, stop_id, trip, at, valid_from) values ($1, $2, $3, '07:05', ${TODAY} - 60)`, [S1, id, trip]);
+      }
+      return id;
+    };
+    const rides = async (stop: string, student: string, from: number, to: number | null = null, trips = ["to_school", "to_home"]) => {
+      for (const trip of trips) {
+        await client.query(
+          `insert into bus_places (school_id, student_id, stop_id, trip, valid_from, valid_to) values ($1, $2, $3, $4, ${TODAY} + $5::integer, ${TODAY} + $6::integer)`,
+          [S1, student, stop, trip, from, to],
+        );
+      }
+    };
+
+    /** 3-B learns one subject as a whole Section here, whichever the cases above this one gave it. */
+    const oneSubject = async () => {
+      await client.query("set local session_replication_role = replica");
+      await client.query("delete from marks where student_id = $1", [s.stuPriB]);
+      await client.query("delete from subject_enrollments where student_id = $1 and teaching_group_id is distinct from $2", [s.stuPriB, s.grpPriB]);
+      await client.query("delete from teaching_group_sections where section_id = $1 and teaching_group_id <> $2", [s.secPriB, s.grpPriB]);
+      await client.query("set local session_replication_role = origin");
+    };
+
+    type World = { chess: { group: string; subject: string }; nilgiri: string; football: string; market: string };
+    /** Meera, a month in: the Chess Club group, Nilgiri house, captain of Football, and Bus 4 (two seats) both ways. */
+    const world = async (): Promise<World> => {
+      await oneSubject();
+      const w = {
+        chess: await tickedGroup("Chess"),
+        nilgiri: await makeGroup("house", "Nilgiri"),
+        football: await makeGroup("team", "Football"),
+        market: await stopOf("Bus 4", 2, "Market"),
+      };
+      await tick(w.chess, s.stuPriB, -30);
+      await joins(w.nilgiri, s.stuPriB, -30);
+      const player = await joins(w.football, s.stuPriB, -30);
+      await client.query(`insert into student_group_posts (school_id, member_id, post, valid_from) values ($1, $2, 'captain', ${TODAY} - 30)`, [S1, player]);
+      await rides(w.market, s.stuPriB, -30);
+      return w;
+    };
+    /** The lines standing() gives when everything in the world ends on one day. */
+    const allEnd = (n: number | "open", english: string) => [
+      `Section B: ..${n}`,
+      `group ${english}: ..${n}`,
+      `group Chess: ..${n}`,
+      `in Football: ..${n}`,
+      `in Nilgiri: ..${n}`,
+      `captain of Football: ..${n}`,
+      `bus to_home Market: ..${n}`,
+      `bus to_school Market: ..${n}`,
+    ];
+    /** On the owner connection: what stands. */
+    const stands = async (as: As, student = s.stuPriB) => {
+      await as(null);
+      return (await standing(student)).sort();
+    };
+    /** The subject 3-B learns as a whole Section. */
+    const english = async () =>
+      one(await client.query<{ name: string }>("select sub.name from teaching_groups g join subjects sub on sub.id = g.subject_id where g.id = $1", [s.grpPriB])).name;
+
+    it("Meera's last day was typed as the 20th and is the 10th: her Section, her subjects, the Chess group, Nilgiri, Football, her captaincy and her bus all end on the 10th", async () => {
+      await inTx(async (as) => {
+        await world();
+        const eng = await english();
+        expect(await stands(as)).toEqual(allEnd("open", eng).sort());
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 20]);
+        expect(await stands(as)).toEqual(allEnd(20, eng).sort());
+        await as(OFF);
+        const r = await correct(s.stuPriB, 20, 10);
+        expect(r.missing).toEqual([]);
+        const [was, now] = [await day(20), await day(10)];
+        expect(r.changes.map((c) => [c.item, c.title, c.was, c.now])).toEqual([
+          ["place", null, was, now],
+          ["group", null, was, now],
+          ["group", null, was, now],
+          ["student_group", "Football", was, now],
+          ["student_group", "Nilgiri", was, now],
+          ["post", "Football", was, now],
+          ["bus", "to_home", was, now],
+          ["bus", "to_school", was, now],
+        ]);
+        expect(await stands(as)).toEqual(allEnd(10, eng).sort());
+        const adm = one(await client.query<{ left_on: string; leaving_reason: string }>("select left_on::text, leaving_reason from student_admissions where student_id = $1", [s.stuPriB]));
+        expect(adm).toEqual({ left_on: now, leaving_reason: "Moved to Pune" });
+      });
+    });
+
+    it("Meera's last day was typed as the 10th and is the 20th: everything the 10th ended runs to the 20th, and a place that was to end or begin on its own keeps its own days", async () => {
+      await inTx(async (as) => {
+        const w = await world();
+        const eng = await english();
+        // On her own days: Carrom ends on the 15th, Art begins on the 12th and Drama on the 25th.
+        const [carrom, art, drama] = [await makeGroup("club", "Carrom"), await makeGroup("club", "Art"), await makeGroup("club", "Drama")];
+        await joins(carrom, s.stuPriB, -5, 15);
+        await joins(art, s.stuPriB, 12);
+        await joins(drama, s.stuPriB, 25);
+        const robotics = await tickedGroup("Robotics");
+        await tick(robotics, s.stuPriB, 12);
+        // From the 15th she boards at the Metro stop instead.
+        const metro = await stopOf("Bus 7", 2, "Metro");
+        await client.query(`update bus_places set valid_to = ${TODAY} + 14 where student_id = $1`, [s.stuPriB]);
+        await rides(metro, s.stuPriB, 15);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        expect(await stands(as)).toEqual([...allEnd(10, eng), "in Carrom: ..10"].sort());
+        await as(OFF);
+        const r = await correct(s.stuPriB, 10, 20);
+        expect(r.missing).toEqual([]);
+        expect(await stands(as)).toEqual(
+          [
+            ...allEnd(20, eng).filter((l) => !l.startsWith("bus")),
+            "in Carrom: ..15",
+            "in Art: 12..20",
+            "group Robotics: 12..20",
+            "bus to_home Market: ..14",
+            "bus to_school Market: ..14",
+            "bus to_home Metro: 15..20",
+            "bus to_school Metro: 15..20",
+          ].sort(),
+        );
+        // Her place in the Chess group is the one she had, not a new one.
+        expect((await client.query("select id from subject_enrollments where student_id = $1 and teaching_group_id = $2", [s.stuPriB, w.chess.group])).rowCount).toBe(1);
+      });
+    });
+
+    it("corrected twice, the 10th to the 5th and then to the 28th, everything still comes back as it was before the first day was typed", async () => {
+      await inTx(async (as) => {
+        const w = await world();
+        const eng = await english();
+        const [carrom, drama] = [await makeGroup("club", "Carrom"), await makeGroup("club", "Drama")];
+        await joins(carrom, s.stuPriB, -5, 15);
+        await joins(drama, s.stuPriB, 25);
+        const metro = await stopOf("Bus 7", 2, "Metro");
+        await client.query(`update bus_places set valid_to = ${TODAY} + 14 where student_id = $1`, [s.stuPriB]);
+        await rides(metro, s.stuPriB, 15);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await correct(s.stuPriB, 10, 5);
+        expect(await stands(as)).toEqual([...allEnd(5, eng), "in Carrom: ..5"].sort());
+        await as(OFF);
+        await correct(s.stuPriB, 5, 12);
+        expect(await stands(as)).toEqual([...allEnd(12, eng), "in Carrom: ..12"].sort());
+        await as(OFF);
+        await correct(s.stuPriB, 12, 28);
+        expect(await stands(as)).toEqual(
+          [
+            ...allEnd(28, eng).filter((l) => !l.startsWith("bus")),
+            "in Carrom: ..15",
+            "in Drama: 25..28",
+            "bus to_home Market: ..14",
+            "bus to_school Market: ..14",
+            "bus to_home Metro: 15..28",
+            "bus to_school Metro: 15..28",
+          ].sort(),
+        );
+        expect((await client.query("select id from student_group_members where student_id = $1 and group_id = $2", [s.stuPriB, w.nilgiri])).rowCount).toBe(1);
+        // The three days are on record, in order, each with who wrote it down and why.
+        const said = (
+          await client.query<{ was: number | null; now: number; why: string | null; by: string }>(
+            `select l.was_last_day - ${TODAY} as was, l.last_day - ${TODAY} as now, l.why, st.user_id as by
+               from student_last_days l join staff st on st.id = l.recorded_by where l.student_id = $1
+              order by (l.ended is not null), (l.was_last_day is not null), l.last_day`,
+            [s.stuPriB],
+          )
+        ).rows;
+        expect(said).toEqual([
+          { was: null, now: 10, why: null, by: OFF },
+          { was: 10, now: 5, why: WHY, by: OFF },
+          { was: 5, now: 12, why: WHY, by: OFF },
+          { was: 12, now: 28, why: WHY, by: OFF },
+        ]);
+      });
+    });
+
+    it("Meera's seat on Bus 4 went to two other children after the 10th: her last day still moves to the 20th, her bus stays ended on the 10th, and the page is told which journey", async () => {
+      await inTx(async (as) => {
+        const w = await world();
+        const eng = await english();
+        await rides(w.market, s.stuPriA, -30);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await as(null);
+        await rides(w.market, s.stuSec, 11, null, ["to_school"]);
+        await as(OFF);
+        const r = await correct(s.stuPriB, 10, 20);
+        expect(missing(r)).toEqual(["bus to_school full"]);
+        expect(await stands(as)).toEqual([...allEnd(20, eng).filter((l) => l !== "bus to_school Market: ..20"), "bus to_school Market: ..10"].sort());
+        // Mr Khan's log of the buses says she was placed again, and why.
+        const log = (await client.query<{ reason: string | null; student_id: string }>("select reason, student_id from bus_changes where what = 'child_placed'")).rows;
+        expect(log).toEqual([{ reason: "Last day corrected", student_id: s.stuPriB }]);
+      });
+    });
+
+    it("a seat that was not free at one correction is asked for again at the next: still full, her bus to school is named again; free by then, she has it from the 11th to the new day", async () => {
+      await inTx(async (as) => {
+        const w = await world();
+        const eng = await english();
+        await rides(w.market, s.stuPriA, -30);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await as(null);
+        await rides(w.market, s.stuSec, 11, null, ["to_school"]);
+        await as(OFF);
+        expect(missing(await correct(s.stuPriB, 10, 20))).toEqual(["bus to_school full"]);
+        const withoutSeat = (n: number) => [...allEnd(n, eng).filter((l) => l !== `bus to_school Market: ..${n}`), "bus to_school Market: ..10"].sort();
+        for (const next of [25, 15]) {
+          await client.query("savepoint still_full");
+          await as(OFF);
+          expect(missing(await correct(s.stuPriB, 20, next)), String(next)).toEqual(["bus to_school full"]);
+          expect(await stands(as), String(next)).toEqual(withoutSeat(next));
+          await client.query("rollback to savepoint still_full");
+        }
+        // The other child gives up the seat.
+        await as(null);
+        await client.query("delete from bus_places where student_id = $1", [s.stuSec]);
+        for (const way of [[25], [15], [5, 25], [10, 25]]) {
+          await client.query("savepoint seat_free");
+          let from = 20;
+          for (const next of way) {
+            await as(OFF);
+            expect((await correct(s.stuPriB, from, next)).missing, way.join(" then ")).toEqual([]);
+            from = next;
+          }
+          expect(await stands(as), way.join(" then ")).toEqual(allEnd(from, eng).sort());
+          await client.query("rollback to savepoint seat_free");
+        }
+        // Mr Khan (transport in-charge) gave her a seat on Bus 7 from the 11th instead: she keeps it, up to the new day.
+        await as(null);
+        const metro = await stopOf("Bus 7", 1, "Metro");
+        await client.query("savepoint by_hand");
+        await rides(metro, s.stuPriB, 11, 20, ["to_school"]);
+        await as(OFF);
+        expect((await correct(s.stuPriB, 20, 25)).missing).toEqual([]);
+        expect((await stands(as)).filter((l) => l.startsWith("bus"))).toEqual(["bus to_home Market: ..25", "bus to_school Market: ..10", "bus to_school Metro: 11..25"]);
+        await client.query("rollback to savepoint by_hand");
+        // Or he took her off that bus from the 6th: his change stands, and nothing is asked for.
+        await as(null);
+        await client.query(`update bus_places set valid_to = ${TODAY} + 5 where student_id = $1 and trip = 'to_school'`, [s.stuPriB]);
+        await as(OFF);
+        expect((await correct(s.stuPriB, 20, 25)).missing).toEqual([]);
+        expect((await stands(as)).filter((l) => l.startsWith("bus"))).toEqual(["bus to_home Market: ..25", "bus to_school Market: ..5"]);
+      });
+    });
+
+    it("a bus that was to begin after the 10th and found no seat is asked for again at the next correction", async () => {
+      await inTx(async (as) => {
+        await world();
+        const metro = await stopOf("Bus 7", 1, "Metro");
+        await client.query(`update bus_places set valid_to = ${TODAY} + 14 where student_id = $1`, [s.stuPriB]);
+        await rides(metro, s.stuPriB, 15);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await as(null);
+        await rides(metro, s.stuPriA, 15);
+        await as(OFF);
+        expect(missing(await correct(s.stuPriB, 10, 20))).toEqual(["bus to_home full", "bus to_school full"]);
+        const buses = async () => (await stands(as)).filter((l) => l.startsWith("bus"));
+        expect(await buses()).toEqual(["bus to_home Market: ..14", "bus to_school Market: ..14"]);
+        await client.query("delete from bus_places where student_id = $1", [s.stuPriA]);
+        await as(OFF);
+        expect((await correct(s.stuPriB, 20, 25)).missing).toEqual([]);
+        expect(await buses()).toEqual(["bus to_home Market: ..14", "bus to_home Metro: 15..25", "bus to_school Market: ..14", "bus to_school Metro: 15..25"]);
+      });
+    });
+
+    it("a stop, a bus or a group that is gone since is named, and never stops the correction", async () => {
+      await inTx(async (as) => {
+        const w = await world();
+        const robotics = await tickedGroup("Robotics");
+        await tick(robotics, s.stuPriB, 12);
+        const art = await makeGroup("club", "Art");
+        await joins(art, s.stuPriB, 12);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await as(null);
+        await client.query(`update bus_route_buses set valid_to = ${TODAY} + 10 where route_id = (select route_id from bus_stops where id = $1)`, [w.market]);
+        await client.query(`update teaching_groups set closed_on = ${TODAY} + 5 where id = $1`, [robotics.group]);
+        await client.query(`update student_groups set closed_on = ${TODAY} + 6 where id = $1`, [art]);
+        await as(OFF);
+        const r = await correct(s.stuPriB, 10, 20);
+        expect(missing(r)).toEqual(["bus to_home gone", "bus to_school gone", "group closed", "student_group Art closed"]);
+        expect((await stands(as)).filter((l) => /bus|Robotics|Art/.test(l))).toEqual(["bus to_home Market: ..10", "bus to_school Market: ..10"]);
+      });
+    });
+
+    it("Art and Robotics were to begin on the 12th and both closed since: her last day goes from the 10th to the 20th, or first to the 11th or the 5th, and the 20th names both as closed whichever way it is reached", async () => {
+      await inTx(async (as) => {
+        await world();
+        const robotics = await tickedGroup("Robotics");
+        await tick(robotics, s.stuPriB, 12);
+        const art = await makeGroup("club", "Art");
+        const artist = await joins(art, s.stuPriB, 12);
+        await client.query(`insert into student_group_posts (school_id, member_id, post, valid_from) values ($1, $2, 'captain', ${TODAY} + 12)`, [S1, artist]);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await as(null);
+        await client.query("savepoint open");
+        await client.query(`update teaching_groups set closed_on = ${TODAY} + 5 where id = $1`, [robotics.group]);
+        await client.query(`update student_groups set closed_on = ${TODAY} + 6 where id = $1`, [art]);
+        await client.query("savepoint closed");
+        for (const way of [[20], [11, 20], [5, 20], [5, 8, 11, 20]]) {
+          let from = 10;
+          for (const next of way) {
+            await as(OFF);
+            const shown = one(await client.query<{ r: Result }>(PREVIEW, [s.stuPriB, from, next])).r;
+            const r = await correct(s.stuPriB, from, next);
+            expect(shown, way.join(" then ")).toEqual(r);
+            // Before the 12th she was not to be in either yet, so nothing is said of them.
+            expect(missing(r), way.join(" then ")).toEqual(next < 12 ? [] : ["group closed", "student_group Art closed"]);
+            from = next;
+          }
+          expect((await stands(as)).filter((l) => /Robotics|Art/.test(l)), way.join(" then ")).toEqual([]);
+          await client.query("rollback to savepoint closed");
+        }
+        // Closed at the first correction and opened again before the second: she is in Art from the 12th, with her post in it.
+        await as(OFF);
+        await correct(s.stuPriB, 10, 5);
+        await as(null);
+        await client.query("update student_groups set closed_on = null where id = $1", [art]);
+        await as(OFF);
+        expect(missing(await correct(s.stuPriB, 5, 20))).toEqual(["group closed"]);
+        expect((await stands(as)).filter((l) => /Robotics|Art/.test(l))).toEqual(["captain of Art: 12..20", "in Art: 12..20"]);
+        // Neither closed: both are hers again from the 12th, by the two-step way too, with her post in Art.
+        await client.query("rollback to savepoint open");
+        await as(OFF);
+        await correct(s.stuPriB, 10, 5);
+        await as(OFF);
+        expect((await correct(s.stuPriB, 5, 20)).missing).toEqual([]);
+        expect((await stands(as)).filter((l) => /Robotics|Art/.test(l))).toEqual(["captain of Art: 12..20", "group Robotics: 12..20", "in Art: 12..20"]);
+      });
+    });
+
+    it("a place that was to end on the 10th by itself, her last day too, stays ended on the 10th when her last day moves to the 20th", async () => {
+      await inTx(async (as) => {
+        const w = await world();
+        const eng = await english();
+        await joins(await makeGroup("club", "Art"), s.stuPriB, -5, 10);
+        await tick(await tickedGroup("Robotics"), s.stuPriB, -5, 10);
+        await client.query(`update student_group_posts set valid_to = ${TODAY} + 10 where school_id = $1`, [S1]);
+        await client.query(`update bus_places set valid_to = ${TODAY} + 10 where student_id = $1 and stop_id = $2 and trip = 'to_home'`, [s.stuPriB, w.market]);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await as(OFF);
+        expect((await correct(s.stuPriB, 10, 20)).missing).toEqual([]);
+        expect(await stands(as)).toEqual(
+          [
+            ...allEnd(20, eng).filter((l) => !/captain|to_home/.test(l)),
+            "in Art: ..10",
+            "group Robotics: ..10",
+            "captain of Football: ..10",
+            "bus to_home Market: ..10",
+          ].sort(),
+        );
+      });
+    });
+
+    it("a group that closed between the old last day and the new one: her place in it ends with the group, never after it", async () => {
+      await inTx(async (as) => {
+        await world();
+        const robotics = await tickedGroup("Robotics");
+        await tick(robotics, s.stuPriB, -5);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await as(null);
+        await client.query(`update teaching_groups set closed_on = ${TODAY} + 15 where id = $1`, [robotics.group]);
+        await as(OFF);
+        expect((await correct(s.stuPriB, 10, 20)).missing).toEqual([]);
+        expect((await stands(as)).filter((l) => /Robotics/.test(l))).toEqual(["group Robotics: ..15"]);
+      });
+      await inTx(async (as) => {
+        await world();
+        const art = await makeGroup("club", "Art");
+        await joins(art, s.stuPriB, -20);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, -6]);
+        await as(null);
+        await client.query(`update student_groups set closed_on = ${TODAY} where id = $1`, [art]);
+        await as(OFF);
+        expect((await correct(s.stuPriB, -6, 9)).missing).toEqual([]);
+        await as(null);
+        // A club's last day is the day before it closes.
+        const ends = await client.query<{ t: number }>(`select valid_to - ${TODAY} as t from student_group_members where student_id = $1 and group_id = $2`, [s.stuPriB, art]);
+        expect(ends.rows).toEqual([{ t: -1 }]);
+      });
+    });
+
+    it("what someone changed after the last day was recorded stays as they left it: Football ended on the 4th stays ended, and Udaigiri, given in place of Nilgiri, runs on to the new day", async () => {
+      await inTx(async (as) => {
+        const w = await world();
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await as(null);
+        await client.query(`update student_group_members set valid_to = ${TODAY} + 4 where student_id = $1 and group_id = $2`, [s.stuPriB, w.football]);
+        await client.query(`update student_group_posts set valid_to = ${TODAY} + 4 where school_id = $1`, [S1]);
+        await client.query(`update student_group_members set valid_to = ${TODAY} + 2 where student_id = $1 and group_id = $2`, [s.stuPriB, w.nilgiri]);
+        const udaigiri = await makeGroup("house", "Udaigiri");
+        await joins(udaigiri, s.stuPriB, 3);
+        await client.query(`delete from bus_places where student_id = $1 and trip = 'to_home'`, [s.stuPriB]);
+        await as(OFF);
+        expect((await correct(s.stuPriB, 10, 20)).missing).toEqual([]);
+        expect((await stands(as)).filter((l) => /in |captain|bus/.test(l))).toEqual([
+          "bus to_school Market: ..20",
+          "captain of Football: ..4",
+          "in Football: ..4",
+          "in Nilgiri: ..2",
+          "in Udaigiri: 3..20",
+        ]);
+      });
+    });
+
+    it("a last day already past is corrected too: from six days ago to two days ago, and on to a day still to come", async () => {
+      await inTx(async (as) => {
+        const w = await world();
+        const eng = await english();
+        const days = async () => {
+          await as(null);
+          return (
+            await client.query<{ ends: number; n: number }>(
+              `select ends, count(*)::int as n from (
+                 select valid_to - ${TODAY} as ends from enrollments where student_id = $1
+                 union all select valid_to - ${TODAY} from subject_enrollments where student_id = $1
+                 union all select valid_to - ${TODAY} from student_group_members where student_id = $1
+                 union all select valid_to - ${TODAY} from bus_places where student_id = $1) d group by ends`,
+              [s.stuPriB],
+            )
+          ).rows;
+        };
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, -6]);
+        expect(await days()).toEqual([{ ends: -6, n: 7 }]);
+        // Bus 4 filled up yesterday: the days already past are given back as they were, and take nobody's seat.
+        await rides(w.market, s.stuPriA, -1);
+        await rides(w.market, s.stuSec, -1);
+        await as(OFF);
+        expect((await correct(s.stuPriB, -6, -2)).missing).toEqual([]);
+        expect(await days()).toEqual([{ ends: -2, n: 7 }]);
+        await as(OFF);
+        expect(missing(await correct(s.stuPriB, -2, 9))).toEqual(["bus to_home full", "bus to_school full"]);
+        expect(await stands(as)).toEqual(allEnd(9, eng).filter((l) => !l.startsWith("bus")).sort());
+        await as(OFF);
+        await correct(s.stuPriB, 9, -8);
+        expect(await days()).toEqual([{ ends: -8, n: 7 }]);
+      });
+    });
+
+    it("a leaving recorded before Rahat kept what it ended is corrected too: what ended on that day runs to the new one", async () => {
+      await inTx(async (as) => {
+        await world();
+        const eng = await english();
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await as(null);
+        await client.query("delete from student_last_days where student_id = $1", [s.stuPriB]);
+        await as(OFF);
+        expect((await correct(s.stuPriB, 10, 20)).missing).toEqual([]);
+        expect(await stands(as)).toEqual(allEnd(20, eng).sort());
+      });
+    });
+
+    it("a day before she was last marked in the attendance register, or before her place began, is refused as the first time, and nothing changes", async () => {
+      await inTx(async (as) => {
+        await world();
+        const eng = await english();
+        await insAttendance(S1, s.secPriB, s.stuPriB, await day(0));
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        expect(await hintFrom(CORRECT, [s.stuPriB, 10, -1, WHY])).toBe("place_would_strand_attendance");
+        expect(await hintFrom(PREVIEW, [s.stuPriB, 10, -1])).toBe("place_would_strand_attendance");
+        expect((await attempt(`select correct_last_day($1, ${TODAY} + 10, '2026-03-01', 'Typed wrong')`, [s.stuPriB]))?.code).toBe("23514");
+        expect(await stands(as)).toEqual(allEnd(10, eng).sort());
+        // A mark in a Chess test held on the 8th keeps her there up to that day.
+        await as(null);
+        const chess = await insId("select id from teaching_groups where name = 'Chess' and school_id = $1", [S1]);
+        const quiz = await insId(
+          `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, 'Quiz', 100, ${TODAY} + 8) returning id`,
+          [S1, chess],
+        );
+        await insMark(S1, quiz, s.stuPriB);
+        await as(OFF);
+        expect(await hintFrom(CORRECT, [s.stuPriB, 10, 7, WHY])).toBe("membership_would_strand_marks");
+        expect(await hintFrom(CORRECT, [s.stuPriB, 10, 8, WHY])).toBe("no error");
+      });
+    });
+
+    it("only whoever may record her leaving corrects it, with a reason, from the day the page showed, and only while that is her newest last day", async () => {
+      await inTx(async (as) => {
+        await asPlacer(as);
+        expect(await hintFrom(CORRECT, [s.stuPriB, 10, 20, WHY])).toBe("last_day_not_recorded");
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        for (const uid of [TPRI, TSEC, P1, GPAR2, P2]) {
+          await as(uid);
+          expect(await hintFrom(CORRECT, [s.stuPriB, 10, 20, WHY]), uid).toBe("leaving_not_allowed");
+          expect(await hintFrom(PREVIEW, [s.stuPriB, 10, 20]), uid).toBe("leaving_not_allowed");
+        }
+        await as(OFF);
+        expect(await hintFrom(CORRECT, [s.stuPriB, 10, 20, "  "])).toBe("last_day_needs_reason");
+        expect(await hintFrom(CORRECT, [s.stuPriB, 10, 20, "x".repeat(201)])).toBe("last_day_needs_reason");
+        expect(await hintFrom(CORRECT, [s.stuPriB, 10, 10, WHY])).toBe("last_day_same");
+        expect(await hintFrom(CORRECT, [s.stuPriB, 9, 20, WHY])).toBe("last_day_changed");
+        // The day itself is still fixed for every other way of writing it, also for someone who sets the word Rahat's own functions set.
+        for (const word of ["", "on"]) {
+          await client.query("select set_config('rahat.gives_back', $1, true)", [word]);
+          expect(await hintFrom(`update student_admissions set left_on = ${TODAY} + 20 where student_id = $1`, [s.stuPriB]), word).toBe("admission_is_dated");
+        }
+        await client.query("select set_config('rahat.gives_back', '', true)");
+        expect(await hintFrom(CORRECT, [s.stuPriB, 10, 20, WHY])).toBe("no error");
+        // Admitted again: the old last day is history.
+        await as(null);
+        await client.query("insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, $3, $4)", [S1, s.stuPriB, await day(30), s.lvl3]);
+        await as(OFF);
+        expect(await hintFrom(CORRECT, [s.stuPriB, 20, 15, WHY])).toBe("last_day_not_recorded");
+      });
+    });
+
+    it("whoever admits children of Class 7 alone can neither read nor correct a Class 3 child's last day, and whoever admits Class 3 can do both", async () => {
+      await inTx(async (as) => {
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await as(null);
+        const only = async (section: string) => {
+          await client.query("delete from staff_abilities where school_id = $1 and code = 'pupils.admit'", [S1]);
+          await client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from)
+             select $1, st.id, 'pupils.admit', true, 'classes', array[(select class_level_id from sections where id = $3)], '2026-04-01'
+               from staff st where st.user_id = $2 and st.school_id = $1`,
+            [S1, TSEC, section],
+          );
+        };
+        const READ = "select last_day::text from student_last_days";
+        await only(s.secSec);
+        await as(TSEC);
+        expect((await client.query(READ)).rows).toEqual([]);
+        expect(await hintFrom(CORRECT, [s.stuPriB, 10, 20, WHY])).toBe("leaving_not_allowed");
+        await as(null);
+        await only(s.secPriB);
+        await as(TSEC);
+        expect((await client.query(READ)).rows).toEqual([{ last_day: await day(10) }]);
+        expect(await hintFrom(CORRECT, [s.stuPriB, 10, 20, WHY])).toBe("no error");
+      });
+    });
+
+    it("the family's own notice and Rahat's record follow the new day", async () => {
+      await inTx(async (as) => {
+        await client.query(
+          "insert into child_leaving_notices (school_id, student_id, last_day, reason, told_by_name, request_key) values ($1, $2, $3, 'We are moving', 'Mrs Nair', gen_random_uuid())",
+          [S1, s.stuPriB, await day(9)],
+        );
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await correct(s.stuPriB, 10, 9);
+        await as(null);
+        const notice = one(await client.query<{ told: string; settled: string }>("select last_day::text as told, settled_last_day::text as settled from child_leaving_notices where student_id = $1", [s.stuPriB]));
+        expect(notice).toEqual({ told: await day(9), settled: await day(9) });
+        const event = one(
+          await client.query<{ payload: { from: string; on: string }; by: string }>(
+            "select e.payload, st.user_id as by from events e join staff st on st.id = e.actor_id where e.action = 'student.last_day_corrected' and e.entity_id = $1",
+            [s.stuPriB],
+          ),
+        );
+        expect(event).toMatchObject({ by: OFF, payload: { from: await day(10), on: await day(9) } });
+      });
+    });
+
+    it("a Section move planned for the 15th was called off when she was to leave on the 10th: moving her last day to the 20th says so, and leaves it called off", async () => {
+      await inTx(async (as) => {
+        await client.query(
+          `insert into section_move_plans (school_id, student_id, place_id, from_section_id, to_section_id, first_day)
+           values ($1, $2, $3, $4, $5, ${TODAY} + 15)`,
+          [S1, s.stuPriB, s.enrPriB, s.secPriB, s.secPriA],
+        );
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        expect(missing(await correct(s.stuPriB, 10, 14))).toEqual([]);
+        const r = await correct(s.stuPriB, 14, 20);
+        expect(r.missing).toEqual([{ item: "move", ref: s.secPriA, title: await day(15), why: "called_off" }]);
+        await as(null);
+        expect(one(await client.query<{ status: string }>("select status from section_move_plans where student_id = $1", [s.stuPriB])).status).toBe("called_off");
+      });
+    });
+
+    it("the list shown before saving is exactly what the save then does, and showing it changes nothing", async () => {
+      await inTx(async (as) => {
+        const w = await world();
+        const eng = await english();
+        await rides(w.market, s.stuPriA, -30);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await as(null);
+        await rides(w.market, s.stuSec, 11, null, ["to_school"]);
+        for (const to of [5, 20]) {
+          await as(null);
+          const before = (await client.query("select (select count(*) from events) as events, (select count(*) from bus_changes) as buses, (select count(*) from student_last_days) as days")).rows;
+          await as(OFF);
+          const shown = one(await client.query<{ r: Result }>(PREVIEW, [s.stuPriB, 10, to])).r;
+          expect(await stands(as), String(to)).toEqual(allEnd(10, eng).sort());
+          expect((await client.query("select (select count(*) from events) as events, (select count(*) from bus_changes) as buses, (select count(*) from student_last_days) as days")).rows).toEqual(before);
+          await client.query("savepoint shown");
+          await as(OFF);
+          expect(await correct(s.stuPriB, 10, to)).toEqual(shown);
+          await client.query("rollback to savepoint shown");
+        }
+      });
+    });
+
+    it("a leaver's days are read by the admin, the principal and whoever admits that child; nobody reads what each day ended, and nobody writes them by hand", async () => {
+      await inTx(async (as) => {
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await correct(s.stuPriB, 10, 20);
+        const READ = "select last_day::text, was_last_day::text, why, recorded_by, recorded_at from student_last_days";
+        for (const uid of [ADM, P1, OFF]) {
+          await as(uid);
+          expect((await client.query(READ)).rowCount, uid).toBe(2);
+          expect((await attempt("select ended from student_last_days"))?.code, uid).toBe("42501");
+          expect((await attempt("insert into student_last_days (school_id, student_id, admission_id, last_day) values ($1, $2, $3, '2026-12-01')", [S1, s.stuPriB, s.admPriB]))?.code, uid).toBe("42501");
+          expect((await attempt("update student_last_days set why = 'Mine'"))?.code, uid).toBe("42501");
+          expect((await attempt("delete from student_last_days"))?.code, uid).toBe("42501");
+        }
+        for (const uid of [TPRI, TSEC, GPAR2, P2]) {
+          await as(uid);
+          expect((await client.query(READ)).rowCount, uid).toBe(0);
+        }
+      });
+    });
+
+    it("Meera is excused from English from the 12th to the 20th: her last day goes from the 5th to the 30th, and she is in English up to the 11th and again from the 21st, never in between", async () => {
+      await inTx(async (as) => {
+        await oneSubject();
+        const eng = await english();
+        const excused = await insId(
+          `insert into subject_enrollments (school_id, student_id, session_id, subject_id, source, status, valid_from)
+           values ($1, $2, $3, (select subject_id from teaching_groups where id = $4), 'chosen', 'exempt', ${TODAY} + 12) returning id`,
+          [S1, s.stuPriB, s.sess1, s.grpPriB],
+        );
+        await client.query("select sync_student_subjects($1, $2)", [s.stuPriB, s.sess1]);
+        await client.query(`update subject_enrollments set valid_to = ${TODAY} + 20 where id = $1`, [excused]);
+        await client.query("select sync_student_subjects($1, $2)", [s.stuPriB, s.sess1]);
+        expect(await stands(as)).toEqual(["Section B: ..open", `group ${eng}: ..11`, `group ${eng}: 21..open`]);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 5]);
+        expect(await stands(as)).toEqual(["Section B: ..5", `group ${eng}: ..5`]);
+        for (const way of [[30], [2, 30], [15, 30]]) {
+          await client.query("savepoint excused");
+          let from = 5;
+          for (const next of way) {
+            await as(OFF);
+            await correct(s.stuPriB, from, next);
+            from = next;
+          }
+          expect(await stands(as), way.join(" then ")).toEqual(["Section B: ..30", `group ${eng}: ..11`, `group ${eng}: 21..30`]);
+          await client.query("rollback to savepoint excused");
+        }
+        // By way of the 11th, the very day before she is excused: English had ended that day for a reason of its own.
+        await as(OFF);
+        await correct(s.stuPriB, 5, 11);
+        expect(await stands(as)).toEqual(["Section B: ..11", `group ${eng}: ..11`]);
+        await as(OFF);
+        await correct(s.stuPriB, 11, 30);
+        expect(await stands(as)).toEqual(["Section B: ..30", `group ${eng}: ..11`, `group ${eng}: 21..30`]);
+      });
+    });
+
+    it("a day after the session is over: her groups are said to end with the session, never without an end", async () => {
+      await inTx(async (as) => {
+        // Meera has only the Chess group, which children are ticked into.
+        await oneSubject();
+        await client.query("delete from subject_enrollments where student_id = $1", [s.stuPriB]);
+        await client.query("delete from teaching_group_sections where section_id = $1", [s.secPriB]);
+        await tick(await tickedGroup("Chess"), s.stuPriB, -5);
+        const over = one(await client.query<{ n: number; day: string }>(`select ends_on - ${TODAY} as n, ends_on::text as day from academic_sessions where id = $1`, [s.sess1]));
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, over.n - 5]);
+        await as(OFF);
+        const later = await correct(s.stuPriB, over.n - 5, over.n + 5);
+        expect(later.changes.map((c) => [c.item, c.was, c.now])).toEqual([
+          ["place", await day(over.n - 5), await day(over.n + 5)],
+          ["group", await day(over.n - 5), over.day],
+        ]);
+        const back = await correct(s.stuPriB, over.n + 5, over.n - 5);
+        expect(back.changes.map((c) => [c.item, c.was, c.now])).toEqual([
+          ["place", await day(over.n + 5), await day(over.n - 5)],
+          ["group", over.day, await day(over.n - 5)],
+        ]);
+      });
+    });
+
+    it("a whole-Section subject that was to begin after her last day goes with it, and one that was to end later ends with it (#1838)", async () => {
+      await inTx(async (as) => {
+        // Excused from English up to the 12th, so 3-B's English group begins for her on the 13th.
+        const eng = await english();
+        await oneSubject();
+        await client.query("delete from subject_enrollments where student_id = $1", [s.stuPriB]);
+        await client.query(
+          `insert into subject_enrollments (school_id, student_id, session_id, subject_id, source, status, valid_from, valid_to)
+           values ($1, $2, $3, (select subject_id from teaching_groups where id = $4), 'chosen', 'exempt', '2026-04-01', ${TODAY} + 12)`,
+          [S1, s.stuPriB, s.sess1, s.grpPriB],
+        );
+        await client.query("select sync_student_subjects($1, $2)", [s.stuPriB, s.sess1]);
+        // Her place in the Carrom group ends by itself on the 25th.
+        const carrom = await tickedGroup("Carrom");
+        await tick(carrom, s.stuPriB, -5, 25);
+        expect(await stands(as)).toEqual(["Section B: ..open", "group Carrom: ..25", `group ${eng}: 13..open`]);
+        await asPlacer(as);
+        const listed = (await client.query<{ item: string; ref: string }>(`select item, ref from child_leaving_stands($1, $2, ${TODAY} + 10) where item = 'group'`, [S1, s.stuPriB])).rows;
+        expect(listed.map((l) => l.ref).sort()).toEqual([s.grpPriB, carrom.group].sort());
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        expect(await stands(as)).toEqual(["Section B: ..10", "group Carrom: ..10"]);
+        await as(OFF);
+        await correct(s.stuPriB, 10, 20);
+        expect(await stands(as)).toEqual(["Section B: ..20", "group Carrom: ..20", `group ${eng}: 13..20`]);
+      });
+    });
+  });
+
   describe("a Workspace file may be a sheet (20261110090000)", () => {
     const SHEET = { type: "sheet", version: 1, tabs: [{ id: "t1", name: "Sheet 1", rows: 100, cols: 26, cells: { A1: { v: "Name" } } }] };
     const DOC = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Annual day on 14 November." }] }] };
