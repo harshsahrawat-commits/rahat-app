@@ -321,7 +321,10 @@ describe("a procedure's name and steps (Harsh, 28 November 2026)", () => {
     c.findings[0]!.procedure_steps = "Ring the office";
     expect(proceduresView(c)[0]).toMatchObject({ name: "Bus is late", steps: ["Ring the office"] });
     expect(procedureHolders(c, "n")).toEqual(["n", "a"]);
-    expect(planNow(c, "2026-11-28", lines).plan.procedures[0]!.procedure).toEqual({ name: "Bus is late", steps: ["Ring the office"] });
+    const two = planNow(c, "2026-11-28", lines);
+    expect(two.plan.procedures[0]!.procedure).toEqual({ name: "Bus is late", steps: ["Ring the office"] });
+    expect(two.ready).toBe(false);
+    expect(two.missing).toContain('Findings that say the same hold different steps for one rule: "Parents hear of a late bus." Keep one name and one set of steps.');
   });
 
   it("makes the plan with Late bus and its steps, reads that version back, and refuses one whose steps are not words", () => {

@@ -25,7 +25,7 @@
  * Pure: no Supabase, no React.
  */
 
-import { sameSkillName, stepList } from "@/lib/agent/skills";
+import { keptSteps, sameSkillName, SKILL_MAX_STEPS, SKILL_STEP_MAX, stepList } from "@/lib/agent/skills";
 import { rolesToShow, whoSays, type GroupMember } from "./attribution";
 import { namesPerson, PLACES, type Outcome } from "./night";
 import type { WhoFor } from "./who-for";
@@ -209,8 +209,9 @@ export function groupLeads(findings: readonly Pick<PlanFinding, "id" | "sameAs">
  * that speaks for the group first, then the case's order. The plan takes the
  * first. The team may have written the steps before Rahat found that another
  * interview says the same, and that other finding now speaks for the group;
- * the steps are the rule's all the same. The plan's screen changes them where
- * they are held.
+ * the steps are the rule's all the same, once they are for the same people
+ * and the group holds one set of them: until then the plan waits
+ * (makePlan). The plan's screen changes them where they are held.
  */
 export function holdersOfSteps<F extends Pick<PlanFinding, "id" | "procedureName" | "procedureSteps"> & { outcome: string | null }>(leadId: string, group: readonly F[]): F[] {
   const holds = group.filter((f) => f.outcome === "written_down" && tidy(f.procedureName ?? "") !== "" && stepList(f.procedureSteps ?? "").length > 0);
@@ -307,6 +308,28 @@ export function makePlan(input: PlanInput): PlanCheck {
     const holder = holdersOfSteps(lead.id, groups.get(lead.id) ?? [])[0];
     return holder ? { name: tidy(holder.procedureName ?? ""), steps: stepList(holder.procedureSteps ?? "") } : null;
   };
+  // What the team settles before a group's steps can be its rule's: two sets of them, steps written for other people
+  // than the rule is for, steps on a rule that is sorted as something else, or more than a school skill holds.
+  const unsettled: string[] = [];
+  const checkSteps = (lead: PlanFinding) => {
+    const holders = holdersOfSteps(lead.id, groups.get(lead.id) ?? []);
+    const first = holders[0];
+    if (!first) return;
+    const words = tidy(lead.sentence);
+    const name = tidy(first.procedureName ?? "");
+    const steps = (f: PlanFinding) => stepList(f.procedureSteps ?? "").join("\n");
+    const people = (f: PlanFinding) => JSON.stringify([f.forKind ?? null, f.forKind ? null : (f.forCode ?? null)]);
+    if (lead.outcome !== "written_down") {
+      unsettled.push(`"${name}" has steps, but the finding that speaks for it is not sorted as written down: "${words}"`);
+    } else if (holders.some((h) => !sameSkillName(h.procedureName ?? "", name) || steps(h) !== steps(first))) {
+      unsettled.push(`Findings that say the same hold different steps for one rule: "${words}" Keep one name and one set of steps.`);
+    } else if (!holders.some((h) => people(h) === people(lead))) {
+      unsettled.push(`The steps of "${name}" were written for other people than its rule is for: "${words}" Say who the rule is for, or write the steps on that rule.`);
+    }
+    if (keptSteps(first.procedureSteps ?? "") === null) {
+      unsettled.push(`"${name}" is too long for a school skill: keep it to ${SKILL_MAX_STEPS} steps, each of at most ${SKILL_STEP_MAX} characters.`);
+    }
+  };
   const ruleLineOf = (root: string): PlanLine => {
     const lead = findingById.get(root)!;
     const { name } = forOf(lead);
@@ -337,6 +360,7 @@ export function makePlan(input: PlanInput): PlanCheck {
   };
   for (const root of groups.keys()) {
     const lead = findingById.get(root)!;
+    if (lead.outcome !== null && (!held.has(root) || offered.has(root))) checkSteps(lead);
     // An account the heads may choose is held out of its part, but held to the same checks: they must not pick
     // one Rahat has not sorted, has no place for, or may never do without the owner's answer.
     if (held.has(root)) {
@@ -383,6 +407,7 @@ export function makePlan(input: PlanInput): PlanCheck {
   for (const s of unanswered) missing.push(`Your answer is needed on something Rahat does not do yet: "${s}"`);
   // forOf() is asked twice for each rule line (its line and its rule): each sentence is named once.
   for (const s of [...new Set(nobodyFor)]) missing.push(`A rule is for a kind of staff or a responsibility the school does not have: "${s}"`);
+  missing.push(...unsettled);
   // Each becomes a school skill staff ask for by its name, so no two can share one.
   const given = procedures.flatMap((l) => (l.procedure ? [l.procedure.name] : []));
   for (const name of given.filter((n, i) => given.findIndex((g) => sameSkillName(g, n)) < i)) missing.push(`Two procedures are called "${name}": give one of them another name.`);

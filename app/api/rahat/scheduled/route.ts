@@ -20,7 +20,7 @@ export const runtime = "nodejs";
  * can use, to name the skill a task follows; for one they can't use,
  * Rahat's server says whether it only waits for its line of School rules
  * (readSkillsWaiting). Answers
- * `{ ok: true, tasks: [{ id, title, words, when, nextRun, lastRun, lastChatId, stoppedOn, skill, skillGone, skillWaits }] }`;
+ * `{ ok: true, tasks: [{ id, title, words, when, nextRun, lastRun, lastChatId, stoppedOn, skill, skillGone, skillWaits, oneDate }] }`;
  * refused with words: no school (400), a signed-out person (401), someone
  * not on this school's staff (403) and the school not answering (502).
  */

@@ -591,5 +591,15 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
       expect((await one("select count(*)::int as n from public.school_rulebook where school_id = $1", [schoolId])).n).toBe(rules);
       expect((await one("select count(*)::int as n from public.rahat_skills where school_id = $1 and name = 'Fire drill'", [schoolId])).n).toBe(0);
     });
+
+    it("applies the plan when only another school, or Mr Dev (teacher) for himself, has a skill of a procedure's name", async () => {
+      await db.query("update public.rahat_skills set status = 'declined', decided_at = now() where school_id = $1 and name = 'fire-drill'", [schoolId]);
+      const other = (await one("insert into public.schools (slug, name) values ('school-next-door', 'The school next door') returning id", [])).id as string;
+      await db.query("insert into public.rahat_skills (school_id, scope, name, origin, status) values ($1, 'school', 'Fire drill', 'asked', 'active')", [other]);
+      await db.query("insert into public.rahat_skills (school_id, scope, owner_user_id, name, origin, status) values ($1, 'personal', $2, 'Fire drill', 'asked', 'active')", [schoolId, users.dev]);
+      const out = await applied();
+      expect(out.changes).toContain("Added the school skill: Fire drill");
+      expect((await inUseFor(users.sharma)).filter(([name]) => name === "Fire drill")).toEqual([["Fire drill", "Ring the long bell"]]);
+    });
   });
 });

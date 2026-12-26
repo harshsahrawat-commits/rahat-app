@@ -1094,8 +1094,15 @@ teacher, and is Finance switched on with someone in it who can sign in
   (`saveCaseProcedure()`), as the school said them; no model writes them.
   When another finding turns out to say the same and speaks for both, the
   steps stay where they were written and are still the rule's
-  (`holdersOfSteps()`). Two procedures cannot share a name, and one rule for
-  the same people cannot have two: the plan waits until the team settles it.
+  (`holdersOfSteps()`). The plan waits until the team settles it while two
+  procedures share a name; one rule for the same people has two, also when
+  they stand on two findings that say the same; the steps were written for
+  other people than the rule is for (the office's, for a rule that is
+  everyone's), or for a rule that is not sorted as written down; or a
+  procedure is more than a school skill holds, 12 steps of at most 300
+  characters each (`keptSteps()`). Saving the steps on the plan's page
+  writes them on the rule itself and on every finding that held some, so one
+  set stands.
 - **Each procedure is drawn as a flow diagram** in the plan the heads read,
   on the page and in the PDF, with its steps numbered beside it
   (`lib/adapting/procedure-flow.ts` for what is drawn;

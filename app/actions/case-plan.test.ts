@@ -390,17 +390,32 @@ describe("a procedure's name and steps (Harsh, 28 November 2026)", () => {
     expect(sent(s, "case_change", "case_findings")[0]).toMatchObject({ p_id: id(30), p_change: { procedure_name: null, procedure_steps: null } });
   });
 
-  it("changes the steps where they are kept when another interview now speaks for the rule, and empties every one that has them", async () => {
+  it("writes one set of steps on the rule itself and wherever they were kept, when another interview now speaks for the rule, and empties every one that has them", async () => {
     const first = finding(29, { sentence: "Parents hear of a late bus." });
+    const change = { procedure_name: "Late bus", procedure_steps: "Ring the driver" };
     const s = setup({ case_findings: [first, { ...LATE, ...kept, same_as: id(29) }] });
     expect(await saveCaseProcedure("sunrise", { findingId: id(29), name: "Late bus", steps: "Ring the driver" })).toEqual({ ok: true, value: undefined });
-    expect(sent(s, "case_change", "case_findings")).toEqual([{ p_table: "case_findings", p_case: CASE, p_id: id(30), p_change: { procedure_name: "Late bus", procedure_steps: "Ring the driver" } }]);
+    expect(sent(s, "case_change", "case_findings").map((c) => [c.p_id, c.p_change])).toEqual([
+      [id(29), change],
+      [id(30), change],
+    ]);
     const both = setup({ case_findings: [{ ...first, procedure_name: "Bus is late", procedure_steps: "Ring the office" }, { ...LATE, ...kept, same_as: id(29) }] });
     expect(await saveCaseProcedure("sunrise", { findingId: id(29), name: "", steps: "" })).toEqual({ ok: true, value: undefined });
     expect(sent(both, "case_change", "case_findings").map((c) => [c.p_id, c.p_change])).toEqual([
       [id(29), { procedure_name: null, procedure_steps: null }],
       [id(30), { procedure_name: null, procedure_steps: null }],
     ]);
+  });
+
+  it("settles a plan that waits, also when the team saves the steps as they stand: two sets become one, and the office's steps become the rule's own", async () => {
+    const first = finding(29, { sentence: "Parents hear of a late bus." });
+    const asKept = { findingId: id(29), name: kept.procedure_name, steps: kept.procedure_steps };
+    const two = setup({ case_findings: [{ ...first, ...kept }, { ...LATE, procedure_name: "Bus is late", procedure_steps: "Ring the office", same_as: id(29) }] });
+    expect(await saveCaseProcedure("sunrise", asKept)).toEqual({ ok: true, value: undefined });
+    expect(sent(two, "case_change", "case_findings").map((c) => [c.p_id, c.p_change])).toEqual([[id(30), kept]]);
+    const office = setup({ case_findings: [first, { ...LATE, ...kept, for_kind: id(70), same_as: id(29) }] });
+    expect(await saveCaseProcedure("sunrise", asKept)).toEqual({ ok: true, value: undefined });
+    expect(sent(office, "case_change", "case_findings").map((c) => [c.p_id, c.p_change])).toEqual([[id(29), kept]]);
   });
 
   it("refuses a name without steps, steps without a name, more than 12 steps, and a step over 300 characters, and says which box", async () => {

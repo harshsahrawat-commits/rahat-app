@@ -8,12 +8,12 @@
  * started again, then asks POST /api/rahat/scheduled/stop under the person's
  * own sign-in. A stopped task says the day it stopped. A task that follows
  * a skill names it, or says the skill is no longer in use, in which case
- * Rahat stops it at its next time instead of running it.
+ * Rahat stops it at its next time instead of running it, or that it waits
+ * for its rule to be back in School rules.
  */
 
 import { useState } from "react";
-import { dateWords } from "@/lib/agent/schedule";
-import { SCHEDULED_WORDS, type ShownTask } from "@/lib/agent/scheduled-view";
+import { SCHEDULED_WORDS, stoppedNow, waitWords, type ShownTask } from "@/lib/agent/scheduled-view";
 import { todayInIndia } from "@/lib/attendance/register";
 import { BAR_WORDS } from "@/lib/agent/bar-words";
 import { BUTTON, PLAIN } from "./rahat-card";
@@ -46,7 +46,7 @@ export function TaskRow({ task: given, school, chatHref }: { task: ShownTask; sc
     setBusy(false);
     setAsking(false);
     if ((status === 200 && answer?.ok === true) || status === 409) {
-      setTask({ ...task, nextRun: null, stoppedOn: dateWords(todayInIndia()) });
+      setTask(stoppedNow(task, todayInIndia()));
       if (status === 409) setSaid(SCHEDULED_WORDS.alreadyStopped);
       refresh();
       return;
@@ -55,6 +55,7 @@ export function TaskRow({ task: given, school, chatHref }: { task: ShownTask; sc
   }
 
   const stopped = task.stoppedOn !== null;
+  const waits = waitWords(task);
   return (
     <li className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-5 py-4">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -63,10 +64,10 @@ export function TaskRow({ task: given, school, chatHref }: { task: ShownTask; sc
         <p className="text-[15px] leading-[1.5]">{task.words}</p>
         {task.skill ? <p className="text-[15px]">{SCHEDULED_WORDS.follows(task.skill)}</p> : null}
         {task.skillGone ? <p className="text-[15px] text-muted">{SCHEDULED_WORDS.skillGone}</p> : null}
-        {task.skillWaits ? <p className="text-[15px] text-muted">{SCHEDULED_WORDS.skillWaits}</p> : null}
+        {waits ? <p className="text-[15px] text-muted">{waits}</p> : null}
         {stopped ? (
           <p className="text-[15px] text-muted">{SCHEDULED_WORDS.stoppedOn(task.stoppedOn!)}</p>
-        ) : task.skillGone || task.skillWaits ? null : (
+        ) : task.skillGone || waits ? null : (
           <p className="text-[15px] text-muted">
             {SCHEDULED_WORDS.next} {task.nextRun ?? SCHEDULED_WORDS.noNext}
           </p>

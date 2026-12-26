@@ -72,6 +72,7 @@ describe("GET /api/rahat/scheduled", () => {
           skill: null,
           skillGone: false,
           skillWaits: false,
+          oneDate: false,
         },
       ],
     });
@@ -104,8 +105,7 @@ describe("GET /api/rahat/scheduled", () => {
     });
     server.current = createMockSupabase({ user: null, responses: { "rahat_skills.select": { data: [{ id: LATE_BUS }], error: null } } });
     const { tasks } = await (await GET(req("school=dev-school"))).json();
-    expect(tasks).toEqual([expect.objectContaining({ title: "Late bus", skill: null, skillGone: false, skillWaits: true, nextRun: null, stoppedOn: null })]);
-    expect(SCHEDULED_WORDS.skillWaits).toBe("Its rule isn't in School rules for you now. Rahat will run it again once it is.");
+    expect(tasks).toEqual([expect.objectContaining({ title: "Late bus", skill: null, skillGone: false, skillWaits: true, oneDate: false, nextRun: null, stoppedOn: null })]);
   });
 
   it("names the skill a task follows while it is in use, and says when it no longer is", async () => {

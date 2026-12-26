@@ -9,7 +9,8 @@
  * is not (stopped by the person, or the school's by the admin), the task
  * says so and Rahat stops it at its next time instead of running it. While
  * the skill only waits for its line of School rules, the task says that, and
- * Rahat moves it on (./due.ts).
+ * Rahat moves it on, or stops it when it was for one date (./due.ts). The
+ * Rahat bar answers the same (./tools/scheduled.ts).
  *
  * GET /api/rahat/scheduled answers the tasks shaped here; Stop is
  * POST /api/rahat/scheduled/stop, the person's own press, which
@@ -41,6 +42,8 @@ export type ShownTask = {
   skillGone: boolean;
   /** Its skill came with a line of School rules the person does not have now, so it waits for that. */
   skillWaits: boolean;
+  /** It is for one date, so it has no later time to wait for. */
+  oneDate: boolean;
 };
 
 /**
@@ -65,7 +68,19 @@ export function shownTask(t: FoundTask, skills: ReadonlyMap<string, string>, wai
     skill,
     skillGone,
     skillWaits: waits && t.stoppedAt === null,
+    oneDate: t.onDate !== null,
   };
+}
+
+/** The task as the view draws it from the moment it is stopped, on `day` ("YYYY-MM-DD"): it runs no more and waits for nothing. */
+export function stoppedNow(task: ShownTask, day: string): ShownTask {
+  return { ...task, nextRun: null, skillWaits: false, stoppedOn: dateWords(day) };
+}
+
+/** What a task that waits for its line of School rules says, or null when it waits for nothing. One for one date is promised no later run. */
+export function waitWords(task: Pick<ShownTask, "skillWaits" | "oneDate">): string | null {
+  if (!task.skillWaits) return null;
+  return task.oneDate ? SCHEDULED_WORDS.skillWaitsOnce : SCHEDULED_WORDS.skillWaits;
 }
 
 export const SCHEDULED_WORDS = {
@@ -84,6 +99,7 @@ export const SCHEDULED_WORDS = {
   follows: (name: string) => `Follows the skill "${name}".`,
   skillGone: "Its skill is no longer in use, so Rahat won't run it again.",
   skillWaits: "Its rule isn't in School rules for you now. Rahat will run it again once it is.",
+  skillWaitsOnce: "Its rule isn't in School rules for you now. Rahat will run it only if the rule is back by then.",
   stop: "Stop",
   stopLabel: (title: string) => `Stop: ${title}`,
   sure: "Stop it for good? Rahat won't run it again; you can ask for a new one.",

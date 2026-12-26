@@ -401,10 +401,15 @@ export async function saveCaseProcedure(slug: string, input: { findingId?: unkno
   const rule = proceduresView(read.c).find((f) => f.id === id);
   if (!rule) return refuse(r.notProcedure);
   const change = { procedure_name: none ? null : name, procedure_steps: steps };
-  if (rule.name === change.procedure_name && (rule.steps.join("\n") || null) === steps) return done;
-  // The steps are changed where they are held, which may be another finding that says the same; emptied, in every one.
-  const holders = procedureHolders(read.c, id);
-  for (const at of none ? holders : [holders[0] ?? id]) {
+  // The rule itself holds what the team saved, and so does every finding that says the same and held steps of its own:
+  // the plan waits while two sets stand, or while the only set was written for other people (lib/adapting/plan.ts).
+  const held = new Map(read.c.findings.map((f) => [f.id, f]));
+  const stale = [...new Set([id, ...procedureHolders(read.c, id)])].filter((at) => {
+    const f = held.get(at);
+    return (f?.procedure_name ?? null) !== change.procedure_name || (f?.procedure_steps ?? null) !== change.procedure_steps;
+  });
+  if (stale.length === 0) return done;
+  for (const at of stale) {
     const changed = await caseChange(m.supabase, "case_findings", m.caseId, at, change);
     if (changed.error) return failed("saving a procedure's steps", changed.error);
     if (changed.data === null) return refuse(r.gone);
