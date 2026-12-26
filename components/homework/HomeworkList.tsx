@@ -5,8 +5,10 @@
  * The order and the words are lib/homework/by-day.ts.
  *
  * `open` gives the address of the piece's own page, where whoever sets the
- * class's homework changes it, or null for one
- * the reader may only read; a family is given none.
+ * class's homework changes it and marks who did not do it, or null for one
+ * the reader may only read; a family is given none. `fileAt` gives the address a
+ * worksheet opens at, which differs between staff and a family; it opens in a
+ * tab of its own, so the list stays where it was.
  *
  * No hooks, so it renders on the server and in the family's pages alike.
  */
@@ -18,6 +20,7 @@ import { dayNamed } from "@/lib/recheck/copy";
 
 type Shown<T> = {
   open?: (item: T) => string | null;
+  fileAt: (fileId: string) => string;
   /** As many days a row as there is room for, measured on the list's own column (#94). */
   wide?: boolean;
 };
@@ -51,7 +54,7 @@ export default function HomeworkList<T extends HomeworkItem>({
   );
 }
 
-function Days<T extends HomeworkItem>({ days, open, wide = false }: { days: readonly HomeworkDay<T>[] } & Shown<T>) {
+function Days<T extends HomeworkItem>({ days, open, fileAt, wide = false }: { days: readonly HomeworkDay<T>[] } & Shown<T>) {
   const list = (
     <ul className={`mt-4 grid items-start gap-x-6 gap-y-8 ${wide ? "@3xl:grid-cols-2 @6xl:grid-cols-3" : ""}`}>
       {days.map((d) => (
@@ -65,6 +68,17 @@ function Days<T extends HomeworkItem>({ days, open, wide = false }: { days: read
                   <div className="min-w-0 flex-1 basis-[16rem]">
                     <p className="text-[18px] font-medium text-text">{item.title}</p>
                     <p className={`mt-1 whitespace-pre-line break-words text-[18px] leading-[1.55] text-text ${PROSE}`}>{item.body}</p>
+                    {item.files.length > 0 ? (
+                      <ul aria-label={`Worksheets for ${item.title}`} className="flex flex-wrap gap-x-5">
+                        {item.files.map((f) => (
+                          <li key={f.id} className="min-w-0">
+                            <a href={fileAt(f.id)} target="_blank" rel="noreferrer" className={`${LINK} max-w-full [overflow-wrap:anywhere] text-text decoration-muted/60`}>
+                              {f.name}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
                     {notDoneLine(item) ? <p className="mt-1 text-[15px] font-medium text-text">{notDoneLine(item)}</p> : null}
                     <p className="mt-1 text-[15px] text-muted">{setLine(item)}</p>
                   </div>

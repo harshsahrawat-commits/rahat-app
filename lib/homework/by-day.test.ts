@@ -11,6 +11,7 @@ const piece = (id: string, title: string, dueOn: string): HomeworkItem => ({
   setBy: "Mrs Rao",
   setAt: "2027-01-04T05:30:00Z",
   changedAt: null,
+  files: [],
 });
 
 describe("homework under the day it is due", () => {

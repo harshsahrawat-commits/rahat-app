@@ -1,7 +1,8 @@
 /**
  * The reads behind Homework (the owner, 22 December 2026): the classes the
- * signed-in person sets homework for, what is due in them, and one piece to
- * change; and the same homework as a child's page and Your Class show it.
+ * signed-in person sets homework for, what is due in them, one piece to
+ * change and the children it is for; and the same homework as a child's page
+ * and Your Class show it.
  *
  * Who sees what is the database's answer: groups_i_set_homework() names the
  * classes (those the person teaches, and one whose lesson they take today as
@@ -12,10 +13,12 @@
  * Server-only.
  */
 
+import { compareRoll } from "@/lib/attendance/register";
 import { addDays, type DatedCalendar } from "@/lib/calendar/days";
 import type { HomeworkItem } from "@/lib/homework/by-day";
 import { dueDays, type DueDays } from "@/lib/homework/due-days";
 import { HOMEWORK_PAST_DAYS } from "@/lib/homework/rules";
+import { homeworkFilesOf } from "@/lib/parent/homework";
 import { idBatches } from "@/lib/requests/read";
 import { isAdminRole } from "@/lib/roles";
 import type { StaffActor } from "@/lib/school/staff-actor";
@@ -26,13 +29,16 @@ import { describeGroups, type MarkGroup } from "../marks/read";
 /** A class to set homework for: "Hindi, 4-A", with the days it can be due on; no days once its year is over. */
 export type HomeworkClass = { id: string; label: string; days: DueDays };
 
-/** A piece under its class's label, "Hindi, 4-A". */
-export type HomeworkPiece = HomeworkItem & { groupId: string };
+/** A piece under its class's label, "Hindi, 4-A"; `fileId` is the upload behind each worksheet, which a change names to keep it. */
+export type HomeworkPiece = HomeworkItem & { groupId: string; files: { id: string; name: string; fileId: string }[] };
+
+/** Where a member of staff opens a worksheet. */
+export const staffHomeworkFile = (fileId: string) => `/api/homework/files/${fileId}`;
 
 /** The setter's name, where the database has none to give. */
 const SOMEONE = "a teacher";
 
-const COLUMNS = "id, teaching_group_id, body, due_on, set_by, created_at, changed_at, setter:staff!homework_set_by_school_id_fkey(full_name)";
+const COLUMNS = "id, teaching_group_id, body, due_on, set_by, created_at, changed_at, setter:staff!homework_set_by_school_id_fkey(full_name), files:homework_files(id, file_id, name, position)";
 
 type Row = {
   id: string;
@@ -43,6 +49,8 @@ type Row = {
   created_at: string;
   changed_at: string | null;
   setter: { full_name: string | null } | null;
+  /** Those on it now: the read rule leaves out what was taken off. */
+  files: { id: string; file_id: string; name: string; position: number }[];
 };
 
 function piece(row: Row, label: string, staffId: string): HomeworkPiece {
@@ -55,6 +63,7 @@ function piece(row: Row, label: string, staffId: string): HomeworkPiece {
     setBy: row.set_by === staffId ? null : (row.setter?.full_name ?? SOMEONE),
     setAt: row.created_at,
     changedAt: row.changed_at,
+    files: [...row.files].sort((a, b) => a.position - b.position).map((f) => ({ id: f.id, name: f.name, fileId: f.file_id })),
   };
 }
 
@@ -174,6 +183,7 @@ export async function readChildHomework(actor: StaffActor, studentId: string): P
       setAt: r.set_at,
       changedAt: r.changed_at,
       notDoneAt: r.not_done_at,
+      files: homeworkFilesOf(r.files).map((f) => ({ id: f.fileId, name: f.name })),
       mayChange: isAdminRole(actor.role) || (h !== undefined && (mine ?? []).includes(h.teaching_group_id)),
     };
   });
@@ -200,4 +210,15 @@ export async function readHomeworkToChange(
   const [of] = await withDays(actor, await describeGroups(actor, [row.teaching_group_id], { closedToo: true }), calendars, today);
   if (!of) return null;
   return { piece: piece(row, of.label, actor.staffId), of };
+}
+
+/** A child a piece is for, and whether its teacher marked that it was not done. */
+export type HomeworkChild = { id: string; name: string; rollNo: string | null; notDone: boolean };
+
+/** The children one piece is for, as the attendance register is called, for whoever may change it; nobody else is answered (homework_class()). */
+export async function readHomeworkChildren(actor: StaffActor, homeworkId: string): Promise<HomeworkChild[]> {
+  const rows = readData(await actor.supabase.rpc("homework_class", { p_homework: homeworkId })) ?? [];
+  return rows
+    .map((r) => ({ id: r.student_id, name: r.full_name, rollNo: r.roll_no, notDone: r.not_done_at !== null }))
+    .sort(compareRoll);
 }

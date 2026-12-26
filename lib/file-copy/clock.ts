@@ -3,7 +3,10 @@
  * (docs/second-copy-of-files-plan.md; checklist #135). Each hour it lists each
  * of the five Storage buckets at Supabase and at the second company, and
  * copies up to FILES_PER_RUN files the copy lacks, newest first. Rahat never
- * changes a stored file, so a name already in the copy is already right. The
+ * changes a stored file, so a name already in the copy is already right. A
+ * file that has only come up and that Rahat has not checked yet is left out
+ * (ARRIVING in lib/documents/rules.ts): what may be kept of it, without the
+ * place a photo was taken, is copied from its own address. The
  * copy lives in one bucket, each file at `<bucket>/<same path>`. OFF until
  * the keys are set (fileCopySettings), when it reports itself skipped.
  *
@@ -13,6 +16,7 @@
  * failure.
  */
 
+import { ARRIVING } from "@/lib/documents/rules";
 import { BUCKETS } from "@/lib/file-copy/buckets";
 import { S3Failed, s3Client, type S3Client, type S3Settings } from "./s3";
 
@@ -80,7 +84,9 @@ export async function runFileCopyClock(options: FileCopyClockOptions): Promise<F
     const have = new Set((await target.list(targetBucket)).map((o) => o.key));
     for (const bucket of options.buckets ?? BUCKETS) {
       try {
-        for (const o of await source.list(bucket)) if (!have.has(`${bucket}/${o.key}`)) missing.push({ bucket, key: o.key, modified: o.modified });
+        for (const o of await source.list(bucket)) {
+          if (!o.key.startsWith(`${ARRIVING}/`) && !have.has(`${bucket}/${o.key}`)) missing.push({ bucket, key: o.key, modified: o.modified });
+        }
       } catch (e) {
         counts.listFailed = true;
         console.error("[clock] file copy: a bucket listing failed:", e instanceof S3Failed ? e.status : "unknown error");
