@@ -32,6 +32,15 @@ describe("a skill's steps", () => {
     expect(keptSteps("2026 timetable for 3-A")).toBe("2026 timetable for 3-A");
   });
 
+  it("keep the time a step starts with whole, also when the kept steps are read again: \"8.30 am\" is not step 8", () => {
+    const kept = keptSteps("1. 8.30 am: ring the first bell\n2) 9.15 am: take attendance\n8.45 am: open the gate");
+    expect(kept).toBe("8.30 am: ring the first bell\n9.15 am: take attendance\n8.45 am: open the gate");
+    expect(keptSteps(kept!)).toBe(kept);
+    expect(numberedSteps(kept!)[0]).toBe("1. 8.30 am: ring the first bell");
+    // A number typed right against its words is still only a number.
+    expect(stepList("1.Ring the driver\n2)Tell the front desk")).toEqual(["Ring the driver", "Tell the front desk"]);
+  });
+
   it("find a tool's name a model copied in, and nothing in a person's own words", () => {
     expect(toolWordIn("Check the Section's register for the day with section_attendance if needed")).toBe("section_attendance");
     expect(toolWordIn("Read 8-A\nPropose it with mark_register")).toBe("mark_register");

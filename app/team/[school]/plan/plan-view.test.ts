@@ -281,3 +281,23 @@ describe("who each rule is for (audit F-045)", () => {
     expect(savedPlan({ ...before, plan: { ...before.plan, procedures: [{ text: "x", whoSays: null, forWho: 3 }] } })).toBeNull();
   });
 });
+
+describe("a procedure's name and steps (Harsh, 28 November 2026)", () => {
+  const STEPS = "Ring the driver\nIf the bus is more than 15 minutes late: ring each parent";
+
+  it("makes the plan with Late bus and its steps, reads that version back, and refuses one whose steps are not words", () => {
+    const c = base();
+    c.findings = [...c.findings, finding("f6", "doc", "A late bus is told to the parents.", { procedure_name: "Late bus", procedure_steps: STEPS })];
+    const now = planBody(planNow(c, "2026-11-28", lines));
+    const drawn = { text: "A late bus is told to the parents.", whoSays: null, procedure: { name: "Late bus", steps: STEPS.split("\n") } };
+    expect(now.plan.procedures).toContainEqual(drawn);
+    const saved = JSON.parse(JSON.stringify(now));
+    expect(samePlan(savedPlan(saved)!, now)).toBe(true);
+    for (const procedure of [{ name: "Late bus", steps: "Ring" }, { name: 3, steps: ["Ring"] }, { name: "Late bus", steps: [] }, null]) {
+      expect(savedPlan({ ...saved, plan: { ...saved.plan, procedures: [{ ...drawn, procedure }] } })).toBeNull();
+    }
+    // A step changed is a new version.
+    c.findings = c.findings.map((f) => (f.id === "f6" ? { ...f, procedure_steps: `${STEPS}\nTell the front desk` } : f));
+    expect(samePlan(savedPlan(saved)!, planBody(planNow(c, "2026-11-28", lines)))).toBe(false);
+  });
+});

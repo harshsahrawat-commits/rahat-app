@@ -72,8 +72,9 @@ export type ShelfSkill = {
   scope: SkillScope;
 };
 
-// A step as a person may type it: "1. List…", "2) Draft…", "- Put…".
-const STEP_MARK = /^\s*(?:\d{1,2}\s*[.)]|[-*•·])\s*/u;
+// A step as a person may type it: "1. List…", "2) Draft…", "- Put…". A time the step starts with ("8.30 am: ring the
+// first bell") is the step's own words, not its number.
+const STEP_MARK = /^\s*(?:\d{1,2}\s*[.)](?!\d)|[-*•·])\s*/u;
 
 /** The steps, one a line, without the numbers or bullets a person may type, each in single spaces. */
 export function stepList(steps: string): string[] {

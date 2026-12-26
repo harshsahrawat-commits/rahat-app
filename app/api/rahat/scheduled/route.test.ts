@@ -3,7 +3,8 @@ import { BAR_WORDS } from "@/lib/agent/bar-words";
 import { SCHEDULED_WORDS } from "@/lib/agent/scheduled-view";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
-const { mockStaffForAction } = vi.hoisted(() => ({ mockStaffForAction: vi.fn() }));
+const { mockStaffForAction, server } = vi.hoisted(() => ({ mockStaffForAction: vi.fn(), server: { current: null as unknown } }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => server.current }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 // Stop shares the cards' tap check; the cards' own records and changes are never reached.
 vi.mock("@/lib/agent/card-records", () => ({ supabaseCardStore: () => ({}) }));
@@ -26,6 +27,8 @@ function staff(responses: MockResponses, user: { id: string } | null = { id: "te
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
+  // Rahat's server finds no skill that only waits for its rule, unless a test says so.
+  server.current = createMockSupabase({ user: null, responses: { "rahat_skills.select": { data: [], error: null } } });
 });
 
 describe("GET /api/rahat/scheduled", () => {
@@ -68,6 +71,8 @@ describe("GET /api/rahat/scheduled", () => {
           stoppedOn: null,
           skill: null,
           skillGone: false,
+          skillWaits: false,
+          oneDate: false,
         },
       ],
     });
@@ -79,19 +84,31 @@ describe("GET /api/rahat/scheduled", () => {
     expect(asked).toContainEqual(expect.objectContaining({ method: "eq", args: ["side", "staff"] }));
   });
 
+  const row = {
+    title: "Friday absences",
+    words: "Do my Friday absences",
+    weekdays: [5],
+    on_date: null,
+    at_time: "15:00:00",
+    next_run_at: "2026-11-06T09:30:00Z",
+    last_run_at: null,
+    last_run_id: null,
+    stopped_at: null,
+    created_at: "2026-10-20T05:00:00Z",
+  };
+
+  it("says a task waits, not that it is over, while its skill's rule is out of School rules for the person", async () => {
+    const LATE_BUS = "eeeeeeee-0000-4000-8000-000000000003";
+    staff({
+      "rahat_scheduled_tasks.select": { data: [{ ...row, id: TASK, title: "Late bus", skill_id: LATE_BUS }], error: null },
+      "rahat_skills.select": { data: [], error: null },
+    });
+    server.current = createMockSupabase({ user: null, responses: { "rahat_skills.select": { data: [{ id: LATE_BUS }], error: null } } });
+    const { tasks } = await (await GET(req("school=dev-school"))).json();
+    expect(tasks).toEqual([expect.objectContaining({ title: "Late bus", skill: null, skillGone: false, skillWaits: true, oneDate: false, nextRun: null, stoppedOn: null })]);
+  });
+
   it("names the skill a task follows while it is in use, and says when it no longer is", async () => {
-    const row = {
-      title: "Friday absences",
-      words: "Do my Friday absences",
-      weekdays: [5],
-      on_date: null,
-      at_time: "15:00:00",
-      next_run_at: "2026-11-06T09:30:00Z",
-      last_run_at: null,
-      last_run_id: null,
-      stopped_at: null,
-      created_at: "2026-10-20T05:00:00Z",
-    };
     const IN_USE = "eeeeeeee-0000-4000-8000-000000000001";
     staff({
       "rahat_scheduled_tasks.select": {

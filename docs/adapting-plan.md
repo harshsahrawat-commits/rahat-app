@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-12-26 at 9f28bdc1
+verified: 2026-12-26 at fd3d3d75
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -1083,13 +1083,23 @@ teacher, and is Finance switched on with someone in it who can sign in
   the rulebook's own read rule: "Cash counting", made from a line for the
   office, is a skill Mrs Das (office) can use and Mr Dev (teacher) never
   sees. While the admin has the line taken out, the skill is the admin's alone
-  to read, as the line is: it still holds its name, so the admin finds it and
-  can stop it. It returns to the others when the line is put back in.
+  to read, as the line is: it still holds its name, so the admin finds it on
+  Your skills and can stop it, and Rahat follows it for nobody. It returns to
+  the others when the line is put back in.
 - **A procedure's name and steps** are `procedure_name` and
   `procedure_steps` (one step a line) on its finding (`case_findings`, the
   same migration), only while the finding is sorted as written down: sorting
-  it as something else empties both, and rewording it keeps them. No screen
-  writes them and applying makes no skill from them yet.
+  it as something else empties both, and rewording it keeps them. The plan
+  carries them (`lib/adapting/plan.ts`); no screen writes or draws them yet.
+  When another finding turns out to say the same and speaks for both, the
+  steps stay where they were written and are still the rule's
+  (`holdersOfSteps()`). The plan waits until the team settles it while two
+  procedures share a name; one rule for the same people has two, also when
+  they stand on two findings that say the same; the steps were written for
+  other people than the rule is for (the office's, for a rule that is
+  everyone's), or for a rule that is not sorted as written down; or a
+  procedure is more than a school skill holds, 12 steps of at most 300
+  characters each (`keptSteps()`).
 
 **As built (A12, part 2, 28 November 2026): applying, on a database on this
 machine.** No database change. The plain rules are `lib/adapting/apply.ts`;
@@ -1245,6 +1255,19 @@ the loader's connection that refuses any database not on this machine.
   two answers, and no line is left out (`null` leaves a setting as it is).
   The record keeps the value before, and a put back sets it again unless the
   school changed it since.
+- **Each procedure with steps becomes a school skill** (22 December 2026),
+  tied to its line in School rules, so whoever the line is for can use it and
+  nobody else. A skill already in use or waiting under that name stops the
+  plan, because two of one name could not be told apart.
+  - *Put back* stops the skill, and what people did with it stays on record.
+    One the admin changed since stays in use, and its line with it. Applied
+    again, a skill the school still has is not added twice, and one the admin
+    stopped is not brought back.
+  - *A line the admin took out,* whose skill they had changed, comes back
+    with that same skill, the admin's steps kept, when the plan is applied
+    again; a put back ties the skill to its old line.
+  - *One rule said for two kinds of people* is two lines, each with its own
+    skill, also when the plan is applied again (`standingLines()`).
 - **The week's timetable goes in with it** (22 December 2026;
   `lib/adapting/apply-timetable.ts` decides, `apply-timetable-db.ts` writes),
   after the lists, so it finds the Sections and teachers they bring in. The
@@ -1273,9 +1296,9 @@ the loader's connection that refuses any database not on this machine.
     already taught end yesterday. The week stays once the school changed any
     lesson of it, a substitute took one, or its session has ended. The
     periods, rooms and subjects stay.
-- **Not yet here:** the procedures as school skills, each drawn as a flow
-  diagram (below); and the report card, letterhead, documents and salary
-  sheet, which the command names as still to set up by hand (#1596).
+- **Not yet here:** each procedure drawn as a flow diagram (below); and the
+  report card, letterhead, documents and salary sheet, which the command names
+  as still to set up by hand (#1596).
 - **The owner's answers of 28 November 2026**, for the parts still to come:
   - *Procedures.* A procedure the school shares, in an interview, a document
     or a list of steps, goes into the case like any other answer and is read
@@ -1680,7 +1703,7 @@ review; A1, A9, A12, A13, F1 and F2 also touch who can see what or signing in.
 | A9 | Built in two parts (section 5.4, "As built"): the record of emails, their questions and the replies; then approving and sending. Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
 | A10 | Built (section 5.4, "As built"). Reading replies: the signed webhook, the reply matched to the email of questions it answers and its person (one reply may answer several), attachments into the case, a reply from an unknown address kept apart | No |
 | A11 | The week-two plan: one document made from the findings, with no names and a role shown only where at least three of the chosen people hold it, enforced in code with a test; the owner's check; the heads' go-ahead recorded | No |
-| A12 | Applying the plan, in three parts. Part 1 built (section 5.5, "As built (A12, part 1)"): the record of each plan applied and of every record it added or changed, before and after, the school's rulebook, and a skill's origin from the plan. Part 2, as a Rahat-team command on a database on this machine like the loader (A13 brings it to the live system, still run by Claude Code from the repository, audit F-246), built in its first half ("As built (A12, part 2)"): the rulebook's lines and Finance switched on with the people named in it (decision 19), as one batch with before and after kept, "put back" as one step, and the count against the school's own lists; and the staff and student lists loaded through the loader's import code, the school's calendar, and the settings a line names in words (22 December 2026). Still to come in part 2: the procedures as school skills. Part 3: the rulebook for the admin and the bar, built as School rules and the bar's `school_rules` (audit F-045) | Change 4 (part 1) |
+| A12 | Applying the plan, in three parts. Part 1 built (section 5.5, "As built (A12, part 1)"): the record of each plan applied and of every record it added or changed, before and after, the school's rulebook, and a skill's origin from the plan. Part 2, as a Rahat-team command on a database on this machine like the loader (A13 brings it to the live system, still run by Claude Code from the repository, audit F-246), built in its first half ("As built (A12, part 2)"): the rulebook's lines and Finance switched on with the people named in it (decision 19), as one batch with before and after kept, "put back" as one step, and the count against the school's own lists; and the staff and student lists loaded through the loader's import code, the school's calendar, and the settings a line names in words, and the procedures with steps as school skills (22 December 2026). Part 3: the rulebook for the admin and the bar, built as School rules and the bar's `school_rules` (audit F-045) | Change 4 (part 1) |
 | A13 | A real school on the live system: Claude Code runs `school:create`, `school:import` and `plan:apply` against production for one school, never a screen or command inside Rahat (decided by Harsh on 5 Dec 2026, audit F-246), after #135's checklist | Change 5 |
 | A14 | Replaced by F1 to F3, Feedback and ideas (section 5.8; the owner, 28 November 2026). F1 is built | Change 6 (F1), and F2 |
 | A15 | The gap list across schools; then the finish: `docs/adapting.md` as built, the lines this makes untrue in [what Rahat is](rahat-product-architecture.md) and [the onboarding plan](school-onboarding-plan.md), and a walkthrough on the Mac as the Rahat team, a teacher answering by email, the heads reading the plan and the admin | No |
