@@ -282,6 +282,8 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/salaries": "Salaries",
   "/fees": "Fees",
   "/library": "Library",
+  "/library/books": "Books",
+  "/library/rules": "Loan rules",
   "/fees/plan": "Fee plan",
   "/fees/not-paid": "Fees not paid",
   "/fees/to-confirm": "Payments to confirm",

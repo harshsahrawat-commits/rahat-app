@@ -2,7 +2,7 @@
 purpose: The Library as built, part by part. The school's books and copies, the school's own loan rules, who has which book until when, who sees it, the owner's decision, and what is not built yet
 read_when: Changing library_books, library_copies, library_rules or library_loans, giving, renewing or taking back a book, the library module, the tick library.manage, or what a last day does to a library book
 kind: living
-verified: 2026-12-26 at 8659dfc4
+verified: 2026-12-26 at fd3d3d75
 ---
 # The Library
 
@@ -118,12 +118,31 @@ has paid (`waiting`, until Accounts confirms). `library_child_late_fees()` is
 read by the same people as the child's books. A child who owes a late fee may
 still borrow: Rahat shows it and refuses nothing.
 
+| On the screens | What it does |
+|---|---|
+| Loan rules, Late fee | None, Each day with At most, or Each book. Saved with the loan rules in one Save; books already out keep the late fee they were given on. |
+| Library, a child's card | What the child owes in late fees beside the books they have, what each late book comes to so far, and before Give what a late book would cost. Each late fee still owed has Waive, with its reason, and Paid, with one step to confirm; a fee paid with the school fees shows no Paid, and one partly paid or waiting for Accounts no Waive. |
+| Fee plan | The Library's head is left out of the page (`readFeePlan()`): it has no amounts to type. |
+
+## Part 4: loan rules, and the lists before a last day
+
+| Piece | What it does |
+|---|---|
+| Loan rules (`app/[school]/library/rules/page.tsx`) | A row for Staff, one for Children in every Class, and one for each Class: Days, Books and Renewals. One Save keeps every row, and a mistake in any row saves none. A Class left empty follows the row for every Class. Rahat fills in none: with no row there is no limit, and the return date is set by hand. |
+| The lists before a last day | The office typing a child's last day, and the admin typing a member of staff's, see each library book the person still has, with its number and the day it will be due once that day is saved (`lib/library/leaving.ts`, asking `library_leaving_books()`). Like the rest of the list it warns and stops nothing ([leaving](leaving.md)). |
+
+## Part 5: the Books page
+
+| Piece | What it does |
+|---|---|
+| Books (`app/[school]/library/books/page.tsx`) | Finds a title by its words, its author or a copy's number, 50 at a time. The title opened is corrected there, and so is each copy's number and whether it is for reference. A copy given before it had a number shows so, and takes its number there. |
+| Add book, Add copies | By hand, through `library_add_books()`, which the sheet will use too: a number already in the library stays as it is. When one is refused, everything typed comes back with the reason, as it does when a title or a copy is corrected; only a list of numbers too long for the page's address (3,000 letters) has to be pasted again, and the refusal says so. |
+| One way of writing a title | `libraryWords()` (`lib/library/words-kept.ts`) writes a book's words one way however they came in, so a Hindi title typed with ज़ as one character or as two is one title. |
+| Withdraw, Restore, Lost, Found | `library_mark_copy()`. No book and no copy is ever deleted, so who had it is kept; a copy that is out is taken back on the Library page first. |
+
 ## Not built yet
 
-- Pages for the books, the sheet and the loan rules, and the line in the list
-  before a last day.
-- The late fee's screens: the school's own amount on Loan rules, a late fee on the
-  child looked up, Waive and Paid, and its line for the family.
+- Uploading the library's own sheet, and what a family and a Class teacher see.
 - The photo that fills in a book's title and author.
 - Telling the family of a book given, with its return date and the late fee,
   then when it is late, and once more a week later (the owner, 22 December 2026).
