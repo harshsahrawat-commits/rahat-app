@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-26 at d43897e
+verified: 2026-12-26 at 8659dfc4
 ---
 # Requests: people reach each other through Rahat
 
@@ -676,7 +676,9 @@ Classes, as `schools_i_principal()` reads it (how much of the school a vice
 principal or an in-charge reaches is asked of each school in its onboarding
 week, and the Rahat team sets her Classes then: decided by Harsh on 5 Dec 2026,
 audit F-036). Never the person who has it,
-never the person who asked, and never anyone below whoever has it
+never the person who asked, never, for a family's question, a member of staff
+who is the child's own confirmed parent (`request_is_from_family_of()`, #1608:
+it goes to the next person in line), and never anyone below whoever has it
 (`late_work_rank()`: the principal, then an in-charge of the whole school,
 then one of only some Classes, then everyone else). So a wing's in-charge's
 late work goes to an in-charge of the whole school, not another wing's; a
