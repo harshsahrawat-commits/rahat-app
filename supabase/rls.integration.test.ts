@@ -23,7 +23,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Client, type QueryResult, type QueryResultRow } from "pg";
-import { afterAll, afterEach, aroundEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, aroundEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { testLimit } from "@/lib/test-time";
 import { findPatterns, type PatternDay } from "@/lib/memory/patterns";
 import { endAtTheDatabase, sharedConnection } from "@/lib/test-utils/shared-connection";
@@ -66256,6 +66256,39 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Aarav, whose last day at the school is today, still has Udaigiri's total today, and none from the day after his last day", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          await give([[w.udaigiri, 20]], "Inter-house quiz");
+          await as(null);
+          const place = await placeSince(w.udaigiri, s.stuPriA, 30);
+          const until = async (days: number) => {
+            await as(null);
+            await client.query("alter table student_group_members disable trigger student_group_members_guard");
+            await client.query("update student_group_members set valid_to = $2::date where id = $1", [place, await day(days)]);
+            await client.query("alter table student_group_members enable trigger student_group_members_guard");
+            await as(GPAR);
+            return childsHouse(s.stuPriA);
+          };
+          expect(await until(0)).toBe(20);
+          expect(await until(-1)).toBeNull();
+        });
+      });
+
+      it("a club is no house: Aarav, in Udaigiri and in the Chess Club, reads Udaigiri's 35, and Meera, in the Chess Club alone, reads nothing", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          // The club first, so that a read taking any group would meet it before the house.
+          await change(joins(w.chess, s.stuPriA), joins(w.chess, s.stuPriB));
+          await change(joins(w.udaigiri, s.stuPriA));
+          await give([[w.udaigiri, 35]], "Inter-house quiz");
+          await as(GPAR);
+          expect((await client.query("select parent_child_house_points($1) as p", [s.stuPriA])).rows).toEqual([{ p: 35 }]);
+          await as(GPAR2);
+          expect(await childsHouse(s.stuPriB)).toBeNull();
+        });
+      });
+
       it("only the admin gives points or takes them back: not the House mistress of the house, the principal, the office, a parent or another school's principal, and nobody writes to the table by hand", async () => {
         await inTx(async (as) => {
           const w = await points(as);
@@ -66274,6 +66307,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           }
           await as(ADM);
           expect(await totals()).toEqual({ Udaigiri: 38, Nilgiri: 10 });
+        });
+      });
+
+      it("the admin of another school reads no entry and no total of this one, and neither gives its houses points nor takes any back; Udaigiri's 20 still counts", async () => {
+        await inTx(async (as) => {
+          const w = await points(as);
+          const entry = await lastEntry(w.udaigiri, 20);
+          await as(null);
+          const theirAdmin = randomUUID();
+          await addStaff(theirAdmin, S2, "admin", `points-${theirAdmin.slice(0, 8)}`);
+          await as(theirAdmin);
+          expect(one(await client.query<{ here: boolean; there: boolean }>("select is_admin($1) as here, is_admin($2) as there", [S1, S2]))).toEqual({ here: false, there: true });
+          expect(await entries()).toEqual([]);
+          expect(await totals()).toEqual({});
+          expect(await giveHint([[w.udaigiri, 5]])).toBe("student_group_not_yours");
+          expect(await hintFrom(TAKE_BACK, [entry])).toBe("house_points_gone");
+          await as(ADM);
+          expect(await totals()).toEqual({ Udaigiri: 35, Nilgiri: 10 });
         });
       });
 
@@ -66344,6 +66395,91 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      describe("two at the very same moment", () => {
+        // Committed for real, on two connections, then removed: inTx cannot show one call waiting for another. Houses of their own.
+        const names = { first: "", second: "" };
+        let first: Client;
+        let second: Client;
+        let watch: Client;
+        let lastEvent = "0";
+        beforeEach(async () => {
+          lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+          names.first = await makeGroup("house", `Udaigiri ${randomUUID().slice(0, 8)}`, "green");
+          names.second = await makeGroup("house", `Nilgiri ${randomUUID().slice(0, 8)}`, "blue");
+          [first, second, watch] = [0, 1, 2].map(() => new Client({ connectionString: DB_URL })) as [Client, Client, Client];
+          for (const c of [first, second, watch]) {
+            assertLocalDatabase(c);
+            await c.connect();
+          }
+        });
+        afterEach(async () => {
+          for (const c of [first, second]) await c.query("rollback").catch(() => undefined);
+          for (const c of [first, second, watch]) await c.end();
+          await client.query("begin");
+          await client.query("set local session_replication_role = replica");
+          await client.query("delete from events where id > $1::bigint", [lastEvent]);
+          await client.query("commit");
+          await client.query("delete from house_points where group_id = any($1::uuid[])", [[names.first, names.second]]);
+          await client.query("delete from student_groups where id = any($1::uuid[])", [[names.first, names.second]]);
+        });
+        const asAdmin = async (c: Client) => {
+          await c.query("begin");
+          await c.query("set local role authenticated");
+          await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: ADM, role: "authenticated" })]);
+        };
+        const save = async (c: Client, house: string, key: string) => c.query<{ n: number }>(GIVE, [S1, list([[house, 20]]), key, "Inter-house quiz", null]);
+        /** The second call, once it is seen waiting for the first one's transaction; what it answered, or its hint. */
+        const waitsThen = async (call: () => Promise<{ rows: { n: number }[] }>, letGo: () => Promise<unknown>) => {
+          const pid = one(await second.query<{ pid: number }>("select pg_backend_pid() as pid")).pid;
+          let done = false;
+          const answer = call()
+            .then(
+              (r) => r.rows[0]!.n as number | string,
+              (e: PgError) => e.hint ?? e.code ?? "error",
+            )
+            .finally(() => {
+              done = true;
+            });
+          let waited = false;
+          while (!done && !waited) {
+            waited = one(await watch.query<{ held: boolean }>("select coalesce(wait_event_type = 'Lock', false) as held from pg_stat_activity where pid = $1", [pid])).held;
+            if (!waited) await new Promise((resolve) => setTimeout(resolve, 20));
+          }
+          await letGo();
+          return { waited, answer: await answer };
+        };
+        const kept = async () => (await client.query<{ group_id: string; points: number }>("select group_id, points from house_points where group_id = any($1::uuid[])", [[names.first, names.second]])).rows;
+
+        it("the admin saves 20 for Udaigiri, sees it should be Nilgiri, and saves again before the first has answered: the second waits and is refused, and only Udaigiri has 20", async () => {
+          const key = randomUUID();
+          await asAdmin(first);
+          await save(first, names.first, key);
+          await asAdmin(second);
+          expect(await waitsThen(() => save(second, names.second, key), () => first.query("commit"))).toEqual({ waited: true, answer: "house_points_saved" });
+          await second.query("rollback");
+          expect(await kept()).toEqual([{ group_id: names.first, points: 20 }]);
+        });
+
+        it("the same save pressed twice at once is kept once: the second waits and answers as the first", async () => {
+          const key = randomUUID();
+          await asAdmin(first);
+          expect(one(await save(first, names.first, key)).n).toBe(1);
+          await asAdmin(second);
+          expect(await waitsThen(() => save(second, names.first, key), () => first.query("commit"))).toEqual({ waited: true, answer: 1 });
+          await second.query("commit");
+          expect(await kept()).toEqual([{ group_id: names.first, points: 20 }]);
+        });
+
+        it("points for a house another admin is closing at that moment wait for the closing, and are refused", async () => {
+          await asAdmin(first);
+          await first.query("update student_groups set closed_on = $2 where id = $1", [names.first, await day(0)]);
+          await asAdmin(second);
+          expect(await waitsThen(() => save(second, names.first, randomUUID()), () => first.query("commit"))).toEqual({ waited: true, answer: "student_group_closed" });
+          await second.query("rollback");
+          expect(await kept()).toEqual([]);
+        });
+      });
+
       it("points are a whole number up to 1000, or down to -1000: 0, no number, 1001 and an empty list are refused", async () => {
         await inTx(async (as) => {
           const w = await world(as);
@@ -66371,6 +66507,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await totals()).toEqual({ Udaigiri: 40 });
           await as(GPAR);
           expect(await childsHouse(s.stuPriA)).toBe(40);
+        });
+      });
+
+      it("the academic year ended yesterday and the next one is not made the current one yet: points for today are refused, and points for its last day are kept and counted", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          await as(null);
+          await client.query("update academic_sessions set ends_on = $2::date where id = (select current_session_id from schools where id = $1)", [S1, await day(-1)]);
+          await as(ADM);
+          expect(await giveHint([[w.udaigiri, 5]])).toBe("house_points_day");
+          expect(await totals()).toEqual({ Udaigiri: 0, Nilgiri: 0 });
+          await give([[w.udaigiri, 5]], "Sports Day", await day(-1));
+          expect(await totals()).toEqual({ Udaigiri: 5, Nilgiri: 0 });
         });
       });
 

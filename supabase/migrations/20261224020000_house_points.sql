@@ -125,8 +125,11 @@ begin
     raise exception 'the day is one of this academic year, up to today (%)', v_on
       using errcode = 'check_violation', hint = 'house_points_day';
   end if;
+  -- Two sendings of one save go one after the other, also when the house was
+  -- changed in between, so the second finds what the first kept.
+  perform pg_advisory_xact_lock(hashtextextended('house_points:' || p_key::text, 0));
   -- The houses are locked in one order, so one closing at this moment waits,
-  -- or is seen closed, and two sendings of one save go one after the other.
+  -- or is seen closed.
   perform 1 from public.student_groups sg
     where sg.school_id = p_school and sg.id in (select x.house from jsonb_to_recordset(p_points) as x(house uuid))
     order by sg.id
