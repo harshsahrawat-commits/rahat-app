@@ -41,11 +41,11 @@ describe("a child's visit to the medical room, in words", () => {
     expect(familyLine({ ...kept, told_family: true })).toBeNull();
   });
 
-  it("a private visit marked as a wrong entry still says the family never heard of it; one that sent him home is told to them as a mistake", () => {
+  it("a private visit marked as a wrong entry still says the family never heard of it; one that sent him home says they know it was a mistake, not the reason, since the Class teacher's line sends her here for it (review of #2016)", () => {
     const wrong = { told_family: false, outcome: "back_to_class", in_error_at: CAME };
     expect(familyLine(wrong)).toBe("Not told to the family");
     expect(familyLine({ ...wrong, outcome: null })).toBe("Not told to the family");
-    expect(familyLine({ ...wrong, outcome: "sent_home" })).toBeNull();
+    expect(familyLine({ ...wrong, outcome: "sent_home" })).toBe("The family knows it was a mistake, not the reason");
     expect(familyLine({ ...wrong, told_family: true })).toBeNull();
   });
 

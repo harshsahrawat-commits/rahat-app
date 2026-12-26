@@ -123,6 +123,36 @@ describe("Ms Joseph (nurse) writes Aarav's visit", () => {
   });
 });
 
+describe("Ms Joseph is Kabir's mother, and Ms Thomas (nurse) has kept his visit from the family and not finished it", () => {
+  const refusals = [{ code: "23505", message: "x", hint: "open" }, { code: "23505", message: "medical_visits_one_open_a_day" }];
+
+  it("saving a visit of his as Still here is refused in words that say nothing of the one she can't read", async () => {
+    for (const error of refusals) {
+      const supabase = asNurse({ "rpc.add_medical_visit": { error }, "medical_visits.select": { data: null } });
+      expect(await addMedicalVisit("sunrise", { ...headache, outcome: "" })).toEqual({
+        ok: false,
+        error: "Couldn't save this visit as Still here. Choose Back to class or Sent home, or ask a colleague in the medical room to write it.",
+      });
+      // Asked as herself, for the visit in the way: his, of today, not finished and not a wrong entry.
+      const asked = supabase.callsFor("medical_visits");
+      for (const [method, args] of [
+        ["eq", ["school_id", SCHOOL]],
+        ["eq", ["student_id", AARAV]],
+        ["eq", ["came_on", "2026-12-22"]],
+        ["is", ["outcome", null]],
+        ["is", ["in_error_at", null]],
+      ] as const) {
+        expect(asked).toContainEqual(expect.objectContaining({ method, args }));
+      }
+    }
+  });
+
+  it("when Rahat can't tell whether she reads it, it says only to try again", async () => {
+    asNurse({ "rpc.add_medical_visit": { error: refusals[0] }, "medical_visits.select": { error: { code: "08006", message: "down" } } });
+    expect(await addMedicalVisit("sunrise", { ...headache, outcome: "" })).toEqual({ ok: false, error: "Couldn't save right now. Try again in a moment." });
+  });
+});
+
 describe("Ms Joseph finishes a visit, or marks it a wrong entry", () => {
   it("sends Kabir home at 11:40 on the visit's own day, which may be yesterday's nobody finished", async () => {
     const supabase = asNurse();
