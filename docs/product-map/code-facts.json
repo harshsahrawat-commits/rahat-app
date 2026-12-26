@@ -85753,7 +85753,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "app/[school]/library/page.tsx:122",
+     "at": "app/[school]/library/page.tsx:123",
      "from": "screen"
     },
     {
@@ -86297,7 +86297,7 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/library/page.tsx:232",
+     "at": "app/[school]/library/page.tsx:233",
      "from": "screen"
     },
     {
@@ -86709,6 +86709,11 @@
     }
    ],
    "api": [
+    {
+     "route": "/api/library/photo",
+     "at": "app/[school]/library/BookPhoto.tsx:132",
+     "from": "screen"
+    },
     {
      "route": "/api/rahat/due",
      "at": "components/app/DueRunner.tsx:31",

@@ -231,8 +231,23 @@ the day it was typed in, never from an earlier day.
 Both ask `library_child_books()`, which refuses everyone else. Nothing can be
 changed on either.
 
+## Part 11: the photo of a book
+
+On a person's card, Photo above Title and Author opens the camera
+(`app/[school]/library/BookPhoto.tsx`). Take sends one picture, and Rahat fills
+in the title, in the language the book prints it in, and the author. The person
+at the library checks both, may change them, and presses Give; nothing is saved
+before that. Where there is no camera, a photo is chosen instead. When the
+photo can't be read, Rahat says so and the title is typed, and everything else
+works the same. An author already typed stays when the photo shows none.
+
+| Piece | What it does |
+|---|---|
+| `POST /api/library/photo` (`app/api/library/photo/route.ts`) | Only whoever keeps the library, at most 60 photos in ten minutes each. The photo is never stored. The ledger keeps that a photo was read, by which model and at what size, not the words. Closing the box stops the reading, and Give never waits for one. |
+| `lib/library/photo-reader.ts` | One Claude call that may write only what it reads in the photo, never what it knows of the book. The model is `BOOK_PHOTO_MODEL` (`lib/ai-models.ts`), proposed until the owner has chosen from the comparison. |
+| `npm run bookphotos:read` | The comparison, by hand and paid: made-up covers in English and in Hindi, tilted, dim, shiny or partly behind a thumb, each read by Haiku 5.5, Sonnet 5.5 and Opus 5.5. It stops at US$2. Drawn covers have clean print, so the owner chooses the model from a larger test on real photos (26 December 2026). |
+
 ## Not built yet
 
-- The photo that fills in a book's title and author.
 - Left out of the first size: reserving a book, families looking through the
   catalogue, barcode labels, buying books.

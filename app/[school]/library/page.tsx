@@ -37,6 +37,7 @@ import { PAGE_GUTTER } from "@/lib/page-frame";
 import { isUuid } from "@/lib/school/sessions";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
+import { BookPhoto } from "./BookPhoto";
 import { BookSteps } from "./BookSteps";
 import { GiveDays } from "./GiveDays";
 
@@ -363,8 +364,7 @@ export default async function LibraryPage({
             {word && !refused ? <p className="mt-1 text-[16px] text-text">{W.needsWord}</p> : null}
             <div className="mt-4 grid items-end gap-x-6 gap-y-5 sm:grid-cols-2">
               <TextField id="number" name="number" label={W.number} hint={W.numberHint} defaultValue={typed.number} autoFocus={done === null} autoComplete="off" maxLength={30} frameClassName="sm:col-span-2" />
-              <TextField id="title" name="title" label={W.bookTitle} hint={W.bookTitleHint} defaultValue={typed.title} autoComplete="off" maxLength={200} />
-              <TextField id="author" name="author" label={W.author} defaultValue={typed.author} autoComplete="off" maxLength={200} />
+              <BookPhoto key={`${typed.title}|${typed.author}`} school={school} title={typed.title} author={typed.author} />
               <GiveDays today={today} days={person.days} due={givenDays.due} on={givenDays.on} />
             </div>
             {lateFee && person.who.kind === "child" ? <p className="mt-4 text-[15px] text-muted">{W.feeIfLate(lateFee)}</p> : null}

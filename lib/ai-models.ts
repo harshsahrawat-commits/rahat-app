@@ -226,6 +226,21 @@ export const LETTERHEAD_EFFORT = "medium";
 export const LETTERHEAD_CANDIDATES = ["claude-haiku-5-5", DEFAULT_MODEL, "claude-opus-5-5"] as const;
 
 /**
+ * The model that reads a book's title and author from a photo taken at the
+ * school library's counter (lib/library/photo-reader.ts), in English or
+ * Hindi. PROPOSED, not yet the owner's pick: Sonnet 5.5 (DEFAULT_MODEL) until
+ * the owner has chosen from a test on real photos (26 December 2026). What
+ * `npm run bookphotos:read` finds on made-up covers is only a first check.
+ */
+export const BOOK_PHOTO_MODEL = DEFAULT_MODEL;
+
+/** Sent with BOOK_PHOTO_MODEL: Rahat's default level, and the one the comparison is made at. */
+export const BOOK_PHOTO_EFFORT = "medium";
+
+/** The models the by-hand reading of made-up books compares (lib/library/photo-reader.live.test.ts). */
+export const BOOK_PHOTO_CANDIDATES = ["claude-haiku-5-5", DEFAULT_MODEL, "claude-opus-5-5"] as const;
+
+/**
  * The model that sorts a leaving member of staff's working files to the
  * parts of her work (lib/leaving/file-sort.ts; docs/leaving-plan.md, Part
  * 11): for each file, the part it mainly serves and any passage another

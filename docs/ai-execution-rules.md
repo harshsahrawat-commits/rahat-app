@@ -133,7 +133,9 @@ Rahat reads from a school's uploaded year planner, which code also checks
 ([reader](../lib/calendar/planner-reader.ts)), and the school's own report
 card or another of its documents rebuilt as a draft layout
 ([reader](../lib/documents/example-reader.ts)) and its letterhead read
-([reader](../lib/documents/letterhead-reader.ts)). One more is built and
+([reader](../lib/documents/letterhead-reader.ts)). One more, checked by the
+person at the school library before Give: a book's title and author read from
+a photo of it ([reader](../lib/library/photo-reader.ts)). One more is built and
 switched off: which child a teacher meant by a name she spoke that no child on
 her page matches, offered to her for one tap
 ([reader](../lib/speech/meant.ts), [voice](voice.md#6-a-name-rahat-could-not-place)).

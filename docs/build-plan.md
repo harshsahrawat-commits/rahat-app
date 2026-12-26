@@ -133,7 +133,8 @@ the parents' Remarks on each child's page (`app/[school]/remarks/`,
   `school_setting_is_valid` has not been widened since September.
 - The ledger (`events`) is written from thirteen files and read by no screen.
 - The microphone is allowed for Rahat's own pages only, for the Speak control
-  (voice V2c): `Permissions-Policy: camera=(), microphone=(self), geolocation=()`
+  (voice V2c), and the camera for the photo of a library book:
+  `Permissions-Policy: camera=(self), microphone=(self), geolocation=()`
   (`next.config.ts`).
 - Staff who have left read nothing of their old school from the day after
   their last day, apart from their own things (their payslips, their own files
