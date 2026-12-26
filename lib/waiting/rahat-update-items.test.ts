@@ -26,6 +26,19 @@ describe("New updates in Rahat under a member of staff's For your information", 
     expect(item?.detail).toBe("New updates in Rahat · Beta");
   });
 
+  it("Tarun, whose own feedback asked for the update, reads that on its item, and a beta keeps its Beta (b68)", () => {
+    const [full, beta] = staffUpdateItems(
+      "dev-school",
+      [
+        { ...update("u3", "Attendance in every lesson", "2026-12-24T05:30:00Z"), thanked: true },
+        { ...update("u4", "Voice for marks", "2026-12-24T05:30:00Z", "beta"), thanked: true },
+      ],
+      "2026-12-24",
+    );
+    expect(full?.detail).toBe("New updates in Rahat · Your feedback asked for this");
+    expect(beta?.detail).toBe("New updates in Rahat · Beta · Your feedback asked for this");
+  });
+
   it("an update stays 30 days: released on 24 November it is gone on 24 December, but one from 25 November stays", () => {
     const items = staffUpdateItems(
       "dev-school",

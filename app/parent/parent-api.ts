@@ -861,7 +861,8 @@ export function fetchFeedback(schoolId: string): Promise<Loaded<SentFeedbackRow[
 }
 
 /** One new update in Rahat at a school, as GET /api/parent/updates gives it (F-285). */
-export type RahatUpdateRow = { id: string; title: string; words: string; release: string; released_at: string };
+/** One update, and whether it answers this parent's own feedback, so they read a thank-you on it (b68). */
+export type RahatUpdateRow = { id: string; title: string; words: string; release: string; released_at: string; thanked?: boolean };
 
 /** The new updates in Rahat the family reads at one school, newest first. */
 export function fetchUpdates(schoolId: string): Promise<Loaded<RahatUpdateRow[]>> {

@@ -12,7 +12,8 @@
  * as Feedback and ideas does (FamilyFeedback.tsx). Everything arrives through
  * the parent endpoints: the children (and so the schools) from GET
  * /api/parent/children, and each school's updates from GET
- * /api/parent/updates, which reads them through my_rahat_updates().
+ * /api/parent/updates, which reads them through my_rahat_updates(), with a
+ * thank-you on each that answers this parent's own feedback (b68).
  */
 
 import { useEffect, useState } from "react";
@@ -100,6 +101,7 @@ function SchoolUpdates({ group, named }: { group: ChildGroup; named: boolean }) 
                 {u.release === "beta" ? `${WORDS.releasedOn(u.released_at)} · ${WORDS.betaHint}` : WORDS.releasedOn(u.released_at)}
               </p>
               <p className="mt-3 whitespace-pre-line text-[18px] leading-[1.55] text-text">{u.words}</p>
+              {u.thanked ? <p className="mt-3 text-[16px] font-medium text-text">{WORDS.thanks}</p> : null}
             </li>
           ))}
         </ul>

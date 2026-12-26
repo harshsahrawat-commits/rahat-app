@@ -7,6 +7,7 @@ import { TEAM_UPDATES_WORDS as W } from "@/lib/updates/words";
 import { dayInIndia } from "../../team-view";
 import { CASE_COPY, caseSchool } from "../case-view";
 import { ReleaseForm } from "./ReleaseForm";
+import { ThankSenders } from "./ThankSenders";
 
 /**
  * A school's New updates in Rahat, for the Rahat team (Harsh's answer F-285,
@@ -17,6 +18,11 @@ import { ReleaseForm } from "./ReleaseForm";
  * unless the team narrows one update to the staff or the families (the
  * coordinator, 22 December 2026). Beside the form, everything already
  * released for this school, newest first. A released update is never changed.
+ * Under each, the feedback it answers (b68): the groups of feedback the
+ * team chose to build, built yet or not, with somebody here to thank, each with how
+ * many people here it thanks and never who, and Thank senders, which links the
+ * group so those people read a thank-you on the update (migration
+ * 20261224140000, team_update_feedback() and team_thank_for_update()).
  *
  * FOR THE TEAM ONLY, as the case's own pages: the check is repeated here
  * because Next builds this page whether or not the layout renders it, and
@@ -48,6 +54,11 @@ export default async function TeamUpdatesPage({ params }: { params: Promise<{ sc
   }
 
   const released = readData(await supabase.rpc("team_rahat_updates", { p_school: school.id })) ?? [];
+  // The feedback each update answers or may answer, read for every update at once.
+  const answers = await Promise.all(
+    released.map(async (u) => readData(await supabase.rpc("team_update_feedback", { p_update: u.id })) ?? []),
+  );
+  const T = W.thanks;
 
   return (
     <>
@@ -72,13 +83,38 @@ export default async function TeamUpdatesPage({ params }: { params: Promise<{ sc
             <p className="mt-4 text-[18px] leading-[1.55] text-muted">{W.none}</p>
           ) : (
             <ul className="mt-4 flex flex-col gap-4">
-              {released.map((u) => (
+              {released.map((u, i) => (
                 <li key={u.id} className="rounded-md border border-border p-5 sm:p-6">
                   <p className="text-[15px] text-muted">
                     {`${dayInIndia(u.released_at)} · ${W.releases[u.release === "beta" ? "beta" : "full"]} · ${W.forWhom(u.for_whom)}`}
                   </p>
                   <p className="mt-2 font-semibold text-[18px] leading-[1.4] text-text">{u.title}</p>
                   <p className="mt-2 whitespace-pre-line text-[18px] leading-[1.55] text-text">{u.words}</p>
+                  <section aria-labelledby={`answers-${u.id}`} className="mt-5 border-t border-border pt-4">
+                    <h3 id={`answers-${u.id}`} className="font-semibold text-[16px] leading-[1.4] text-text">
+                      {T.title}
+                    </h3>
+                    <p className="mt-1 text-[15px] leading-[1.5] text-muted">{T.lead}</p>
+                    {answers[i]!.length === 0 ? (
+                      <p className="mt-3 text-[15px] leading-[1.5] text-muted">{T.none}</p>
+                    ) : (
+                      <ul className="mt-3 flex flex-col gap-3">
+                        {answers[i]!.map((g) => (
+                          <li key={g.group_id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                            <div className="min-w-0">
+                              <p className="text-[16px] leading-[1.45] text-text">{g.title}</p>
+                              <p className="text-[14px] text-muted">{`${T.answers(g.answer)} · ${T.senders(g.senders)}`}</p>
+                            </div>
+                            {g.linked ? (
+                              <p className="text-[15px] text-muted">{T.thanked}</p>
+                            ) : (
+                              <ThankSenders updateId={u.id} groupId={g.group_id} title={g.title} />
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
                 </li>
               ))}
             </ul>

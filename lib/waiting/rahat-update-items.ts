@@ -7,7 +7,9 @@
  * (migration 20261224130000) gives the staff side the updates for everyone
  * and for the staff, to a member of the school's staff today, and the parent
  * side the updates for everyone and for the families, to a parent who has
- * said yes to a child still at the school.
+ * said yes to a child still at the school. An update that answers the
+ * person's own feedback says so on its item (b68; my_rahat_update_thanks(),
+ * migration 20261224140000).
  *
  * Pure: no Supabase, no React.
  */
@@ -17,8 +19,8 @@ import { addDays } from "@/lib/attendance/register";
 import { UPDATES_WORDS } from "@/lib/updates/words";
 import { INFO_DAYS, type InfoItem } from "./information";
 
-/** One update as my_rahat_updates() gives it. */
-export type RahatUpdate = { id: string; title: string; words: string; release: string; releasedAt: string };
+/** One update as my_rahat_updates() gives it, and whether it answers this person's own feedback (my_rahat_update_thanks(), b68). */
+export type RahatUpdate = { id: string; title: string; words: string; release: string; releasedAt: string; thanked?: boolean };
 
 /** The same update keeps its key, so a clear holds. */
 export const updateKey = (id: string) => `rahat-update:${id}`;
@@ -33,7 +35,7 @@ export function staffUpdateItems(slug: string, updates: readonly RahatUpdate[], 
     .map((u) => ({
       key: updateKey(u.id),
       what: UPDATES_WORDS.item.what(u.title),
-      detail: UPDATES_WORDS.item.detail(u.release),
+      detail: UPDATES_WORDS.item.detail(u.release, u.thanked === true),
       arrivedAt: u.releasedAt,
       href: `/${slug}/updates`,
       action: UPDATES_WORDS.item.action,
@@ -60,7 +62,7 @@ export function familyUpdateItems(
       .map((u) => ({
         key: updateKey(u.id),
         what: UPDATES_WORDS.item.what(u.title),
-        detail: UPDATES_WORDS.item.detail(u.release),
+        detail: UPDATES_WORDS.item.detail(u.release, u.thanked === true),
         arrivedAt: u.releasedAt,
         href: "/parent/updates",
         action: UPDATES_WORDS.item.action,

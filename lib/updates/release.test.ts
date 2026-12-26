@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { releaseInputOf, releaseTry } from "./release";
+import { releaseInputOf, releaseTry, thankInputOf } from "./release";
 
 const school = "5b0a4c1e-2f3d-4e5a-8b6c-7d8e9f0a1b2c";
 const key = "9c8b7a6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
@@ -54,5 +54,20 @@ describe("What the Rahat team types before it releases a new update in Rahat (F-
     const form = readFileSync(path.join(process.cwd(), "app/team/[school]/updates/ReleaseForm.tsx"), "utf8");
     expect(form).toMatch(/pressed\.current = releaseTry\(pressed\.current, typed\);\s*const key = pressed\.current\.key;\s*run\(\(\) => releaseRahatUpdate\(\{ \.\.\.typed, key \}\), \{/);
     expect(form).toContain("pressed.current = null;");
+  });
+});
+
+describe("the team's press of Thank senders on an update (b68)", () => {
+  const update = "5a1d0000-0000-4000-8000-000000000001";
+  const group = "5a1d0000-0000-4000-8000-000000000002";
+
+  it("takes the update and the group of feedback when both are ids", () => {
+    expect(thankInputOf({ updateId: update, groupId: group })).toEqual({ ok: true, value: { updateId: update, groupId: group } });
+  });
+
+  it("refuses an update or a group that is not an id", () => {
+    expect(thankInputOf({ updateId: "latest", groupId: group })).toEqual({ ok: false });
+    expect(thankInputOf({ updateId: update, groupId: 42 })).toEqual({ ok: false });
+    expect(thankInputOf({})).toEqual({ ok: false });
   });
 });

@@ -862,3 +862,45 @@ begin
     join books b on b.title = v.title;
 end
 $$;
+
+-- 13. Feedback the Rahat team chose to build (docs/adapting-plan.md, section
+--     5.8, F2 and F3): a month ago Tarun Teacher Test sent an idea, the
+--     fortnightly review put it in a group, and the team answered "build it
+--     for this school". So when Tara releases an update in journey 13, there
+--     is feedback for her to link to it, and Tarun reads the thank-you on it
+--     (later lane L-D, b68). The review is marked saved; nothing it read is
+--     real, and no model was asked.
+do $$
+declare
+  s uuid;
+  tarun uuid;
+  tarun_staff uuid;
+  piece uuid;
+  review uuid;
+  grp uuid;
+begin
+  select id into strict s from public.schools where slug = 'dev-school';
+  select st.id, st.user_id into strict tarun_staff, tarun
+    from public.staff st
+   where st.school_id = s and st.full_name = 'Tarun Teacher Test';
+  insert into public.feedback_to_rahat (school_id, side, written_by, staff_id, words, sent_key, sent_at)
+  values (s, 'staff', tarun, tarun_staff, 'Please ask me before anything is deleted. I pressed Delete by mistake and could not get it back.', gen_random_uuid(), now() - interval '30 days')
+  returning id into piece;
+  insert into public.feedback_reviews (review_on, review, state, ended_at, brief, dropped, model)
+  values (
+    ((now() - interval '16 days') at time zone 'Asia/Kolkata')::date,
+    jsonb_build_object('pieces', jsonb_build_array(jsonb_build_object('id', piece))),
+    'saved', now() - interval '16 days',
+    '{"patterns": [], "urgent": []}', '{"joined": 0, "groups": 0, "pieces": 0}', 'seed'
+  )
+  returning id into review;
+  insert into public.feedback_groups (review_id, title, ask, look, answer, answer_school_id, answered_at, made_at)
+  values (
+    review, 'Ask before anything is deleted',
+    'A teacher wants Rahat to say what will go and ask before it deletes anything.',
+    'new', 'build_for_this_school', s, now() - interval '15 days', now() - interval '16 days'
+  )
+  returning id into grp;
+  insert into public.feedback_group_pieces (piece_id, group_id, review_id) values (piece, grp, review);
+end
+$$;
