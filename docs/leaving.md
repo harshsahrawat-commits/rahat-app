@@ -455,6 +455,9 @@ A family's "90 days" in the rows below are the school's own number of days after
 | bus_marks | to_guardian_id | family | kept | The parent he was handed to at the stop, kept with their name as it was then. | 20261224030000 |
 | bus_marks | by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224030000 |
 | bus_marks | undone_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224030000 |
+| bus_message_children | student_id | child | kept | Which messages about a late or stopped bus his family was told is kept. | 20261224040000 |
+| bus_messages | student_id | child | kept | An emergency on the bus that was about him is kept. | 20261224040000 |
+| bus_messages | by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224040000 |
 | bus_not_riding | student_id | child | kept | The days his family said he does not ride the bus are kept; nobody says a new one after his last day, when he has no place on a bus. | 20261224030000 |
 | bus_not_riding | told_by_guardian_id | family | kept | A record of who did it, kept with their name. | 20261224030000 |
 | bus_not_riding | told_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224030000 |

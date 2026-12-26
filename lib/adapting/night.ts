@@ -70,6 +70,7 @@ const SETTING_PLACES: Record<SettingKey, string> = {
   early_collection: "who may collect a child early at reception: only the parents, or also the people on a list that the family keeps or that the office keeps; off until the school names who may",
   private_visits_from_age: "from which age, 10 to 18, a child may keep a visit to the medical room from the family; unless the school allows it, the family is told of every visit",
   bus_handover_class: "up to which Class a child gets off the school bus only by being handed to a parent or a named person, Class 5 unless the school chooses 0 to 12",
+  bus_phone: "the phone number a family, a driver or a marshal calls about the school bus, digits only; none until the school gives one",
 };
 
 /**
