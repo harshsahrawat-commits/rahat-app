@@ -7,7 +7,10 @@
  * in each area"; share_progress_cards() sends only those), and says how many
  * stay open. A shared card is kept as it was, so it asks once,
  * with how many go; Back and Escape put the question away. While sharing,
- * the buttons ignore presses (busy, #121).
+ * the buttons ignore presses (busy, #121). Share sends cards as they were last
+ * saved, so while the card open beside it holds changes not saved yet, Share
+ * asks her to save it first instead of sending (review of #2023), as the
+ * houses screen does.
  */
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
@@ -16,6 +19,7 @@ import { PrimaryButton, SecondaryButton } from "@/app/[school]/admin/ui/buttons"
 import { FormMessage } from "@/app/[school]/admin/ui/fields";
 import { useRefreshPage } from "@/components/app/use-refresh-page";
 import { PROGRESS_CARD_COPY as COPY } from "./copy";
+import { unsavedCard, useUnsavedCard } from "./unsaved";
 
 export default function ShareCards({
   school,
@@ -38,6 +42,8 @@ export default function ShareCards({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [saveFirst, setSaveFirst] = useState(false);
+  const unsaved = useUnsavedCard();
   const backRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -47,6 +53,11 @@ export default function ShareCards({
   function share() {
     if (pending) return;
     setError(null);
+    if (unsavedCard()) {
+      setAsking(false);
+      setSaveFirst(true);
+      return;
+    }
     startTransition(async () => {
       const result = await shareProgressCards(school, sectionId, termId);
       setAsking(false);
@@ -73,7 +84,8 @@ export default function ShareCards({
               onClick={() => {
                 setDone(null);
                 setError(null);
-                setAsking(true);
+                setSaveFirst(Boolean(unsavedCard()));
+                setAsking(!unsavedCard());
               }}
             >
               {COPY.share}
@@ -103,7 +115,7 @@ export default function ShareCards({
         )
       ) : null}
       <div className="mt-3">
-        <FormMessage error={error} done={done} />
+        <FormMessage error={error ?? (saveFirst && unsaved ? COPY.saveFirst(unsaved) : null)} done={done} />
       </div>
     </section>
   );

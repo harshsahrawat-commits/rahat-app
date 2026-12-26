@@ -54,8 +54,15 @@ export const PROGRESS_CARD_COPY = {
   saved: "Saved.",
   /** Beside the words saying someone saved the card first: opens the card as it now stands. */
   reopen: "Open again",
-  sharedCard: (day: string, by: string | null) =>
-    by ? `Shared with the family on ${day} by ${by}. A shared card is kept as it is.` : `Shared with the family on ${day}. A shared card is kept as it is.`,
+  /** Over a shared card: when it went to the family, and who last wrote it (the one who shared it can be someone else). */
+  sharedCard: (day: string, writer: string | null) =>
+    writer
+      ? `Shared with the family on ${day}. Written by ${writer}. A shared card is kept as it is.`
+      : `Shared with the family on ${day}. A shared card is kept as it is.`,
+  /** Beside Save while the card holds changes not saved yet. */
+  notSaved: "Not saved yet.",
+  /** When Share is pressed while the open card holds changes not saved yet. */
+  saveFirst: (name: string) => `Save ${name}'s card first: its changes aren't saved yet, and Share sends cards as they were last saved.`,
   share: "Share",
   shareHint: (n: number, unfinished: number) =>
     (n === 0

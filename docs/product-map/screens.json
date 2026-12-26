@@ -18929,38 +18929,38 @@
      "label": "A Section's button (more than one)",
      "to": "/[school]/your-class",
      "when": "A Class teacher of two or more Sections",
-     "at": "app/[school]/your-class/page.tsx:118"
+     "at": "app/[school]/your-class/page.tsx:119"
     },
     {
      "label": "Take attendance / Attendance register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "When the Section has children today",
-     "at": "app/[school]/your-class/page.tsx:208"
+     "at": "app/[school]/your-class/page.tsx:211"
     },
     {
      "label": "A child's name in 'Away today'",
      "to": "/[school]/students/[studentId]",
      "when": "When a leave the school was told about keeps a child of the Section away today",
-     "at": "app/[school]/your-class/page.tsx:198",
+     "at": "app/[school]/your-class/page.tsx:201",
      "toNote": "/[school]/students/<the child>#leave"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:223"
+     "at": "app/[school]/your-class/page.tsx:226"
     },
     {
      "label": "A child's name in 'Attendance rules'",
      "to": "/[school]/students/[studentId]",
      "when": "Each child of the Section close to a rule's line or under it",
-     "at": "app/[school]/your-class/page.tsx:380"
+     "at": "app/[school]/your-class/page.tsx:382"
     },
     {
      "label": "Message family",
      "to": "/[school]/students/[studentId]/attendance-letter",
      "when": "Beside each child of the Section close to a rule's line or under it",
-     "at": "app/[school]/your-class/page.tsx:389",
+     "at": "app/[school]/your-class/page.tsx:391",
      "toNote": "/[school]/students/<the child>/attendance-letter?rule=<the rule>"
     },
     {
@@ -18974,25 +18974,25 @@
      "label": "A child's name in 'Parent-teacher meeting'",
      "to": "/[school]/students/[studentId]",
      "when": "When a parent-teacher meeting is coming for the Class and the school set times by roll number",
-     "at": "app/[school]/your-class/page.tsx:304"
+     "at": "app/[school]/your-class/page.tsx:306"
     },
     {
      "label": "Open remarks",
      "to": "/[school]/remarks/sections/[sectionId]",
      "when": "A Class teacher who writes remarks",
-     "at": "app/[school]/your-class/page.tsx:252"
+     "at": "app/[school]/your-class/page.tsx:255"
     },
     {
      "label": "Progress card",
      "to": "/[school]/your-class/progress-card",
      "when": "A Section in a Class that keeps a progress card",
-     "at": "app/[school]/your-class/page.tsx:266"
+     "at": "app/[school]/your-class/page.tsx:268"
     },
     {
      "label": "Report cards",
      "to": "/[school]/your-class/report-cards",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:278"
+     "at": "app/[school]/your-class/page.tsx:280"
     },
     {
      "label": "A child's name in the results",
@@ -19022,7 +19022,7 @@
      "label": "School set-up (Change this in School set-up.)",
      "to": "/[school]/admin/staff",
      "when": "The admin, who is the Class teacher of no Section (#1386)",
-     "at": "app/[school]/your-class/page.tsx:95"
+     "at": "app/[school]/your-class/page.tsx:96"
     },
     {
      "label": "Open (homework)",
@@ -19065,7 +19065,7 @@
      ],
      "result": "opens",
      "note": "A Class teacher today (the seeded teacher is Class teacher of 4-A): the Section's attendance, children and results, read through the table rules (a Class teacher sees every subject's published tests of her Section; #64)",
-     "at": "app/[school]/your-class/page.tsx:109",
+     "at": "app/[school]/your-class/page.tsx:110",
      "text": "if (!chosen) {"
     },
     {
@@ -19079,7 +19079,7 @@
      ],
      "result": "opens",
      "note": "Anyone on staff who is not a Class teacher today is told so on the page, beside the side menu; the side menu offers 'Your Class' only to a Class teacher. Any kind can be made a Class teacher in School set-up, the principal never (the owner, 28 October 2026)",
-     "at": "app/[school]/your-class/page.tsx:86",
+     "at": "app/[school]/your-class/page.tsx:87",
      "text": "if (sections.length === 0) {"
     }
    ],
@@ -19096,7 +19096,7 @@
     "'Term' with a button per term of the current session (when there are two or more), the one shown marked; it starts at the latest term begun with published marks",
     "'32 children. 30 cards are complete. 2 have a place left empty.' (and '1 child wasn't in this class during the term.' for a child who joined after it); 'The school hasn't chosen its own report card for this stage yet, so these are filled on Rahat's card. ...' while the admin has chosen none",
     "'Send to the principal': '30 cards are ready to send. 1 of them was sent back and goes again. 2 have a place left empty, which prints as a blank line.', 'Principal note' (optional) and 'Send 30 cards to the principal', which asks once before sending; 'Every card is with the principal or issued.' when none is left",
-    "'The children': a table of Roll, Name and The card: 'Complete', '2 places left empty: In the child's words, Parent's feedback' (a subject's missing remark as 'EVS: Teacher's remark', no learning areas as 'Learning areas'), or 'Not in this class during the term'; the child on the right marked 'open on the right'; under it, where the card stands: 'With the principal', 'Sent back' or 'Issued'. Below: 'A missing mark or remark is put right where it lives, in Marks or Remarks, and the card fills itself again.'",
+    "'The children': a table of Roll, Name and The card: 'Complete', '2 places left empty: In the child's words, Parent's feedback' (a subject's missing remark as 'EVS: Teacher's remark', no learning areas as 'Learning areas'), or 'Not in this class during the term'; the child on the right marked 'open on the right'; under it, where the card stands: 'With the principal', 'Sent back' or 'Issued'. Below: 'A missing mark or remark is put right where it lives, in Marks or Remarks, and the card fills itself again.'; in a Class that keeps a progress card, also 'Learning areas fill in once the term's progress cards are shared, on Progress card.'",
     "On the right, \"Diya Kapoor's card\": for a card sent back, 'Sent back by Anita Rao on 3 November 2026:' and the principal's note; 'Typed on this card' with a box for each of 'In the child's words', 'Parent's feedback' and 'Result of the year' the card has, and 'Save' (shown, not changed, while the card is with the principal or once it is issued); then 'A place in grey has no record in Rahat yet.' and the stage's card in use (Balvatika to Class 2, Classes 3 to 5, 6 to 8, 9 to 12) filled for the child in the school's letterhead and font, read-only; a record Rahat doesn't keep reads 'No record yet' in grey italics, and the number and date 'Given when issued'",
     "No terms set: 'The school's terms aren't set for this session yet, ...'; a Class off the usual list: 'Rahat can't tell which stage's report card 4-A prints, ...'; no children today: 'No children are in this class today.'",
     "A Class teacher of two Sections first sees 'You're the Class teacher of more than one class. Which one?' with a button per Section; someone who is not a Class teacher today is told the page is for Class teachers",
@@ -19121,25 +19121,25 @@
      "label": "← Your Class",
      "to": "/[school]/your-class",
      "when": null,
-     "at": "app/[school]/your-class/report-cards/page.tsx:133"
+     "at": "app/[school]/your-class/report-cards/page.tsx:137"
     },
     {
      "label": "A Section's button (more than one)",
      "to": "/[school]/your-class/report-cards",
      "when": "A Class teacher of two or more Sections",
-     "at": "app/[school]/your-class/report-cards/page.tsx:108"
+     "at": "app/[school]/your-class/report-cards/page.tsx:110"
     },
     {
      "label": "A term's button",
      "to": "/[school]/your-class/report-cards",
      "when": "Two or more terms in the current session",
-     "at": "app/[school]/your-class/report-cards/page.tsx:198"
+     "at": "app/[school]/your-class/report-cards/page.tsx:202"
     },
     {
      "label": "A child's name",
      "to": "/[school]/your-class/report-cards",
      "when": "Opens that child's card on the right",
-     "at": "app/[school]/your-class/report-cards/page.tsx:254"
+     "at": "app/[school]/your-class/report-cards/page.tsx:258"
     },
     {
      "label": "Home",
@@ -19157,7 +19157,13 @@
      "label": "School set-up (Change this in School set-up.)",
      "to": "/[school]/admin/staff",
      "when": "The admin, who is the Class teacher of no Section (#1386)",
-     "at": "app/[school]/your-class/report-cards/page.tsx:85"
+     "at": "app/[school]/your-class/report-cards/page.tsx:87"
+    },
+    {
+     "label": "Progress card",
+     "to": "/[school]/your-class/progress-card",
+     "when": "In a Class that keeps a progress card: that term's progress cards, which fill Learning areas once shared",
+     "at": "app/[school]/your-class/report-cards/page.tsx:285"
     }
    ],
    "access": [
@@ -19194,7 +19200,7 @@
      ],
      "result": "opens",
      "note": "A Class teacher today (the seeded teacher is Class teacher of 4-A): every child's card, read through her own sign-in, so the table rules decide what fills it (her Section's children's details, family, attendance, published results and every remark about them; #64)",
-     "at": "app/[school]/your-class/report-cards/page.tsx:99",
+     "at": "app/[school]/your-class/report-cards/page.tsx:101",
      "text": "if (!chosen) {"
     },
     {
@@ -19208,7 +19214,7 @@
      ],
      "result": "opens",
      "note": "Anyone on staff who is not a Class teacher today is told the page is for Class teachers, beside the side menu",
-     "at": "app/[school]/your-class/report-cards/page.tsx:76",
+     "at": "app/[school]/your-class/report-cards/page.tsx:78",
      "text": "if (sections.length === 0) {"
     }
    ],
@@ -19225,7 +19231,7 @@
     "'Term' with a button per term of the current session begun so far, the one shown marked; it starts at the latest",
     "'35 children: 12 cards finished, 0 shared.', then 'Share sends this term's 12 finished cards to the families. A shared card can't be changed. 23 cards aren't finished yet: they stay open until each area has a level.' with 'Share', which asks 'Share 12 cards with the families?' with 'Share' and 'Back'; 'None is waiting to be shared.' when none is",
     "'Children': a table of Roll, Name and Card for every child placed in the Section on a day of the term so far: 'Not started', '3 of 6 areas', 'All areas' or 'Shared on 30 Sept 2026'; the child on the right marked 'open'; a child who has since moved to another Section or left keeps a row, with 'No longer in UKG-A' under the name, since a term's card stays with the Section the child sat in",
-    "On the right, \"Aarav's card\": 'Each area is Beginner (Stream), Progressing (Mountain) or Proficient (Sky), NCERT's three levels.', then the six areas (Physical development; Socio-emotional and ethical development; Cognitive development; Language and literacy; Aesthetic and cultural development; Positive learning habits), each with 'Level' (None yet, Beginner, Progressing, Proficient, each with its NCERT word) and 'Remark' (optional, up to 1,000 characters, never where the child stands in the class), and 'Save'. A shared card reads 'Shared with the family on 30 Sept 2026 by Meena Das. A shared card is kept as it is.' with its levels and remarks, unchanged",
+    "On the right, \"Aarav's card\": 'Each area is Beginner (Stream), Progressing (Mountain) or Proficient (Sky), NCERT's three levels.', then the six areas (Physical development; Socio-emotional and ethical development; Cognitive development; Language and literacy; Aesthetic and cultural development; Positive learning habits), each with 'Level' (None yet, Beginner, Progressing, Proficient, each with its NCERT word) and 'Remark' (optional, up to 1,000 characters, never where the child stands in the class), and 'Save', with 'Not saved yet.' beside it while the card holds changes not saved; leaving the page with such changes asks first, also by the side menu. A shared card reads 'Shared with the family on 30 Sept 2026. Written by Meena Das. A shared card is kept as it is.' with its levels and remarks, unchanged",
     "A Class teacher whose Sections all keep marks: '1-A keeps marks, not a progress card. The progress card is for the youngest Classes, once the school has it.' (only Sections in a Class that keeps a card are listed); no terms yet: 'There are no terms in this session yet, so there's no card to fill. The admin adds the terms in School set-up.'; no children this term: 'No children have been in this class this term.'",
     "Last year's Section, once that school year is over (for whoever was its Class teacher on the year's last day, or the admin): the heading 'Progress card: UKG-A, 2025-26' and '2025-26 is over. Its cards stay open so you can finish and share them; once shared, the families read them.'",
     "A save after someone else saved the card since the page opened it: 'Someone saved this card after you opened it. Open it again to see what they saved, then make your changes.' with 'Open again'",
@@ -19237,13 +19243,13 @@
      "label": "Save",
      "does": "Saves the child's card for the term: each area's level and remark; an area with no level is left out, and a remark needs a level. Refused once the card is shared, for anyone but the child's Class teacher, and in a Class that keeps marks",
      "calls": "app/actions/progress-card.saveProgressCard",
-     "at": "app/[school]/your-class/progress-card/CardForm.tsx:82"
+     "at": "app/[school]/your-class/progress-card/CardForm.tsx:115"
     },
     {
      "label": "Share",
-     "does": "After asking once, shares the term's finished cards (a level in every area) of the Section's children for the term with their families; an unfinished card stays open, and a shared card is kept as it is",
+     "does": "After asking once, shares the term's finished cards (a level in every area) of the Section's children for the term with their families; an unfinished card stays open, and a shared card is kept as it is. While the card open beside it holds changes not saved yet, it asks nothing and says 'Save Aarav Kumar's card first: its changes aren't saved yet, and Share sends cards as they were last saved.'",
      "calls": "app/actions/progress-card.shareProgressCards",
-     "at": "app/[school]/your-class/progress-card/ShareCards.tsx:51"
+     "at": "app/[school]/your-class/progress-card/ShareCards.tsx:62"
     }
    ],
    "leadsTo": [
@@ -19251,31 +19257,37 @@
      "label": "Open again",
      "to": "/[school]/your-class/progress-card",
      "when": "Someone saved the card after the page opened it: the card as it now stands",
-     "at": "app/[school]/your-class/progress-card/CardForm.tsx:162"
+     "at": "app/[school]/your-class/progress-card/CardForm.tsx:196"
+    },
+    {
+     "label": "Any page of Rahat pressed while the card holds changes not saved (the side menu's links too), loaded so the browser asks first",
+     "to": null,
+     "when": "While the open card holds changes not saved yet",
+     "at": "app/[school]/your-class/progress-card/CardForm.tsx:93"
     },
     {
      "label": "Your Class",
      "to": "/[school]/your-class",
      "when": null,
-     "at": "app/[school]/your-class/progress-card/page.tsx:129"
+     "at": "app/[school]/your-class/progress-card/page.tsx:128"
     },
     {
      "label": "A Section's button (more than one)",
      "to": "/[school]/your-class/progress-card",
      "when": "A Class teacher of two or more Sections",
-     "at": "app/[school]/your-class/progress-card/page.tsx:113"
+     "at": "app/[school]/your-class/progress-card/page.tsx:112"
     },
     {
      "label": "A term's button",
      "to": "/[school]/your-class/progress-card",
      "when": "Two or more terms begun in the current session",
-     "at": "app/[school]/your-class/progress-card/page.tsx:176"
+     "at": "app/[school]/your-class/progress-card/page.tsx:170"
     },
     {
      "label": "A child's name",
      "to": "/[school]/your-class/progress-card",
      "when": "Opens that child's card on the right",
-     "at": "app/[school]/your-class/progress-card/page.tsx:218"
+     "at": "app/[school]/your-class/progress-card/page.tsx:212"
     },
     {
      "label": "Home",
@@ -19293,7 +19305,7 @@
      "label": "School set-up (Change this in School set-up.)",
      "to": "/[school]/admin/staff/class-teachers",
      "when": "The admin, who is the Class teacher of no Section (#1386)",
-     "at": "app/[school]/your-class/progress-card/page.tsx:90"
+     "at": "app/[school]/your-class/progress-card/page.tsx:89"
     }
    ],
    "access": [
@@ -19330,7 +19342,7 @@
      ],
      "result": "opens",
      "note": "A Class teacher today of a Section in a Class that keeps a progress card: every child's card, open or shared, read through her own sign-in (only the child's Class teacher reads a card before it is shared); in a Class that keeps marks, a sentence saying so",
-     "at": "app/[school]/your-class/progress-card/page.tsx:104",
+     "at": "app/[school]/your-class/progress-card/page.tsx:103",
      "text": "if (!chosen) {"
     },
     {
@@ -19343,13 +19355,13 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Anyone on staff who is not a Class teacher today is told the page is for Class teachers, beside the side menu",
-     "at": "app/[school]/your-class/progress-card/page.tsx:81",
+     "note": "Anyone on staff who keeps no Section here (no Class teacher today, and none of last year's once that year is over, which the admin keeps all of) is told the page is for Class teachers, beside the side menu",
+     "at": "app/[school]/your-class/progress-card/page.tsx:80",
      "text": "if (sections.length === 0) {"
     }
    ],
-   "differences": "Only a Class teacher has a Section here; everyone else on staff is told the page is for Class teachers. The admin and the principal read a card only once it is shared, on the child's report card, and write none, as with marks and remarks.",
-   "asBuilt": "progress_card_classes() names the Classes that keep a card (none unless the Rahat team switched the progress_card module on; then up to the school's progress_card_up_to, UKG by default); write_progress_card() and share_progress_cards() write, for the Class teacher alone; progress_cards holds one card a child a term, its areas checked by progress_card_areas_ok() (migration 20261224080000). The words of the six areas and three levels are in lib/progress-card/areas.ts."
+   "differences": "A Section is here for its Class teacher today, and once its school year is over for whoever was its Class teacher on the year's last day and for the admin, who both finish, read and share last year's cards (#1649; the coordinator's choice, 23 December 2026); everyone else on staff is told the page is for Class teachers. Within the year the admin and the principal read a card only once it is shared, on the child's report card, and write none, as with marks and remarks; the principal never writes one.",
+   "asBuilt": "progress_card_classes() names the Classes that keep a card (none unless the Rahat team switched the progress_card module on; then up to the school's progress_card_up_to, UKG by default); write_progress_card() and share_progress_cards() write, for whoever keeps the Section (progress_card_sections()); progress_cards holds one card a child a term, its areas checked by progress_card_areas_ok() (migration 20261224080000). The words of the six areas and three levels are in lib/progress-card/areas.ts."
   },
   {
    "route": "/[school]/report-cards",

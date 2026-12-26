@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 0ebb44ad
+verified: 2026-12-26 at 83409489
 ---
 
 # How Rahat understands a school
@@ -1231,10 +1231,14 @@ never sees a marks screen."). The database part is migration
   UKG-A and 1-A, where cards stop at UKG, sees UKG-A alone): the term's
   children with how far each card has got, the open child's card with a Level
   and an optional Remark for each area, and Share for the term's finished
-  cards. The children listed are the term's (`progress_card_children`), so a
-  child who has since moved on keeps a row marked "No longer in UKG-A". The
-  report card's Learning areas are filled from the term's shared card
-  ([card-records.ts](../lib/documents/card-records.ts)). The family's page,
+  cards. Changes not saved yet are never let go without a word: the card says
+  so beside Save, Share asks to save it first, and leaving the page asks first
+  (review of #2023). The children listed are the term's
+  (`progress_card_children`), so a child who has since moved on keeps a row
+  marked "No longer in UKG-A". The report card's Learning areas are filled from
+  the term's shared card, levels only
+  ([card-records.ts](../lib/documents/card-records.ts)), and Report cards says
+  so in such a Class, with the way to Progress card. The family's page,
   School set-up's setting and the side menu follow in the next change. The
   six area names stay fixed in version 1; a school's own names wait until a
   school asks (the coordinator with Harsh, 22 December 2026).

@@ -26,7 +26,8 @@
 
 import { compareRoll } from "@/lib/attendance/register";
 import { readAreas, type ProgressAreas } from "@/lib/progress-card/areas";
-import { sectionLabel } from "@/lib/school/labels";
+import { begunTerms } from "@/lib/progress-card/begun-terms";
+import { keptSections, type KeptSection } from "@/lib/progress-card/kept-sections";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 
@@ -46,8 +47,7 @@ export type ChildCard = {
   card: { areas: ProgressAreas; sharedAt: string | null; writerName: string; savedAt: string } | null;
 };
 
-/** A Section whose cards the person keeps; closedYear names its school year once that is over. */
-export type KeptSection = { id: string; label: string; closedYear: string | null };
+export type { KeptSection };
 
 export type SectionCards = { covered: boolean; terms: CardTerm[]; children: ChildCard[] };
 
@@ -78,26 +78,11 @@ export async function readKeptSections(actor: StaffActor, today: string): Promis
     );
   const [classes, ...pages] = await Promise.all([supabase.rpc("progress_card_classes", { s: schoolId }), ...reads]);
   const covered = new Set((readData(classes) ?? []) as string[]);
-  const rows = pages.flatMap((page) => readData(page) ?? []);
-  return rows
-    .flatMap((s) => {
-      if (!s.class_levels || !s.academic_sessions || !covered.has(s.class_level_id)) return [];
-      const closed = s.academic_sessions.ends_on < today;
-      return [
-        {
-          id: s.id,
-          label: sectionLabel({ name: s.class_levels.name, shortName: s.class_levels.short_name }, s.name),
-          closedYear: closed ? s.academic_sessions.name : null,
-          order: s.class_levels.sort_order,
-          name: s.name ?? "",
-        },
-      ];
-    })
-    .sort((a, b) => Number(a.closedYear !== null) - Number(b.closedYear !== null) || a.order - b.order || a.name.localeCompare(b.name, "en", { numeric: true }))
-    .map(({ id, label, closedYear }) => ({ id, label, closedYear }));
+  const rows = pages.flatMap((page) => readData(page) ?? []).filter((s) => covered.has(s.class_level_id));
+  return keptSections(rows, today);
 }
 
-/** Whether the Section's Class keeps a progress card, and the session's terms that have begun, oldest first. */
+/** Whether the Section's Class keeps a progress card, and the session's terms that have begun, oldest first (begunTerms). */
 export async function readCardSetting(actor: StaffActor, sectionId: string, today: string): Promise<{ covered: boolean; terms: CardTerm[] } | null> {
   const { supabase, schoolId } = actor;
   const section = readData(await supabase.from("sections").select("class_level_id, session_id").eq("school_id", schoolId).eq("id", sectionId).maybeSingle());
@@ -109,11 +94,10 @@ export async function readCardSetting(actor: StaffActor, sectionId: string, toda
       .select("id, name, starts_on")
       .eq("school_id", schoolId)
       .eq("session_id", section.session_id)
-      .lte("starts_on", today)
       .order("starts_on"),
   ]);
   const covered = (readData(classes) ?? []).includes(section.class_level_id);
-  return { covered, terms: (readData(terms) ?? []).map((t) => ({ id: t.id, name: t.name })) };
+  return { covered, terms: begunTerms(readData(terms) ?? [], today) };
 }
 
 /**

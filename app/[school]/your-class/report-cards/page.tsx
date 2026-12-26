@@ -50,6 +50,8 @@ import { dayInWords } from "@/lib/school/dates";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { REPORT_CARDS_COPY as COPY, YOUR_CLASS_COPY } from "../copy";
 import { readMyClassSections } from "../read";
+import { readCardSetting } from "../progress-card/read";
+import { progressCardWayIn } from "../progress-card/view";
 import CardTyping from "./CardTyping";
 import SendCards from "./SendCards";
 
@@ -121,12 +123,14 @@ export default async function ReportCardsPage({ params, searchParams }: { params
   const today = todayInIndia();
   const base = `/${school}/your-class/report-cards?${sections.length > 1 ? `section=${chosen.id}&` : ""}`;
   const yourClass = `/${school}/your-class${sections.length > 1 ? `?section=${chosen.id}` : ""}`;
-  const [{ terms, first }, look, layouts] = await Promise.all([
+  const [{ terms, first }, look, layouts, cardSetting] = await Promise.all([
     readCardTerms(supabase, schoolId, today),
     readDocumentLook(supabase, schoolId),
     readReportCardLayouts(supabase, schoolId),
+    readCardSetting(actor, chosen.id, today),
   ]);
   const termId = terms.find((t) => t.id === one(asked.term))?.id ?? first;
+  const cardWayIn = progressCardWayIn(school, chosen.id, cardSetting?.covered === true, termId ?? undefined);
 
   const header = (
     <>
@@ -274,6 +278,16 @@ export default async function ReportCardsPage({ params, searchParams }: { params
               </tbody>
             </table>
             <p className="mt-3 text-muted text-[15px] leading-[1.5]">{COPY.putRight}</p>
+            {cardWayIn ? (
+              // A Class that keeps a progress card has no marks: its Learning areas come from the shared progress cards (audit F-162).
+              <p className="mt-2 text-muted text-[15px] leading-[1.5]">
+                {COPY.putRightCard.before}
+                <a href={cardWayIn} className={LINK}>
+                  {COPY.putRightCard.link}
+                </a>
+                {COPY.putRightCard.after}
+              </p>
+            ) : null}
           </section>
 
           {open ? (

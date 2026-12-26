@@ -8,9 +8,10 @@
  * Each field chip becomes the child's record as words. A table row whose
  * chips all name one list (fields.ts, rowRepeats) is printed once for each of
  * the child's items, as the layout's row promises: one row per subject. A
- * record Rahat does not keep yet (learning area levels, the child's own
- * words, the parent's feedback, the result of the year) prints "No record
- * yet" in italics, and the card's number and date of issue "Given when
+ * record Rahat does not keep yet (the child's own words, the parent's
+ * feedback, the result of the year), or does not have for this card
+ * (learning area levels, kept only in a Class that keeps a progress card and
+ * only once the term's card is shared), prints "No record yet" in italics, and the card's number and date of issue "Given when
  * issued", so the admin sees every place and what will fill it. A document a
  * member of staff starts in their Workspace keeps the number and the date as
  * chips instead (keepOnIssue), named so they say the same, and Issue (pull

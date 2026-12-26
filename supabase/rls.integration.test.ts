@@ -65,6 +65,8 @@ import { speaksFor } from "../lib/parent/details";
 import { dueByAsk } from "../lib/parent/confirmation";
 import { confirmationBox, sessionBegun } from "../app/[school]/students/confirmation";
 import { cardFinished, readAreas } from "../lib/progress-card/areas";
+import { begunTerms, type TermRow } from "../lib/progress-card/begun-terms";
+import { keptSections, type KeptSectionRow } from "../lib/progress-card/kept-sections";
 import { claimLines, linesPaise } from "../lib/parent/fees";
 import { upiPayeeFrom } from "../lib/fees/upi";
 import { daysOver, familyReadsUntil } from "../lib/leaving/leaver-days";
@@ -23136,6 +23138,55 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await client.query("alter table academic_sessions enable trigger academic_sessions_guard");
     };
 
+    /** The Sections the person keeps, as the page reads them (name, Class, session), read as that person. */
+    const keptRows = async () => {
+      const ids = (await client.query<{ id: string }>("select progress_card_sections() as id")).rows.map((r) => r.id);
+      return (
+        await client.query<KeptSectionRow>(
+          `select s.id, s.name,
+                  json_build_object('name', cl.name, 'short_name', cl.short_name, 'sort_order', cl.sort_order) as class_levels,
+                  json_build_object('name', ses.name, 'ends_on', ses.ends_on::text) as academic_sessions
+             from sections s join class_levels cl on cl.id = s.class_level_id join academic_sessions ses on ses.id = s.session_id
+            where s.id = any($1::uuid[])`,
+          [ids],
+        )
+      ).rows;
+    };
+    const indiaToday = async () => one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+
+    it("the progress card page offers Mrs Sharma exactly the terms she can write Aarav's card for: the first term and the one that begins today, not the one that begins in eleven days (review of #2023)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const u = await ukgA();
+        await switchOn();
+        const rows = (
+          await client.query<TermRow>("select id, name, starts_on::text from session_terms where session_id = $1 and id = any($2::uuid[])", [
+            s.sess1,
+            [u.term1, u.term2, u.later],
+          ])
+        ).rows;
+        await as(TPRI);
+        const writable: string[] = [];
+        for (const t of [u.term1, u.term2, u.later]) if ((await writeHint(u.aarav, t)) !== "progress_card_term") writable.push(t);
+        expect(writable).toEqual([u.term1, u.term2]);
+        expect(begunTerms(rows, await indiaToday()).map((t) => t.id)).toEqual(writable);
+      });
+    });
+
+    it("on the last day of UKG-A's school year it is still this year's: Mrs Sharma, its Class teacher, still writes Aarav's card, the year has no last year's cards yet, and the page lists UKG-A as this year's, not last year's (review of #2023)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const u = await ukgA();
+        await switchOn();
+        await yearEndsOn(TODAY);
+        expect(one(await client.query<{ y: string | null }>("select progress_card_last_year($1) as y", [S1])).y).not.toBe(s.sess1);
+        await as(TPRI);
+        expect(await writeHint(u.aarav, u.term1)).toBe("no error");
+        const kept = keptSections(await keptRows(), await indiaToday());
+        expect(kept.filter((k) => k.id === u.section)).toEqual([{ id: u.section, label: "UKG-A", closedYear: null }]);
+      });
+    });
+
     it("after last year's last day, Mrs Rao, UKG-A's Class teacher until then, still finishes, reads and shares that year's cards, and once she has left the school the admin does; the principal and the office do not, the year before last is closed to everyone, and Aarav's father reads last year's cards (the coordinator's choice, 23 December 2026, as #1649 does for report cards)", async () => {
       await inTx(async (as) => {
         await as(null);
@@ -23171,6 +23222,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
         await as(TSEC);
         expect(await share(lastA, firstTerm)).toBe(1);
+        // The card page lists what the database keeps for each person, read as that person, and marks as last
+        // year's exactly 2025-26's UKG-A: Mrs Rao's and the admin's way back to it, the principal's none.
+        const today = await indiaToday();
+        const listed = async (uid: string) => {
+          await as(uid);
+          const ids = (await client.query<{ id: string }>("select progress_card_sections() as id")).rows.map((r) => r.id);
+          const kept = keptSections(await keptRows(), today);
+          expect(kept.map((k) => k.id).sort(), uid).toEqual([...ids].sort());
+          return kept.filter((k) => k.closedYear !== null).map((k) => [k.id, k.closedYear]);
+        };
+        for (const uid of [TSEC, ADM]) expect(await listed(uid), uid).toEqual([[lastA, "2025-26"]]);
+        expect(await listed(P1)).toEqual([]);
         // Mrs Rao leaves the school: she gets nothing back, not even last year's cards.
         await as(null);
         await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TSEC, S1]);

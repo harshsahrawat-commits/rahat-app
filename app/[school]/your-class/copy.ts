@@ -74,6 +74,8 @@ export const REPORT_CARDS_COPY = {
   notThen: "Not in this class during the term",
   open: "open on the right",
   putRight: "A missing mark or remark is put right where it lives, in Marks or Remarks, and the card fills itself again.",
+  /** Under the table, in a Class that keeps a progress card, whose levels fill Learning areas once shared. */
+  putRightCard: { before: "Learning areas fill in once the term's progress cards are shared, on ", link: "Progress card", after: "." },
   cardOf: (name: string) => `${name}'s card`,
   emptyHint: "A place in grey has no record in Rahat yet.",
   notThenCard: (name: string) => `${name} wasn't in this class during the term, so there's no card for it.`,

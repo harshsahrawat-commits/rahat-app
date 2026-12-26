@@ -14,6 +14,8 @@
  * each card has got ("3 of 6 areas", "Shared on 12 March 2027"), and opens
  * one child's card on the right (CardForm). Share sends every finished card
  * of the term not yet shared, a level in each of the six areas (ShareCards).
+ * How many that is and what the open card's form is given are worked out in
+ * view.ts, where a test reads them.
  * The database decides who reaches what (migration 20261224080000): the
  * Sections listed are the ones the person keeps (progress_card_sections()),
  * her Sections today and, once the school year is over, last year's, whose
@@ -34,10 +36,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
-import { areasFilled, cardFinished, PROGRESS_AREAS } from "@/lib/progress-card/areas";
+import { areasFilled, PROGRESS_AREAS } from "@/lib/progress-card/areas";
 import { isAdminRole } from "@/lib/roles";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
-import { dayInWords } from "@/lib/school/dates";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { YOUR_CLASS_COPY } from "../copy";
 import { readMyClassSections } from "../read";
@@ -45,6 +46,7 @@ import CardForm from "./CardForm";
 import { PROGRESS_CARD_COPY as COPY } from "./copy";
 import { readCardSetting, readKeptSections, readSectionCards } from "./read";
 import ShareCards from "./ShareCards";
+import { cardPageView, dayOf } from "./view";
 
 export const metadata: Metadata = { title: COPY.tabTitle };
 
@@ -55,9 +57,6 @@ const LINK = "text-primary underline-offset-4 hover:underline";
 type Search = { section?: string | string[]; term?: string | string[]; child?: string | string[] };
 
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
-
-/** "12 March 2027", the day in India a moment fell on. */
-const dayOf = (moment: string) => dayInWords(todayInIndia(new Date(moment))) ?? "";
 
 export default async function ProgressCardPage({ params, searchParams }: { params: Promise<{ school: string }>; searchParams: Promise<Search> }) {
   const { school } = await params;
@@ -148,13 +147,8 @@ export default async function ProgressCardPage({ params, searchParams }: { param
 
   const rows = await readSectionCards(actor, chosen.id, term.id, today);
   if (rows.length === 0) return sentence(COPY.noChildren);
-  // Only a finished card is ever shared (share_progress_cards()), so every shared card counts as finished too.
-  const finished = rows.filter((r) => r.card !== null && cardFinished(r.card.areas));
-  const shared = rows.filter((r) => r.card?.sharedAt);
-  const ready = finished.filter((r) => !r.card!.sharedAt).length;
-  const unfinished = rows.length - finished.length;
-  const open = rows.find((r) => r.studentId === one(asked.child)) ?? rows[0]!;
-  const openShared = open.card?.sharedAt ?? null;
+  const view = cardPageView(rows, one(asked.child));
+  const { open, form } = view;
   const linkTo = (o: { term?: string; child?: string }) => `${base}term=${o.term ?? term.id}${o.child ? `&child=${o.child}` : ""}`;
   const stateOf = (r: (typeof rows)[number]) => {
     const at = r.card?.sharedAt;
@@ -185,9 +179,9 @@ export default async function ProgressCardPage({ params, searchParams }: { param
         </nav>
       ) : null}
 
-      <p className={`mt-5 text-text text-[18px] leading-[1.55] tabular-nums ${PROSE}`}>{COPY.summary(rows.length, finished.length, shared.length)}</p>
+      <p className={`mt-5 text-text text-[18px] leading-[1.55] tabular-nums ${PROSE}`}>{COPY.summary(rows.length, view.finished, view.shared)}</p>
 
-      <ShareCards key={term.id} school={school} sectionId={chosen.id} termId={term.id} ready={ready} unfinished={unfinished} />
+      <ShareCards key={term.id} school={school} sectionId={chosen.id} termId={term.id} ready={view.ready} unfinished={view.unfinished} />
 
       <div className="mt-8 grid items-start gap-10 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <section aria-labelledby="children">
@@ -235,16 +229,7 @@ export default async function ProgressCardPage({ params, searchParams }: { param
           <h2 id="card" className={H2}>
             {COPY.cardOf(open.name)}
           </h2>
-          <CardForm
-            key={`${term.id}:${open.studentId}`}
-            school={school}
-            studentId={open.studentId}
-            termId={term.id}
-            areas={open.card?.areas ?? {}}
-            seen={open.card?.savedAt ?? null}
-            reopen={linkTo({ child: open.studentId })}
-            shared={openShared ? COPY.sharedCard(dayOf(openShared), open.card?.writerName || null) : null}
-          />
+          <CardForm key={`${term.id}:${open.studentId}`} school={school} termId={term.id} reopen={linkTo({ child: open.studentId })} {...form} />
         </section>
       </div>
     </section>
