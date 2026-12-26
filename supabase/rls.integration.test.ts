@@ -21883,6 +21883,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(one(await client.query<{ n: number }>(SAVE, [doc, 1, JSON.stringify(BODY), null])).n).toBe(2);
         // A save against the version before is refused: the screen offers a copy.
         expect(await save(1)).toBe("documents_stale");
+        // With an ordinary refusal's code: the API server would repeat 40001 without end (#1817).
+        expect((await attempt(SAVE, [doc, 1, JSON.stringify(BODY), null]))?.code).toBe("P0001");
         expect(one(await client.query<{ n: number }>(SAVE, [doc, 2, JSON.stringify(BODY), " Sent to the principal "])).n).toBe(3);
         expect(await save(3, null, [1, 2])).toBe("documents_body");
         const versions = await client.query<{ version_no: number; name: string | null }>(
@@ -67383,6 +67385,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       }
     });
+  });
+
+  // PostgREST 14 runs a call again without end when it fails with 40001, so a
+  // function that raises that code itself leaves the person with no answer and
+  // the database busy (#1817). A real clash inside Postgres still carries it.
+  it("no function refuses with 40001, which the API server would repeat without end", async () => {
+    const r = await client.query<{ fn: string }>(`
+      select p.oid::regprocedure::text as fn
+        from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public'
+         and p.prosrc ~* 'errcode\\s*(=|:=)\\s*''(serialization_failure|40001)''|raise\\s+(exception\\s+)?(serialization_failure|sqlstate\\s+''40001'')'
+       order by 1`);
+    expect(r.rows.map((f) => f.fn)).toEqual([]);
   });
 
   describe("function privileges — nothing full-power is open to everyone", () => {
