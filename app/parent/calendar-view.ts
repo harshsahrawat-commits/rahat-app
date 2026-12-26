@@ -3,12 +3,14 @@
  * GET /api/parent/calendar (lib/calendar/parent.ts, familyCalendar): what is
  * coming in the next 30 days, every month with its days, and the Saturdays
  * each child's Class opens. A day names the children it is for when the
- * family has more than one child. Pure, so it is tested
- * (calendar-view.test.ts).
+ * family has more than one child, and a parent-teacher meeting each child's
+ * time when the school gives times by roll number (lib/calendar/ptm-times.ts).
+ * Pure, so it is tested (calendar-view.test.ts).
  */
 
 import { addDays } from "@/lib/calendar/days";
 import type { FamilyCalendar, FamilyDay } from "@/lib/calendar/parent";
+import { PTM_WORDS } from "@/lib/calendar/ptm-times";
 import { KIND_LABEL, SATURDAYS_SHORT } from "@/lib/calendar/words";
 import { dayInWords, rangeInWords } from "@/lib/school/dates";
 import { PARENT_COPY } from "./copy";
@@ -32,6 +34,10 @@ export function familyDayView(day: FamilyDay, cal: FamilyCalendar): FamilyDayVie
   if (cal.children.length > 1) {
     const names = cal.children.filter((c) => day.studentIds.includes(c.studentId)).map((c) => c.fullName);
     if (names.length > 0) facts.push(`${COPY.forChildren} ${joinNames(names)}`);
+  }
+  for (const t of day.ptmTimes ?? []) {
+    const child = cal.children.find((c) => c.studentId === t.studentId);
+    if (child) facts.push(PTM_WORDS.familyLine(child.fullName, t.slot));
   }
   return { id: day.id, name: day.name, facts, past: day.endsOn < cal.today };
 }

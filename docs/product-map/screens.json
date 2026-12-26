@@ -7882,7 +7882,8 @@
     "'Who parents can write to': 'Anyone on your staff' (their child's Class teacher and subject teachers, the office and the principal first, then any member of staff on Rahat) or 'Their child's teachers and the principal', and 'Parents can always write to the office.'",
     "'Teachers' answers given again': 'Given again for 36 hours' or 'Never given again', a box of hours (0 to 168, empty for Rahat's 36), and a note on how a teacher's typed answer is given, with their name, to the other parents of that Section or subject who ask the same, checked first; while no checker is switched on, that Rahat isn't giving answers again yet",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'",
-    "'Early collection' (docs/early-collection.md; audit F-012 c, F-100 c): 'When a child leaves before the last bell, who may collect them at reception?' with Off (where every school starts), Parents only, Family list and Office list, each with a line on what it means, a note that the office checks an ID and records each collection, the Class teacher is told and the Section's attendance register shows when the child left, and that changing who keeps the list takes everyone off it, and 'Save'"
+    "'Early collection' (docs/early-collection.md; audit F-012 c, F-100 c): 'When a child leaves before the last bell, who may collect them at reception?' with Off (where every school starts), Parents only, Family list and Office list, each with a line on what it means, a note that the office checks an ID and records each collection, the Class teacher is told and the Section's attendance register shows when the child left, and that changing who keeps the list takes everyone off it, and 'Save'",
+    "'Parent-teacher meetings': the times families come by their child's roll number, '9 am to 10 am (roll numbers 1 to 15), then 10 am to 11 am (roll numbers 16 to 30), and so on.' or 'No times by roll number: families aren't given a time.', with three boxes, 'First slot' (a time), 'Roll numbers' (a slot, 1 to 100) and 'Slot length' (minutes, 5 to 240), and a note that every Section counts its own roll numbers, each family sees its child's time on its calendar, the Class teacher sees who comes when (on Your Class), and all three boxes empty gives no times (audit F-286)"
    ],
    "actions": [
     {
@@ -7944,6 +7945,12 @@
      "does": "Saves who may collect a child early; a change of who keeps the list first asks ('You are about to remove everyone the families have listed to collect a child early.', Cancel or 'Save & remove'), as it takes everyone off every child's list; when the school's choice changed since the page opened, saves nothing and says the present one; Off takes the setting away, so nobody can be recorded as collecting a child early",
      "calls": "app/actions/setup-settings.saveEarlyCollection",
      "at": "app/[school]/admin/settings/SettingsManager.tsx:659"
+    },
+    {
+     "label": "Save (Parent-teacher meetings)",
+     "does": "Saves the first slot, roll numbers a slot and minutes a slot as one setting; all three empty removes it",
+     "calls": "app/actions/setup-settings.savePtmTimes",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:940"
     }
    ],
    "leadsTo": [
@@ -8108,7 +8115,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "Nothing outside School set-up reads the pass mark yet, and nothing reads the board or UDISE code."
+   "asBuilt": "Nothing outside School set-up reads the pass mark yet, and nothing reads the board or UDISE code. The parent-teacher meeting times are the setting ptm_times (migration 20261224175000), read by the families' calendars through parent_child_ptm_times() and by Your Class."
   },
   {
    "route": "/[school]/admin/documents",
@@ -11388,43 +11395,43 @@
      "label": "Add teaching",
      "does": "Gives the person the chosen Sections' group for the subject from the date, one by one, through the same action as Who teaches what; names any Section it could not",
      "calls": "app/actions/setup-teaching.assignTeacher",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:234"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:245"
     },
     {
      "label": "Ends on, then End it (teaching)",
      "does": "Ends the teaching on the chosen day; it moves under Earlier",
      "calls": "app/actions/setup-teaching.endAssignment",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:183"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:194"
     },
     {
      "label": "Make Class teacher, then Assign",
      "does": "Makes the person Class teacher of a Section that has none, from the date",
      "calls": "app/actions/setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:354"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:365"
     },
     {
      "label": "Add responsibility, then Assign",
      "does": "Gives the person a responsibility from the date, with its Classes or subject where it has them",
      "calls": "app/actions/setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:354"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:365"
     },
     {
      "label": "Ends on, then End it (Class teacher and responsibilities)",
      "does": "Ends it on the chosen day; it moves under Earlier",
      "calls": "app/actions/setup-responsibilities.endResponsibility",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:384"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:395"
     },
     {
      "label": "Record it (an ability)",
      "does": "Records an ability given or taken away, for the whole school, some Classes or one Section, from the date. It changes nothing a person can do until the access rule is rebuilt",
      "calls": "app/actions/setup-abilities.recordAbility",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:634"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:645"
     },
     {
      "label": "Ends on, then End it (an ability)",
      "does": "Ends the ability on the chosen day",
      "calls": "app/actions/setup-abilities.endAbility",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:683"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:695"
     },
     {
      "label": "Change, then Save (a working file's part)",
@@ -11469,7 +11476,7 @@
      "label": "After Remove",
      "to": "/[school]/admin/staff/people",
      "when": "After removing the person",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:127"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:138"
     },
     {
      "label": "The person's name",
@@ -11506,7 +11513,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check, when the person is on the school's staff.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:58",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:59",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -11515,7 +11522,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a person's id at all: the set-up area's 'This page doesn't exist.' with the side menu and 'School set-up'.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:60",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:61",
      "text": "if (!isUuid(staffId)) notFound();"
     },
     {
@@ -11524,7 +11531,7 @@
      ],
      "result": "not-found",
      "note": "Someone who is not on this school's staff: the same set-up not-found message.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:96",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:97",
      "text": "if (!person) notFound();"
     },
     {
@@ -18899,7 +18906,8 @@
     "'Results' with 'Every subject's published tests. A test shows here once its teacher publishes it.': one table per subject, a column per published test (its name opening the test, the day it was held and 'out of 25'), a row per child with their mark, 'Absent', 'No mark yet' for a child of the test's group left blank when it was published (audit F-268) or '—' for a child not in it, and a last row 'Class average' ('After 5 marks' below five marks). With none: 'No tests have been published for this class yet.'",
     "A Class teacher of two Sections first sees 'You're the Class teacher of more than one class. Which one?' with a button per Section",
     "Someone who is not a Class teacher today: 'Your Class is for Class teachers, and you aren't the Class teacher of a class today.' and 'If that's wrong, ask the admin to update it in School set-up.', or for the admin 'Change this in School set-up.', the link opening Staff",
-    "The side menu, where 'Your Class' is marked as the current place. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+    "The side menu, where 'Your Class' is marked as the current place. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
+    "'Parent-teacher meeting', when one is coming for the Class: 'Next meeting: 21 November 2026', and where the school set times by roll number on Settings, a card for each slot ('9 am to 10 am (roll numbers 1 to 15)') with the children whose families come then, each name opening the child's page, and 'No time' with the children whose roll number is missing or isn't a whole number ('Tell their families when to come.'); with no times set, 'The school hasn't set times by roll number in Settings, so families aren't given a time.' (audit F-286)"
    ],
    "actions": [
     {
@@ -18920,38 +18928,38 @@
      "label": "A Section's button (more than one)",
      "to": "/[school]/your-class",
      "when": "A Class teacher of two or more Sections",
-     "at": "app/[school]/your-class/page.tsx:109"
+     "at": "app/[school]/your-class/page.tsx:114"
     },
     {
      "label": "Take attendance / Attendance register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "When the Section has children today",
-     "at": "app/[school]/your-class/page.tsx:190"
+     "at": "app/[school]/your-class/page.tsx:202"
     },
     {
      "label": "A child's name in 'Away today'",
      "to": "/[school]/students/[studentId]",
      "when": "When a leave the school was told about keeps a child of the Section away today",
-     "at": "app/[school]/your-class/page.tsx:180",
+     "at": "app/[school]/your-class/page.tsx:192",
      "toNote": "/[school]/students/<the child>#leave"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:205"
+     "at": "app/[school]/your-class/page.tsx:217"
     },
     {
      "label": "A child's name in 'Attendance rules'",
      "to": "/[school]/students/[studentId]",
      "when": "Each child of the Section close to a rule's line or under it",
-     "at": "app/[school]/your-class/page.tsx:303"
+     "at": "app/[school]/your-class/page.tsx:360"
     },
     {
      "label": "Message family",
      "to": "/[school]/students/[studentId]/attendance-letter",
      "when": "Beside each child of the Section close to a rule's line or under it",
-     "at": "app/[school]/your-class/page.tsx:312",
+     "at": "app/[school]/your-class/page.tsx:369",
      "toNote": "/[school]/students/<the child>/attendance-letter?rule=<the rule>"
     },
     {
@@ -18962,16 +18970,22 @@
      "toNote": "/[school]/messages/new?child=<the child>, the family chosen"
     },
     {
+     "label": "A child's name in 'Parent-teacher meeting'",
+     "to": "/[school]/students/[studentId]",
+     "when": "When a parent-teacher meeting is coming for the Class and the school set times by roll number",
+     "at": "app/[school]/your-class/page.tsx:284"
+    },
+    {
      "label": "Open remarks",
      "to": "/[school]/remarks/sections/[sectionId]",
      "when": "A Class teacher who writes remarks",
-     "at": "app/[school]/your-class/page.tsx:232"
+     "at": "app/[school]/your-class/page.tsx:246"
     },
     {
      "label": "Report cards",
      "to": "/[school]/your-class/report-cards",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:244"
+     "at": "app/[school]/your-class/page.tsx:258"
     },
     {
      "label": "A child's name in the results",
@@ -19001,7 +19015,7 @@
      "label": "School set-up (Change this in School set-up.)",
      "to": "/[school]/admin/staff",
      "when": "The admin, who is the Class teacher of no Section (#1386)",
-     "at": "app/[school]/your-class/page.tsx:86"
+     "at": "app/[school]/your-class/page.tsx:91"
     },
     {
      "label": "Open (homework)",
@@ -19044,7 +19058,7 @@
      ],
      "result": "opens",
      "note": "A Class teacher today (the seeded teacher is Class teacher of 4-A): the Section's attendance, children and results, read through the table rules (a Class teacher sees every subject's published tests of her Section; #64)",
-     "at": "app/[school]/your-class/page.tsx:100",
+     "at": "app/[school]/your-class/page.tsx:105",
      "text": "if (!chosen) {"
     },
     {
@@ -19058,7 +19072,7 @@
      ],
      "result": "opens",
      "note": "Anyone on staff who is not a Class teacher today is told so on the page, beside the side menu; the side menu offers 'Your Class' only to a Class teacher. Any kind can be made a Class teacher in School set-up, the principal never (the owner, 28 October 2026)",
-     "at": "app/[school]/your-class/page.tsx:77",
+     "at": "app/[school]/your-class/page.tsx:82",
      "text": "if (sections.length === 0) {"
     }
    ],
@@ -27179,7 +27193,8 @@
     "'Coming up' with 'The next 30 days.': each day of the children's Classes that touches the next 30 days, a break already under way included: its name, then its kind (Holiday or break, Working day, Exam week, PTM, Event) and its dates, and for a family of two or more children, whose ('For Riya Sharma and Arjun Sharma'). A day the children share shows once. With none: 'Nothing in the next 30 days.' (or 'No days are listed yet, because the school hasn't set up its calendar.' when no child's school has)",
     "'Month by month': every month with a day of the children's Classes starting in it, in order, the same way, days gone by in grey. With none: 'Nothing on the calendar yet.'",
     "On the right on a wide screen (below on a narrower one): 'Monday to Friday are school days, Sunday is not.' and 'Saturdays: second and fourth Saturdays off.' when every child's are the same, else a line per child ('Riya Sharma: no Saturdays'); for a child whose school has no calendar yet, 'Riya Sharma's school hasn't set up its calendar yet. Until it does, every day but Sunday is a school day.'",
-    "The parent side menu, with 'Calendar' marked"
+    "The parent side menu, with 'Calendar' marked",
+    "On a PTM day, when the school set times by roll number: on My calendar one item for each child, 'PTM' with that child's time ('9 am to 10 am (roll numbers 1 to 15)') or 'No time by roll number. Ask the Class teacher.'; on the School calendar the day's facts add a line for each child ('Riya Sharma: 9 am to 10 am (roll numbers 1 to 15)') (audit F-286)"
    ],
    "actions": [
     {
@@ -27307,7 +27322,7 @@
     }
    ],
    "differences": "My calendar is each family's own: their children's school days, the notices still waiting for them and the meetings their children are invited to, each naming the child; nobody else sees it. On the School calendar tab a parent sees only the days of their own children's Classes, of the sessions the children hold a place in that have not ended, and each day only within the child's place there. A day for the whole school or for a child's Class shows; a day for other Classes does not. An exam week's 'Marks due by' is for staff and is not shown.",
-   "asBuilt": "My calendar comes from GET /api/parent/my-calendar, which reads parent_child_calendar() for each confirmed child, parent_notices() and parent_meetings() (migration 20261107150000), each self-scoped to the parent's own confirmed children, and builds the week or month in lib/my-calendar/family.ts; the grid is shared with the staff calendar (components/app/CalendarGrid.tsx). 'Can't come' goes through answer_meeting(), which checks the child, the invitation and the day again. The School calendar tab comes from GET /api/parent/calendar, which reads parent_child_calendar() for each confirmed child (migration 20261030140000; the day's id, whole-school flag and Classes added by 20261030160000) and puts the family's days together once (lib/calendar/parent.ts). 'Coming up' and the grey of a day gone by are counted from the day in India when the endpoint answers. The school's admin changes the calendar in School set-up."
+   "asBuilt": "My calendar comes from GET /api/parent/my-calendar, which reads parent_child_calendar() for each confirmed child, parent_notices() and parent_meetings() (migration 20261107150000), each self-scoped to the parent's own confirmed children, and builds the week or month in lib/my-calendar/family.ts; the grid is shared with the staff calendar (components/app/CalendarGrid.tsx). 'Can't come' goes through answer_meeting(), which checks the child, the invitation and the day again. The School calendar tab comes from GET /api/parent/calendar, which reads parent_child_calendar() for each confirmed child (migration 20261030140000; the day's id, whole-school flag and Classes added by 20261030160000) and puts the family's days together once (lib/calendar/parent.ts). 'Coming up' and the grey of a day gone by are counted from the day in India when the endpoint answers. The school's admin changes the calendar in School set-up. Each child's meeting time comes from parent_child_ptm_times() (migration 20261224175000), which hands a confirmed family its own child's roll number and the school's times, worked out in lib/calendar/ptm-times.ts."
   },
   {
    "route": "/check",
