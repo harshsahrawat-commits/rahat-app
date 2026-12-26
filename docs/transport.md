@@ -2,7 +2,7 @@
 purpose: Transport as built, part by part. The Transport in-charge's pages. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, Driver and Marshal as user types with a sign-in to their own bus and their one page, Your bus, the checks, and what is not built yet
 read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes, bus_ride_changes or staff.bus_user_id, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
 kind: living
-verified: 2026-12-26 at 336cf02b
+verified: 2026-12-26 at a0588361
 ---
 # Transport
 
@@ -329,7 +329,7 @@ the many rules that open it ask who is signed in and find nobody.
 | `my_bus_stops(school)`, `my_bus_children(school)` | Today's stops with the two times, and the children at them on each journey: name and Section. No phone and no word of who collects. |
 | `my_bus_joining_leaving(school)` | A child who joins the bus, leaves it or gets another stop on it, from a week back to a week ahead. When Aarav moves from Bus 4 to Bus 7, both buses are told, Bus 4 only that he leaves: never where to or why. |
 | `my_bus_schools()` | The schools the account is a driver or marshal at, with their name, user type and last day, also after that day, so the app can say so. |
-| `bus_sign_in_address_moved()` | A driver or a marshal who is also a parent changes the address they sign in with under "My details": their staff row gets the new one, and the school's admins are told, as for any other member of staff. |
+| `bus_sign_in_address_moved()` | A driver or a marshal who is also a parent changes the address they sign in with under "My details": their staff row gets the new one, and the school's admins are told, as for any other member of staff. From the day after their last day at a school, its record stays as it was and nobody there is told. |
 | `stops_i_ride()`, `schools_i_ride_for()` | For the rules of the map: the stops of their route today, and the schools whose gate they need. |
 
 One test signs Ramesh in and asks every table and every function a signed-in
