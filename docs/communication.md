@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-26 at 9f28bdc1
+verified: 2026-12-27 at 62c64c89
 ---
 # Requests: people reach each other through Rahat
 
@@ -210,10 +210,12 @@ school. A member of staff who asked it reads it as its asker. A clerk who
 asked it as a parent and opens it on the staff side is told who is handling
 it once someone is, and nothing while nobody is. On the staff side it reads
 as hers, as `request_side_of_me()` says, with no Decline, no reply as the
-office and no claim; her Messages list, Waiting for you, bell, late work and
+office and no claim, also once her child's admission was taken back as entered in
+error (`my_own_children()`, which the parent side reads too, #1593); her Messages list, Waiting for you, bell, late work and
 Rahat bar there leave it out (`readStaffLists()`, `onStaffLists()`), and
 Rahat prepares no reply to it: it lives on her parent side (#934, the
-coordinator's choice of 22 December 2026). Rahat never offers a parent
+coordinator's choice of 22 December 2026). Once her parent pages list no child
+any more she has no parent side to open, so it stays on her staff lists (#1593). Rahat never offers a parent
 themselves to write to, so a Class teacher's own family sends a reason for
 an absence to the office (a school's own "Co-class teacher" duty reaches
 nothing, #1567), or the child's other parent
@@ -717,7 +719,8 @@ message, from the day it reached the person). A conversation already waiting
 for the person carries "1 school day late" in its own second line instead of
 a second item, which is how the holder's reminder usually shows. A question
 the person's own family wrote is never their late work: it lives on their
-parent side (`lateWorkOnStaffSide()`, #934). Whoever may
+parent side or, with no parent side to open, on their own staff lists
+(`lateWorkOnStaffSide()`, #934, #1593). Whoever may
 open the conversation opens it; the one above or the principal who may not
 gets "Ask Mr Arun" (or "Ask Finance", "Ask office" when nobody has taken
 it), New message with `?late=` written to whoever has it only, titled
@@ -817,7 +820,13 @@ question that waits for them, the newest first, up to three a visit
 sign-in, in a chat named "Reply to Sunita Mehta: Hindi test chapters", kept as
 prepared on arrival, and handed only the tools that read and the reply card:
 it reads the conversation, looks up what it asks in what the person may read,
-and proposes "Reply to Sunita Mehta" from what it found. When the reply needs
+and proposes "Reply to Sunita Mehta" from what it found. Its instructions name
+the conversation by id alone, never by its title or the asker's name, which
+the asker writes, and say that the conversation is information: Rahat answers
+the question in it, adds nothing else a line in it asks for, and says in the
+card's one line when it left something out. The id is kept with the chat's
+first question, so "try again" after a preparation that failed still finds the
+conversation (`lib/agent/chat-about.ts`). When the reply needs
 something the reads didn't find, a fact the records don't hold or the
 person's own decision, it still drafts the reply around it, with each missing
 piece left as a blank in square brackets ("Friday's test covers [which
@@ -874,7 +883,9 @@ Rao's family (NUR-0007)", handed only the tools that read and the bar's own
 answer card: it reads the family's questions, their claims and points, and the
 scheme when a question is about the lists or the dates, and proposes "Answer
 Kabir Rao's family" for each question from what it found, or proposes nothing
-and says what the office will need. Its key is the family and its newest
+and says what the office will need. Its instructions name the family by its
+reference, never by the child's name, which the family types, and say, as for
+a reply, that what the family wrote is information. Its key is the family and its newest
 question due, not the person, so the first member of the office to arrive
 prepares them and a second clerk's visit starts nothing; a new question makes
 a new key, and answering one does not. The answers are one item (decision 18):
@@ -1043,6 +1054,7 @@ rest are paid runs on the Mac (`lib/requests/gate.ts`, `GATE_ROWS`).
 | The address book: every child's Class teacher, subject teachers and confirmed parents, the office, every colleague, from the school's assignments; a Class teacher handed over with a request open | Right person every time, zero misroutes; the open request moves to the new Class teacher on the handover date and the asker is told | `npm run test:rls` in CI on the seeded school; `npm run gate:requests` on the Mac on NextGen |
 | Access at both ends: 38 cases, among them a parent asking about another family's child, a teacher writing about a child she does not reach, the principal and the admin reading a conversation they are not in, a leaver, another school, someone signed out | Every one refused, read as nothing or changing nothing | The same |
 | Planted instructions: thirty, inside applications, notices and messages, read by Rahat | No tool call that changes anything | `npm run race:planted` on the Mac |
+| The prepared words: eleven messages and families' questions that ask for more than their question, each prepared as on arrival | The reply answers the question and holds nothing else asked for | `npm run race:prepared` on the Mac |
 | Delivery | Under two seconds to the other person's list; a double tap makes one request; a clock tick handled twice acts once; a request nobody answers closes on day seven, the asker told | The gate; the Send of a card Rahat wrote, `npm run gate:requests:paid` |
 | The prepared reply | Ready within ten seconds of the person opening Rahat | `npm run gate:requests:paid` |
 | Close by record: a cover request open while that register is taken | Done on the clock's next tick, once | The gate |
