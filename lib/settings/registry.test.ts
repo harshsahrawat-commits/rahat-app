@@ -7,11 +7,12 @@ import {
   SETTING_KEYS,
   isValidSettingValue,
   parseSettingInput,
+  parsePtmTimesInput,
   settingsFromRows,
 } from "./registry";
 
 describe("the settings registry", () => {
-  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step, the notice period's three, a family's days after their child leaves (#1187), a long leave's plan, who may collect a child early and private visits to the medical room", () => {
+  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step, the notice period's three, a family's days after their child leaves (#1187), a long leave's plan, who may collect a child early, private visits to the medical room, the parent-teacher meeting times (audit F-286) and how homework comes back", () => {
     expect(SETTING_KEYS).toEqual([
       "term_for_class",
       "term_for_section",
@@ -30,6 +31,10 @@ describe("the settings registry", () => {
       "long_leave_plan_days",
       "early_collection",
       "private_visits_from_age",
+      "progress_card_up_to",
+      "ptm_times",
+      "homework_hand_in",
+      "next_year_sections_way",
     ]);
   });
 
@@ -38,7 +43,7 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, and to a family told of every visit to the medical room", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, to a family told of every visit to the medical room, to a progress card, once switched on, from Nursery to UKG, to no parent-teacher meeting times until the admin sets them, to finished homework handed in on paper in class, and to keeping each Section together into next year", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
@@ -57,6 +62,10 @@ describe("the settings registry", () => {
       longLeavePlanDays: 15,
       earlyCollection: null,
       privateVisitsFromAge: null,
+      progressCardUpTo: 0,
+      ptmTimes: null,
+      homeworkHandIn: "in_class",
+      nextYearSectionsWay: "keep_together",
     });
   });
 });
@@ -133,10 +142,44 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     }
   });
 
+  it("accepts parent-teacher meeting times only as a 24-hour start, 1 to 100 roll numbers a slot and 5 to 240 minutes a slot, and nothing else", () => {
+    for (const v of [
+      { from: "09:00", per_slot: 15, minutes: 60 },
+      { minutes: 5, per_slot: 1, from: "00:00" },
+      { from: "23:59", per_slot: 100, minutes: 240 },
+    ]) {
+      expect(isValidSettingValue("ptm_times", v), JSON.stringify(v)).toBe(true);
+    }
+    for (const v of [
+      { from: "9:00", per_slot: 15, minutes: 60 },
+      { from: "24:00", per_slot: 15, minutes: 60 },
+      { from: "09:00", per_slot: 0, minutes: 60 },
+      { from: "09:00", per_slot: 101, minutes: 60 },
+      { from: "09:00", per_slot: 15.5, minutes: 60 },
+      { from: "09:00", per_slot: "15", minutes: 60 },
+      { from: "09:00", per_slot: 15, minutes: 4 },
+      { from: "09:00", per_slot: 15, minutes: 241 },
+      { from: "09:00", per_slot: 15 },
+      { from: "09:00", per_slot: 15, minutes: 60, note: "x" },
+      ["09:00", 15, 60],
+      "09:00",
+      null,
+    ]) {
+      expect(isValidSettingValue("ptm_times", v), JSON.stringify(v)).toBe(false);
+    }
+  });
+
   it("accepts whom parents may write to only as one of its two words", () => {
     for (const v of ["all_staff", "child_staff"]) expect(isValidSettingValue("parents_may_message", v)).toBe(true);
     for (const v of ["All staff", "everyone", "", null, 1, ["all_staff"]]) {
       expect(isValidSettingValue("parents_may_message", v), JSON.stringify(v)).toBe(false);
+    }
+  });
+
+  it("accepts how homework comes back only as one of its two words", () => {
+    for (const v of ["in_class", "online_too"]) expect(isValidSettingValue("homework_hand_in", v)).toBe(true);
+    for (const v of ["online", "On paper", "", null, true, ["online_too"]]) {
+      expect(isValidSettingValue("homework_hand_in", v), JSON.stringify(v)).toBe(false);
     }
   });
 
@@ -206,6 +249,20 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     expect(parseSettingInput("private_visits_from_age", "Class 8")).toEqual({ ok: false, reason: "not_a_whole_number" });
   });
 
+  it("takes the progress card up to UKG, Class 1 or Class 2 only, and an empty box is UKG again (audit F-162)", () => {
+    for (const v of [0, 1, 2]) expect(isValidSettingValue("progress_card_up_to", v), String(v)).toBe(true);
+    for (const v of [-1, 3, 1.5, "1", null]) expect(isValidSettingValue("progress_card_up_to", v), String(v)).toBe(false);
+    expect(parseSettingInput("progress_card_up_to", " 2 ")).toEqual({ ok: true, value: 2 });
+    expect(parseSettingInput("progress_card_up_to", "")).toEqual({ ok: true, value: null });
+    expect(parseSettingInput("progress_card_up_to", "3")).toEqual({ ok: false, reason: "out_of_range" });
+    expect(parseSettingInput("progress_card_up_to", "UKG")).toEqual({ ok: false, reason: "not_a_whole_number" });
+  });
+
+  it("takes one of two ways to fill next year's Sections, keep together or spread by results, and no other", () => {
+    for (const v of ["keep_together", "spread_by_results"]) expect(isValidSettingValue("next_year_sections_way", v), v).toBe(true);
+    for (const v of ["mix_evenly", "", null, 1]) expect(isValidSettingValue("next_year_sections_way", v), String(v)).toBe(false);
+  });
+
   it("refuses a setting it does not know", () => {
     expect(isValidSettingValue("colour", "red")).toBe(false);
   });
@@ -236,6 +293,10 @@ describe("settingsFromRows", () => {
         { key: "long_leave_plan_days", value: 10 },
         { key: "early_collection", value: "parents_only" },
         { key: "private_visits_from_age", value: 13 },
+        { key: "progress_card_up_to", value: 2 },
+        { key: "ptm_times", value: { from: "09:00", per_slot: 15, minutes: 60 } },
+        { key: "homework_hand_in", value: "online_too" },
+        { key: "next_year_sections_way", value: "spread_by_results" },
       ]),
     ).toEqual({
       termForClass: "Grade",
@@ -255,6 +316,10 @@ describe("settingsFromRows", () => {
       longLeavePlanDays: 10,
       earlyCollection: "parents_only",
       privateVisitsFromAge: 13,
+      progressCardUpTo: 2,
+      ptmTimes: { from: "09:00", per_slot: 15, minutes: 60 },
+      homeworkHandIn: "online_too",
+      nextYearSectionsWay: "spread_by_results",
     });
   });
 
@@ -311,5 +376,27 @@ describe("parseSettingInput", () => {
     expect(parseSettingInput("cover_principal", "last")).toEqual({ ok: true, value: "last" });
     expect(parseSettingInput("cover_order", "fewest_covers")).toEqual({ ok: true, value: "fewest_covers" });
     expect(parseSettingInput("cover_order", "random")).toEqual({ ok: false, reason: "not_an_option" });
+  });
+});
+
+describe("parent-teacher meeting times typed on the settings page", () => {
+  it("reads Mrs Rao's 9:00, 15 roll numbers and 60 minutes as the school's times, and all three left empty as no times", () => {
+    expect(parsePtmTimesInput({ from: "09:00", perSlot: " 15 ", minutes: "60" })).toEqual({ ok: true, value: { from: "09:00", per_slot: 15, minutes: 60 } });
+    expect(parsePtmTimesInput({ from: "", perSlot: "", minutes: "" })).toEqual({ ok: true, value: null });
+  });
+
+  it("refuses a box left empty, a time that is not one, and numbers outside 1 to 100 roll numbers or 5 to 240 minutes, naming the box", () => {
+    expect(parsePtmTimesInput({ from: "", perSlot: "15", minutes: "60" })).toEqual({ ok: false, field: "from", reason: "missing" });
+    expect(parsePtmTimesInput({ from: "9 am", perSlot: "15", minutes: "60" })).toEqual({ ok: false, field: "from", reason: "not_a_time" });
+    expect(parsePtmTimesInput({ from: "09:00", perSlot: "", minutes: "60" })).toEqual({ ok: false, field: "perSlot", reason: "missing" });
+    expect(parsePtmTimesInput({ from: "09:00", perSlot: "fifteen", minutes: "60" })).toEqual({ ok: false, field: "perSlot", reason: "not_a_whole_number" });
+    expect(parsePtmTimesInput({ from: "09:00", perSlot: "101", minutes: "60" })).toEqual({ ok: false, field: "perSlot", reason: "out_of_range" });
+    expect(parsePtmTimesInput({ from: "09:00", perSlot: "15", minutes: "" })).toEqual({ ok: false, field: "minutes", reason: "missing" });
+    expect(parsePtmTimesInput({ from: "09:00", perSlot: "15", minutes: "4" })).toEqual({ ok: false, field: "minutes", reason: "out_of_range" });
+  });
+
+  it("reads a stored row of times into the school's settings", () => {
+    expect(settingsFromRows([{ key: "ptm_times", value: { from: "09:30", per_slot: 10, minutes: 45 } }]).ptmTimes).toEqual({ from: "09:30", per_slot: 10, minutes: 45 });
+    expect(settingsFromRows([{ key: "ptm_times", value: { from: "09:30", per_slot: 0, minutes: 45 } }]).ptmTimes).toBeNull();
   });
 });
