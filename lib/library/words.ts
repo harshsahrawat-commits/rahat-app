@@ -155,8 +155,9 @@ lateBooks: (now: number, before: number) =>
   lateFees: "Late fees",
   owes: (amount: number) => `Owes ${formatRupees(amount)} in late fees`,
   soFar: (amount: number) => `Late fee so far ${formatRupees(amount)}`,
-  // The days paid for, which can be fewer than the days late: days before the book was typed into Rahat are free.
-  feeDays: (days: number, until: string) => `Charged for ${days} day${s(days)}, until ${formatDate(until)}`,
+  // The days that count, which can be fewer than the days late: days before the book was typed into Rahat are free.
+  // Never "charged for": a school may charge once for the book, or stop at its most.
+  feeDays: (days: number, until: string) => `${days} day${s(days)} counted, until ${formatDate(until)}`,
   feeOwed: (owed: number, amount: number) => (owed < amount ? `${formatRupees(owed)} left of ${formatRupees(amount)}` : formatRupees(amount)),
   feeInFees: "To be paid with the school fees",
   feeWaiting: "The family says it is paid. Accounts will confirm it.",
