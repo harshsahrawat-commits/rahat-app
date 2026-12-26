@@ -24,7 +24,8 @@
  * Server-only.
  */
 
-import { LEAVING_COLUMNS, cardRecordsOf, groupsOfTerm, testsOfTerm } from "./card-records";
+import { ADMISSION_COLUMNS, cardRecordsOf, groupsOfTerm, testsOfTerm, type AdmissionRow } from "./card-records";
+import { firstAdmission, joinedClassId, rahatStartOf } from "@/lib/admissions/first-admission";
 import type { CardRecords } from "./fill";
 import { bandsFor, readSchoolGrades } from "./grade-bands";
 import { stageForLevel } from "./hpc";
@@ -91,7 +92,8 @@ export async function readSectionCards(
       .eq("section_id", sectionId)
       .lte("valid_from", today)
       .or(`valid_to.is.null,valid_to.gte.${today}`),
-    db.from("schools").select("name").eq("id", schoolId).maybeSingle(),
+    // Its name, and when it came to Rahat: an admission older than that came from its old list (#1873).
+    db.from("schools").select("name, created_at").eq("id", schoolId).maybeSingle(),
     db
       .from("staff")
       .select("full_name, staff_designations!inner(built_in_key)")
@@ -110,7 +112,9 @@ export async function readSectionCards(
     label: level ? sectionLabel({ name: level.name, shortName: level.short_name }, sectionRow.name) : (sectionRow.name ?? ""),
     standardLevel: level?.standard_level ?? null,
   };
-  const schoolName = readData(schoolRead)?.name ?? null;
+  const schoolRow = readData(schoolRead);
+  const schoolName = schoolRow?.name ?? null;
+  const rahatStart = rahatStartOf(schoolRow?.created_at);
   const principal = (readData(principalRead) ?? [])[0]?.full_name ?? null;
   // Every card here prints the Section's stage's card (card-layout.ts), so its grades too.
   const bands = bandsFor(grades, stageForLevel(section.standardLevel));
@@ -137,7 +141,7 @@ export async function readSectionCards(
         return [id, rows[0] ?? null] as const;
       }),
     ),
-    // Every place the children have held, in any session: the day each joined, and the place held during the term.
+    // Every place the children have held in this session or any other: the place each held during the term.
     forChildren(ids, (piece, from, to) =>
       db
         .from("enrollments")
@@ -190,11 +194,11 @@ export async function readSectionCards(
         .order("id")
         .range(from, to),
     ),
-    // Each child's admissions: the day and the reason of their leaving, as readCardRecords reads them (#749).
+    // Each child's admissions, as readCardRecords reads them: the date of admission and its Class (#1873), the day and the reason of their leaving (#749).
     forChildren(ids, (piece, from, to) =>
       db
         .from("student_admissions")
-        .select(`student_id, ${LEAVING_COLUMNS}`)
+        .select(`student_id, ${ADMISSION_COLUMNS}`)
         .eq("school_id", schoolId)
         .in("student_id", piece)
         .order("id")
@@ -204,12 +208,9 @@ export async function readSectionCards(
   const sessionName = readData(sessionRead)?.name ?? "";
   const detailsOf = new Map(details);
 
-  // Each child's place during the term, the latest if they moved Section in it, and the day they joined.
+  // Each child's place during the term, the latest if they moved Section in it.
   const heldOf = new Map<string, { section_id: string; roll_no: string | null; valid_from: string }>();
-  const joinedOf = new Map<string, string>();
   for (const p of places) {
-    const first = joinedOf.get(p.student_id);
-    if (first === undefined || p.valid_from < first) joinedOf.set(p.student_id, p.valid_from);
     if (p.session_id !== term.session_id || p.valid_from > term.ends_on || (p.valid_to !== null && p.valid_to < term.starts_on)) continue;
     const held = heldOf.get(p.student_id);
     if (!held || p.valid_from > held.valid_from) heldOf.set(p.student_id, p);
@@ -217,7 +218,16 @@ export async function readSectionCards(
 
   // The Sections those places are in (nearly always this one), and each one's Class teacher during the term.
   const sectionIds = [...new Set([...heldOf.values()].map((p) => p.section_id))];
-  const [sectionsRead, teachersRead] = await Promise.all([
+  const byChild = <T extends { student_id: string }>(rows: readonly T[]) => {
+    const map = new Map<string, T[]>();
+    for (const r of rows) map.set(r.student_id, [...(map.get(r.student_id) ?? []), r]);
+    return (id: string) => map.get(id) ?? [];
+  };
+  const admissionsOf = byChild<AdmissionRow & { student_id: string }>(admissions);
+
+  // The Classes the children's first real admissions were into, for the date of admission: only those Rahat saw (#1873).
+  const joinedClassIds = [...new Set(ids.map((id) => joinedClassId(firstAdmission(admissionsOf(id)), rahatStart)).filter((id): id is string => !!id))];
+  const [sectionsRead, teachersRead, classNamesRead] = await Promise.all([
     db.from("sections").select("id, name, class_levels(name, short_name)").eq("school_id", schoolId).in("id", sectionIds),
     db
       .from("responsibility_assignments")
@@ -227,7 +237,10 @@ export async function readSectionCards(
       .in("section_id", sectionIds)
       .lte("valid_from", term.ends_on)
       .or(`valid_to.is.null,valid_to.gte.${term.starts_on}`),
+    joinedClassIds.length > 0 ? db.from("class_levels").select("id, short_name").eq("school_id", schoolId).in("id", joinedClassIds) : null,
   ]);
+  // Short names, as "Class" prints them: the certificate prints the word itself.
+  const classNames = new Map((classNamesRead ? (readData(classNamesRead) ?? []) : []).map((c) => [c.id, c.short_name] as const));
   const sectionOf = new Map((readData(sectionsRead) ?? []).map((s) => [s.id, s] as const));
   const teacherOf = new Map<string, { valid_from: string; name: string | null }>();
   for (const t of readData(teachersRead) ?? []) {
@@ -274,17 +287,11 @@ export async function readSectionCards(
     )
   ).flat();
 
-  const byChild = <T extends { student_id: string }>(rows: readonly T[]) => {
-    const map = new Map<string, T[]>();
-    for (const r of rows) map.set(r.student_id, [...(map.get(r.student_id) ?? []), r]);
-    return (id: string) => map.get(id) ?? [];
-  };
   const linksOf = byChild(links);
   const attendanceOf = byChild(attendance);
   const studiesOf = byChild(studies);
   const remarksOf = byChild(remarks);
   const marksOf = byChild(marks);
-  const admissionsOf = byChild(admissions);
 
   const children = placed.map((c): SectionCard => {
     const held = heldOf.get(c.studentId);
@@ -294,27 +301,34 @@ export async function readSectionCards(
       studentId: c.studentId,
       name: c.name,
       rollNo: c.rollNo,
-      records: cardRecordsOf({
-        term,
-        sessionName,
-        schoolName,
-        child: { full_name: c.name, admission_no: c.admissionNo },
-        details: detailsOf.get(c.studentId) ?? null,
-        joined: joinedOf.get(c.studentId) ?? null,
-        admissions: admissionsOf(c.studentId),
-        rollNo: held.roll_no,
-        section: at ? { name: at.name, classLevel: at.class_levels as { name: string; short_name: string } | null } : null,
-        classTeacher: teacherOf.get(held.section_id)?.name ?? null,
-        principal,
-        links: linksOf(c.studentId),
-        attendance: attendanceOf(c.studentId),
-        studies: studiesOf(c.studentId),
-        tests,
-        marks: marksOf(c.studentId),
-        remarks: remarksOf(c.studentId),
-        bands,
-        today,
-      }),
+      // A Section's cards are read and issued as they are, with nobody there to check a day against the admission
+      // register, so the notes a certificate's draft carries for an old-list admission stay off them (#1873).
+      records: {
+        ...cardRecordsOf({
+          term,
+          sessionName,
+          schoolName,
+          child: { full_name: c.name, admission_no: c.admissionNo },
+          details: detailsOf.get(c.studentId) ?? null,
+          admissions: admissionsOf(c.studentId),
+          classNames,
+          rahatStart,
+          rollNo: held.roll_no,
+          section: at ? { name: at.name, classLevel: at.class_levels as { name: string; short_name: string } | null } : null,
+          classTeacher: teacherOf.get(held.section_id)?.name ?? null,
+          principal,
+          links: linksOf(c.studentId),
+          attendance: attendanceOf(c.studentId),
+          studies: studiesOf(c.studentId),
+          tests,
+          marks: marksOf(c.studentId),
+          remarks: remarksOf(c.studentId),
+          bands,
+          today,
+        }),
+        whyEmpty: undefined,
+        checkBeside: undefined,
+      },
     };
   });
   return { ...result, children };

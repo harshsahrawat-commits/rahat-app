@@ -200,6 +200,7 @@ export const MARKS_COPY = {
     pick: (name: string, roll: string | null) => (roll ? `${name}, roll ${roll}` : name),
     notOnSheet: (heard: string) => `No child on this sheet matches "${heard}". Say the name again.`,
     refused: (name: string, why: string) => `${name}: ${why}`,
+    notWhole: (mark: string) => `Didn't catch the whole mark in "${mark}". Say the name and the mark again.`,
     unclear: (heard: string) => `Didn't catch whose mark "${heard}" is. Say the name and the mark.`,
     undone: (name: string) => `Took back ${name}'s mark.`,
     cleared: "Cleared that.",

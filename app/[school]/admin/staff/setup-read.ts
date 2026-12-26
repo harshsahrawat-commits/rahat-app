@@ -136,7 +136,8 @@ export async function readStaffSetUp(found: { id: string; slug: string }, terms:
   const staff = staffRows.map((s) => ({
     id: s.id,
     name: s.full_name ?? s.email ?? "",
-    signIn: s.user_id !== null,
+    signIn: s.user_id !== null || s.bus_user_id !== null,
+    busEmail: s.bus_user_id !== null ? (s.email ?? "") : null,
     kindId: s.kind_id,
     kindName: s.kind_id ? (kindName.get(s.kind_id) ?? null) : null,
     designationId: s.designation_id,

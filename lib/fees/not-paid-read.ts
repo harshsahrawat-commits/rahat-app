@@ -6,14 +6,15 @@
  *
  * Both database functions answer only whoever keeps fees and the principal
  * (with the fees module on); every read goes through the person's own
- * client, and a failed read throws (readData()).
+ * client, and a failed read throws (readData()). The page also asks who is
+ * leaving and their last day (fee_leavers(), whoever keeps fees only; audit d55).
  */
 
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { isAdminRole } from "@/lib/roles";
 import { readData } from "@/lib/supabase/read-guard";
 import { sectionLabel } from "@/lib/school/labels";
-import { everyRow, keepsFeesAt, readCurrentSession, schoolMonths } from "./reads";
+import { everyRow, keepsFeesAt, readCurrentSession, readFeeLeavers, schoolMonths } from "./reads";
 import { notPaid, paidOfDue, type FamilyLink, type LateFamily } from "./not-paid";
 
 type Actor = Pick<StaffActor, "supabase" | "schoolId">;
@@ -29,7 +30,8 @@ async function familyLinks(actor: Actor): Promise<FamilyLink[]> {
   );
 }
 
-export type LateChild = { id: string; name: string; admissionNo: string | null; section: string | null };
+/** A late child; `lastDay` only for a child who is leaving, the day the office recorded or the family told. */
+export type LateChild = { id: string; name: string; admissionNo: string | null; section: string | null; lastDay?: string };
 export type NotPaidFamily = LateFamily & { names: LateChild[] };
 
 /**
@@ -66,12 +68,21 @@ async function childrenOf(actor: Actor, sessionId: string, today: string): Promi
 
 /** The families late today and those waiting for the school to confirm, each with its children's names. */
 export async function readNotPaid(actor: Actor, sessionId: string, today: string): Promise<{ late: NotPaidFamily[]; waiting: NotPaidFamily[] }> {
-  const [months, links, children] = await Promise.all([schoolMonths(actor, sessionId), familyLinks(actor), childrenOf(actor, sessionId, today)]);
+  const [months, links, children, leavers] = await Promise.all([
+    schoolMonths(actor, sessionId),
+    familyLinks(actor),
+    childrenOf(actor, sessionId, today),
+    readFeeLeavers(actor),
+  ]);
   const { late, waiting } = notPaid(months, links, today);
   const named = (f: LateFamily): NotPaidFamily => ({
     ...f,
     names: f.children
-      .map((id) => children.get(id) ?? { id, name: "", admissionNo: null, section: null })
+      .map((id) => {
+        const child = children.get(id) ?? { id, name: "", admissionNo: null, section: null };
+        const lastDay = leavers.get(id);
+        return lastDay ? { ...child, lastDay } : child;
+      })
       .sort((a, b) => a.name.localeCompare(b.name)),
   });
   return { late: late.map(named), waiting: waiting.map(named) };

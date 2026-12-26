@@ -24,6 +24,7 @@ import { z } from "zod";
 import { readAllStaff } from "@/app/[school]/admin/staff/read";
 import { EMAIL_REGEX } from "@/lib/contact";
 import { formatDate } from "@/lib/dates";
+import { isBusKind } from "@/lib/school/bus-kinds";
 import { cleanName } from "@/lib/school/validate";
 import { readData } from "@/lib/supabase/read-guard";
 import { listed } from "../changes/setup-lists";
@@ -59,7 +60,14 @@ export type SetupPerson = {
   leftOn: string | null;
   hasSignIn: boolean;
 };
-export type SetupKind = { id: string; name: string; status: string; noSignIn: boolean };
+export type SetupKind = {
+  id: string;
+  name: string;
+  status: string;
+  noSignIn: boolean;
+  /** Driver and Marshal: they sign in to their own bus only, and may be added before the school has their email. */
+  ownBus?: true;
+};
 export type SetupTitle = { id: string; name: string; kindId: string | null; archived: boolean };
 
 export type SetupStaffReads = {
@@ -82,12 +90,12 @@ export const REAL_SETUP_STAFF_READS: SetupStaffReads = {
       designationId: p.designation_id,
       joinedOn: p.joined_on,
       leftOn: p.left_on,
-      hasSignIn: p.user_id !== null,
+      hasSignIn: p.user_id !== null || p.bus_user_id !== null,
     }));
   },
   async kinds(ctx) {
-    const rows = readData(await ctx.db.from("staff_kinds").select("id, name, status, no_sign_in").eq("school_id", ctx.schoolId).order("name")) ?? [];
-    return rows.map((k) => ({ id: k.id, name: k.name, status: k.status, noSignIn: k.no_sign_in }));
+    const rows = readData(await ctx.db.from("staff_kinds").select("id, name, status, no_sign_in, built_in_key").eq("school_id", ctx.schoolId).order("name")) ?? [];
+    return rows.map((k) => ({ id: k.id, name: k.name, status: k.status, noSignIn: k.no_sign_in, ...(isBusKind(k.built_in_key) ? { ownBus: true as const } : {}) }));
   },
   async titles(ctx) {
     const rows = readData(await ctx.db.from("staff_designations").select("id, name, kind_id, archived_at").eq("school_id", ctx.schoolId).order("sort_order").order("name")) ?? [];
@@ -147,7 +155,7 @@ export function setupStaffTools(ctx: StaffToolContext, reads: SetupStaffReads = 
       return {
         output: {
           ...(staff.length <= MOST_LISTED ? { staff: staff.map(shown) } : { staffCount: staff.length, tooManyToList: "Ask about a person by name." }),
-          kindsOfAccount: kinds.filter((k) => k.status !== "retired").map((k) => (k.noSignIn ? `${k.name} (no sign-in)` : k.name)),
+          kindsOfAccount: kinds.filter((k) => k.status !== "retired").map((k) => (k.ownBus ? `${k.name} (signs in to their own bus only)` : k.noSignIn ? `${k.name} (no sign-in)` : k.name)),
           postTitles: titles.map((t) => (t.archived ? `${t.name} (no longer used)` : t.name)),
         },
         line: `${staff.length} staff`,
@@ -170,7 +178,7 @@ export function setupStaffTools(ctx: StaffToolContext, reads: SetupStaffReads = 
     name: "change_staff",
     does: "draft",
     description: [
-      "Proposes, as a card, one of the Staff page's steps: add a member of staff (name, kind of account, the email their sign-in uses unless their kind has no sign-in, and their post title and joining day if given), change a person's name, kind of account, post title, joining day or leaving day (the day they left; after it they can no longer sign in, and their teaching, responsibilities and places in departments end on it), sign a person out of every device, or remove a person added by mistake.",
+      "Proposes, as a card, one of the Staff page's steps: add a member of staff (name, kind of account, the email their sign-in uses unless their kind has no sign-in or they are a driver or marshal, whose email can come later, and their post title and joining day if given), change a person's name, kind of account, post title, joining day or leaving day (the day they left; after it they can no longer sign in, and their teaching, responsibilities and places in departments end on it), sign a person out of every device, or remove a person added by mistake.",
       'person is the existing person\'s full name, for edit, sign_out and remove. kind and postTitle are the school\'s own names for them; postTitle "none" takes a title away, and joinedOn or leftOn "none" clears that day (leftOn "none" for someone who has come back). For edit, give only what changes; null leaves a detail as it is. Approving an add creates their sign-in and emails them, so it can\'t be undone; signing out and removing can\'t be undone either; a change can, except a leaving day set or brought forward, because the teaching, responsibilities and places in departments it ended do not come back. Only for the school\'s admin.',
     ].join(" "),
     input: z.object({
@@ -206,7 +214,8 @@ export function setupStaffTools(ctx: StaffToolContext, reads: SetupStaffReads = 
         const k = kindAsked(a.kind);
         if ("output" in k) return k;
         if (!k.noSignIn && !a.email) return not(`Ask the admin for ${a.name}'s email: their six-digit sign-in code is sent there.`, "Which email?");
-        const email = k.noSignIn ? null : a.email!.toLowerCase();
+        // A driver's or a marshal's email opens their own bus; without one they are added now and sign in later.
+        const email = k.noSignIn && !k.ownBus ? null : (a.email?.toLowerCase() ?? null);
         if (email && !EMAIL_REGEX.test(email)) return not(`${a.email} doesn't look like an email address: ask the admin again.`, "Email not right");
         if (email && staff.some((p) => p.email?.toLowerCase() === email)) return not(`Someone on the staff already signs in with ${email}.`, "Already staff");
         let title: SetupTitle | null = null;
@@ -216,9 +225,9 @@ export function setupStaffTools(ctx: StaffToolContext, reads: SetupStaffReads = 
           if (t?.archived) return not(`${t.name} is no longer used: use it again first, or choose another.`, "Title not used");
           title = t;
         }
-        const p = StaffAdd.safeParse({ name: cleanName(a.name), email, kindId: k.id, kind: k.name, noSignIn: k.noSignIn, designationId: title?.id ?? null, designation: title?.name ?? null, joinedOn: dayAsked(a.joinedOn, null) });
+        const p = StaffAdd.safeParse({ name: cleanName(a.name), email, kindId: k.id, kind: k.name, noSignIn: email === null, ...(k.ownBus ? { ownBus: true } : {}), designationId: title?.id ?? null, designation: title?.name ?? null, joinedOn: dayAsked(a.joinedOn, null) });
         if (!p.success) return not("This person could not be put on a card.", "Nothing to propose");
-        return card(ADD_STAFF_TOOL, SETUP_STAFF_TITLES.addStaff(p.data.name), p.data, !k.noSignIn, `add ${p.data.name}`);
+        return card(ADD_STAFF_TOOL, SETUP_STAFF_TITLES.addStaff(p.data.name), p.data, email !== null, `add ${p.data.name}`);
       }
 
       const who = whichPerson(staff, a.person);
@@ -231,7 +240,9 @@ export function setupStaffTools(ctx: StaffToolContext, reads: SetupStaffReads = 
         if (a.kind) {
           const asked = kindAsked(a.kind);
           if ("output" in asked) return asked;
-          if (asked.noSignIn !== kindNow.noSignIn) return not(`A kind with a sign-in and one without can't be swapped here: change ${who.name}'s kind on their page.`, "Sign-in differs");
+          // A driver who signs in to his bus would lose that as Support, and an Undo could not give it back.
+          const losesBus = who.hasSignIn && (asked.ownBus ?? false) !== (kindNow.ownBus ?? false);
+          if (asked.noSignIn !== kindNow.noSignIn || losesBus) return not(`A kind with a sign-in and one without can't be swapped here: change ${who.name}'s kind on their page.`, "Sign-in differs");
           k = asked;
         }
         let designationId = who.designationId;

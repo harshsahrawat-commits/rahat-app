@@ -9,7 +9,7 @@
  */
 
 import type { DueDayProblem } from "@/lib/homework/due-days";
-import { HOMEWORK_CLASSES_MAX, HOMEWORK_MAX } from "@/lib/homework/rules";
+import { HOMEWORK_CLASSES_MAX, HOMEWORK_FILES_MAX, HOMEWORK_MAX } from "@/lib/homework/rules";
 import { dayNamed } from "@/lib/recheck/copy";
 
 export const HOMEWORK_COPY = {
@@ -26,6 +26,15 @@ export const HOMEWORK_COPY = {
     classesHint: "Each class gets its own copy, so you can change one class's day later.",
     body: "Homework",
     bodyHint: "What to do, in your own words. Every family of the class reads it on their child's page.",
+    files: "Worksheets",
+    filesHint: `PDFs or photos, up to ${HOMEWORK_FILES_MAX}, each up to 10 MB.`,
+    addFile: "Add",
+    addFileAria: "Add a worksheet or photo",
+    addingFile: "Adding…",
+    removeFile: "Remove",
+    removeFileAria: (name: string) => `Remove ${name}`,
+    /** Once a worksheet families already see is taken off the form. */
+    removedFile: "Families stop seeing a removed worksheet once you save.",
     due: "Due day",
     characters: (n: number) => `${n.toLocaleString("en-IN")} of ${HOMEWORK_MAX.toLocaleString("en-IN")} characters`,
     set: "Set homework",
@@ -64,6 +73,20 @@ export const HOMEWORK_COPY = {
     removeNote: (label: string) => `It goes from the page of every child in ${label}, and it can't be brought back.`,
   },
 
+  /** The children a piece is for, beside its form (HomeworkChildren.tsx). */
+  children: {
+    heading: "Children",
+    /** Before its due day. */
+    notYet: (day: string) => `From ${day} you can mark who did not do it.`,
+    hint: "Tap Not done beside a child who did not do it. Only that child's family and the staff who see the child's homework read it.",
+    marksGo: "If you move the due day later, the marks come off.",
+    notDone: "Not done",
+    /** Beside the list while a tap is on its way, and once Rahat holds them all. */
+    saving: "Saving…",
+    saved: "Saved.",
+    none: "No child is in this class now.",
+  },
+
   /** Why a day will not do for a class: "Sunday 10 January is not a school day for Hindi, 4-A." */
   dueDay: (problem: DueDayProblem, day: string, label: string) => {
     switch (problem.why) {
@@ -94,5 +117,14 @@ export const HOMEWORK_COPY = {
     noChildren: "One class has no children on that day, so no family would read it.",
     gone: "That homework was already deleted.",
     changed: "This homework has changed since you opened it. Reload the page.",
+    notDue: "You can mark this from the day it is due.",
+    notInClass: "That child was not in the class on the day it was due. Reload the page.",
+    fileType: "Choose a PDF or a photo (JPEG or PNG).",
+    fileSize: "That file is larger than 10 MB. Choose a smaller one.",
+    fileEmpty: "That file is empty.",
+    fileNotThat: "That file isn't the PDF or photo it says it is. Choose it again.",
+    fileFailed: "Couldn't add that file. Try again.",
+    fileNotKept: "One of the worksheets is no longer there. Remove it, then add it again.",
+    tooManyFiles: `Homework takes up to ${HOMEWORK_FILES_MAX} worksheets or photos.`,
   },
 } as const;
