@@ -137,7 +137,9 @@ the log, and the families it reaches read it.
   that ends before the day the person was already due back belongs to the stay
   before it, and stands when that day moves
   (`staff_joining_day_moves_bus()`, and `set_bus_crew()` when the bus is given
-  to somebody else before that day comes). A place or a turn that goes for good
+  to somebody else before that day comes). Two turns of one person that stand
+  side by side, one in each stay, stay two when the bus's days change
+  (`bus_days_set_many()`; #1855, `20261226150000`). A place or a turn that goes for good
   this way is in the log under whoever saved the change, and a joining day taken
   back later does not return it: the Transport in-charge gives the bus again. A
   turn that is only read shorter is not in the log, because the person's own

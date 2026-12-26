@@ -63774,6 +63774,45 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Lata (marshal), whose return the day after her last day moved later, has Bus 4 up to that last day around the days Kavita (marshal) takes it, and not before she is back (#1855)", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        const p = await busPeople();
+        const works = async (from: string, to: string | null) => {
+          await as(null);
+          await client.query("update staff set joined_on = $2, left_on = $3 where id = $1", [p.lata, from, to]);
+          await as(KHAN);
+        };
+        const marshals = async () => (await crewOf()).map((c) => [c.who, c.from, c.to]);
+        // Until day 20, back the day after, and Bus 4 is hers in both stays; then the return moves to day 40.
+        await works(day(-100), day(20));
+        const b = await bus4();
+        await client.query(CREW, [b.bus, "marshal", p.lata, day(-30)]);
+        await works(day(21), null);
+        await client.query(CREW, [b.bus, "marshal", p.lata, day(21)]);
+        await works(day(40), null);
+        expect(await marshals()).toEqual([["Lata", day(-30), day(20)], ["Lata", day(40), null]]);
+        await client.query("savepoint moved");
+        // Kavita for two days while Lata still works: Lata has the bus again after them, until her last day.
+        await client.query(CREW_FOR, [b.bus, "marshal", p.kavita, day(5), day(6), null]);
+        expect(await marshals()).toEqual([
+          ["Lata", day(-30), day(4)], ["Kavita", day(5), day(6)], ["Lata", day(7), day(20)], ["Lata", day(40), null],
+        ]);
+        // Two days more for Kavita, who has been at the school all along: her days side by side are one turn.
+        await as(null);
+        await client.query("update staff set joined_on = $2 where id = $1", [p.kavita, day(-200)]);
+        await as(KHAN);
+        await client.query(CREW_FOR, [b.bus, "marshal", p.kavita, day(7), day(8), null]);
+        expect(await marshals()).toEqual([
+          ["Lata", day(-30), day(4)], ["Kavita", day(5), day(8)], ["Lata", day(9), day(20)], ["Lata", day(40), null],
+        ]);
+        // Kavita for good from a day between the two stays: Lata is not on the bus on the days before it, when she does not work.
+        await client.query("rollback to savepoint moved");
+        await client.query(CREW, [b.bus, "marshal", p.kavita, day(25)]);
+        expect(await marshals()).toEqual([["Lata", day(-30), day(20)], ["Kavita", day(25), null]]);
+      });
+    });
+
     it("Lata (marshal), whose joining day moved later, is not back on Bus 4 before that day when the bus is given to Kavita (marshal) from then, and reads none of its children", async () => {
       await inTx(async (as) => {
         await transportOn();
