@@ -16569,6 +16569,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Clear all keeps every item in one write: one already cleared is passed over, and one at a school that is not theirs stops them all", async () => {
+      await inTx(async (as) => {
+        const clearAll = (items: [string, string][]) =>
+          attempt(
+            `insert into cleared_items (school_id, item_key) select * from unnest($1::uuid[], $2::text[])
+               on conflict (user_id, school_id, item_key) do nothing`,
+            [items.map((i) => i[0]), items.map((i) => i[1])],
+          );
+        const mine = async () => (await client.query<{ item_key: string }>("select item_key from cleared_items order by item_key")).rows.map((r) => r.item_key);
+        // A parent of children at both schools had cleared the Hindi piece; Clear all takes it, the Maths one and the other school's.
+        await as(GPAR2);
+        expect(await clearAll([[S1, "homework:a:hindi"]])).toBeNull();
+        expect(await clearAll([[S1, "homework:a:hindi"], [S1, "homework:a:maths"], [S2, "homework:b:hindi"]])).toBeNull();
+        expect(await mine()).toEqual(["homework:a:hindi", "homework:a:maths", "homework:b:hindi"]);
+        // A member of staff of the first school alone: nothing is kept, their own school's item included.
+        await as(TPRI);
+        expect(await clearAll([[S1, "new-child:one"], [S2, "new-child:two"]])).toMatchObject({ message: expect.stringMatching(/row-level security/i) });
+        expect(await mine()).toEqual([]);
+      });
+    });
+
     it("nobody signed in reaches the rows or the functions", async () => {
       for (const sql of [
         "select * from person_state",

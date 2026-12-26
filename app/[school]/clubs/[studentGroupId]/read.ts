@@ -45,7 +45,8 @@ export type GroupPage = {
 
 const PAGE_SIZE = 1000;
 
-async function readChildren(supabase: StaffActor["supabase"], groupId: string) {
+/** The children in a group today or from a later day, a page at a time until an empty one. */
+export async function readChildren(supabase: StaffActor["supabase"], groupId: string) {
   const rows: { member_id: string; student_id: string; full_name: string; section_id: string | null; roll_no: string | null; valid_from: string; post: string | null }[] = [];
   for (let from = 0; ; ) {
     const page =
@@ -78,21 +79,29 @@ async function readInCharge(supabase: StaffActor["supabase"], schoolId: string, 
   return people.flatMap((p) => p.full_name ?? p.email ?? []);
 }
 
+/** One of the school's groups, and whether the person looking is the admin or in charge of it today, while it runs. Null when this school has no such group. */
+export async function readGroup({ supabase, schoolId, role }: StaffActor, groupId: string) {
+  const [groupRes, mineRes] = await Promise.all([
+    supabase.from("student_groups").select("id, kind, name, colour, note, closed_on").eq("school_id", schoolId).eq("id", groupId).maybeSingle(),
+    supabase.rpc("student_groups_i_lead"),
+  ]);
+  const group = readData(groupRes);
+  const mine = readData(mineRes) ?? [];
+  if (!group || !isStudentGroupKind(group.kind)) return null;
+  return { ...group, kind: group.kind, mayChange: group.closed_on === null && (mine.includes(group.id) || isAdminRole(role)) };
+}
+
 export async function readGroupPage(actor: StaffActor, groupId: string, today: string): Promise<GroupPage | null> {
   const { supabase, schoolId } = actor;
-  const group = readData(
-    await supabase.from("student_groups").select("id, kind, name, colour, note, closed_on").eq("school_id", schoolId).eq("id", groupId).maybeSingle(),
-  );
-  if (!group || !isStudentGroupKind(group.kind)) return null;
+  const group = await readGroup(actor, groupId);
+  if (!group) return null;
 
-  const [children, inCharge, sizesRes, mineRes, { currentId }] = await Promise.all([
+  const [children, inCharge, sizesRes, { currentId }] = await Promise.all([
     readChildren(supabase, group.id),
     readInCharge(supabase, schoolId, group.id, today),
     supabase.rpc("student_group_sizes", { p_school: schoolId }),
-    supabase.rpc("student_groups_i_lead"),
     readSessions(supabase, schoolId, undefined),
   ]);
-  const mine = (readData(mineRes) ?? []).includes(group.id);
   const sections = currentId ? await readSectionsWithLabels(supabase, schoolId, currentId) : [];
   const place = new Map(sections.map((s, i) => [s.id, { order: i, label: s.label, className: s.className }] as const));
 
@@ -122,7 +131,7 @@ export async function readGroupPage(actor: StaffActor, groupId: string, today: s
     note: group.note,
     closedOn: group.closed_on,
     inCharge,
-    mayChange: group.closed_on === null && (mine || isAdminRole(actor.role)),
+    mayChange: group.mayChange,
     today: (readData(sizesRes) ?? []).find((s) => s.group_id === group.id)?.children ?? 0,
     classes,
   };

@@ -238,8 +238,9 @@ describe("the pages Quick links can name", () => {
     // School set-up; Quick links has no way yet to name the person a pinned one is about, so it is not pinned.
     // One child's attendance is reached from an attendance line on that child's page and names the line (?line=),
     // so, like the attendance letter, it is not pinned (Harsh, 16 December 2026). The page of a house, a club or a
-    // team is named by the group in its address, which a Quick link has no way yet to hold; the teacher in charge
-    // opens it from "Your responsibilities" on her home page, the admin from School set-up.
+    // team, and the one that chooses its children, are named by the group in their address, which a Quick link has
+    // no way yet to hold; the teacher in charge opens it from "Your responsibilities" on her home page, the admin
+    // from School set-up.
     // A bus's page is reached from Transport, which pins and lists every bus and route and opens the list of every
     // change. Its Upload sheet page is for the week a school joins, and opens from there too. Bus changes is one day's
     // changes, named by the day in its address (?on=), and is reached from "For your information" that day.
@@ -256,6 +257,7 @@ describe("the pages Quick links can name", () => {
       "/classes/sections/[sectionId]/analytics/subjects/[subjectId]",
       "/classes/sections/[sectionId]/analytics/tests/[testId]",
       "/clubs/[studentGroupId]",
+      "/clubs/[studentGroupId]/children",
       "/cover/month",
       "/handover/[staffId]",
       "/homework/[homeworkId]",
