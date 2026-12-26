@@ -30,7 +30,7 @@ import Anthropic, { AnthropicError, APIConnectionTimeoutError } from "@anthropic
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import sharp from "sharp";
 import { z } from "zod";
-import { noteClaudeFailure, type ClaudeTrouble } from "@/lib/claude-credit";
+import { claudeFetch, noteClaudeFailure, type ClaudeTrouble } from "@/lib/claude-credit";
 import { FILE_SORT_EFFORT, FILE_SORT_MODEL } from "@/lib/ai-models";
 import { PHOTO_LONG_EDGE } from "@/lib/calendar/planner-reader";
 
@@ -195,7 +195,7 @@ export async function sortWorkingFile(leaverName: string, parts: readonly SortPa
   try {
     const content = await fileBlocks(leaverName, labels, file);
     // One retry at most, each cut off at two minutes: one file never holds up the rest for long.
-    const client = new Anthropic({ timeout: 120_000, maxRetries: 1 });
+    const client = new Anthropic({ timeout: 120_000, maxRetries: 1, fetch: claudeFetch });
     // create(), not parse(): a declined answer need not fit the shape, and parse()
     // would throw on it before the stop reason could be read (#508).
     const format = zodOutputFormat(schemaFor(labels));
