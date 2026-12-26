@@ -75257,6 +75257,63 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a mother opens her picture on her child's last day and not from the day after, though nobody has archived the child yet", async () => {
+      for (const [daysAgo, many] of [[0, 1], [1, 0]]) {
+        await inTx(async (as) => {
+          await makeTeam(as);
+          await as(GPAR);
+          const piece = await send(S1, "parent");
+          await picture(as, GPAR, S1, piece);
+          const day = `(now() at time zone 'Asia/Kolkata')::date - ${daysAgo}`;
+          await client.query(`update enrollments set valid_to = ${day}, status = 'withdrawn' where student_id = $1 and valid_to is null`, [s.stuPriA]);
+          await client.query(`update student_admissions set left_on = ${day}, leaving_reason = 'Moved city' where student_id = $1`, [s.stuPriA]);
+          expect(one(await client.query<{ archived: boolean }>("select archived_at is not null as archived from students where id = $1", [s.stuPriA])).archived).toBe(false);
+          await as(GPAR);
+          expect((await opens(piece)).length, `last day ${daysAgo} days ago`).toBe(many);
+          await as(TEAM);
+          expect((await opens(piece)).length).toBe(1);
+        });
+      }
+    });
+
+    it("a mother opens her picture only while her own yes to the child stands: not once it is taken back or was somebody else's, nor after she says the child is not hers", async () => {
+      const cases: [string, string, (string | null)[], number][] = [
+        ["her yes is taken back", "confirmed_at = null, confirmed_by = null", [], 0],
+        ["the yes on the link is another person's", "confirmed_by = $2", [GPAR3], 0],
+        ["she has said the child is not hers", "denied_at = now(), denied_by = $2", [GPAR], 0],
+        ["somebody who held the link before her had said so, not she", "denied_at = now(), denied_by = $2", [GPAR3], 1],
+      ];
+      for (const [name, change, values, many] of cases) {
+        await inTx(async (as) => {
+          await as(GPAR);
+          const piece = await send(S1, "parent");
+          await picture(as, GPAR, S1, piece);
+          await as(GPAR);
+          expect((await opens(piece)).length, name).toBe(1);
+          await as(null);
+          await client.query(`update student_guardians set ${change} where id = $1`, [s.sgPriA, ...values]);
+          await as(GPAR);
+          expect((await opens(piece)).length, name).toBe(many);
+        });
+      }
+    });
+
+    it("a father with a child at each of two schools opens no more the picture he sent from the school his child has left, and still the one from the other", async () => {
+      await inTx(async (as) => {
+        await as(GPAR2);
+        const left = await send(S1, "parent");
+        const stays = await send(S2, "parent");
+        await picture(as, GPAR2, S1, left);
+        await picture(as, GPAR2, S2, stays);
+        await as(GPAR2);
+        expect((await opens(left, stays)).length).toBe(2);
+        await as(null);
+        await client.query("update students set archived_at = now() where id = $1", [s.stuPriB]);
+        await as(GPAR2);
+        expect((await opens(left, stays)).map((r) => r.feedback_id)).toEqual([stays]);
+      });
+    });
+
     it("a picture sent on 22 December 2026 and kept 90 days opens until 21 March 2027, and one sent just after midnight in India counts from that day", async () => {
       const lastDay = async (sentAt: string, days: number) =>
         one(await client.query<{ d: string }>("select feedback_picture_last_day($1::timestamptz, $2)::text as d", [sentAt, days])).d;
@@ -75413,11 +75470,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const stuck = await send(S1, "staff");
         const next = await send(S1, "staff");
         await as(null);
-        await oldPicture(S1, stuck, -3);
-        const claimOne = async () => (await client.query<{ feedback_id: string }>("select feedback_id from claim_old_feedback_pictures(1)")).rows.map((r) => r.feedback_id);
-        expect(await claimOne()).toEqual([stuck]);
+        // Claimed two hours ago and tried twice since: the one that waited longest, and the most tried.
+        await client.query(
+          "insert into feedback_pictures (feedback_id, school_id, storage_path, size_bytes, sha256, last_day, erasing_since, erase_tries) values ($1, $2, $3, 98000, $4, (now() at time zone 'Asia/Kolkata')::date - 3, now() - interval '2 hours', 2)",
+          [stuck, S1, await arrive(nameFor(S1, stuck)), PRINT],
+        );
         await oldPicture(S1, next, -2);
+        const claimOne = async () => (await client.query<{ feedback_id: string }>("select feedback_id from claim_old_feedback_pictures(1)")).rows.map((r) => r.feedback_id);
         expect(await claimOne()).toEqual([next]);
+        expect(await claimOne()).toEqual([next]);
+        // Tried as often now: the one claimed first has its turn.
+        expect(await claimOne()).toEqual([stuck]);
       });
     });
 

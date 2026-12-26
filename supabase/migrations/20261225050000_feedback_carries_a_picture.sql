@@ -71,6 +71,8 @@ create table public.feedback_pictures (
 comment on table public.feedback_pictures is
   'The picture of the screen that went with a piece of feedback to the Rahat team, in the private bucket feedback-pictures (Harsh, 22 December 2026). Written only by record_feedback_picture(), and never changed but for the marks its erasing leaves: from the day after last_day Rahat''s clock erases the bytes (erasing_since, erase_tries, erased_at), and the row stays as the record with the fingerprint (sha256). Nobody reads the table itself: feedback_pictures_to_open() answers the sender and the Rahat team.';
 
+-- Hosted gives a new table some rights to everyone until its own migration takes them away (#46).
+revoke all on public.feedback_pictures from anon, authenticated, service_role;
 alter table public.feedback_pictures enable row level security;
 create index feedback_pictures_school_idx on public.feedback_pictures (school_id);
 -- The clock asks, every hour, which pictures are past their last day.
