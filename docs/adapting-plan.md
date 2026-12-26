@@ -1440,7 +1440,7 @@ The build, in order:
 | F1 | Built (below). The row and the page for staff and parents, the thank-you, the person's own list, and the Rahat team's list of each school's feedback | Yes |
 | F1b | A screenshot or photo with a piece of feedback | Maybe (its storage rules) |
 | F2 | Built (below). The fortnightly review: the clock, alike pieces grouped across schools with the library check (A17), the team's review screen, and its answer for each group: Rahat already does this, it is a setting, build it for this school, build it for every school (A16's answers), about the school and not Rahat, or not planned. A group the team chooses to build becomes a GitHub issue. The model for the grouping is a proposal to test with the owner: Opus 5.5 at high, by batch, as the nightly run uses. Its thinking is built ahead of the slot (N11, below) | Yes |
-| F3 | Hearing back, as Harsh decided on 5 December 2026 (audit F-285): no reply to each person about their piece. The team turns the feedback into a plan and proposes it to the school's chosen decision maker; once the school's yes is given and the change is built, tested and released (as a beta or a full version), every user at that school is told "These are the new updates in Rahat", with a short thank-you to the people whose feedback asked for it. Not built yet | Not expected |
+| F3 | Hearing back, as Harsh decided on 5 December 2026 (audit F-285): no reply to each person about their piece. The team turns the feedback into a plan and proposes it to the school's chosen decision maker; once the school's yes is given and the change is built, tested and released (as a beta or a full version), every user at that school is told "These are the new updates in Rahat", with a short thank-you to the people whose feedback asked for it. The update's database part is built (below); its screens and the thank-you come next | Yes, two (`20261224130000`, then the thank-you's) |
 | Later | "I have an idea" from the Rahat bar. Feedback by email to Rahat's address is not planned: feedback comes through the "Feedback and ideas" row (Harsh, 5 December 2026, audit F-183) | No |
 
 **As built (F1, 28 November 2026).** Migration
@@ -1541,6 +1541,26 @@ functions `team_feedback_reviews()`, `team_feedback_review()`,
 `team_feedback_answer()`, `team_feedback_issue()` and `team_feedback_place()`
 refuse anyone else, and every change goes through
 `app/actions/feedback-review.ts`.
+
+**As built (F3, the update's database part, 22 December 2026; later lane
+L-D, a94).** Migration `20261224130000_new_updates_in_rahat.sql` adds
+`rahat_updates`: one row per update the Rahat team releases for one school,
+with a short title, its words, whether it is a beta or a proper version
+(Harsh: "as beta or a proper version"), and who at the school reads it. Who
+reads it is everyone by default; the team may narrow one update to the staff
+or to the families when the change touches only them (the coordinator's
+settling of 22 December 2026, which Harsh can change: it is one column whose
+default is everyone). Nobody holds a right on the table, and a released row is
+never changed. `team_release_update()` releases one (a second press with the
+same key finds the first), `team_rahat_updates()` lists a school's for the
+team, and `my_rahat_updates(school, side)` gives a member of the school's
+staff today (the staff side) or a parent who has said yes to a child still at
+the school (the parent side) the updates for that side, newest first; someone
+who has left, whose child has left, or who has not said yes reads none. The
+school's approval of the plan behind an update is not part of it: a change
+that came through Fit my school is approved there, and otherwise the team
+arranges it with the school. Its reverse is
+`supabase/reverse/20261224130000_new_updates_in_rahat.sql`.
 
 ### 5.9 A real school on the live system
 

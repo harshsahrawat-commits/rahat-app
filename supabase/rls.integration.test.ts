@@ -75324,4 +75324,257 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await client.query("rollback");
     }
   });
+
+  describe("New updates in Rahat: the Rahat team tells a school's users what is new, as Harsh asked (F-285; 20261224130000)", () => {
+    const TEAM = "00000000-7ea0-7ea0-7ea0-0000000000f9"; // on the Rahat team
+    const RELEASE = "select team_release_update($1, $2, $3, $4, $5, $6) as id";
+    const makeTeam = async (as: (uid: string | null) => Promise<void>) => {
+      await as(null);
+      await client.query("insert into auth.users (id, email) values ($1, 'updates-team@example.test')", [TEAM]);
+      await client.query("select add_rahat_team_member($1, 'Tara')", [TEAM]);
+    };
+    const release = async (school: string, title: string, opts: { release?: string; forWhom?: string; key?: string } = {}) =>
+      one(await client.query<{ id: string }>(RELEASE, [school, title, `${title}: what changed and where to find it.`, opts.release ?? "full", opts.forWhom ?? "everyone", opts.key ?? randomUUID()])).id;
+    const mine = async (school: string, side: string) =>
+      (await client.query<{ id: string; title: string; release: string }>("select id, title, release from my_rahat_updates($1, $2)", [school, side])).rows;
+
+    it("Tara (Rahat team) releases an update for Dev School and every member of its staff and every parent who said yes reads it, newest first (checks 1 and 2)", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TEAM);
+        const older = await release(S1, "The class attendance page shows the week");
+        const newer = await release(S1, "You can now ask Rahat for a change in your own words");
+        await as(null);
+        // Both were released in one transaction, at one moment: the first goes back a day, past the trigger.
+        await client.query("set local session_replication_role = replica");
+        await client.query("update rahat_updates set released_at = now() - interval '1 day' where id = $1", [older]);
+        await client.query("set local session_replication_role = origin");
+        for (const uid of [P1, TPRI, TSEC, OFF, CNS, ADM]) {
+          await as(uid);
+          expect((await mine(S1, "staff")).map((r) => r.id), uid).toEqual([newer, older]);
+        }
+        for (const uid of [GPAR, GPAR2]) {
+          await as(uid);
+          expect((await mine(S1, "parent")).map((r) => r.title).sort(), uid).toEqual(["The class attendance page shows the week", "You can now ask Rahat for a change in your own words"]);
+        }
+      });
+    });
+
+    it("a released update is never changed: even the database's owner is refused", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TEAM);
+        const id = await release(S1, "Kept as released");
+        await as(null);
+        expect(await hintFrom("update rahat_updates set title = 'Changed' where id = $1", [id])).toBe("rahat_update_released");
+        expect(await hintFrom("update rahat_updates set released_at = now() - interval '1 day' where id = $1", [id])).toBe("rahat_update_released");
+      });
+    });
+
+    it("Tara's account can be removed when she leaves the Rahat team: the update she released stays as it was, no longer naming her", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TEAM);
+        const id = await release(S1, "Released before Tara left");
+        await as(null);
+        const kept = "select title, words, release, for_whom, release_key, released_at from rahat_updates where id = $1";
+        const before = one((await client.query(kept, [id])));
+        // Nobody empties her name together with a change to the update itself.
+        expect(await hintFrom("update rahat_updates set released_by = null, title = 'Changed' where id = $1", [id])).toBe("rahat_update_released");
+        expect((await client.query("delete from auth.users where id = $1", [TEAM])).rowCount).toBe(1);
+        expect(one((await client.query(kept, [id])))).toEqual(before);
+        expect(one(await client.query<{ released_by: string | null }>("select released_by from rahat_updates where id = $1", [id])).released_by).toBeNull();
+        // And no other name is ever written in its place.
+        expect(await hintFrom("update rahat_updates set released_by = $2 where id = $1", [id, ADM])).toBe("rahat_update_released");
+      });
+    });
+
+    it("Omar (principal at Other School) never reads Dev School's update, and Dev School never reads Other School's (check 3)", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TEAM);
+        await release(S1, "For Dev School");
+        const theirs = await release(S2, "For Other School");
+        await as(P2);
+        expect(await mine(S1, "staff")).toEqual([]);
+        expect((await mine(S2, "staff")).map((r) => r.id)).toEqual([theirs]);
+        await as(TPRI);
+        expect(await mine(S2, "staff")).toEqual([]);
+        await as(GPAR);
+        expect(await mine(S2, "parent")).toEqual([]);
+      });
+    });
+
+    it("only the Rahat team releases or lists updates, and nobody reaches the table itself (check 4)", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        for (const uid of [ADM, P1, TPRI, GPAR, P2]) {
+          await as(uid);
+          expect(await hintFrom(RELEASE, [S1, "From the school", "Words", "full", "everyone", randomUUID()]), uid).toBe("rahat_update_not_team");
+          expect(await hintFrom("select * from team_rahat_updates($1)", [S1]), uid).toBe("rahat_update_not_team");
+        }
+        await as(TEAM);
+        const id = await release(S1, "Released by the team");
+        for (const uid of [TEAM, ADM, TPRI, GPAR]) {
+          await as(uid);
+          expect((await attempt("select id from rahat_updates"))?.code, uid).toBe("42501");
+          expect((await attempt("insert into rahat_updates (school_id, title, words, release, release_key) values ($1, 'Forged', 'Forged', 'full', gen_random_uuid())", [S1]))?.code, uid).toBe("42501");
+          expect((await attempt("update rahat_updates set title = 'Changed' where id = $1", [id]))?.code, uid).toBe("42501");
+          expect((await attempt("delete from rahat_updates where id = $1", [id]))?.code, uid).toBe("42501");
+        }
+        for (const role of ["anon", "service_role"]) {
+          await as(null);
+          await client.query(`set local role ${role}`);
+          expect((await attempt("select id from rahat_updates"))?.code, role).toBe("42501");
+          expect((await attempt(RELEASE, [S1, "From nowhere", "Words", "full", "everyone", randomUUID()]))?.code, role).toBe("42501");
+        }
+        await as(TEAM);
+        expect((await client.query("select id, title, for_whom from team_rahat_updates($1)", [S1])).rows).toEqual([
+          { id, title: "Released by the team", for_whom: "everyone" },
+        ]);
+      });
+    });
+
+    it("a beta is kept as a beta, and a proper version as one (check 5)", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TEAM);
+        await release(S1, "Tried first at Dev School", { release: "beta" });
+        await release(S1, "Now in every part of Rahat", { release: "full" });
+        await as(TPRI);
+        const read = Object.fromEntries((await mine(S1, "staff")).map((r) => [r.title, r.release]));
+        expect(read).toEqual({ "Tried first at Dev School": "beta", "Now in every part of Rahat": "full" });
+      });
+    });
+
+    it("pressing Release twice makes one update (check 7)", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TEAM);
+        const key = randomUUID();
+        const first = await release(S1, "Once only", { key });
+        const again = await release(S1, "Once only", { key });
+        expect(again).toBe(first);
+        await as(null);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from rahat_updates where school_id = $1", [S1])).n).toBe(1);
+      });
+    });
+
+    it("an update released with one key at both schools is each school's own: Dev School's staff and Omar (principal at Other School) each read theirs (check 7)", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TEAM);
+        const key = randomUUID();
+        const dev = await release(S1, "Released at both schools", { key });
+        const other = await release(S2, "Released at both schools", { key });
+        expect(other).not.toBe(dev);
+        await as(TPRI);
+        expect((await mine(S1, "staff")).map((r) => r.id)).toEqual([dev]);
+        await as(P2);
+        expect((await mine(S2, "staff")).map((r) => r.id)).toEqual([other]);
+      });
+    });
+
+    it("the table itself refuses a blank title or blank words, whoever writes them", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const insert = "insert into rahat_updates (school_id, title, words, release, release_key) values ($1, $2, $3, 'full', gen_random_uuid())";
+        expect((await attempt(insert, [S1, "\n", "Words"]))?.code).toBe("23514");
+        expect((await attempt(insert, [S1, "Title", "\n"]))?.code).toBe("23514");
+        expect(await attempt(insert, [S1, "Title", "Words"])).toBeNull();
+      });
+    });
+
+    it("someone who has left the school, whose child has left it, or who has not said yes reads no update (check 8)", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TEAM);
+        await release(S1, "For everyone at Dev School");
+        await as(null);
+        await client.query("update staff set left_on = (now() at time zone 'Asia/Kolkata')::date - 1 where user_id = $1 and school_id = $2", [TSEC, S1]);
+        await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+        await as(TSEC);
+        expect(await mine(S1, "staff")).toEqual([]);
+        // GPAR's only child at Dev School has left it; GPAR3 never said yes to theirs.
+        for (const uid of [GPAR, GPAR3]) {
+          await as(uid);
+          expect(await mine(S1, "parent"), uid).toEqual([]);
+        }
+        // A member of staff reads nothing on the parent side, and a parent nothing on the staff side.
+        await as(TPRI);
+        expect(await mine(S1, "parent")).toEqual([]);
+        await as(GPAR2);
+        expect(await mine(S1, "staff")).toEqual([]);
+        expect((await mine(S1, "parent")).length).toBe(1);
+        // A parent who said yes and later says "This isn't my child" reads none from then on, though their yes is still kept on the link.
+        expect(one(await client.query<{ ok: boolean }>("select parent_deny_links($1) as ok", [S1])).ok).toBe(true);
+        expect(await mine(S1, "parent")).toEqual([]);
+      });
+    });
+
+    it("Aarav's parents still read an update on his last day, and none from the day after, though they read his own pages for 90 days more (check 8)", async () => {
+      // The leaving plan, Part 8 (20261202200000): his family keeps his pages, and the school's own words to its families stop.
+      for (const [daysAgo, reads] of [[0, 1], [1, 0]] as const) {
+        await inTx(async (as) => {
+          await makeTeam(as);
+          await as(TEAM);
+          await release(S1, "For everyone at Dev School");
+          await as(OFF);
+          await client.query("select withdraw_student($1, (now() at time zone 'Asia/Kolkata')::date - $2::integer, 'Moving to Pune')", [s.stuPriA, daysAgo]);
+          await as(GPAR);
+          expect((await client.query("select id from students where id = $1", [s.stuPriA])).rowCount, `${daysAgo} days after`).toBe(1);
+          expect((await mine(S1, "parent")).length, `${daysAgo} days after`).toBe(reads);
+        });
+      }
+    });
+
+    it("an update for the staff never reaches Pooja (parent), and one for the families never reaches a teacher's staff side (check 10)", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TEAM);
+        const staffOnly = await release(S1, "The class attendance page takes a photo", { forWhom: "staff" });
+        const familiesOnly = await release(S1, "Families see the bus on a map", { forWhom: "families" });
+        await as(GPAR);
+        expect((await mine(S1, "parent")).map((r) => r.id)).toEqual([familiesOnly]);
+        await as(TPRI);
+        expect((await mine(S1, "staff")).map((r) => r.id)).toEqual([staffOnly]);
+        await as(TEAM);
+        expect((await client.query("select for_whom from team_rahat_updates($1) order by title", [S1])).rows.map((r) => r.for_whom)).toEqual(["families", "staff"]);
+      });
+    });
+
+    it("refuses an update with no title or words, too many words, an unknown release or audience, or no school, and an unknown side", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TEAM);
+        const key = () => randomUUID();
+        expect(await hintFrom(RELEASE, [S1, "   ", "Words", "full", "everyone", key()])).toBe("rahat_update_empty");
+        expect(await hintFrom(RELEASE, [S1, "Title", "", "full", "everyone", key()])).toBe("rahat_update_empty");
+        // Line breaks, tabs and other blank characters are not words: a blank update could never be taken back.
+        for (const blank of ["\n\n", "\r\n", "\t \n", "\u00a0", "\f\v"]) {
+          expect(await hintFrom(RELEASE, [S1, blank, "Words", "full", "everyone", key()]), JSON.stringify(blank)).toBe("rahat_update_empty");
+          expect(await hintFrom(RELEASE, [S1, "Title", blank, "full", "everyone", key()]), JSON.stringify(blank)).toBe("rahat_update_empty");
+        }
+        expect(await hintFrom(RELEASE, [S1, "x".repeat(121), "Words", "full", "everyone", key()])).toBe("rahat_update_too_long");
+        expect(await hintFrom(RELEASE, [S1, "Title", "x".repeat(2001), "full", "everyone", key()])).toBe("rahat_update_too_long");
+        expect(await hintFrom(RELEASE, [S1, "Title", "Words", "alpha", "everyone", key()])).toBe("rahat_update_release");
+        expect(await hintFrom(RELEASE, [S1, "Title", "Words", "full", "principals", key()])).toBe("rahat_update_for");
+        expect(await hintFrom(RELEASE, [randomUUID(), "Title", "Words", "full", "everyone", key()])).toBe("rahat_update_no_school");
+        expect(await hintFrom(RELEASE, [S1, "Title", "Words", "full", "everyone", null])).toBe("rahat_update_no_school");
+        await as(TPRI);
+        expect(await hintFrom("select * from my_rahat_updates($1, 'office')", [S1])).toBe("rahat_update_side");
+      });
+    });
+
+    it("its functions are signed-in only", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      for (const fn of ["team_release_update(uuid,text,text,text,text,uuid)", "team_rahat_updates(uuid)", "my_rahat_updates(uuid,text)"]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+        expect(await can("service_role", fn), fn).toBe(false);
+      }
+      expect(await can("authenticated", "rahat_update_stays()")).toBe(false);
+    });
+  });
 });
