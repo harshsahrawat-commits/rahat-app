@@ -89,5 +89,5 @@ A failure is never run again to look for a pass: find the cause.
 - `npm test` says it passed while it skips every `*.integration.test.ts`: those run only with `RLS_TEST_DATABASE_URL` set.
 - A file named `.test.tsx` never runs; name it `.test.ts`.
 - A cloud thread has no model, speech or email keys, so Rahat's answers in the Ask Rahat bar cannot be checked there: check those on the Mac, or say they were not checked. A paid test follows `CLAUDE.md`'s limit.
-- The cloud start switches Cloudflare's robot check off in its own copy of the settings. A change to signing in that touches that check is not proven by it.
+- The cloud start switches Cloudflare's robot check off in its own copy of the settings. A pull request that reaches the sign-in page is therefore also checked on the Mac's local stack, where the check is on: signing in works, and a request for a code without a token is refused (400 `captcha_failed`; `docs/operations.md`, "The robot check on sign-in").
 - After a code change, run the start script again: the browser otherwise shows the old build.

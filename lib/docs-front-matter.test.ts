@@ -138,7 +138,7 @@ describe("documentation lives in docs/, and every docs/ file has a header", () =
     expect(files.filter((f) => f.startsWith("docs/")).length).toBeGreaterThanOrEqual(10);
   });
 
-  it("keeps Markdown outside docs/ to CLAUDE.md, README.md, agent definitions and the NextGen package", () => {
+  it("keeps Markdown outside docs/ to CLAUDE.md, README.md, agent definitions, skills and the NextGen package", () => {
     const outside = files.filter((f) => !f.startsWith("docs/"));
     expect(outside.filter((f) => !ALLOWED_OUTSIDE_DOCS.some((re) => re.test(f)))).toEqual([]);
   });
