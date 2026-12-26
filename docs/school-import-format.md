@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-12-22 at 52ea2d8
+verified: 2026-12-23 at 4df4053
 ---
 
 # The school import format
@@ -372,7 +372,9 @@ How the converter reads NextGen, where a choice had to be made:
 - **Posts.** The Principal and Vice Principals are `principal`; teachers `teacher`; counsellors
   and special educators `counselor`, where Rahat keeps the Special Educator title; the office
   posts `office`; accounts `accounts`; the nurse `medical`; library, laboratory and IT staff
-  `library_lab`; transport posts `transport`; the rest `support`. A post Rahat already names
+  `library_lab`; the Transport Manager and Dispatcher `transport`; the rest `support`, bus drivers
+  and attendants among them until Driver and Marshal are user types of their own
+  (`docs/transport.md`). A post Rahat already names
   takes Rahat's title (`PGT`, `TGT`, `PRT`, `NTT`, `PET`, `Nurse`), so the school's list holds one
   of each. NextGen's School Administrator is the school's admin, the post Rahat's admin holds:
   `school:create` makes that account under their name, and they are not loaded again as staff.
@@ -409,9 +411,9 @@ How the converter reads NextGen, where a choice had to be made:
   basic, dearness allowance, HRA and other allowances with provident fund taken off, recorded by
   the Accounts Officer of the day and paid on the 1st of the next month (the owner, 21 December
   2026). This pay is made up, stays on the Mac and is never a real school's.
-- **Left out, for now:** clubs, their members and their periods (Rahat has no clubs yet), houses
-  (noted on their house masters' responsibilities), Balvatika's lessons (above), staff
-  attendance, board exams and
+- **Left out, for now:** clubs and their members, and houses (noted on their house masters'
+  responsibilities): Rahat has a place for both since `20261223080000`, which the loader does not
+  fill yet; the clubs' periods, Balvatika's lessons (above), staff attendance, board exams and
   supplementary exams (Rahat records the school's own tests), retests held in April after the
   session closed, and the few marks NextGen holds as "exempt" or with no source.
 

@@ -125,6 +125,12 @@ export const REMARKS_COPY = {
     waiting: "holds your unsaved words",
     /** Under the box when it opens with the words she left in it unsaved. */
     restored: "Your unsaved words are back in the box. Save to keep them.",
+    /** Above the box over words she hadn't saved when their remark was shared, or stopped being hers to change (#1647). */
+    letGo: "These words weren't saved before their remark was shared or stopped being yours to change, so they are not in it. Copy them if you still need them.",
+    /** Puts those words away once she has them. */
+    letGoDone: "Done",
+    /** Under the box when she saved a new remark and stayed to see such words. */
+    savedHere: "Your remark is saved. It's under Not shared yet.",
     save: "Save",
     saving: "Saving…",
     remove: "Delete",
@@ -204,5 +210,11 @@ export const REMARKS_COPY = {
     notClassTeacher: "Only the Class teacher of this class shares its remarks.",
     cardTerm: "This term isn't one of the current session's. Reload the page.",
     couldntSave: "Couldn't save just now. Try again.",
+    /**
+     * A Save sent again with other words after the first one's answer was lost: Rahat had saved the first words (#1638). The
+     * words stay in the box for her to choose (part 56's review of #1763); the remark may have been shared since, with no
+     * Change (its second reading).
+     */
+    savedBefore: "Your earlier Save already wrote this remark, so these words weren't saved. Save again to keep them as a new remark or, while that remark isn't shared yet, copy them into it with Change.",
   },
 } as const;

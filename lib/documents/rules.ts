@@ -162,7 +162,7 @@ export function isDocumentBody(value: unknown): value is { type: "doc"; content:
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const body = value as { type?: unknown; content?: unknown };
   if (body.type !== "doc" || !Array.isArray(body.content)) return false;
-  return new TextEncoder().encode(JSON.stringify(value)).length <= BODY_MAX_BYTES;
+  return storedBytes(value) <= BODY_MAX_BYTES;
 }
 
 /** The lock's lease, as lock_document() takes it: two minutes. */

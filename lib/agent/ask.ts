@@ -37,7 +37,7 @@
  */
 
 import { readMenuReach } from "@/app/[school]/menu-reach";
-import { opensPage } from "@/app/[school]/quick-links";
+import { opensPages } from "@/app/[school]/quick-links";
 import { todayInIndia } from "@/lib/attendance/register";
 import { can } from "@/lib/permissions/check";
 import { isAdminRole } from "@/lib/roles";
@@ -140,7 +140,7 @@ async function staffAsking(actor: StaffActor, userId: string, o: { present: bool
       ctx.sections(),
       readMenuReach(actor.supabase, { schoolId: actor.schoolId, userId, role: actor.role, codes: actor.codes, today: ctx.today }),
     ]);
-    return matchPage(question, { school: actor.slug, sections, reach, opens: (screen, sectionId) => opensPage(actor, screen, sectionId) });
+    return matchPage(question, { school: actor.slug, sections, reach, opens: (screen, sectionIds) => opensPages(actor, screen, sectionIds) });
   };
   const setAtOnce: SocketDeps["setAtOnce"] = async (cardId) => {
     const answer = await decideCard(

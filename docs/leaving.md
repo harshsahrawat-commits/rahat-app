@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-22 at 66a45b5
+verified: 2026-12-23 at 07e9da8
 ---
 # When someone leaves the school
 
@@ -212,7 +212,8 @@ from the day after it (the plan's Part 3, built in L6; the admin's screen,
   periods, by the long-leave plan's rules with no end date
   (`lib/leave/long-leave-plan.ts`, with `subjectOnly`): the school's
   substitution order, at most its "substitutions a day" of extra periods on
-  any one day, never the principal unless the school allows it. A period a
+  any one day, counting the classes its Apply has already handed over and
+  those a long leave's plan gave, never the principal unless the school allows it. A period a
   colleague is already booked as a substitute in, on any day from the
   handover on, is not free, as the timetable's guard counts it (one for
   her own lessons too: Apply calls it off only after moving a swap's
@@ -223,7 +224,10 @@ from the day after it (the plan's Part 3, built in L6; the admin's screen,
   one or two of their own lessons, each of which can move to a period of the
   week where the colleague, that lesson's Sections and its room are free
   (the same day first); only a lesson that has begun by the handover day
-  moves, as Apply allows. Swaps follow the same order as the classes: never the
+  moves, as Apply allows. A swap never moves a lesson a long leave's plan gave
+  the colleague, told as the timetable upload tells it (`markTemporary()`): a
+  moved one would stay with them if the teacher came back early. Nor does it
+  move a class this plan's Apply has already handed to them. Swaps follow the same order as the classes: never the
   principal unless the school allows it, and then only when nobody else's
   swap fits, then the fewest moves, then the school's substitution order. Each Section she is Class teacher of on
   her last day gets a proposed next Class teacher, by the long-leave plan's
@@ -426,6 +430,11 @@ whose access has closed.
 | attendance_warnings | student_id | child | kept | Warnings sent about him are kept. |  |
 | attendance_warnings | sent_by_user_id | account | kept | A record of who did it, kept with their name. |  |
 | attendance_warnings | sent_by_staff_id | staff | kept | A record of who did it, kept with their name. |  |
+| bus_changes | student_id | child | kept | The log of the changes to his bus is kept. |  |
+| bus_changes | changed_by | staff | kept | A record of who did it, kept with their name. |  |
+| bus_crew | staff_id | staff | ends | Driving a bus, or being its marshal, ends on their last day, and a turn still to begin is not theirs; a last day taken back gives it back. One who comes back on the same record has no bus until given one. | `bus_crew_dated()`, `staff_joining_day_moves_bus()` |
+| bus_places | student_id | child | ends | His place on the bus ends on his last day, for the journey to school and home, and one still to begin goes. His fees are not touched. | `student_admissions_left_ends_bus()` |
+| bus_ride_changes | student_id | child | kept | What his family was told about his bus is kept. |  |
 | calendar_announcements | created_by | staff | kept | A record of who did it, kept with their name. |  |
 | calendar_days | created_by | staff | kept | A record of who did it, kept with their name. |  |
 | calendar_days | removed_by | staff | kept | A record of who did it, kept with their name. |  |
@@ -457,6 +466,11 @@ whose access has closed.
 | case_readings | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | case_sources | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | case_sources | removed_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| certificate_requests | student_id | child | kept | The certificates his family asked for are kept; the open ones stay in the office's list after his last day, and his family asks and reads for 90 days more. | `certificate_request_parent()` |
+| certificate_requests | asked_by_guardian_id | family | kept | A record of who did it, kept with their name. |  |
+| certificate_requests | taken_back_by_guardian_id | family | kept | A record of who did it. |  |
+| certificate_requests | made_by_staff_id | staff | kept | A record of who did it; another person in the office may start the certificate again. |  |
+| certificate_requests | closed_by_staff_id | staff | kept | A record of who did it. |  |
 | child_leaving_notices | student_id | child | kept | His family's notice that he is leaving is kept, with the day they named and the day the office recorded. | `child_leaving_notice_settles()` |
 | child_leaving_notices | told_by_guardian_id | family | kept | A record of who did it, kept with their name. |  |
 | child_leaving_notices | taken_back_by_guardian_id | family | kept | A record of who did it. |  |
@@ -607,7 +621,7 @@ whose access has closed.
 | notice_recipients | staff_id | staff | open | A notice still waiting for her answer stays open, and the sender's count shows her as not done. | L15, #1192 |
 | notice_recipients | done_by | account | kept | A record of who did it, kept with their name. |  |
 | notice_recipients | replied_by | account | kept | A record of who did it, kept with their name. |  |
-| notices | sender_staff_id | staff | moves | Her notices still collecting answers can be reminded, withdrawn and read (with what came with them and the files given in answer), from the day after her last day, by the next holder of what each was sent to (a Section's or a child's Class teacher, a teaching group's teacher, a department's head) and by the admin, who find them among the notices they hold, never among the notices they sent; the rest stay as she left them. Worked out when read, so a last day moved later gives them back. | `notice_held_by_me()`, `notices_i_hold()`, `notices_held_for_me()` |
+| notices | sender_staff_id | staff | moves | Her notices still collecting answers can be reminded, withdrawn and read (with what came with them and the files given in answer), from the day after her last day, by the next holder of what each was sent to (a Section's or a child's Class teacher, a teaching group's teacher, whoever is in charge of a house, a club or a team, a department's head) and by the admin, who find them among the notices they hold, never among the notices they sent; the rest stay as she left them. Worked out when read, so a last day moved later gives them back. | `notice_held_by_me()`, `notices_i_hold()`, `notices_held_for_me()` |
 | notices | sender_user_id | staff | kept | Her sign-in on a notice she sent, kept as it was sent; what it still waits on is the row above. |  |
 | notices | withdrawn_by_user_id | staff | kept | Who withdrew a notice, with their name that day (`withdrawn_by_name`): the sender, or the colleague holding it after the sender left, whom its page, the notice as it reached staff and families, and the Rahat bar name (#1149). Kept as it was written. |  |
 | notices | closed_by_user_id | staff | kept | Who closed an overdue notice to families, with their name that day (`closed_by_name`): the sender, or after the sender's last day the admin, whom its page, the family's page and the Rahat bar name (should-have a46). Kept as it was written. |  |
@@ -667,7 +681,7 @@ whose access has closed.
 | requests | sent_by | account | kept | A record of who did it, kept with their name. |  |
 | requests | about_student_id | child | open | A request about him stays open after he leaves; the list before Save shows it. | L7b, #1192 |
 | requests | closed_by | account | kept | A record of who did it, kept with their name. |  |
-| responsibility_assignments | staff_id | staff | ends | Class teacher and her other responsibilities end on her last day; the admin's Waiting for you says when nobody takes one over. | `staff_left_ends_assignments()` |
+| responsibility_assignments | staff_id | staff | ends | Class teacher and her other responsibilities, a house, club or team she is in charge of included, end on her last day; the admin's Waiting for you says when nobody takes one over. | `staff_left_ends_assignments()` |
 | school_modules | switched_on_by | team | kept | A Rahat team member who switched a module on for the school, never a school's staff or family; kept with their name. |  |
 | school_modules | switched_off_by | team | kept | A Rahat team member who switched a module off for the school, never a school's staff or family; kept with their name. |  |
 | school_rulebook | changed_by | staff | kept | The admin's correction of a line: a record of who did it, kept with their name. |  |
@@ -706,6 +720,7 @@ whose access has closed.
 | student_claims | verified_by | staff | kept | A record of who did it, kept with their name. |  |
 | student_claims | verified_by_guardian | family | kept | A record of who did it, kept with their name. |  |
 | student_emergency_contacts | student_id | child | kept | His emergency contacts are kept with his record; his family changes them only while he is at the school (`family_set_emergency_contact()`), and the "In an emergency" box ends on his last day. | 20261222110000 |
+| student_group_members | student_id | child | ends | His place in his house, clubs and teams, and any captain's post in them, ends on his last day; the list before Save names each. | `student_admissions_left_ends_student_groups()` |
 | student_guardians | student_id | child | closes | His family reads his pages and documents for 90 days after his last day, then no longer (`family_window_open()`, in `is_guardian_of()` and every parent read); the link and every record stay the school's. | 20261202200000 |
 | student_guardians | guardian_id | family | closes | The family's link to a child who left closes 90 days after his last day, and their Rahat bar the day after it; a family with another child still at the school keeps everything for that child, the Rahat bar included. | 20261202200000 |
 | student_guardians | confirmed_by | account | kept | A record of who did it, kept with their name. |  |

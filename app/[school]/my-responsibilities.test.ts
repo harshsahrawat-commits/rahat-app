@@ -37,7 +37,7 @@ function teaching(subject: string, sections: [string, number][], extra: Partial<
 
 function duty(code: string, label: string, where: string | null, extra: Partial<DutyItem> = {}): DutyItem {
   n += 1;
-  return { id: `d${n}`, code, label, where, sectionId: null, from: "2026-04-01", to: null, ...extra };
+  return { id: `d${n}`, code, label, where, sectionId: null, groupClosedOn: null, from: "2026-04-01", to: null, ...extra };
 }
 
 describe("the owner's example: Class teacher of 8-B who teaches Mathematics and runs the Robotics Club", () => {

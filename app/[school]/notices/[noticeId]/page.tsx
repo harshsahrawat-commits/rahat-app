@@ -4,6 +4,7 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { readMyCopy, readNoticeTemplate, STAFF_AUDIENCES, type MyCopy, type NoticeTemplate } from "@/lib/documents/notice-templates";
 import { readNoticeFamilyFiles } from "@/lib/documents/signing/family-file-reads";
 import { readNoticeConsents } from "@/lib/documents/signing/notice-forms";
+import { paperFormFamilies, type PaperFamilies } from "@/lib/documents/signing/paper-forms";
 import { readData } from "@/lib/supabase/read-guard";
 import { noticesCopy, repliesCloseOn, sentInWords } from "@/lib/notices/compose";
 import { CLOSE_WORDS, offersClose, showsTheirReply } from "@/lib/notices/closing";
@@ -20,7 +21,7 @@ import type { StaffNoticeRow } from "@/lib/notices/staff-items";
 import { classesWords } from "../../classes/copy";
 import { seesClasses } from "../../classes/read";
 import { readSectionLabel } from "../../marks/results";
-import { readNotice, readWaitingFamilies } from "../read";
+import { mayWriteAgain, readNotice, readWaitingFamilies } from "../read";
 import { staffNotices } from "../received";
 import WaitingFamilies from "../WaitingFamilies";
 import NoticeConsents from "./NoticeConsents";
@@ -129,14 +130,18 @@ export default async function NoticePage({
   const justSent = typeof sent === "string" && /^\d+$/.test(sent) && !n.withdrawnAt;
   // A family's deadline item: the families not done, as far as this person may read them.
   const familyItem = n.toParents && n.dueOn !== null && n.level !== "information" && !n.withdrawnAt;
-  const [waiting, consents, template, familyFiles] = await Promise.all([
+  const [waiting, consents, template, familyFiles, paper] = await Promise.all([
     familyItem ? readWaitingFamilies(actor, n.id) : Promise.resolve([]),
     n.toParents ? readNoticeConsents(actor.supabase, n.id, (ids) => childNames(actor, ids)) : Promise.resolve(null),
     // The submissions are its sender's (notice_files_given()).
     n.mine && !n.toParents ? readNoticeTemplate(actor.supabase, n.id) : Promise.resolve<NoticeTemplate | null>(null),
     // Its sender and the admin read what it carries (notice_attachments_read).
     n.toParents ? readNoticeFamilyFiles(actor.supabase, n.id) : Promise.resolve(null),
+    // The waiting families whose form signed on paper this person may record here (should-have a80).
+    familyItem ? paperFormFamilies(actor.supabase, [n.id]) : Promise.resolve(new Map<string, PaperFamilies>()),
   ]);
+  // "Withdraw & edit" only while the corrected notice could be sent (#1683).
+  const rewritable = n.mine && !n.takenOver && !n.withdrawnAt && (await mayWriteAgain(actor, n));
   const reachable = onRahatCount(waiting);
   // The sender's one nudge, on a notice with a deadline not yet done by everyone (R10).
   const remindable = remindableCount({ ...n, familiesOnRahat: reachable });
@@ -191,7 +196,15 @@ export default async function NoticePage({
           {consents ? <NoticeConsents consents={consents} schoolId={actor.schoolId} /> : null}
           {familyFiles ? <NoticeFamilyFiles files={familyFiles} noticeId={n.id} schoolId={actor.schoolId} recipients={n.recipients} /> : null}
           {template ? <NoticeSubmissions template={template} noticeId={n.id} schoolId={actor.schoolId} recipients={n.recipients} /> : null}
-          {familyItem ? <WaitingOnFamilies school={school} waiting={waiting} grouped={n.audience !== "child" && n.audience !== "section"} canMessage={n.mine} /> : null}
+          {familyItem ? (
+            <WaitingOnFamilies
+              school={school}
+              waiting={waiting}
+              grouped={n.audience !== "child" && n.audience !== "section"}
+              canMessage={n.mine}
+              paper={paper.has(n.id) ? { noticeId: n.id, families: paper.get(n.id)! } : null}
+            />
+          ) : null}
         </div>
 
         <aside aria-labelledby="report" className="min-w-0 space-y-6">
@@ -229,7 +242,7 @@ export default async function NoticePage({
           {offersClose(n.mayClose, waiting.length) ? <CloseNotice school={school} noticeId={n.id} left={waiting.length} /> : null}
           {reached?.for_me ? <DoneOrCopy school={school} schoolId={actor.schoolId} row={reached} copy={copy} terms={terms} myCopy={myCopy} /> : null}
           {reached && offersReply(reached) ? <ReplyToSender school={school} row={reached} /> : null}
-          {n.mine && !n.withdrawnAt ? <WithdrawNotice school={school} noticeId={n.id} terms={terms} takenOver={n.takenOver} /> : null}
+          {n.mine && !n.withdrawnAt ? <WithdrawNotice school={school} noticeId={n.id} terms={terms} takenOver={n.takenOver} rewritable={rewritable} /> : null}
         </aside>
       </div>
     </section>
@@ -250,7 +263,19 @@ async function childNames(actor: NonNullable<Awaited<ReturnType<typeof staffForP
  * (decisions 11 and 19), by Section when it reached several; its sender may
  * write to each family about the child.
  */
-function WaitingOnFamilies({ school, waiting, grouped, canMessage }: { school: string; waiting: WaitingFamily[]; grouped: boolean; canMessage: boolean }) {
+function WaitingOnFamilies({
+  school,
+  waiting,
+  grouped,
+  canMessage,
+  paper,
+}: {
+  school: string;
+  waiting: WaitingFamily[];
+  grouped: boolean;
+  canMessage: boolean;
+  paper: { noticeId: string; families: PaperFamilies } | null;
+}) {
   return (
     <section aria-labelledby="waiting-families" className={`mt-10 rounded-md border border-border bg-surface p-5 sm:p-6 space-y-3 ${PROSE}`}>
       <h2 id="waiting-families" className="font-heading font-semibold text-text text-[22px] leading-[1.25]">
@@ -261,7 +286,7 @@ function WaitingOnFamilies({ school, waiting, grouped, canMessage }: { school: s
       ) : (
         <>
           <p className="text-[18px] leading-[1.5] text-text">{WAITING_FAMILIES_WORDS.count(waiting.length)}</p>
-          <WaitingFamilies school={school} families={waiting} grouped={grouped} canMessage={canMessage} />
+          <WaitingFamilies school={school} families={waiting} grouped={grouped} canMessage={canMessage} paper={paper} />
         </>
       )}
       <p className="text-[15px] leading-[1.5] text-muted">{WAITING_FAMILIES_WORDS.hint}</p>

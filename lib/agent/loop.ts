@@ -101,6 +101,8 @@ export type LoopInput = {
   typed?: string | null;
   /** Each of the person's messages in this chat and whether they typed it (ToolTurn.said, the review of #1636). */
   said?: readonly SaidMessage[];
+  /** Rahat's last message, which the person's words may answer (ToolTurn.rahatAsked). */
+  rahatAsked?: string | null;
 };
 
 /** A short line for a tool's result that failed, never the error's own words; the race counts a step that ends with it (race-run.ts). */
@@ -164,7 +166,7 @@ export async function* runLoop(input: LoopInput): AsyncGenerator<LoopEvent> {
         try {
           const done = await tool.run(args, options.abortSignal, input.heard === undefined
               ? undefined
-              : { heard: input.heard, ...(input.typed ? { typed: input.typed } : {}), ...(input.said ? { said: input.said } : {}) });
+              : { heard: input.heard, ...(input.typed ? { typed: input.typed } : {}), ...(input.said ? { said: input.said } : {}), ...(input.rahatAsked ? { rahatAsked: input.rahatAsked } : {}) });
           step = { n, callId: options.toolCallId, tool: tool.name, does: tool.does, input: asObject(args), output: done.output, line: done.line, ok: true };
           if (done.card) step.card = done.card;
           if (done.links && done.links.length > 0) step.links = done.links;

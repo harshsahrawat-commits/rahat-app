@@ -7,6 +7,7 @@ import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { FamilyLists } from "@/lib/parent/waiting";
 import type { FamilyMessage } from "@/lib/requests/family-messages";
 import type { RequestPerson, RequestSummary } from "@/lib/requests/read";
+import type { ChildRides } from "@/lib/transport/riders";
 import type { ChildLeave } from "@/lib/children-leave/leave";
 import type { ChildCollect } from "@/lib/early-collection/read";
 import type { ChildDetails } from "@/lib/parent/details";
@@ -197,6 +198,11 @@ export function fetchDocuments(studentId: string): Promise<Loaded<ChildDocuments
   );
 }
 
+/** A child's bus to school and home; null when there is nothing to show (BusSection.tsx). */
+export function fetchBus(studentId: string): Promise<Loaded<ChildRides | null>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/bus`, (b) => (b.bus ?? null) as ChildRides | null);
+}
+
 /** A leaving child's school transfer package: each part and its standing issue; empty when the child is not leaving (L8c). */
 export function fetchTransferPackage(studentId: string): Promise<Loaded<PackageRow[]>> {
   return request(`/api/parent/children/${encodeURIComponent(studentId)}/transfer-package`, (b) => (b.parts ?? []) as PackageRow[]);
@@ -326,6 +332,11 @@ export function noticeDocumentHref(noticeId: string, studentId: string): string 
 /** Where the family's signed copy of a form downloads. */
 export function signedCopyHref(studentId: string, copyId: string): string {
   return `/api/parent/children/${encodeURIComponent(studentId)}/signed/${encodeURIComponent(copyId)}/pdf`;
+}
+
+/** Where the photo of a slip the family signed in ink downloads (a80). */
+export function paperSlipHref(studentId: string, paperId: string): string {
+  return `/api/parent/children/${encodeURIComponent(studentId)}/paper/${encodeURIComponent(paperId)}`;
 }
 
 /** A code to sign the form a notice carries, for one child, emailed to the address the parent signs in with; answers that address. */
@@ -546,13 +557,17 @@ async function postLeave(address: string, body: unknown, what: string): Promise<
 
 /** The details the family holds the pen on for one child, with every change saved (lib/parent/details.ts). */
 export function fetchChildDetails(studentId: string): Promise<Loaded<ChildDetailsRead>> {
-  return request(`/api/parent/children/${encodeURIComponent(studentId)}/details`, (b) => ({
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/details`, toDetailsRead);
+}
+
+function toDetailsRead(b: Record<string, unknown>): ChildDetailsRead {
+  return {
     today: String(b.today ?? ""),
     signedIn: String(b.signedIn ?? ""),
     details: b.details as ChildDetails,
     confirmation: (b.confirmation ?? null) as Confirmation | null,
     checks: Array.isArray(b.checks) ? (b.checks as DetailCheck[]) : [],
-  }));
+  };
 }
 
 /** A child's details as the family's page reads them, with whether they are confirmed and the school's open checks. */
@@ -566,7 +581,7 @@ export type DetailChangeAsked =
   | { kind: "confirm"; who: string; seen: string | null };
 
 /** What a change answers: saved, or refused in words naming the detail it is about. */
-export type DetailSaved = { ok: true } | { ok: false; error: string; field: string | null };
+export type DetailSaved = { ok: true; now?: ChildDetailsRead } | { ok: false; error: string; field: string | null };
 
 /**
  * Saves one change to a child's details. It applies at once (audit F-004).
@@ -577,7 +592,10 @@ export async function changeChildDetail(studentId: string, change: DetailChangeA
   try {
     const response = await fetch(`/api/parent/children/${encodeURIComponent(studentId)}/details`, { ...post(change), cache: "no-store", credentials: "same-origin" });
     const answer = (await response.json()) as Envelope;
-    if (answer?.ok === true) return { ok: true };
+    if (answer?.ok === true) {
+      const now = (answer as { now?: unknown }).now;
+      return now ? { ok: true, now: toDetailsRead(now as Record<string, unknown>) } : { ok: true };
+    }
     return { ok: false, error: typeof answer?.error === "string" ? answer.error : UNREACHABLE, field: typeof answer?.field === "string" ? answer.field : null };
   } catch (e) {
     console.error("[parent] changing a child's details failed:", e);

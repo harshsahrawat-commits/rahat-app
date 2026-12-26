@@ -355,8 +355,8 @@ export function handlingLine(r: RequestSummary, staffId: string, names: Readonly
  * for you" (lib/requests/news.ts). `departments` are those the person is in
  * today, whose messages nobody is handling wait for them.
  */
-export function isYourTurn(r: RequestSummary, staffId: string, today: string, departments: { has(departmentId: string): boolean }): boolean {
-  return requestNews([r], { today, staffId, departments, href: () => "" }).waiting.length > 0;
+export function isYourTurn(r: RequestSummary, staffId: string, today: string, departments: { has(departmentId: string): boolean }, admin = false): boolean {
+  return requestNews([r], { today, staffId, departments, admin, href: () => "" }).waiting.length > 0;
 }
 
 /** What the person may press on a conversation, by their side, while it is open. */

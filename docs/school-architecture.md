@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-22 at 7b57f67
+verified: 2026-12-23 at 07e9da86
 ---
 
 # How Rahat understands a school
@@ -203,7 +203,7 @@ Rahat keeps its own word for those.
 | **Admission number, roll number, PEN, APAAR ID, board numbers** | The numbers that identify a child, each issued by someone different. | Each kept where it belongs: see "Numbers that identify a child" in [part 4](#4-five-facts-about-a-student). |
 | **Substitution** (also arrangement, proxy) | A colleague taking an absent teacher's lesson for one period on one day, as a substitute who teaches it or as supervision. | **Substitution**, and the colleague is the **substitute** (the owner, 21 November 2026). Rahat never says "cover" on a screen or in the Rahat bar; the code and some older documents still use cover for the same thing (`/cover`, `arrange_cover`, `docs/timetable.md`). |
 | **Period** | One slot of teaching time in the school day. | Designed, not built yet ([part 13](#13-built-now-and-later)). |
-| **House, club** | Groups that run across Classes and Sections for sport, activities and pastoral care. | Designed, not built yet. |
+| **House, club, team** | Groups that run across Classes and Sections for sport, activities and pastoral care. | **House**, **Club** and **Team**, each by the name the school gives it (part 7, [Houses, clubs and teams](#houses-clubs-and-teams)). The admin makes them in School set-up › Clubs, houses and teams. |
 
 The capital-letter rule is explained in [part 1](#1-why-this-exists). Rahat's
 internal names (the names of tables and columns in the database) never reach
@@ -729,6 +729,45 @@ sees how many messages each has open. All of it is in `docs/departments.md`.
 "Head of department" above stays a responsibility for a subject, and a
 subject's department is worked out from it and from who teaches the subject.
 
+### Houses, clubs and teams
+
+A school's own groups of children across Classes and Sections (the owner, 22
+December 2026: build them now). The database has them since migration
+`20261223080000`, and the admin makes them in School set-up › Clubs, houses and
+teams (`app/[school]/admin/clubs/`, `app/actions/setup-clubs.ts`). Putting the
+children in, the page of the teacher in charge, the child's page and the
+family's app are not built yet.
+
+- **The admin makes, renames and closes them; nobody deletes one.** A house has
+  one of Rahat's eight colours, a club or a team none, and each may have a line
+  such as "Fridays, last period". Two running ones of the same kind never share
+  a name. How many houses there are is the school's choice, none included.
+- **Every place is dated.** A child is in one house at a time, and in as many
+  clubs and teams as the school likes, only while at the school. Moved from
+  Udaigiri to Nilgiri today, his place in Udaigiri ends yesterday.
+- **The teacher in charge** holds a responsibility that names the group: a House
+  master or mistress a house, a Club or activity in-charge a club or a team
+  (`responsibility_assignments.student_group_id`). When a club and a team share a
+  name, the responsibility says which: "Football team" (`studentGroupCalled()`). The admin puts her in charge
+  on the group's own card, from a day, and ends it there. She changes the children of
+  her own clubs and teams, and names the captains and vice-captains of any
+  group she is in charge of. Which house a child is in is the admin's alone.
+- **A notice may go to one** (the database since `20261223095000`; the screens
+  follow): to the families of the children in it that day, never to one who has
+  left it. Whoever writes to the whole school's families may write to any with
+  a child in it, and a teacher in charge who holds "Send notices to parents" to
+  her own, unless a child in it is of a Class or a Section the school has taken
+  that away from her for. One that shares its name with one of another kind says
+  its kind, "Football (team)". The notice keeps which one it went to and its
+  name on the day; once its sender has left the school, whoever is then in
+  charge can remind about it or withdraw it, and only the admin closes it, as
+  for any notice. A meeting is not called with one.
+- **Endings.** Closing a group ends its places, posts and teachers' time in
+  charge the day before; opened again, it starts empty. A child's last day ends
+  his places and posts (`docs/leaving.md`), and the list before Save names them.
+- **Who sees them:** every member of staff of the school, as they see who is in
+  which Section; a family its own child's groups, with who is in charge.
+
 ## 8. Time and events
 
 Because moves are dated (principle 5), Rahat can always answer "which Section
@@ -1099,7 +1138,7 @@ every code:
   menu ([pay.md](pay.md)); and the codes of the work Rahat had not built
   then (`documents.capture`, `tasks.review`, `fees.manage`, `transport.manage`,
   `library.manage`), so the admin holds them the day each is built (fees
-  since, [fees.md](fees.md)).
+  and transport since, [fees.md](fees.md), [transport.md](transport.md)).
 
 The admin may do all of this but is not asked to: "Waiting for you" reads the codes the person holds by their
 own place in the school (`my_own_codes()`; `ownCodes()` in
@@ -1774,7 +1813,8 @@ The owner's decisions:
   reach follows responsibility: the whole school for the Principal kind (the
   Vice Principal included), the office and, since #1051, the admin; a group for whoever is responsible
   for it (an in-charge's Classes, a Class teacher's Section, a subject teacher's
-  teaching group, a club or house in-charge once those exist); one child's
+  teaching group, the teacher in charge of a house, a club or a team, in the
+  database since `20261223095000`); one child's
   parents for anyone whose work reaches the child. The audience is a group
   Rahat records, never a hand-typed list. Detail in the
   [build plan](build-plan.md), decisions 6 and 6a. The principal reads every
@@ -2061,7 +2101,7 @@ their intended shape.
 | **Timetable and periods** | Built (the database) on 15 November 2026: a lesson joins a period of the day, a teaching group, a teacher and, where needed, a room. Each session's bell times and each Section's week are set in School set-up › Timetable (`docs/timetable.md`) |
 | **Substitution** | Built (the database) on 15 November 2026: a substitute or supervision for one lesson on one date; the timetable itself stays as planned (`docs/timetable.md`) |
 | **Rooms and labs** | Built (the database) on 15 November 2026: a room is named on a lesson, so the timetable shows where it happens. The admin names the school's rooms in School set-up › Timetable (`docs/timetable.md`) |
-| **Houses, clubs and teams** | Their own groups, with dated memberships that cross Classes and Sections |
+| **Houses, clubs and teams** | Built (the database and the admin's set-up page) on 22 December 2026: their own groups, with dated memberships that cross Classes and Sections (part 7) |
 | **Wings, campuses and shifts within one school** | Labels on Classes, Sections and staff, with their own timings |
 | **A CBSE Branch School, or any separately recognised branch or shift school** | A separate school in Rahat |
 | **Board registration and exam roll numbers** | The child's identifiers, for each board and each exam |
@@ -2476,7 +2516,7 @@ Sketches only. Each is confirmed or corrected when it is built.
 | Timetable and periods | Built as `timetable_periods` (ordered by start time, no order column) and `lessons` (always a teaching group, never a bare Section); `docs/timetable.md` |
 | Substitution | Built as `staff_absences` and `substitutions`; `docs/timetable.md` |
 | Rooms and labs | Built as `rooms` (school, name; no kind yet), named on lessons; `docs/timetable.md` |
-| Houses, clubs and teams | `student_groups` (school, kind, name) with dated memberships; staff duties through `responsibility_assignments` |
+| Houses, clubs and teams | Built as `student_groups` (school, kind, name, colour, note, `closed_on`), `student_group_members` and `student_group_posts`, both dated; staff duties through `responsibility_assignments.student_group_id` |
 | Wings, campuses and shifts | School lists referenced from `class_levels`, `sections` and staff; a separately recognised school is its own `schools` row |
 | Board registration and exam roll numbers | `identity_claims` rows with a claim type for each board and exam |
 | Transfer certificates | Built from `student_admissions`, `enrollments`, `subject_enrollments` and `attendance`; the issued certificate is kept as a write-once document |

@@ -8,30 +8,38 @@
  * date from the quote (./dates.ts) and decides. The reading is one row of
  * board_circular_readings.
  *
- * On Rahat's clock, as service_role, a few circulars a run, the oldest first,
- * only those kept in the last READ_DAYS days that have no reading yet, only
- * in the READ_HOURS hours from the watcher's own hour, and only while there
- * is time. A circular with no copy (a link that is not a PDF) is shown
+ * On Rahat's clock, as service_role, a few circulars a run, those not
+ * tried yet first and then the oldest, only those kept in the last
+ * KEPT_WAITING_DAYS days that have no reading yet, only in the READ_HOURS
+ * hours from the watcher's own hour, and only while there is time. A circular with no copy (a link that is not a PDF) is shown
  * by its title alone and never read. Without ANTHROPIC_API_KEY nothing is
  * read; without TypeSafe's key the judgments fall back to what code can tell.
  *
  * Nothing here throws: a failed reading is logged and tried on the next run.
- * The days and hours bound the tries, at most READ_DAYS times READ_HOURS, so
- * one circular a model cannot read never costs every hour for a month; it is
- * then shown by its title alone.
+ * Only a failure of the circular's own counts against it: Claude refused it or
+ * gave no usable answer. After READ_DAYS mornings of those it is left alone,
+ * shown by its title. No credit, a bad key, too many calls or Anthropic being
+ * down holds nothing against it: it waits for a later morning (#1812, where a
+ * day without credit would have left every circular unread for good). No answer
+ * in the full time may be either, so it is tried once a morning; own failures
+ * and those together cost at most MOST_TRIES tries. One cut off sooner, because
+ * the run was ending, counts for nothing; a run has time for one such at most. What each circular met is kept in the
+ * run's clock_runs summary (misses, by a public circular's id), so no new table
+ * is needed, and the one tried longest ago goes first, so none holds up the rest.
  */
 
-import Anthropic, { AnthropicError } from "@anthropic-ai/sdk";
+import Anthropic, { AnthropicError, APIConnectionTimeoutError } from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { CIRCULAR_EFFORT, DEFAULT_MODEL } from "@/lib/ai-models";
+import { noteClaudeFailure, type ClaudeTrouble } from "@/lib/claude-credit";
 import type { Asker } from "@/lib/jev/system-one";
 import { addDays, todayInIndia } from "@/lib/attendance/register";
 import { actByFrom, datesIn } from "./dates";
 import { decide, decideWithoutJudge, QUESTIONS, type Judged } from "./judgments";
-import { BOARD_BUCKET, CHECK_FROM_HOUR, hourInIndia } from "./watch";
+import { BOARD_BUCKET, CHECK_FROM_HOUR, hourInIndia, MOST_A_DAY } from "./watch";
 
 type Db = SupabaseClient<Database>;
 
@@ -67,6 +75,15 @@ export function summaryOf(lines: readonly string[]): string | null {
   return kept.join("\n").slice(0, 600).trim();
 }
 
+/**
+ * Why a reading gave no word on the circular itself: Claude could not be asked,
+ * no answer came in the full time a reading may take ("slow"), or it was cut
+ * off sooner because the clock's run was ending ("short").
+ */
+export type ReaderTrouble = ClaudeTrouble | "slow" | "short";
+/** The troubles the next circular would meet too, so they end the hour's readings. */
+const ENDS_THE_HOUR: ReadonlySet<ReaderTrouble | null> = new Set<ReaderTrouble>(["credit", "setup", "busy"]);
+
 /** The longest one reading may take, and the shortest worth starting. */
 export const READ_TIMEOUT_MS = 60_000;
 export const SHORTEST_READ_MS = 20_000;
@@ -77,13 +94,15 @@ const SAVE_MS = 5_000;
 
 /**
  * Claude reads one circular's PDF, within `timeoutMs` and with no retry, so a
- * reading never outlasts the clock's run. Null when it could not; the reason is logged.
+ * reading never outlasts the clock's run. Null when Claude could not read this
+ * circular; `trouble` when it could not be asked, or did not answer in time. The
+ * reason is logged.
  */
 export async function readCircularPdf(
   pdf: Uint8Array,
   circular: { title: string; publishedOn: string | null },
   timeoutMs: number = READ_TIMEOUT_MS,
-): Promise<Lines | null> {
+): Promise<Lines | { trouble: ReaderTrouble } | null> {
   if (!process.env.ANTHROPIC_API_KEY) return null;
   try {
     const client = new Anthropic({ timeout: timeoutMs, maxRetries: 0 });
@@ -116,7 +135,11 @@ export async function readCircularPdf(
     };
   } catch (e) {
     console.error("[board-circulars] reading failed:", e instanceof Anthropic.APIError || e instanceof AnthropicError ? e.message : "unknown error");
-    return null;
+    const trouble = noteClaudeFailure(e);
+    // In the full time: a circular too long to read, or Anthropic hanging; the
+    // error does not say which. In less, the next hour has the full time to give.
+    if (e instanceof APIConnectionTimeoutError) return { trouble: timeoutMs < READ_TIMEOUT_MS ? "short" : "slow" };
+    return trouble && { trouble };
   }
 }
 
@@ -192,36 +215,63 @@ export type ReaderDeps = {
   endBy: number;
 };
 
-export type ReaderClock = { read: number; failed: number; waiting: number };
+export type ReaderClock = {
+  read: number;
+  /** Tries that gave no reading, whatever the reason. */
+  failed: number;
+  waiting: number;
+  /** What each circular tried without a reading met, by its id: "own" is its own fault. Later runs count and order by these. */
+  misses: Record<string, ReaderTrouble | "own">;
+  /** The last trouble met, when there was one. */
+  trouble: ReaderTrouble | null;
+};
 
-/** A circular is read in the days after it was kept, these many, counting that day. */
+/**
+ * The mornings a circular may fail by its own fault before it is left alone.
+ * Also the days, counting the one it was kept, that a principal's lists wait
+ * for its lines before showing it by its title (./items.ts).
+ */
 export const READ_DAYS = 2;
+/** The days, counting the one it was kept, that a circular waits for a morning Claude can be asked. */
+export const KEPT_WAITING_DAYS = 14;
 /** The hours of the morning the reader runs, from the watcher's hour. */
 export const READ_HOURS = 4;
+/** The most tries one circular may cost: its own failures and the answers that did not come in time. */
+export const MOST_TRIES = READ_DAYS * READ_HOURS;
 
 export async function runReaderClock(db: Db, deps: ReaderDeps): Promise<ReaderClock> {
-  const out = { read: 0, failed: 0, waiting: 0 };
+  const out: ReaderClock = { read: 0, failed: 0, waiting: 0, misses: {}, trouble: null };
   if (!process.env.ANTHROPIC_API_KEY && deps.read === readCircularPdf) return out;
   const hour = hourInIndia(deps.now());
   if (hour < CHECK_FROM_HOUR || hour >= CHECK_FROM_HOUR + READ_HOURS) return out;
-  const since = `${addDays(todayInIndia(deps.now()), -(READ_DAYS - 1))}T00:00:00+05:30`;
+  const today = todayInIndia(deps.now());
+  const since = `${addDays(today, -(KEPT_WAITING_DAYS - 1))}T00:00:00+05:30`;
   const kept = await db
     .from("board_circulars")
     .select("id, title, published_on, file_path, board_circular_readings(id)")
     .not("file_path", "is", null)
     .gte("found_at", since)
     .order("found_at", { ascending: true })
-    .limit(50);
+    // Every one the watcher can keep in those days, the ones already read included.
+    .limit(KEPT_WAITING_DAYS * MOST_A_DAY);
   if (kept.error) {
     console.error("[clock] reading CBSE's kept circulars failed:", kept.error.code, kept.error.message);
     return { ...out, failed: 1 };
   }
-  const unread = (kept.data ?? []).filter((c) => (c.board_circular_readings ?? []).length === 0);
+  const noReading = (kept.data ?? []).filter((c) => (c.board_circular_readings ?? []).length === 0);
+  if (noReading.length === 0) return out;
+  const tries = await earlierTries(db, since);
+  // Without the earlier tries, one already left alone would be paid for again.
+  if (!tries) return { ...out, failed: 1, waiting: noReading.length };
+  const unread = noReading
+    .filter((c) => mayTry(tries.get(c.id) ?? [], today))
+    .sort((a, b) => lastTried(tries.get(a.id)) - lastTried(tries.get(b.id)));
+  let asked = 0;
   for (const c of unread) {
     // What a reading may take: what is left of the run once the judgment and
     // the save are allowed for. Too little, and it waits for the next hour.
     const room = Math.min(READ_TIMEOUT_MS, deps.endBy - Date.now() - JUDGE_WORST_MS - SAVE_MS);
-    if (out.read + out.failed >= READS_A_RUN || Date.now() >= deps.stopBy || room < SHORTEST_READ_MS) {
+    if (ENDS_THE_HOUR.has(out.trouble) || asked >= READS_A_RUN || Date.now() >= deps.stopBy || room < SHORTEST_READ_MS) {
       out.waiting += 1;
       continue;
     }
@@ -232,9 +282,17 @@ export async function runReaderClock(db: Db, deps: ReaderDeps): Promise<ReaderCl
       continue;
     }
     const circular = { title: c.title, publishedOn: c.published_on };
+    asked += 1;
     const lines = await deps.read(new Uint8Array(await file.data.arrayBuffer()), circular, room);
     if (!lines) {
       out.failed += 1;
+      out.misses[c.id] = "own";
+      continue;
+    }
+    if ("trouble" in lines) {
+      out.failed += 1;
+      out.trouble = lines.trouble;
+      out.misses[c.id] = lines.trouble;
       continue;
     }
     const judged = await judgeCircular(deps.asker, circular, lines);
@@ -252,11 +310,44 @@ export async function runReaderClock(db: Db, deps: ReaderDeps): Promise<ReaderCl
     if (saved.error) {
       console.error("[clock] keeping a CBSE circular's reading failed:", saved.error.code, saved.error.message);
       out.failed += 1;
+      // Paid for, and most likely refused for what it says: bounded like the circular's own.
+      out.misses[c.id] = "own";
       continue;
     }
     out.read += 1;
   }
   return out;
+}
+
+type Try = { at: number; day: string; met: unknown };
+
+/** Whether a circular may be tried again today, by what its earlier tries met. */
+function mayTry(tries: readonly Try[], today: string): boolean {
+  const counted = tries.filter((t) => t.met === "own" || t.met === "slow");
+  const ownDays = new Set(counted.filter((t) => t.met === "own" && t.day < today).map((t) => t.day));
+  return ownDays.size < READ_DAYS && counted.length < MOST_TRIES && !counted.some((t) => t.met === "slow" && t.day === today);
+}
+
+/** When a circular was last tried (ms), 0 when never. */
+function lastTried(tries: readonly Try[] = []): number {
+  return Math.max(0, ...tries.map((t) => t.at));
+}
+
+/** Each circular's tries that gave no reading, from the clock's runs since `since`; null when they cannot be read. */
+async function earlierTries(db: Db, since: string): Promise<Map<string, Try[]> | null> {
+  const runs = await db.from("clock_runs").select("started_at, misses:summary->boardReading->misses").gte("started_at", since);
+  if (runs.error) {
+    console.error("[clock] reading the circulars' earlier tries failed:", runs.error.code, runs.error.message);
+    return null;
+  }
+  const tries = new Map<string, Try[]>();
+  for (const run of runs.data ?? []) {
+    const misses: unknown = run.misses;
+    if (typeof misses !== "object" || misses === null) continue;
+    const at = Date.parse(run.started_at);
+    for (const [id, met] of Object.entries(misses)) tries.set(id, [...(tries.get(id) ?? []), { at, day: todayInIndia(new Date(at)), met }]);
+  }
+  return tries;
 }
 
 /** One word for the clock's run: failed when every reading tried failed. */

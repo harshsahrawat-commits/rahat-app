@@ -115,7 +115,10 @@ export function iyerSchool(
   children: readonly string[] = [AARAV],
   late: readonly unknown[] = IYER_LATE,
   closed: readonly { request: ReturnType<typeof requestRow>; to: Parameters<typeof recipientRow>[1] }[] = [],
+  /** Open conversations sent to the office beside IYER_REQUESTS, each already taken by a clerk. */
+  taken: readonly ReturnType<typeof requestRow>[] = [],
 ) {
+  const open = [...IYER_REQUESTS, ...taken];
   const toOf = (id: string) => closed.find((c) => c.request.id === id)?.to;
   return createMockSupabase({
     user: { id: "u-iyer" },
@@ -124,13 +127,13 @@ export function iyerSchool(
       "staff.select": { data: { id: IYER } },
       "requests.select": (chain) => {
         const id = filteredOn(chain, "id");
-        if (id !== undefined) return { data: [...IYER_REQUESTS, ...closed.map((c) => c.request)].find((r) => r.id === id) ?? null };
-        return { data: filteredOn(chain, "state") === "open" ? IYER_REQUESTS : closed.map((c) => c.request) };
+        if (id !== undefined) return { data: [...open, ...closed.map((c) => c.request)].find((r) => r.id === id) ?? null };
+        return { data: filteredOn(chain, "state") === "open" ? open : closed.map((c) => c.request) };
       },
       "request_recipients.select": (chain) => {
         const id = filteredOn(chain, "request_id");
         if (id !== undefined) return { data: recipientRow(id as string, toOf(id as string)) };
-        return { data: [...IYER_REQUESTS.map((r) => recipientRow(r.id)), ...closed.map((c) => recipientRow(c.request.id, c.to))] };
+        return { data: [...open.map((r) => ({ ...recipientRow(r.id), claimed_by: taken.includes(r) ? "staff-a-clerk" : null })), ...closed.map((c) => recipientRow(c.request.id, c.to))] };
       },
       "request_messages.select": { data: [] },
       "students.select": { data: [{ id: AARAV, full_name: "Aarav Iyer" }, { id: RIYA, full_name: "Riya Shah" }] },
