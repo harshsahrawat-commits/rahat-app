@@ -64,17 +64,20 @@ export function isStudentGroupPost(value: unknown): value is StudentGroupPost {
   return typeof value === "string" && (STUDENT_GROUP_POSTS as readonly string[]).includes(value);
 }
 
-/** One of a child's admissions that was not entered in error, and its last day, once saved. */
-export type ChildAdmission = { studentId: string; leftOn: string | null };
+/** One of a child's admissions that was not entered in error: its first day, and its last once saved. */
+export type ChildAdmission = { studentId: string; admittedOn: string; leftOn: string | null };
 
 /**
- * Whether a child with these admissions may be put in a house, a club or a
- * team: one of them is not over before today. change_student_group_children()
- * decides it again; the tenant-isolation case "Rahat puts on a card exactly
- * the children the database lets into a club" compares the two.
+ * The day a child with these admissions is in a house, a club or a team from,
+ * when put in it today: today, or the first day of a stay at the school that
+ * is still to come. Null for a child whose every stay is over, who may not be
+ * put in one. change_student_group_children() decides it again; the
+ * tenant-isolation case "Rahat puts on a card exactly the children the
+ * database lets into a club" compares the two.
  */
-export function atTheSchool(own: readonly ChildAdmission[], today: string): boolean {
-  return own.some((a) => a.leftOn === null || a.leftOn >= today);
+export function firstDayInGroup(own: readonly ChildAdmission[], today: string): string | null {
+  const days = own.filter((a) => a.leftOn === null || a.leftOn >= today).map((a) => (a.admittedOn > today ? a.admittedOn : today));
+  return days.sort()[0] ?? null;
 }
 
 export type StudentGroupDetails = { name: string; colour: HouseColour | null; note: string | null };

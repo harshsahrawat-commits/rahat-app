@@ -29,6 +29,8 @@ import { findPatterns, type PatternDay } from "@/lib/memory/patterns";
 import { endAtTheDatabase, sharedConnection } from "@/lib/test-utils/shared-connection";
 import { normalizeAdmissionNo } from "../lib/admission-no";
 import { bookedFor } from "../lib/leave/long-leave-plan";
+import { REAL_CLUB_CHILDREN_NOW } from "../lib/agent/changes/club-children-run";
+import { REAL_CLUB_CHILDREN_READS } from "../lib/agent/tools/club-children";
 import { REAL_SETUP_KIND_READS } from "../lib/agent/tools/setup-kinds";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
 import { dueDayProblem, dueDays } from "../lib/homework/due-days";
@@ -37,6 +39,7 @@ import { colleaguesToAsk, opensRegister } from "../lib/requests/cover";
 import { sideOf, staffMeFrom } from "../lib/requests/read";
 import { readsSectionAttendance } from "../app/[school]/classes/read";
 import { countTest } from "../app/[school]/marks/read";
+import { readHousesOf } from "../app/[school]/admin/clubs/houses/read";
 import { readPlacedChildren } from "../app/[school]/admin/teaching/read";
 import { childNoticeOpenUntil, opensTest } from "../lib/leaving/handover-contents";
 import { mayDownloadRegister } from "../lib/attendance/register-download";
@@ -99,7 +102,7 @@ import { housesOn } from "../lib/school/house-places";
 import { checkClubDetails, choosingIsOver, isLastDay, isReadyForFamilies, type ClubDetailsTyped } from "../lib/school/club-choices";
 import { clubsAfter, placesToSave, whichChoice, type Places } from "../lib/school/club-places";
 import { HOUSE_POINTS_MAX, HOUSE_POINTS_REASON_MAX, typedPoints } from "../lib/school/house-points";
-import { atTheSchool } from "../lib/school/student-groups";
+import { firstDayInGroup } from "../lib/school/student-groups";
 import { howManyChoices, toFamilyClubRound } from "../lib/parent/club-choices";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
@@ -69485,6 +69488,59 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const read = `select student_id from enrollments join students on students.id = enrollments.student_id where ${rules.join(" and ")}`;
       return (await client.query<{ student_id: string }>(read, values)).rows.map((r) => r.student_id).sort();
     };
+    /**
+     * The app's own reads for the Rahat bar's cards, answered by this database as the person signed in: every filter a
+     * read asks for goes into the SQL, so one it leaves out lets the wrong rows in here too.
+     */
+    const appReads = () => {
+      const tables: Record<string, { from: string; row: string }> = {
+        schools: { from: "schools t", row: "jsonb_build_object('current_session_id', t.current_session_id)" },
+        student_groups: { from: "student_groups t", row: "jsonb_build_object('name', t.name, 'closed_on', t.closed_on)" },
+        student_admissions: { from: "student_admissions t", row: "jsonb_build_object('student_id', t.student_id, 'admitted_on', t.admitted_on, 'left_on', t.left_on)" },
+        enrollments: {
+          from: "enrollments t join students on students.id = t.student_id",
+          row: "jsonb_build_object('student_id', t.student_id, 'section_id', t.section_id, 'roll_no', t.roll_no, 'students', jsonb_build_object('full_name', students.full_name))",
+        },
+        student_group_members: {
+          from: "student_group_members t join student_groups on student_groups.id = t.group_id",
+          row: `jsonb_build_object('student_id', t.student_id, 'valid_from', t.valid_from,
+            'student_groups', jsonb_build_object('id', student_groups.id, 'name', student_groups.name),
+            'student_group_posts', (select coalesce(jsonb_agg(jsonb_build_object('post', p.post, 'valid_to', p.valid_to)), '[]') from student_group_posts p where p.member_id = t.id))`,
+        },
+      };
+      const query = (from: string, row: string, values: unknown[]) => {
+        const [where, order]: [string[], string[]] = [[], []];
+        let [page, one] = ["", false];
+        const value = (v: unknown) => `$${values.push(v)}`;
+        const column = (name: string) => (name.includes(".") ? name : `t.${name}`);
+        const run = async () => {
+          const sql = `select ${row} as r from ${from}${where.length ? ` where ${where.join(" and ")}` : ""}${order.length ? ` order by ${order.join(", ")}` : ""}${page}`;
+          const rows = (await client.query<{ r: unknown }>(sql, values)).rows.map((x) => x.r);
+          return { data: one ? (rows[0] ?? null) : rows, error: null };
+        };
+        const asked = {
+          select: () => asked,
+          eq: (name: string, v: unknown) => (where.push(`${column(name)} = ${value(v)}`), asked),
+          in: (name: string, v: readonly unknown[]) => (where.push(`${column(name)} = any(${value(v)})`), asked),
+          lte: (name: string, v: unknown) => (where.push(`${column(name)} <= ${value(v)}`), asked),
+          is: (name: string, v: null) => (where.push(`${column(name)} is ${v}`), asked),
+          or(filter: string) {
+            const [, open, gte, day] = /^(\w+)\.is\.null,(\w+)\.gte\.([\d-]+)$/.exec(filter)!;
+            where.push(`(${column(open!)} is null or ${column(gte!)} >= ${value(day)})`);
+            return asked;
+          },
+          order: (name: string) => (order.push(column(name)), asked),
+          range: (first: number, last: number) => ((page = ` limit ${last - first + 1} offset ${first}`), asked),
+          maybeSingle: () => ((one = true), asked),
+          then: (...then: Parameters<ReturnType<typeof run>["then"]>) => run().then(...then),
+        };
+        return asked;
+      };
+      return {
+        from: (table: string) => query(tables[table]!.from, tables[table]!.row, []),
+        rpc: (fn: string, args: { p_group: string }) => query(`${fn}($1) t`, "to_jsonb(t)", [args.p_group]),
+      } as never;
+    };
     /** The office records a child's last day at the school. */
     const lastDay = async (as: (uid: string | null) => Promise<void>, student: string, on: string) => {
       await as(null);
@@ -69779,45 +69835,133 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("Rahat puts on a card exactly the children the database lets into a club: one whose last day is today or still to come, not one who left yesterday until admitted again, and nobody it may not read", async () => {
+    it("Rahat puts on a card exactly the children the database lets into a club, each from the day the database writes: one whose last day is today or still to come, one admitted for a later day from that day, not one who left yesterday until admitted again, and nobody it may not read", async () => {
       await inTx(async (as) => {
         const w = await world(as);
         const today = await day(0);
-        /** The admissions the signed-in person may read, as Rahat asks for them (lib/agent/tools/club-children.ts). */
-        const admissionsOf = async (student: string) =>
-          (
-            await client.query<{ studentId: string; leftOn: string | null }>(
-              'select student_id as "studentId", left_on::text as "leftOn" from student_admissions where school_id = $1 and student_id = any($2::uuid[]) and entered_in_error_at is null',
-              [S1, [student]],
-            )
-          ).rows;
+        const ctx = { db: appReads(), schoolId: S1, today } as never;
+        /** The day Rahat's card says and the day the database lets the child in from; null when they are left out, and when they are refused. */
         const both = async (student: string) => {
           await as(ADM);
-          return { rahat: atTheSchool(await admissionsOf(student), today), database: (await refused(joins(w.chess, student))) !== "student_group_child_gone" };
+          const rahat = firstDayInGroup(await REAL_CLUB_CHILDREN_READS.admissions(ctx, [student]), today);
+          const gone = (await refused(joins(w.chess, student))) === "student_group_child_gone";
+          return { rahat, database: gone ? null : (await placesOf(student)).find((p) => p.name === "Chess Club")?.valid_from };
         };
-        const [lets, refuses] = [{ rahat: true, database: true }, { rahat: false, database: false }];
+        const from = (d: string | null) => ({ rahat: d, database: d });
 
-        expect(await both(s.stuPriA)).toEqual(lets);
+        expect(await both(s.stuPriA)).toEqual(from(today));
         await lastDay(as, s.stuPriA, await day(5));
-        expect(await both(s.stuPriA)).toEqual(lets);
+        expect(await both(s.stuPriA)).toEqual(from(today));
         await lastDay(as, s.stuPriB, today);
-        expect(await both(s.stuPriB)).toEqual(lets);
+        expect(await both(s.stuPriB)).toEqual(from(today));
         await lastDay(as, s.stuSec, await day(-1));
-        expect(await both(s.stuSec)).toEqual(refuses);
+        expect(await both(s.stuSec)).toEqual(from(null));
         await as(null);
         await client.query(`select admit_student($1, null, ${TODAY} + 5, $2, '41')`, [s.stuSec, s.secPriA]);
-        expect(await both(s.stuSec)).toEqual(lets);
+        expect(await both(s.stuSec)).toEqual(from(await day(5)));
         await as(null);
-        const riya = await insStudent(S1, "Riya Twice");
+        const [zoya, riya] = [await insStudent(S1, "Zoya Later"), await insStudent(S1, "Riya Twice")];
+        await client.query(`select admit_student($1, null, ${TODAY} + 14, $2, '39')`, [zoya, s.secPriA]);
+        expect(await both(zoya)).toEqual(from(await day(14)));
+        await as(null);
         await client.query(`select admit_student($1, null, ${TODAY}, $2, '40')`, [riya, s.secPriA]);
         await as(OFF);
         await client.query("select enter_admission_in_error($1, null)", [riya]);
-        expect(await both(riya)).toEqual(refuses);
+        expect(await both(riya)).toEqual(from(null));
 
         // Mr Rao, in charge of the Football team, reads no admission of a child he doesn't teach, though the database would let him put one in.
         await as(TSEC);
-        expect(await admissionsOf(s.stuPriA)).toEqual([]);
+        expect(await REAL_CLUB_CHILDREN_READS.admissions(ctx, [s.stuPriA])).toEqual([]);
         expect(await change(joins(w.football, s.stuPriA))).toEqual({ joined: 1, left: 0 });
+      });
+    });
+
+    it("Rahat's card names the house the database takes a child out of: Udaigiri for Aarav, in Nilgiri until March, with the captain's post he holds in it; the house Zoya is to join; for Kabir, who leaves in five days and comes back after twenty, the house of both stays; none for Meera, who is in none", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        const aravali = await makeGroup("house", "Aravali", "red");
+        const today = await day(0);
+        await as(null);
+        const [zoya, kabir] = [await insStudent(S1, "Zoya Later"), await insStudent(S1, "Kabir Twice")];
+        await client.query(`select admit_student($1, null, ${TODAY} + 14, $2, '39')`, [zoya, s.secPriA]);
+        await client.query(`select admit_student($1, null, ${TODAY}, $2, '40')`, [kabir, s.secPriA]);
+        await lastDay(as, kabir, await day(5));
+        await as(null);
+        await client.query(`select admit_student($1, null, ${TODAY} + 20, $2, '40')`, [kabir, s.secPriA]);
+        await placeSince(w.chess, s.stuPriA, 200);
+        const old = await placeSince(w.nilgiri, s.stuPriA, 200);
+        await client.query(`update student_group_members set valid_to = ${TODAY} - 31 where id = $1`, [old]);
+        const place = await placeSince(w.udaigiri, s.stuPriA, 30);
+        await as(ADM);
+        await client.query(POST, [place, "captain"]);
+        await change(joins(w.nilgiri, zoya), joins(w.nilgiri, kabir));
+        const kabirs = await client.query<{ id: string }>("select id from student_group_members where student_id = $1 order by valid_from", [kabir]);
+        expect(kabirs.rows).toHaveLength(2);
+        await client.query(POST, [kabirs.rows[0]!.id, "vice_captain"]);
+
+        const children = [s.stuPriA, s.stuPriB, zoya, kabir];
+        const said = await readHousesOf(appReads(), S1, children, today);
+        expect(Object.fromEntries(said)).toEqual({
+          [s.stuPriA]: { id: w.udaigiri, name: "Udaigiri", post: "captain" },
+          [zoya]: { id: w.nilgiri, name: "Nilgiri", post: null },
+          [kabir]: { id: w.nilgiri, name: "Nilgiri", post: "vice_captain" },
+        });
+        // What the database ends when each of them joins Aravali: a house they are in or are to join, and nothing else.
+        const running = async () => {
+          const rows = await client.query<{ student_id: string; name: string }>(
+            `select distinct m.student_id, g.name from student_group_members m join student_groups g on g.id = m.group_id
+              where m.student_id = any($1) and g.name <> 'Aravali' and (m.valid_to is null or m.valid_to >= ${TODAY})`,
+            [children],
+          );
+          return rows.rows.map((r) => `${r.student_id} ${r.name}`);
+        };
+        const before = await running();
+        expect(await change(...children.map((c) => joins(aravali, c)))).toEqual({ joined: 4, left: 3 });
+        const after = await running();
+        expect(before.filter((x) => !after.includes(x)).sort()).toEqual([...said].map(([child, house]) => `${child} ${house.name}`).sort());
+      });
+    });
+
+    it("before a card is carried out, Rahat reads from the database where each child is: Aarav, captain of the Chess Club, and Meera in it without a post; the house each is in with its captain; each child's own place, never another's; and only 3-A's children for 3-A", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        const db = appReads();
+        await change(joins(w.chess, s.stuPriA), joins(w.chess, s.stuPriB), joins(w.udaigiri, s.stuPriA), joins(w.nilgiri, s.stuPriB));
+        const memberOf = async (group: string, student: string) => (await childrenOf(group)).find((c) => c.student_id === student)!.member_id;
+        await client.query(POST, [await memberOf(w.chess, s.stuPriA), "captain"]);
+        await client.query(POST, [await memberOf(w.nilgiri, s.stuPriB), "vice_captain"]);
+        const now = REAL_CLUB_CHILDREN_NOW;
+        const children = [s.stuPriA, s.stuPriB, s.stuSec];
+
+        expect(await now.places(db, S1, { id: w.chess, kind: "club" }, children)).toEqual({
+          [s.stuPriA]: { groupId: w.chess, post: "captain" },
+          [s.stuPriB]: { groupId: w.chess, post: null },
+          [s.stuSec]: null,
+        });
+        expect(await now.places(db, S1, { id: w.udaigiri, kind: "house" }, children)).toEqual({
+          [s.stuPriA]: { groupId: w.udaigiri, post: null },
+          [s.stuPriB]: { groupId: w.nilgiri, post: "vice_captain" },
+          [s.stuSec]: null,
+        });
+        for (const [child, post] of [[s.stuPriA, "captain"], [s.stuPriB, null]] as const) {
+          expect(await now.place(db, w.chess, child)).toEqual({ memberId: await memberOf(w.chess, child), post });
+        }
+        expect(await now.place(db, w.nilgiri, s.stuPriB)).toEqual({ memberId: await memberOf(w.nilgiri, s.stuPriB), post: "vice_captain" });
+        expect(await now.place(db, w.chess, s.stuSec)).toBeNull();
+
+        expect(await now.group(db, S1, w.chess)).toEqual({ name: "Chess Club", closedOn: null });
+        expect(await now.group(db, S1, w.football)).toEqual({ name: "Football", closedOn: null });
+        expect(await now.group(db, S2, w.chess)).toBeNull();
+        await client.query("update student_groups set closed_on = $2 where id = $1", [w.chess, await day(0)]);
+        expect(await now.group(db, S1, w.chess)).toEqual({ name: "Chess Club", closedOn: await day(0) });
+
+        const ctx = { db, schoolId: S1, today: await day(0) } as never;
+        const session = await insId("select current_session_id as id from schools where id = $1", [S1]);
+        for (const [section, child] of [[s.secPriA, s.stuPriA], [s.secPriB, s.stuPriB]] as const) {
+          const listed = (await REAL_CLUB_CHILDREN_READS.section(ctx, section)).map((c) => c.id).sort();
+          expect(listed).toEqual(await childrenListed(session, section));
+          expect(listed.filter((id) => children.includes(id))).toEqual([child]);
+        }
       });
     });
 

@@ -9,8 +9,9 @@
  *
  * Decision 2 of docs/rahat-bar.md: both can be undone, while nobody changed
  * them since. The card says what goes with the change: a child who joins a
- * house leaves the one they were in, and a captain who leaves is captain no
- * longer. Taking a post away is asked once more, as the page asks it.
+ * house leaves the one they were in, a captain who leaves is captain no
+ * longer, and a child who starts at the school later is in it from that day.
+ * Taking a post away is asked once more, as the page asks it.
  *
  * The words are the page's own (app/[school]/clubs/copy.ts).
  *
@@ -50,6 +51,8 @@ const NAMED_ON_A_CARD = 8;
 /** More than any Section holds, and few enough for the page's own save to look up in one read. */
 export const MOST_CHILDREN = 100;
 
+const inWords = (day: string) => dayInWords(day) ?? day;
+
 type Named = { name: string; label: string | null };
 const called = (c: Named) => (c.label ? `${c.name} (${c.label})` : c.name);
 
@@ -63,6 +66,14 @@ const verb = (children: readonly unknown[], one: string, many: string) => (child
 
 // ── The children ────────────────────────────────────────────────────────────
 
+/**
+ * The day a child is in it from, while that is still to come; missing for one
+ * in it from today. `latest`: the person may not read the child's admission,
+ * so it is the day their Section begins, which is never before it.
+ */
+const Starts = z.object({ on: z.iso.date(), latest: z.boolean() });
+export type Starts = z.infer<typeof Starts>;
+
 export const GroupChildrenChange = z
   .object({
     schoolId: Id,
@@ -71,13 +82,31 @@ export const GroupChildrenChange = z
     group: GroupName,
     called: Called,
     /** `from`: the house a child leaves by joining this one, and the post they hold there. */
-    join: z.array(z.object({ id: Id, name: Child, label: Label, from: z.object({ id: Id, name: GroupName, post: Post }).nullable() })),
+    join: z.array(z.object({ id: Id, name: Child, label: Label, from: z.object({ id: Id, name: GroupName, post: Post }).nullable(), starts: Starts.optional() })),
     leave: z.array(z.object({ id: Id, name: Child, label: Label, post: Post })),
   })
   .refine((c) => c.join.length + c.leave.length >= 1 && c.join.length + c.leave.length <= MOST_CHILDREN, `from 1 to ${MOST_CHILDREN} children`)
   .refine((c) => new Set([...c.join, ...c.leave].map((x) => x.id)).size === c.join.length + c.leave.length, "each child joins or leaves, once")
   .refine((c) => c.kind === "house" || c.join.every((x) => x.from === null), "only joining a house is leaving another");
 export type GroupChildrenChange = z.infer<typeof GroupChildrenChange>;
+
+const startsInWords = (s: Starts | undefined) => (!s ? "" : s.latest ? ` from their first day at the school, ${inWords(s.on)} at the latest` : ` from ${inWords(s.on)}`);
+/** Those who join, by the day they are in it from: today's first, then day by day. */
+function byFirstDay(join: GroupChildrenChange["join"]) {
+  const days = new Map<string, GroupChildrenChange["join"]>();
+  for (const x of join) {
+    const key = x.starts ? `${x.starts.on} ${x.starts.latest}` : "";
+    days.set(key, [...(days.get(key) ?? []), x]);
+  }
+  return [...days].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, children]) => ({ children, from: startsInWords(children[0]!.starts) }));
+}
+/** What the families get: at once, or from the day their child is in it. */
+function familiesGet(c: GroupChildrenChange): string {
+  const later = c.join.some((x) => x.starts);
+  return c.join.length === 1
+    ? `The family sees it in Rahat, and gets the ${c.kind}'s notices${later ? ", from that day" : ""}.`
+    : `Their families see it in Rahat, and get the ${c.kind}'s notices${later ? ", each from the day their child is in it" : ""}.`;
+}
 
 export const groupChildrenChange: ChangeSpec<GroupChildrenChange> = {
   tool: GROUP_CHILDREN_TOOL,
@@ -91,7 +120,8 @@ export const groupChildrenChange: ChangeSpec<GroupChildrenChange> = {
       ...(c.leave.length > 0 ? [{ group: calledOf(c), children: c.leave }] : []),
     ];
     return [
-      ...(c.join.length > 0 ? [`${whoOf(c.join)} ${verb(c.join, "joins", "join")} ${calledOf(c)}`, verb(c.join, `The family sees it in Rahat, and gets the ${c.kind}'s notices.`, `Their families see it in Rahat, and get the ${c.kind}'s notices.`)] : []),
+      ...byFirstDay(c.join).map(({ children, from }) => `${whoOf(children)} ${verb(children, "joins", "join")} ${calledOf(c)}${from}`),
+      ...(c.join.length > 0 ? [familiesGet(c)] : []),
       ...leaving.flatMap(({ group, children }) => [
         `${whoOf(children)} ${verb(children, "leaves", "leave")} ${group}`,
         ...children.flatMap((x) => (x.post ? [COPY.captains.removed(x.name, POSTS[x.post], group)] : [])),
@@ -125,7 +155,6 @@ export const GroupCaptain = z
   .refine((c) => c.post !== c.before, "the child holds that post already");
 export type GroupCaptain = z.infer<typeof GroupCaptain>;
 
-const inWords = (day: string) => dayInWords(day) ?? day;
 const fromDay = (c: GroupCaptain) => (c.joins ? ` from ${inWords(c.joins)}` : "");
 
 export const groupCaptainChange: ChangeSpec<GroupCaptain> = {
@@ -153,8 +182,11 @@ export const CLUB_CHILDREN_TITLES = {
 } as const;
 
 export const CLUB_CHILDREN_SUMMARIES = {
-  children: ({ join, leave, ...c }: GroupChildrenChange) =>
-    cap(join.length === 0 ? `Took ${whoOf(leave)} out of ${calledOf(c)}` : `Put ${whoOf(join)} in ${calledOf(c)}${leave.length > 0 ? `, and took ${whoOf(leave)} out of it` : ""}`),
+  children: ({ join, leave, ...c }: GroupChildrenChange) => {
+    if (join.length === 0) return cap(`Took ${whoOf(leave)} out of ${calledOf(c)}`);
+    const put = byFirstDay(join).map(({ children, from }, i) => `${whoOf(children)}${i === 0 ? ` in ${calledOf(c)}` : ""}${from}`);
+    return cap(`Put ${put.join(", ")}${leave.length > 0 ? `, and took ${whoOf(leave)} out of it` : ""}`);
+  },
   captain: (c: GroupCaptain) => {
     const who = called({ name: c.child, label: c.label });
     return cap(c.post ? `Made ${who} ${POSTS[c.post]} of ${calledOf(c)}${fromDay(c)}` : `Took the post of ${POSTS[c.before!]} of ${calledOf(c)} from ${who}`);

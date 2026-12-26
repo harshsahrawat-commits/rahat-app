@@ -21,10 +21,10 @@ import { readPlacedChildren } from "@/app/[school]/admin/teaching/read";
 import { groupCopy } from "@/app/[school]/clubs/copy";
 import type { GroupChild, GroupPage } from "@/app/[school]/clubs/[studentGroupId]/read";
 import { formatDate } from "@/lib/dates";
-import { atTheSchool, studentGroupCalled, type ChildAdmission, type StudentGroupPost } from "@/lib/school/student-groups";
+import { firstDayInGroup, studentGroupCalled, type ChildAdmission, type StudentGroupPost } from "@/lib/school/student-groups";
 import { readData } from "@/lib/supabase/read-guard";
 import { CARD_WAITING } from "../cards";
-import { CLUB_CHILDREN_TITLES, GROUP_CAPTAIN_TOOL, GROUP_CHILDREN_TOOL, GroupCaptain, GroupChildrenChange, MOST_CHILDREN } from "../changes/club-children";
+import { CLUB_CHILDREN_TITLES, GROUP_CAPTAIN_TOOL, GROUP_CHILDREN_TOOL, GroupCaptain, GroupChildrenChange, MOST_CHILDREN, type Starts } from "../changes/club-children";
 import { andWords } from "../changes/setup-teaching";
 import { pickGroup } from "./club-names";
 import { pickChild, REAL_CLUB_READS, type ClubReads } from "./clubs";
@@ -56,14 +56,14 @@ export const REAL_CLUB_CHILDREN_READS: ClubChildrenReads = {
     return (await readPlacedChildren(ctx.db, ctx.schoolId, school.current_session_id, [sectionId], ctx.today)).map((c) => ({ id: c.student_id, name: c.full_name, rollNo: c.roll_no }));
   },
   async admissions(ctx, childIds) {
-    const rows = readData(await ctx.db.from("student_admissions").select("student_id, left_on").eq("school_id", ctx.schoolId).in("student_id", [...childIds]).is("entered_in_error_at", null)) ?? [];
-    return rows.map((a) => ({ studentId: a.student_id, leftOn: a.left_on }));
+    const rows = readData(await ctx.db.from("student_admissions").select("student_id, admitted_on, left_on").eq("school_id", ctx.schoolId).in("student_id", [...childIds]).is("entered_in_error_at", null)) ?? [];
+    return rows.map((a) => ({ studentId: a.student_id, admittedOn: a.admitted_on, leftOn: a.left_on }));
   },
   houses: (ctx, childIds) => readHousesOf(ctx.db, ctx.schoolId, childIds, ctx.today),
 };
 
-/** `placed`: in a Section today or from a later day, so at the school. */
-type Child = { id: string; name: string; label: string | null; placed: boolean };
+/** `label`: their Section today, so at the school; `joins`: the later day their Section begins; `starts`: the later day they are in the group from. */
+type Child = { id: string; name: string; label: string | null; joins?: string; starts?: Starts };
 /** `called`: its name, with its kind when one of another kind shares it ("Football team"). */
 type Group = GroupPage & { called: string };
 
@@ -98,7 +98,7 @@ export function clubChildrenTools(ctx: StaffToolContext, reads: ClubChildrenRead
     if (section) {
       // The Section's own children first: the search stops at so many of the whole school, and a common surname passes that.
       const named = personNamed(await reads.section(ctx, section.id), name);
-      if (!Array.isArray(named)) return { id: named.id, name: named.name, label: section.label, placed: true };
+      if (!Array.isArray(named)) return { id: named.id, name: named.name, label: section.label };
       if (named.length > 0)
         return { output: { whichChild: `More than one child of ${section.label} fits "${name}". Ask the person which one.`, children: named.map((c) => (c.rollNo ? `${c.name}, roll number ${c.rollNo}` : c.name)) }, line: "Which child?" };
     }
@@ -107,7 +107,9 @@ export function clubChildrenTools(ctx: StaffToolContext, reads: ClubChildrenRead
     const children = section ? found.children.filter((c) => c.place.kind === "in" && c.place.label === section.label) : found.children;
     if (section && children.length === 0) return { output: { notFound: `No child of ${section.label} fits "${name}".` }, line: "No such child" };
     const child = pickChild({ children, more: found.more }, name);
-    return "output" in child ? child : { id: child.id, name: child.name, label: child.place.kind === "in" ? child.place.label : null, placed: child.place.kind === "in" || child.place.kind === "joins" };
+    if ("output" in child) return child;
+    const { id, place } = child;
+    return { id, name: child.name, label: place.kind === "in" ? place.label : null, ...(place.kind === "joins" ? { joins: place.on } : {}) };
   }
 
   /** One of these children, by name or name and Section; null when none of them fits. */
@@ -122,16 +124,26 @@ export function clubChildrenTools(ctx: StaffToolContext, reads: ClubChildrenRead
   /**
    * Takes out of those to join each child the database would refuse, and says
    * why: one who has left the school, and, for someone who may not read a
-   * child's last day, one in no Section today, who may have.
+   * child's admission, one in no Section today or later, who may have. One who
+   * starts at the school on a later day gets that day; for someone who may not
+   * read it, the day their Section begins, which is never before it.
    */
   async function notAtSchool(g: Group, join: Map<string, Child>): Promise<string[]> {
-    const unplaced = [...join.values()].filter((c) => !c.placed);
+    const unplaced = [...join.values()].filter((c) => c.label === null);
     if (unplaced.length === 0) return [];
     const admissions = await reads.admissions(ctx, unplaced.map((c) => c.id));
     const [left, unread]: [string[], string[]] = [[], []];
     for (const c of unplaced) {
       const own = admissions.filter((a) => a.studentId === c.id);
-      if (atTheSchool(own, ctx.today)) continue;
+      const from = firstDayInGroup(own, ctx.today);
+      if (from !== null) {
+        if (from > ctx.today) c.starts = { on: from, latest: false };
+        continue;
+      }
+      if (own.length === 0 && !ctx.who.admin && c.joins) {
+        c.starts = { on: c.joins, latest: true };
+        continue;
+      }
       join.delete(c.id);
       (own.length > 0 || ctx.who.admin ? left : unread).push(c.name);
     }
@@ -178,7 +190,7 @@ export function clubChildrenTools(ctx: StaffToolContext, reads: ClubChildrenRead
           wholes.add(whole.id);
           for (const c of all) {
             if (inIt.has(c.id)) continue;
-            join.set(c.id, { id: c.id, name: c.name, label: whole.label, placed: true });
+            join.set(c.id, { id: c.id, name: c.name, label: whole.label });
             meant.set(c.id, { id: c.id, name: c.name, section: whole.label });
           }
           continue;
@@ -219,7 +231,7 @@ export function clubChildrenTools(ctx: StaffToolContext, reads: ClubChildrenRead
         kind: g.kind,
         group: g.name,
         ...apart(g),
-        join: [...join.values()].map(({ id, name, label }) => ({ id, name, label, from: houses.get(id) ?? null })),
+        join: [...join.values()].map(({ id, name, label, starts }) => ({ id, name, label, from: houses.get(id) ?? null, ...(starts ? { starts } : {}) })),
         leave: [...leave.values()].map((x) => ({ id: x.studentId, name: x.name, label: x.section, post: x.post })),
       });
       if (!c.success) return not("This could not be put on a card.", "Nothing to propose");

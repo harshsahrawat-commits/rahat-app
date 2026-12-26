@@ -54,7 +54,7 @@ const REAL: ClubChildrenActions = {
   setStudentGroupPost: async (...a) => (await import("@/app/actions/clubs")).setStudentGroupPost(...a),
 };
 
-const REAL_NOW: ClubChildrenNow = {
+export const REAL_CLUB_CHILDREN_NOW: ClubChildrenNow = {
   async group(db, schoolId, groupId) {
     const g = readData(await db.from("student_groups").select("name, closed_on").eq("school_id", schoolId).eq("id", groupId).maybeSingle());
     return g ? { name: g.name, closedOn: g.closed_on } : null;
@@ -88,7 +88,7 @@ const placed = (c: GroupChildrenChange): ChildPlaces => ({
   ...Object.fromEntries(c.leave.map((x) => [x.id, null])),
 });
 
-export function clubChildrenRuntimes(actions: ClubChildrenActions = REAL, now: ClubChildrenNow = REAL_NOW): Record<string, ChangeRuntime> {
+export function clubChildrenRuntimes(actions: ClubChildrenActions = REAL, now: ClubChildrenNow = REAL_CLUB_CHILDREN_NOW): Record<string, ChangeRuntime> {
   const running = async (db: ServerSupabase, c: { schoolId: string; groupId: string; group: string }) => {
     const g = await now.group(db, c.schoolId, c.groupId);
     return g !== null && g.closedOn === null && g.name === c.group;

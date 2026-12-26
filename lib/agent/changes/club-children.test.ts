@@ -138,6 +138,31 @@ describe("the cards for the children and captains of a house, club or team", () 
     expect(groupChildrenChange.lines({ ...CLUB, join: section.map((c) => ({ ...c, label: null })), leave: [] })[0]).toBe("40 children join Chess Club");
   });
 
+  it("says from which day Meera is in the club when Meera starts at the school on 5 January, on the card and once it is done", async () => {
+    const child = { id: MEERA, name: "Meera Test", label: null, from: null };
+    const later = { ...child, starts: { on: "2027-01-05", latest: false } };
+    const meera: Children = { ...CLUB, join: [later], leave: [] };
+    expect(GroupChildrenChange.safeParse(meera).data).toEqual(meera);
+    expect(groupChildrenChange.lines(meera)).toEqual(["Meera Test joins Chess Club from 5 January 2027", "The family sees it in Rahat, and gets the club's notices, from that day."]);
+    const places: Places = { [MEERA]: { groupId: CHESS, post: null } };
+    expect(await clubChildrenRuntimes(actions(), now(running("Chess Club"), { [MEERA]: null }, places))[CHILDREN]!.carryOut(meera, CTX)).toMatchObject({ ok: true, summary: "Put Meera Test in Chess Club from 5 January 2027" });
+
+    // Beside Rohan, who joins today, and Zoya, whose admission this teacher may not read.
+    const zoya = { ...child, id: uid(104), name: "Zoya Test", starts: { on: "2027-01-11", latest: true } };
+    const three: Children = { ...CLUB, join: [zoya, later, CLUB.join[0]!] };
+    expect(groupChildrenChange.lines(three).slice(0, 4)).toEqual([
+      "Rohan Test (8-A) joins Chess Club",
+      "Meera Test joins Chess Club from 5 January 2027",
+      "Zoya Test joins Chess Club from their first day at the school, 11 January 2027 at the latest",
+      "Their families see it in Rahat, and get the club's notices, each from the day their child is in it.",
+    ]);
+    expect(CLUB_CHILDREN_SUMMARIES.children(three)).toBe(
+      "Put Rohan Test (8-A) in Chess Club, Meera Test from 5 January 2027, Zoya Test from their first day at the school, 11 January 2027 at the latest, and took Aarav Test (4-A) out of it",
+    );
+    // Two who start on one day share a line.
+    expect(groupChildrenChange.lines({ ...meera, join: [later, { ...later, id: uid(105), name: "Ira Test" }] })[0]).toBe("Meera Test and Ira Test join Chess Club from 5 January 2027");
+  });
+
   it("holds each child once, someone at least and a hundred at most, and a former house only for a house", () => {
     const ok = (p: unknown) => GroupChildrenChange.safeParse(p).success;
     expect([ok(CLUB), ok(HOUSE)]).toEqual([true, true]);

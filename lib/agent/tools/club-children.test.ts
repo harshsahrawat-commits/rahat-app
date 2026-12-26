@@ -51,8 +51,8 @@ const REGISTER: ChildWithPlace[] = [
   { id: DIYA, name: "Diya Test", admissionNo: "T-06", place: { kind: "withdrawn", label: "8-B", on: "2026-11-30" } },
 ];
 const ADMISSIONS = [
-  { studentId: MEERA, leftOn: null },
-  { studentId: DIYA, leftOn: "2026-11-30" },
+  { studentId: MEERA, admittedOn: "2026-12-01", leftOn: null },
+  { studentId: DIYA, admittedOn: "2026-04-01", leftOn: "2026-11-30" },
 ];
 function reads(over: Partial<ClubChildrenReads> = {}): ClubChildrenReads {
   return {
@@ -225,9 +225,36 @@ describe("the children of a house, club or team changed from the Rahat bar", () 
     expect(r.admissions).not.toHaveBeenCalled();
   });
 
+  it("puts Meera, admitted from 5 January, on the card from that day, though asked on 22 December, whether or not a Section waits for Meera", async () => {
+    const admissions = vi.fn(async () => [{ studentId: MEERA, admittedOn: "2027-01-05", leftOn: null }]);
+    const joining = async (place: ChildWithPlace["place"], ctx: StaffToolContext, r: Partial<ClubChildrenReads>) => {
+      const o = await children({ add: ["Meera", "Rohan"] }, ctx, reads({ search: vi.fn(async (_c, asked) => ({ children: [{ ...REGISTER[2]!, place }, REGISTER[1]!].filter((c) => c.name.includes(asked)), more: false })), ...r }));
+      expect(changeSpec(o.card!.tool)!.schema.safeParse(o.card!.proposal).success).toBe(true);
+      const proposal = o.card!.proposal as { join: { name: string; starts?: unknown }[] };
+      expect(proposal.join.map((c) => c.name)).toEqual(["Meera Test", "Rohan Test"]);
+      expect(proposal.join[1]).not.toHaveProperty("starts");
+      return proposal.join[0]!.starts;
+    };
+    const later = { kind: "joins", label: "8-B", on: "2027-01-11" } as const;
+    expect(await joining({ kind: "never" }, context(true), { admissions })).toEqual({ on: "2027-01-05", latest: false });
+    // Meera's Section begins on 11 January: the club counts from the day Meera starts at the school, as the database does.
+    expect(await joining(later, context(true), { admissions })).toEqual({ on: "2027-01-05", latest: false });
+    // At the school already, only waiting for the Section: in the club from today.
+    expect(await joining(later, context(true), {})).toBeUndefined();
+    // Sunita may not read Meera's admission: the day the Section begins is the latest it can be.
+    expect(await joining(later, context(), {})).toEqual({ on: "2027-01-11", latest: true });
+  });
+
+  it("leaves out Meera for the admin when the admission was entered in error, though a Section still waits: the database would refuse, and the admin reads every admission", async () => {
+    const register = vi.fn(async () => ({ children: [{ ...REGISTER[2]!, place: { kind: "joins", label: "8-B", on: "2027-01-11" } as const }], more: false }));
+    const o = await children({ add: ["Meera"] }, context(true), reads({ search: register, admissions: vi.fn(async () => []) }));
+    expect(o.card).toBeUndefined();
+    expect(JSON.stringify(o.output)).toContain("Meera Test is not at the school any more");
+  });
+
   it("asks this school for the children's admissions, and leaves out one entered in error", async () => {
-    const db = createMockSupabase({ responses: { "student_admissions.select": { data: [{ student_id: DIYA, left_on: "2026-11-30" }], error: null } } });
-    expect(await REAL_CLUB_CHILDREN_READS.admissions({ ...context(true), db: db as never }, [DIYA])).toEqual([{ studentId: DIYA, leftOn: "2026-11-30" }]);
+    const db = createMockSupabase({ responses: { "student_admissions.select": { data: [{ student_id: DIYA, admitted_on: "2026-04-01", left_on: "2026-11-30" }], error: null } } });
+    expect(await REAL_CLUB_CHILDREN_READS.admissions({ ...context(true), db: db as never }, [DIYA])).toEqual([{ studentId: DIYA, admittedOn: "2026-04-01", leftOn: "2026-11-30" }]);
     expect(db.callsFor("student_admissions").slice(1).map((c) => [c.method, ...c.args])).toEqual([["eq", "school_id", uid(1)], ["in", "student_id", [DIYA]], ["is", "entered_in_error_at", null]]);
   });
 
