@@ -219,7 +219,9 @@ be cleared, stays 30 days, and asks for nothing else.
 
 A book shows one line at a time, and none once it is back or lost. A book
 renewed and late again is told again. A book given before Rahat is told from
-the day it was typed in, never from an earlier day.
+the day it was typed in, never from an earlier day. A return day the school
+makes a holiday moves the day in the line; a line already cleared stays
+cleared, because nobody set a new date.
 
 ## Part 10: what the family and the child's page show
 
