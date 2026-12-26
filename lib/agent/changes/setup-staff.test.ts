@@ -172,6 +172,13 @@ describe("School set-up's cards for staff and post titles", () => {
     expect(await gone.undo({ after: {}, undoWith: {} }, CTX)).toEqual({ ok: false, words: SETUP_WORDS.noRemovalUndo });
   });
 
+  it("counts a removal as done when only the sign-out after it failed, and says so on the card (#900)", async () => {
+    const note = "Rahat couldn't sign them out of their devices just now, but they can no longer open your school's pages.";
+    const a = actions({ removeStaffMember: vi.fn(async () => ({ ok: true as const, id: uid(51), note })) });
+    const done = await setupStaffRuntimes(a, now()).remove_staff_member!.carryOut({ staffId: uid(51), name: "Tarun Teacher Test" }, CTX);
+    expect(done).toMatchObject({ ok: true, summary: `Removed Tarun Teacher Test from the staff. ${note}` });
+  });
+
   it("adds, renames, stops and uses again a post title, each undone unless changed since", async () => {
     const a = actions();
     const add = setupStaffRuntimes(a, now()).add_post_title!;

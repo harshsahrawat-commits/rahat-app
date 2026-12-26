@@ -7,15 +7,21 @@ import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { FamilyLists } from "@/lib/parent/waiting";
 import type { FamilyMessage } from "@/lib/requests/family-messages";
 import type { RequestPerson, RequestSummary } from "@/lib/requests/read";
+import type { ChildRides } from "@/lib/transport/riders";
 import type { ChildLeave } from "@/lib/children-leave/leave";
+import type { ChildCollect } from "@/lib/early-collection/read";
 import type { ChildDetails } from "@/lib/parent/details";
+import type { Confirmation, DetailCheck } from "@/lib/parent/confirmation";
 import type { ChildRules } from "@/lib/attendance-rules/parent";
 import type { ChildTest } from "./attendance-rule-view";
+import { NO_ANSWER } from "@/components/app/save-form";
 import type { ChildAttendance } from "./attendance-view";
 import type { ChildDocuments } from "./documents-view";
+import type { FamilyCertificateRequest } from "@/lib/documents/family-certificates";
 import type { PackageRow } from "@/lib/leaving/transfer-package";
 import type { ChildRemarks } from "./remarks-view";
 import type { ChildFees } from "@/lib/parent/fees";
+import type { TaxYear } from "@/lib/fees/tax";
 import type { ChildResults } from "./results-view";
 import type { ChildRecord, ChildRow, GuideSchool, Loaded, PendingRow } from "./parent-view";
 
@@ -193,6 +199,11 @@ export function fetchDocuments(studentId: string): Promise<Loaded<ChildDocuments
   );
 }
 
+/** A child's bus to school and home; null when there is nothing to show (BusSection.tsx). */
+export function fetchBus(studentId: string): Promise<Loaded<ChildRides | null>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/bus`, (b) => (b.bus ?? null) as ChildRides | null);
+}
+
 /** A leaving child's school transfer package: each part and its standing issue; empty when the child is not leaving (L8c). */
 export function fetchTransferPackage(studentId: string): Promise<Loaded<PackageRow[]>> {
   return request(`/api/parent/children/${encodeURIComponent(studentId)}/transfer-package`, (b) => (b.parts ?? []) as PackageRow[]);
@@ -283,7 +294,7 @@ export function fetchWaiting(): Promise<Loaded<ParentLists>> {
   }));
 }
 
-/** The parent has seen an item ("I know", or Clear), so it leaves their lists for good. */
+/** The parent cleared an item, so it leaves their lists for good. */
 export function clearListItem(schoolId: string, key: string): Promise<Loaded<null>> {
   return request("/api/parent/cleared", () => null, post({ schoolId, key }));
 }
@@ -322,6 +333,11 @@ export function noticeDocumentHref(noticeId: string, studentId: string): string 
 /** Where the family's signed copy of a form downloads. */
 export function signedCopyHref(studentId: string, copyId: string): string {
   return `/api/parent/children/${encodeURIComponent(studentId)}/signed/${encodeURIComponent(copyId)}/pdf`;
+}
+
+/** Where the photo of a slip the family signed in ink downloads (a80). */
+export function paperSlipHref(studentId: string, paperId: string): string {
+  return `/api/parent/children/${encodeURIComponent(studentId)}/paper/${encodeURIComponent(paperId)}`;
 }
 
 /** A code to sign the form a notice carries, for one child, emailed to the address the parent signs in with; answers that address. */
@@ -406,7 +422,7 @@ export function keepSignaturePhoto(input: { schoolId: string; fileId: string; ty
   return request("/api/parent/signature", () => null, post(input));
 }
 
-/** Done, or "I know": the notice leaves the family's lists, for every child it reached. */
+/** Done: the notice leaves the family's lists, for every child it reached. */
 export function markNoticeDone(noticeId: string): Promise<Loaded<null>> {
   return request(`/api/parent/notices/${encodeURIComponent(noticeId)}/done`, () => null, post({}));
 }
@@ -541,22 +557,32 @@ async function postLeave(address: string, body: unknown, what: string): Promise<
 }
 
 /** The details the family holds the pen on for one child, with every change saved (lib/parent/details.ts). */
-export function fetchChildDetails(studentId: string): Promise<Loaded<{ today: string; signedIn: string; details: ChildDetails }>> {
-  return request(`/api/parent/children/${encodeURIComponent(studentId)}/details`, (b) => ({
+export function fetchChildDetails(studentId: string): Promise<Loaded<ChildDetailsRead>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/details`, toDetailsRead);
+}
+
+function toDetailsRead(b: Record<string, unknown>): ChildDetailsRead {
+  return {
     today: String(b.today ?? ""),
     signedIn: String(b.signedIn ?? ""),
     details: b.details as ChildDetails,
-  }));
+    confirmation: (b.confirmation ?? null) as Confirmation | null,
+    checks: Array.isArray(b.checks) ? (b.checks as DetailCheck[]) : [],
+  };
 }
+
+/** A child's details as the family's page reads them, with whether they are confirmed and the school's open checks. */
+export type ChildDetailsRead = { today: string; signedIn: string; details: ChildDetails; confirmation: Confirmation | null; checks: DetailCheck[] };
 
 /** One change to a child's details: one of the child's or a parent's, an emergency contact, or a standing health fact. */
 export type DetailChangeAsked =
   | { kind: "detail"; field: string; value: string | null; who: string; parent?: string }
   | { kind: "emergency"; position: 1 | 2; name: string; relation: string | null; phone: string | null; who: string }
-  | { kind: "health"; field: string; value: string | null; who: string };
+  | { kind: "health"; field: string; value: string | null; who: string }
+  | { kind: "confirm"; who: string; seen: string | null };
 
 /** What a change answers: saved, or refused in words naming the detail it is about. */
-export type DetailSaved = { ok: true } | { ok: false; error: string; field: string | null };
+export type DetailSaved = { ok: true; now?: ChildDetailsRead } | { ok: false; error: string; field: string | null };
 
 /**
  * Saves one change to a child's details. It applies at once (audit F-004).
@@ -567,7 +593,10 @@ export async function changeChildDetail(studentId: string, change: DetailChangeA
   try {
     const response = await fetch(`/api/parent/children/${encodeURIComponent(studentId)}/details`, { ...post(change), cache: "no-store", credentials: "same-origin" });
     const answer = (await response.json()) as Envelope;
-    if (answer?.ok === true) return { ok: true };
+    if (answer?.ok === true) {
+      const now = (answer as { now?: unknown }).now;
+      return now ? { ok: true, now: toDetailsRead(now as Record<string, unknown>) } : { ok: true };
+    }
     return { ok: false, error: typeof answer?.error === "string" ? answer.error : UNREACHABLE, field: typeof answer?.field === "string" ? answer.field : null };
   } catch (e) {
     console.error("[parent] changing a child's details failed:", e);
@@ -610,6 +639,48 @@ export function takeBackChildLeave(studentId: string, leaveId: string, backOn: s
   );
 }
 
+// ── Early collection: who may collect the child at reception (docs/early-collection.md) ──
+
+/** A parent this sign-in may name as the one changing the list. */
+export type CollectSpeaker = { id: string; name: string; relation: string | null };
+
+/** Early collection on the family's page: null `collect` while the school's rule gives the family nothing to read. */
+export type FamilyCollect = { today: string; signedIn: string; schoolId: string; collect: ChildCollect | null; speakers: CollectSpeaker[] };
+
+export function fetchChildCollect(studentId: string): Promise<Loaded<FamilyCollect>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/early-collection`, (b) => ({
+    today: String(b.today ?? ""),
+    signedIn: String(b.signedIn ?? ""),
+    schoolId: String(b.schoolId ?? ""),
+    collect: (b.collect ?? null) as ChildCollect | null,
+    speakers: Array.isArray(b.speakers) ? (b.speakers as CollectSpeaker[]) : [],
+  }));
+}
+
+/**
+ * What a change of the list answers: the child's early collection now (null: saved, read again by reloading), or the
+ * refusal and what it is about, with the list as it now stands when it changed since the page read it (#1631).
+ */
+export type CollectChanged = { ok: true; collect: ChildCollect | null } | { ok: false; error: string; field: string | null; present?: ChildCollect };
+
+/** At a school where the family keeps the list, a parent adds a person who may collect the child, or takes one off. */
+export async function changeChildCollect(
+  studentId: string,
+  change: { kind: "add"; who: string; name: string; relation: string; phone: string } | { kind: "remove"; who: string; personId: string },
+): Promise<CollectChanged> {
+  try {
+    const response = await fetch(`/api/parent/children/${encodeURIComponent(studentId)}/early-collection`, { ...post(change), cache: "no-store", credentials: "same-origin" });
+    const answer = (await response.json()) as Envelope;
+    if (answer?.ok === true) return { ok: true, collect: (answer.collect ?? null) as ChildCollect | null };
+    const refused = { ok: false as const, error: typeof answer?.error === "string" ? answer.error : UNREACHABLE, field: typeof answer?.field === "string" ? answer.field : null };
+    return answer?.present && typeof answer.present === "object" ? { ...refused, present: answer.present as ChildCollect } : refused;
+  } catch (e) {
+    console.error("[parent] changing the early collection list failed:", e);
+    // No answer at all: the change may have been saved, so the words say to look before trying again (a second Add lists the person twice).
+    return { ok: false, error: NO_ANSWER, field: null };
+  }
+}
+
 // ── Leaving the school: the family's notice that the child is leaving (docs/leaving-plan.md, Part 1) ──
 
 /** A notice the family gave, as the school holds it. */
@@ -641,6 +712,28 @@ export function tellSchoolLeaving(studentId: string, telling: { requestKey: stri
 /** Takes the family's notice back, until the office records the leaving. */
 export function takeBackLeaving(studentId: string, noticeId: string): Promise<Loaded<null>> {
   return request(`/api/parent/children/${encodeURIComponent(studentId)}/leaving/${encodeURIComponent(noticeId)}/take-back`, () => null, post({}));
+}
+
+// ── Ask for a certificate (the office plan's A3; docs/documents.md) ──
+
+/** The certificates the family can ask for about the child, by name, and what they asked for, newest first. */
+export type ChildCertificates = { certificates: string[]; requests: FamilyCertificateRequest[] };
+
+export function fetchChildCertificates(studentId: string): Promise<Loaded<ChildCertificates>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/certificates`, (b) => ({
+    certificates: Array.isArray(b.certificates) ? (b.certificates as string[]) : [],
+    requests: Array.isArray(b.requests) ? (b.requests as FamilyCertificateRequest[]) : [],
+  }));
+}
+
+/** Asks the school for a certificate: a refusal names its field, as a leave's telling does. */
+export function askForCertificate(studentId: string, ask: { requestKey: string; certificate: string; purpose: string }): Promise<LeaveTold> {
+  return postLeave(`/api/parent/children/${encodeURIComponent(studentId)}/certificates`, ask, "asking the school for a certificate");
+}
+
+/** Takes the family's request back, until the school answers it. */
+export function takeBackCertificate(studentId: string, requestId: string): Promise<Loaded<null>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/certificates/${encodeURIComponent(requestId)}/take-back`, () => null, post({}));
 }
 
 // ── My memory: the parent's own diary at each school (the memory plan, pull request 5) ──
@@ -716,4 +809,17 @@ export function sendPaid(
   paid: { way: "upi" | "bank_transfer"; reference: string; paidOn: string; months: string[]; amount: string },
 ): Promise<Loaded<{ note: string }>> {
   return request(`/api/parent/children/${encodeURIComponent(studentId)}/fees/claim`, (b) => ({ note: String(b.note ?? "") }), post(paid));
+}
+
+/** The child's years for the fee certificate for income tax, the newest first (docs/fees.md, part 9); none when the school takes fees at the office. */
+export function fetchTaxYears(studentId: string): Promise<Loaded<{ today: string; years: TaxYear[] }>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/fees/tax`, (b) => ({
+    today: typeof b.today === "string" ? b.today : "",
+    years: Array.isArray(b.years) ? (b.years as TaxYear[]) : [],
+  }));
+}
+
+/** Makes the certificate for one year, or gives the one that is still right. Printing takes a few seconds. */
+export function getTaxCertificate(studentId: string, year: number): Promise<Loaded<{ number: string }>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/fees/tax`, (b) => ({ number: String(b.number ?? "") }), post({ year }));
 }

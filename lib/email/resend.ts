@@ -44,6 +44,8 @@ export type SendEmailInput = {
   text: string;
   html?: string;
   attachments?: readonly EmailAttachment[];
+  /** Resend sends one email for a key in 24 hours (its Idempotency-Key header, read through Context7 on 23 December 2026). */
+  idempotencyKey?: string;
 };
 /** An email whose replies come back to an address of its own (an email of questions, A9). */
 export type SendTrackedEmailInput = SendEmailInput & { replyTo: string };
@@ -154,7 +156,11 @@ async function deliver(input: SendEmailInput & { replyTo?: string }): Promise<Se
   try {
     const res = await fetch(RESEND_ENDPOINT, {
       method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        ...(input.idempotencyKey ? { "Idempotency-Key": input.idempotencyKey } : {}),
+      },
       body: JSON.stringify({
         from,
         to: [input.to],

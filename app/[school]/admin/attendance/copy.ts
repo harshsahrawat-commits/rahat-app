@@ -90,11 +90,8 @@ export function attendanceRulesCopy(t: Terms = DEFAULT_TERMS) {
     remove: {
       label: "Remove",
       ariaLabel: (kind: "board" | "school", className: string) => `Remove the ${kindName[kind]} for ${className}`,
-      question: (kind: "board" | "school", className: string) =>
-        `Remove the ${kindName[kind]} for ${className}? Rahat keeps it on record as removed.`,
-      confirm: "Remove rule",
-      removing: "Removing…",
-      cancel: "Cancel",
+      what: (kind: "board" | "school", className: string) => `the ${kindName[kind]} for ${className}`,
+      note: "Rahat keeps it on record as removed.",
       removed: (className: string) => `Rule removed for ${className}.`,
     },
 

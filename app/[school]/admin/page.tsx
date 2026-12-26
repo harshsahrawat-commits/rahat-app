@@ -17,14 +17,16 @@ import { staffWaiting } from "../waiting";
 import { calendarCopy } from "./calendar/copy";
 import { DEFAULT_DOCUMENT_FONT, DOCUMENT_FONTS, isDocumentFont } from "@/lib/documents/fonts";
 import { readLetterheadSettings } from "@/lib/documents/look";
-import { ADMIN_COPY, setUpAreas } from "./copy";
+import { ADMIN_COPY, setUpGroups } from "./copy";
 import { documentsCopy } from "./documents/copy";
 import { requireAdminSchool } from "./guard";
 import { schoolWords } from "./school-words";
 import { readSetupGaps } from "./setup-gaps";
 import { CLOCK_WORDS, clockLine, clockState, clockTimes } from "@/lib/school/clock-heartbeat";
 
-// Overview: what a school sets up in Rahat, in the order it is done, with each
+// Overview: what a school sets up in Rahat, in the order it is done, in five
+// groups with headings (copy.ts, setUpGroups; audit F-254: the admin's screens
+// do not adapt, so Rahat arranges them to be easy to find), with each
 // built area's state in one line (step 3 built Session and terms, Classes and
 // Sections, Subjects and Settings; step 4a built Staff; step 4b built Who
 // teaches what; the school calendar flow built Calendar; timetable and
@@ -62,7 +64,7 @@ export default async function AdminOverview({
 
   // Plain queries, no embeds: schools and academic_sessions point at each
   // other both ways, so an embed between them would be ambiguous.
-  const [schoolRes, sessionsRes, classCountRes, subjectCountRes, staffCountRes, noSignInRes, guideRes, bookListsRes, lookRes, roomCountRes, leaveKindsRes, leaveApproversRes, departmentsRes, clockRes] = await Promise.all([
+  const [schoolRes, sessionsRes, classCountRes, subjectCountRes, staffCountRes, noSignInRes, guideRes, bookListsRes, lookRes, roomCountRes, leaveKindsRes, leaveApproversRes, departmentsRes, clockRes, groupsRes] = await Promise.all([
     supabase.from("schools").select("current_session_id").eq("id", found.id).maybeSingle(),
     supabase.from("academic_sessions").select("id, name").eq("school_id", found.id),
     supabase.from("class_levels").select("id", { count: "exact", head: true }).eq("school_id", found.id),
@@ -102,6 +104,8 @@ export default async function AdminOverview({
     supabase.from("departments").select("is_on").eq("school_id", found.id),
     // Rahat's clock: when a run last started and when one last finished all its work.
     supabase.rpc("clock_last_run", { s: found.id }),
+    // Clubs, houses and teams (docs/school-architecture.md): how many of each run.
+    supabase.from("student_groups").select("kind").eq("school_id", found.id).is("closed_on", null),
   ]);
   const currentId = readData(schoolRes)?.current_session_id ?? null;
   const sessions = readData(sessionsRes) ?? [];
@@ -117,6 +121,8 @@ export default async function AdminOverview({
   const now = new Date();
   const clock = clockState(clockTimes(readData(clockRes)), now);
   const clockWell = clock.kind === "running";
+  const groups = readData(groupsRes) ?? [];
+  const running = (kind: string) => groups.filter((g) => g.kind === kind).length;
   const guide = readData(guideRes);
   const partsWritten = guide ? GUIDE_PARTS.filter((p) => isWritten(guide[p])).length : 0;
   const classesWithLists = new Set((readData(bookListsRes) ?? []).map((r) => r.class_level_id)).size;
@@ -229,6 +235,7 @@ export default async function AdminOverview({
       parts: [status.staffCount(staffCount), ...(withoutSignIn > 0 ? [status.withoutSignIn(withoutSignIn)] : [])],
     },
     departments: { parts: [status.departmentsOn(departmentsOn, departments.length)] },
+    clubs: { parts: status.studentGroups(running("house"), running("club"), running("team")) },
     teaching: !current
       ? { parts: [status.noCurrentSession] }
       : sectionCount === 0
@@ -324,48 +331,66 @@ export default async function AdminOverview({
       <h2 className="mt-12 font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
         {copy.listTitle}
       </h2>
-      <ol className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-3">
-        {setUpAreas(terms).map((area, i) => {
-          const state = area.ready ? statusFor[area.slug] : null;
-          return (
-            <li key={area.slug}>
-              <Link
-                href={`/${found.slug}/admin/${area.slug}`}
-                className="group flex h-full flex-col bg-surface border border-border rounded-md px-5 py-4 hover:border-edge transition-colors"
-              >
-                <span className="text-[15px] text-muted uppercase tracking-[0.08em]">
-                  {copy.stepLabel(i + 1)}
-                </span>
-                <span className="mt-1 font-heading font-semibold text-text text-[22px] leading-[1.25] group-hover:underline underline-offset-4 decoration-muted">
-                  {area.title}
-                </span>
-                <span className="mt-2 text-muted text-[15px] leading-[1.5]">{area.summary}</span>
-                <span className="mt-4 text-[15px] text-text">
-                  {state ? (
-                    <>
-                      {state.parts.map((part, j) => (
-                        <span key={part}>
-                          {j > 0 ? (
-                            <>
-                              <span aria-hidden="true" className="text-muted">
-                                {" · "}
+      {setUpGroups(terms).map((group, g, groups) => {
+        // The step numbers run on across the groups: 1 to 13 in the order a
+        // school is set up.
+        const firstStep = groups.slice(0, g).reduce((n, earlier) => n + earlier.areas.length, 1);
+        return (
+          <section key={group.title} aria-labelledby={`set-up-group-${g}`}>
+            <h3
+              id={`set-up-group-${g}`}
+              className="mt-8 font-heading font-semibold text-text text-[20px] leading-[1.25]"
+            >
+              {group.title}
+            </h3>
+            <ol
+              start={firstStep}
+              className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-3"
+            >
+              {group.areas.map((area, i) => {
+                const state = area.ready ? statusFor[area.slug] : null;
+                return (
+                  <li key={area.slug}>
+                    <Link
+                      href={`/${found.slug}/admin/${area.slug}`}
+                      className="group flex h-full flex-col bg-surface border border-border rounded-md px-5 py-4 hover:border-edge transition-colors"
+                    >
+                      <span className="text-[15px] text-muted uppercase tracking-[0.08em]">
+                        {copy.stepLabel(firstStep + i)}
+                      </span>
+                      <span className="mt-1 font-heading font-semibold text-text text-[22px] leading-[1.25] group-hover:underline underline-offset-4 decoration-muted">
+                        {area.title}
+                      </span>
+                      <span className="mt-2 text-muted text-[15px] leading-[1.5]">{area.summary}</span>
+                      <span className="mt-4 text-[15px] text-text">
+                        {state ? (
+                          <>
+                            {state.parts.map((part, j) => (
+                              <span key={part}>
+                                {j > 0 ? (
+                                  <>
+                                    <span aria-hidden="true" className="text-muted">
+                                      {" · "}
+                                    </span>
+                                    <span className="sr-only">, </span>
+                                  </>
+                                ) : null}
+                                {part}
                               </span>
-                              <span className="sr-only">, </span>
-                            </>
-                          ) : null}
-                          {part}
-                        </span>
-                      ))}
-                    </>
-                  ) : (
-                    <span className="text-muted">{copy.notReady}</span>
-                  )}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ol>
+                            ))}
+                          </>
+                        ) : (
+                          <span className="text-muted">{copy.notReady}</span>
+                        )}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })}
 
       <p className={`mt-10 text-muted text-[15px] leading-[1.55] ${PROSE}`}>{copy.note}</p>
     </div>

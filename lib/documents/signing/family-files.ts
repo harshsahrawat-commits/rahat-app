@@ -23,6 +23,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { isUuid } from "@/lib/school/sessions";
 import { WORKSPACE_BUCKET } from "../rules";
 import { FAMILY_FILE_WORDS } from "../words";
+import { CLOSE_WORDS } from "@/lib/notices/closing";
 import { FAMILY_FILE_MAX_BYTES, FAMILY_FILE_TYPES, familyFileProblem, isFamilyFileType, type FamilyFileType } from "./family-file-rules";
 
 export { FAMILY_FILE_TYPES, type FamilyFileType } from "./family-file-rules";
@@ -143,6 +144,8 @@ export async function giveFamilyFile(
   const given = await db.rpc("give_notice_file", { p_notice: input.noticeId, p_student: input.studentId, p_file: fileId });
   if (given.error) {
     console.error("[family-files] giving the file failed:", given.error);
+    // Its sender closed the notice after its deadline (should-have a46).
+    if (given.error.hint === "notice_closed") return { ok: false, error: CLOSE_WORDS.errors.familyClosed };
     if (given.error.hint === "notice_file") {
       return { ok: false, error: given.error.code === "42501" ? FAMILY_FILE_WORDS.errors.notYours : FAMILY_FILE_WORDS.errors.gone };
     }

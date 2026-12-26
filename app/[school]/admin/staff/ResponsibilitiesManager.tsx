@@ -29,13 +29,15 @@ import type { Terms } from "@/lib/terms";
 import { ADMIN_COPY } from "../copy";
 import type { SectionWithLabel, StaffOption } from "../structure-reads";
 import { todayInIndia } from "../subjects/logic";
-import { ConfirmRemove, PrimaryButton, TextButton } from "../ui/buttons";
+import { PrimaryButton, TextButton } from "../ui/buttons";
 import EndOnForm from "../ui/EndOnForm";
 import { FormMessage, SelectField, TextField, WIDTH } from "../ui/fields";
 import Parts from "../ui/Parts";
 import { useSetupAction } from "../ui/useSetupAction";
 import type { ResponsibilityView } from "./ClassTeachersManager";
 import { staffCopy, type StaffCopy } from "./copy";
+import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { focusAfterDelete } from "@/components/app/focus-after-delete";
 
 export type ResponsibilityKindView = {
   code: string;
@@ -86,6 +88,9 @@ export default function ResponsibilitiesManager({
   // assignments made before.
   const offered = kinds.filter((k) => !k.archived);
 
+  /** Where one applies: its Section, Class, subject, house, club or team, whichever it has. */
+  const whereOf = (a: ResponsibilityView) => [a.sectionLabel, a.className, a.subjectName, a.studentGroupName].filter((p): p is string => Boolean(p));
+
   return (
     <section aria-labelledby="responsibilities" className="min-w-0">
       <h1 id="responsibilities" className={H1}>
@@ -126,7 +131,7 @@ export default function ResponsibilitiesManager({
                       parts={[
                         a.staffName,
                         labelOf.get(a.code) ?? a.codeLabel,
-                        ...[a.sectionLabel, a.className, a.subjectName].filter((p): p is string => Boolean(p)),
+                        ...whereOf(a),
                         a.to === null
                           ? words.list.since(dayInWords(a.from) ?? a.from)
                           : words.list.until(dayInWords(a.from) ?? a.from, dayInWords(a.to) ?? a.to),
@@ -135,7 +140,7 @@ export default function ResponsibilitiesManager({
                   </p>
                   <EndOnForm
                     label={words.list.end}
-                    ariaLabel={words.list.endAria(a.staffName, labelOf.get(a.code) ?? a.codeLabel)}
+                    ariaLabel={words.list.endAria(a.staffName, [labelOf.get(a.code) ?? a.codeLabel, ...whereOf(a)].join(", "))}
                     dateLabel={words.list.fields.endsOn}
                     confirmLabel={words.list.endConfirm}
                     pendingLabel={words.list.ending}
@@ -160,7 +165,7 @@ export default function ResponsibilitiesManager({
                       parts={[
                         a.staffName,
                         labelOf.get(a.code) ?? a.codeLabel,
-                        ...[a.sectionLabel, a.className, a.subjectName].filter((p): p is string => Boolean(p)),
+                        ...whereOf(a),
                         words.list.between(dayInWords(a.from) ?? a.from, dayInWords(a.to!) ?? a.to!),
                       ]}
                     />
@@ -347,7 +352,7 @@ function KindsList({ school, copy, kinds }: { school: string; copy: StaffCopy; k
                 kind={k}
                 onLeft={(message) => {
                   setAnnounce(message);
-                  heading.current?.focus();
+                  focusAfterDelete(heading.current);
                 }}
               />
             </li>
@@ -463,13 +468,11 @@ function KindRow({
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
       <h4 className="text-[15px] text-text">{kind.label}</h4>
-      <ConfirmRemove
+      <ConfirmDelete
         label={words.remove}
         ariaLabel={words.removeAria(kind.label)}
-        question={words.removeQuestion(kind.label)}
-        confirmLabel={words.removeConfirm}
-        pendingLabel={words.removing}
-        cancelLabel={ADMIN_COPY.common.cancel}
+        what={words.removeWhat(kind.label)}
+        note={words.removeNote}
         pending={remove.pending}
         error={remove.error}
         onConfirm={() =>

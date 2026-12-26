@@ -78,6 +78,11 @@ export async function sendTransferPackage(
   let ids: string[];
   let mail: ReturnType<typeof packageEmail>;
   try {
+    // Asked by itself: transfer_package() also answers the child's parents, who
+    // may work here without admitting this child, and only the school sends it.
+    const admits = await supabase.rpc("i_admit_child", { p_student: id });
+    if (admits.error) throw admits.error;
+    if (admits.data !== true) return { ok: false, error: SEND_ERRORS.notAllowed };
     const pkg = await supabase.rpc("transfer_package", { p_school: schoolId, p_student: id });
     if (pkg.error) {
       if (pkg.error.hint === "transfer_not_allowed" || pkg.error.code === "42501") return { ok: false, error: SEND_ERRORS.notAllowed };

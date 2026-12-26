@@ -42,6 +42,8 @@ export type ChildDocumentRow = {
   replacedBy: string | null;
   /** A report card's term, by its name ("Term II"); null for any other document. */
   term: string | null;
+  /** False only for a fee certificate for income tax that counted a payment since returned or cancelled (docs/fees.md, part 9). */
+  stands: boolean;
 };
 
 /** A form the family signed for the child, once their signed copy is finished. */
@@ -54,6 +56,20 @@ export type SignedCopyRow = {
   completedAt: string;
   /** Each signature's answer, in order: "consent" or "no_consent". */
   answers: string[];
+  /**
+   * Set for a slip the family signed in ink that the school recorded (a80,
+   * migration 20261223060000): the id is the record's, the time is when it
+   * was recorded, and the download is the slip's photo.
+   */
+  paper?: true;
+  /** On a slip signed in ink: whether the person may mark it recorded beside the wrong child (whoever recorded it, or the admin). */
+  canMarkMistake?: true;
+  /**
+   * On a slip signed in ink: a newer slip not marked a mistake stands for the
+   * family's answer instead. Only whoever may mark it a mistake is shown one,
+   * so a wrong child's slip recorded before the right one can be marked.
+   */
+  replaced?: true;
 };
 
 export type ChildDocuments = {
@@ -77,6 +93,7 @@ export function toChildDocuments(rows: readonly DocumentsRpcRow[], signedRows: r
         replaces: r.replaces ?? null,
         replacedBy: r.replaced_by ?? null,
         term: r.term ?? null,
+        stands: r.stands !== false,
       })),
     ),
   };

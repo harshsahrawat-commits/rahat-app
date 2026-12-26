@@ -47,6 +47,7 @@ import {
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readData } from "@/lib/supabase/read-guard";
+import { coverTitleOn } from "@/lib/requests/cover";
 import { isAdminRole } from "@/lib/roles";
 
 /**
@@ -195,7 +196,7 @@ export async function readOpen(
   heading?: string,
 ): Promise<HoldItem> {
   const { supabase, schoolId } = actor;
-  const select = "id, title, due_on, withdrawn_at";
+  const select = "id, title, due_on, withdrawn_at, closed_at";
   const [byGroup, bySection, byChild, aboutChild, messages] = await Promise.all([
     groupId
       ? supabase.from("notices").select(select).eq("school_id", schoolId).eq("teaching_group_id", groupId).is("withdrawn_at", null).gte("due_on", today).then(readData)
@@ -210,6 +211,8 @@ export async function readOpen(
           .eq("school_id", schoolId)
           .in("student_id", [...childIds])
           .is("withdrawn_at", null)
+          // A notice closed past its deadline (should-have a46) takes no more replies.
+          .is("closed_at", null)
           // A notice to one child may ask its family to reply, until seven days after it was sent or its deadline if
           // later (repliesCloseOn(), as reply_to_notice() holds it): keep any that could still be open.
           .or(`due_on.gte.${today},and(asks_reply.is.true,sent_at.gte.${addDays(today, -8)})`)
@@ -218,7 +221,7 @@ export async function readOpen(
     childIds.length > 0
       ? supabase
           .from("requests")
-          .select("id, title, asker_name, state, last_message_at")
+          .select("id, title, asker_name, state, last_message_at, about_on, closes_by, sent_on")
           .eq("school_id", schoolId)
           .in("about_student_id", [...childIds])
           .eq("state", "open")
@@ -227,7 +230,7 @@ export async function readOpen(
     sectionIds.length > 0
       ? supabase
           .from("requests")
-          .select("id, title, asker_name, state, last_message_at")
+          .select("id, title, asker_name, state, last_message_at, about_on, closes_by, sent_on")
           .eq("school_id", schoolId)
           .in("about_section_id", [...sectionIds])
           .eq("state", "open")
@@ -235,20 +238,28 @@ export async function readOpen(
       : [],
   ]);
   const notices = [
-    ...[...(byGroup ?? []), ...(bySection ?? [])].map((n) => ({ id: n.id, title: n.title, dueOn: n.due_on, withdrawnAt: n.withdrawn_at })),
+    ...[...(byGroup ?? []), ...(bySection ?? [])].map((n) => ({ id: n.id, title: n.title, dueOn: n.due_on, withdrawnAt: n.withdrawn_at, closedAt: n.closed_at })),
     // A child's notice that asks for a reply stays open until replies close.
     ...(byChild ?? []).map((n) => ({
       id: n.id,
       title: n.title,
       dueOn: n.due_on,
       withdrawnAt: n.withdrawn_at,
+      closedAt: n.closed_at,
       openUntil: childNoticeOpenUntil({ asksReply: n.asks_reply, sentAt: n.sent_at, dueOn: n.due_on }),
     })),
   ];
   return openItem(
     slug,
     notices,
-    [...(messages ?? []), ...(aboutChild ?? [])].map((m) => ({ id: m.id, title: m.title, askerName: m.asker_name, state: m.state, lastMessageAt: m.last_message_at })),
+    // A substitution request left open reads by its day once that day has passed, as on every screen (#753).
+    [...(messages ?? []), ...(aboutChild ?? [])].map((m) => ({
+      id: m.id,
+      title: coverTitleOn({ title: m.title, closesBy: m.closes_by === "register" ? "register" : null, aboutOn: m.about_on, sentOn: m.sent_on }, today),
+      askerName: m.asker_name,
+      state: m.state,
+      lastMessageAt: m.last_message_at,
+    })),
     today,
     heading,
     actor.seesMessages,
@@ -437,7 +448,12 @@ export async function readClassTeacherPart(viewer: ContentsViewer, slug: string,
  * A department part, for its headship or one of its jobs: the requests still open (to the department, or to the
  * job), and the jobs with what each does (every job of the department for its head, the one job for its holder).
  */
-export async function readDepartmentPart(viewer: ContentsViewer, slug: string, part: { part: "head" | "job"; ref: string; deptId: string | null }): Promise<HoldItem[]> {
+export async function readDepartmentPart(
+  viewer: ContentsViewer,
+  slug: string,
+  part: { part: "head" | "job"; ref: string; deptId: string | null },
+  today: string,
+): Promise<HoldItem[]> {
   const { supabase, schoolId } = viewer;
   const deptId = part.part === "head" ? part.ref : part.deptId;
   if (!deptId) return [];
@@ -450,7 +466,7 @@ export async function readDepartmentPart(viewer: ContentsViewer, slug: string, p
     // Only the open requests, joined to whoever they are with now, so the read never carries the department's whole history.
     supabase
       .from("requests")
-      .select("id, title, asker_name, sent_on, request_recipients!inner(request_id)")
+      .select("id, title, asker_name, sent_on, about_on, closes_by, request_recipients!inner(request_id)")
       .eq("school_id", schoolId)
       .eq("state", "open")
       .eq("request_recipients.current", true)
@@ -461,7 +477,13 @@ export async function readDepartmentPart(viewer: ContentsViewer, slug: string, p
   return [
     requestsItem(
       slug,
-      open.map((r) => ({ id: r.id, title: r.title, askerName: r.asker_name, sentOn: r.sent_on })),
+      // A substitution request moved here from a colleague who left reads by its day once that day has passed (#753).
+      open.map((r) => ({
+        id: r.id,
+        title: coverTitleOn({ title: r.title, closesBy: r.closes_by === "register" ? "register" : null, aboutOn: r.about_on, sentOn: r.sent_on }, today),
+        askerName: r.asker_name,
+        sentOn: r.sent_on,
+      })),
     ),
     jobsItem(
       part.part === "head" && dept ? dept : null,

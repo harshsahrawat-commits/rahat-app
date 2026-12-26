@@ -21,9 +21,60 @@ export type SetUpArea = {
   ready: boolean;
 };
 
-/** The set-up areas, in the order a school is set up. */
-export function setUpAreas(t: Terms): readonly SetUpArea[] {
+/** One group of School set-up: a heading over the areas that belong together. */
+export type SetUpGroup = {
+  /** The heading on the Overview and in School set-up's own menu. */
+  title: string;
+  areas: readonly SetUpArea[];
+};
+
+/**
+ * School set-up in five groups, so the admin finds each area by what it is
+ * about (audit F-254: the admin's screens are not adaptive, so Rahat arranges
+ * everything for them to find easily; F-256: arrange the set-up pages
+ * thoroughly, in simple terms). The group names and which area sits in which
+ * group live here and nowhere else: the Overview, the menu and the step
+ * numbers all follow this list, so a change of mind is one edit. Leave sits
+ * with the staff it is for, as step 7: it needs nothing from Who teaches
+ * what or the Timetable (its approvers are given on the Staff page, step 5).
+ * Clubs, houses and teams opens Your school: the groups a child belongs to
+ * across the whole school, put in the charge of staff who are added first.
+ */
+export function setUpGroups(t: Terms): readonly SetUpGroup[] {
+  const area = areasBySlug(t);
   return [
+    { title: "School year", areas: [area.session, area.calendar] },
+    { title: t.Classes, areas: [area.classes, area.subjects] },
+    { title: "Your staff", areas: [area.staff, area.departments, area.leave] },
+    { title: "Teaching", areas: [area.teaching, area.timetable, area.attendance] },
+    { title: "Your school", areas: [area.clubs, area.settings, area.documents, area.guide] },
+  ];
+}
+
+/** The set-up areas, in the order a school is set up: the groups' order, which gives each its step number. */
+export function setUpAreas(t: Terms): readonly SetUpArea[] {
+  return setUpGroups(t).flatMap((g) => g.areas);
+}
+
+type AreaSlug =
+  | "session"
+  | "calendar"
+  | "classes"
+  | "subjects"
+  | "staff"
+  | "departments"
+  | "clubs"
+  | "teaching"
+  | "timetable"
+  | "leave"
+  | "attendance"
+  | "settings"
+  | "documents"
+  | "guide";
+
+/** Every area's words, by its address. Where each one shows is setUpGroups' choice. */
+function areasBySlug(t: Terms): Record<AreaSlug, SetUpArea> {
+  const list: (SetUpArea & { slug: AreaSlug })[] = [
     {
       slug: "session",
       title: "Session and terms",
@@ -58,6 +109,12 @@ export function setUpAreas(t: Terms): readonly SetUpArea[] {
       slug: "departments",
       title: "Departments",
       summary: "The teams your school runs by, such as Finance and the Office: who is in each, its head, and its named jobs.",
+      ready: true,
+    },
+    {
+      slug: "clubs",
+      title: "Clubs, houses and teams",
+      summary: "The groups your children belong to across the school: your houses, clubs and teams, and who is in charge of each.",
       ready: true,
     },
     {
@@ -103,6 +160,7 @@ export function setUpAreas(t: Terms): readonly SetUpArea[] {
       ready: true,
     },
   ];
+  return Object.fromEntries(list.map((a) => [a.slug, a])) as Record<AreaSlug, SetUpArea>;
 }
 
 /** The area with this address, or null. */
@@ -146,6 +204,12 @@ export const ADMIN_COPY = {
       staffCount: (n: number) => (n === 1 ? "1 staff member" : `${n} staff`),
       withoutSignIn: (n: number) => `${n} without a sign-in`,
       departmentsOn: (on: number, total: number) => `${on} of ${total} ${total === 1 ? "department" : "departments"} on`,
+      studentGroups: (houses: number, clubs: number, teams: number) =>
+        [
+          houses === 1 ? "1 house" : `${houses} houses`,
+          clubs === 1 ? "1 club" : `${clubs} clubs`,
+          teams === 1 ? "1 team" : `${teams} teams`,
+        ],
       sectionsWithClassTeacher: (t: Terms, n: number, total: number) =>
         `${n} of ${total} ${total === 1 ? t.Section : t.Sections} ${total === 1 ? "has" : "have"} a Class teacher`,
       subjectsWithoutTeacher: (n: number) =>
@@ -204,7 +268,6 @@ export const ADMIN_COPY = {
     cancel: "Cancel",
     edit: "Edit",
     remove: "Remove",
-    removing: "Removing…",
     optional: "Optional",
   },
 } as const;

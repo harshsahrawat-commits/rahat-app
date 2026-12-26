@@ -25,6 +25,7 @@ import { sectionLabel } from "@/lib/school/labels";
 import { soundPattern, soundsLike, soundWords } from "@/lib/speech/heard-names";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readCount, readData } from "@/lib/supabase/read-guard";
+import type { NotConfirmedRow } from "./confirmation";
 import { OTHERS_PAGE, SEARCH_LIMIT } from "./copy";
 import { placeOf, type Place, type Stint } from "./place";
 
@@ -58,7 +59,7 @@ async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data
   return rows;
 }
 
-export type SectionCount = { id: string; label: string; count: number };
+export type SectionCount = { id: string; label: string; count: number; /** The children in it today. */ ids: string[] };
 export type ClassRow = { name: string; sections: SectionCount[] };
 
 export type Overview = {
@@ -128,7 +129,7 @@ export async function readOverview(actor: StaffActor, today: string): Promise<Ov
       row = { name, sections: [] };
       classes.push(row);
     }
-    row.sections.push({ id: s.id, label: labelOf(s)!, count: perSection.get(s.id)?.size ?? 0 });
+    row.sections.push({ id: s.id, label: labelOf(s)!, count: perSection.get(s.id)?.size ?? 0, ids: [...(perSection.get(s.id) ?? [])] });
   }
   return { registerCount, hasSession: true, classes, placedIds };
 }
@@ -321,4 +322,30 @@ export async function readOthers(
     from: start,
     children: shown.map((c) => ({ id: c.id, name: c.full_name, admissionNo: c.admission_no, place: places.get(c.id)! })),
   };
+}
+
+/** By Section, the children this person admits and those whose family has not confirmed (families_not_confirmed(), 20261222185000). */
+export async function readNotConfirmed(actor: Reader): Promise<NotConfirmedRow[]> {
+  return readData(await actor.supabase.rpc("families_not_confirmed", { p_school: actor.schoolId })) ?? [];
+}
+
+/** The first day of the school's earliest session, for sessionBegun() (./confirmation.ts). */
+export async function readEarliestStart(actor: Reader): Promise<string | null> {
+  const row = readData(
+    await actor.supabase.from("academic_sessions").select("starts_on").eq("school_id", actor.schoolId).order("starts_on", { ascending: true }).limit(1).maybeSingle(),
+  );
+  return row?.starts_on ?? null;
+}
+
+/** These children's names, in name order, a few at a time (#442). */
+export async function readNames(actor: Reader, ids: readonly string[]): Promise<{ id: string; name: string }[]> {
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += IDS_PER_READ) chunks.push(ids.slice(i, i + IDS_PER_READ));
+  const reads = await Promise.all(
+    chunks.map((chunk) => actor.supabase.from("students").select("id, full_name").eq("school_id", actor.schoolId).in("id", chunk)),
+  );
+  return reads
+    .flatMap((r) => readData(r) ?? [])
+    .map((c) => ({ id: c.id, name: c.full_name }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 }

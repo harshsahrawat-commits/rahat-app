@@ -245,6 +245,22 @@ export const FILE_SORT_MODEL = DEFAULT_MODEL;
 export const FILE_SORT_EFFORT = "medium";
 
 /**
+ * The model that works out which child a teacher meant by a name the speech
+ * service wrote wrongly (lib/speech/meant.ts). The owner chose Opus 5.5 on
+ * 22 December 2026 from the test on the bank of names (`npm run
+ * heard-names:bank`): 98 of 100 right and no wrong child, against 94 for
+ * Sonnet 5.5 and Haiku 5.5. The choice switches nothing on: HEARD_NAMES stays
+ * off until the owner says so.
+ */
+export const HEARD_NAME_MODEL: string = "claude-opus-5-5";
+
+/** Sent with HEARD_NAME_MODEL. "low", as in that test: the teacher is looking at the line, and the answer is a number or two. */
+export const HEARD_NAME_EFFORT: "low" | "medium" | "high" = "low";
+
+/** The models the test compares, each at "low": the 5.5 generation alone (the owner, 22 December 2026). */
+export const HEARD_NAME_CANDIDATES = ["claude-haiku-5-5", DEFAULT_MODEL, "claude-opus-5-5"] as const;
+
+/**
  * US dollars per million tokens in and out, for the cost the by-hand checks
  * report (the same overview, 3 November 2026; Haiku 5.5's price is for
  * prompts of 100,000 tokens or fewer, which every Rahat reading is).
