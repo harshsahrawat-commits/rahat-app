@@ -11236,8 +11236,8 @@
     "Heading 'House points', the way back to Clubs, houses and teams, and a line saying who sees what: the admin and the principal every house, whoever is in charge of a house and its families that house's total alone",
     "'Points in 2026-27': a card for each house that runs, by name and never by rank, with a spot in its colour and its total, 0 before it has any",
     "'Add points': a box for each house ('Fill in only the houses that earned some. To take points off, write a minus first, like -5.'), 'What for' (optional) and 'Day' (today unless changed; an earlier day of this session may be chosen)",
-    "'Points given': every entry of this session, the newest first, with its day, house, '+20' or '\u22125' and what it was for, and 'Take back'; one taken back is struck through with 'Taken back on 22 December 2026', and a house closed since says '(closed)'. The newest 100, with 'Show all' when there are more. 'No points yet this year.' before the first",
-    "Confirmations ('Saved: Nilgiri \u22125 and Udaigiri +20.', 'Udaigiri +100 taken back.') and refusals in plain words, such as 'A whole number up to 1000, or a minus for points off.' under the box, 'Write the points of at least one house.' or 'Choose a day of this session, up to today.'",
+    "'Points given': every entry of this session, the newest first, with its day, house, '+20' or '\u22125' and what it was for (on a line of its own where the list is narrow), and 'Take back'; one taken back is struck through with 'Taken back on 22 December 2026', and a house closed since says '(closed)'. The newest 100, with 'Show all' when there are more. 'No points yet this year.' before the first",
+    "Confirmations ('Saved: Nilgiri \u22125 and Udaigiri +20.', 'Udaigiri +100 taken back.') and refusals in plain words, such as 'A whole number up to 1000, or a minus for points off.' under the box, 'Write the points of at least one house.' or 'Choose a day of this session, up to today.' A save changed after an answer that was lost: 'Your last save was kept, as Points given shows, so its boxes are empty again. This one was not kept. Save again with what is still missing.', and if its points were taken back since, 'Your last save was kept and then taken back, as Points given shows. This one was not kept. Save again to give these points.'",
     "Before there is anything to give: 'Your school has no houses yet.' or 'Your school has no session running yet.', each with a link to the page that adds it; '2027-28 begins on 1 April 2027. You can add points from that day.' until the session begins",
     "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
@@ -11252,7 +11252,7 @@
      "label": "Take back, then Take back",
      "does": "After asking, 'Take back Udaigiri +100? It no longer counts. It stays in this list, marked as taken back.', stops an entry written by mistake from counting",
      "calls": "app/actions/setup-clubs.takeBackHousePoints",
-     "at": "app/[school]/admin/clubs/points/PointsManager.tsx:273"
+     "at": "app/[school]/admin/clubs/points/PointsManager.tsx:281"
     }
    ],
    "leadsTo": [
@@ -11445,7 +11445,7 @@
    "shows": [
     "Heading 'Club choices', the way back to Clubs, houses and teams, and a line saying what the page is for",
     "'Ask families', with 'Every family sees these clubs in Rahat at once, and gives each child a first, a second and a third choice until the end of the last day.': the clubs on offer, every one that has both lines ticked; 'Not ready: Music and Robotics. Write About and Learning for each below.'; 'Last day' with the day in words beside it; 'Giving places', with 'Fair draw' (and its box 'Take turns'), 'First come' and 'School decides', each with a line saying what it does, starting from what the school used last; and 'The last places were given on 12 April 2026.' once an earlier choice was finished. With no club ready: 'Write About and Learning for a club below, then ask the families here.'",
-    "While families are asked, 'Families are choosing' ('Choosing is over' after the last day) in its place: 'Until the end of Tuesday, 5 January. 2 of 3 children's families have answered. 1 child's family isn't on Rahat yet.', how the places will be given ('Places go by a fair draw.'), and a table of the clubs on offer with 'Places', 'First choice', 'Second choice', 'Third choice' and 'In it now', and 'Closed' beside one closed since. Once the draw is made: 'The draw was made on 6 January 2027, so no family can choose any more.' in its place, and no 'Change day'",
+    "While families are asked, 'Families are choosing' ('Choosing is over' after the last day) in its place: 'Until the end of Tuesday, 5 January 2027. 2 of 3 children's families have answered. 1 child's family isn't on Rahat yet.', how the places will be given ('Places go by a fair draw.'), and a table of the clubs on offer with 'Places', 'First choice', 'Second choice', 'Third choice' and 'In it now', and 'Closed' beside one closed since. Once the draw is made: 'The draw was made on 6 January 2027, so no family can choose any more.' in its place, and no 'Change day'",
     "'Not answered \u00b7 1' under it opens the children whose families have not answered, by Section, with '(not on Rahat)' after a child none of whose family is on Rahat",
     "After the last day, 'Give places' under it, until they are given",
     "Beside the box or the button, in plain words: 'Choose today or a later day.', 'Tick at least one club.', 'Families are already being asked. Reload the page.'",
@@ -11466,13 +11466,13 @@
      "label": "Change day, then Save",
      "does": "Gives families another last day, also after the first one is over, until the draw is made",
      "calls": "app/actions/setup-club-choices.moveClubRound",
-     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:370"
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:371"
     },
     {
      "label": "Stop asking",
      "does": "Asks first ('Stop asking? Families can no longer choose, and the choices made so far can't be used after this. Every child stays in the clubs they are in. To give places by choice, you would ask every family again.'; after the last day 'Stop without giving the places? \u2026'), then takes the question away from every family, for good",
      "calls": "app/actions/setup-club-choices.stopClubRound",
-     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:330"
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:331"
     },
     {
      "label": "Edit, then Save",
@@ -11600,7 +11600,7 @@
      "label": "Give places",
      "to": "/[school]/admin/clubs/choices/places",
      "when": "families were asked and the last day is over",
-     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:303"
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:304"
     },
     {
      "label": "Add your clubs first",
@@ -11683,13 +11683,19 @@
      "label": "Draw now, twice",
      "does": "Asks first ('Make the draw? It is made only once, and no family can choose after it.'), then puts the children whose families chose in one random order, and the page shows the list",
      "calls": "app/actions/setup-club-choices.drawClubRound",
-     "at": "app/[school]/admin/clubs/choices/places/DrawNow.tsx:37"
+     "at": "app/[school]/admin/clubs/choices/places/DrawNow.tsx:40"
+    },
+    {
+     "label": "Undo, twice",
+     "does": "Asks first ('Undo? All 2 children you changed go back to how this list began.'), then takes back every change made by hand, the ones kept in this browser too",
+     "calls": null,
+     "at": "app/[school]/admin/clubs/choices/places/PlacesManager.tsx:200"
     },
     {
      "label": "Give places, then Give now",
      "does": "Asks first ('412 children get a club, and 3 have no place. Their families read it in Rahat at once. Places are given only once; later changes are made on each club's own page.'), then saves the whole list or none of it, and opens Club choices; a list opened before families were given another day is refused, 'Families were given another day after you opened this page, so this list may be old. Reload the page.'",
      "calls": "app/actions/setup-club-choices.placeClubChildren",
-     "at": "app/[school]/admin/clubs/choices/places/PlacesManager.tsx:189"
+     "at": "app/[school]/admin/clubs/choices/places/PlacesManager.tsx:211"
     }
    ],
    "leadsTo": [

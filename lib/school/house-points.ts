@@ -13,10 +13,11 @@ export const HOUSE_POINTS_REASON_MAX = 120;
 /**
  * What was typed beside a house: a whole number, below 0 to take points off;
  * null for an empty box or a 0, which gives that house nothing; "wrong" for
- * anything else.
+ * anything else. A space counts only round the number and after its sign:
+ * "20 5" is no 205.
  */
 export function typedPoints(typed: string): number | null | "wrong" {
-  const text = typed.replace(/\s/g, "").replace(/^[−–]/, "-");
+  const text = typed.trim().replace(/^[−–]/, "-").replace(/^([+-])\s+/, "$1");
   if (text === "") return null;
   if (!/^[+-]?\d+$/.test(text)) return "wrong";
   const points = Number(text);

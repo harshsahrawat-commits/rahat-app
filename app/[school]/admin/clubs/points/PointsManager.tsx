@@ -71,7 +71,7 @@ export default function PointsManager({
 
       <div className="mt-10 grid items-start gap-x-12 gap-y-10 @min-[60rem]:grid-cols-[25rem_minmax(0,1fr)]">
         {houses.length > 0 ? <AddPoints school={school} copy={copy} session={session} houses={houses} /> : null}
-        <section aria-labelledby="given" className="min-w-0">
+        <section aria-labelledby="given" className="@container min-w-0">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-border pb-3">
             <h2 ref={given} id="given" tabIndex={-1} className={H2}>
               {copy.given}
@@ -124,7 +124,7 @@ function AddPoints({ school, copy, session, houses }: { school: string; copy: Po
   const [field, setField] = useState<SetupField | null>(null);
   /** The houses whose box held something that is no number of points when Save was pressed. */
   const [wrong, setWrong] = useState<readonly string[]>([]);
-  /** This save's own key, kept until Rahat has answered that it was saved, so one sent again counts once. */
+  /** This save's own key, kept until Rahat has said what it holds of it, so one sent again counts once. */
   const key = useRef<string | null>(null);
   const idBase = useId();
   const errorFor = (at: SetupField) => (field === at ? action.error : null);
@@ -148,7 +148,12 @@ function AddPoints({ school, copy, session, houses }: { school: string; copy: Po
     action.run(
       async () => {
         const result = await giveHousePoints(school, { points, key: saveKey, reason, on });
-        if (result.ok || result.error === clubsCopy().errors.pointsSaved) key.current = null;
+        if (result.ok) key.current = null;
+        else if ("kept" in result) {
+          // An earlier sending was kept and its answer lost: the houses that have their points leave the form with its key.
+          key.current = null;
+          setTyped((all) => Object.fromEntries(Object.entries(all).filter(([house]) => !result.kept.includes(house))));
+        }
         if (!result.ok) setField(result.field ?? null);
         return result;
       },
@@ -246,7 +251,10 @@ function EntryRow({ school, copy, entry: e, onTaken }: { school: string; copy: P
   const back = e.takenBackOn !== null;
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-      <p className={`grid min-w-0 flex-1 basis-[30rem] grid-cols-[10rem_minmax(7rem,12rem)_4.5rem_minmax(0,1fr)] items-baseline gap-x-4 text-[15px] ${back ? "text-muted" : "text-text"}`}>
+      {/* Beside the form the list is narrow: what the points were for then has a line of its own, under the house. */}
+      <p
+        className={`grid min-w-0 flex-1 basis-[18rem] grid-cols-[8.5rem_minmax(0,1fr)_4.5rem] items-baseline gap-x-4 gap-y-0.5 text-[15px] @min-[48rem]:basis-[30rem] @min-[48rem]:grid-cols-[10rem_minmax(7rem,12rem)_4.5rem_minmax(0,1fr)] ${back ? "text-muted" : "text-text"}`}
+      >
         <span className="text-muted">{day(e.on)}</span>
         <span className="min-w-0 break-words">
           {e.house.colour ? <ColourSpot colour={e.house.colour} quiet /> : null}
@@ -254,7 +262,7 @@ function EntryRow({ school, copy, entry: e, onTaken }: { school: string; copy: P
           {e.house.closed ? <span className="text-muted"> ({copy.closed})</span> : null}
         </span>
         <span className={`text-right font-medium tabular-nums ${back ? "line-through" : ""}`}>{points}</span>
-        <span className="min-w-0 break-words">{e.reason}</span>
+        {e.reason ? <span className="col-span-2 col-start-2 min-w-0 break-words @min-[48rem]:col-span-1 @min-[48rem]:col-start-auto">{e.reason}</span> : null}
       </p>
       {back ? (
         <p className="flex min-h-[44px] items-center text-[15px] text-muted">{words.on(day(e.takenBackOn!))}</p>

@@ -2,7 +2,10 @@
 
 /**
  * Asks once more before what can't be done twice on Club places: making the
- * draw, and giving the places. Cancel has the focus, and Escape cancels too.
+ * draw, giving the places, and undoing every change made by hand. Cancel has
+ * the focus, and Escape cancels too; the button that opened it then takes the
+ * focus back as it is drawn again (its own `autoFocus`), so nobody who works by
+ * keyboard starts from the top of the page.
  */
 
 import { ADMIN_COPY } from "../../../copy";

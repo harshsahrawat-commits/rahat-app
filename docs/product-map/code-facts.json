@@ -7105,7 +7105,7 @@
      "kind": "link",
      "written": "/${school}/admin/clubs/choices/places",
      "pattern": "/*/admin/clubs/choices/places",
-     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:303",
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:304",
      "from": "screen",
      "targets": [
       "/[school]/admin/clubs/choices/places"
@@ -8153,7 +8153,7 @@
      "kind": "assign",
      "written": "/${school}/admin/clubs/choices",
      "pattern": "/*/admin/clubs/choices",
-     "at": "app/[school]/admin/clubs/choices/places/PlacesManager.tsx:193",
+     "at": "app/[school]/admin/clubs/choices/places/PlacesManager.tsx:215",
      "from": "screen",
      "targets": [
       "/[school]/admin/clubs/choices"
@@ -9086,7 +9086,7 @@
     },
     {
      "action": "setup-club-choices.placeClubChildren",
-     "at": "app/[school]/admin/clubs/choices/places/PlacesManager.tsx:20",
+     "at": "app/[school]/admin/clubs/choices/places/PlacesManager.tsx:21",
      "from": "screen"
     },
     {

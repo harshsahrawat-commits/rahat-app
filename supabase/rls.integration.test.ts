@@ -96,6 +96,8 @@ import { coverCopy } from "../app/[school]/cover/copy";
 import { DEFAULT_TERMS } from "../lib/terms";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { housesOn } from "../lib/school/house-places";
+import { choosingIsOver, isLastDay } from "../lib/school/club-choices";
+import { clubsAfter, placesToSave, whichChoice, type Places } from "../lib/school/club-places";
 import { HOUSE_POINTS_MAX, HOUSE_POINTS_REASON_MAX, typedPoints } from "../lib/school/house-points";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
@@ -70536,6 +70538,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           };
           for (const [what, params] of Object.entries(changed)) expect(await hintFrom(GIVE, params), what).toBe("house_points_saved");
           expect(await totals()).toEqual({ Udaigiri: 20, Nilgiri: 10 });
+          // What the refused save asks for, to empty the boxes of the houses that have their points: this school's alone.
+          const kept = async () =>
+            (await client.query<{ group_id: string }>("select group_id from house_points where request_key = $1 and taken_back_at is null", [key])).rows.map((r) => r.group_id).sort();
+          expect(await kept()).toEqual([w.udaigiri, w.nilgiri].sort());
           // Nilgiri closes; the same save still has its first answer.
           await client.query("update student_groups set closed_on = current_date where id = $1", [w.nilgiri]);
           expect(await save()).toBe(2);
@@ -70544,6 +70550,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // Taken back since, the 20 no longer counts, so the same save is not told that it was kept.
           await client.query(TAKE_BACK, [await lastEntry(w.udaigiri, 20)]);
           expect(await hintFrom(GIVE, await quiz([[w.udaigiri, 20], [w.nilgiri, 10]]))).toBe("house_points_saved");
+          expect(await kept()).toEqual([w.nilgiri]);
           expect(await totals()).toEqual({ Udaigiri: 25 });
         });
       });
@@ -71000,6 +71007,29 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("yesterday, today and tomorrow: the admin's page takes the last day the database takes, for asking and for moving it, and says that choosing is over exactly when no family can choose any more", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const [yesterday, today, tomorrow] = [await day(-1), await day(0), await day(1)];
+          expect(todayInIndia()).toBe(today);
+          const onThePage = (on: string) => (isLastDay(on, today) ? "no error" : "club_round_day");
+          for (const on of [yesterday, today, tomorrow]) {
+            expect(await hintFrom(ASK, [S1, [c.chess], on]), `asked until ${on}`).toBe(onThePage(on));
+            if (isLastDay(on, today)) await client.query("select stop_club_round(id) from club_choice_rounds where school_id = $1 and stopped_at is null", [S1]);
+          }
+          const round = await ask([c.chess], tomorrow);
+          for (const on of [yesterday, today, tomorrow]) expect(await hintFrom(MOVE, [round, on]), `moved to ${on}`).toBe(onThePage(on));
+          for (const [on, over] of [[yesterday, true], [today, false], [tomorrow, false]] as const) {
+            await as(null);
+            await client.query("update club_choice_rounds set last_day = $2 where id = $1", [round, on]);
+            await as(GPAR);
+            expect(await hintFrom(CHOOSE, [round, s.stuPriA, [c.chess]]), `chosen when the last day is ${on}`).toBe(over ? "club_choices_closed" : "no error");
+            expect((await offeredTo(s.stuPriA)).length, `offered when the last day is ${on}`).toBe(over ? 0 : 1);
+            expect(choosingIsOver(on, today), on).toBe(over);
+          }
+        });
+      });
+
       it("after the last day no family chooses any more, until the admin gives more days; a choice the admin stopped is gone from the family's page and can be asked again", async () => {
         await inTx(async (as) => {
           const c = await clubsOf(as);
@@ -71096,6 +71126,60 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await change(joins(c.robotics, s.stuSec));
           await as(GPAR3);
           expect(await news(s.stuSec)).toEqual([]);
+        });
+      });
+
+      it("tomorrow, today and yesterday as the last day: the clubs wait for their places on the admin's page exactly when the database lets the draw be made and the places be given", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const round = await ask([c.chess], await day(1));
+          for (const [on, over] of [[await day(1), false], [await day(0), false], [await day(-1), true]] as const) {
+            await as(null);
+            await client.query("update club_choice_rounds set last_day = $2 where id = $1", [round, on]);
+            await as(ADM);
+            expect(choosingIsOver(on, todayInIndia()), on).toBe(over);
+            expect(await hintFrom(PLACE, [round, "[]"]), `given when the last day is ${on}`).toBe(over ? "club_round_undrawn" : "club_round_early");
+            expect(await hintFrom(DRAW, [round]), `drawn when the last day is ${on}`).toBe(over ? "no error" : "club_round_early");
+          }
+        });
+      });
+
+      it("each child ends up in the clubs Club places said before the save, with the choice it said: Aarav moved to Music by hand, Kabir left without a place, and Meera, whose family never answered, keeping her two clubs or given one", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          await as(null);
+          await placeSince(c.chess, s.stuPriA, 30);
+          for (const club of [c.chess, c.music]) await placeSince(club, s.stuPriB, 30);
+          await placeSince(c.robotics, s.stuSec, 30);
+          await client.query("update student_guardians set confirmed_at = now(), confirmed_by = $1 where id = $2", [GPAR3, s.sgSecPending]);
+          await as(ADM);
+          const round = await ask([c.chess, c.robotics, c.music], await day(3));
+          await as(GPAR);
+          await client.query(CHOOSE, [round, s.stuPriA, [c.robotics, c.music, c.chess]]);
+          await as(GPAR3);
+          await client.query(CHOOSE, [round, s.stuSec, [c.robotics, c.chess, c.music]]);
+          await drawAfter(as, round);
+          const before = [...(await listOf(round)).values()]
+            .filter((r) => [s.stuPriA, s.stuPriB, s.stuSec].includes(r.student_id))
+            .map((r) => ({ id: r.student_id, name: "", admissionNo: null, section: null, onRahat: true, offered: r.offered, clubs: r.clubs, answered: r.answered, nowIn: r.now_in, turn: r.turn }));
+          expect(before).toHaveLength(3);
+          const nameOf = new Map([[c.chess, "Chess Club"], [c.robotics, "Robotics"], [c.music, "Music"]]);
+          const lists: Places[] = [
+            { [s.stuPriA]: c.music, [s.stuSec]: null },
+            { [s.stuPriA]: null, [s.stuSec]: c.chess, [s.stuPriB]: c.robotics },
+          ];
+          for (const [i, places] of lists.entries()) {
+            await client.query("savepoint before_places");
+            await client.query(PLACE, [round, JSON.stringify(placesToSave(places))]);
+            const given = await listOf(round);
+            for (const child of before) {
+              const said = clubsAfter(child, places);
+              expect((await clubsNow(child.id)).sort(), `list ${i + 1}, ${child.id}`).toEqual(said.map((id) => nameOf.get(id)).sort());
+              const place = places[child.id];
+              if (place) expect(given.get(child.id)?.choice, `list ${i + 1}, ${child.id}`).toBe(whichChoice(child, place));
+            }
+            await client.query("rollback to savepoint before_places");
+          }
         });
       });
 
