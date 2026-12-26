@@ -45,6 +45,7 @@ import { seesFullHealth } from "../lib/school/health-readers";
 import { oneClassNamed } from "../lib/school/presets";
 import {
   CLASS_WORDS,
+  DEFAULT_SETTINGS,
   SECTION_WORDS,
   SETTING_KEYS,
   isValidSettingValue,
@@ -58,7 +59,7 @@ import { dueByAsk } from "../lib/parent/confirmation";
 import { confirmationBox, sessionBegun } from "../app/[school]/students/confirmation";
 import { claimLines, linesPaise } from "../lib/parent/fees";
 import { upiPayeeFrom } from "../lib/fees/upi";
-import { daysOver } from "../lib/leaving/leaver-days";
+import { daysOver, familyReadsUntil } from "../lib/leaving/leaver-days";
 import { emptiesTheLists } from "../lib/early-collection/collect";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY, standingSlips, type SlipRow } from "../lib/documents/signing/notice-forms";
@@ -2471,6 +2472,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         1,
         90,
         91,
+        // A family's days after their child's last day: 365 and 366 (20261223140000).
+        365,
+        366,
         // Who may collect a child early (20261222210000).
         "parents_only",
         "family_list",
@@ -20277,6 +20281,106 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(await left()).toBe(0);
             expect(one(await client.query<{ n: number }>("select count(*)::int as n from personal_memory where owner_user_id = $1 and school_id = $2 and side = 'staff'", [GPAR, S1])).n).toBe(1);
             expect(await due()).toEqual([]);
+          }
+        });
+      }
+    });
+
+    it("Sunrise School keeps families 30 days: Aarav's parents' diary there is kept on the 36th day after his last day and goes on the 37th, seven days after their 30 days (#1187)", async () => {
+      const due = () =>
+        asClock(async () =>
+          (await client.query<{ school_id: string; owner_user_id: string; entries: number }>("select * from memory_family_leavers_due()")).rows,
+        );
+      for (const [daysAgo, goes] of [[36, false], [37, true]] as const) {
+        await inTx(async (as) => {
+          await as(GPAR);
+          await client.query("select remember($1, $2, 'parent', 'note', 'Pack his sports shoes on Fridays.', null) as id", [S1, randomUUID()]);
+          await as(null);
+          await client.query("insert into school_settings (school_id, key, value) values ($1, 'family_leaver_access_days', '30'::jsonb)", [S1]);
+          // The school chose 30 long ago, not today (a change today holds the diary seven days; the next test).
+          await client.query("set local session_replication_role = replica");
+          await client.query("update school_settings set updated_at = now() - interval '60 days' where school_id = $1 and key = 'family_leaver_access_days'", [S1]);
+          await client.query("set local session_replication_role = origin");
+          await as(OFF);
+          await client.query("select withdraw_student($1, (now() at time zone 'Asia/Kolkata')::date - $2::integer, 'Moving to Pune')", [s.stuPriA, daysAgo]);
+          await as(null);
+          if (!goes) {
+            expect(await due(), `${daysAgo} days after`).toEqual([]);
+            expect(await asClock(() => hintFrom("select memory_remove_family_leaver($1, $2)", [S1, GPAR]))).toBe("memory_not_due");
+          } else {
+            expect(await due(), `${daysAgo} days after`).toEqual([{ school_id: S1, owner_user_id: GPAR, entries: 1 }]);
+            expect(one(await asClock(() => client.query<{ n: number }>("select memory_remove_family_leaver($1, $2) as n", [S1, GPAR]))).n).toBe(1);
+          }
+        });
+      }
+    });
+
+    it("Sunrise School's admin types 3 days for families in place of 30 by mistake: Aarav's parents, whose son left 40 days ago, lose their way in at once, but their diary is kept until the 3 has stood seven days, and 90 put back the same day lets them in again (#1187)", async () => {
+      const due = () =>
+        asClock(async () =>
+          (await client.query<{ school_id: string; owner_user_id: string; entries: number }>("select * from memory_family_leavers_due()")).rows,
+        );
+      const changedDaysAgo = async (days: number) => {
+        await client.query("set local session_replication_role = replica");
+        await client.query(
+          "update school_settings set updated_at = now() - make_interval(days => $2) where school_id = $1 and key = 'family_leaver_access_days'",
+          [S1, days],
+        );
+        await client.query("set local session_replication_role = origin");
+      };
+      const windowOpen = async () =>
+        one(await client.query<{ open: boolean }>("select public.family_window_open($1, $2) as open", [S1, s.stuPriA])).open;
+      for (const [changed, goes] of [[0, false], [6, false], [7, true]] as const) {
+        await inTx(async (as) => {
+          await as(GPAR);
+          await client.query("select remember($1, $2, 'parent', 'note', 'Pack his sports shoes on Fridays.', null) as id", [S1, randomUUID()]);
+          await as(OFF);
+          await client.query("select withdraw_student($1, (now() at time zone 'Asia/Kolkata')::date - 40, 'Moving to Pune')", [s.stuPriA]);
+          await as(null);
+          await client.query("insert into school_settings (school_id, key, value) values ($1, 'family_leaver_access_days', '3'::jsonb)", [S1]);
+          await changedDaysAgo(changed);
+          expect(await windowOpen(), `3 days, changed ${changed} days ago`).toBe(false);
+          if (!goes) {
+            expect(await due(), `changed ${changed} days ago`).toEqual([]);
+            expect(await asClock(() => hintFrom("select memory_remove_family_leaver($1, $2)", [S1, GPAR]))).toBe("memory_not_due");
+          } else {
+            expect(await due(), `changed ${changed} days ago`).toEqual([{ school_id: S1, owner_user_id: GPAR, entries: 1 }]);
+          }
+          if (changed === 0) {
+            await client.query("update school_settings set value = '90'::jsonb where school_id = $1 and key = 'family_leaver_access_days'", [S1]);
+            expect(await windowOpen(), "90 put back").toBe(true);
+            expect(await due(), "90 put back").toEqual([]);
+          }
+        });
+      }
+    });
+
+    it("Sunrise School chose 3 days for families today while Green Valley School chose none: Green Valley's family still reads their son 40 days after his last day, and their diary there is kept on the 96th day and goes on the 97th, not held by Sunrise's change (#1572 review)", async () => {
+      const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+      const dueAtGreenValley = async () =>
+        (
+          await asClock(async () =>
+            (await client.query<{ school_id: string; owner_user_id: string; entries: number }>("select * from memory_family_leavers_due()")).rows,
+          )
+        ).filter((r) => r.school_id === S2);
+      for (const [daysAgo, open, goes] of [[40, true, false], [96, false, false], [97, false, true]] as const) {
+        await inTx(async (as) => {
+          await as(GPAR2);
+          await client.query("select remember($1, $2, 'parent', 'note', 'Pack his sports shoes on Fridays.', null) as id", [S2, randomUUID()]);
+          await as(null);
+          // Sunrise School (S1) changes its number today; Green Valley (S2) never chose one.
+          await client.query("insert into school_settings (school_id, key, value) values ($1, 'family_leaver_access_days', '3'::jsonb)", [S1]);
+          await client.query(`update enrollments set valid_to = ${TODAY} - $2::integer, status = 'withdrawn' where student_id = $1 and valid_to is null`, [s.stuS2, daysAgo]);
+          await client.query(`update student_admissions set left_on = ${TODAY} - $2::integer, leaving_reason = 'Moving to Pune' where student_id = $1`, [s.stuS2, daysAgo]);
+          expect(
+            one(await client.query<{ open: boolean }>("select public.family_window_open($1, $2) as open", [S2, s.stuS2])).open,
+            `${daysAgo} days after`,
+          ).toBe(open);
+          if (!goes) {
+            expect(await dueAtGreenValley(), `${daysAgo} days after`).toEqual([]);
+          } else {
+            expect(await dueAtGreenValley(), `${daysAgo} days after`).toEqual([{ school_id: S2, owner_user_id: GPAR2, entries: 1 }]);
+            expect(one(await asClock(() => client.query<{ n: number }>("select memory_remove_family_leaver($1, $2) as n", [S2, GPAR2]))).n).toBe(1);
           }
         });
       }
@@ -54797,6 +54901,111 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await hintFrom("select remind_notice($1)", [notice]), `${daysAgo} days after`).toBe(hint);
         });
       }
+    });
+
+    // #1187 (Harsh, 2 December 2026): each school chooses how many days a
+    // family keeps after their child's last day; Sunrise School (S1 here)
+    // chooses 30. Aarav's real last day is Tuesday 15 December 2026, so the
+    // 30th day after it is Thursday 14 January 2027.
+    /** Inside inTx: the school's number of days for families, as School set-up's box stores it (a JSON value such as 30 or 30.0). */
+    const familiesKeep = async (as: (uid: string | null) => Promise<void>, stored: string) => {
+      await as(null);
+      await client.query(
+        `insert into school_settings (school_id, key, value) values ($1, 'family_leaver_access_days', $2::jsonb)
+         on conflict (school_id, key) do update set value = excluded.value`,
+        [S1, stored],
+      );
+    };
+    const askTheOffice = () =>
+      hintFrom(
+        "select * from send_request($1, gen_random_uuid(), 'parent', 'office', null, 'question', 'His transfer certificate', 'When is it ready?', $2, null, null, null, null, false)",
+        [S1, s.stuPriA],
+      );
+
+    it("Sunrise School keeps families 30 days: on Thursday 14 January, the 30th day after Aarav's last day, his parents still find him, read his record and write to the office, and their list says they read him until that day (#1187)", async () => {
+      await inTx(async (as) => {
+        await somethingToRead(as);
+        await familiesKeep(as, "30");
+        await aaravLeft(as, 30);
+        await as(GPAR);
+        const read = await whatHisParentsRead();
+        expect(read).toMatchObject({ listed: true, record: 1, childRecord: 1, mayRead: 1, notices: 1, links: 1 });
+        expect(read.attendance).toBeGreaterThan(0);
+        const row = one(
+          await client.query<{ last_day: string; reads_until: string; at_school: boolean }>(
+            "select last_day::text, reads_until::text, at_school from parent_children_display() where student_id = $1",
+            [s.stuPriA],
+          ),
+        );
+        expect(row).toEqual({ last_day: await dayIs(-30), reads_until: await dayIs(0), at_school: false });
+        expect(await askTheOffice()).toBe("no error");
+      });
+    });
+
+    it("the office's page tells the same last day of Aarav's family's Documents as the database: Sunrise's 30 days, a school that chose nothing (90) and one that keeps none, on the last day the family reads him and the day after (#1572 review)", async () => {
+      for (const [stored, daysAgo] of [[null, 90], [null, 91], ["30", 30], ["30", 31], ["0", 0], ["0", 1]] as const) {
+        await inTx(async (as) => {
+          if (stored !== null) await familiesKeep(as, stored);
+          await aaravLeft(as, daysAgo);
+          const lastDay = await dayIs(-daysAgo);
+          const today = await dayIs(0);
+          const days = stored === null ? DEFAULT_SETTINGS.familyLeaverAccessDays : Number(stored);
+          await as(null);
+          const open = one(await client.query<{ open: boolean }>("select public.family_window_open($1, $2) as open", [S1, s.stuPriA])).open;
+          const label = `${stored ?? "nothing chosen"}, ${daysAgo} days after`;
+          expect(daysOver(lastDay, days, today), label).toBe(!open);
+          await as(GPAR);
+          const rows = (
+            await client.query<{ reads_until: string }>("select reads_until::text from parent_children_display() where student_id = $1", [s.stuPriA])
+          ).rows;
+          expect(rows, label).toEqual(open ? [{ reads_until: familyReadsUntil(lastDay, days) }] : []);
+        });
+      }
+    });
+
+    it("Sunrise School keeps families 30 days: from Friday 15 January Aarav's parents no longer see him, his record, attendance or notices, nor write about him, though the 90 days of a school that chose nothing are not over (#1187)", async () => {
+      await inTx(async (as) => {
+        await somethingToRead(as);
+        await familiesKeep(as, "30");
+        await aaravLeft(as, 31);
+        await as(GPAR);
+        expect(await whatHisParentsRead()).toEqual({
+          listed: false, record: 0, childRecord: 0, mayRead: 0, attendance: 0, documents: 0, notices: 0, links: 0,
+        });
+        expect(await offered()).toEqual([]);
+        expect(await askTheOffice()).toBe("request_not_parent");
+      });
+    });
+
+    it("a school that keeps families no days: Aarav's parents read him on his last day, Tuesday 15 December, and not from Wednesday 16 December (#1187)", async () => {
+      for (const [daysAgo, listed] of [[0, true], [1, false]] as const) {
+        await inTx(async (as) => {
+          await familiesKeep(as, "0");
+          await aaravLeft(as, daysAgo);
+          await as(GPAR);
+          expect((await whatHisParentsRead()).listed, `${daysAgo} days after`).toBe(listed);
+        });
+      }
+    });
+
+    it("Sunrise School's 30 days stored as 30.0 still mean 30 days: Aarav's parents read him on 14 January and not on 15 January (#1187, #1358)", async () => {
+      for (const [daysAgo, listed] of [[30, true], [31, false]] as const) {
+        await inTx(async (as) => {
+          await familiesKeep(as, "30.0");
+          await aaravLeft(as, daysAgo);
+          await as(GPAR);
+          expect((await whatHisParentsRead()).listed, `${daysAgo} days after`).toBe(listed);
+        });
+      }
+    });
+
+    it("a school that keeps families a whole year of 365 days: Aarav's parents still read him 200 days after his last day, which a school that chose nothing would have closed after 90 (#1187)", async () => {
+      await inTx(async (as) => {
+        await familiesKeep(as, "365");
+        await aaravLeft(as, 200);
+        await as(GPAR);
+        expect((await whatHisParentsRead()).listed).toBe(true);
+      });
     });
   });
 

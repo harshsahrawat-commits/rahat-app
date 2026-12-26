@@ -91,6 +91,15 @@ describe("the office never sends a package that disagrees with its own cover pag
 });
 
 describe("what the office reads before it sends", () => {
+  it("tells the office until which day Aarav's family keeps the package in Documents, from Sunrise School's own days for families, and once that day has passed that they no longer have it (#1572 review)", () => {
+    expect(SEND_WORDS.explain("Aarav", { until: "2027-01-14", over: false })).toBe(
+      "When Aarav's family gives you the new school's email address and asks for it, Rahat emails the package there, each document attached with its check line. The family has it in Documents until Thursday, 14 January 2027.",
+    );
+    expect(SEND_WORDS.explain("Aarav", { until: "2026-12-15", over: true })).toBe(
+      "When Aarav's family gives you the new school's email address and asks for it, Rahat emails the package there, each document attached with its check line. The family no longer has it in Documents: their days on Rahat ended on Tuesday, 15 December 2026.",
+    );
+  });
+
   it("says the cover page and what it lists go, and that a document the family has not been shown yet stays behind", () => {
     expect(SEND_WORDS.confirm("office@punepublic.edu.in")).toBe(
       "Email the cover page and every document it lists to office@punepublic.edu.in? A document the family has not been shown yet, such as a report card held for the parent-teacher meeting, stays behind. The new school sees the address you send from.",

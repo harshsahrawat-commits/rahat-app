@@ -3,7 +3,7 @@ purpose: The agreed plan for what Rahat does when a member of staff or a child l
 read_when: Building any part of someone leaving the school (the notice period, the plan for the notice period, the list before a last day is saved, the school transfer package, what a leaver or a family keeps afterwards, the relieving letter, the day-after card, the staff handover package, a leaver's working files and who receives them), or adding a table that names a member of staff, a child or a family
 kind: plan
 delete_when: Every pull request in section 6 has merged and a living document describes leaving as built
-verified: 2026-12-22 at 4c28c1f
+verified: 2026-12-26 at 23e61ea
 ---
 # When someone leaves the school
 
@@ -149,7 +149,7 @@ The owner answered on 29 November 2026: questions 1, 3, 4 and 5 are (a), and lat
 - On his last day, the office's card reminds it to mark him "Left School with TC" in UDISE+, with the TC's number and date filled in, because otherwise the new school cannot import him.
 - **Straight to the new school** (question B, answer a). When the family gives the new school's email address and asks for it, the office presses "Email school". The package goes by email, each document attached with its check line, and the office sees when it went and to which address. The family always has it in Documents as well.
 
-**Part 8. What a family keeps** (question 1a). For 90 days after the last day, the family reads Aarav's pages and documents and can message the office, but the Rahat bar is off. After that their side of Rahat closes, and their diary is removed seven days later (#453). A family with another child at the school keeps everything.
+**Part 8. What a family keeps** (question 1a). For 90 days after the last day (each school's own number since #1187, 0 to 365, 90 when it chooses none; migration `20261223140000`), the family reads Aarav's pages and documents and can message the office, but the Rahat bar is off. After that their side of Rahat closes, and their diary is removed seven days later (#453). A family with another child at the school keeps everything.
 
 **Part 9. Someone who leaves suddenly** (the owner, under question 4, and question C, answer a). Rare cases happen: an emergency, a dismissal, a resignation from one day to the next. The owner: "a good way to accommodate that is to have them keep the access for a couple of days: option A for question 1". So for two days after the last day (each school sets the number, asked at onboarding: Harsh, 5 December 2026, audit F-063), the member of staff signs in to a small "Your time at the school" page only: their payslips, their own working files, their relieving letter and messages to the office, with the Rahat bar off. Children's records and colleagues' details close when the last day ends, as now: a leaver is staff up to and including the last day and reads nothing of the school from the day after. A family already has its 90 days.
 - **Everyone on the staff gets the two days, not only a sudden leaver.** First the plan's reading, then Harsh's decision on 5 December 2026 (audit F-064): Mrs Gupta, who gave notice, and Mr Khan, who left at a day's notice, both sign in to "Your time at the school" for two days after their last day, and one rule is simpler for the school than two.

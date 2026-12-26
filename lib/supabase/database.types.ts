@@ -16656,6 +16656,7 @@ export type Database = {
       correct_emergency_pay: { Args: { p_absence: string; p_paid: boolean }; Returns: undefined }
       family_last_asked: { Args: { p_student: string }; Returns: string }
       family_last_day: { Args: { p_user: string; s: string }; Returns: string }
+      family_leaver_access_days: { Args: { s: string }; Returns: number }
       family_leaver_due: { Args: { p_user: string; s: string }; Returns: boolean }
       family_window_open: { Args: { s: string; stu: string }; Returns: boolean }
       families_not_confirmed: {
