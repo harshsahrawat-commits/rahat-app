@@ -20,6 +20,7 @@ vi.mock("./BusSection", nothing);
 vi.mock("./GroupsSection", nothing);
 vi.mock("./LeaveSection", nothing);
 vi.mock("./EarlyCollectionSection", nothing);
+vi.mock("./HomeworkSection", nothing);
 vi.mock("./DocumentsSection", nothing);
 vi.mock("./RemarksSection", nothing);
 vi.mock("./ResultsSection", nothing);

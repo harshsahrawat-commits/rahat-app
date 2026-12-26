@@ -127,6 +127,8 @@ describe("in Waiting for you", () => {
         href: "/parent/notices/n1",
         action: "Clear",
         clears: true,
+        // Clear all takes it too: it asks for no answer (docs/homework.md, "The notifications").
+        clearsWithAll: true,
         alsoOpens: "Read notice",
         studentId: ARJUN,
         studentIds: [ARJUN, RIYA],
