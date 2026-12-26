@@ -51,6 +51,64 @@ comment on function public.schools_current_session_guard() is
   'Only an admin (or a no-JWT connection) chooses a school''s current session, and never an archived one. Step 3 of the school rebuild.';
 drop function if exists public.may_start_session(uuid);
 
+-- Recording a leaving, as 20261223115000 left it.
+create or replace function public.withdraw_student(
+  p_student_id uuid,
+  p_on date,
+  p_reason text
+) returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_adm record;
+  v_actor uuid;
+begin
+  select a.id, a.school_id into v_adm
+  from public.student_admissions a where a.student_id = p_student_id and a.left_on is null;
+  if not found then
+    raise exception 'this child is not admitted (child %)', p_student_id
+      using errcode = 'check_violation', hint = 'not_admitted';
+  end if;
+  -- The table rules pass over a row they refuse without a word, so the person
+  -- is told here, before anything is written. Rahat's own server has no person
+  -- signed in and no table rules, as in student_admissions_guard().
+  if (select auth.uid()) is not null and not public.i_admit_child(p_student_id) then
+    raise exception 'only whoever admits children for this child''s Class records them as leaving'
+      using errcode = 'insufficient_privilege', hint = 'leaving_not_allowed';
+  end if;
+  if p_on is null or p_reason is null or btrim(p_reason) = '' then
+    raise exception 'withdrawing a child needs a date and a reason' using errcode = 'check_violation', hint = 'admission_is_dated';
+  end if;
+  if exists (
+    select 1 from public.enrollments e
+    where e.admission_id = v_adm.id and e.valid_to is null and e.valid_from > p_on
+  ) then
+    raise exception 'the child has a place starting after that day' using errcode = 'check_violation', hint = 'place_after_leaving';
+  end if;
+
+  update public.enrollments set valid_to = p_on, status = 'withdrawn'
+  where admission_id = v_adm.id and valid_to is null;
+  update public.student_admissions set left_on = p_on, leaving_reason = btrim(p_reason) where id = v_adm.id;
+  -- Ending the place can take the child out of the person's reach, and the
+  -- table rule then passes over this row without a word: nothing is half saved.
+  if not found then
+    raise exception 'only whoever admits children for this child''s Class records them as leaving'
+      using errcode = 'insufficient_privilege', hint = 'leaving_not_allowed';
+  end if;
+
+  select st.id into v_actor from public.staff st
+  where st.user_id = (select auth.uid()) and st.school_id = v_adm.school_id;
+  insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+  values (v_adm.school_id, v_actor, 'student', p_student_id, 'student.withdrawn',
+          jsonb_build_object('admission_id', v_adm.id, 'on', p_on));
+end;
+$$;
+comment on function public.withdraw_student(uuid, date, text) is
+  'Withdraws a child from the school: their place ends, marked withdrawn, and their admission ends with the last day and the reason (#78). Nothing is deleted; their parents still see them. Runs as the caller. Step 5a.';
+drop function if exists public.record_leaving_before_the_move(uuid, date, text);
+
 alter table public.next_year_list_children
   drop constraint if exists next_year_list_children_result_check,
   drop constraint if exists next_year_list_children_settled_check,

@@ -13,6 +13,7 @@ import { GET } from "./route";
 const STUDENT = "11111111-2222-3333-4444-555555555555";
 const OTHER_STUDENT = "99999999-8888-7777-6666-555555555555";
 const RPC = "rpc.parent_child_groups";
+const POINTS = "rpc.parent_child_house_points";
 const OWN = { "rpc.parent_children_display": { data: [{ student_id: STUDENT, school_id: "s1", school_name: "Dev School", class_label: "4-A" }] } };
 
 /** Meera's place in one group, as parent_child_groups() answers it. */
@@ -47,9 +48,10 @@ describe("GET /api/parent/children/[studentId]/groups", () => {
     expect(await res.json()).toEqual({ ok: false, error: "Sign in again." });
   });
 
-  it("tells Meera's mother her house with its colour, that she is its captain, and her club with the school's line about it and who is in charge", async () => {
+  it("tells Meera's mother her house with its colour and its 35 points this year, that she is its captain, and her club with the school's line about it and who is in charge", async () => {
     signedIn({
       ...OWN,
+      [POINTS]: { data: 35 },
       [RPC]: { data: [row(), row({ group_id: "g2", kind: "club", name: "Chess Club", colour: null, note: "Fridays, last period", post: null, in_charge: ["Ravi Kumar", "Sunita Rao"] })] },
     });
 
@@ -60,18 +62,19 @@ describe("GET /api/parent/children/[studentId]/groups", () => {
     expect(await res.json()).toEqual({
       ok: true,
       groups: [
-        { id: "g1", kind: "house", name: "Udaigiri", colour: "green", note: null, post: "captain", inCharge: ["Sunita Rao"] },
-        { id: "g2", kind: "club", name: "Chess Club", colour: null, note: "Fridays, last period", post: null, inCharge: ["Ravi Kumar", "Sunita Rao"] },
+        { id: "g1", kind: "house", name: "Udaigiri", colour: "green", note: null, post: "captain", inCharge: ["Sunita Rao"], points: 35 },
+        { id: "g2", kind: "club", name: "Chess Club", colour: null, note: "Fridays, last period", post: null, inCharge: ["Ravi Kumar", "Sunita Rao"], points: null },
       ],
     });
   });
 
-  it("hands on only the named fields, whatever the function returns, so a house's points never reach a family by accident", async () => {
-    signedIn({ ...OWN, [RPC]: { data: [row({ points: 340, student_id: STUDENT })] } });
+  it("hands on only the named fields, whatever the function returns, and the points of the child's own house alone", async () => {
+    signedIn({ ...OWN, [RPC]: { data: [row({ points: 340, all_houses: [{ name: "Nilgiri", points: 10 }], student_id: STUDENT })] }, [POINTS]: { data: 35 } });
 
     const body = (await (await GET(req(), params(STUDENT))).json()) as { groups: Record<string, unknown>[] };
 
-    expect(Object.keys(body.groups[0]!).sort()).toEqual(["colour", "id", "inCharge", "kind", "name", "note", "post"]);
+    expect(Object.keys(body.groups[0]!).sort()).toEqual(["colour", "id", "inCharge", "kind", "name", "note", "points", "post"]);
+    expect(body.groups[0]!.points).toBe(35);
   });
 
   it("answers 200 with nothing for the caller's own child who is in no house, club or team", async () => {
@@ -105,7 +108,7 @@ describe("GET /api/parent/children/[studentId]/groups", () => {
     expect(supabase.callsFor("rpc.parent_children_display")).toHaveLength(0);
   });
 
-  it("asks the function about the requested child", async () => {
+  it("asks both functions about the requested child", async () => {
     const supabase = signedIn({ ...OWN, [RPC]: { data: [] } });
 
     await GET(req(), params(STUDENT));
@@ -113,15 +116,18 @@ describe("GET /api/parent/children/[studentId]/groups", () => {
     expect(supabase.callsFor(RPC)).toEqual([
       expect.objectContaining({ method: "rpc", args: [{ stu: STUDENT }] }),
     ]);
+    expect(supabase.callsFor(POINTS)).toEqual([expect.objectContaining({ method: "rpc", args: [{ stu: STUDENT }] })]);
   });
 
   it("says a failed read is a failure, never an empty list", async () => {
-    signedIn({ ...OWN, [RPC]: { data: null, error: { message: "boom" } } });
+    for (const down of [RPC, POINTS]) {
+      signedIn({ ...OWN, [RPC]: { data: [row()] }, [down]: { data: null, error: { message: "boom" } } });
 
-    const res = await GET(req(), params(STUDENT));
+      const res = await GET(req(), params(STUDENT));
 
-    expect(res.status).toBe(502);
-    expect(await res.json()).toEqual({ ok: false, error: "Couldn't load right now. Try again in a moment." });
+      expect(res.status, down).toBe(502);
+      expect(await res.json()).toEqual({ ok: false, error: "Couldn't load right now. Try again in a moment." });
+    }
   });
 
   it("when the family's own list can't be read, Pooja (parent; mother of Aarav) is asked to try again, never told that her son isn't on her list", async () => {

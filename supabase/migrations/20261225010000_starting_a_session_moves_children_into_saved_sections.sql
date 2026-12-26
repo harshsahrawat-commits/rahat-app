@@ -61,7 +61,11 @@
 --      Section's own session (hint attendance_outside_session). Between the new
 --      session's first day and the press, such a mark would hold the child in
 --      last year's Section for good.
---   §8 The job, five minutes past each hour in India: a list saved after the
+--   §8 withdraw_student() also takes a last day in last year once the children
+--      have moved: the new place goes, or last year's is shortened
+--      (record_leaving_before_the_move()). Before, the office could no longer
+--      record on 10 April that a child left on 31 March.
+--   §9 The job, five minutes past each hour in India: a list saved after the
 --      session was started, and a child refused at first.
 --
 -- WHO RUNS IT. The press and the step after it: may_start_session(). The job:
@@ -272,9 +276,10 @@ alter table public.next_year_list_children
   add constraint next_year_list_children_result_check
     check (result is null or result in ('placed', 'finished', 'left', 'no_place', 'has_place')),
   add constraint next_year_list_children_settled_check check ((result is null) = (settled_at is null)),
-  add constraint next_year_list_children_placed_from_check check ((result = 'placed') is true = (placed_from is not null));
+  add constraint next_year_list_children_placed_from_check
+    check (case when result = 'placed' then placed_from is not null else placed_from is null or result is not distinct from 'left' end);
 comment on column public.next_year_list_children.result is
-  'What starting the new session made of the line: placed (a place in to_section_id from placed_from), finished (this year''s place ended, no new one: leaving), left (the child had left the school), no_place (this year''s place was ended by hand) or has_place (someone had already placed them); null while nothing has happened. Lane 2 (c46 + b52).';
+  'What starting the new session made of the line: placed (a place in to_section_id from placed_from), finished (this year''s place ended, no new one: leaving), left (the child had left the school, or left before the place began, which then went: placed_from is the day it had begun), no_place (this year''s place was ended by hand) or has_place (someone had already placed them); null while nothing has happened. Lane 2 (c46 + b52).';
 comment on column public.next_year_list_children.last_refusal is
   'Why the rules on places refused the child''s new place at last_tried_at (the hint, or the error''s code); the next run tries again. Null once it is made. Lane 2 (c46 + b52).';
 alter table public.next_year_lists
@@ -482,7 +487,8 @@ comment on function public.move_into_saved_sections(uuid) is
 
 -- The Classes with a child who will not move, or has not: on a list that is not
 -- saved, not yet placed on a saved one, waiting for a Class with no Section
--- that year, or refused a place at the last try. Whoever starts the session hears
+-- that year, refused a place at the last try, or on a list whose whole step
+-- failed then. Whoever starts the session hears
 -- of them in the week before and, once it is started, until each has moved.
 create or replace function public.new_year_classes_not_ready(p_session uuid)
 returns table (class_level_id uuid, name text)
@@ -500,13 +506,14 @@ as $$
          from public.next_year_children_lines(ses.id) k
          left join public.next_year_list_children line on line.id = k.line_id
          left join public.next_year_lists on_list on on_list.id = k.line_list_id
-        where on_list.status is distinct from 'saved' or line.outcome is null or line.last_refusal is not null)
+        where on_list.status is distinct from 'saved' or line.outcome is null
+           or line.last_refusal is not null or on_list.last_refusal is not null)
    order by cl.sort_order, cl.id;
 $$;
 revoke execute on function public.new_year_classes_not_ready(uuid) from public, anon, service_role;
 grant execute on function public.new_year_classes_not_ready(uuid) to authenticated;
 comment on function public.new_year_classes_not_ready(uuid) is
-  'For whoever starts the school''s sessions (may_start_session()): the Classes of that school year with a child who will not move, or has not: on a list not saved, not yet placed on a saved one, waiting for a Class with no Section yet, or refused at the last try; in the school''s order. Lane 2 (c46 + b52).';
+  'For whoever starts the school''s sessions (may_start_session()): the Classes of that school year with a child who will not move, or has not: on a list not saved, not yet placed on a saved one, waiting for a Class with no Section yet, refused at the last try, or on a list whose whole step failed then; in the school''s order. Lane 2 (c46 + b52).';
 
 -- ─── §7 attendance stays inside its session ────────────────────────────────
 -- A session waits for someone to start it, so its first days can pass with the
@@ -607,7 +614,217 @@ end;
 $$;
 revoke execute on function public.attendance_guard() from public, anon, authenticated;
 
--- ─── §8 the job ─────────────────────────────────────────────────────────────
+-- ─── §8 a leaving recorded after the children moved ─────────────────────────
+-- A family often tells the school in April that a child left in March. By then
+-- the step has ended the child's place on last year's last day and may have
+-- made next year's, and a place's dates are fixed once recorded, so the leaving
+-- was refused for good.
+
+-- The whole leaving of a child for whom the step did something that the last day
+-- p_on does not fit. Answers whether it recorded it; where it answers false it
+-- wrote nothing, and withdraw_student(), which asks it first, goes on as before.
+-- It runs as its owner, since a place's dates are Rahat's alone to give back, and
+-- does nothing that withdraw_student() would not: the same person, the same
+-- checks, the same record. So calling it by itself leaves nothing half done.
+--   the day is before the place the step made: that place never held, so it
+--     goes, with the subjects and the planned move that hung on it, and last
+--     year's place is open again, for the leaving to end. Refused, as any
+--     leaving, when the child is marked in the attendance register or has marks
+--     from that place on. A place the child has moved on from since stays, and
+--     the leaving is refused as before (place_after_leaving);
+--   the child was listed as leaving and the day is before last year's last day:
+--     last year's place is open again;
+--   a last day corrected (correct_last_day()) from last year to a day after the
+--     new place began: the step is made again for that child, so they left from
+--     the Section they were in.
+create or replace function public.record_leaving_before_the_move(p_student_id uuid, p_on date, p_reason text)
+returns boolean
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_claims text := current_setting('request.jwt.claims', true);
+  v_sub text := current_setting('request.jwt.claim.sub', true);
+  v_line record;
+  v_new public.enrollments%rowtype;
+  v_old public.enrollments%rowtype;
+  v_adm uuid;
+  v_reopen boolean := false;
+begin
+  if (select auth.uid()) is not null and not public.i_admit_child(p_student_id) then
+    raise exception 'only whoever admits children for this child''s Class records them as leaving'
+      using errcode = 'insufficient_privilege', hint = 'leaving_not_allowed';
+  end if;
+  if p_on is null or p_reason is null or btrim(p_reason) = '' then
+    raise exception 'withdrawing a child needs a date and a reason' using errcode = 'check_violation', hint = 'admission_is_dated';
+  end if;
+  -- The child's turn, as every move, plan and place takes it, so the step that
+  -- starts a session has either not reached the child or is seen here.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('section_move:' || p_student_id::text, 0));
+  select a.id into v_adm from public.student_admissions a where a.student_id = p_student_id and a.left_on is null;
+  select c.id, c.school_id, c.student_id, c.session_id, c.to_section_id, c.result, c.placed_from,
+         l.class_level_id, prev.id as old_session_id, prev.ends_on as last_day
+    into v_line
+    from public.next_year_list_children c
+    join public.next_year_lists l on l.id = c.list_id
+    join public.academic_sessions ses on ses.id = c.session_id
+    join public.academic_sessions prev on prev.id = public.next_year_year_before(c.session_id)
+   where c.admission_id = v_adm and c.result is not null
+   order by ses.starts_on desc
+   limit 1
+     for update of c;
+  if not found then
+    return false;
+  end if;
+
+  if v_line.result = 'left' and p_on >= v_line.placed_from then
+    -- The leaving that took the place back is itself being corrected.
+    select e.* into v_old from public.enrollments e
+     where e.admission_id = v_adm and e.session_id = v_line.old_session_id and e.valid_to is null;
+    if not found then
+      return false;
+    end if;
+    -- The step's own work, as in move_into_saved_sections(): whoever admits the
+    -- child may not hold the right to place them.
+    perform set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+    perform public.end_enrollment(v_old.id, v_line.last_day,
+      case when (select sec.class_level_id from public.sections sec where sec.id = v_old.section_id) = v_line.class_level_id
+           then 'repeated' else 'promoted' end);
+    perform public.place_student(v_line.student_id, v_line.to_section_id, v_line.placed_from);
+    perform set_config('request.jwt.claims', coalesce(v_claims, ''), true), set_config('request.jwt.claim.sub', coalesce(v_sub, ''), true);
+    update public.next_year_list_children set result = 'placed', settled_at = now() where id = v_line.id;
+  elsif v_line.result = 'placed' and p_on < v_line.placed_from then
+    select e.* into v_new from public.enrollments e
+     where e.admission_id = v_adm and e.section_id = v_line.to_section_id
+       and e.valid_from = v_line.placed_from and e.valid_to is null
+       for update;
+    if not found then
+      return false;
+    end if;
+    if exists (select 1 from public.attendance a
+                where a.student_id = v_line.student_id and a.section_id = v_new.section_id and a.day >= v_new.valid_from) then
+      raise exception 'this child has attendance in the Section after that day (place %)', v_new.id
+        using errcode = 'check_violation', hint = 'place_would_strand_attendance';
+    end if;
+    if exists (select 1 from public.marks mk
+                 join public.assessments a on a.id = mk.assessment_id
+                 join public.teaching_groups g on g.id = a.teaching_group_id
+                where mk.student_id = v_line.student_id and g.session_id = v_line.session_id) then
+      raise exception 'this child has marks in the new session after that day (place %)', v_new.id
+        using errcode = 'check_violation', hint = 'membership_would_strand_marks';
+    end if;
+    delete from public.subject_enrollments se
+     where se.student_id = v_line.student_id and se.school_id = v_line.school_id and se.session_id = v_line.session_id;
+    -- Every move planned from it, the waiting one too: the ledger keeps them.
+    delete from public.section_move_plans p where p.place_id = v_new.id;
+    delete from public.enrollments e where e.id = v_new.id;
+    insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+    values (v_line.school_id, public.my_staff_id(v_line.school_id), 'enrollment', v_new.id, 'enrollment.taken_back',
+            jsonb_build_object('student_id', v_line.student_id, 'section_id', v_new.section_id,
+                               'valid_from', v_new.valid_from, 'left_on', p_on));
+    update public.next_year_list_children set result = 'left', settled_at = now() where id = v_line.id;
+    v_reopen := true;
+  elsif v_line.result = 'finished' and p_on < v_line.last_day then
+    v_reopen := true;
+  else
+    return false;
+  end if;
+
+  -- Last year's place as it stood before the step. Its dates are fixed for
+  -- everyone but Rahat giving a day back (20261226210000).
+  if v_reopen then
+    perform set_config('rahat.gives_back', 'on', true);
+    update public.enrollments
+       set valid_to = null, status = 'active'
+     where admission_id = v_adm and session_id = v_line.old_session_id
+       and valid_to = v_line.last_day and status in ('promoted', 'repeated', 'completed');
+    perform set_config('rahat.gives_back', '', true);
+  end if;
+
+  -- The leaving itself, as withdraw_student() writes it.
+  if exists (
+    select 1 from public.enrollments e
+    where e.admission_id = v_adm and e.valid_to is null and e.valid_from > p_on
+  ) then
+    raise exception 'the child has a place starting after that day' using errcode = 'check_violation', hint = 'place_after_leaving';
+  end if;
+  update public.enrollments set valid_to = p_on, status = 'withdrawn' where admission_id = v_adm and valid_to is null;
+  update public.student_admissions set left_on = p_on, leaving_reason = btrim(p_reason) where id = v_adm;
+  insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+  values (v_line.school_id, public.my_staff_id(v_line.school_id), 'student', p_student_id, 'student.withdrawn',
+          jsonb_build_object('admission_id', v_adm, 'on', p_on));
+  return true;
+end;
+$$;
+revoke execute on function public.record_leaving_before_the_move(uuid, date, text) from public, anon, service_role;
+grant execute on function public.record_leaving_before_the_move(uuid, date, text) to authenticated;
+comment on function public.record_leaving_before_the_move(uuid, date, text) is
+  'Asked first by withdraw_student(). When a last day is recorded that falls before what starting the new session did for the child, takes the new place back (refused where attendance or marks already stand on it), opens last year''s again and records the whole leaving there; when such a last day is corrected to one after the new place began, makes the step again and records the leaving there. Answers false, having written nothing, for every other child. Asks i_admit_child() itself. Lane 2 (c46 + b52).';
+
+-- As 20261223115000 left it, plus that one question. It still runs as the
+-- person, so the table rules hold every other leaving as they did.
+create or replace function public.withdraw_student(
+  p_student_id uuid,
+  p_on date,
+  p_reason text
+) returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_adm record;
+  v_actor uuid;
+begin
+  select a.id, a.school_id into v_adm
+  from public.student_admissions a where a.student_id = p_student_id and a.left_on is null;
+  if not found then
+    raise exception 'this child is not admitted (child %)', p_student_id
+      using errcode = 'check_violation', hint = 'not_admitted';
+  end if;
+  -- The table rules pass over a row they refuse without a word, so the person
+  -- is told here, before anything is written. Rahat's own server has no person
+  -- signed in and no table rules, as in student_admissions_guard().
+  if (select auth.uid()) is not null and not public.i_admit_child(p_student_id) then
+    raise exception 'only whoever admits children for this child''s Class records them as leaving'
+      using errcode = 'insufficient_privilege', hint = 'leaving_not_allowed';
+  end if;
+  if p_on is null or p_reason is null or btrim(p_reason) = '' then
+    raise exception 'withdrawing a child needs a date and a reason' using errcode = 'check_violation', hint = 'admission_is_dated';
+  end if;
+  if public.record_leaving_before_the_move(p_student_id, p_on, p_reason) then
+    return;
+  end if;
+  if exists (
+    select 1 from public.enrollments e
+    where e.admission_id = v_adm.id and e.valid_to is null and e.valid_from > p_on
+  ) then
+    raise exception 'the child has a place starting after that day' using errcode = 'check_violation', hint = 'place_after_leaving';
+  end if;
+
+  update public.enrollments set valid_to = p_on, status = 'withdrawn'
+  where admission_id = v_adm.id and valid_to is null;
+  update public.student_admissions set left_on = p_on, leaving_reason = btrim(p_reason) where id = v_adm.id;
+  -- Ending the place can take the child out of the person's reach, and the
+  -- table rule then passes over this row without a word: nothing is half saved.
+  if not found then
+    raise exception 'only whoever admits children for this child''s Class records them as leaving'
+      using errcode = 'insufficient_privilege', hint = 'leaving_not_allowed';
+  end if;
+
+  select st.id into v_actor from public.staff st
+  where st.user_id = (select auth.uid()) and st.school_id = v_adm.school_id;
+  insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
+  values (v_adm.school_id, v_actor, 'student', p_student_id, 'student.withdrawn',
+          jsonb_build_object('admission_id', v_adm.id, 'on', p_on));
+end;
+$$;
+comment on function public.withdraw_student(uuid, date, text) is
+  'Withdraws a child from the school: their place ends, marked withdrawn, and their admission ends with the last day and the reason (#78). Nothing is deleted; their parents still see them. Runs as the caller. A last day in last year is taken after the children moved into the new one too (record_leaving_before_the_move()). Step 5a; lane 2 (c46 + b52).';
+
+-- ─── §9 the job ─────────────────────────────────────────────────────────────
 
 do $$
 begin
