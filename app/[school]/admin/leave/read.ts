@@ -64,12 +64,28 @@ export function approverHoldings<R extends Pick<ResponsibilityRow, "code" | "sta
   day: string,
 ): { holding: R; from: string | null }[] {
   const person = new Map(staff.map((s) => [s.id, s] as const));
-  return held.flatMap((r) => {
+  return held.flatMap((r): { holding: R; from: string | null }[] => {
     const who = person.get(r.staff_id);
     if (r.code !== "leave_approver" || r.valid_from > day || (r.valid_to !== null && r.valid_to < day)) return [];
     if (!who || (who.left_on !== null && who.left_on < day)) return [];
-    return [{ holding: r, from: hasJoined(who, day) ? null : who.joined_on }];
+    if (hasJoined(who, day)) return [{ holding: r, from: null }];
+    // Not started yet: named only when the holding, and the person, still stand on their first day,
+    // since leave_approvers() never counts a holding that has ended, or a leaver, on any later day.
+    const first = who.joined_on as string;
+    if ((r.valid_to !== null && r.valid_to < first) || (who.left_on !== null && who.left_on < first)) return [];
+    return [{ holding: r, from: first }];
   });
+}
+
+/**
+ * How many hold "Leave approver" today as leave_approvers() counts them: the
+ * School set-up home's card, which says "the principal approves all leave"
+ * at none. It asks approverHoldings(), the rule School set-up › Leave lists
+ * by, so the two never give one school two answers on one day (#1580).
+ */
+export async function countLeaveApproversToday(supabase: ServerSupabase, schoolId: string, today: string): Promise<number> {
+  const [held, staff] = await Promise.all([readResponsibilities(supabase, schoolId), readAllStaff(supabase, schoolId)]);
+  return approverHoldings(held, staff, today).filter((h) => h.from === null).length;
 }
 
 /**

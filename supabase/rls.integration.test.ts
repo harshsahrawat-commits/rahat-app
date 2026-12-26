@@ -18415,7 +18415,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await addJoiners();
         const today = await todayText();
         // Only the holdings below: Mrs Sharma (teacher, 3-A; has worked here for years), the new teacher of 7-A and
-        // the second admin account, each "Leave approver" for the whole school from today.
+        // the second admin account, each "Leave approver" for the whole school from today, and the new office clerk's.
         await client.query("delete from responsibility_assignments where school_id = $1 and code = 'leave_approver'", [S1]);
         const sharma = await insId("select id from staff where user_id = $1 and school_id = $2", [TPRI, S1]);
         const give = (staffId: string) =>
@@ -18444,10 +18444,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           (await client.query<{ id: string }>("select a::text as id from public.leave_approvers($1, $2, " + TODAY + ") as a", [S1, people[NCN]])).rows
             .map((r) => r.id)
             .sort();
+        // The new office clerk is given it only until two days before her first day, so she never approves.
+        const short = await insId(
+          `insert into responsibility_assignments (school_id, staff_id, code, valid_from, valid_to)
+           values ($1, $2, 'leave_approver', ${TODAY}, ${TODAY} + 3) returning id`,
+          [S1, people[NOF]],
+        );
+        const firstDay = one(await client.query<{ d: string }>(`select (${TODAY} + 5)::text as d`)).d;
         const before = await listed();
         expect(before.now).toEqual(await decides());
         expect(before.now).toEqual([sharma, people[NAD]].sort());
-        expect(before.later).toEqual([[people[NTE], one(await client.query<{ d: string }>(`select (${TODAY} + 5)::text as d`)).d]]);
+        expect(before.later).toEqual([[people[NTE], firstDay]]);
+        // What the page promises for the newcomers' first day is what the database decides on that day.
+        const onFirstDay = (await client.query<{ id: string }>("select a::text as id from public.leave_approvers($1, $2, $3::date) as a", [S1, people[NCN], firstDay])).rows
+          .map((r) => r.id)
+          .sort();
+        expect([...before.now, ...before.later.map(([id]) => id)].sort()).toEqual(onFirstDay);
+        expect(onFirstDay).not.toContain(people[NOF]);
+        await client.query("delete from responsibility_assignments where id = $1", [short]);
         await firstDayCome();
         const on = await listed();
         expect(on.now).toEqual(await decides());

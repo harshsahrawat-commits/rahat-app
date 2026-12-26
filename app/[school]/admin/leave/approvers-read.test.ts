@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
-import { readLeaveApprovers } from "./read";
+import { countLeaveApproversToday, readLeaveApprovers } from "./read";
 
 const SCHOOL = "school-1";
 const TODAY = "2026-12-22";
@@ -85,8 +85,46 @@ describe("a Leave approver added before their first day", () => {
     expect(list).toEqual([{ id: "a4", name: "Mr Kumar", places: null }]);
   });
 
+  it("Mr Kumar's Leave approver, given until 3 January, ends before his first day on 5 January, so the page names him neither today nor later", async () => {
+    const held = [{ ...approver("a6", "kumar", null, null), valid_to: "2027-01-03" }];
+    expect(await readLeaveApprovers(school(held) as never, SCHOOL, TODAY)).toEqual([]);
+  });
+
+  it("Mr Kumar, whose last day the school records as 2 January before his first day on 5 January, is named neither today nor later", async () => {
+    const leaver = STAFF.map((s) => (s.id === "kumar" ? { ...s, left_on: "2027-01-02" } : s));
+    const fed = createMockSupabase({
+      responses: {
+        "responsibility_assignments.select": paged([approver("a7", "kumar", null, null)]),
+        "staff.select": paged(leaver),
+        "class_levels.select": { data: [] },
+        "departments.select": { data: [] },
+      },
+    });
+    expect(await readLeaveApprovers(fed as never, SCHOOL, TODAY)).toEqual([]);
+  });
+
   it("the admin account approves from the day it is set up, whatever its joining day says", async () => {
     const list = await readLeaveApprovers(school([approver("a5", "admin", null, null)]) as never, SCHOOL, TODAY);
     expect(list).toEqual([{ id: "a5", name: "School admin", places: null }]);
+  });
+});
+
+describe("the School set-up home counts the same Leave approvers as School set-up > Leave", () => {
+  it("with Mrs Verma and Mr Kumar, who starts on 5 January, the home counts 1 Leave approver on 22 December and 2 on 5 January", async () => {
+    const held = [approver("a3", "verma", null, null), approver("a4", "kumar", null, null)];
+    expect(await countLeaveApproversToday(school(held) as never, SCHOOL, TODAY)).toBe(1);
+    expect(await countLeaveApproversToday(school(held) as never, SCHOOL, "2027-01-05")).toBe(2);
+  });
+
+  it("with Mr Kumar alone, before his first day the home counts nobody, so it says the principal approves all leave", async () => {
+    expect(await countLeaveApproversToday(school([approver("a4", "kumar", null, null)]) as never, SCHOOL, TODAY)).toBe(0);
+  });
+
+  it("Mrs Verma, whose last day was 21 December, no longer counts on 22 December", async () => {
+    const leaver = STAFF.map((s) => (s.id === "verma" ? { ...s, left_on: "2026-12-21" } : s));
+    const fed = createMockSupabase({
+      responses: { "responsibility_assignments.select": paged([approver("a3", "verma", null, null)]), "staff.select": paged(leaver) },
+    });
+    expect(await countLeaveApproversToday(fed as never, SCHOOL, TODAY)).toBe(0);
   });
 });
