@@ -10564,6 +10564,51 @@ export type Database = {
           },
         ]
       }
+      notice_added_files: {
+        Row: {
+          content_type: string
+          file_id: string
+          id: string
+          name: string
+          notice_id: string
+          position: number
+          school_id: string
+        }
+        Insert: {
+          content_type: string
+          file_id: string
+          id?: string
+          name: string
+          notice_id: string
+          position: number
+          school_id: string
+        }
+        Update: {
+          content_type?: string
+          file_id?: string
+          id?: string
+          name?: string
+          notice_id?: string
+          position?: number
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notice_added_files_file_id_school_id_fkey"
+            columns: ["file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_added_files_notice_id_school_id_fkey"
+            columns: ["notice_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "notices"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       notice_attachments: {
         Row: {
           asks_file: string | null
@@ -20193,6 +20238,14 @@ export type Database = {
         Args: { p_student: string; s: string }
         Returns: string
       }
+      notice_added_file: {
+        Args: { p_file: string; p_notice: string }
+        Returns: {
+          content_type: string
+          original_name: string
+          storage_path: string
+        }[]
+      }
       // Called only inside the notices' functions (no grant to anyone).
       notice_audience_label: {
         Args: { p_audience: string; p_targets: string[]; s: string }
@@ -20228,6 +20281,7 @@ export type Database = {
       choose_files_receiver: { Args: { p_school: string; p_staff: string; p_receiver: string | null }; Returns: undefined }
       // Rahat's server only (the service role).
       documents_pass_on_leavers: { Args: { p_limit: number }; Returns: number }
+      notice_files_open_to_me: { Args: { p_notice: string }; Returns: boolean }
       notice_files_given: {
         Args: { p_notice: string }
         Returns: {
@@ -21602,6 +21656,14 @@ export type Database = {
       }
       send_notice_carrying: {
         Args: { p_asks_file?: string; p_asks_reply?: boolean; p_audience: string; p_body?: string; p_due_on?: string; p_families_sign?: number; p_issue_id?: string; p_lead_days?: number; p_request_key: string; p_school_id: string; p_targets: string[]; p_template_id?: string; p_title: string; p_urgent?: boolean }
+        Returns: {
+          no_sign_in_count: number
+          notice_id: string
+          recipient_count: number
+        }[]
+      }
+      send_notice_with_files: {
+        Args: { p_asks_file?: string; p_asks_reply?: boolean; p_audience: string; p_body?: string; p_due_on?: string; p_families_sign?: number; p_files: string[]; p_issue_id?: string; p_lead_days?: number; p_request_key: string; p_school_id: string; p_targets: string[]; p_title: string; p_urgent?: boolean }
         Returns: {
           no_sign_in_count: number
           notice_id: string
