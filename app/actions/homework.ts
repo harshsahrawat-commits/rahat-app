@@ -4,7 +4,8 @@
  * Homework (the owner, 22 December 2026): a teacher sets it for one or more
  * of the classes they teach, in their own words, with the day it is due, and
  * changes or deletes it later. Every family of the class reads it on their
- * child's page.
+ * child's page. From its due day on she can mark a child who did not do it,
+ * which no other family reads.
  *
  * The database holds every rule (migration 20261223110000): whose class it
  * is, the length, the due day, and that nothing is written for some of the
@@ -57,6 +58,10 @@ function refusal(error: { code?: string; hint?: string | null; message?: string 
       return { ok: false, error: words.noClasses };
     case "homework_file":
       return { ok: false, error: words.fileNotKept };
+    case "homework_not_due":
+      return { ok: false, error: words.notDue };
+    case "homework_not_in_class":
+      return { ok: false, error: words.notInClass };
     case "homework_gone":
       return { ok: false, error: words.gone };
   }
@@ -171,6 +176,25 @@ export async function deleteHomework(slug: string, homeworkId: string): Promise<
   const { error } = await g.actor.supabase.rpc("delete_homework", { p_homework: homeworkId });
   if (error) return refusal(error, "delete_homework");
   revalidatePath("/[school]", "layout");
+  return { ok: true };
+}
+
+/**
+ * Marks one child as not having done a piece, or takes the mark back. It
+ * redraws no page, so a tap is quick: the list it is tapped in keeps its own
+ * state and asks for fresh pages once its last tap is kept
+ * (HomeworkChildren.tsx).
+ */
+export async function markHomeworkNotDone(slug: string, input: { homeworkId: string; studentId: string; notDone: boolean }): Promise<HomeworkResult> {
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  if (!isUuid(input?.homeworkId) || !isUuid(input.studentId) || typeof input.notDone !== "boolean") return { ok: false, error: words.couldntSave };
+  const { error } = await g.actor.supabase.rpc("mark_homework_not_done", {
+    p_homework: input.homeworkId,
+    p_student: input.studentId,
+    p_not_done: input.notDone,
+  });
+  if (error) return refusal(error, "mark_homework_not_done");
   return { ok: true };
 }
 

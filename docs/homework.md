@@ -1,5 +1,5 @@
 ---
-purpose: Homework as built. A teacher sets a class homework with the day it is due and up to five worksheets or photos, and every family of the class has one notification for it and reads it on their child's page. The tables and functions, who sets, changes, deletes, marks and reads what, how long it shows, the screens, and what is not built
+purpose: Homework as built. A teacher sets a class homework with the day it is due and up to five worksheets or photos, and every family of the class has one notification for it and reads it on their child's page. Once it is due the teacher can mark who did not do it. The tables and functions, who sets, changes, deletes, marks and reads what, how long it shows, the screens, and what is not built
 read_when: Changing the homework, homework_files or homework_not_done tables, set_homework(), change_homework(), delete_homework(), mark_homework_not_done(), homework_class(), groups_i_set_homework(), parent_child_homework(), child_homework(), homework_file(), who sets or reads homework, a homework notification or Clear all, the Homework page or its side-menu row, the Homework part of a child's page or of Your Class, or the homework endpoints
 kind: living
 verified: 2026-12-26 at 27476cc
@@ -9,8 +9,9 @@ verified: 2026-12-26 at 27476cc
 On Monday Mrs Rao (teacher; teaches Hindi in 4-A and 4-B) sets "Write page 12
 again" for both classes, due on Thursday, with a photo of the page. Aarav's
 mother has a notification that evening, reads it on Aarav's page, under
-Homework, and opens the photo. A child has no sign-in of his own, so his family
-reads it for him.
+Homework, and opens the photo. On Thursday Mrs Rao taps "Not done" beside Dev
+(4-A): his family reads that, and no other family does. A child has no sign-in
+of his own, so his family reads it for him.
 
 **Paper and Rahat go together** (the owner, 22 December 2026): the teacher
 still hands the sheet over in class, and also adds it here, so the family has
@@ -52,6 +53,15 @@ read the child's homework, never by another family. The teacher reads the
 whole class beside the piece, each child with the roll number they had on the
 day it was due, also after a move to another Section (`homework_class()`).
 
+**Each tap is kept at once,** without a Save
+(`app/[school]/homework/HomeworkChildren.tsx`). It goes to its own address,
+`POST /api/homework/[homeworkId]/not-done`, so one still on its way when the
+teacher opens another page arrives. When no answer comes it is sent again,
+after one second and again after three, since a mark sent twice is one mark.
+After that the box turns back and says why beside the child. A Save or a Delete waits for
+the taps on their way (`OneAtATime.tsx`), and a Save stops when one of them
+was refused, so its reason stays on the page.
+
 There is no list of homework teacher by teacher for the principal or the
 admin: Rahat never watches a teacher's work item by item. They meet homework on
 a child's own page.
@@ -86,7 +96,7 @@ day, and opens the child's page at Homework.
 | Screen | For | File |
 |---|---|---|
 | Homework, a row of the side menu | Whoever sets some class homework today | `app/[school]/homework/page.tsx` |
-| Change homework | A teacher of the class, its substitute today, the admin | `app/[school]/homework/[homeworkId]/page.tsx` |
+| Change homework, with the class's children and "Not done" beside each | A teacher of the class, its substitute today, the admin | `app/[school]/homework/[homeworkId]/page.tsx` |
 | Homework, on a child's page | The readers above, once there is some | `app/[school]/students/[studentId]/page.tsx` |
 | Homework, in Your Class | The Class teacher | `app/[school]/your-class/page.tsx` |
 | Homework, on the family's page of the child | The family | `app/parent/HomeworkSection.tsx` |
@@ -122,8 +132,6 @@ worksheet's bytes 30 days after it was taken off or its piece was deleted
 
 ## What is not built
 
-- The teacher's tap "Not done" beside a child: the database keeps a mark and
-  the pages that would show one are ready, and the tap itself comes next.
 - Handing homework in through Rahat, or marking it.
 - Asking Rahat about homework in the bar, beyond opening the page ("open
   homework").

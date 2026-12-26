@@ -20,7 +20,7 @@ vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({ storage: { from: () => ({ createSignedUploadUrl: mockUploadUrl, download: mockDownload }) } }),
 }));
 
-import { changeHomework, deleteHomework, homeworkFileLink, keepHomeworkFile, setHomework } from "./homework";
+import { changeHomework, deleteHomework, homeworkFileLink, keepHomeworkFile, markHomeworkNotDone, setHomework } from "./homework";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const KEY = id(1);
@@ -297,5 +297,39 @@ describe("Adding a worksheet or photo", () => {
       error: "Couldn't add that file. Try again.",
     });
     expect(supabase.callsFor("rpc.record_upload")).toHaveLength(0);
+  });
+});
+
+describe("Not done", () => {
+  const DEV = id(20);
+
+  it("Mrs Rao taps Not done beside Dev, and takes it back", async () => {
+    const supabase = setup({ "rpc.mark_homework_not_done": { data: true } });
+    expect(await markHomeworkNotDone("sunrise", { homeworkId: PIECE, studentId: DEV, notDone: true })).toEqual({ ok: true });
+    expect(await markHomeworkNotDone("sunrise", { homeworkId: PIECE, studentId: DEV, notDone: false })).toEqual({ ok: true });
+    expect(supabase.callsFor("rpc.mark_homework_not_done").map((c) => c.args[0])).toEqual([
+      { p_homework: PIECE, p_student: DEV, p_not_done: true },
+      { p_homework: PIECE, p_student: DEV, p_not_done: false },
+    ]);
+  });
+
+  it("says in words why the database refused", async () => {
+    for (const [hint, error] of [
+      ["homework_not_due", "You can mark this from the day it is due."],
+      ["homework_not_in_class", "That child was not in the class on the day it was due. Reload the page."],
+      ["homework_gone", "That homework was already deleted."],
+      ["homework_not_yours", "Only a teacher of that class sets or changes its homework."],
+    ]) {
+      setup({ "rpc.mark_homework_not_done": { data: null, error: { code: "23514", message: "no", hint } } });
+      expect(await markHomeworkNotDone("sunrise", { homeworkId: PIECE, studentId: DEV, notDone: true })).toEqual({ ok: false, error });
+    }
+  });
+
+  it("asks the database nothing for a child or a piece that could not be right", async () => {
+    const supabase = setup();
+    expect(await markHomeworkNotDone("sunrise", { homeworkId: "x", studentId: DEV, notDone: true })).toMatchObject({ ok: false });
+    expect(await markHomeworkNotDone("sunrise", { homeworkId: PIECE, studentId: "x", notDone: true })).toMatchObject({ ok: false });
+    expect(await markHomeworkNotDone("sunrise", { homeworkId: PIECE, studentId: DEV, notDone: "yes" as unknown as boolean })).toMatchObject({ ok: false });
+    expect(supabase.callsFor("rpc.mark_homework_not_done")).toEqual([]);
   });
 });
