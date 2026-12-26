@@ -68,6 +68,7 @@ const SETTING_PLACES: Record<SettingKey, string> = {
   family_leaver_access_days: "how many days after a child's last day his family still reads his pages and documents and writes to the office and the principal, 90 unless the school chooses 0 to 365; their diary goes seven days later",
   long_leave_plan_days: "from how many days a leave gets a plan for who takes the absent teacher's classes, 15 unless the school chooses 2 to 90",
   early_collection: "who may collect a child early at reception: only the parents, or also the people on a list that the family keeps or that the office keeps; off until the school names who may",
+  homework_hand_in: "how finished homework comes back: on paper in class, or on paper or as photos and PDFs a family hands in through Rahat",
 };
 
 /**

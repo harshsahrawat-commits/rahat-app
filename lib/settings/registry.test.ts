@@ -11,7 +11,7 @@ import {
 } from "./registry";
 
 describe("the settings registry", () => {
-  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step, the notice period's three, a family's days after their child leaves (#1187), a long leave's plan and who may collect a child early", () => {
+  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step, the notice period's three, a family's days after their child leaves (#1187), a long leave's plan, who may collect a child early and how homework comes back", () => {
     expect(SETTING_KEYS).toEqual([
       "term_for_class",
       "term_for_section",
@@ -29,6 +29,7 @@ describe("the settings registry", () => {
       "family_leaver_access_days",
       "long_leave_plan_days",
       "early_collection",
+      "homework_hand_in",
     ]);
   });
 
@@ -37,7 +38,7 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, and to early collection off until the school names who may collect", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, and to finished homework handed in on paper in class", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
@@ -55,6 +56,7 @@ describe("the settings registry", () => {
       familyLeaverAccessDays: 90,
       longLeavePlanDays: 15,
       earlyCollection: null,
+      homeworkHandIn: "in_class",
     });
   });
 });
@@ -135,6 +137,13 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     for (const v of ["all_staff", "child_staff"]) expect(isValidSettingValue("parents_may_message", v)).toBe(true);
     for (const v of ["All staff", "everyone", "", null, 1, ["all_staff"]]) {
       expect(isValidSettingValue("parents_may_message", v), JSON.stringify(v)).toBe(false);
+    }
+  });
+
+  it("accepts how homework comes back only as one of its two words", () => {
+    for (const v of ["in_class", "online_too"]) expect(isValidSettingValue("homework_hand_in", v)).toBe(true);
+    for (const v of ["online", "On paper", "", null, true, ["online_too"]]) {
+      expect(isValidSettingValue("homework_hand_in", v), JSON.stringify(v)).toBe(false);
     }
   });
 
@@ -224,6 +233,7 @@ describe("settingsFromRows", () => {
         { key: "family_leaver_access_days", value: 30 },
         { key: "long_leave_plan_days", value: 10 },
         { key: "early_collection", value: "parents_only" },
+        { key: "homework_hand_in", value: "online_too" },
       ]),
     ).toEqual({
       termForClass: "Grade",
@@ -242,6 +252,7 @@ describe("settingsFromRows", () => {
       familyLeaverAccessDays: 30,
       longLeavePlanDays: 10,
       earlyCollection: "parents_only",
+      homeworkHandIn: "online_too",
     });
   });
 

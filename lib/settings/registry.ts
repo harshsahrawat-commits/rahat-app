@@ -54,6 +54,11 @@
  * school names who may collect, early collection is off and nobody is recorded
  * as collecting a child (docs/early-collection.md).
  *
+ * How finished homework comes back (migration 20261224180000; the owner, 22
+ * December 2026; docs/homework.md): "in_class" on paper, as every school
+ * starts, or "online_too", on paper or as photos and PDFs a family hands in
+ * through Rahat. Every family has the homework itself in Rahat either way.
+ *
  * Pure: no Supabase, no React, so the pages, the actions and the tests share it.
  */
 
@@ -85,6 +90,7 @@ export const SETTING_KEYS = [
   "family_leaver_access_days",
   "long_leave_plan_days",
   "early_collection",
+  "homework_hand_in",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -137,6 +143,9 @@ export const LONG_LEAVE_PLAN_DAYS_RANGE = { min: 2, max: 90 } as const;
  */
 export const EARLY_COLLECTION = ["parents_only", "family_list", "office_list"] as const;
 export type EarlyCollection = (typeof EARLY_COLLECTION)[number];
+/** How finished homework comes back: on paper in class, or through Rahat too. */
+export const HOMEWORK_HAND_IN = ["in_class", "online_too"] as const;
+export type HomeworkHandIn = (typeof HOMEWORK_HAND_IN)[number];
 
 /** Settings as the app uses them, defaults filled in. */
 export type SchoolSettings = {
@@ -170,6 +179,8 @@ export type SchoolSettings = {
   longLeavePlanDays: number;
   /** Null until the school names who may collect: early collection is off. */
   earlyCollection: EarlyCollection | null;
+  /** How finished homework comes back. */
+  homeworkHandIn: HomeworkHandIn;
 };
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
@@ -189,6 +200,7 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   familyLeaverAccessDays: 90,
   longLeavePlanDays: 15,
   earlyCollection: null,
+  homeworkHandIn: "in_class",
 };
 
 function isWholePercent(value: unknown): value is number {
@@ -290,6 +302,8 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
       return isWholeIn(NOTICE_RANGES[key], value);
     case "early_collection":
       return (EARLY_COLLECTION as readonly unknown[]).includes(value);
+    case "homework_hand_in":
+      return (HOMEWORK_HAND_IN as readonly unknown[]).includes(value);
     default:
       return false;
   }
@@ -323,6 +337,7 @@ export function settingsFromRows(
     else if (key === "family_leaver_access_days") out.familyLeaverAccessDays = value as number;
     else if (key === "long_leave_plan_days") out.longLeavePlanDays = value as number;
     else if (key === "early_collection") out.earlyCollection = value as EarlyCollection;
+    else if (key === "homework_hand_in") out.homeworkHandIn = value as HomeworkHandIn;
   }
   return out;
 }
