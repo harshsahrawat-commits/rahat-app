@@ -8,7 +8,10 @@
 export const SALARIES_WORDS = {
   title: "Salaries",
   intro:
-    "Every employee's pay, month by month, as you record it on Rahat. Tick people paid on the day the money goes; each of them then sees the month on My pay. Only whoever looks after salaries, and the school's admin, sees this page.",
+    "Every employee's pay, month by month, as you record it on Rahat. Tick people paid on the day the money goes; each of them then sees the month on My pay. Only whoever looks after salaries, whoever the admin lets see them, and the school's admin see this page.",
+  /** The intro for someone the admin gave "See salaries" (audit F-017, b22): they read, and record nothing. */
+  introSeeOnly:
+    "Every employee's pay, month by month, as whoever looks after salaries records it on Rahat. You can see it here, but not change it.",
   back: "Back home",
   /** "52 of 60 recorded, 50 paid" on a month's card and above its list. */
   counts: (recorded: number, onStaff: number, paid: number) => `${recorded} of ${onStaff} recorded, ${paid} paid`,
@@ -25,6 +28,8 @@ export const SALARIES_WORDS = {
   backToSalaries: "Salaries",
   monthTitle: (month: string) => `${month} salaries`,
   nobody: "Nobody was on the staff in this month, as Rahat's staff list has it.",
+  /** Under a month's counts, for someone who only sees salaries. */
+  seeOnly: "You can see this month but not record it: whoever looks after salaries records each month.",
   name: "Name",
   status: "Paid",
   net: "Net pay",
@@ -66,6 +71,7 @@ export const SALARIES_WORDS = {
   backToMonth: (month: string) => `${month} salaries`,
   personTitle: (name: string, month: string) => `${name}, ${month} payslip`,
   nothingForPerson: "Nothing is recorded for this person in this month yet. Tick them paid on the month's list, and their payslip starts here.",
+  nothingForPersonSeeOnly: "Nothing is recorded for this person in this month yet.",
   earlier: "Earlier records of this month",
   earlierHint:
     "Each correction or tick is kept as a new record, and the newest is the one in force. The person sees only the newest; a download of an earlier one says it was replaced.",

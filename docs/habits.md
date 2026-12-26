@@ -2,7 +2,7 @@
 purpose: What habits are in Rahat as built (capability 4), the screens that learn each person's usual work, with the visit record, the nightly summary, Quick links, Recent, remembered choices, the two guesses, the habits page, the owner's decisions, how it is checked and the research behind it
 read_when: Changing anything that records a visit or reads habit_visits, habit_summaries or habit_arrangement, Quick links, a Recent list or a Last opened tag, a remembered choice, the class chooser, the order of Waiting for you, How Rahat arranges your screens or the nightly summary, or adding a page to the side menu
 kind: living
-verified: 2026-12-22 at 9aefec6
+verified: 2026-12-26 at 23e61ea
 ---
 # Habits: screens that learn each person's usual work
 
@@ -139,7 +139,7 @@ with a bulb, the tag "Suggested", one line ("You open it most afternoons",
 page, and "Remove", which keeps it away for four weeks. Rahat never suggests a
 page the side menu already holds (Home, Your Class, Classes, Students, People, Marks,
 Remarks, Notices, Messages, Calendar, Workspace, Substitution, Timetable, Leave,
-School rules, Admissions, Salaries, School set-up, Your chats, My memory, My pay,
+School rules, Admissions, Salaries, Fees, Transport, School set-up, Your chats, My memory, My pay,
 Feedback and ideas, My details: `MENU_PLACES`), nor the day's register (a Class
 teacher's own waits in "Waiting for you" every morning, and any other is a
 choice in the class chooser); a person may still pin any of them. Each link is
@@ -403,7 +403,7 @@ it.
 | 6 | The day's work | Ordered by rules about the work, fixed for the day; habit breaks ties only and never hides an item. Since 31 October 2026 the tie is between items equally urgent and due the same day in "Waiting for you" |
 | 7 | The silent month | Only for the guesses (suggested Quick links, the class chooser by the day, the order); Recent, "Last opened" and remembered choices from the first day |
 | 8 | Pass mark | 80% per person over at least 20 occasions across three weeks, beating plain recency, for anything that changes what leads or what a picker opens on; a suggested Quick link on at least half the days the person opened Rahat in the last three weeks, on at least 5 of them in 3 different weeks |
-| 9 | Quick links | Four; pinned by hand first; a suggestion fills an empty place only and never replaces a pin; under the school's places in the side menu (Q2 a, 31 October 2026). The owner's choice (a), 1 November 2026: never suggest a page the side menu already holds; pinning one by hand is still allowed (migration `20261101230000_habits_links_outside_menu.sql`, with Workspace added by `20261102040000`, Classes by `20261103220000`, Your chats by `20261104160000`, Messages by `20261110170000`, My pay and Salaries by `20261116190000`, Cover by `20261116213000`, Leave by `20261117090000`, Feedback and ideas by `20261201180000`, Timetable, for the Timetable in Charge, by `20261213140000`, People, for everyone, by `20261214060000`, and School rules by `20261221235000`). A page about one record is suggested only with its record |
+| 9 | Quick links | Four; pinned by hand first; a suggestion fills an empty place only and never replaces a pin; under the school's places in the side menu (Q2 a, 31 October 2026). The owner's choice (a), 1 November 2026: never suggest a page the side menu already holds; pinning one by hand is still allowed (migration `20261101230000_habits_links_outside_menu.sql`, with Workspace added by `20261102040000`, Classes by `20261103220000`, Your chats by `20261104160000`, Messages by `20261110170000`, My pay and Salaries by `20261116190000`, Cover by `20261116213000`, Leave by `20261117090000`, Feedback and ideas by `20261201180000`, Timetable, for the Timetable in Charge, by `20261213140000`, People, for everyone, by `20261214060000`, School rules by `20261221235000`, Fees by `20261222030000`, and Transport by `20261223120000`). A page about one record is suggested only with its record |
 | 10 | The habits page | Two exits kept apart, "Stop arranging" and "Forget everything"; "Undo" (one change) worded apart from "Forget this" (the habit) |
 | 11 | The gate | The planted-habits school year as an automated test and a walkthrough on the Mac; real teachers first use habits at the first pilot school (Q4, 31 October 2026) |
 | 12 | Who sees the no-names counts | The Rahat team only; in a small school a count by kind is a count by person |
@@ -412,7 +412,7 @@ it.
 | 15 | Default arrangement | Rahat's own home page, the same in every school, filled from what the person holds (26 October 2026); no admin-set default pins |
 | 16 | The page's name | "How Rahat arranges your screens" |
 | 17 | The way back from an exit | Yes: "Start arranging" turns either exit off; after "Stop" Rahat picks up where it left off, after "Forget everything" it starts a fresh month (the owner's "go", 1 November 2026, in the thread that built habits) |
-| 18 | The admin's screens | Fixed: nothing adapts for the school's admin, who can see everything, and Rahat arranges their School set-up so everything is easy to find (decided by Harsh on 5 Dec 2026, audit F-254). The fixed screens are built (section 2); the arranging of School set-up is not built yet |
+| 18 | The admin's screens | Fixed: nothing adapts for the school's admin, who can see everything, and Rahat arranges their School set-up so everything is easy to find (decided by Harsh on 5 Dec 2026, audit F-254). The fixed screens are built (section 2), and so is the arranging: School set-up's thirteen areas sit under five headings, School year, Classes, Your staff, Teaching and Your school, on its Overview and in its own menu (`app/[school]/admin/copy.ts`, `setUpGroups`; 22 December 2026) |
 
 Applied without asking, and changeable later: habits follow the person, not the device; a habit never names
 a record the person no longer reaches, and nothing about one passes to the

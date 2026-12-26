@@ -168,6 +168,7 @@ function SourceItem({ slug, source, read }: { slug: string; source: SourceView; 
             <SecondaryButton type="button" busy={pending} onClick={() => setAsking(false)}>
               {words.cancel}
             </SecondaryButton>
+            {/* delete-confirm-allow: the source is kept on the page and put back with one press. */}
             <PrimaryButton type="button" busy={pending} onClick={() => run(() => markCaseSourceRemoved(slug, { sourceId: source.id, removed: true, why }))}>
               {pending ? words.removing : words.removeConfirm}
             </PrimaryButton>
@@ -178,6 +179,7 @@ function SourceItem({ slug, source, read }: { slug: string; source: SourceView; 
           <TextButton type="button" aria-label={words.renameAria(source.title)} onClick={() => setRenaming(true)}>
             {words.rename}
           </TextButton>
+          {/* delete-confirm-allow: opens the question above; the source is kept and put back with one press. */}
           <TextButton type="button" aria-label={words.removeAria(source.title)} onClick={() => setAsking(true)}>
             {words.remove}
           </TextButton>

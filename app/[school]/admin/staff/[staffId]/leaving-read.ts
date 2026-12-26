@@ -3,7 +3,9 @@
  * "A person's last day"; #921): what still stands on them after it, by
  * the database's own rules (staff_leaving_stands(), migrations
  * 20261123120000 and 20261201150000, the admin's alone), for the saved day
- * or, before Save, the day being typed (L7b), with the names the words need; and
+ * or, before Save, the day being typed (L7b), with the names the words need;
+ * the days it leaves a bus without its driver or marshal (bus_jobs_left_by(),
+ * migration 20261223120000); and
  * what a save that moved the day later or cleared it gave back
  * (staff_leaving_ends, which the admin reads). The words are
  * lib/school/leaving-stands.ts. A failed read throws, as every page read
@@ -16,8 +18,11 @@ import { LOOSE_ORDER, type LooseEnd } from "@/lib/leaving/day-after-card";
 import { filesPassed, partChoices, workingFiles, type WorkingFilesView } from "@/lib/leaving/working-files";
 import { LEAVING_LIST_WORDS, type BackItem, type StandItem } from "@/lib/school/leaving-stands";
 import type { createClient } from "@/lib/supabase/server";
+import { isCrewJob } from "@/lib/transport/form";
+import { byBusName } from "@/lib/transport/view";
 import { sectionLabel } from "@/lib/school/labels";
 import { readData } from "@/lib/supabase/read-guard";
+import { coverTitleFromWords } from "@/lib/requests/cover";
 import { readGroupLabels } from "../../../cover/read";
 import type { ResponsibilityRow } from "../read";
 import type { AssignmentRow } from "../../teaching/read";
@@ -63,9 +68,12 @@ async function sectionNames(supabase: ServerSupabase, schoolId: string, ids: rea
  * there is neither.
  */
 export async function readLeavingStands(supabase: ServerSupabase, schoolId: string, staffId: string, day: string | null = null): Promise<StandItem[]> {
-  const rows = readData(await supabase.rpc("staff_leaving_stands", { p_school: schoolId, p_staff: staffId, p_day: day })) ?? [];
-  if (rows.length === 0) return [];
-  const people = [...new Set(rows.flatMap((r) => [...r.takers, ...(r.person_id ? [r.person_id] : [])]))];
+  const ask = { p_school: schoolId, p_staff: staffId, p_day: day };
+  const [standing, left] = await Promise.all([supabase.rpc("staff_leaving_stands", ask), supabase.rpc("bus_jobs_left_by", ask)]);
+  const rows = readData(standing) ?? [];
+  const busJobs = readData(left) ?? [];
+  if (rows.length === 0 && busJobs.length === 0) return [];
+  const people = [...new Set([...rows.flatMap((r) => [...r.takers, ...(r.person_id ? [r.person_id] : [])]), ...busJobs.flatMap((j) => (j.then_staff_id ? [j.then_staff_id] : []))])];
   const groupIds = [...new Set(rows.flatMap((r) => (r.group_id ? [r.group_id] : [])))];
   const periodIds = [...new Set(rows.flatMap((r) => (r.period_id ? [r.period_id] : [])))];
   const deptIds = [...new Set(rows.flatMap((r) => (r.dept_id ? [r.dept_id] : [])))];
@@ -82,6 +90,7 @@ export async function readLeavingStands(supabase: ServerSupabase, schoolId: stri
   const files = rows.filter((r) => r.item === "files");
   const who = (ids: readonly string[]) => ids.map((id) => names.get(id) ?? SOMEONE);
   const dept = (id: string | null) => (id ? (depts.get(id) ?? "a department") : "a department");
+  const today = todayInIndia();
   const items: StandItem[] = [];
   for (const r of rows) {
     switch (r.item) {
@@ -100,10 +109,11 @@ export async function readLeavingStands(supabase: ServerSupabase, schoolId: stri
         }
         break;
       case "request":
-        items.push({ kind: "request", title: r.title ?? "A request", takers: who(r.takers) });
+        // A substitution request left open reads by its day once that day has passed, as on every screen (#753).
+        items.push({ kind: "request", title: r.title ? coverTitleFromWords(r.title, r.on_day, today) : "A request", takers: who(r.takers) });
         break;
       case "handling":
-        items.push({ kind: "handling", title: r.title ?? "A request", dept: dept(r.dept_id) });
+        items.push({ kind: "handling", title: r.title ? coverTitleFromWords(r.title, r.on_day, today) : "A request", dept: dept(r.dept_id) });
         break;
       case "job":
         items.push({ kind: "job", title: r.title ?? "A named job", dept: dept(r.dept_id), takers: who(r.takers) });
@@ -113,7 +123,7 @@ export async function readLeavingStands(supabase: ServerSupabase, schoolId: stri
         break;
       case "lesson":
         // On her page once her day is saved, a class whose hand-over has begun no longer stands on her.
-        if (day === null && r.person_id && r.on_day && r.on_day <= todayInIndia()) break;
+        if (day === null && r.person_id && r.on_day && r.on_day <= today) break;
         items.push({
           kind: "lesson",
           lesson: (r.group_id && groups?.labels.get(r.group_id)) || "a class",
@@ -132,6 +142,11 @@ export async function readLeavingStands(supabase: ServerSupabase, schoolId: stri
         if (r.on_day) items.push({ kind: "notice", title: r.title ?? "A notice", due: r.on_day, takers: who(r.takers) });
         break;
     }
+  }
+  // By bus as the Transport page orders them; the days of one bus come in order from the database.
+  for (const j of [...busJobs].sort((a, b) => byBusName({ name: a.bus }, { name: b.bus }))) {
+    if (!isCrewJob(j.job)) continue;
+    items.push({ kind: "bus", bus: j.bus, job: j.job, from: j.valid_from, to: j.valid_to, after: j.then_staff_id ? (names.get(j.then_staff_id) ?? SOMEONE) : null });
   }
   if (files.length > 0) items.push({ kind: "files", count: files.length, takers: who(files[0].takers) });
   return items;
@@ -237,6 +252,7 @@ export async function readGivenBack(
   // Named as the page's Teaching list names them.
   const teaching = new Map(mine.teaching.map((t) => [t.id, `${t.groupName ? `${t.subject} (${t.groupName})` : t.subject}, ${t.sections}`] as const));
   const duties = new Map(mine.duties.map((d) => [d.id, d.where ? `${d.label}, ${d.where}` : d.label] as const));
+  const ofClosedGroup = new Set(mine.duties.flatMap((d) => (d.groupClosedOn ? [d.id] : [])));
   const deptOf = new Map(places.map((p) => [p.id, p.departments?.built_in_key === "office" ? "the Office" : (p.departments?.name ?? "a department")] as const));
   const departmentById = new Map(removedDepartments.map((d) => [d.id, d.built_in_key === "office" ? "the Office" : d.name] as const));
   for (const [place, department] of removedPlaces) {
@@ -250,7 +266,7 @@ export async function readGivenBack(
       return [{ label: `their place in ${dept}`, change, headStaysEnded: r.head_stays_ended, dept }];
     }
     const label = r.kind === "teaching" ? teaching.get(r.row_id) : duties.get(r.row_id);
-    return [{ label: label ?? (r.kind === "teaching" ? "a class they teach" : "a responsibility"), change, headStaysEnded: false }];
+    return [{ label: label ?? (r.kind === "teaching" ? "a class they teach" : "a responsibility"), change, headStaysEnded: false, ...(r.kind === "responsibility" && ofClosedGroup.has(r.row_id) ? { groupClosed: true as const } : {}) }];
   });
 }
 

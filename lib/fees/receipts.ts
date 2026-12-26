@@ -43,30 +43,49 @@ export type NumberedFeeIssue = { id: string; number: string; issued_on: string; 
  */
 export type FeePrintOutcome = "printed" | "not_shown" | "failed";
 
-export async function printFeeIssue(
-  deps: FeePrintDeps,
-  d: { schoolId: string; userId: string; studentId: string },
-  issue: NumberedFeeIssue,
-): Promise<FeePrintOutcome> {
-  try {
+/** Who and what a fee issue is printed for. */
+export type FeePrintFor = { schoolId: string; userId: string; studentId: string };
+
+/** Prints a fee receipt or its cancellation. */
+export function printFeeIssue(deps: FeePrintDeps, d: FeePrintFor, issue: NumberedFeeIssue): Promise<FeePrintOutcome> {
+  return printAndShow(deps, d, issue, "a receipt", async () => {
     const got = await deps.admin.rpc("fees_receipt_data", { p_issue: issue.id });
     const data = got.data as unknown as ReceiptData | null;
     if (got.error || !data) {
       console.error("[fees] reading what a receipt prints failed:", got.error?.code, got.error?.message);
-      return "failed";
+      return null;
     }
-    const title = feeIssueTitle(data);
+    return { title: feeIssueTitle(data), body: feeIssuePage(data) };
+  });
+}
+
+/**
+ * Prints a numbered fee issue, files it and shows it to the family: a
+ * receipt, a cancellation, or the yearly certificate for income tax
+ * (lib/fees/tax-certificate.ts). `read` gives its page and title, or null
+ * when it can't be read.
+ */
+export async function printAndShow(
+  deps: FeePrintDeps,
+  d: FeePrintFor,
+  issue: NumberedFeeIssue,
+  what: string,
+  read: () => Promise<{ title: string; body: PrintInput["body"] } | null>,
+): Promise<FeePrintOutcome> {
+  try {
+    const page = await read();
+    if (!page) return "failed";
     const input: PrintInput = {
       schoolId: d.schoolId,
       userId: d.userId,
       kind: "other",
-      title,
+      title: page.title,
       studentId: d.studentId,
       layoutId: null,
       sourceDocumentId: null,
       replaces: null,
       termId: null,
-      body: feeIssuePage(data),
+      body: page.body,
       look: await deps.look(d.schoolId),
     };
     const bytes = await deps.print(input, issue);
@@ -76,22 +95,26 @@ export async function printFeeIssue(
       userId: d.userId,
       path: issuedPath(d.schoolId, issue.id),
       bytes,
-      name: issuedFileName(issue.number, title),
+      name: issuedFileName(issue.number, page.title),
     });
     const finished = await deps.admin.rpc("finish_issue", { p_issue: issue.id, p_file: fileId });
     if (finished.error) {
-      console.error("[fees] filing a receipt failed:", finished.error.code, finished.error.hint ?? finished.error.message);
+      console.error(`[fees] filing ${what} failed:`, finished.error.code, finished.error.hint ?? finished.error.message);
       return "failed";
     }
   } catch (error) {
-    console.error("[fees] printing a receipt failed:", error);
+    console.error(`[fees] printing ${what} failed:`, error);
     return "failed";
   }
-  // Once filed it is no longer due for printing, so try showing it here up to three times.
+  return (await showToFamily(deps.admin, issue.id, what)) ? "printed" : "not_shown";
+}
+
+/** Shows a filed fee issue to the family. Once filed it is no longer due for printing, so this tries up to three times. */
+export async function showToFamily(admin: Db, issueId: string, what: string): Promise<boolean> {
   for (let attempt = 1; ; attempt++) {
-    const shown = await deps.admin.rpc("fees_issue_shown", { p_issue: issue.id });
-    if (!shown.error) return "printed";
-    console.error("[fees] showing a receipt to the family failed:", attempt, shown.error.code, shown.error.message);
-    if (attempt === 3) return "not_shown";
+    const shown = await admin.rpc("fees_issue_shown", { p_issue: issueId });
+    if (!shown.error) return true;
+    console.error(`[fees] showing ${what} to the family failed:`, attempt, shown.error.code, shown.error.message);
+    if (attempt === 3) return false;
   }
 }

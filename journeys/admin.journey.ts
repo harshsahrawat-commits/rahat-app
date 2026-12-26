@@ -14,7 +14,7 @@ const tooEarlyInTheYear = /^\d{4}-04-(0\d|1[0-3])$/.test(today());
 
 test("12. An attendance rule finds a child below it: Anita sets Class IV's least attendance at 98%, Priya sees Aarav below it, and Tarun can write to Aarav's family", async ({ cast }) => {
   test.skip(tooEarlyInTheYear, "Before 14 April the school year has fewer than 10 marked days, so Rahat gives no verdict yet.");
-  walks("/[school]/admin", "/[school]/admin/attendance", "/[school]/cover", "/[school]", "/[school]/cover/month", "/[school]/students", "/[school]/students/[studentId]", "/[school]/classes/attendance-rules", "/[school]/your-class", "/[school]/students/[studentId]/attendance-letter");
+  walks("/[school]/admin", "/[school]/admin/attendance", "/[school]/cover", "/[school]", "/[school]/cover/month", "/[school]/fit", "/[school]/students", "/[school]/students/[studentId]", "/[school]/classes/attendance-rules", "/[school]/your-class", "/[school]/students/[studentId]/attendance-letter");
 
   // Anita (admin) sets the school's own rule for Class IV (docs/attendance-rules.md).
   const anita = await cast.as("anita");
@@ -31,9 +31,16 @@ test("12. An attendance rule finds a child below it: Anita sets Class IV's least
   });
 
   // Anita sees whether Rahat's clock is running on School set-up (should-have a13, docs/memory.md section 8): one
-  // of four states, and "Tell Rahat" whenever it is not running well, since she cannot restart it herself.
-  await step("Step 1a: Anita's School set-up says how Rahat's clock is doing, with Tell Rahat unless it is running", async () => {
+  // of four states, and "Tell Rahat" whenever it is not running well, since she cannot restart it herself. Its
+  // areas sit under five headings, Leave beside Staff as step 7 (audit F-254, arranged 22 December 2026).
+  await step("Step 1a: Anita's School set-up shows its areas under five headings and says how Rahat's clock is doing, with Tell Rahat unless it is running", async () => {
     await anita.goto(`${SCHOOL}/admin`);
+    for (const group of ["School year", "Classes", "Your staff", "Teaching", "Your school"]) {
+      await expect(anita.getByRole("region", { name: group, exact: true }), group).toBeVisible();
+    }
+    const leave = anita.getByRole("region", { name: "Your staff", exact: true }).getByRole("link", { name: /Leave/ });
+    await expect(leave).toContainText("Step 7");
+    await expect(leave).toHaveAttribute("href", `${SCHOOL}/admin/leave`);
     const clock = anita.getByRole("region", { name: "Rahat's clock" });
     await expect(clock.getByText(/^(Running|Behind|Stopped|Not started yet)\b/)).toBeVisible();
     if (!(await clock.getByText(/^Running\./).isVisible())) {
@@ -79,6 +86,22 @@ test("12. An attendance rule finds a child below it: Anita sets Class IV's least
     await find.getByRole("button", { name: "Find", exact: true }).click();
     await priya.getByRole("link", { name: "Open Aarav Test's record" }).click();
     await expect(priya.getByRole("heading", { level: 1, name: "Aarav Test" })).toBeVisible();
+  });
+
+  // Fit my school is the admin's own row, right after School set-up, where she
+  // asks Rahat for a change in her own words (decision card D-0010; docs/fit-my-school.md).
+  await step("Step 1e: Anita opens Fit my school from her side menu and finds the box to ask Rahat for a change in her own words", async () => {
+    await anita.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: "Fit my school", exact: true }).click();
+    await expect(anita.getByRole("heading", { level: 1, name: "Fit my school" })).toBeVisible();
+    await expect(anita.getByRole("textbox", { name: "Your request" })).toBeVisible();
+    await expect(anita.getByRole("button", { name: "Send", exact: true })).toBeVisible();
+  });
+
+  await step("Step 2a: Priya has no Fit my school row, and its address tells her it is for the school's admin (decision card D-0010)", async () => {
+    await priya.goto(SCHOOL);
+    await expect(priya.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: "Fit my school" })).toHaveCount(0);
+    await priya.goto(`${SCHOOL}/fit`);
+    await expect(priya.getByRole("heading", { level: 1, name: "This page is for the school's admin." })).toBeVisible();
   });
 
   await step("Step 2: Priya's Attendance rules list shows Aarav below the line in 4-A", async () => {

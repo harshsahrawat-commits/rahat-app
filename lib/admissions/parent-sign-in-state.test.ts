@@ -11,7 +11,7 @@ import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 const { mockCreateAdminClient, mockGetUserById } = vi.hoisted(() => ({ mockCreateAdminClient: vi.fn(), mockGetUserById: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: mockCreateAdminClient }));
 
-import { readParentsOnRecord, signInState } from "./parent-sign-in-state";
+import { readParentsOnRecord, readTakenBackSignIn, signInState } from "./parent-sign-in-state";
 
 const NOW = "2026-10-06T03:40:00.000Z";
 const blank = { confirmed_at: null, confirmed_by: null, denied_at: null, denied_by: null };
@@ -118,5 +118,36 @@ describe("the parents on a child's record", () => {
       responses: { "student_guardians.select": { error: { code: "08006", message: "connection lost" } } },
     });
     await expect(readParentsOnRecord(supabase as never, "school", "child")).rejects.toThrow();
+  });
+});
+
+describe("the record an application's admission was taken back from, when a sign-in is left on it (#906)", () => {
+  const steps = [{ created_at: NOW, note: "Admission entered in error", from_status: "accepted" }];
+  /** The mother's link to the record, with her sign-in or without it, and her other children. */
+  const school = (userId: string | null, others: unknown[]) =>
+    createMockSupabase({
+      user: { id: "office" },
+      responses: {
+        "student_admissions.select": { data: [{ student_id: "taken-back", entered_in_error_at: NOW }] },
+        "student_guardians.select": (chain) => ({
+          data: chain.some((c) => c.method === "neq") ? others : [{ guardian_id: "g-mother", relation: "mother", is_primary_contact: true, ...blank }],
+        }),
+        "guardians.select": { data: [{ id: "g-mother", full_name: "Sunita Mehta", email: "sunita@example.test", user_id: userId }] },
+        "enrollments.select": { data: [] },
+      },
+    });
+  const read = (db: ReturnType<typeof school>) => readTakenBackSignIn(db as never, { schoolId: "school", steps });
+  const son = { guardian_id: "g-mother", student_id: "kabir", students: { full_name: "Kabir Mehta", archived_at: null } };
+
+  it("is named for a mother with no other child at the school", async () => {
+    await expect(read(school("u-mother", []))).resolves.toBe("taken-back");
+  });
+
+  it("is not named for a mother whose son is at the school, whose pages taking her sign-in away would close", async () => {
+    await expect(read(school("u-mother", [son]))).resolves.toBeNull();
+  });
+
+  it("is not named once her sign-in is taken away", async () => {
+    await expect(read(school(null, []))).resolves.toBeNull();
   });
 });

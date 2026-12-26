@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import { LEAVING_LIST_WORDS } from "@/lib/school/leaving-stands";
-import { readFilesReceiver, readLeavingStands, readStillPointing } from "./leaving-read";
+import { readFilesReceiver, readGivenBack, readLeavingStands, readStillPointing } from "./leaving-read";
 
 /**
  * Who receives a leaver's working files, as her page in School set-up shows
@@ -90,6 +90,93 @@ describe("what stands on a leaver, on her page once her last day is saved", () =
   });
 });
 
+describe("the bus a last day leaves without its driver or marshal, on the same list", () => {
+  const row = (bus: string, job: string, from: string, to: string | null = null, then: string | null = null) => ({ bus, job, valid_from: from, valid_to: to, then_staff_id: then });
+  const stands = (jobs: { data: unknown; error: { message: string } | null }, others: unknown[] = []) =>
+    readLeavingStands(
+      createMockSupabase({
+        responses: {
+          "rpc.staff_leaving_stands": { data: others, error: null },
+          "rpc.bus_jobs_left_by": jobs,
+          "staff.select": { data: [{ id: "suresh", full_name: "Suresh Kumar", email: null }, { id: "verma", full_name: "Rohan Verma", email: null }], error: null },
+        },
+      }) as never,
+      SCHOOL,
+      "ramesh",
+      "2027-02-20",
+    );
+
+  it("lists Bus 4 without Ramesh (driver) when nothing else stands on him, Suresh having it afterwards, and Bus 10 after Bus 9", async () => {
+    const jobs = [row("Bus 10", "driver", "2027-04-01"), row("Bus 4", "driver", "2027-02-21", "2027-02-28", "suresh"), row("Bus 9", "driver", "2027-03-01", "2027-03-31")];
+    expect(await stands({ data: jobs, error: null })).toEqual([
+      { kind: "bus", bus: "Bus 4", job: "driver", from: "2027-02-21", to: "2027-02-28", after: "Suresh Kumar" },
+      { kind: "bus", bus: "Bus 9", job: "driver", from: "2027-03-01", to: "2027-03-31", after: null },
+      { kind: "bus", bus: "Bus 10", job: "driver", from: "2027-04-01", to: null, after: null },
+    ]);
+  });
+
+  it("lists it beside what else stands on the person", async () => {
+    const lesson = { item: "lesson", ref: "g6a", on_day: "2027-02-21", until_day: null, title: null, person_id: "verma", group_id: "g6a", period_id: null, dept_id: null, takers: [] };
+    const items = await stands({ data: [row("Bus 4", "marshal", "2027-02-21")], error: null }, [lesson]);
+    expect(items.map((i) => i.kind).sort()).toEqual(["bus", "lesson"]);
+  });
+
+  it("fails rather than leaving the bus out when Rahat cannot read the buses", async () => {
+    await expect(stands({ data: null, error: { message: "connection lost" } })).rejects.toThrow();
+  });
+});
+
+describe("a substitution request still open on a leaver, on their page (#753)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  // Mrs Rao (teacher; Class teacher of 4-A) asked Mr Khan (teacher) on 9 November to take 4-A's attendance that day; he never did, and he is leaving.
+  const stands = () =>
+    readLeavingStands(
+      createMockSupabase({
+        responses: {
+          "rpc.staff_leaving_stands": {
+            data: [{ item: "request", ref: "r1", on_day: "2026-11-09", until_day: null, title: "Take 4-A's attendance today", person_id: null, group_id: null, period_id: null, dept_id: null, takers: ["rao"] }],
+            error: null,
+          },
+          "staff.select": { data: [{ id: "rao", full_name: "Meena Rao", email: null }], error: null },
+        },
+      }) as never,
+      SCHOOL,
+      "khan",
+    );
+
+  it("names it by its day from 10 November: Take 4-A's attendance on Monday, 9 November 2026", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-10T04:30:00Z"));
+    expect(await stands()).toEqual([{ kind: "request", title: "Take 4-A's attendance on Monday, 9 November 2026", takers: ["Meena Rao"] }]);
+  });
+
+  it("still says today on 9 November itself", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-09T10:00:00Z"));
+    expect((await stands()).map((i) => (i.kind === "request" ? i.title : i.kind))).toEqual(["Take 4-A's attendance today"]);
+  });
+
+  it("names it by its day too when it moved to the office and Mrs Iyer, who is leaving, is handling it there", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-10T04:30:00Z"));
+    const handling = await readLeavingStands(
+      createMockSupabase({
+        responses: {
+          "rpc.staff_leaving_stands": {
+            data: [{ item: "handling", ref: "r1", on_day: "2026-11-09", until_day: null, title: "Take 4-A's attendance today", person_id: null, group_id: null, period_id: null, dept_id: "office", takers: [] }],
+            error: null,
+          },
+          "departments.select": { data: [{ id: "office", name: "Office", built_in_key: "office" }], error: null },
+        },
+      }) as never,
+      SCHOOL,
+      "iyer",
+    );
+    expect(handling.map((i) => (i.kind === "handling" ? i.title : i.kind))).toEqual(["Take 4-A's attendance on Monday, 9 November 2026"]);
+  });
+});
+
 describe("what still points at a leaver the day after their last day, on their page", () => {
   const row = (item: string, over: Record<string, string | null> = {}) => ({
     item,
@@ -153,5 +240,55 @@ describe("what still points at a leaver the day after their last day, on their p
   it("names the Office as the Office, and lists nothing when nothing points at them (the day itself is check 3, on a real database)", async () => {
     expect(await read([row("head", { ref: "m2", dept_id: "off" })])).toEqual([{ kind: "head", dept: "the Office" }]);
     expect(await read([])).toEqual([]);
+  });
+});
+
+describe("what Mrs Sharma's last day, taken back, gave back of the clubs she was in charge of (#1791)", () => {
+  const charge = (id: string, group: string) => ({
+    id,
+    staff_id: "sharma",
+    code: "club_in_charge",
+    section_id: null,
+    class_level_id: null,
+    subject_id: null,
+    class_level_ids: null,
+    department_ids: null,
+    student_group_id: group,
+    valid_from: "2026-04-01",
+    valid_to: "2026-12-10",
+  });
+  const end = (id: string, last_change: string, removed_row: unknown = null) => ({ kind: "responsibility", row_id: id, last_change, head_stays_ended: false, removed_row });
+  const readBack = (ends: ReturnType<typeof end>[], charges: ReturnType<typeof charge>[]) =>
+    readGivenBack(
+      createMockSupabase({
+        responses: {
+          "staff_leaving_ends.select": { data: ends, error: null },
+          // One page of them, then nothing.
+          "responsibility_assignments.select": (chain) => ({ data: chain.some((c) => c.method === "range" && c.args[0] === 0) ? charges : [] }),
+          "student_groups.select": {
+            data: [
+              { id: "chess", kind: "club", name: "Chess Club", closed_on: "2026-12-15" },
+              { id: "football", kind: "team", name: "Football", closed_on: null },
+            ],
+          },
+        },
+      }) as never,
+      SCHOOL,
+      "sharma",
+      "2026-12-23T06:00:00Z",
+      new Map([["club_in_charge", "Club or activity in-charge"]]),
+    );
+
+  it("says the Chess Club, closed since, has closed, and that someone else holds the Football team, which runs", async () => {
+    expect(await readBack([end("a", "taken"), end("b", "taken")], [charge("a", "chess"), charge("b", "football")])).toEqual([
+      { label: "Club or activity in-charge, Chess Club", change: "taken", headStaysEnded: false, groupClosed: true },
+      { label: "Club or activity in-charge, Football", change: "taken", headStaysEnded: false },
+    ]);
+  });
+
+  it("says so too of one that was to begin after her last day, which the last day had taken away", async () => {
+    expect(await readBack([end("a", "taken", { row: charge("a", "chess") })], [])).toEqual([
+      { label: "Club or activity in-charge, Chess Club", change: "taken", headStaysEnded: false, groupClosed: true },
+    ]);
   });
 });

@@ -6,8 +6,10 @@
  * work"; option C of the Remarks card). Each meeting is the day its remarks
  * were shared, in India; under it, each child of the Section today by roll
  * number, with what their teachers wrote about them, the remark about the
- * child as a whole first. The next parent-teacher meeting comes from the
- * school calendar.
+ * child as a whole first, each with the day it was written: a teacher may
+ * write several in one subject through the term, listed in the order written
+ * (Harsh, 5 December 2026, audit F-267). The next parent-teacher meeting comes
+ * from the school calendar.
  *
  * The table rule on remarks already lets the admin, and whoever sees the
  * child's details, read a shared remark (migration 20261030130000); the
@@ -23,8 +25,8 @@ import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import type { SectionChild, SectionView } from "./read";
 
-/** One shared remark: its subject (none: about the child as a whole), who wrote it and what it says. */
-export type SharedRemark = { subject: string | null; writer: string; body: string };
+/** One shared remark: its subject (none: about the child as a whole), who wrote it, what it says and when. */
+export type SharedRemark = { subject: string | null; writer: string; body: string; writtenAt: string };
 
 /** A child of the Section and the remarks shared about them at one meeting. */
 export type MeetingChild = { studentId: string; name: string; rollNo: string | null; remarks: SharedRemark[] };
@@ -33,13 +35,17 @@ export type MeetingChild = { studentId: string; name: string; rollNo: string | n
 export type Meeting = { day: string; children: MeetingChild[]; remarks: number };
 
 /** A shared remark as the database hands it back. */
-export type RemarkRow = { student_id: string; writer_name: string; subject_id: string | null; body: string; shared_at: string };
+export type RemarkRow = { student_id: string; writer_name: string; subject_id: string | null; body: string; written_at: string; shared_at: string };
 
-/** The remark about the child as a whole first, then by subject, then by writer. */
+/** The remark about the child as a whole first, then by subject, then by writer, then in the order written. */
 function wholeFirst(a: SharedRemark, b: SharedRemark): number {
   if (a.subject === null && b.subject !== null) return -1;
   if (a.subject !== null && b.subject === null) return 1;
-  return (a.subject ?? "").localeCompare(b.subject ?? "", "en") || a.writer.localeCompare(b.writer, "en");
+  return (
+    (a.subject ?? "").localeCompare(b.subject ?? "", "en") ||
+    a.writer.localeCompare(b.writer, "en") ||
+    a.writtenAt.localeCompare(b.writtenAt)
+  );
 }
 
 /**
@@ -55,7 +61,12 @@ export function meetingsOf(rows: readonly RemarkRow[], children: readonly Sectio
     if (!inSection.has(r.student_id)) continue;
     const day = istDayOf(r.shared_at);
     const byChild = days.get(day) ?? new Map<string, SharedRemark[]>();
-    const remark = { subject: r.subject_id ? (subjectName.get(r.subject_id) ?? null) : null, writer: r.writer_name, body: r.body };
+    const remark = {
+      subject: r.subject_id ? (subjectName.get(r.subject_id) ?? null) : null,
+      writer: r.writer_name,
+      body: r.body,
+      writtenAt: r.written_at,
+    };
     byChild.set(r.student_id, [...(byChild.get(r.student_id) ?? []), remark]);
     days.set(day, byChild);
   }
@@ -85,7 +96,7 @@ export async function readSectionRemarks(actor: StaffActor, view: SectionView, s
     forChildren(ids, (piece, from, to) =>
       db
         .from("remarks")
-        .select("student_id, writer_name, subject_id, body, shared_at")
+        .select("student_id, writer_name, subject_id, body, written_at, shared_at")
         .eq("school_id", schoolId)
         .in("student_id", piece)
         // Shared ones only: a remark still being written stays with its teachers.

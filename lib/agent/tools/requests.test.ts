@@ -55,6 +55,7 @@ const summary = (over: Partial<RequestSummary> = {}): RequestSummary =>
     expiresOn: "2026-11-17",
     closedAt: null,
     closedSide: null,
+    closedBy: null,
     declineReason: null,
     declineWords: null,
     ...over,
@@ -240,6 +241,25 @@ describe("draft_reply", () => {
 });
 
 describe("my_messages and read_message", () => {
+  it("tell the admin that a parent's \"was at school\" a clerk has opened still waits for them (#953)", async () => {
+    const taken = summary({
+      askerKind: "family",
+      askerName: "Sunita Mehta",
+      askerStaffId: null,
+      askerStudentId: AARAV,
+      aboutStudentId: AARAV,
+      aboutOn: "2026-11-08",
+      neededBy: "2026-11-15",
+      title: "Aarav was present on 8 November",
+      recipient: { ...summary().recipient!, kind: "office", staffId: null, name: "The office", departmentId: "dept-office", claimedBy: ANIL },
+    });
+    const r = reads({ list: vi.fn(async () => [taken]), conversation: vi.fn(async () => ({ ...conversation(), request: taken })) });
+    const as = (name: string) => requestTools({ ...ctx, who: { admin: true, codes: [] } }, r).find((t) => t.name === name)!;
+    const listed = (await as("my_messages").run({ open: true }, undefined)).output as { conversations: { yourTurn?: boolean }[] };
+    expect(listed.conversations[0]?.yourTurn).toBe(true);
+    expect((await as("read_message").run({ id: REQ }, undefined)).output).toMatchObject({ yourTurn: true });
+  });
+
   it("lists the person's conversations with whom, the child, whose turn it is, and buttons to open them", async () => {
     const r = reads({ list: vi.fn(async () => [summary({ aboutStudentId: AARAV }), summary({ id: uid(21), state: "done", title: "Old one" })]) });
     const done = await tool("my_messages", r).run({ open: false }, undefined);
@@ -258,6 +278,13 @@ describe("my_messages and read_message", () => {
     expect((open.output as { conversations: unknown[] }).conversations).toHaveLength(1);
   });
 
+  it("leaves out of the list a question the person's own family wrote from the parent side, which lives there (#934)", async () => {
+    const theirs = summary({ id: uid(22), side: "asker", askerKind: "family", askerName: "Lata Iyer", askerStaffId: null, askerStudentId: AARAV, title: "Aarav's bus pass" });
+    const r = reads({ list: vi.fn(async () => [summary(), theirs]) });
+    const done = await tool("my_messages", r).run({ open: false }, undefined);
+    expect((done.output as { conversations: { id: string }[] }).conversations.map((c) => c.id)).toEqual([REQ]);
+  });
+
   it("reads one conversation through, with what the person may still do", async () => {
     const done = await tool("read_message").run({ id: REQ }, undefined);
     expect(done.output).toEqual({
@@ -269,6 +296,18 @@ describe("my_messages and read_message", () => {
       messages: [{ from: "Ritu Sharma", words: "I'm unwell. Could you take 4-A's register today?", at: "2026-11-10T02:20:00Z" }],
       mayStill: ["write again", "mark it done", "decline"],
     });
+  });
+
+  it("says whose Done or Take back it was on a note the person's own family sent them as Class teacher (#934)", async () => {
+    // Mr Tarun Rao (teacher; Class teacher of 4-A) is Aarav's father: Aarav's mother wrote to him by name, so he reads
+    // the note as its asker, and his own Done and her Take back are the same asking side.
+    const fromAsha = (over: Partial<RequestSummary>): Conversation => ({
+      request: summary({ side: "asker", askerKind: "family", askerName: "Asha Rao", askerStaffId: null, askerStudentId: AARAV, aboutOn: "2026-11-09", neededBy: "2026-11-12", closedAt: "2026-11-10T05:00:00Z", ...over }),
+      messages: [{ id: uid(31), side: "asker", authorName: "Asha Rao", authorUserId: "user-asha", body: "Aarav was at school on 9 November", choice: null, drafted: false, line: null, sentAt: "2026-11-10T02:20:00Z" }],
+    });
+    const ended = async (c: Conversation) => ((await tool("read_message", reads({ conversation: vi.fn(async () => c) })).run({ id: REQ }, undefined)).output as { ended?: string }).ended;
+    expect(await ended(fromAsha({ state: "done", closedSide: "asker", closedBy: "user-tarun" }))).toBe("You marked this done.");
+    expect(await ended(fromAsha({ state: "withdrawn", closedSide: "asker", closedBy: "user-asha" }))).toBe("Asha Rao took this back.");
   });
 
   it("says so when the person has no staff record at the school", async () => {

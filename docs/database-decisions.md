@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-12-22 at 6d6cda2
+verified: 2026-12-26 at 4e70fee1
 ---
 
 # Database decisions
@@ -203,7 +203,7 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
    granted to no one signed in since they were parked (#210). The one way in
    since `20261222170000` is two functions for a child's APAAR ID and PEN:
    `child_ids()` reads the standing ones for the admin, whoever holds
-   `pupils.admit` and the child's confirmed family, and `set_child_id()` lets
+   `pupils.admit` for that child (`i_admit_child()`, #1814) and the child's confirmed family, and `set_child_id()` lets
    the first two type one, correct it or take it off, closing the old claim
    (`valid_to`) and adding a new one when there is one, so nothing is
    rewritten (the families-own-details plan, P6).

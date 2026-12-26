@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CERTIFICATE_REQUEST_WORDS } from "@/lib/documents/certificate-requests";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 import { DOCUMENTS_WORDS, FILE_WORDS } from "@/lib/documents/words";
 import { documentWord } from "@/lib/documents/print/word";
@@ -46,9 +47,12 @@ import {
   createWorkspaceDocumentFromFormat,
   createWorkspaceDocumentFromTemplate,
   createWorkspaceDeckFromSchoolTemplate,
+  makeDocumentFromPdf,
   makeDocumentFromUpload,
   makeDeckFromUpload,
+  makeRequestedCertificate,
   makeSheetFromUpload,
+  makeWorkspaceDocument,
   workspaceChildSearch,
   recordSlidePicture,
   recordWorkspaceUploads,
@@ -74,6 +78,7 @@ const PDF = "application/pdf";
 const BODY = { type: "doc", content: [{ type: "paragraph" }] };
 /** BODY as the editor's schema writes it, which is what is saved. */
 const SAVED = { type: "doc", content: [{ type: "paragraph", attrs: { id: null, textAlign: null } }] };
+const TOO_LARGE = { ok: false, error: words.refusals.body, reason: "body" };
 
 function setup(responses: MockResponses = {}, user: { id: string } | null = { id: USER }) {
   const supabase = createMockSupabase({ user, responses });
@@ -147,7 +152,7 @@ describe("the lock and saving", () => {
     const supabase = setup({ "rpc.save_document": { data: 5 } });
     expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 4, body: BODY, name: " " })).toEqual({ ok: true, value: 5 });
     expect(supabase.callsFor("rpc.save_document")[0]!.args[0]).toEqual({ p_document: DOC, p_seen_version: 4, p_body: SAVED });
-    setup({ "rpc.save_document": { error: { hint: "documents_stale", code: "40001" } } });
+    setup({ "rpc.save_document": { error: { hint: "documents_stale", code: "P0001" } } });
     expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 4, body: BODY })).toEqual({
       ok: false,
       error: words.refusals.stale,
@@ -169,6 +174,34 @@ describe("the lock and saving", () => {
     });
     const web = { type: "doc", content: [{ type: "image", attrs: { src: "https://example.com/x.png" } }] };
     expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 2, body: web })).toEqual({ ok: false, error: words.picture });
+  });
+
+  it("refuses a document the database would count as too large once the schema has filled it in (#1590)", async () => {
+    const supabase = setup({ "rpc.save_document": { data: 2 } });
+    const body = { type: "doc", content: Array.from({ length: 25_000 }, () => ({ type: "paragraph", content: [{ type: "text", text: "a" }] })) };
+    expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 1, body })).toEqual(TOO_LARGE);
+    expect(supabase.callsFor("rpc.save_document")).toHaveLength(0);
+  });
+
+  it("says a document, a sheet or a presentation that is too large is too large, not unreadable (#1590)", async () => {
+    const supabase = setup({ "rpc.save_document": { data: 2 } });
+    const long = "a".repeat(1_100_000);
+    const paragraph = { type: "paragraph", content: [{ type: "text", text: long }] };
+    const cells = Object.fromEntries(Array.from({ length: 500 }, (_, i) => [`${"ABCDEFGHIJ"[i % 10]}${Math.floor(i / 10) + 1}`, { v: "a".repeat(5_000) }]));
+    const wordy = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "a".repeat(1_000) }] }] };
+    const box = (n: number) => ({ id: `b${n}`, kind: "text", role: "body", size: 24, x: 8, y: 34, w: 84, h: 20, text: wordy });
+    const slides = Array.from({ length: 100 }, (_, i) => ({ id: `s${i}`, layout: "title", boxes: Array.from({ length: 20 }, (_, n) => box(n)) }));
+    const bodies = [
+      { type: "doc", content: [paragraph, paragraph] },
+      { type: "sheet", version: 1, tabs: [{ id: "t1", name: "Sheet 1", rows: 50, cols: 10, cells }] },
+      { type: "slides", version: 1, theme: "school", slides },
+    ];
+    for (const body of bodies) {
+      expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 1, body })).toEqual(TOO_LARGE);
+      expect(await saveWorkspaceDocumentAsCopy("sunrise", { documentId: DOC, body })).toEqual(TOO_LARGE);
+    }
+    expect(supabase.callsFor("rpc.save_document")).toHaveLength(0);
+    expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
   });
 
   it("keeps the person's words as a copy, titled from the document they may open", async () => {
@@ -585,7 +618,7 @@ describe("a slide's charts", () => {
 
 describe("templates", () => {
   const LETTER = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Dear parents," }] }] };
-  const doc = (over: Record<string, unknown> = {}, access = "own") =>
+  const doc = (over: Record<string, unknown> = {}, access = "own", body: unknown = LETTER) =>
     setup({
       "workspace_documents.select": {
         data: {
@@ -604,7 +637,7 @@ describe("templates", () => {
         },
       },
       "rpc.document_access": { data: access },
-      "document_versions.select": { data: { body: LETTER, saved_at: "2026-11-02T08:00:00Z", saved_by: USER } },
+      "document_versions.select": { data: { body, saved_at: "2026-11-02T08:00:00Z", saved_by: USER } },
       "document_shares.select": { data: [] },
       "document_comments.select": { data: [] },
       "staff.select": { data: [] },
@@ -635,6 +668,13 @@ describe("templates", () => {
     const supabase = doc({ is_template: true, owner_id: id(9) }, "view");
     expect(await createWorkspaceDocumentFromTemplate("sunrise", { templateId: DOC })).toEqual({ ok: true, value: id(41) });
     expect(made(supabase)).toEqual([{ p_school_id: SCHOOL, p_kind: "document", p_title: "Trip letter", p_body: LETTER, p_is_template: false }]);
+  });
+
+  it("says so when a template and Rahat's words together are too large for one document (#1590)", async () => {
+    const half = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "a".repeat(1_100_000) }] }] };
+    const supabase = doc({ is_template: true, owner_id: id(9) }, "view", half);
+    expect(await makeWorkspaceDocument("sunrise", { title: "Trip letter", body: half, templateId: DOC })).toEqual(TOO_LARGE);
+    expect(made(supabase)).toEqual([]);
   });
 
   it("starts nothing from a document that is not a template", async () => {
@@ -708,6 +748,94 @@ describe("makeDocumentFromUpload", () => {
     const supabase = upload();
     storage({ download: vi.fn(async () => ({ data: new Blob(["not a Word file"]), error: null })) });
     expect(await makeDocumentFromUpload("sunrise", { documentId: DOC })).toEqual({ ok: false, error: FILE_WORDS.unreadable });
+    expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
+  });
+});
+
+describe("makeDocumentFromPdf: an uploaded PDF, read in the person's own browser, becomes a document (audit F-271)", () => {
+  const upload = (over: Record<string, unknown> = {}, access = "own", contentType = "application/pdf") =>
+    setup({
+      "workspace_documents.select": {
+        data: {
+          id: DOC,
+          school_id: SCHOOL,
+          title: "Sports Day circular",
+          kind: "upload",
+          is_template: false,
+          owner_id: USER,
+          version_no: 0,
+          locked_by: null,
+          locked_until: null,
+          deleted_at: null,
+          file_id: id(20),
+          ...over,
+        },
+      },
+      "rpc.document_access": { data: access },
+      "document_shares.select": { data: [] },
+      "document_comments.select": { data: [] },
+      "files.select": { data: { id: id(20), original_name: "Sports Day circular.pdf", content_type: contentType, size_bytes: 9000, storage_path: `${SCHOOL}/uploads/${USER}/${id(20)}.pdf` } },
+      "staff.select": { data: [] },
+      "rpc.create_document": { data: id(31) },
+    });
+  const paragraph = (text: string, marks?: unknown[]) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text, ...(marks ? { marks } : {}) }] }] });
+
+  it("Mrs Sharma's PDF becomes a new document with the PDF kept beside it, and the PDF itself is never touched", async () => {
+    const supabase = upload();
+    const { bucket } = storage();
+    expect(await makeDocumentFromPdf("sunrise", { documentId: DOC, body: paragraph("Sports Day is on 14 November.") })).toEqual({ ok: true, value: { documentId: id(31) } });
+    const made = supabase.callsFor("rpc.create_document")[0]!.args[0] as Record<string, unknown>;
+    expect(made).toMatchObject({ p_school_id: SCHOOL, p_kind: "document", p_title: "Sports Day circular", p_file_id: id(20), p_is_template: false });
+    expect(JSON.stringify(made.p_body)).toContain("Sports Day is on 14 November.");
+    expect(bucket.download).not.toHaveBeenCalled();
+    expect(mockRevalidatePath).toHaveBeenCalledTimes(1);
+  });
+
+  it("Mrs Iyer, who was only shared the PDF, cannot make a document from it, whether she may view or edit", async () => {
+    for (const access of ["view", "edit"]) {
+      const supabase = upload({}, access);
+      expect(await makeDocumentFromPdf("sunrise", { documentId: DOC, body: paragraph("Sports Day") })).toEqual({ ok: false, error: FILE_WORDS.notYourUpload });
+      expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
+    }
+  });
+
+  it("refuses a file that is not a PDF, a deleted one, or one the person cannot open", async () => {
+    const input = { documentId: DOC, body: paragraph("Sports Day") };
+    upload({}, "own", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    expect(await makeDocumentFromPdf("sunrise", input)).toEqual({ ok: false, error: FILE_WORDS.notPdf });
+    upload({ deleted_at: "2026-11-01T10:00:00Z" });
+    expect(await makeDocumentFromPdf("sunrise", input)).toEqual({ ok: false, error: words.refusals.deleted, reason: "deleted" });
+    upload({}, "none");
+    expect(await makeDocumentFromPdf("sunrise", input)).toEqual({ ok: false, error: words.gone });
+    expect(await makeDocumentFromPdf("sunrise", { ...input, documentId: "../x" })).toEqual({ ok: false, error: words.gone });
+  });
+
+  it("saves nothing that carries a script, a dangerous link or a picture kept on another site", async () => {
+    const bad: unknown[] = [
+      paragraph("Pay here", [{ type: "link", attrs: { href: "javascript:alert(1)" } }]),
+      { type: "doc", content: [{ type: "script", content: [{ type: "text", text: "alert(1)" }] }] },
+      { type: "doc", content: [{ type: "image", attrs: { src: "https://example.com/track.png" } }] },
+      null,
+      "Sports Day",
+    ];
+    for (const body of bad) {
+      const supabase = upload();
+      expect(await makeDocumentFromPdf("sunrise", { documentId: DOC, body })).toEqual({ ok: false, error: FILE_WORDS.unreadable });
+      expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
+    }
+  });
+
+  it("says a PDF is too large when the database would count it so, though its JSON alone is not (#1590)", async () => {
+    const supabase = upload();
+    const body = { type: "doc", content: Array.from({ length: 20_500 }, () => ({ type: "paragraph", attrs: { id: null, textAlign: null }, content: [{ type: "text", text: "a" }] })) };
+    expect(await makeDocumentFromPdf("sunrise", { documentId: DOC, body })).toEqual({ ok: false, error: FILE_WORDS.pdfProblems.too_large });
+    expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
+  });
+
+  it("says a PDF is too large when its words and pictures pass what one document holds", async () => {
+    const supabase = upload();
+    const body = { type: "doc", content: Array.from({ length: 3 }, () => ({ type: "paragraph", content: [{ type: "text", text: "a".repeat(800_000) }] })) };
+    expect(await makeDocumentFromPdf("sunrise", { documentId: DOC, body })).toEqual({ ok: false, error: FILE_WORDS.pdfProblems.too_large });
     expect(supabase.callsFor("rpc.create_document")).toHaveLength(0);
   });
 });
@@ -972,6 +1100,118 @@ describe("the school's slide template", () => {
     supabase = setup({ "document_settings.select": { data: { slides_template_id: TEMPLATE } }, "rpc.set_school_slides_template": { data: null } });
     expect(await setSchoolSlidesTemplateTo("sunrise", { documentId: DOC, on: false })).toEqual({ ok: true, value: null });
     expect(supabase.callsFor("rpc.set_school_slides_template")).toHaveLength(0);
+  });
+});
+
+describe("Make certificate, for a certificate a family asked for", () => {
+  const LAYOUT = id(60);
+  const STUDENT = id(61);
+  const REQUEST = id(64);
+  const rw = CERTIFICATE_REQUEST_WORDS;
+  const PAGE = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "This is to certify that " }, { type: "field", attrs: { key: "child.name", label: "" } }] }] };
+  const REQUESTS = { data: [{ id: REQUEST, student_id: STUDENT, child_name: "Zoya Khan", certificate: "Bonafide certificate", purpose: "her passport" }] };
+  const office = (over: MockResponses = {}) =>
+    setup({
+      "rpc.certificate_requests_for_office": REQUESTS,
+      "document_layouts.select": {
+        data: { id: LAYOUT, name: "Bonafide certificate", status: "active", source: "example", made_at: "2026-11-03T08:00:00Z", activated_at: "2026-11-03T08:10:00Z", retired_at: null, kind: "certificate", body: PAGE, example_file_id: id(63), unplaced: [] },
+      },
+      "rpc.make_requested_certificate": { data: id(41) },
+      ...over,
+    });
+  const made = (s: ReturnType<typeof setup>) => s.callsFor("rpc.make_requested_certificate").map((c) => c.args[0] as Record<string, unknown>);
+
+  it("makes Zoya's bonafide certificate from the school's own, her details filled in, for the request's child and no other", async () => {
+    mockRecords.child.mockResolvedValueOnce({ values: { "child.name": "Zoya Khan" }, lists: { subjects: [], assessments: [], areas: [] } });
+    const supabase = office();
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: LAYOUT })).toEqual({ ok: true, value: id(41) });
+    expect(mockRecords.child).toHaveBeenCalledWith(supabase, SCHOOL, expect.objectContaining({ studentId: STUDENT }));
+    expect(made(supabase)).toHaveLength(1);
+    expect(made(supabase)[0]).toMatchObject({ p_request: REQUEST, p_layout: LAYOUT, p_title: "Bonafide certificate, Zoya Khan", p_instead_of: null });
+    expect(JSON.stringify(made(supabase)[0]!.p_body)).toContain("This is to certify that Zoya Khan");
+    expect(supabase.callsFor("events")[0]!.args[0]).toMatchObject({ action: "document.created", payload: { from_school_document: LAYOUT, student_id: STUDENT, certificate_request: REQUEST } });
+    expect(mockRevalidatePath).toHaveBeenCalledWith(`/sunrise/students/${STUDENT}`);
+  });
+
+  // Part 60's review of #1822: such a page took the school's session today, not the last one of a child who has left.
+  it("makes the school's own even when its page leaves the child's name as a blank line, named after Zoya and filled from her own records", async () => {
+    mockRecords.child.mockResolvedValueOnce({ values: { "card.session": "2025-26" }, lists: { subjects: [], assessments: [], areas: [] } });
+    const page = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Awarded to ____ in " }, { type: "field", attrs: { key: "card.session", label: "" } }] }] };
+    const supabase = office({
+      "document_layouts.select": {
+        data: { id: LAYOUT, name: "Sports certificate", status: "active", source: "example", made_at: "2026-11-03T08:00:00Z", activated_at: "2026-11-03T08:10:00Z", retired_at: null, kind: "certificate", body: page, example_file_id: id(63), unplaced: [] },
+      },
+    });
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: LAYOUT })).toEqual({ ok: true, value: id(41) });
+    expect(made(supabase)[0]).toMatchObject({ p_layout: LAYOUT, p_title: "Sports certificate, Zoya Khan" });
+    expect(mockRecords.child).toHaveBeenCalledWith(supabase, SCHOOL, expect.objectContaining({ studentId: STUDENT }));
+    expect(mockRecords.school).not.toHaveBeenCalled();
+    expect(JSON.stringify(made(supabase)[0]!.p_body)).toContain("Awarded to ____ in 2025-26");
+    expect(supabase.callsFor("events")[0]!.args[0]).toMatchObject({ payload: { from_school_document: LAYOUT, student_id: STUDENT, certificate_request: REQUEST } });
+  });
+
+  // Part 60's second review of #1822: she has no records of her own until she has a place in a Section.
+  it("makes Anaya's sports certificate from the school's records when she is admitted but not yet placed in a Section, and refuses one that names her", async () => {
+    mockRecords.child.mockResolvedValueOnce(null);
+    mockRecords.school.mockResolvedValueOnce({ values: { "card.today": "7 December 2026" }, lists: { subjects: [], assessments: [], areas: [] } });
+    const page = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Awarded to ____ on " }, { type: "field", attrs: { key: "card.today", label: "" } }] }] };
+    let supabase = office({
+      "rpc.certificate_requests_for_office": { data: [{ ...REQUESTS.data[0]!, child_name: "Anaya Rao", certificate: "Sports certificate" }] },
+      "document_layouts.select": {
+        data: { id: LAYOUT, name: "Sports certificate", status: "active", source: "example", made_at: "2026-11-03T08:00:00Z", activated_at: "2026-11-03T08:10:00Z", retired_at: null, kind: "certificate", body: page, example_file_id: id(63), unplaced: [] },
+      },
+    });
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: LAYOUT })).toEqual({ ok: true, value: id(41) });
+    expect(made(supabase)[0]).toMatchObject({ p_title: "Sports certificate, Anaya Rao" });
+    expect(JSON.stringify(made(supabase)[0]!.p_body)).toContain("Awarded to ____ on 7 December 2026");
+    mockRecords.child.mockResolvedValueOnce(null);
+    supabase = office();
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: LAYOUT })).toMatchObject({ ok: false, error: words.format.noPlace });
+    // Read once, for the page above: this one never falls back on them and leaves her name empty.
+    expect(mockRecords.school).toHaveBeenCalledTimes(1);
+    expect(made(supabase)).toEqual([]);
+  });
+
+  it("starts a blank page named after the certificate and the child when the school has none by that name", async () => {
+    const supabase = office();
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: null, insteadOf: id(40) })).toEqual({ ok: true, value: id(41) });
+    expect(made(supabase)).toEqual([{ p_request: REQUEST, p_layout: null, p_title: "Bonafide certificate, Zoya Khan", p_body: null, p_instead_of: id(40) }]);
+  });
+
+  it("names the page after the certificate alone when it and Zoya's name together are too long for a title", async () => {
+    const long = `Certificate ${"of participation ".repeat(10)}in the year 2026`;
+    const asked = { data: [{ ...REQUESTS.data[0]!, certificate: long }] };
+    let supabase = office({ "rpc.certificate_requests_for_office": asked });
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: null })).toEqual({ ok: true, value: id(41) });
+    expect(made(supabase)[0]).toMatchObject({ p_title: long });
+    // And from the school's own whose page names no record of hers.
+    mockRecords.child.mockResolvedValueOnce({ values: {}, lists: { subjects: [], assessments: [], areas: [] } });
+    supabase = office({
+      "rpc.certificate_requests_for_office": asked,
+      "document_layouts.select": {
+        data: { id: LAYOUT, name: long, status: "active", source: "example", made_at: "2026-11-03T08:00:00Z", activated_at: "2026-11-03T08:10:00Z", retired_at: null, kind: "certificate", body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Awarded to ____" }] }] }, example_file_id: id(63), unplaced: [] },
+      },
+    });
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: LAYOUT })).toEqual({ ok: true, value: id(41) });
+    expect(made(supabase)[0]).toMatchObject({ p_title: long });
+  });
+
+  it("replaces no certificate the office's page didn't show: without one named, the database is told of none", async () => {
+    const supabase = office({ "rpc.certificate_requests_for_office": { data: [{ ...REQUESTS.data[0]!, document_id: id(40), document_state: "making", made_by_name: "Mrs Iyer" }] } });
+    await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: null });
+    expect(made(supabase)[0]).toMatchObject({ p_instead_of: null });
+  });
+
+  it("makes nothing for a request that is closed or not the school's, and says when a colleague started it first", async () => {
+    let supabase = office({ "rpc.certificate_requests_for_office": { data: [] } });
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: null })).toMatchObject({ ok: false, error: rw.errors.certificate_closed });
+    expect(await makeRequestedCertificate("sunrise", { requestId: "nope", layoutId: null })).toMatchObject({ ok: false, error: rw.errors.certificate_closed });
+    expect(made(supabase)).toEqual([]);
+    supabase = office({ "rpc.make_requested_certificate": { error: { message: "refused", hint: "certificate_started" } } });
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: null })).toMatchObject({ ok: false, error: rw.errors.certificate_started });
+    expect(supabase.callsFor("events")).toEqual([]);
+    office({ "rpc.certificate_requests_for_office": { error: { message: "down" } } });
+    expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: null })).toMatchObject({ ok: false, reason: "try_again" });
   });
 });
 

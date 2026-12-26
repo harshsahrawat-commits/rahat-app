@@ -493,3 +493,79 @@ describe("new-table RLS integration coverage", () => {
     ).toEqual([]);
   });
 });
+
+// ─── The planned Section moves' job (20261222215000) ─────────────────────────
+// The tenant-isolation suite's plain Postgres has no pg_cron, so the job's
+// schedule is checked here from the migration's text; what a run does at an
+// India time is checked on a real database (rls.integration.test.ts, "a move
+// for a later day is planned").
+describe("planned Section moves are made at five past every hour in India (20261222215000)", () => {
+  const sql = readFileSync(
+    join(process.cwd(), "supabase", "migrations", "20261222215000_a_move_for_a_later_day_is_planned_and_made_on_its_day.sql"),
+    "utf8",
+  );
+  const india = (at: Date) =>
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(at);
+
+  it("the job rahat-section-moves runs carry_out_section_moves() at 35 minutes past every hour, which pg_cron reads in UTC", () => {
+    expect(sql).toContain(
+      "cron.schedule('rahat-section-moves', '35 * * * *', 'select public.carry_out_section_moves()')",
+    );
+  });
+
+  it("35 minutes past every UTC hour is five past an hour in India, so a day's first run is at 00:05 in India, 18:35 UTC the evening before", () => {
+    for (let h = 0; h < 24; h++) {
+      expect(india(new Date(Date.UTC(2026, 11, 24, h, 35)))).toMatch(/:05$/);
+    }
+    expect(india(new Date(Date.UTC(2026, 11, 24, 18, 35)))).toBe("25, 00:05");
+  });
+});
+
+// Each new school setting rewrites the whole list of allowed ones, so a
+// change built beside another one, not on top of it, would silently take the
+// other's setting away again: a school could then no longer save it. Two such
+// changes can go live in one group (scripts/promote-migration-lib.mjs), and
+// one can wait for weeks while others go live, so every rewrite is held to the
+// one numbered just before it.
+describe("the list of allowed school settings only ever grows", () => {
+  type Migration = { name: string; sql: string };
+
+  /** The settings each rewrite of the list allows, in the order of the migrations. */
+  function allowedSettings(migrations: Migration[]): { name: string; settings: string[] }[] {
+    const list = /create\s+(?:or\s+replace\s+)?function\s+public\.school_setting_is_valid\s*\([^)]*\)[\s\S]*?as\s+(\$\w*\$)([\s\S]*?)\1/gi;
+    return migrations.flatMap(({ name, sql }) =>
+      [...stripSqlComments(sql).matchAll(list)].map((found) => ({ name, settings: [...found[2].matchAll(/\bwhen\s+'(\w+)'\s+then\b/g)].map((when) => when[1]) })),
+    );
+  }
+
+  /** Each setting a rewrite drops, as "<migration> drops <setting>". */
+  function dropped(migrations: Migration[]): string[] {
+    const lists = allowedSettings(migrations);
+    return lists.flatMap(({ name, settings }, i) => (lists[i - 1]?.settings ?? []).filter((s) => !settings.includes(s)).map((s) => `${name} drops ${s}`));
+  }
+
+  it("when two changes in a group both rewrite the list of allowed school settings, the later one still allows the earlier one's setting", () => {
+    const rewrite = (settings: string[]) =>
+      `create or replace function public.school_setting_is_valid(setting text, value jsonb) returns boolean language sql as $$ select case setting ${settings.map((s) => `when '${s}' then true`).join(" ")} else false end; $$;`;
+    const medical = { name: "20261223200000_medical_room.sql", sql: rewrite(["quiet_hours", "medical_room"]) };
+    expect(dropped([medical, { name: "20261223210000_library.sql", sql: rewrite(["quiet_hours", "medical_room", "library"]) }])).toEqual([]);
+    expect(dropped([medical, { name: "20261223210000_library.sql", sql: rewrite(["quiet_hours", "library"]) }])).toEqual(["20261223210000_library.sql drops medical_room"]);
+  });
+
+  it("holds for every migration on disk", () => {
+    const dir = join(process.cwd(), "supabase", "migrations");
+    const migrations = readdirSync(dir)
+      .filter((f) => f.endsWith(".sql"))
+      .sort()
+      .map((name) => ({ name, sql: readFileSync(join(dir, name), "utf8") }));
+    const newest = allowedSettings(migrations).at(-1)!;
+    expect(newest.settings).toEqual(expect.arrayContaining(["quiet_hours", "early_collection"]));
+    expect(dropped(migrations)).toEqual([]);
+  });
+});

@@ -10,7 +10,7 @@
  * (docs/school-architecture.md, part 7).
  */
 
-import { officeStartingSentence } from "@/lib/school/departments";
+import { officeAdmitsWords, officeOutweighsWords, officeStartingSentence } from "@/lib/school/departments";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 
@@ -78,11 +78,11 @@ export function staffCopy(t: Terms) {
       cancel: "Cancel",
       remove: "Remove",
       removeAria: (name: string) => `Remove ${name}`,
-      removeQuestion: (name: string) =>
-        `Remove ${name} from your school's staff? Their sign-in stops working for your school at once. Nothing else is deleted.`,
-      removeConfirm: "Remove",
-      removing: "Removing…",
+      removeWhat: (name: string) => `${name} from your school's staff`,
+      removeNote: "Their sign-in stops working for your school at once. Nothing else is deleted.",
       removed: (name: string) => `Removed ${name}.`,
+      // On the Staff list after a removal from the person's own page, whose name the list no longer has (#900).
+      removedSomeone: "Removed.",
       signOut: "Sign out",
       signOutAria: (name: string) => `Sign out ${name} from all their devices`,
       signOutQuestion: (name: string) =>
@@ -224,6 +224,8 @@ export function staffCopy(t: Terms) {
       none: "None: they can do what their kind of account gives.",
       given: "Given",
       takenAway: "Taken away",
+      /** Beside a take-away of "admit children" that their place in the Office outweighs. */
+      outweighed: (office: string) => officeOutweighsWords(office),
       give: "Give ability",
       take: "Take away",
       ability: "Ability",
@@ -252,6 +254,8 @@ export function staffCopy(t: Terms) {
         noSignIn: "This person never signs in, so there is nothing to give or take away.",
         alreadyEnded: "That ability has already ended. Reload the page.",
         invalid: "That ability, or where it applies, isn't one Rahat can record.",
+        /** Taking "admit children" from someone in the Office, where everyone does it (officeAdmitsWords). */
+        inOffice: (office: string) => officeAdmitsWords("This person", office),
       },
     },
     designations: {
@@ -274,9 +278,8 @@ export function staffCopy(t: Terms) {
       renamed: (name: string) => `Renamed to ${name}.`,
       remove: "Remove",
       removeAria: (name: string) => `Remove the post title ${name}`,
-      removeQuestion: (name: string) => `Remove ${name}? Only a post title nobody holds can be removed.`,
-      removeConfirm: "Remove",
-      removing: "Removing…",
+      removeWhat: (name: string) => `the post title ${name}`,
+      removeNote: "Only a post title nobody holds can be removed.",
       removed: (name: string) => `Removed ${name}.`,
       archive: "Stop using",
       archived: (name: string) => `${name} is no longer offered for new staff.`,
@@ -435,9 +438,8 @@ export function staffCopy(t: Terms) {
         empty: "None yet. Add one, such as Head of department.",
         remove: "Remove",
         removeAria: (label: string) => `Remove the responsibility ${label}`,
-        removeQuestion: (label: string) => `Remove ${label}? Only a responsibility nobody has held can be removed.`,
-        removeConfirm: "Remove",
-        removing: "Removing…",
+        removeWhat: (label: string) => `the responsibility ${label}`,
+        removeNote: "Only a responsibility nobody has held can be removed.",
         removed: (label: string) => `Removed ${label}.`,
         stop: "Stop using",
         stopAria: (label: string) => `Stop using the responsibility ${label}`,
@@ -537,10 +539,15 @@ export function staffCopy(t: Terms) {
       descriptionTooLong: `Keep the description under ${FIELD_LIMITS.kindDescription} characters.`,
       codesInvalid: "One of those isn't something a kind can do.",
       kindNoticeDays: "A kind's notice is a whole number of days from 0 to 180. Leave it empty for the school's notice.",
+      /** Keeping fees or transport reads every child's, so a kind that reaches only its own children cannot (Permission.everyChild). */
+      needsEveryChild: (sentence: string) =>
+        `"${sentence}" is for a kind that reaches every child. Choose "Every child in the school", or untick it.`,
       adminOnly: "School set-up and managing staff stay with the Admin.",
       adminKindFixed: "The Admin kind cannot be changed or retired.",
       notRahatsKind: "Only Rahat's own kinds have a default to go back to.",
       signInsUnavailable: "Sign-ins aren't wired up on this copy of Rahat yet.",
+      // Said after "Removed <name>." when the removal went through and the sign-out after it failed (#900).
+      notSignedOut: "Rahat couldn't sign them out of their devices just now, but they can no longer open your school's pages.",
       gone: "That is no longer there. Reload the page.",
       tooManySuggestions: "Too many suggestions at once. Wait a moment and try again.",
       // Class teachers and responsibilities (step 4b)
@@ -564,7 +571,9 @@ export function staffCopy(t: Terms) {
       responsibilityRetired: "Your school has stopped using that responsibility. Use it again first.",
       responsibilityPresetKept: "Rahat's usual responsibilities are stopped, not removed. Use Stop using instead.",
       classesUnknown: `Choose ${t.Classes} from your school, each once.`,
+      givenForClasses: `This responsibility is given for ${t.Classes} or for the whole school, not for a ${t.Section} or a subject.`,
       departmentsUnknown: "Only a Leave approver holds departments. Choose switched-on departments of your school, each once.",
+      groupGone: "That house, club or team is closed or no longer there. Reload the page.",
       tooMuchAtOnce: "That is more than Rahat records at once. Add the rest on their page.",
       sectionHasClassTeacher: (name: string) =>
         `This ${t.Section} already has a Class teacher${name ? `, ${name}` : ""}. A ${t.Section} has one at a time: use Replace on the Class teachers list.`,

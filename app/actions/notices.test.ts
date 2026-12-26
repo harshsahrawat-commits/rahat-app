@@ -21,7 +21,7 @@ vi.mock("@/lib/attendance/register", () => ({ todayInIndia: () => "2026-10-29" }
 vi.mock("@/lib/jev/system-one", () => ({ jevAsker: mockJevAsker }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: mockCreateAdminClient }));
 
-import { markNoticeDone, remindNotice, sendNotice, showSchoolNews, withdrawNotice } from "./notices";
+import { closeNotice, markNoticeDone, remindNotice, sendNotice, showSchoolNews, withdrawNotice } from "./notices";
 
 const SCHOOL = "00000000-0000-4000-8000-000000000001";
 const KEY = "00000000-0000-4000-8000-0000000000aa";
@@ -348,7 +348,38 @@ describe("reminding about a notice, once (R10)", () => {
   });
 });
 
-describe("Done or I know on a notice", () => {
+// Decision 11: "Overdue until done or closed by the sender" (should-have a46).
+describe("closing an overdue family deadline item", () => {
+  it("asks close_notice() and redraws the pages", async () => {
+    const supabase = asStaff();
+    expect(await closeNotice("sunrise", NOTICE)).toEqual({ ok: true });
+    expect(mockStaffForAction).toHaveBeenCalledWith("sunrise");
+    expect(supabase.callsFor("rpc.close_notice")[0]?.args[0]).toEqual({ p_notice_id: NOTICE });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("says why it can't, in the page's words, and changes nothing", async () => {
+    const refusals: [string, string][] = [
+      ["notice_not_yours", "Only the person who sent this notice can close it."],
+      ["notice_withdrawn", "This notice was withdrawn, so there's nothing to close."],
+      ["notice_closed", "This notice is already closed."],
+      ["notice_no_deadline", "Only a notice asking families for something by a day can be closed."],
+      ["notice_not_overdue", "A notice can be closed once its deadline has passed."],
+    ];
+    for (const [hint, words] of refusals) {
+      asStaff({ "rpc.close_notice": { error: { code: "23514", hint, message: "x" } } });
+      expect(await closeNotice("sunrise", NOTICE), hint).toEqual({ ok: false, error: words });
+    }
+    asStaff({ "rpc.close_notice": { error: { code: "42501", message: "x" } } });
+    expect(await closeNotice("sunrise", NOTICE)).toEqual({ ok: false, error: "Only the person who sent this notice can close it." });
+    asStaff({ "rpc.close_notice": { error: { code: "08006", message: "x" } } });
+    expect(await closeNotice("sunrise", NOTICE)).toEqual({ ok: false, error: "Rahat couldn't close the notice. Please try again." });
+    expect(await closeNotice("sunrise", "nope")).toEqual({ ok: false, error: "Only the person who sent this notice can close it." });
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("Done on a notice", () => {
   it("asks mark_notice_done() and redraws the pages", async () => {
     const supabase = asStaff({ "rpc.mark_notice_done": { data: 1 } });
     expect(await markNoticeDone("sunrise", NOTICE)).toEqual({ ok: true });

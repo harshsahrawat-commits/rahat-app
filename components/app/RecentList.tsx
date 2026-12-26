@@ -79,6 +79,7 @@ export default function RecentList({
               </span>
               {item.detail ? <span className="text-muted text-[15px] tabular-nums truncate">{item.detail}</span> : null}
             </a>
+            {/* delete-confirm-allow: only takes it out of Recent; what it opens stays. */}
             <button
               type="button"
               onClick={() => remove(item.id)}

@@ -56,6 +56,14 @@ dbDescribe("the requests gate on the seeded dev school", () => {
          from staff_kinds k join schools s on s.id = k.school_id
         where s.slug = 'dev-school' and k.built_in_key = 'support'`,
     );
+    // The seed starts its Class teachers with the school year, so on 1 April
+    // none has held a Section since before today and the gate could not try a
+    // handover. That day alone, date them from the day before (#1737).
+    await db.query(
+      `update responsibility_assignments set valid_from = valid_from - 1
+        where code = 'class_teacher' and valid_from = (now() at time zone 'Asia/Kolkata')::date
+          and to_char(valid_from, 'MM-DD') = '04-01'`,
+    );
   }, testLimit(300_000));
 
   afterAll(async () => {

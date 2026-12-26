@@ -48,6 +48,7 @@ export const REVIEW_COPY = {
   },
   state: {
     sent: "Rahat is reading it now",
+    waiting: "Waiting until the model can be asked",
     saved: "Ready to read",
     failed: (why: string) => `Rahat could not read it: ${why}`,
   },

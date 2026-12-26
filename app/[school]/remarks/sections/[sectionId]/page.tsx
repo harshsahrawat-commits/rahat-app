@@ -16,7 +16,6 @@
  */
 
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { isUuid } from "@/lib/school/sessions";
@@ -28,6 +27,7 @@ import { REMARKS_COPY as COPY } from "../../copy";
 import { readRemarkGroups, readSectionRoster, writesRemarks } from "../../read";
 import RosterTable from "../../RosterTable";
 import ShareRemarks from "../../ShareRemarks";
+import NudgedLink from "../../NudgedLink";
 
 /** The Section in the address, among the person's own Class (cached per request). */
 const mySection = cache(async (school: string, sectionId: string) => {
@@ -57,18 +57,18 @@ export default async function SectionRemarksPage({ params }: { params: Promise<{
   // Each term's issued cards of the Section's children not yet shown to the families, in the terms' order.
   const cards = (readData(cardsRes) ?? []).map((t) => ({ termId: t.term_id, termName: t.term_name, count: t.cards }));
   const here = `/${school}/remarks/sections/${section.id}`;
-  const done = roster.rows.filter((r) => r.remarkId).length;
+  const done = roster.rows.filter((r) => r.mine > 0).length;
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
       {groups.length + sections.length > 1 ? (
-        <Link
+        <NudgedLink
           href={`/${school}/remarks`}
           className="inline-flex items-center min-h-[44px] text-muted text-[15px] hover:text-text underline underline-offset-4 decoration-muted/40"
         >
           <span aria-hidden="true">←&nbsp;</span>
           {COPY.back}
-        </Link>
+        </NudgedLink>
       ) : null}
       <h1 className="mt-2 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{COPY.section.title(section.label)}</h1>
       <p className={`mt-2 text-muted text-[15px] leading-[1.5] ${PROSE}`}>{COPY.section.hint}</p>

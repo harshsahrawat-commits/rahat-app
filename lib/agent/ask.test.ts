@@ -150,6 +150,38 @@ describe("a member of staff asking themselves, named by id (the spoken bank's ru
     expect(found.deps.pages).toBeDefined();
   });
 
+  it("asks Sunita (teacher), who takes 4-A's and 8-B's attendance registers of three, which Section for \"open the register\", and opens 8-B's for her reply \"8-B\" (#1583)", async () => {
+    // The person's own Sections and the register's own check (registers_i_keep, as the register asks), read through the asker.
+    const db = createMockSupabase({
+      user: { id: "user-sharma" },
+      responses: {
+        "schools.select": { data: { id: SCHOOL, slug: "dev-school", current_session_id: "session-1" }, error: null },
+        "staff.select": { data: { id: "staff-sharma", role: "teacher", full_name: "Neeta Sharma" }, error: null },
+        "rpc.my_codes": { data: ["sec-4a"], error: null },
+        "sections.select": {
+          data: [
+            { id: "s-4a", name: "A", class_levels: { name: "Class 4", short_name: "4" } },
+            { id: "s-8b", name: "B", class_levels: { name: "Class 8", short_name: "8" } },
+            { id: "s-9a", name: "A", class_levels: { name: "Class 9", short_name: "9" } },
+          ],
+          error: null,
+        },
+        "rpc.registers_i_keep": { data: ["s-4a", "s-8b"], error: null },
+        "rpc.registers_i_cover": { data: [], error: null },
+      },
+    });
+    const found = await presentAsker(db as never, { userId: "user-sharma", schoolId: SCHOOL });
+    if (!found.ok) throw new Error("refused");
+    expect(await found.deps.pages!("Rahat, open the register.", null)).toEqual({
+      ask: "Which Section?",
+      links: [
+        { href: "/dev-school/sections/s-4a/attendance", title: "4-A register" },
+        { href: "/dev-school/sections/s-8b/attendance", title: "8-B register" },
+      ],
+    });
+    expect(await found.deps.pages!("8-B", "Rahat, open the register.")).toEqual({ screen: "/sections/[sectionId]/attendance", href: "/dev-school/sections/s-8b/attendance", title: "8-B register" });
+  });
+
   it("refuses a client signed in as someone else, or as nobody", async () => {
     expect(await presentAsker(signedIn("user-principal") as never, { userId: "user-sharma", schoolId: SCHOOL })).toEqual({ ok: false, refusal: "sign_in" });
     expect(await presentAsker(signedIn(null) as never, { userId: "user-sharma", schoolId: SCHOOL })).toEqual({ ok: false, refusal: "sign_in" });

@@ -29,7 +29,7 @@ function allCopy(copy: ReturnType<typeof subjectsCopy>): string[] {
     l.editAria("Hindi"),
     l.editHeading("Hindi"),
     l.removeAria("Hindi"),
-    l.removeQuestion("Hindi"),
+    l.removeNote,
     l.removed("Hindi"),
     l.archiveAria("Hindi"),
     l.archiveQuestion("Hindi"),

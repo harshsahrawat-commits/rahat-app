@@ -121,6 +121,15 @@ export const TRIGGER_HINTS = [
   // "Who teaches what", or a subject the whole Section stops being taught,
   // can meet it (#1020).
   "membership_would_strand_marks",
+  // 20261223080000: a teacher in charge of a house, a club or a team, each
+  // through its own responsibility and only while it runs.
+  "responsibility_group_wrong",
+  "student_group_closed",
+  // Giving a Section its houses, when a house or a child has gone meanwhile.
+  "student_group_gone",
+  "student_group_child_gone",
+  // Naming a captain, by someone no longer in charge (app/actions/clubs.ts).
+  "student_group_not_yours",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

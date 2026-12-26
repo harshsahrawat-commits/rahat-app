@@ -41,6 +41,9 @@ import {
   PERMISSIONS,
   checkKindCodes,
   defaultKind,
+  needsEveryChild,
+  permission,
+  permissionSentence,
   type KindReach,
   type PermissionCode,
 } from "@/lib/permissions/catalogue";
@@ -129,6 +132,12 @@ function checkDraft(input: KindDraft): { ok: true; name: string; description: st
     return { ok: false, error: copy.errors.descriptionTooLong, field: "description" };
   }
   return { ok: true, name, description };
+}
+
+/** A tick only a kind that reaches every child may hold (fees, transport, the library), refused by name on one that reaches fewer. */
+function reachRefusal(codes: readonly PermissionCode[], reach: KindReach): Refusal | null {
+  const code = reach === "own" ? codes.find(needsEveryChild) : undefined;
+  return code ? { ok: false, error: copy.errors.needsEveryChild(permissionSentence(permission(code)!, DEFAULT_TERMS)), field: "codes" } : null;
 }
 
 function kindRefusal(error: { code?: string; message?: string; hint?: string }, where: string): Refusal {
@@ -255,6 +264,8 @@ export async function approveKind(slug: string, input: ApproveKindInput): Promis
   }
   const reach = checkReach(input?.reach);
   if (!reach) return { ok: false, error: copy.errors.codesInvalid, field: "codes" };
+  const tooFar = reachRefusal(checked.codes, reach);
+  if (tooFar) return tooFar;
   const proposalId = input?.proposalId ? input.proposalId : null;
   if (proposalId && !isUuid(proposalId)) return { ok: false, error: copy.errors.gone };
   const gate = await gateAdmin(slug);
@@ -319,6 +330,8 @@ export async function updateKind(slug: string, kindId: string, input: KindEdit):
   }
   const reach = checkReach(input?.reach);
   if (!reach) return { ok: false, error: copy.errors.codesInvalid, field: "codes" };
+  const tooFar = reachRefusal(checked.codes, reach);
+  if (tooFar) return tooFar;
   const notice = checkNoticeDays(input?.noticeDays);
   if (!notice.ok) return notice;
   const gate = await gateAdmin(slug);

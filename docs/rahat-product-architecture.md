@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-12-22 at 4c28c1f
+verified: 2026-12-26 at f21423a7
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -88,7 +88,7 @@ effort be measured ([plan](school-onboarding-plan.md#11-run-the-full-nextgen-onb
 | Its words for Class and Section, and a pass mark | [settings registry](../lib/settings/registry.ts#L30) | Built; School set-up, Admissions, the calendar and Classes say the school's words, and a Section's "How it is doing" pages and a Class's comparison of its Sections in Classes draw its pass mark, none while it is unset ([section analytics](../lib/marks/section-analytics.ts#L1), [class analytics](../lib/marks/class-analytics.ts#L1)). The year is the school's own: each session runs between the dates the admin gives it |
 | Its sessions and terms, Classes and Sections, subjects and which Class takes which | [structure migration](../supabase/migrations/20260922180000_school_structure.sql#L1) | Built; the admin writes them through [setup actions](../app/actions/setup-sessions.ts); the marks pages, remarks and Classes read them ([marks](../app/[school]/marks/read.ts)) |
 | Its kinds of staff account, designations, responsibilities and teaching groups | [staff kinds](staff-kinds.md); [architecture §7](school-architecture.md#7-four-facts-about-a-teacher) | Built in steps 4a and 4b; the admin keeps them on the Staff and Who teaches what screens. Since step 5a the home page reads a teacher's responsibilities and teaching groups, admissions tell a Section's Class teacher, and the access rule reads responsibilities (#236, #240) |
-| Assessment schemes, calendars, houses, fees, transport, report layouts | [configuration catalogue](school-configuration-model.md#5-the-configuration-catalogue) | Calendars and report layouts are built: the school calendar, which the admin keeps in School set-up and can have Rahat read from the year planner ([migration](../supabase/migrations/20261030140000_school_calendar.sql)), and the report card's and the school's documents' layouts ([documents](documents.md), section 3). Assessment schemes, houses, fees and transport are planned; fees are to be built in the office and Accounts round (decided by Harsh on 5 Dec 2026, audit F-174; not built yet) |
+| Assessment schemes, calendars, houses, fees, transport, report layouts | [configuration catalogue](school-configuration-model.md#5-the-configuration-catalogue) | Calendars and report layouts are built: the school calendar, which the admin keeps in School set-up and can have Rahat read from the year planner ([migration](../supabase/migrations/20261030140000_school_calendar.sql)), and the report card's and the school's documents' layouts ([documents](documents.md), section 3). The admin makes houses, clubs and teams in School set-up ([migration](../supabase/migrations/20261223080000_clubs_houses_and_teams.sql)) and gives the children their houses there, and each has its own page, where the teacher in charge names the captains; putting children in clubs and teams comes next. Fees are built ([fees](fees.md)). Transport is being built ([transport](transport.md)); assessment schemes are planned |
 | The modules switched on for it | section 1, "One Rahat, many loadouts" | Partly built: the library of modules and each school's switches, with their history ([migration](../supabase/migrations/20261128200000_school_modules.sql); A16 of [the capability 6 plan](adapting-plan.md), section 8). The library is empty: no module is built yet, and nothing switches one on until the first module comes with its own migration. Only the Rahat team adds or switches a module |
 | Procedures, reasons and reference material | section 3, "School knowledge" | Partly built: the school's skills ([the Rahat bar](rahat-bar.md), section 7), notes for the record on a child or an application ([memory](memory.md)) and the school's documents; the reasons and the informal who-does-what are not |
 | Each person's memory and approved skills | section 3, "Personal" | Built: the diary ([memory](memory.md)) and personal skills ([the Rahat bar](rahat-bar.md), section 7) |
@@ -476,7 +476,8 @@ tasks of a person who has let Rahat work while they are away
 ([operations](operations.md#rahats-clock)); and people reaching each other through Rahat, as
 [requests](communication.md) (planned 19 October 2026, built 9 to 11 November 2026); and
 speaking into the Rahat bar, shown only where Rahat's speech key is set, so not yet on
-production ([voice](voice.md); Harsh, 5 December 2026, audit F-293). Every "planned" item in this document is design,
+production ([voice](voice.md); Harsh, 5 December 2026, audit F-293), with the question about a name
+Rahat could not place built and switched off (22 December 2026, the same document). Every "planned" item in this document is design,
 not delivery; the inventory of the wider vision is
 [#157](https://github.com/harshsahrawat-commits/rahat-app/issues/157).
 
