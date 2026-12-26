@@ -27,7 +27,11 @@
 -- joined (#1616). The admin account is never stopped: its joining day is never
 -- asked for, and it is open from the day it is set up (#1580). Moving a
 -- joining day earlier, to today, or one still ahead further ahead, is never
--- stopped: that person is either still at work or not at work yet.
+-- stopped: that person is either still at work or not at work yet. Someone
+-- who has left and is taken back in the same save with a joining day ahead is
+-- stopped as well: the later last day gives their unsigned place back to them
+-- (signing_place_holder()), where it would wait until that day; whoever signs
+-- in their place meanwhile clears the way.
 --
 -- "Today" is the school's day in India, as everywhere else in Rahat.
 --
@@ -55,8 +59,9 @@ begin
   if new.user_id is null or new.role = 'admin' then
     return new;
   end if;
-  -- Only someone at work today (no joining day, or one already reached) whose
-  -- joining day moves to a day after today.
+  -- Only someone who has started (no joining day, or one already reached), at
+  -- work or being taken back after leaving, whose joining day moves to a day
+  -- after today.
   if new.joined_on is null or new.joined_on <= v_today
      or (old.joined_on is not null and old.joined_on > v_today) then
     return new;
@@ -90,7 +95,7 @@ end;
 $$;
 revoke execute on function public.joining_day_waits_for_open_papers() from public, anon, authenticated;
 comment on function public.joining_day_waits_for_open_papers() is
-  'Refuses moving the joining day of someone at work to a day after today while a paper they still sign, or sent, is open and its sender is still at the school (hint joining_day_signing_open; the detail names the person, the paper, whom it is about and its sender). The admin account is never stopped. #1980.';
+  'Refuses moving the joining day of someone who has started (at work, or being taken back after leaving) to a day after today while a paper they still sign, or sent, is open and its sender is still at the school (hint joining_day_signing_open; the detail names the person, the paper, whom it is about and its sender). The admin account is never stopped. #1980.';
 
 create trigger joining_day_waits_for_open_papers
   before update of joined_on on public.staff

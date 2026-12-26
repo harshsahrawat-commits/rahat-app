@@ -37779,13 +37779,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const joinedOn = async (staffId: string) =>
         one(await client.query<{ d: string | null }>("select joined_on::text as d from staff where id = $1", [staffId])).d;
 
-      it("Aarav Kumar's transfer certificate, which Mrs Kapoor sent, still waits for Mr Rao's signature: the admin cannot move Mr Rao's joining day five days ahead, and the refusal names the certificate, Aarav, Mrs Kapoor and Mr Rao", async () => {
+      it("Aarav Kumar's transfer certificate, which Mrs Kapoor sent, still waits for Mr Rao's signature: the admin cannot move Mr Rao's joining day five days ahead, and the refusal names the certificate, Aarav, Mrs Kapoor and Mr Rao, with the plain code P0001", async () => {
         await inTx(async (as) => {
           const w = await setUp(as);
           expect(await move(as, w.rao, 5)).toEqual({
             hint: "joining_day_signing_open",
             detail: { person: "Mr Rao", title: "Transfer certificate", about: "Aarav Kumar", sender: "Mrs Kapoor", sent: false },
           });
+          // Not check_violation: the app live before #2056 reads that on a staff save as "A person cannot leave before
+          // they joined." under Left on, a false reason; P0001 it reads as "try again".
+          await as(ADM);
+          expect((await attempt(MOVE, [w.rao, 5]))?.code).toBe("P0001");
+          await as(null);
           expect(await joinedOn(w.rao)).toBeNull();
           // Mrs Sharma signs first, so the same holds before Mr Rao's turn has come and after.
           expect((await move(as, w.sharma, 1)).hint).toBe("joining_day_signing_open");
@@ -37851,6 +37856,51 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const w = await setUp(as);
           await client.query(`update staff set left_on = ${TODAYD} where id = $1`, [w.kapoor]);
           expect((await move(as, w.rao, 5)).hint).toBe("joining_day_signing_open");
+        });
+      });
+
+      it("a letter about a colleague names her: Mr Rao still signs Mrs Sharma's relieving letter, which the admin sent, so his joining day cannot move ahead, and the refusal says the letter is about Mrs Sharma", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          const staffOf = async (uid: string) =>
+            one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [uid, S1])).id;
+          const sharma = await staffOf(TPRI);
+          const rao = await staffOf(TSEC);
+          await client.query(`update staff set full_name = 'Mrs Sharma', left_on = ${TODAYD} + 3 where id = $1`, [sharma]);
+          await client.query("update staff set full_name = 'Mr Rao' where id = $1", [rao]);
+          await client.query("update staff set full_name = 'Mrs Gupta' where user_id = $1 and school_id = $2", [ADM, S1]);
+          await as(ADM);
+          const body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Mrs Sharma is relieved of her duties." }] }] };
+          const letter = one(
+            await client.query<{ id: string }>("select create_staff_letter($1, $2, 'Relieving letter', $3::jsonb) as id", [S1, sharma, JSON.stringify(body)]),
+          ).id;
+          // The title relievingLetterTitle() gives it.
+          const issue = one(
+            await client.query<{ id: string }>("select id from start_issue($1, 'letter', 'Relieving letter: Mrs Sharma', null, null, $2, null, $3)", [
+              S1,
+              letter,
+              sha(randomUUID()),
+            ]),
+          ).id;
+          await client.query(SEND_SIGN, [issue, JSON.stringify([{ user_id: TSEC, role: "Checked by" }]), "issuer_taps", false]);
+          await as(null);
+          expect(await move(as, rao, 5)).toEqual({
+            hint: "joining_day_signing_open",
+            detail: { person: "Mr Rao", title: "Relieving letter: Mrs Sharma", about: "Mrs Sharma", sender: "Mrs Gupta", sent: false },
+          });
+        });
+      });
+
+      it("Mr Rao, who left five days ago with his place on Aarav's certificate unsigned, is not taken back with a joining day ten days ahead, since his place would come back to him and wait until then; taken back from today, he is", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await client.query(`update staff set left_on = ${TODAYD} - 5 where id = $1`, [w.rao]);
+          const BACK = `update staff set left_on = null, joined_on = ${TODAYD} + $2::int where id = $1`;
+          await as(ADM);
+          expect((await attempt(BACK, [w.rao, 10]))?.hint).toBe("joining_day_signing_open");
+          expect(await attempt(BACK, [w.rao, 0])).toBeNull();
+          await as(null);
         });
       });
 
