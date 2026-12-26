@@ -210,7 +210,7 @@ export default async function SchoolLayout({
     isAdmin ? Promise.resolve(null) : supabase.rpc("parent_children_display"),
     readMenuReach(supabase, { schoolId: found.id, userId: user.id, role, today }),
   ]);
-  const { runsAdmissions, isClassTeacher, seesClasses, usesMarks, setsHomework, writesRemarks, writesNotices, looksAfterSalaries, keepsFees, arrangesCover, entersTimetable } = reach;
+  const { runsAdmissions, isClassTeacher, seesClasses, usesMarks, setsHomework, writesRemarks, writesNotices, looksAfterSalaries, keepsFees, keepsTransport, arrangesCover, entersTimetable } = reach;
   const fallbackName = user.email || (user.phone ? formatIndianMobile(user.phone) : "");
   // Whether the person left the menu collapsed on this computer, read here so
   // the menu is drawn that way from the start.
@@ -264,6 +264,7 @@ export default async function SchoolLayout({
         writesNotices={writesNotices}
         looksAfterSalaries={looksAfterSalaries}
         keepsFees={keepsFees}
+        keepsTransport={keepsTransport}
         arrangesCover={arrangesCover}
         entersTimetable={entersTimetable}
         isParent={Boolean(family && !family.error && (family.data ?? []).length > 0)}

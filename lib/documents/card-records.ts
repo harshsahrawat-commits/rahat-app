@@ -42,6 +42,7 @@ import { gradeOn, markNumber, marksInWords, termMarks, type GradeBand, type Test
 import type { CardRecords, FilledValue } from "./fill";
 import { bandsFor, readSchoolGrades } from "./grade-bands";
 import { stageForLevel, type HpcStage } from "./hpc";
+import { recordedLeaving, type AdmissionLeaving } from "@/lib/admissions/leaving";
 import { percentDown, shownPercent } from "@/lib/attendance-rules/count";
 import { collapseToDays } from "@/lib/parent/attendance";
 import { dayInWords } from "@/lib/school/dates";
@@ -154,6 +155,20 @@ function parentsOf(details: AdmissionParents, links: GuardianLink[]): { guardian
   };
 }
 
+/** The child's leaving as recordedLeaving() reads it: one row for each of their admissions. */
+export const LEAVING_COLUMNS = "admitted_on, left_on, leaving_reason, entered_in_error_at";
+
+/**
+ * The day and the reason the office recorded when the child left, for a
+ * transfer certificate (#749), in words as a certificate prints them; both
+ * empty for a child who has not left. The admissions are read through the
+ * caller's own sign-in, so someone who may not read them gets both empty.
+ */
+function leavingValues(rows: readonly AdmissionLeaving[]): Record<"child.left_on" | "child.leaving_reason", FilledValue> {
+  const leaving = recordedLeaving(rows);
+  return { "child.left_on": leaving ? dayInWords(leaving.leftOn) : null, "child.leaving_reason": leaving?.reason ?? null };
+}
+
 /**
  * One child's records for a term. `stage` is the stage whose card they fill,
  * whose grade bands the card prints (a Section's cards and issuing print the
@@ -169,7 +184,7 @@ export async function readCardRecords(
     await db.from("session_terms").select("id, name, starts_on, ends_on, session_id").eq("school_id", schoolId).eq("id", input.termId).maybeSingle(),
   );
   if (!term) return null;
-  const [session, school, student, record, first, places] = await Promise.all([
+  const [session, school, student, record, first, places, admissions] = await Promise.all([
     db.from("academic_sessions").select("name").eq("school_id", schoolId).eq("id", term.session_id).maybeSingle(),
     db.from("schools").select("name").eq("id", schoolId).maybeSingle(),
     db.from("students").select("full_name, admission_no").eq("school_id", schoolId).eq("id", input.studentId).maybeSingle(),
@@ -183,6 +198,8 @@ export async function readCardRecords(
       .eq("student_id", input.studentId)
       .eq("session_id", term.session_id)
       .order("valid_from", { ascending: false }),
+    // The child's admissions: the day and the reason of their leaving, once the office has recorded it.
+    db.from("student_admissions").select(LEAVING_COLUMNS).eq("school_id", schoolId).eq("student_id", input.studentId),
   ]);
   const child = readData(student);
   // The date of birth and the admission's parents, each only when the access rule shows it (the admin sees both).
@@ -283,6 +300,7 @@ export async function readCardRecords(
     child,
     details,
     joined,
+    admissions: readData(admissions) ?? [],
     rollNo: place.roll_no ?? null,
     section: sectionRow ? { name: sectionRow.name, classLevel } : null,
     classTeacher: ((readData(teacher) ?? [])[0]?.staff as { full_name: string | null } | null | undefined)?.full_name ?? null,
@@ -335,6 +353,8 @@ export type CardParts = {
   child: { full_name: string; admission_no: string | null };
   details: ChildDetails;
   joined: string | null;
+  /** The child's admissions, for the day and the reason of their leaving (#749). */
+  admissions: readonly AdmissionLeaving[];
   rollNo: string | number | null;
   section: { name: string | null; classLevel: ClassLevel | null } | null;
   classTeacher: string | null;
@@ -434,6 +454,7 @@ export function cardRecordsOf(p: CardParts): CardRecords {
       "child.mother": parents.mother,
       "child.class": klass?.short_name ?? null,
       "child.joined": p.joined ? dayInWords(p.joined) : null,
+      ...leavingValues(p.admissions),
       "attendance.school_days": days.length > 0 ? String(days.length) : null,
       "attendance.present": days.length > 0 ? String(present) : null,
       "attendance.leave": days.length > 0 ? String(leave) : null,
@@ -455,13 +476,14 @@ export function cardRecordsOf(p: CardParts): CardRecords {
  * consent form; "Show Rahat your document"): who the child is, their parents,
  * the place they hold today, or else their latest place (a child who has
  * left, for a transfer certificate), the session of that place, the day they
- * joined, and the school's own records. Nothing depends on a term, so a child
+ * joined, the day they left and why once the office has recorded it (#749),
+ * and the school's own records. Nothing depends on a term, so a child
  * who joined mid-session, or a school with no terms set yet, is filled the
  * same way. Null when the child is not found or has never had a place.
  * Through the caller's own sign-in, as readCardRecords.
  */
 export async function readChildRecords(db: Db, schoolId: string, input: { studentId: string; today: string }): Promise<CardRecords | null> {
-  const [school, student, record, placesRead, links, principal] = await Promise.all([
+  const [school, student, record, placesRead, links, principal, admissions] = await Promise.all([
     db.from("schools").select("name").eq("id", schoolId).maybeSingle(),
     db.from("students").select("full_name, admission_no").eq("school_id", schoolId).eq("id", input.studentId).maybeSingle(),
     db.rpc("child_record", { p_student: input.studentId }),
@@ -484,6 +506,8 @@ export async function readChildRecords(db: Db, schoolId: string, input: { studen
       .eq("staff_designations.built_in_key", "principal")
       .is("left_on", null)
       .limit(1),
+    // The child's admissions: the day and the reason of their leaving, for a transfer certificate.
+    db.from("student_admissions").select(LEAVING_COLUMNS).eq("school_id", schoolId).eq("student_id", input.studentId),
   ]);
   const child = readData(student);
   const places = readData(placesRead) ?? [];
@@ -516,6 +540,7 @@ export async function readChildRecords(db: Db, schoolId: string, input: { studen
       "child.mother": parents.mother,
       "child.class": klass?.short_name ?? null,
       "child.joined": places[0] ? dayInWords(places[0].valid_from) : null,
+      ...leavingValues(readData(admissions) ?? []),
     },
     lists: { subjects: [], assessments: [], areas: [] },
   };

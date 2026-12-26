@@ -42,6 +42,8 @@ export const MENU_COPY = {
   salaries: "Salaries",
   /** The school's fee plan, for whoever keeps fees and the admin (docs/fees.md; the owner, 21 December 2026). */
   fees: "Fees",
+  /** The school's buses, routes and the children on them, for whoever keeps transport and the admin (docs/transport.md; the owner, 22 December 2026). */
+  transport: "Transport",
   setUp: "School set-up",
   /** The admin asks Rahat for a change to her school in her own words, beside School set-up (docs/fit-my-school.md; decision card D-0010). button-words-allow: the owner's own name for it, "Fit my school sounds good" (8 December 2026). */
   fit: "Fit my school",
@@ -98,6 +100,7 @@ export type MenuPlace =
   | "admissions"
   | "salaries"
   | "fees"
+  | "transport"
   | "setUp"
   | "fit"
   | "chats"
@@ -136,6 +139,7 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
   if (under("admissions")) return "admissions";
   if (under("salaries")) return "salaries";
   if (under("fees")) return "fees";
+  if (under("transport")) return "transport";
   if (under("admin")) return "setUp";
   if (under("fit")) return "fit";
   if (under("chats")) return "chats";
@@ -205,7 +209,8 @@ export function rowClass(current: boolean, collapsed: boolean): string {
  * steps up, added with cover the same day; and Leave's suitcase rolls on,
  * added with leave on 17 November 2026; and Feedback and ideas' bubble with
  * a heart beats once, added with it on 28 November 2026; and School rules'
- * scroll unrolls a little, added with it on 12 December 2026. Once,
+ * scroll unrolls a little, added with it on 12 December 2026; and Transport's
+ * bus drives on, added with transport on 22 December 2026. Once,
  * in about a third of a second; the row itself never moves. motion-safe: when
  * the computer asks for less motion, nothing moves.
  */
@@ -230,6 +235,7 @@ export const ICON_MOVES = {
   fill: "motion-safe:group-hover/row:-translate-y-[1px] motion-safe:group-hover/row:scale-110 motion-safe:group-hover/row:rotate-6",
   step: "motion-safe:group-hover/row:translate-x-[2px] motion-safe:group-hover/row:-translate-y-[1px] motion-safe:group-hover/row:scale-105",
   roll: "motion-safe:group-hover/row:translate-x-[3px] motion-safe:group-hover/row:rotate-6",
+  drive: "motion-safe:group-hover/row:translate-x-1 motion-safe:group-hover/row:-translate-y-[1px]",
   beat: "motion-safe:group-hover/row:scale-115",
   unroll: "motion-safe:group-hover/row:-translate-y-[1px] motion-safe:group-hover/row:scale-y-110",
 } as const;

@@ -680,7 +680,17 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
               {held.map((r) => (
                 <li key={r.key} className="px-5 py-4">
                   <p className="font-medium text-text text-[18px] leading-[1.4]">{r.what}</p>
-                  {r.where ? <p className="mt-1 text-muted text-[15px] leading-[1.5]">{r.where}</p> : null}
+                  {r.where ? (
+                    <p className="mt-1 text-muted text-[15px] leading-[1.5]">
+                      {r.group ? (
+                        <a href={`/${school}/clubs/${r.group}`} className="text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted">
+                          {r.where}
+                        </a>
+                      ) : (
+                        r.where
+                      )}
+                    </p>
+                  ) : null}
                 </li>
               ))}
             </ul>

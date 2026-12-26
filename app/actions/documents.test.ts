@@ -152,7 +152,7 @@ describe("the lock and saving", () => {
     const supabase = setup({ "rpc.save_document": { data: 5 } });
     expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 4, body: BODY, name: " " })).toEqual({ ok: true, value: 5 });
     expect(supabase.callsFor("rpc.save_document")[0]!.args[0]).toEqual({ p_document: DOC, p_seen_version: 4, p_body: SAVED });
-    setup({ "rpc.save_document": { error: { hint: "documents_stale", code: "40001" } } });
+    setup({ "rpc.save_document": { error: { hint: "documents_stale", code: "P0001" } } });
     expect(await saveWorkspaceDocument("sunrise", { documentId: DOC, seenVersion: 4, body: BODY })).toEqual({
       ok: false,
       error: words.refusals.stale,

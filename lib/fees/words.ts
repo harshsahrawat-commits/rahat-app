@@ -334,8 +334,13 @@ export function feesPayError(raw: unknown): string | null {
 /** The yearly fee certificate for income tax on a child's fees page (docs/fees.md, part 9), as Accounts reads it; the family's words are PARENT_COPY.fees.tax. */
 export const FEES_TAX_WORDS = {
   title: "Tax certificate",
-  intro:
-    "For the family's income-tax return: the tuition fees received from April to March, with each receipt and who paid it. The family gets it on their own Fees page too, until 90 days after the child leaves.",
+  /** familyDays: the school's days after a last day that a family still opens their child's pages (90 unless it chose another number, #1187), worded as LEAVING_COPY.intro words them. */
+  intro: (familyDays: number) =>
+    `For the family's income-tax return: the tuition fees received from April to March, with each receipt and who paid it. ${
+      familyDays > 0
+        ? `The family gets it on their own Fees page too, until ${familyDays === 1 ? "1 day" : `${familyDays} days`} after the child leaves.`
+        : "The family gets it on their own Fees page too, up to the child's last day only."
+    }`,
   nothingPaid: "No fees paid yet.",
   make: "Make certificate",
   download: "Download",
