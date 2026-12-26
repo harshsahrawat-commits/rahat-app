@@ -10333,79 +10333,79 @@
      "label": "Put in",
      "does": "Puts a member of staff in the department from a day",
      "calls": "app/actions/setup-departments.addDepartmentMember",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:383"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:385"
     },
     {
      "label": "Make head / Remove head",
      "does": "Names the department's head, one at a time, or takes it off",
      "calls": "app/actions/setup-departments.setDepartmentHead",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:305"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:306"
     },
     {
      "label": "Ends on, then End it",
      "does": "Ends a person's place on its last day; refused when that would leave a switched-on department with nobody",
      "calls": "app/actions/setup-departments.endDepartmentMember",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:321"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:324"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, removes a place put in by mistake that has not yet begun",
      "calls": "app/actions/setup-departments.removeDepartmentMember",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:335"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:337"
     },
     {
      "label": "Switch on",
      "does": "Switches the department on, once someone is in it for every day ahead",
      "calls": "app/actions/setup-departments.switchDepartmentOn",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:471"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:473"
     },
     {
      "label": "Switch off / Redirect work, then Switch off or Save",
      "does": "Switches the department off naming the department that is on to take its work, or changes where an off department's work goes; never the Office",
      "calls": "app/actions/setup-departments.switchDepartmentOff",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:522"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:524"
     },
     {
      "label": "Rename, then Save",
      "does": "Renames the department or changes what it is for; Rahat's own keep their key",
      "calls": "app/actions/setup-departments.changeDepartment",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:608"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:610"
     },
     {
      "label": "Give job",
      "does": "Gives a person a named job of their own department",
      "calls": "app/actions/setup-departments.giveDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:684"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:686"
     },
     {
      "label": "Take back",
      "does": "Takes a named job back from a person",
      "calls": "app/actions/setup-departments.takeBackDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:742"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:744"
     },
     {
      "label": "Rename (a named job), then Save",
      "does": "Renames a named job; Rahat's own keep their key",
      "calls": "app/actions/setup-departments.renameDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:813"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:815"
     },
     {
      "label": "Stop using, then Stop using",
      "does": "After asking, stops using one of the school's own named jobs, and whoever held it no longer does; never Rahat's own",
      "calls": "app/actions/setup-departments.retireDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:866"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:868"
     },
     {
      "label": "Add (a job of your own)",
      "does": "Adds a named job of the school's own to the department",
      "calls": "app/actions/setup-departments.addDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:895"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:897"
     },
     {
      "label": "Add (a department)",
      "does": "Adds a department of the school's own, switched off, last in the list",
      "calls": "app/actions/setup-departments.addDepartment",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:945"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:947"
     }
    ],
    "leadsTo": [
@@ -10901,7 +10901,7 @@
      "label": "\u2190 Your staff",
      "to": "/[school]/admin/staff/people",
      "when": null,
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:190"
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:200"
     },
     {
      "label": "Open (a relieving letter being written)",
@@ -10938,13 +10938,13 @@
      "label": "Open handover",
      "to": "/[school]/handover/[staffId]",
      "when": "Once the person's last day is saved",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:231"
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:241"
     },
     {
      "label": "Staff page",
      "to": "/[school]/staff/[staffId]",
      "when": null,
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:237"
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:247"
     }
    ],
    "access": [
@@ -10963,7 +10963,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check, when the person is on the school's staff.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:56",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:57",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -10972,7 +10972,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a person's id at all: the set-up area's 'This page doesn't exist.' with the side menu and 'School set-up'.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:58",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:59",
      "text": "if (!isUuid(staffId)) notFound();"
     },
     {
@@ -10981,7 +10981,7 @@
      ],
      "result": "not-found",
      "note": "Someone who is not on this school's staff: the same set-up not-found message.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:87",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:95",
      "text": "if (!person) notFound();"
     },
     {

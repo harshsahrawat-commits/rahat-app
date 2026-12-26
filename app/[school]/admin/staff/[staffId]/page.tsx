@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { permission, permissionSentence, PERMISSIONS } from "@/lib/permissions/catalogue";
+import { departmentAccess, OFFICE_KEY, officeOutweighing } from "@/lib/school/departments";
 import { isUuid } from "@/lib/school/sessions";
 import { schoolBySlug } from "@/lib/supabase/access";
 import { createClient } from "@/lib/supabase/server";
@@ -60,7 +61,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
   const copy = staffCopy(terms);
   const supabase = await createClient();
 
-  const [personRes, kindsRes, titlesRes, abilitiesRes, sessions, responsibilityKinds] = await Promise.all([
+  const [personRes, kindsRes, titlesRes, abilitiesRes, officeRes, sessions, responsibilityKinds] = await Promise.all([
     supabase
       .from("staff")
       .select("id, full_name, email, user_id, kind_id, designation_id, joined_on, left_on")
@@ -80,6 +81,13 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
       .eq("school_id", found.id)
       .eq("staff_id", staffId)
       .order("valid_from", { ascending: false }),
+    // Their places in the Office, which outweigh a take-away of "admit children" (migration 20261226120000).
+    supabase
+      .from("department_members")
+      .select("valid_from, valid_to, carries_access, departments!inner(name, built_in_key, is_on)")
+      .eq("school_id", found.id)
+      .eq("staff_id", staffId)
+      .eq("departments.built_in_key", OFFICE_KEY),
     readSessions(supabase, found.id, null),
     readResponsibilityKinds(supabase, found.id),
   ]);
@@ -161,6 +169,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
     const p = permission(code);
     return (p ? permissionSentence(p, terms) : code).replace(/\.$/, "");
   };
+  const outweighed = officeOutweighing(readData(officeRes) ?? [], person, today);
   const abilities: AbilityView[] = (readData(abilitiesRes) ?? []).map((a) => ({
     id: a.id,
     what: sentence(a.code),
@@ -173,6 +182,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
           : copy.abilities.inSection(a.section_id ? (sectionNames.get(a.section_id) ?? "") : ""),
     from: a.valid_from,
     to: a.valid_to,
+    note: !a.given && outweighed && a.code === departmentAccess(OFFICE_KEY) ? copy.abilities.outweighed(outweighed) : undefined,
   }));
   // Never an admin-only code, nor one whose feature is not built yet.
   const abilityChoices = PERMISSIONS.filter((p) => !("adminOnly" in p) && !("notBuilt" in p)).map((p) => ({

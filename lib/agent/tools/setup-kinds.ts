@@ -36,6 +36,7 @@ import {
   departmentAccess,
   OFFICE_KEY,
   officeAdmitsWords,
+  officeOutweighsWords,
   officeInWords,
   placeGives,
   placeGivesOnOrAfter,
@@ -306,11 +307,16 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
           const taken = accessHasTick(code) && theirs.some((x) => x.code === code && !x.given && x.scope === "school" && x.from <= ctx.today && inForce(x));
           through.add(taken ? `${d.department} would let them ${THROUGH[code].may}, but that was taken away on their Staff page` : `${THROUGH[code].does} through ${placeWords(d)}`);
         }
+        // A take-away of "admit children" does nothing while a place in the Office gives it.
+        const office = usesPlaces ? inDepartments.find((d) => d.staffId === p.id && d.key === OFFICE_KEY && placeGives(d, "pupils.admit", ctx.today)) : undefined;
         return {
           output: {
             person: p.name,
             kind: k ? kindWords(r, k) : "No kind of account",
-            abilitiesNow: now.map((x) => `${at.words(x)} (${x.to === null ? `from ${formatDate(x.from)}` : `${formatDate(x.from)} to ${formatDate(x.to)}`})`),
+            abilitiesNow: now.map(
+              (x) =>
+                `${at.words(x)} (${x.to === null ? `from ${formatDate(x.from)}` : `${formatDate(x.from)} to ${formatDate(x.to)}`}${office && !x.given && x.code === departmentAccess(OFFICE_KEY) ? `; ${officeOutweighsWords(office.department)}` : ""})`,
+            ),
             ...(earlier.length > 0 ? { abilitiesEarlier: earlier.slice(0, 30).map((x) => `${at.words(x)} (${formatDate(x.from)} to ${formatDate(x.to)})`) } : {}),
             ...(through.size > 0 ? { throughDepartments: [...through] } : {}),
             ...(k?.builtInKey === ADMIN_KEY ? { noAbilities: NOT_FOR_ADMIN } : !p.signsIn || k?.noSignIn ? { noAbilities: `${p.name} ${NO_SIGN_IN}` } : {}),

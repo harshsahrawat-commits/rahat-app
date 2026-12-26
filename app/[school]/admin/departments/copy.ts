@@ -24,6 +24,7 @@ import {
   DEPARTMENT_PURPOSE_MAX,
   accessHasTick,
   officeInWords,
+  OFFICE_STOP_TOO,
   officeStartingSentence,
   type DepartmentAccessCode,
   type TickedAccessCode,
@@ -76,11 +77,11 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
        * today, and on one that is off as what switching it on brings. A row
        * says when the Staff page took it away, which wins over the department.
        * The Office's work comes with being in it, whatever the Staff page took
-       * away, so its line names the one way to stop someone.
+       * away, so its line says how to stop someone.
        */
       access: (department: string, code: DepartmentAccessCode, isOn: boolean) =>
         !accessHasTick(code)
-          ? `Everyone in ${officeInWords(department)} can ${ACCESS_LETS[code]}. To stop someone, end their place in it.`
+          ? `Everyone in ${officeInWords(department)} can ${ACCESS_LETS[code]}. To stop someone, end their place in it. ${OFFICE_STOP_TOO}`
           : `${isOn ? `Being in ${department} also lets a person` : `Once ${department} is switched on, being in it lets a person`} ${ACCESS_LETS[code]}, unless you untick it for them below.`,
       noMembers: "Nobody is in it yet.",
       membersLabel: (department: string) => `Who is in ${department}`,
@@ -290,7 +291,7 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       notAnOption: "That isn't one of the choices.",
       noAccess: "Being in this department carries no access to untick.",
       /** The Office's work is not ticked person by person (Harsh, 26 December 2026). */
-      officeNoTick: (office: string) => `Everyone in ${officeInWords(office)} does its work, so there is nothing to untick. To stop someone, end their place in it.`,
+      officeNoTick: (office: string) => `Everyone in ${officeInWords(office)} does its work, so there is nothing to untick. To stop someone, end their place in it. ${OFFICE_STOP_TOO}`,
     },
   };
 }

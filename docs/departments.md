@@ -303,7 +303,10 @@ Finance's and Medical's cards add what being in them lets a person see, and
 each member's row there has the box that unticks it for them (D5, below). The
 Office's card adds "Everyone in the Office can admit children, record a child
 leaving and do the rest of the office's work for every child. To stop someone,
-end their place in it.", and its rows have no box.
+end their place in it. If their kind of account or an ability of their own gives
+it too, also take it away on their Staff page, from the day after their place
+ends.", and its rows have no box. A take-away recorded earlier stays on the
+person's Staff page, marked "no effect while they are in the Office".
 
 ### The heads-up when one is down to one person
 

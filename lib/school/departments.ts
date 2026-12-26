@@ -129,12 +129,24 @@ export function accessHasTick(code: DepartmentAccessCode): code is TickedAccessC
 }
 
 /**
+ * What stopping someone's Office work takes besides ending their place: the
+ * Office kind of account gives "admit children" by itself, and so may an
+ * ability of their own, and neither ends with the place.
+ */
+export const OFFICE_STOP_TOO = "If their kind of account or an ability of their own gives it too, also take it away on their Staff page, from the day after their place ends.";
+
+/** Said beside a take-away of "admit children" that someone's place in the Office outweighs: on their Staff page and in the Rahat bar. */
+export function officeOutweighsWords(office: string): string {
+  return `no effect while they are in ${officeInWords(office)}`;
+}
+
+/**
  * Why "admit children" is not taken away from someone in the Office, and what
  * stops them instead: said by the Staff page and by the Rahat bar.
  */
 export function officeAdmitsWords(person: string, office: string): string {
   const words = officeInWords(office);
-  return `${person} is in ${words}, and everyone in ${words} admits children and records a child leaving. To stop them, end their place in ${words} on the Departments page.`;
+  return `${person} is in ${words}, and everyone in ${words} admits children and records a child leaving. To stop them, end their place in ${words} on the Departments page. ${OFFICE_STOP_TOO}`;
 }
 
 /** A place in a department, with what decides whether it gives its access on a day. */
@@ -157,6 +169,22 @@ export type AccessPlace = {
  */
 export function placeGives(place: AccessPlace, code: string, day: string): boolean {
   return (place.carriesAccess || place.key === OFFICE_KEY) && place.isOn && departmentAccess(place.key) === code && countsOn(place, day);
+}
+
+/** The name of the Office a person's place gives "admit children" through on a day, as their Staff page reads their places; null when none does. */
+export function officeOutweighing(
+  places: readonly { valid_from: string; valid_to: string | null; carries_access: boolean; departments: { name: string; built_in_key: string | null; is_on: boolean } }[],
+  person: { joined_on: string | null; left_on: string | null },
+  day: string,
+): string | null {
+  const place = places.find((m) =>
+    placeGives(
+      { key: m.departments.built_in_key, isOn: m.departments.is_on, carriesAccess: m.carries_access, from: m.valid_from, to: m.valid_to, joinedOn: person.joined_on, leftOn: person.left_on },
+      "pupils.admit",
+      day,
+    ),
+  );
+  return place?.departments.name ?? null;
 }
 
 /**

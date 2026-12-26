@@ -17,6 +17,8 @@ import {
   officeInWords,
   officeStartingSentence,
   officeAdmitsWords,
+  officeOutweighing,
+  officeOutweighsWords,
   placeGives,
   placeGivesOnOrAfter,
   PRESET_DEPARTMENTS,
@@ -214,9 +216,19 @@ describe("the access a department carries (D5)", () => {
 
   it("says why admitting children is not taken from someone in the Office, by the school's own name for it", () => {
     expect(officeAdmitsWords("Mrs Gupta", "Office")).toBe(
-      "Mrs Gupta is in the Office, and everyone in the Office admits children and records a child leaving. To stop them, end their place in the Office on the Departments page.",
+      "Mrs Gupta is in the Office, and everyone in the Office admits children and records a child leaving. To stop them, end their place in the Office on the Departments page. If their kind of account or an ability of their own gives it too, also take it away on their Staff page, from the day after their place ends.",
     );
     expect(officeAdmitsWords("Mrs Gupta", "Front desk")).toContain("everyone in Front desk admits children");
+  });
+
+  it("outweighs a take-away on Mrs Gupta's Staff page only on days her place in the Office counts", () => {
+    const place = { valid_from: "2026-06-01", valid_to: "2026-12-26", carries_access: false, departments: { name: "Office", built_in_key: "office", is_on: true } };
+    const gupta = { joined_on: "2026-06-01", left_on: null };
+    expect(officeOutweighing([place], gupta, "2026-12-26")).toBe("Office");
+    expect(officeOutweighing([place], gupta, "2026-12-27")).toBeNull();
+    expect(officeOutweighing([place], { ...gupta, left_on: "2026-12-20" }, "2026-12-26")).toBeNull();
+    expect(officeOutweighing([{ ...place, departments: { ...place.departments, built_in_key: "finance" } }], gupta, "2026-12-26")).toBeNull();
+    expect(officeOutweighsWords("Office")).toBe("no effect while they are in the Office");
   });
 
   it("is Finance's salaries and Medical's health information, and nothing for a department of the school's own", () => {

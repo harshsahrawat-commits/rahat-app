@@ -43,6 +43,7 @@ import {
   firstEmptyDay,
   headshipOn,
   OFFICE_KEY,
+  OFFICE_STOP_TOO,
   officeInWords,
   PRESET_DEPARTMENTS,
   type DepartmentAccessCode,
@@ -201,7 +202,7 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
    * salaries" from the principal's question).
    */
   function accessRule(d: DepartmentView, access: DepartmentAccessCode): string {
-    if (!accessHasTick(access)) return `${ACCESS_WORDS[access]}: everyone in it, whatever their Staff page took away; to stop someone, end their place in it`;
+    if (!accessHasTick(access)) return `${ACCESS_WORDS[access]}: everyone in it, whatever their Staff page took away; to stop someone, end their place in it. ${OFFICE_STOP_TOO}`;
     const when = d.isOn ? "" : ", once it is switched on";
     const whose = ctx.who.admin ? " (shown on their place)" : "; only the admin sees whose, so do not say whether a particular person in it has it";
     return `${ACCESS_WORDS[access]}${when}, except for anyone the admin unticks it for${whose}`;
@@ -458,7 +459,7 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
     does: "draft",
     description: [
       "Proposes, as a card, one of the Departments page's steps on who is in a work department: add puts a member of staff in it from a day (on; today when null); end ends their place on its last day (on); remove takes off a place put in by mistake that begins today or later; make_head names them its head from today (or from their place's first day, when later), one head at a time; end_head ends their headship; untick_access and tick_access, in Finance or Medical only, stop or start their place letting them see the department's records (salaries, children's health information) while they still get its work.",
-      "A department that is switched on always has someone in it who can sign in on every day ahead, so ending or removing the last such place is refused. Being in Finance lets a person see and record every employee's salary, and Medical every child's health information, unless unticked; everyone in the Office admits children and records a child leaving, with nothing to untick, so to stop someone end their place in it. Only a person put in from today or later, and an access tick, can be undone. It changes nothing until the admin presses Approve. Only for the school's admin.",
+      "A department that is switched on always has someone in it who can sign in on every day ahead, so ending or removing the last such place is refused. Being in Finance lets a person see and record every employee's salary, and Medical every child's health information, unless unticked; everyone in the Office admits children and records a child leaving, with nothing to untick, so to stop someone end their place in it and, where their kind of account or an ability of their own gives it too, take it away on their Staff page from the day after. Only a person put in from today or later, and an access tick, can be undone. It changes nothing until the admin presses Approve. Only for the school's admin.",
     ].join(" "),
     input: z.object({
       do: z.enum(["add", "end", "remove", "make_head", "end_head", "untick_access", "tick_access"]),

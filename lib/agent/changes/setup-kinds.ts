@@ -172,11 +172,18 @@ export const KindChange = z
   .refine((k) => !sameBundle(k.before, { name: k.name, description: k.description, reach: k.reach, codes: ticked(k.ticks) }), { message: "nothing changes" });
 export type KindChange = z.infer<typeof KindChange>;
 
+/** Said when "admit children" goes from a kind: a place in the Office gives it whatever the kind says (migration 20261226120000). */
+export const OFFICE_STILL_ADMITS_LINE = "Anyone on it who is in the Office still admits children and records a child leaving, as everyone in the Office does.";
+
 /** What a kind's new codes add and take away, a line each. */
 function codeLines(before: readonly string[], after: readonly string[]): string[] {
   const added = inOrder(after.filter((c) => !before.includes(c)));
   const gone = inOrder(before.filter((c) => !after.includes(c)));
-  return [...(added.length > 0 ? [cap(`They can now: ${canWords(added)}.`)] : []), ...(gone.length > 0 ? [cap(`They can no longer: ${canWords(gone)}.`)] : [])];
+  return [
+    ...(added.length > 0 ? [cap(`They can now: ${canWords(added)}.`)] : []),
+    ...(gone.length > 0 ? [cap(`They can no longer: ${canWords(gone)}.`)] : []),
+    ...(gone.includes("pupils.admit") ? [OFFICE_STILL_ADMITS_LINE] : []),
+  ];
 }
 
 export const changeKindChange: ChangeSpec<KindChange> = {

@@ -305,13 +305,17 @@ describe("taking away salaries or health information that Finance or Medical giv
     expect((await read(withPlaces([place(63, "office")]))).throughDepartments).toEqual([`${ADMITS} the Office`]);
     const taken = { abilities: vi.fn(async () => [...ABILITIES, ability(58, 63, "pupils.admit", { given: false, from: "2026-10-01" })]) };
     expect((await read(withPlaces([place(63, "office", { department: "Front desk" })], taken))).throughDepartments).toEqual([`${ADMITS} Front desk`]);
+    // The take-away itself is read as doing nothing while he is in the Office, and as it stands once he is not.
+    const line = (r: Record<string, unknown>) => (r.abilitiesNow as string[]).filter((x) => x.startsWith("Taken away: admit"));
+    expect(line(await read(withPlaces([place(63, "office", { department: "Front desk" })], taken)))).toEqual([expect.stringMatching(/ \(from 1 Oct 2026; no effect while they are in Front desk\)$/)]);
+    expect(line(await read(withPlaces([place(63, "office", { to: "2026-11-04" })], taken)))).toEqual([expect.stringMatching(/ \(from 1 Oct 2026\)$/)]);
   });
 
   it("never offers to take admitting children from Omkar while he is in the Office, and says to end his place there; once his place has ended, or before it begins, it offers it", async () => {
     const stop = (places: DepartmentPlace[], over: object = {}) => takeAway(withPlaces(places), { person: "Omkar", ability: "pupils.admit", ...over });
     const refused = {
       notProposed:
-        "Omkar Office Test is in the Office, and everyone in the Office admits children and records a child leaving. To stop them, end their place in the Office on the Departments page.",
+        "Omkar Office Test is in the Office, and everyone in the Office admits children and records a child leaving. To stop them, end their place in the Office on the Departments page. If their kind of account or an ability of their own gives it too, also take it away on their Staff page, from the day after their place ends.",
     };
     const inOffice = await stop([place(63, "office")]);
     expect(inOffice.card).toBeUndefined();

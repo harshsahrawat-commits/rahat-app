@@ -252,7 +252,7 @@ describe("change_department_member", () => {
     // The Office has no tick: everyone in it admits children (Harsh, 26 December 2026).
     const office = await tool("change_department_member").run(member({ do: "untick_access", department: "Office", person: "Meera" }), undefined);
     expect(office.card).toBeUndefined();
-    expect(office.output).toEqual({ notProposed: "Everyone in the Office does its work, so there is nothing to untick. To stop someone, end their place in it." });
+    expect(office.output).toEqual({ notProposed: "Everyone in the Office does its work, so there is nothing to untick. To stop someone, end their place in it. If their kind of account or an ability of their own gives it too, also take it away on their Staff page, from the day after their place ends." });
   });
 });
 
