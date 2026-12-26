@@ -32,7 +32,7 @@ export default function WaitingFamilies({
   /** Headed by Section, for a notice that reached several. */
   grouped: boolean;
   /** Offer "Message family" (the person may write to the child's family). */
-  canMessage: boolean;
+  canMessage: (family: WaitingFamily) => boolean;
   /** Where the notice carries a form families sign: whose slip the person may record (paper_form_families()). */
   paper?: Paper;
 }) {
@@ -58,7 +58,7 @@ function FamilyRows({
 }: {
   school: string;
   families: readonly WaitingFamily[];
-  canMessage: boolean;
+  canMessage: (family: WaitingFamily) => boolean;
   paper: Paper;
 }) {
   return (
@@ -69,7 +69,7 @@ function FamilyRows({
           <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {!f.onRahat ? (
               <span className="text-[15px] leading-[1.5] text-muted">{WORDS.offRahat}</span>
-            ) : canMessage ? (
+            ) : canMessage(f) ? (
               <a
                 href={`/${school}/messages/new?child=${encodeURIComponent(f.studentId)}`}
                 aria-label={WORDS.messageAria(f.name)}

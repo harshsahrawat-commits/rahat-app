@@ -1,19 +1,19 @@
 ---
-purpose: Homework as built so far, the database and the teacher's page. A teacher sets a class homework with the day it is due and up to five worksheets or photos. The tables and functions, who sets, changes, deletes, marks and reads what, how long it shows, the screens, and what is not built
-read_when: Changing the homework, homework_files or homework_not_done tables, set_homework(), change_homework(), delete_homework(), mark_homework_not_done(), homework_class(), groups_i_set_homework(), parent_child_homework(), child_homework(), homework_file(), who sets or reads homework, or the Homework page or its side-menu row
+purpose: Homework as built. A teacher sets a class homework with the day it is due and up to five worksheets or photos, and every family of the class has one notification for it and reads it on their child's page. The tables and functions, who sets, changes, deletes, marks and reads what, how long it shows, the screens, and what is not built
+read_when: Changing the homework, homework_files or homework_not_done tables, set_homework(), change_homework(), delete_homework(), mark_homework_not_done(), homework_class(), groups_i_set_homework(), parent_child_homework(), child_homework(), homework_file(), who sets or reads homework, a homework notification or Clear all, the Homework page or its side-menu row, the Homework part of a child's page or of Your Class, or the homework endpoints
 kind: living
-verified: 2026-12-26 at 3e808bc
+verified: 2026-12-26 at 27476cc
 ---
 # Homework
 
 On Monday Mrs Rao (teacher; teaches Hindi in 4-A and 4-B) sets "Write page 12
-again" for both classes, due on Thursday. A child has no sign-in of his own, so his
-family reads it for him: the database already gives Aarav's mother what 4-A was
-set, and the family's screens come next.
+again" for both classes, due on Thursday. Aarav's mother has a notification that
+evening and reads it on Aarav's page, under Homework. A child has no sign-in of
+his own, so his family reads it for him.
 
 **Paper and Rahat go together** (the owner, 22 December 2026): the teacher
-still tells the class and hands any sheet over in person, and the family will
-read the homework here too, even if the child loses the paper.
+still tells the class and hands any sheet over in person, and the family reads
+the homework here too, even if the child loses the paper.
 
 The owner asked for it on 22 December 2026 ("build transport and homework
 now"; trips come later). "Class" on these screens is the word a teacher uses
@@ -44,7 +44,7 @@ screens say the same thing earlier and in words.
 |---|---|
 | The child's confirmed family | What was set for the classes the child is in, never a neighbour class's. A child who joined on Wednesday sees what is due from then on, not what was due before; one who left keeps what was due up to the last day (`homework_for_child()`, through `parent_child_homework()`). |
 | The class's teachers, and its substitute today | Every piece of the class. |
-| The Class teacher, the head of the subject, the examination in-charge, the principal, the office and the admin | The same classes whose published marks they see (`groups_i_see_published()`), on a child's page and, for the Class teacher, in Your Class. On a child's page only a child whose marks they see: in a class drawn from 4-A and 4-B, 4-A's Class teacher reads nothing of a 4-B child (`child_homework()`). |
+| The Class teacher, the head of the subject, the examination in-charge, the principal, the office and the admin | The same classes whose published marks they see (`groups_i_see_published()`), on a child's page and, for the Class teacher, in Your Class. On a child's page only a child whose marks they see: in a class drawn from 4-A and 4-B, 4-A's Class teacher reads nothing of a 4-B child (`child_homework()`). Where the admin has taken "See marks once the teacher has published them" away from one of them for 4-B, a 4-B child's homework closes to them with the marks (migration `20261225130000`, #1672); a teacher of the class keeps reading what was set for it. |
 
 **A "Not done" mark** is read by that child's own family and by the staff who
 read the child's homework, never by another family. The teacher reads the
@@ -55,10 +55,30 @@ There is no list of homework teacher by teacher for the principal or the
 admin: Rahat never watches a teacher's work item by item. They meet homework on
 a child's own page.
 
-The Homework page shows what is due today and later first, the soonest day at
-the top, then "Past", folded, for 30 days (`HOMEWORK_PAST_DAYS`).
-`lib/homework/by-day.ts` orders it and `components/homework/HomeworkList.tsx`
-draws it.
+A list shows what is due today and later first, the soonest day at the top,
+then "Past", folded, for 30 days (`HOMEWORK_PAST_DAYS`). `lib/homework/by-day.ts`
+orders it and `components/homework/HomeworkList.tsx` draws it, the same
+everywhere.
+
+## The notifications
+
+A family has one notification for each piece of homework, for each child (the
+owner, 22 December 2026), in the bell and under "Waiting for you"
+(`lib/waiting/homework-items.ts`). It names the subject, the child and the due
+day, and opens the child's page at Homework.
+
+- **It is cleared, never answered.** The button says "Clear", and nothing asks
+  the family to say they have read it. "Clear all" clears every one at once
+  (`lib/waiting/clear-all.ts`), and with them a notice that has no deadline and
+  asks for no reply. It leaves out whatever needs an answer, any absence the
+  family may still explain, and news that may still need putting right: a
+  payment the school didn't receive and, for staff, a child on leave marked
+  absent today and a leave corrected after its month was paid. Clearing takes
+  the notification away and nothing else: the homework stays on the child's
+  page, and the notice on Notices.
+- **It goes by itself** once the due day is over or the piece is deleted.
+- **A changed piece does not come back** as a second notification; the child's
+  page says when it was changed.
 
 ## The screens
 
@@ -66,6 +86,13 @@ draws it.
 |---|---|---|
 | Homework, a row of the side menu | Whoever sets some class homework today | `app/[school]/homework/page.tsx` |
 | Change homework | A teacher of the class, its substitute today, the admin | `app/[school]/homework/[homeworkId]/page.tsx` |
+| Homework, on a child's page | The readers above, once there is some | `app/[school]/students/[studentId]/page.tsx` |
+| Homework, in Your Class | The Class teacher | `app/[school]/your-class/page.tsx` |
+| Homework, on the family's page of the child | The family | `app/parent/HomeworkSection.tsx` |
+
+The family's page reads `GET /api/parent/children/[studentId]/homework`
+(`lib/parent/homework.ts` is its contract), so the phone apps can use the same
+endpoint.
 
 ## The files
 
@@ -79,13 +106,10 @@ worksheet's bytes 30 days after it was taken off or its piece was deleted
 
 ## What is not built
 
-- The family's side: Homework on the child's page with one notification for
-  each piece, and Homework on a child's page for staff and in Your Class. It
-  comes next.
 - Adding a worksheet or a photo to a piece: the database already keeps them
-  (`homework_files`, `homework_file()`), and the screens come later.
-- The teacher's tap "Not done" beside a child: the database keeps a
-  mark, and the tap comes later.
+  (`homework_files`, `homework_file()`), and the screens come next.
+- The teacher's tap "Not done" beside a child: the database keeps a mark and
+  the pages that would show one are ready, and the tap itself comes next.
 - Handing homework in through Rahat, or marking it.
 - Asking Rahat about homework in the bar, beyond opening the page ("open
   homework").

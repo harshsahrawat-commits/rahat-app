@@ -1,8 +1,8 @@
 ---
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave, its one paid-or-unpaid decision and the admin's correction of it, a training she chose decided paid or unpaid, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
-read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan()), the leave year or the long-leave length (leave_year_rules, set_leave_year(), long_leave_plan_days), whether the holidays inside one leave count (leave_holiday_rules, set_leave_holidays(), leave_day_counts())
+read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan()), Rahat's kept plan (long_leave_plans), the leave year or the long-leave length (leave_year_rules, set_leave_year(), long_leave_plan_days), whether the holidays inside one leave count (leave_holiday_rules, set_leave_holidays(), leave_day_counts())
 kind: living
-verified: 2026-12-26 at 896665f3
+verified: 2026-12-26 at 9f28bdc1
 ---
 # Staff leave
 
@@ -60,9 +60,11 @@ Follow-ups, "I'll go with your recommendation":
   Decided by Harsh on 5 Dec 2026 (audit F-279), in place of "rules first": the plan
   needs an AI model, because it has to weigh her responsibilities and the
   exams, assignments and events coming up, which matching timetables alone
-  cannot do; it still only suggests. Not built yet: the plan is built by
-  rules ([The plan for a long leave](#the-plan-for-a-long-leave)), and the
-  model is named, discussed with Harsh and tested before it is used.
+  cannot do; it still only suggests. Being built: the database keeps such a
+  plan ("Kept in the database",
+  [The plan for a long leave](#the-plan-for-a-long-leave)), nothing writes one
+  yet, and the page shows the plan built by rules. The model is named,
+  discussed with Harsh and tested before it is used.
   Rahat only suggests the school's schedule changes, to her Leave approver and
   the Substitution in Charge, and nothing is applied without their tap.
 
@@ -1162,6 +1164,26 @@ tenant-isolation suite compares). A new length holds at once.
   colleague now teaches this class while its teacher is on leave" with the
   Substitution page's other called-off substitutions (not by name: a lesson that only begins during her
   leave is handed over whole, so the lesson names the colleague by then).
+- **Kept in the database** (migration 20261224150000; nothing in the app
+  writes or reads it yet): `long_leave_plans`, one row for each leave, holds
+  the plan Rahat's model wrote, the model, a fingerprint of the facts it was
+  made from, and whether one is being written now. `long_leaves_i_plan()`
+  says who reads it: the admin and whoever approves her leave from her
+  application on, whoever arranges substitutions for one of her classes once
+  it is approved, while a lesson of hers there runs today or later or the
+  class is handed over, and until she presses "Back today" (never a sickness
+  reported the same day), as their page lists it, never she herself, and only while the leave is long and not
+  over (`long_leave_last_day()`, counted as the page counts it). `long_leave_i_plan_from(staff, first day)`
+  finds the one the page is on, the leave applied for when a sickness begins
+  the same day; `long_leave_tests(staff, first day)`
+  gives the same people the names and dates, never a mark, of her classes'
+  tests held or due to be marked during the leave, on days the class would
+  be hers. Only Rahat's server
+  writes: `long_leave_plan_begin()` lets one writing run at a time (another
+  may begin after five minutes) and six a day for each leave, and
+  `long_leave_plan_save()` keeps the plan of the writing that is running, or
+  records that it failed and leaves the plan before it; an answer from a
+  writing another has replaced is not kept.
 - **Coming back early** (migration 20261122010000, `leave_plan_end()`):
   whenever her leave ends before its last day, what Apply handed over comes
   back to her from her first day back, in the same moment and with nobody
@@ -1211,7 +1233,6 @@ tenant-isolation suite compares). A new length holds at once.
 Children's leave, told by parents (decision 6), is its own document:
 [children-leave.md](children-leave.md).
 
-The plan for a long leave stays made by rules alone: a model for moving
-lessons to free a period was weighed and left out on 21 November 2026,
-because counting by rules showed it offers no real benefit (the owner: skip
-the model while that holds; decision B).
+The plan for a long leave written by a model (decision B, audit F-279). A
+model for moving lessons to free a period stays left out: counting by rules
+on 21 November 2026 showed it offers no real benefit.

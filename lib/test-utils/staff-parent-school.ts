@@ -109,11 +109,12 @@ export const IYER_LATE = [lateRow("r-own", "Aarav's bus pass", "Lata Iyer"), lat
 /**
  * Mrs Iyer's school, signed in as her: `children` are the children the
  * database says are hers, Aarav unless the test makes her a clerk who is
- * no parent here; `late` is what late_work_i_see() finds; `closed` are the
+ * no parent here, `offRecord` for one whose record was taken back (#1593);
+ * `late` is what late_work_i_see() finds; `closed` are the
  * closed conversations the person reads, each with whom it went to.
  */
 export function iyerSchool(
-  children: readonly string[] = [AARAV],
+  children: readonly (string | { offRecord: string })[] = [AARAV],
   late: readonly unknown[] = IYER_LATE,
   closed: readonly { request: ReturnType<typeof requestRow>; to: Parameters<typeof recipientRow>[1] }[] = [],
   /** Open conversations sent to the office beside IYER_REQUESTS, each already taken by a clerk. */
@@ -124,7 +125,7 @@ export function iyerSchool(
   return createMockSupabase({
     user: { id: "u-iyer" },
     responses: {
-      "rpc.parent_children_display": { data: children.map((student_id) => ({ student_id, class_label: "3-A" })) },
+      "rpc.my_own_children": { data: children.map((c) => (typeof c === "string" ? { student_id: c, on_parent_side: true } : { student_id: c.offRecord, on_parent_side: false })) },
       "staff.select": { data: { id: IYER } },
       "requests.select": (chain) => {
         const id = filteredOn(chain, "id");

@@ -1,11 +1,11 @@
 /**
  * The family behind a parent's request routes (app/api/parent/requests):
  * the children the signed-in parent has confirmed, across every school, as
- * parent_children_display() names them, with each child's school read
- * through the parent's own client (row-level security underneath, as the
- * waiting list reads them). A request is written about one of these
- * children, at that child's school, and the parent is its asker when the
- * request names one of them (lib/requests/read.ts, sideOf).
+ * my_own_children() names them (migration 20261226040000), with each child's
+ * school. The parent is a request's asker when it names one of them
+ * (lib/requests/read.ts, sideOf), also a child whose admission was taken back
+ * as entered in error (#1593); a new one is written only about a child
+ * the parent's pages list now (childToWriteAbout).
  *
  * Also the answer every parent request route gives: private, never cached.
  */
@@ -19,17 +19,18 @@ import type { Me } from "./read";
 
 type Db = SupabaseClient<Database>;
 
-export type FamilyChild = { id: string; schoolId: string };
+export type FamilyChild = { id: string; schoolId: string; /** Whether the parent's pages list the child now: not once the admission was taken back as entered in error. */ onParentSide: boolean };
 
 /** The parent's confirmed children with their schools, or the read's error. */
 export async function readFamily(db: Db): Promise<{ ok: true; children: FamilyChild[] } | { ok: false; error: unknown }> {
-  const display = await db.rpc("parent_children_display");
-  if (display.error) return { ok: false, error: display.error };
-  const ids = [...new Set((display.data ?? []).map((row) => row.student_id))];
-  if (ids.length === 0) return { ok: true, children: [] };
-  const students = await db.from("students").select("id, school_id").in("id", ids).is("archived_at", null);
-  if (students.error) return { ok: false, error: students.error };
-  return { ok: true, children: (students.data ?? []).map((s) => ({ id: s.id, schoolId: s.school_id })) };
+  const own = await db.rpc("my_own_children");
+  if (own.error) return { ok: false, error: own.error };
+  return { ok: true, children: (own.data ?? []).map((c) => ({ id: c.student_id, schoolId: c.school_id, onParentSide: c.on_parent_side })) };
+}
+
+/** The parent's child a new message is about, or undefined when it is not one of theirs or their pages no longer list the child. */
+export function childToWriteAbout(children: readonly FamilyChild[], id: string | null | undefined): FamilyChild | undefined {
+  return children.find((c) => c.onParentSide && c.id.toLowerCase() === id?.toLowerCase());
 }
 
 /** Who the parent is, for telling their side of a request: no staff id, their children. */

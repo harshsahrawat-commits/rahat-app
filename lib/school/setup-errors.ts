@@ -131,6 +131,9 @@ export const TRIGGER_HINTS = [
   // 20261223150000: a school's last admin account is never given a last day
   // on the Staff page; it is handed on to the next person instead (audit F-039).
   "admin_account_stays",
+  // The same migration's handed_on_sign_in_guard(): the sign-in a save looked
+  // up by the person's address was handed on to someone else a moment before.
+  "admin_hand_on_moved",
   // Naming a captain, by someone no longer in charge (app/actions/clubs.ts).
   "student_group_not_yours",
 ] as const;

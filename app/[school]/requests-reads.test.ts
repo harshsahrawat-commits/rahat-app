@@ -15,7 +15,7 @@ vi.mock("@/lib/school/staff-actor", () => ({ staffForPage: mockActor }));
 
 import { staffLateWork, staffRequestNews } from "./requests-reads";
 
-function signIn(children: string[] = [AARAV], late: readonly unknown[] = IYER_LATE) {
+function signIn(children: Parameters<typeof iyerSchool>[0] = [AARAV], late: readonly unknown[] = IYER_LATE) {
   const supabase = iyerSchool(children, late);
   mockActor.mockResolvedValue({ supabase, schoolId: SCHOOL, slug: "dev", staffId: IYER, userId: "u-iyer", role: "office", fullName: "Lata Iyer", codes: [] });
 }
@@ -30,6 +30,13 @@ describe("an office clerk whose own family wrote to the office (#934)", () => {
 
   it("leaves her own family's late question out of her late work, and keeps Riya's family's", async () => {
     signIn();
+    expect((await staffLateWork("dev"))?.map((r) => r.request_id)).toEqual(["r-riya"]);
+  });
+
+  it("with Aarav, her only child here, taken off the record: her question is on her own lists, never one to answer, and never her late work (#1593)", async () => {
+    signIn([{ offRecord: AARAV }]);
+    const news = await staffRequestNews("dev");
+    expect(news?.waiting.map((w) => w.requestId).sort()).toEqual(["r-answered", "r-riya"]);
     expect((await staffLateWork("dev"))?.map((r) => r.request_id)).toEqual(["r-riya"]);
   });
 

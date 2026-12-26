@@ -25,7 +25,7 @@
 
 import { z } from "zod";
 import { REQUEST_LIMITS } from "@/lib/requests/compose";
-import { familyMe } from "@/lib/requests/family";
+import { familyMe, readFamily } from "@/lib/requests/family";
 import { conversationHref, familyActions, familyWithWhom, isFamilyTurn, requestChild } from "@/lib/requests/family-messages";
 import { MESSAGES_WORDS } from "@/lib/requests/messages";
 import { readConversation, readRequestPeople, readRequests, type Conversation, type Me, type RequestPerson, type RequestSummary } from "@/lib/requests/read";
@@ -44,6 +44,8 @@ const WORDS_SHOWN = 1200;
 const PEOPLE_SHOWN = 20;
 
 export type FamilyRequestReads = {
+  /** Who the parent is to a conversation: every child of theirs, one taken off the school's record too (#1593). */
+  me(ctx: ParentToolContext): Promise<Me>;
   /** The family's conversations at this school, open ones first, then the newest (the parent's Messages list). */
   list(ctx: ParentToolContext, me: Me): Promise<RequestSummary[]>;
   /** One conversation with its messages, or null when the parent may not read it. */
@@ -53,6 +55,11 @@ export type FamilyRequestReads = {
 };
 
 export const REAL_FAMILY_REQUEST_READS: FamilyRequestReads = {
+  me: async (ctx) => {
+    const own = await readFamily(ctx.db);
+    if (!own.ok) throw own.error;
+    return familyMe(own.children);
+  },
   list: (ctx, me) => readRequests(ctx.db, [ctx.schoolId], me),
   conversation: (ctx, requestId, me) => readConversation(ctx.db, requestId, me),
   people: (ctx, childId) => readRequestPeople(ctx.db, ctx.schoolId, "parent", childId),
@@ -72,8 +79,8 @@ const CHILD = z.string().max(120).nullable().describe("The child's name as the p
 
 export function parentMessageTools(ctx: ParentToolContext, reads: FamilyRequestReads = REAL_FAMILY_REQUEST_READS): AnyRahatTool[] {
   async function me(): Promise<{ me: Me; names: Map<string, string> }> {
-    const children = await ctx.children();
-    return { me: familyMe(children.map((c) => ({ id: c.id, schoolId: ctx.schoolId }))), names: new Map(children.map((c) => [c.id, c.name])) };
+    const [who, children] = await Promise.all([reads.me(ctx), ctx.children()]);
+    return { me: who, names: new Map(children.map((c) => [c.id, c.name])) };
   }
 
   const familyMessages: RahatTool<{ open: boolean }> = {

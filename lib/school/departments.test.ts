@@ -35,7 +35,7 @@ const MIGRATION = readFileSync(
 );
 const SEED = MIGRATION.match(/function public\.seed_default_departments[\s\S]*?\n\$\$;/)?.[0] ?? "";
 const ACCESS_MIGRATION = readFileSync(
-  path.join(__dirname, "../../supabase/migrations/20261226120000_everyone_in_the_office_admits_children.sql"),
+  path.join(__dirname, "../../supabase/migrations/20261226180000_library_in_the_menu_and_its_department.sql"),
   "utf8",
 );
 const ACCESS_CODE = ACCESS_MIGRATION.match(/function public\.department_access_code[\s\S]*?\n\$\$;/)?.[0] ?? "";
@@ -207,12 +207,13 @@ describe("the access a department carries (D5)", () => {
 
   // Harsh, 26 December 2026: "let everyone in the office department handle admissions as well as when a child is leaving"
   // (migration 20261226120000). Until then the Office carried nothing.
-  it("is admitting children for everyone in the Office, with no tick to take it from one person, as Finance's, Medical's and Transport's have", () => {
+  it("is admitting children for everyone in the Office, with no tick to take it from one person, as Finance's, Medical's, Transport's and Library's have", () => {
     expect(departmentAccess(OFFICE_KEY)).toBe("pupils.admit");
     expect(accessHasTick("pupils.admit")).toBe(false);
     expect(accessHasTick("pay.manage")).toBe(true);
     expect(accessHasTick("health.manage")).toBe(true);
     expect(accessHasTick("transport.manage")).toBe(true);
+    expect(accessHasTick("library.manage")).toBe(true);
   });
 
   it("says why admitting children is not taken from someone in the Office, by the school's own name for it", () => {
@@ -235,10 +236,11 @@ describe("the access a department carries (D5)", () => {
     expect(officeOutweighsWords("Office")).toBe("no effect while they are in the Office");
   });
 
-  it("is Finance's salaries, Medical's health information and Transport's buses, and nothing for a department of the school's own", () => {
+  it("is Finance's salaries, Medical's health information, Transport's buses and Library's books, and nothing for a department of the school's own", () => {
     expect(departmentAccess("finance")).toBe("pay.manage");
     expect(departmentAccess("medical")).toBe("health.manage");
     expect(departmentAccess("transport")).toBe("transport.manage");
+    expect(departmentAccess("library")).toBe("library.manage");
     expect(departmentAccess("sports")).toBeNull();
     expect(departmentAccess(null)).toBeNull();
     // A key is matched as it is, not through the object's own properties.
