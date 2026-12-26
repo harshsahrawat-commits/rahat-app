@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-26 at 896665f
+verified: 2026-12-26 at a0588361
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -188,10 +188,12 @@ owner, 3 October 2026, [#64](https://github.com/harshsahrawat-commits/rahat-app/
 | Medical | nurse, doctor | health | every child |
 | Library and laboratory | Librarian, laboratory staff | library when built | every child |
 | Transport | transport in-charge | transport (part 1 built, `docs/transport.md`; its pages follow) | every child |
-| Support, no access | housekeeping, security, estate; drivers, conductors and bus attendants, until the bus driver and the marshal become two user types of their own (the owner, 22 December 2026, in place of audit F-043; not built yet, `docs/transport.md`; on record only since migration `20261223090000`) | nothing; on record only; can never sign in | none |
+| Driver | the school's bus drivers | nothing, and nothing can be given; a sign-in that opens their own bus of the day alone, held apart from every other sign-in (`staff.bus_user_id`; the owner, 22 December 2026, in place of audit F-043; migration `20261223130000`, `docs/transport.md`; the page follows) | the children on their own bus |
+| Marshal | bus marshal, conductor, bus attendant | the same as Driver | the children on their own bus |
+| Support, no access | housekeeping, security, estate | nothing; on record only; can never sign in | none |
 
 Decided by Harsh on 5 Dec 2026 (audit F-257): Rahat's users are of two kinds, the school's
-employees and the parents. The ten default kinds above stay for now, drawn from section 1's
+employees and the parents. The default kinds above (ten then, twelve with Driver and Marshal) stay for now, drawn from section 1's
 research (the CBSE Bye-Laws, UDISE+ and the staff lists of two CBSE schools), and each
 school's onboarding week settles the kinds it needs.
 
@@ -488,7 +490,7 @@ no co-class teacher, refuses a second Class teacher, and hands a Section over wi
 tidy-up (`class_teacher_taken`, #198). One is the default (audit F-127, above). Abilities and in-charge Classes are in force since
 the access rebuild (#64, section 6).
 
-**Presets.** Every school starts with the ten kinds of section 4 and, for each, these post
+**Presets.** Every school starts with the twelve kinds of section 4 and, for each, these post
 titles and responsibilities, drawn from section 1's research and approved as drafted. The
 school can rename, add or stop using any of them.
 
@@ -503,7 +505,9 @@ school can rename, add or stop using any of them.
 | Medical | Medical Officer, Nurse, Compounder | none |
 | Library and laboratory | Librarian, Library Assistant, Laboratory Assistant, Laboratory Technical Assistant, Lab Attendant | none until the library is built |
 | Transport | Transport In-charge | none |
-| Support, no access | Driver, Conductor, Bus Attendant, Multi-Tasking Staff (Peon), Security Guard, Night Watchman, Housekeeping, Gardener, Maintenance | none |
+| Driver | Driver | none |
+| Marshal | Conductor, Bus Attendant, Marshal | none |
+| Support, no access | Multi-Tasking Staff (Peon), Security Guard, Night Watchman, Housekeeping, Gardener, Maintenance | none |
 
 **Adding a person.** The admin chooses the kind, then one of that kind's post titles, then
 what the person does:
