@@ -169,8 +169,8 @@ each on its own line.
 | `library_mark_copy(p_copy, p_standing, p_mrp)` | Lost, for a child's loan, charges `p_mrp`, or the book's own MRP when none is given. 0, or none anywhere, charges nothing. A typed MRP is kept on a book that had none. |
 | `library_lost_charges` | One line a lost loan: the amount, whether it was waived (who, when, why), what the Library itself took of it (`taken`), and `found_at`, when the book was found afterwards. |
 | Rahat's own fee head "Lost library book" | Beside "Library late fee", in the month the book was lost: paid, waived and refused by the same functions and the same rules (part 3). `library_charges_of()` holds the two together, and `library_child_late_fees()` says which a line is (`kind`). |
-| Found, before anything is paid | The charge goes: waived, with the reason "The book was found". |
-| Found, once it is paid, partly paid, or the family says it has paid | The charge stays with `found_at`, and the school settles it with the family. |
+| Found, when none of the family's money is for it | The charge goes: waived, with the reason "The book was found". A payment Rahat had put on it goes to the other books lost that month. |
+| Found, once it is paid, partly paid, or the family says it has paid | The family is asked for no more. What they paid stays in their fees, and the school settles it with them; if that payment is cancelled or never confirmed, the line goes by itself (`library_lost_due()`). |
 | The librarian's word (part 6) | A late fee asks for it; an MRP still owed does not. |
 
 | On the screens | What it does |

@@ -15,9 +15,9 @@
 --      the Library where it does not.
 --   §4 The child's list, Waive and Paid take both kinds.
 --   §5 library_mark_copy() takes the MRP as Lost is pressed, else the book's
---      own. A book found before anything of it is paid takes the charge away;
---      once the family has paid, or says it has, the charge stays and the
---      school settles it with them.
+--      own. Once the book is found the family is asked for nothing more: only
+--      what they have paid for it, or say they have, stays in their fees, for
+--      the school to settle with them.
 --
 -- WHO SEES WHAT. As a late fee: the family, whoever keeps the library, the
 -- principal and the child's Class teacher; in Fees, those who see the child's
@@ -249,6 +249,40 @@ grant select on public.library_lost_charges to authenticated;
 create policy library_lost_charges_keeper on public.library_lost_charges for select to authenticated
   using (school_id in (select public.schools_i_keep_library()));
 
+-- What each lost book still asks of a child's family, beside what the Library
+-- took itself. One still lost asks for its MRP. One found asks for nothing
+-- more: it holds only the money of its month that the books still lost do not
+-- need, paid or said to be paid, so it goes by itself if that money never
+-- comes (a cheque returned, a payment Accounts does not find). Callable by no one.
+create function public.library_lost_due(s uuid, stu uuid)
+returns table (charge_id uuid, session_id uuid, month date, due numeric)
+language sql stable security definer set search_path = '' as $$
+  with charges as (
+    select x.id, x.session_id, x.month, x.amount - x.taken as rest, x.found_at is not null as found, x.created_at
+      from public.library_lost_charges x
+     where x.school_id = s and x.student_id = stu and x.waived_at is null
+  ),
+  came as (
+    select ses.session_id, m.month, sum(m.amount) as amount
+      from (select distinct c.session_id from charges c where c.found and c.session_id is not null) ses
+      cross join lateral (
+        select p.head_id, p.month, p.paid as amount from public.fees_paid_of(s, stu, ses.session_id) p
+        union all
+        select w.head_id, w.month, w.waiting from public.fees_waiting_of(s, stu, ses.session_id) w
+         where exists (select 1 from public.school_modules o where o.school_id = s and o.module_key = 'fees' and o.switched_off_at is null)
+      ) m
+      join public.fee_heads h on h.id = m.head_id and h.charged_by = 'library_lost'
+     group by ses.session_id, m.month
+  )
+  select c.id, c.session_id, c.month,
+         case when c.found
+              then least(c.rest, greatest(coalesce(m.amount, 0) - (sum(c.rest) over (partition by c.session_id, c.month order by c.found, c.created_at, c.id) - c.rest), 0))
+              else c.rest end
+    from charges c
+    left join came m on m.session_id = c.session_id and m.month = c.month;
+$$;
+revoke execute on function public.library_lost_due(uuid, uuid) from public, anon, authenticated, service_role;
+
 -- ─── §3 its line in the child's fees ────────────────────────────────────────
 
 alter table public.fee_heads drop constraint fee_heads_charged_by_check;
@@ -393,13 +427,12 @@ language sql stable security definer set search_path = '' as $$
    group by f.month, h.id, h.name, h.sort_order
   union all
   -- The MRP of the books lost in a month, together, in the same way.
-  select f.month, h.id, h.name, null, sum(f.amount - f.taken), 0, sum(f.amount - f.taken),
+  select f.month, h.id, h.name, null, sum(f.due), 0, sum(f.due),
          (f.month + interval '1 month' - interval '1 day')::date, h.sort_order
-    from public.library_lost_charges f
+    from public.library_lost_due(s, stu) f
     join plan pl on true
     join public.fee_heads h on h.plan_id = pl.id and h.school_id = s and h.charged_by = 'library_lost'
-   where f.school_id = s and f.student_id = stu and f.session_id = p_session
-     and f.waived_at is null and f.amount > f.taken
+   where f.session_id = p_session and f.due > 0
    group by f.month, h.id, h.name, h.sort_order
   ) x (month, head_id, head, choice, amount, concession, due, due_on, sort_order)
    order by x.month, x.sort_order, x.head;
@@ -421,21 +454,22 @@ revoke execute on function public.library_fee_in_fees(uuid, uuid, text) from pub
 
 -- Each late fee ("late") and each lost book's MRP ("lost") of a child, with
 -- what is still owed of it. A payment in Fees pays one head of one month
--- together, the oldest first; "waiting" is one the family says it has paid and
+-- together, the oldest first and a found book last; "waiting" is one the family says it has paid and
 -- Accounts has not confirmed yet, which nobody can once Fees is switched off,
 -- so it then holds nothing up. Callable by no one.
 create function public.library_charges_of(s uuid, stu uuid)
 returns table (fee_id uuid, loan_id uuid, session_id uuid, month date, days integer, amount numeric, owed numeric, standing text, in_fees boolean, waived_reason text, kind text, created_at timestamptz)
 language sql stable security definer set search_path = '' as $$
   with fees as (
-    select f.*, sum(f.amount - f.taken) filter (where f.waived_at is null)
-                  over (partition by f.kind, f.session_id, f.month order by f.created_at, f.id) as upto
+    select f.*, sum(f.due) over (partition by f.kind, f.session_id, f.month order by f.found, f.created_at, f.id) as upto
       from (
-        select 'late' as kind, 'library' as head, x.id, x.loan_id, x.session_id, x.month, x.days, x.amount, x.taken, x.waived_at, x.waived_reason, x.created_at
+        select 'late' as kind, 'library' as head, x.id, x.loan_id, x.session_id, x.month, x.days, x.amount, x.taken, x.waived_at, x.waived_reason, x.created_at,
+               false as found, case when x.waived_at is null then x.amount - x.taken else 0 end as due
           from public.library_late_fees x where x.school_id = s and x.student_id = stu
         union all
-        select 'lost', 'library_lost', x.id, x.loan_id, x.session_id, x.month, null, x.amount, x.taken, x.waived_at, x.waived_reason, x.created_at
-          from public.library_lost_charges x where x.school_id = s and x.student_id = stu
+        select 'lost', 'library_lost', x.id, x.loan_id, x.session_id, x.month, null, x.amount, x.taken, x.waived_at, x.waived_reason, x.created_at,
+               x.found_at is not null, coalesce(d.due, 0)
+          from public.library_lost_charges x left join public.library_lost_due(s, stu) d on d.charge_id = x.id where x.school_id = s and x.student_id = stu
       ) f
   ),
   paid as (
@@ -453,17 +487,15 @@ language sql stable security definer set search_path = '' as $$
   ),
   left_to_pay as (
     select f.*,
-           case when f.waived_at is not null then 0
-                else least(f.amount - f.taken, greatest(f.upto - coalesce(p.paid, 0), 0)) end as owed,
-           case when f.waived_at is not null then 0
-                else least(f.amount - f.taken, greatest(f.upto - coalesce(p.paid, 0) - coalesce(w.waiting, 0), 0)) end as unclaimed
+           least(f.due, greatest(f.upto - coalesce(p.paid, 0), 0)) as owed,
+           least(f.due, greatest(f.upto - coalesce(p.paid, 0) - coalesce(w.waiting, 0), 0)) as unclaimed
       from fees f
       left join paid p on p.session_id = f.session_id and p.month = f.month and p.head = f.head
       left join waiting w on w.session_id = f.session_id and w.month = f.month and w.head = f.head
   )
   select l.id, l.loan_id, l.session_id, l.month, l.days, l.amount, l.owed,
-         case when l.waived_at is not null then 'waived' when l.owed = 0 then 'paid' when l.unclaimed < l.owed then 'waiting' else 'owed' end,
-         public.library_fee_in_fees(s, l.session_id, l.head), l.waived_reason, l.kind, l.created_at
+         case when l.waived_at is not null or (l.found and l.due = 0 and l.taken = 0) then 'waived' when l.owed = 0 then 'paid' when l.unclaimed < l.owed then 'waiting' else 'owed' end,
+         public.library_fee_in_fees(s, l.session_id, l.head), coalesce(l.waived_reason, case when l.found and l.due = 0 and l.taken = 0 then 'The book was found' end), l.kind, l.created_at
     from left_to_pay l;
 $$;
 revoke execute on function public.library_charges_of(uuid, uuid) from public, anon, authenticated, service_role;
@@ -632,8 +664,9 @@ begin
         and exists (select 1 from public.library_loans l where l.copy_id = v_copy.id and l.ended_on is null) then
     raise exception 'this copy is out' using errcode = 'check_violation', hint = 'library_copy_out';
   elsif p_standing = 'shelf' then
-    -- Found: the family no longer pays for it, unless some of it is paid
-    -- already or they say so, which the school then settles with them.
+    -- Found: the family is asked for nothing more. Where none of their money
+    -- is for this book the charge ends here; else library_lost_due() holds what
+    -- they have paid, or say they have, for the school to settle with them.
     select ch.* into v_charge
       from public.library_lost_charges ch
       join public.library_loans l on l.id = ch.loan_id
@@ -641,16 +674,11 @@ begin
     if found then
       -- The lock a payment in Fees takes, so one is never paid and taken away at once.
       perform pg_advisory_xact_lock(hashtextextended('fees.child:' || v_charge.school_id::text || ':' || v_charge.student_id::text, 0));
-      if exists (
-        select 1 from public.library_charges_of(v_charge.school_id, v_charge.student_id) o
-         where o.fee_id = v_charge.id and o.standing = 'owed' and o.owed = o.amount
-      ) then
-        update public.library_lost_charges
-           set found_at = now(), waived_at = now(), waived_by = (select auth.uid()), waived_reason = 'The book was found'
-         where id = v_charge.id;
-      else
-        update public.library_lost_charges set found_at = now() where id = v_charge.id;
-      end if;
+      update public.library_lost_charges set found_at = now() where id = v_charge.id;
+      update public.library_lost_charges
+         set waived_at = now(), waived_by = (select auth.uid()), waived_reason = 'The book was found'
+       where id = v_charge.id and taken = 0
+         and not exists (select 1 from public.library_lost_due(v_charge.school_id, v_charge.student_id) d where d.charge_id = v_charge.id and d.due > 0);
     end if;
   end if;
   update public.library_copies set standing = p_standing where id = v_copy.id;
@@ -659,4 +687,4 @@ $$;
 revoke execute on function public.library_mark_copy(uuid, text, numeric) from public, anon;
 grant execute on function public.library_mark_copy(uuid, text, numeric) to authenticated;
 comment on function public.library_mark_copy(uuid, text, numeric) is
-  'Marks a copy lost (ending the loan it is on, as lost, and charging a child''s family the MRP given here or the book''s own) or withdrawn, or puts it back on the shelf, which takes away an MRP nobody has paid; for whoever keeps the library.';
+  'Marks a copy lost (ending the loan it is on, as lost, and charging a child''s family the MRP given here or the book''s own) or withdrawn, or puts it back on the shelf, after which the family is asked for no more of its MRP; for whoever keeps the library.';

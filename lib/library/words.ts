@@ -78,7 +78,7 @@ const feeOf = (fee: number | null) => (fee ? ` The late fee is ${formatRupees(fe
 
 /** What a family owes the library for: a book brought back late, or one the child lost. */
 export type ChargeKind = "late" | "lost";
-/** What becomes of a lost book's MRP when the book is found: taken away, or already paid and so the school's to settle. */
+/** What becomes of a lost book's MRP when the book is found: taken away, or paid, at least in part, and so the school's to settle. */
 export type FoundCharge = { amount: number; settled: "gone" | "paid" };
 
 /** What the librarian is told of the MRP when a lost book is found; nothing where none was charged. */
@@ -87,7 +87,7 @@ export const foundCharge = (charge: FoundCharge | null) =>
     ? ""
     : charge.settled === "gone"
       ? ` The family no longer pays its MRP, ${formatRupees(charge.amount)}.`
-      : ` The family has paid for it, or says so, so the school settles the ${formatRupees(charge.amount)} with them.`;
+      : " The family has paid for it, in part or in full, or says so: the school settles that with them, and asks for no more.";
 
 /** A school's own late fee in words: "₹10 a day, at most ₹100". */
 export const lateFeeWords = (fee: LateFee) =>

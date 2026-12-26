@@ -51,7 +51,7 @@ describe("the Library page's words", () => {
   it("a lost book found says the family no longer pays its MRP, or, once they have paid, that the school settles it with them", () => {
     expect(W.done.found("Godaan", null)).toBe("Godaan is back on the shelf.");
     expect(W.done.found("Godaan", { amount: 250, settled: "gone" })).toBe("Godaan is back on the shelf. The family no longer pays its MRP, ₹250.");
-    expect(W.done.found("Godaan", { amount: 250, settled: "paid" })).toBe("Godaan is back on the shelf. The family has paid for it, or says so, so the school settles the ₹250 with them.");
+    expect(W.done.found("Godaan", { amount: 250, settled: "paid" })).toBe("Godaan is back on the shelf. The family has paid for it, in part or in full, or says so: the school settles that with them, and asks for no more.");
   });
 
   it("a late fee's line says how many days were counted and until when, never that each day was charged: a school may charge once for the book, or stop at its most", () => {

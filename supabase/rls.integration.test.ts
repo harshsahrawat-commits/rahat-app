@@ -79999,7 +79999,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const mrpOf = async (no: string) => one(await client.query<{ mrp: string | null }>("select b.mrp from library_books b join library_copies c on c.book_id = b.id where c.accession_no = $1", [no])).mrp;
     type Owed = LateFee & { kind: "late" | "lost" };
     /** What a child owes the library: each kind, its amount, what is left and how it stands. */
-    const owed = async (child = s.stuPriA) => (await lateFees(child) as Owed[]).map((f) => [f.accession_no, f.kind, f.days, f.amount, f.owed, f.standing]).sort();
+    const owed = async (child = s.stuPriA) => (await lateFees(child) as Owed[]).map((f) => [f.accession_no, f.kind, f.days, f.amount, Number(f.owed).toFixed(2), f.standing]).sort();
     const lostFee = async (no: string) => (await lateFees() as Owed[]).find((f) => f.kind === "lost" && f.accession_no === no)!;
     /** Signed in as someone who sees the child's fees: the lost books' lines. */
     const lostInFees = async (session: string, child = s.stuPriA) =>
@@ -80109,7 +80109,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await lateBook(as, "3001", 4);
         await client.query(LOST, [await copy("3001"), null]);
         await client.query(FOUND, [await copy("3001")]);
-        expect(await owed()).toEqual([["3001", "late", 4, "4.00", "4.00", "owed"], ["3001", "lost", null, "150.00", "0", "waived"]]);
+        expect(await owed()).toEqual([["3001", "late", 4, "4.00", "4.00", "owed"], ["3001", "lost", null, "150.00", "0.00", "waived"]]);
         expect(await lostFee("3001")).toMatchObject({ waived_reason: "The book was found" });
         expect(one(await client.query("select waived_by, found_at is not null as found from library_lost_charges"))).toEqual({ waived_by: LIBN, found: true });
         await as(GPAR);
@@ -80123,39 +80123,93 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("select library_mark_copy($1, 'withdrawn')", [await copy("3001")]);
         expect(await owed(s.stuPriB)).toEqual([["3001", "lost", null, "150.00", "150.00", "owed"]]);
         await client.query(FOUND, [await copy("3001")]);
-        expect(await owed(s.stuPriB)).toEqual([["3001", "lost", null, "150.00", "0", "waived"]]);
+        expect(await owed(s.stuPriB)).toEqual([["3001", "lost", null, "150.00", "0.00", "waived"]]);
       });
     });
 
-    it("lost book: found after the family has paid it, paid a part of it, or says it has paid, the MRP stays for the school to settle", async () => {
+    it("lost book: found after the family has paid it, paid a part of it, or says it has paid, they are asked for no more, and what they paid stays for the school to settle; it goes by itself when that payment falls through", async () => {
+      for (const [how, amount, standing] of [["paid", 150, "paid"], ["paid", 40, "paid"], ["said", 60, "waiting"]] as const) {
+        const now = `${how} ${amount}`;
+        await inTx(async (as) => {
+          const { session } = await feesWithPlan();
+          await client.query("insert into fee_pay_settings (school_id, upi_on, upi_id, upi_name) values ($1, true, 'school@okbank', 'NextGen')", [S1]);
+          await lostLibrary(as);
+          await issue("3001", { child: s.stuPriA });
+          await client.query(LOST, [await copy("3001"), 150]);
+          await as(how === "paid" ? FEEACC2 : GPAR);
+          const line = (await lostInFees(session))[0]!;
+          if (how === "paid") await client.query(PAY, payIt(session, line, amount));
+          else await client.query(`select * from fees_claim_payment($1, $2, $3, 'upi', '412345678901', ${TODAY}, $4::jsonb)`, [S1, s.stuPriA, session, JSON.stringify([{ head_id: line.head_id, month: line.month, amount }])]);
+          await as(LIBN);
+          await client.query(FOUND, [await copy("3001")]);
+          const held = how === "paid" ? "0.00" : `${amount}.00`;
+          expect(await owed(), now).toEqual([["3001", "lost", null, "150.00", held, standing]]);
+          expect(await hintFrom(WAIVE, [(await lostFee("3001")).fee_id, "Found"]), now).toBe("library_fee_settled");
+          await as(FEEACC2);
+          expect(await lostInFees(session), now).toMatchObject([{ due: `${amount}.00` }]);
+          // The bank returns the cheque, or Accounts does not find the payment.
+          if (how === "paid") await client.query(`select * from fees_cancel_payment((select id from fee_payments where school_id = $1), 'cancelled', ${TODAY}, 'The bank returned it', $2)`, [S1, createHash("sha256").update(randomUUID()).digest("hex")]);
+          else await client.query("select fees_claim_not_received((select id from fee_pay_claims where school_id = $1), 'Not in the bank')", [S1]);
+          expect(await lostInFees(session), now).toEqual([]);
+          await as(LIBN);
+          expect(await owed(), now).toEqual([["3001", "lost", null, "150.00", "0.00", "waived"]]);
+          expect(await lostFee("3001"), now).toMatchObject({ waived_reason: "The book was found" });
+        });
+      }
+    });
+
+    it("lost book: Aarav loses two in a month and his family pays ₹150 for one; when the other is found, that payment is for the one still lost and nothing more is asked", async () => {
       await inTx(async (as) => {
-        await everyDayOpen();
+        const { session } = await feesWithPlan();
+        await lostLibrary(as);
+        for (const [no, mrp] of [["3001", 250], ["3002", 150]] as const) {
+          await issue(no, { child: s.stuPriA });
+          await client.query(LOST, [await copy(no), mrp]);
+        }
+        await as(FEEACC2);
+        await client.query(PAY, payIt(session, (await lostInFees(session))[0]!, 150));
+        await as(LIBN);
+        // Fees pays the oldest first, so the ₹150 stood against the ₹250.
+        expect(await owed()).toEqual([["3001", "lost", null, "250.00", "100.00", "owed"], ["3002", "lost", null, "150.00", "150.00", "owed"]]);
+        await client.query(FOUND, [await copy("3001")]);
+        expect(await owed()).toEqual([["3001", "lost", null, "250.00", "0.00", "waived"], ["3002", "lost", null, "150.00", "0.00", "paid"]]);
+        // The other is found too: the ₹150 is the school's to settle.
+        await client.query(FOUND, [await copy("3002")]);
+        expect((await owed())[1]).toEqual(["3002", "lost", null, "150.00", "0.00", "paid"]);
+        await as(FEEACC2);
+        expect(await lostInFees(session)).toMatchObject([{ due: "150.00", paid: "150.00" }]);
+      });
+    });
+
+    it("lost book: Aarav loses two in a month; ₹150 has come and his family says ₹50 more is on its way; when the older is found, the ₹150 is for the one still lost and the ₹50 is what waits", async () => {
+      await inTx(async (as) => {
         const { session } = await feesWithPlan();
         await client.query("insert into fee_pay_settings (school_id, upi_on, upi_id, upi_name) values ($1, true, 'school@okbank', 'NextGen')", [S1]);
         await lostLibrary(as);
-        for (const [no, paid, standing] of [["3001", 150, "paid"], ["3002", 40, "owed"]] as const) {
-          await as(LIBN);
+        for (const [no, mrp] of [["3001", 100], ["3002", 150]] as const) {
           await issue(no, { child: s.stuPriA });
-          await client.query(LOST, [await copy(no), 150]);
-          await as(FEEACC2);
-          await client.query(PAY, payIt(session, (await lostInFees(session))[0]!, paid));
-          await as(LIBN);
-          await client.query(FOUND, [await copy(no)]);
-          expect(await lostFee(no), no).toMatchObject({ amount: "150.00", owed: (150 - paid).toFixed(2), standing });
+          await client.query(LOST, [await copy(no), mrp]);
         }
-        // The rest of the second one, said to be paid by UPI and not yet confirmed.
-        await as(GPAR);
+        await as(FEEACC2);
         const line = (await lostInFees(session))[0]!;
-        await client.query(`select * from fees_claim_payment($1, $2, $3, 'upi', '412345678901', ${TODAY}, $4::jsonb)`, [S1, s.stuPriA, session, JSON.stringify([{ head_id: line.head_id, month: line.month, amount: 110 }])]);
-        await as(LIBN);
-        await issue("3003", { child: s.stuPriA });
-        await client.query(LOST, [await copy("3003"), 60]);
+        await client.query(PAY, payIt(session, line, 150));
         await as(GPAR);
-        await client.query(`select * from fees_claim_payment($1, $2, $3, 'upi', '412345678902', ${TODAY}, $4::jsonb)`, [S1, s.stuPriA, session, JSON.stringify([{ head_id: line.head_id, month: line.month, amount: 60 }])]);
+        await client.query(`select * from fees_claim_payment($1, $2, $3, 'upi', '412345678901', ${TODAY}, $4::jsonb)`, [S1, s.stuPriA, session, JSON.stringify([{ head_id: line.head_id, month: line.month, amount: 50 }])]);
         await as(LIBN);
-        await client.query(FOUND, [await copy("3003")]);
-        expect(await lostFee("3003")).toMatchObject({ owed: "60.00", standing: "waiting" });
-        expect((await client.query("select 1 from library_lost_charges where found_at is not null and waived_at is null")).rowCount).toBe(3);
+        await client.query(FOUND, [await copy("3001")]);
+        expect((await owed()).sort()).toEqual([["3001", "lost", null, "100.00", "50.00", "waiting"], ["3002", "lost", null, "150.00", "0.00", "paid"]]);
+      });
+    });
+
+    it("lost book: found after the Library itself took the MRP, it stays paid, for the school to settle", async () => {
+      await inTx(async (as) => {
+        await lostLibrary(as);
+        await issue("3001", { child: s.stuPriA });
+        await client.query(LOST, [await copy("3001"), 150]);
+        await client.query(PAID, [(await lostFee("3001")).fee_id]);
+        await client.query(FOUND, [await copy("3001")]);
+        expect(await owed()).toEqual([["3001", "lost", null, "150.00", "0.00", "paid"]]);
+        expect(one(await client.query("select waived_at, found_at is not null as found from library_lost_charges"))).toEqual({ waived_at: null, found: true });
       });
     });
 
@@ -80173,7 +80227,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom(WAIVE, [(await lostFee("3002")).fee_id, " "])).toBe("library_reason");
         await client.query(WAIVE, [(await lostFee("3002")).fee_id, "Brought a new copy"]);
         expect(await hintFrom(PAID, [(await lostFee("3002")).fee_id])).toBe("library_fee_settled");
-        expect(await owed()).toEqual([["3001", "lost", null, "150.00", "0.00", "paid"], ["3002", "lost", null, "90.00", "0", "waived"], ["3003", "lost", null, "60.00", "60.00", "owed"]]);
+        expect(await owed()).toEqual([["3001", "lost", null, "150.00", "0.00", "paid"], ["3002", "lost", null, "90.00", "0.00", "waived"], ["3003", "lost", null, "60.00", "60.00", "owed"]]);
         expect(one(await client.query("select paid_to, taken from library_lost_charges where amount = 150"))).toEqual({ paid_to: LIBN, taken: "150.00" });
         // Waived for another reason, then found: that reason stays.
         await client.query(FOUND, [await copy("3002")]);
@@ -80183,7 +80237,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query(LOST, [await copy("3002"), null]);
         expect(await owed(s.stuPriB)).toEqual([["3002", "lost", null, "90.00", "90.00", "owed"]]);
         await client.query(FOUND, [await copy("3002")]);
-        expect(await owed(s.stuPriB)).toEqual([["3002", "lost", null, "90.00", "0", "waived"]]);
+        expect(await owed(s.stuPriB)).toEqual([["3002", "lost", null, "90.00", "0.00", "waived"]]);
         await as(null);
         const { session } = await feesWithPlan();
         await as(FEEACC2);
@@ -80276,6 +80330,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("lost book: a child in his second year has it in this session's fees; one left over from last session is not asked for in them", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        const { session } = await feesWithPlan();
+        const before = await lastSession();
+        await lostLibrary(as);
+        await issue("3001", { child: s.stuPriA });
+        await client.query(LOST, [await copy("3001"), 150]);
+        await as(null);
+        expect((await client.query("select session_id from library_lost_charges")).rows).toEqual([{ session_id: session }]);
+        // That one was last session's, and he loses another now.
+        await client.query("update library_lost_charges set session_id = $1, month = date_trunc('month', $2::date)::date", [before.id, before.ends_on]);
+        await as(LIBN);
+        await issue("3002", { child: s.stuPriA });
+        await client.query(LOST, [await copy("3002"), 80]);
+        await as(FEEACC2);
+        expect(await lostInFees(session)).toMatchObject([{ month: await thisMonth(), due: "80.00" }]);
+      });
+    });
+
     it("late fee: waiving one and marking one paid each hold the child's fees until they are done, so neither can happen while Accounts records a payment of it", async () => {
       // Another connection asks for the lock a payment in Fees takes, while the press is not yet committed (inTx never commits).
       const other = new Client({ connectionString: DB_URL });
@@ -80334,7 +80408,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await can("anon", fn), fn).toBe(false);
       }
       for (const fn of ["library_admission_on(uuid, uuid, date)", "library_class_on(uuid, uuid, date)", "library_open_days(uuid, uuid[], date[])", "library_rule_for(uuid, uuid, uuid, date)", "library_borrower_there(uuid, uuid, uuid, date)", "library_loans_out(uuid, uuid, uuid, uuid)", "library_sheet_rows(jsonb)",
-        "library_late_fee_for(text, numeric, numeric, integer)", "library_days_charged(uuid, date)", "library_loan_terms()", "library_loan_told()", "library_loan_ended()", "library_fee_head(uuid, uuid)", "fee_plans_library_head()", "fee_heads_library_guard()", "library_fee_in_fees(uuid, uuid, text)", "library_charges_of(uuid, uuid)", "library_charge_lost(library_loans, numeric, date)", "library_late_fees_of(uuid, uuid)", "library_late_fee_unpaid(uuid, uuid)"]) {
+        "library_late_fee_for(text, numeric, numeric, integer)", "library_days_charged(uuid, date)", "library_loan_terms()", "library_loan_told()", "library_loan_ended()", "library_fee_head(uuid, uuid)", "fee_plans_library_head()", "fee_heads_library_guard()", "library_fee_in_fees(uuid, uuid, text)", "library_charges_of(uuid, uuid)", "library_lost_due(uuid, uuid)", "library_charge_lost(library_loans, numeric, date)", "library_late_fees_of(uuid, uuid)", "library_late_fee_unpaid(uuid, uuid)"]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
       for (const table of ["library_books", "library_copies", "library_rules", "library_loans", "library_late_fee_rules", "library_late_fees", "library_lost_charges"]) {

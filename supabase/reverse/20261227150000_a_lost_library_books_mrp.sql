@@ -308,6 +308,7 @@ revoke execute on function public.fee_heads_library_guard() from public, anon, a
 drop index public.fee_heads_library_lost_uq;
 alter table public.fee_heads drop constraint fee_heads_charged_by_check;
 alter table public.fee_heads add constraint fee_heads_charged_by_check check (charged_by in ('class', 'choice', 'library'));
+drop function public.library_lost_due(uuid, uuid);
 drop table public.library_lost_charges;
 
 drop function public.library_sheet_rows(jsonb);
