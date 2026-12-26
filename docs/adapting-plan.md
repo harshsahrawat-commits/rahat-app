@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-12-26 at 9f28bdc1
+verified: 2026-12-26 at fd3d3d7
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -295,8 +295,8 @@ The case file stays open after go-live. Feedback is kept behind the same wall, b
   checks the place on every row. Each file's record (where it is, its size,
   its fingerprint, its name) is kept in the case itself (`case_files`), not
   in the school's own list of files (`files`), which the school's staff hold
-  a right on. The clock erases only what that list holds, so it never erases
-  a case's file: the photo stays in the case file (decision 16). The
+  a right on. The clock takes nothing out of the case's folder, so it never
+  erases a case's file: the photo stays in the case file (decision 16). The
   documents a school hands over during onboarding are kept for at least 90
   days, as data that helps Rahat serve that school better (Harsh, 5 December
   2026, audit F-092); nothing erases them today.
