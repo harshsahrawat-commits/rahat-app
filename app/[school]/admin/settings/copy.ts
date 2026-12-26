@@ -1,7 +1,8 @@
 /**
  * The words of the Settings page (docs/school-architecture.md, part 10,
  * "Settings"): the school's word for Class, its word for Section, its pass
- * mark, and Messages' two settings (capability 3, R14). The actions in app/actions/setup-settings.ts return these too, so
+ * mark, Messages' two settings (capability 3, R14) and the times families
+ * come to a parent-teacher meeting by roll number (audit F-286). The actions in app/actions/setup-settings.ts return these too, so
  * a refusal reads the same wherever it is shown.
  *
  * HONEST ABOUT WHAT A SETTING DOES TODAY. The words for Class and Section
@@ -18,7 +19,8 @@
  * when it stops being true.
  */
 
-import type { EarlyCollection } from "@/lib/settings/registry";
+import { PTM_WORDS, ptmSlot } from "@/lib/calendar/ptm-times";
+import { isValidSettingValue, type EarlyCollection, type PtmTimes } from "@/lib/settings/registry";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { AFFILIATION_MAX, UDISE_DIGITS } from "./details";
@@ -216,6 +218,37 @@ export function settingsCopy(t: Terms) {
         familyOutOfRange: "A family's notice must be from 0 to 60 days: the office records a leaving at most 60 days ahead.",
         leaverOutOfRange: "The days after a last day must be from 0 to 14.",
         familyLeaverOutOfRange: "A family's days after their child's last day must be from 0 to 365.",
+      },
+    },
+    /** Parent-teacher meeting times by roll number (audit F-286; lib/calendar/ptm-times.ts). */
+    ptmTimes: {
+      heading: "Parent-teacher meetings",
+      /** "9 am to 10 am (roll numbers 1 to 15), then 10 am to 11 am (roll numbers 16 to 30), and so on." */
+      current: (t: PtmTimes | null) => {
+        if (!t || !isValidSettingValue("ptm_times", t)) return "No times by roll number: families aren't given a time.";
+        const first = ptmSlot("1", t);
+        const next = ptmSlot(String(t.per_slot + 1), t);
+        if (!first) return "No times by roll number: families aren't given a time.";
+        return next ? `${PTM_WORDS.slot(first)}, then ${PTM_WORDS.slot(next)}, and so on.` : `${PTM_WORDS.slot(first)}.`;
+      },
+      fromLabel: "First slot",
+      fromHint: "When the first families come, such as 9:00 am.",
+      perSlotLabel: "Roll numbers",
+      perSlotHint: "How many roll numbers each slot holds. A whole number from 1 to 100, such as 15.",
+      perSlotSuffix: "a slot",
+      minutesLabel: "Slot length",
+      minutesHint: "How long each slot lasts. A whole number from 5 to 240, such as 60.",
+      minutesSuffix: "minutes",
+      note: `On every parent-teacher meeting day, the families of roll numbers 1 to 15 of each ${t.Section} come in the first slot, 16 to 30 in the next, and so on, each to their own Class teacher. Each family sees its child's time on its calendar, and the Class teacher sees who comes when. A child whose roll number is missing or isn't a whole number gets no time, and the Class teacher tells that family when to come. Leave all three boxes empty for no times.`,
+      removed: "Saved. Families aren't given a time.",
+      errors: {
+        fromMissing: "Write when the first slot starts.",
+        notATime: "Write the time as hours and minutes, such as 09:00.",
+        perSlotMissing: "Write how many roll numbers each slot holds.",
+        perSlotOutOfRange: "A slot holds from 1 to 100 roll numbers.",
+        minutesMissing: "Write how many minutes each slot lasts.",
+        minutesOutOfRange: "A slot lasts from 5 to 240 minutes.",
+        notWholeNumber: "Write a whole number, such as 15.",
       },
     },
     errors: {

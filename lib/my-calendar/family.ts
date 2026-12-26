@@ -3,7 +3,9 @@
  * owner's answers of 7 November 2026): one week or month for the whole
  * family, built from
  *   - each child's school days (parent_child_calendar(), lib/calendar/parent.ts):
- *     a day off, an exam week, a PTM or an event of the child's Class;
+ *     a day off, an exam week, a PTM or an event of the child's Class; where
+ *     the school gives meeting times by roll number (audit F-286), a PTM is
+ *     one item for each child, with that child's own time;
  *   - the notices still waiting for the family that have a deadline
  *     (parent_notices(), lib/notices/parent-items.ts), on their day;
  *   - the meetings and classes a member of staff invited a child to
@@ -20,6 +22,7 @@
 
 import { clockWords, dateWords } from "@/lib/agent/schedule";
 import { childDay, placeOn, PLACE_CLASS, type ChildPlace } from "@/lib/calendar/parent";
+import { PTM_WORDS, ptmSlot } from "@/lib/calendar/ptm-times";
 import { KIND_LABEL, closedWhy } from "@/lib/calendar/words";
 import { joinNames, parentNoticeWaiting, type FamilyNotice } from "@/lib/notices/parent-items";
 import type { ShownRange } from "./build";
@@ -172,6 +175,12 @@ function schoolOn(day: string, facts: FamilyCalendarFacts): { closed: boolean; e
       if (d.kind === "closed" || d.kind === "open") continue;
       if (!d.wholeSchool && !d.classLevelIds.includes(PLACE_CLASS)) continue;
       const dates = d.startsOn === d.endsOn ? dateWords(d.startsOn) : `${dateWords(d.startsOn)} to ${dateWords(d.endsOn)}`;
+      if (d.kind === "ptm" && place.ptm) {
+        // Each child's own time, counted by the roll number of the Section the child is in that day.
+        const slot = ptmSlot(place.ptm.rollNo, place.ptm.times);
+        add(`school:${d.id}:${day}:${child.id}`, { kind: "school", label: KIND_LABEL[d.kind], what: d.name, detail: slot ? PTM_WORDS.slot(slot) : PTM_WORDS.noTime, closed: false }, child.fullName);
+        continue;
+      }
       add(`school:${d.id}:${day}`, { kind: "school", label: KIND_LABEL[d.kind], what: d.name, detail: dates, closed: false }, child.fullName);
     }
   }

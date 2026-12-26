@@ -57,7 +57,10 @@ export type SetupField =
   | "prefix"
   // School set-up › Timetable (docs/timetable.md)
   | "times"
-  | "room";
+  | "room"
+  // Settings, parent-teacher meeting times by roll number (audit F-286); "from" is the first slot's box
+  | "perSlot"
+  | "minutes";
 
 export type SetupResult =
   | { ok: true; id?: string }

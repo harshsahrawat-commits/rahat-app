@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 336cf02b
+verified: 2026-12-26 at 9646997
 ---
 
 # How Rahat understands a school
@@ -1184,6 +1184,9 @@ default:
   until set);
 - how long a typed answer is offered again to the next person who asks the
   same, in hours from 0 to 168 (36 until set).
+- the times families come to a parent-teacher meeting by their child's roll
+  number: when the first slot starts, how many roll numbers a slot holds and
+  how many minutes it lasts (none until set).
 
 Step 3 stores the first three. The words are used in School set-up at once, and on
 the other staff screens as they are rebuilt from step 5. Since 3 November 2026
@@ -1202,7 +1205,18 @@ to" (a parent's New message offers only the people this allows, through
 `request_people()`) and "Teachers' answers given again", in hours, where an
 empty box goes back to 36 and an answer already kept keeps the window it was
 kept with. Rahat gives a kept answer again only once a checker is switched on
-(`STANDING_CHECKER`), and the card says so while none is.
+(`STANDING_CHECKER`), and the card says so while none is. The meeting times
+are stored since 22 December 2026 (migration `20261224175000`, as
+`ptm_times`, decided by Harsh on 5 December 2026, audit F-286) and set on
+Settings' "Parent-teacher meetings" card: each Section counts its own roll
+numbers, so with 9 am, 15 a slot and 60 minutes the families of roll numbers
+1 to 15 of every Section come from 9 am to 10 am, each to their own Class
+teacher. A family sees its child's time on its School calendar and My
+calendar, and reads it from the Rahat bar, through
+`parent_child_ptm_times()`, which hands a confirmed family only its own
+child's roll number; the Class teacher sees the list on Your Class, with the
+children whose roll number is missing or not a whole number apart
+(`lib/calendar/ptm-times.ts`).
 
 **Private visits to the medical room** (`private_visits_from_age`, migration
 `20261223200000`; Harsh, 22 December 2026): from which age, 10 to 18, a child

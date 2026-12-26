@@ -18910,6 +18910,18 @@ export type Database = {
       // Kept by hand: a remark about the child as a whole names no subject
       // (a LEFT join); Postgres records no nullability for a RETURNS TABLE
       // column.
+      // Kept by hand: a place still running has no end, and a child may have no
+      // roll number; Postgres records no nullability for a RETURNS TABLE column.
+      parent_child_ptm_times: {
+        Args: { stu: string }
+        Returns: {
+          place_from: string
+          place_to: string | null
+          ptm_times: Json
+          roll_no: string | null
+          session_starts: string
+        }[]
+      }
       parent_child_remarks: {
         Args: { stu: string }
         Returns: {

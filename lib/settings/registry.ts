@@ -59,6 +59,13 @@
  * medical room (10 to 18). It has no default on purpose: until the admin
  * chooses an age, the family is told of every visit.
  *
+ * Parent-teacher meeting times (migration 20261224175000; Harsh, 5 December
+ * 2026, audit F-286, "parents are expected to show at particular time gaps"):
+ * from what time the first families come, how many roll numbers each slot
+ * holds and how many minutes each lasts, counted in each Section on its own
+ * (lib/calendar/ptm-times.ts). No default: until the admin sets them, a
+ * parent-teacher meeting shows no times.
+ *
  * Pure: no Supabase, no React, so the pages, the actions and the tests share it.
  */
 
@@ -91,6 +98,7 @@ export const SETTING_KEYS = [
   "long_leave_plan_days",
   "early_collection",
   "private_visits_from_age",
+  "ptm_times",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -146,6 +154,14 @@ export type EarlyCollection = (typeof EARLY_COLLECTION)[number];
 
 /** From which age a child may keep a visit to the medical room from the family, at a school that allows it (Harsh, 22 December 2026). */
 export const PRIVATE_VISITS_FROM_AGE_RANGE = { min: 10, max: 18 } as const;
+/**
+ * Parent-teacher meeting times by roll number (audit F-286): the first slot
+ * starts at `from` (24-hour, Indian time), each slot holds `per_slot` roll
+ * numbers of a Section and lasts `minutes`.
+ */
+export type PtmTimes = { from: string; per_slot: number; minutes: number };
+export const PTM_PER_SLOT_RANGE = { min: 1, max: 100 } as const;
+export const PTM_MINUTES_RANGE = { min: 5, max: 240 } as const;
 
 /** Settings as the app uses them, defaults filled in. */
 export type SchoolSettings = {
@@ -181,6 +197,8 @@ export type SchoolSettings = {
   earlyCollection: EarlyCollection | null;
   /** From which age a child may keep a visit to the medical room from the family; null until the admin allows it: the family is told of every visit. */
   privateVisitsFromAge: number | null;
+  /** When each roll number's families come to a parent-teacher meeting; null until the admin sets it. */
+  ptmTimes: PtmTimes | null;
 };
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
@@ -201,6 +219,7 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   longLeavePlanDays: 15,
   earlyCollection: null,
   privateVisitsFromAge: null,
+  ptmTimes: null,
 };
 
 function isWholePercent(value: unknown): value is number {
@@ -269,6 +288,19 @@ function isQuietHours(value: unknown): value is QuietHours {
   );
 }
 
+function isPtmTimes(value: unknown): value is PtmTimes {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const keys = Object.keys(value);
+  if (keys.length !== 3 || !keys.includes("from") || !keys.includes("per_slot") || !keys.includes("minutes")) return false;
+  const { from, per_slot, minutes } = value as Record<string, unknown>;
+  return (
+    typeof from === "string" &&
+    TIME_OF_DAY.test(from) &&
+    isWholeIn(PTM_PER_SLOT_RANGE, per_slot) &&
+    isWholeIn(PTM_MINUTES_RANGE, minutes)
+  );
+}
+
 /**
  * Whether `value` (the stored JSON value) is allowed for the setting `key`.
  * The same rule as school_setting_is_valid() in the database.
@@ -304,6 +336,8 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
       return isWholeIn(NOTICE_RANGES[key], value);
     case "early_collection":
       return (EARLY_COLLECTION as readonly unknown[]).includes(value);
+    case "ptm_times":
+      return isPtmTimes(value);
     default:
       return false;
   }
@@ -338,6 +372,7 @@ export function settingsFromRows(
     else if (key === "long_leave_plan_days") out.longLeavePlanDays = value as number;
     else if (key === "early_collection") out.earlyCollection = value as EarlyCollection;
     else if (key === "private_visits_from_age") out.privateVisitsFromAge = value as number;
+    else if (key === "ptm_times") out.ptmTimes = value as PtmTimes;
   }
   return out;
 }
@@ -399,4 +434,34 @@ export function parseSettingInput(key: SettingKey, raw: string): SettingInput {
   return isValidSettingValue(key, text)
     ? { ok: true, value: text }
     : { ok: false, reason: "not_an_option" };
+}
+
+export type PtmTimesInput =
+  | { ok: true; value: PtmTimes | null }
+  | { ok: false; field: "from" | "perSlot" | "minutes"; reason: "missing" | "not_a_time" | "not_a_whole_number" | "out_of_range" };
+
+/**
+ * The parent-teacher meeting times typed on the settings page: the first
+ * slot's time ("09:00", from the time box), how many roll numbers a slot
+ * holds and how many minutes it lasts. All three empty means no times (the
+ * row is removed); one left empty is refused on that box.
+ */
+export function parsePtmTimesInput(raw: { from: string; perSlot: string; minutes: string }): PtmTimesInput {
+  const from = String(raw?.from ?? "").trim();
+  const perSlot = String(raw?.perSlot ?? "").trim();
+  const minutes = String(raw?.minutes ?? "").trim();
+  if (from === "" && perSlot === "" && minutes === "") return { ok: true, value: null };
+  if (from === "") return { ok: false, field: "from", reason: "missing" };
+  if (!TIME_OF_DAY.test(from)) return { ok: false, field: "from", reason: "not_a_time" };
+  const whole = (text: string, range: { min: number; max: number }, field: "perSlot" | "minutes"): number | PtmTimesInput => {
+    if (text === "") return { ok: false, field, reason: "missing" };
+    if (!/^\d+$/.test(text)) return { ok: false, field, reason: "not_a_whole_number" };
+    const n = Number(text);
+    return isWholeIn(range, n) ? n : { ok: false, field, reason: "out_of_range" };
+  };
+  const slot = whole(perSlot, PTM_PER_SLOT_RANGE, "perSlot");
+  if (typeof slot !== "number") return slot;
+  const length = whole(minutes, PTM_MINUTES_RANGE, "minutes");
+  if (typeof length !== "number") return length;
+  return { ok: true, value: { from, per_slot: slot, minutes: length } };
 }

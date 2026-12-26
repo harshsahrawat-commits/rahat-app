@@ -133,6 +133,22 @@ describe("familyCalendarDays", () => {
     expect(familyShortWords(due)).toBe("Due: Trip form");
   });
 
+  it("gives each child their own time on a parent-teacher meeting day when the school gives times by roll number: Aarav Sharma (roll number 16) from 10 am, Riya Sharma with no roll number told to ask the Class teacher", () => {
+    const times = { from: "09:00", per_slot: 15, minutes: 60 };
+    const withTimes = familyCalendarDays(shownRange("week", "2026-11-12"), {
+      ...family(undefined, []),
+      children: [
+        { id: AARAV, fullName: "Aarav Sharma", places: [{ ...place("second_fourth_off", [ptm]), ptm: { rollNo: "16", times } }] },
+        { id: RIYA, fullName: "Riya Sharma", places: [{ ...place("all", [ptm]), ptm: { rollNo: null, times } }] },
+      ],
+    });
+    const items = on(withTimes, "2026-11-13").allDay as Extract<FamilyEntry, { kind: "school" }>[];
+    expect(items.map((e) => [e.what, e.whose, e.detail])).toEqual([
+      ["PTM", "For Aarav Sharma", "10 am to 11 am (roll numbers 16 to 30)"],
+      ["PTM", "For Riya Sharma", "No time by roll number. Ask the Class teacher."],
+    ]);
+  });
+
   it("leaves a notice off once a parent pressed Done", () => {
     const done = familyCalendarDays(shownRange("week", "2026-11-12"), family(undefined, [{ ...notice, doneAt: "2026-11-11T05:00:00Z" }]));
     expect(on(done, "2026-11-13").allDay.map((e) => e.kind)).toEqual(["school"]);
