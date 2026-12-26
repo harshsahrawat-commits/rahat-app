@@ -73491,6 +73491,107 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    /** The request's last change, to the microsecond, as a reading reads it before it starts (app/actions/fit.ts). */
+    const readAt = async (id: string) => one(await client.query<{ at: string }>("select updated_at::text as at from fit_requests where id = $1", [id])).at;
+    const READ_AT = "select fit_request_read($1, $2, $3, $4, $5, $6) as state";
+    const FAILED_AT = "select fit_reading_failed($1, $2, $3) as state";
+    const failedAt = async (id: string, run: string, at: string) => one(await client.query<{ state: string }>(FAILED_AT, [id, run, at])).state;
+
+    it("the Rahat team answers Ready while Rahat is still reading the admin's request: that reading keeps nothing, and the request waits for Rahat to prepare the change from the team's words (#1709)", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await send();
+        // Sent ten minutes ago, and Rahat read it then (now() stands still inside the test's transaction).
+        await as(null);
+        await client.query("update fit_requests set updated_at = now() - interval '10 minutes' where id = $1", [id]);
+        await as(ADM);
+        const sawSent = await readAt(id);
+        // Its run is recorded as starting only now, after the team's answer below: a run's start comes from the
+        // app server's clock, a moment after it read the request, so it says nothing about what the reading saw.
+        const first = await runFor(ADM);
+        // The team answers Ready with its instructions now, while that reading still runs.
+        await makeTeam(as);
+        await as(TEAM);
+        await client.query("select team_answer_fit_request($1, 'prepare', $2)", [id, "Give him marks.see_published for 3-A."]);
+        // The first reading ends having proposed nothing. It never saw the team's words, so it is not kept, and the
+        // request does not go back to the team's list.
+        await as(ADM);
+        expect(await hintFrom(READ_AT, [id, first, [], null, "This goes to the Rahat team.", sawSent])).toBe("fit_not_open");
+        expect(await request(id)).toMatchObject({ state: "to_prepare", readings: 0, run_id: null, card_ids: [], rahat_words: null });
+        expect(await failedAt(id, first, sawSent)).toBe("to_prepare");
+        // Rahat's next reading, of the request with the team's words, is kept with the card it proposed.
+        const sawReady = await readAt(id);
+        const prepared = await runFor(ADM);
+        const card = await cardFor(ADM, prepared);
+        await as(ADM);
+        expect(one(await client.query<{ state: string }>(READ_AT, [id, prepared, [card], null, "I understood it as this.", sawReady])).state).toBe("ready");
+        expect(await request(id)).toMatchObject({ state: "ready", readings: 1, run_id: prepared, card_ids: [card] });
+      });
+    });
+
+    it("the Rahat team corrects its Ready while Rahat prepares the change from the first one: the card made from the replaced words is let go, and the admin gets a card made from the corrected words only (#1709)", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await send();
+        await makeTeam(as);
+        await as(TEAM);
+        await client.query("select team_answer_fit_request($1, 'prepare', $2)", [id, "Give him marks.see_published for 3-A."]);
+        // That Ready came twenty minutes ago, and Rahat read it then to prepare the change.
+        await as(null);
+        await client.query("update fit_requests set updated_at = now() - interval '20 minutes' where id = $1", [id]);
+        await as(ADM);
+        const sawFirst = await readAt(id);
+        const fromFirst = await runFor(ADM);
+        const firstCard = await cardFor(ADM, fromFirst);
+        // The team corrects its words now, while that reading still runs.
+        await as(TEAM);
+        await client.query("select team_answer_fit_request($1, 'prepare', $2)", [id, "Give him marks.see_published for 3-A from 1 January."]);
+        await as(ADM);
+        expect(await hintFrom(READ_AT, [id, fromFirst, [firstCard], null, null, sawFirst])).toBe("fit_not_open");
+        expect(await failedAt(id, fromFirst, sawFirst)).toBe("to_prepare");
+        await as(null);
+        expect(one(await client.query<{ status: string }>("select status from rahat_cards where id = $1", [firstCard])).status).toBe("cancelled");
+        // Rahat's reading of the corrected words is kept, with its own card only.
+        await as(ADM);
+        const sawCorrected = await readAt(id);
+        const fromCorrected = await runFor(ADM);
+        const correctedCard = await cardFor(ADM, fromCorrected);
+        await as(ADM);
+        expect(one(await client.query<{ state: string }>(READ_AT, [id, fromCorrected, [correctedCard], null, "I understood it as this.", sawCorrected])).state).toBe("ready");
+        expect(await request(id)).toMatchObject({ state: "ready", readings: 1, run_id: fromCorrected, card_ids: [correctedCard] });
+      });
+    });
+
+    it("Rahat's server clock runs an hour behind the database's: a reading of the request as it stands is still kept, and a preparing that broke off still goes back to the Rahat team (#1709)", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const justSent = await send("one");
+        const toPrepare = await send("two");
+        // Both runs are recorded as starting an hour before the requests last changed.
+        const behind = async () => {
+          const run = await runFor(ADM);
+          await as(null);
+          await client.query("update rahat_runs set started_at = now() - interval '1 hour' where id = $1", [run]);
+          await as(ADM);
+          return run;
+        };
+        const reading = await behind();
+        const card = await cardFor(ADM, reading);
+        await as(ADM);
+        expect(one(await client.query<{ state: string }>(READ_AT, [justSent, reading, [card], null, "I understood it as this.", await readAt(justSent)])).state).toBe("ready");
+        expect(await request(justSent)).toMatchObject({ state: "ready", readings: 1, run_id: reading, card_ids: [card] });
+
+        await makeTeam(as);
+        await as(TEAM);
+        await client.query("select team_answer_fit_request($1, 'prepare', $2)", [toPrepare, "Give him marks.see_published for 3-A."]);
+        await as(ADM);
+        const sawReady = await readAt(toPrepare);
+        const broke = await behind();
+        expect(await failedAt(toPrepare, broke, sawReady)).toBe("sent");
+        expect((await request(toPrepare)).state).toBe("sent");
+      });
+    });
+
     it("the admin withdraws a request while it is with the Rahat team, and answers the team's question, which sends it back", async () => {
       await inTx(async (as) => {
         await as(ADM);
@@ -73642,8 +73743,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "public.send_fit_request(uuid, text, uuid)",
         "public.withdraw_fit_request(uuid)",
         "public.answer_fit_question(uuid, text)",
-        "public.fit_request_read(uuid, uuid, uuid[], text, text)",
-        "public.fit_reading_failed(uuid, uuid)",
+        "public.fit_request_read(uuid, uuid, uuid[], text, text, timestamptz)",
+        "public.fit_reading_failed(uuid, uuid, timestamptz)",
         "public.team_fit_requests()",
         "public.team_answer_fit_request(uuid, text, text)",
       ]) {

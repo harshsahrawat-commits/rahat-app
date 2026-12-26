@@ -16,3 +16,10 @@ describe("Fit my school's buttons", () => {
     expect(source).not.toMatch(/router\.refresh\(|useRouter\(|window\.location\.reload\(/);
   });
 });
+
+describe("Fit my school's page", () => {
+  it("starts a new reading of the admin's request after the Rahat team corrects its Ready while Rahat prepares the change, because PrepareReading is drawn afresh for each change of the request (#1709)", () => {
+    const source = readFileSync(join(__dirname, "page.tsx"), "utf8");
+    expect(source).toContain("<PrepareReading key={r.updatedAt} ");
+  });
+});
