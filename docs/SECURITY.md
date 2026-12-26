@@ -65,6 +65,8 @@ What we knowingly do not defend against. A line counts only when it starts "Yes,
 
 - Yes, Harsh, 5 December 2026: anyone on a school's staff can look up any child of that same school and see the name, admission number, Class and Section. From 14 December the child's page also shows them the "In an emergency" box. Drivers and marshals are the exception: they are to see only the children on their own bus. That is not built, and this line does not cover a driver or marshal who can see more. Everything else about a child follows the rules above ([school architecture](school-architecture.md), "Finding a child" and "Health information"; [transport](transport.md)).
 - Yes, Harsh, 8 December 2026: anyone can read Rahat's code and these documents on GitHub while the repository is public ([operations](operations.md), "Public by day"). A key, a password or a real person's details there is still a leak.
+- Yes, Harsh, 27 December 2026: the names, passwords and codes of Dev School, the made-up school, can be read in the code. They open only a test copy.
+- Yes, Harsh, 27 December 2026: two keys can be seen in the browser, the database's publishable key and the robot check's site key, because neither opens anything by itself. This holds only while every table keeps its row rules. A secret key in the browser is still a leak.
 
 Guard against everything else. The owner looks at this list again before the first real school joins.
 
