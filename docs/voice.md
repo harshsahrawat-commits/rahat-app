@@ -2,7 +2,7 @@
 purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the spoken register and "Speak the register", speaking into the bar and into a box, the question about a name Rahat could not place and its test, the spoken request bank, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, the spoken register or Speak the register, the bar's microphone, a box spoken into (a remark, a notice, a mark's note), who a misheard name is taken for, or the voice trial
 kind: living
-verified: 2026-12-23 at 91c5f62
+verified: 2026-12-23 at 4df4053
 ---
 # Rahat's voice
 
@@ -150,7 +150,8 @@ for a box stops Speak marks if it was listening, as any second Speak control doe
 asks to go somewhere ("open", "go", "show", "take", "bring"): the sounds a speaker makes ("umm", "uh") and the
 words said before the request starts ("Okay, so, Rahat, ...") are left out, so "Umm, Rahat, open 8-B's register"
 opens it, and a Section's number said as a word is read as its figure ("open the register for eight B")
-(`lib/agent/pages.ts`). A reply such as "Okay, 8-B" to Rahat's "Which Section?" asks to go nowhere and stays a
+(`lib/agent/pages.ts`). "Rahat, open the register" with no Section opens the one register the teacher takes, or asks
+"Which Section?" and never guesses one: the teacher presses its button or asks again with its name (#1583). A reply such as "Okay, 8-B" to Rahat's "Which Section?" asks to go nowhere and stays a
 reply. The thirty requests of the trial's scripts are a test of which ones open a page with no model. A child's
 name in a spoken request is found by the marks sheet's rule (section 3) on the bar's attendance and marks cards,
 over every child the teacher could mean unless they named the Section in that message or a later one, or named it
@@ -399,7 +400,8 @@ name), the page ("entering marks for Unit Test 2, 3-A Mathematics"), the names o
 list, which of them have no mark yet, and the words: in a box the sentences the doubtful words stand in, on a sheet
 the name alone. Every number in those sentences, in figures or English words, "full marks", "a dozen", "XII marks" and
 a grade letter ("an A", "two A's", "a c", "an a", "a plus", "from b to a plus", "secured a in Maths", "got a today",
-"A in Maths" at the start) go as "…" (`withoutMarks`), so
+"gave Rohaan a plus", "got a last term", "straight a grades", "A in Maths" at the start, and not "a plus point" or "a
+last chance") go as "…" (`withoutMarks`), so
 "Rohaan got 36 in the test." is sent as "Rohaan got … in the test." and "Nine out of ten for Rohaan." as "… out of …
 for Rohaan."; her other words about the child go as she said them, a place in class ("came first") and a number in
 Hindi words among them. Never a recording, one of Rahat's ids, a mark or the teacher's name. **It answers with numbers

@@ -16,4 +16,5 @@ describe("a question from the Rahat bar, spoken or typed", () => {
     expect((await asked({})).typed).toBe(false);
     expect((await asked({ spoken: false })).typed).toBe(false);
   });
+
 });

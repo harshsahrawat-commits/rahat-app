@@ -13,7 +13,8 @@
  * question so the chat's cached start is kept; a chat begun on Haiku before
  * then moves up to Sonnet. Every question is first matched to a page by
  * Rahat itself (pages.ts): a match opens the page with no model and nothing
- * recorded.
+ * recorded, and a request for a Section's page that names no Section, when
+ * it opens for several, is asked "Which Section?" the same way.
  *
  * The race's contestants hand in a router (router.ts) that reads the
  * question first, and a pick of their own: then a question the router reads
@@ -162,6 +163,12 @@ export type SocketEvent =
   | { type: "refused"; reason: "empty" | "too_long" | "no_chat" | "duplicate" }
   /** Rahat matched a page to go to (pages.ts); no model ran and nothing was recorded. */
   | { type: "go"; href: string; title: string }
+  /**
+   * Rahat's own "Which Section?" for a request for the attendance register
+   * that named none (pages.ts, #1583), with a button to each register; no
+   * model ran and nothing was recorded.
+   */
+  | { type: "choice"; ask: string; links: PageLink[] }
   | { type: "start"; chatId: string; runId: string }
   | { type: "text"; text: string }
   /** Rahat's own line for the lookup that has just started ("Reading 4-A's register for today…"; doing.ts). */
@@ -191,8 +198,12 @@ export type SocketDeps = {
    * (race.ts). The bar itself takes `fixedPick`.
    */
   pick?: (kind: RouteKind | null) => ModelPick & { routedBy: RunStart["routedBy"] };
-  /** The page a question asks to go to, when Rahat can match it without a model (pages.ts). */
-  pages?: (words: string) => Promise<{ href: string; title: string } | null>;
+  /**
+   * The page a question asks to go to, when Rahat can match it without a
+   * model, or Rahat's own question with a button to each Section's page when
+   * it asks for a Section's page and names no Section (pages.ts, #1583).
+   */
+  pages?: (words: string) => Promise<{ href: string; title: string } | { ask: string; links: PageLink[] } | null>;
   /**
    * What the person has open, when they asked on a document's page: a note
    * naming the document, its kind and whether they are editing it, so words
@@ -370,8 +381,13 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   const answering = lastRahat.split(/\n\s*\n/).at(-1)!.includes("?");
   if ((router ? kind === "go" : true) && !named && !byRahat && !answering && deps.pages) {
     const page = await deps.pages(words).catch(() => null);
-    if (page) {
+    if (page && "href" in page) {
       yield { type: "go", href: page.href, title: page.title };
+      return;
+    }
+    // "Which Section?" with a button to each: Rahat's own words, so, as for a page, no model runs and nothing is recorded.
+    if (page) {
+      yield { type: "choice", ask: page.ask, links: page.links };
       return;
     }
   }
