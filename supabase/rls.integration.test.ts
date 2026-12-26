@@ -52763,10 +52763,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("only the school's own admin reads the list", async () => {
+      it("only the school's own admin reads the list, and it holds no other school's requests", async () => {
         await inTx(async (as) => {
           await as(null);
           await inOffice();
+          await client.query(
+            `insert into certificate_requests (school_id, student_id, certificate, purpose, asked_by_name, request_key)
+             values ($1, $2, 'Bonafide certificate', 'a passport', 'A parent at School Two', gen_random_uuid())`,
+            [S2, s.stuS2],
+          );
           await as(GPAR);
           const request = await ask();
           for (const uid of [GPAR, OFF, TSEC, P1]) {
@@ -53164,6 +53169,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             "select certificate_request_for_change(gen_random_uuid())",
             "select certificate_request_document_state(gen_random_uuid(), '{}')",
             "select certificate_request_copy(gen_random_uuid(), false)",
+            "select certificate_request_is_own_familys(gen_random_uuid(), gen_random_uuid())",
           ]) {
             expect((await attempt(sql))?.code, sql).toBe("42501");
           }
@@ -53177,6 +53183,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         `select * from public.certificate_requests_for_office('${S1}')`,
         "select public.make_requested_certificate(gen_random_uuid(), null, 'x', '{}'::jsonb)",
         "select public.answer_certificate_request(gen_random_uuid(), 'given')",
+        `select public.certificate_requests_only_the_admin_can_answer('${S1}')`,
         "select 1 from public.certificate_requests",
       ]) {
         await client.query("begin");
