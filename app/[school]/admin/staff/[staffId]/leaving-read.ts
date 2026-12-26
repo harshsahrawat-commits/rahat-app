@@ -21,6 +21,7 @@ import type { createClient } from "@/lib/supabase/server";
 import { isCrewJob } from "@/lib/transport/form";
 import { byBusName } from "@/lib/transport/view";
 import { sectionLabel } from "@/lib/school/labels";
+import { isStudentGroupKind, type StudentGroupKind } from "@/lib/school/student-groups";
 import { readData } from "@/lib/supabase/read-guard";
 import { coverTitleFromWords } from "@/lib/requests/cover";
 import { readGroupLabels } from "../../../cover/read";
@@ -47,7 +48,7 @@ async function departmentNames(supabase: ServerSupabase, schoolId: string, ids: 
 }
 
 /** Section names ("3-A") by id. */
-async function sectionNames(supabase: ServerSupabase, schoolId: string, ids: readonly string[]): Promise<Map<string, string>> {
+export async function sectionNames(supabase: ServerSupabase, schoolId: string, ids: readonly string[]): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
   const [sections, classes] = await Promise.all([
     readData(await supabase.from("sections").select("id, name, class_level_id").eq("school_id", schoolId).in("id", [...ids])) ?? [],
@@ -60,6 +61,13 @@ async function sectionNames(supabase: ServerSupabase, schoolId: string, ids: rea
       return [x.id, k ? sectionLabel({ name: k.name, shortName: k.short_name }, x.name) : (x.name ?? "a Section")] as const;
     }),
   );
+}
+
+/** Houses, clubs and teams by id, each with its name and which of the three it is. */
+async function studentGroups(supabase: ServerSupabase, schoolId: string, ids: readonly string[]): Promise<Map<string, { name: string; of: StudentGroupKind }>> {
+  if (ids.length === 0) return new Map();
+  const rows = readData(await supabase.from("student_groups").select("id, kind, name").eq("school_id", schoolId).in("id", [...ids])) ?? [];
+  return new Map(rows.flatMap((r) => (isStudentGroupKind(r.kind) ? [[r.id, { name: r.name, of: r.kind }] as const] : [])));
 }
 
 /**
@@ -78,12 +86,14 @@ export async function readLeavingStands(supabase: ServerSupabase, schoolId: stri
   const periodIds = [...new Set(rows.flatMap((r) => (r.period_id ? [r.period_id] : [])))];
   const deptIds = [...new Set(rows.flatMap((r) => (r.dept_id ? [r.dept_id] : [])))];
   const sectionIds = [...new Set(rows.flatMap((r) => (r.item === "class_teacher" && r.ref ? [r.ref] : [])))];
-  const [names, depts, groups, periods, sections] = await Promise.all([
+  const studentGroupIds = [...new Set(rows.flatMap((r) => (r.item === "student_group" && r.ref ? [r.ref] : [])))];
+  const [names, depts, groups, periods, sections, clubs] = await Promise.all([
     namesOf(supabase, schoolId, people),
     departmentNames(supabase, schoolId, deptIds),
     groupIds.length > 0 ? readGroupLabels(supabase, schoolId, groupIds) : null,
     periodIds.length > 0 ? (readData(await supabase.from("timetable_periods").select("id, name").eq("school_id", schoolId).in("id", periodIds)) ?? []) : [],
     sectionNames(supabase, schoolId, sectionIds),
+    studentGroups(supabase, schoolId, studentGroupIds),
   ]);
   const periodName = new Map(periods.map((p) => [p.id, p.name] as const));
   // Her working files come one row each, nameless; the list counts them on one line.
@@ -135,6 +145,11 @@ export async function readLeavingStands(supabase: ServerSupabase, schoolId: stri
       case "class_teacher":
         items.push({ kind: "classTeacher", section: (r.ref && sections.get(r.ref)) || "a Section", takers: who(r.takers) });
         break;
+      case "student_group": {
+        const club = r.ref ? clubs.get(r.ref) : undefined;
+        if (club) items.push({ kind: "studentGroup", ...club, takers: who(r.takers) });
+        break;
+      }
       case "signature":
         items.push({ kind: "signature", title: r.title ?? "A document", takers: who(r.takers) });
         break;
@@ -165,11 +180,13 @@ export async function readStillPointing(supabase: ServerSupabase, schoolId: stri
   const periodIds = [...new Set(rows.flatMap((r) => (r.period_id ? [r.period_id] : [])))];
   const deptIds = [...new Set(rows.flatMap((r) => (r.dept_id ? [r.dept_id] : [])))];
   const sectionIds = [...new Set(rows.flatMap((r) => (r.item === "class_teacher" && r.ref ? [r.ref] : [])))];
-  const [groups, periods, depts, sections] = await Promise.all([
+  const studentGroupIds = [...new Set(rows.flatMap((r) => (r.item === "student_group" && r.ref ? [r.ref] : [])))];
+  const [groups, periods, depts, sections, clubs] = await Promise.all([
     groupIds.length > 0 ? readGroupLabels(supabase, schoolId, groupIds) : null,
     periodIds.length > 0 ? (readData(await supabase.from("timetable_periods").select("id, name").eq("school_id", schoolId).in("id", periodIds)) ?? []) : [],
     departmentNames(supabase, schoolId, deptIds, "the Office"),
     sectionNames(supabase, schoolId, sectionIds),
+    studentGroups(supabase, schoolId, studentGroupIds),
   ]);
   const periodName = new Map(periods.map((p) => [p.id, p.name] as const));
   const lesson = (id: string | null, fallback: string) => (id && groups?.labels.get(id)) || fallback;
@@ -180,6 +197,10 @@ export async function readStillPointing(supabase: ServerSupabase, schoolId: stri
         return [{ kind: "lesson", lesson: lesson(r.group_id, "A class") }];
       case "class_teacher":
         return [{ kind: "classTeacher", section: (r.ref && sections.get(r.ref)) || "a Section" }];
+      case "student_group": {
+        const club = r.ref ? clubs.get(r.ref) : undefined;
+        return club ? [{ kind: "studentGroup", ...club }] : [];
+      }
       case "head":
         return [{ kind: "head", dept: dept(r.dept_id) }];
       case "job":

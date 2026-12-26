@@ -25,7 +25,7 @@ export const HOMEWORK_COPY = {
     classes: "Classes",
     classesHint: "Each class gets its own copy, so you can change one class's day later.",
     body: "Homework",
-    bodyHint: "What to do, in your own words.",
+    bodyHint: "What to do, in your own words. Every family of the class reads it on their child's page.",
     due: "Due day",
     characters: (n: number) => `${n.toLocaleString("en-IN")} of ${HOMEWORK_MAX.toLocaleString("en-IN")} characters`,
     set: "Set homework",
@@ -39,16 +39,29 @@ export const HOMEWORK_COPY = {
     ahead: "Due next",
     none: "Nothing is due. What you set shows here until its day.",
   },
+  /** The Homework part of a child's page and of Your Class, where it is read. */
+  child: {
+    heading: "Homework",
+    none: "Nothing is due.",
+  },
+  yourClass: {
+    heading: "Homework",
+    hint: "What each subject's teacher set for the class, as families read it.",
+    none: "Nothing is due.",
+  },
 
   one: {
     tabTitle: (label: string) => `Homework, ${label} — Rahat`,
     back: "Homework",
+    /** For someone who came from a child's page. */
+    backToChild: "Child's page",
     heading: (label: string) => `Homework for ${label}`,
+    keep: "Families read the new words at once, marked as changed today.",
     remove: "Delete",
     removeAria: "Delete this homework",
     /** The box every delete opens first (components/app/ConfirmDelete.tsx): what goes, and what goes with it. */
     removeWhat: (label: string) => `the homework for ${label}`,
-    removeNote: "It can't be brought back.",
+    removeNote: (label: string) => `It goes from the page of every child in ${label}, and it can't be brought back.`,
   },
 
   /** Why a day will not do for a class: "Sunday 10 January is not a school day for Hindi, 4-A." */
@@ -78,7 +91,7 @@ export const HOMEWORK_COPY = {
     tooLong: `Homework is up to ${HOMEWORK_MAX.toLocaleString("en-IN")} characters. Shorten it a little.`,
     noDueDay: "Pick the day it is due.",
     dueDay: "Pick a school day after today, in this school year.",
-    noChildren: "One class has no children on that day.",
+    noChildren: "One class has no children on that day, so no family would read it.",
     gone: "That homework was already deleted.",
     changed: "This homework has changed since you opened it. Reload the page.",
   },

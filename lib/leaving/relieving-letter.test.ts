@@ -126,7 +126,12 @@ describe("the relieving letters Mr Khan sees on Your time at the school", () => 
 });
 
 describe("who may read Mr Khan's relieving letter, as his page in School set-up says it", () => {
-  it("names the school's admin rather than you, since every admin of a school with two can read it", () => {
-    expect(RELIEVING_WORDS.page.onlyAdminAndThem("Imran Khan")).toBe("Once issued, only the school's admin and Imran Khan can read it.");
+  it("names the school's admin rather than you, since every admin of a school with two can read it, and those who issue relieving letters, who read every one since 20261221230000 and make them since audit F-062", () => {
+    expect(RELIEVING_WORDS.page.whoReads("Imran Khan")).toBe(
+      "Once issued, only the school's admin, those who issue relieving letters and Imran Khan can read it.",
+    );
+    expect(RELIEVING_WORDS.issue.hint("Imran Khan")).toBe(
+      "A letter about Imran Khan. Only the admin, those who issue relieving letters and Imran Khan can read it once it is issued.",
+    );
   });
 });

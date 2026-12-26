@@ -16,7 +16,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
 import { readUnplaced, type Unplaced } from "./example-layout";
-import { layoutNeeds } from "./fields";
+import { asksAboutDues, layoutNeeds } from "./fields";
 import { HPC_STAGE_INFO, HPC_STAGES, stageNamed, type HpcStage } from "./hpc";
 import { isSchoolDocumentKind, SCHOOL_DOCUMENT_KINDS, type SchoolDocumentKind } from "./school-documents";
 
@@ -166,7 +166,14 @@ export async function readSchoolDocuments(db: Db, schoolId: string): Promise<Sch
  * its kind and name, and what its page needs before Rahat can fill it, a
  * child, a term, or neither.
  */
-export type SchoolFormat = { id: string; kind: SchoolDocumentKind; name: string; needs: { child: boolean; term: boolean } };
+export type SchoolFormat = {
+  id: string;
+  kind: SchoolDocumentKind;
+  name: string;
+  needs: { child: boolean; term: boolean };
+  /** Whether it asks about fees owed or paid (asksAboutDues()), so a transfer certificate made from it carries a note: never the family's arrears. */
+  asksDues?: boolean;
+};
 
 /** The school's documents in use, by name, read as the person (staff read only the versions in use). A failed read throws. */
 export async function readSchoolFormats(db: Db, schoolId: string): Promise<SchoolFormat[]> {
@@ -181,7 +188,7 @@ export async function readSchoolFormats(db: Db, schoolId: string): Promise<Schoo
     ) ?? [];
   return rows
     .filter((r) => isSchoolDocumentKind(r.kind))
-    .map((r) => ({ id: r.id, kind: r.kind as SchoolDocumentKind, name: r.name, needs: layoutNeeds(r.body) }))
+    .map((r) => ({ id: r.id, kind: r.kind as SchoolDocumentKind, name: r.name, needs: layoutNeeds(r.body), ...(asksAboutDues(r.body) ? { asksDues: true } : {}) }))
     .sort((a, b) => a.name.localeCompare(b.name, "en") || a.kind.localeCompare(b.kind));
 }
 

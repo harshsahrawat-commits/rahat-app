@@ -16,6 +16,8 @@ export type StaffRow = {
   email: string | null;
   role: string;
   user_id: string | null;
+  /** The account a driver or a marshal signs in to their own bus with (docs/transport.md). */
+  bus_user_id: string | null;
   kind_id: string | null;
   designation_id: string | null;
   joined_on: string | null;
@@ -42,7 +44,7 @@ export async function readAllStaff(supabase: ServerSupabase, schoolId: string): 
       readData(
         await supabase
           .from("staff")
-          .select("id, full_name, email, role, user_id, kind_id, designation_id, joined_on, left_on")
+          .select("id, full_name, email, role, user_id, bus_user_id, kind_id, designation_id, joined_on, left_on")
           .eq("school_id", schoolId)
           .order("full_name", { ascending: true })
           .order("id", { ascending: true })

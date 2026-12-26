@@ -10,8 +10,9 @@
  * (docs/school-architecture.md, part 7).
  */
 
-import { officeStartingSentence } from "@/lib/school/departments";
+import { officeAdmitsWords, officeOutweighsWords, officeStartingSentence } from "@/lib/school/departments";
 import type { Terms } from "@/lib/terms";
+import { HAND_ON_OPEN } from "@/lib/staff-page/hand-on";
 import { FIELD_LIMITS } from "@/lib/text-input";
 
 export type StaffCopy = ReturnType<typeof staffCopy>;
@@ -57,14 +58,23 @@ export function staffCopy(t: Terms) {
       empty: "No staff yet. Add the people who work at your school under Add person on the Staff page; each gets a kind of account that says what they can do in Rahat.",
       add: "Add staff",
       adding: "Adding…",
-      added: (name: string, signIn: "created" | "existing" | "none", emailed: boolean) =>
+      added: (name: string, signIn: "created" | "existing" | "none" | "later", emailed: boolean) =>
         signIn === "none"
           ? `Added ${name}. This kind of account has no sign-in.`
+          : signIn === "later"
+            ? `Added ${name}. They can sign in once you add their email address, under Edit.`
           : signIn === "existing"
             ? `Added ${name}. They already had a Rahat sign-in; it now works for your school${emailed ? ", and we have emailed them" : ""}.`
             : `Added ${name}. Their sign-in is ready${emailed ? ", and we have emailed them how to sign in" : "; tell them to sign in with their email address"}.`,
       noSignIn: "No sign-in",
       signInReady: "Sign-in ready",
+      /** What a save under Edit did to a driver's or a marshal's sign-in, after "Saved Ramesh Test." */
+      busSignIn: (how: "created" | "existing" | "taken", emailed: boolean) =>
+        how === "taken"
+          ? "They can no longer sign in to their bus."
+          : how === "existing"
+            ? `They already had a Rahat sign-in; it now opens their bus${emailed ? ", and we have emailed them" : ""}.`
+            : `Their sign-in is ready${emailed ? ", and we have emailed them how to sign in" : "; tell them to sign in with their email address"}.`,
       editAria: (name: string) => `Edit ${name}`,
       editHeading: (name: string) => `Change ${name}`,
       left: (on: string) => `Left ${on}`,
@@ -97,6 +107,10 @@ export function staffCopy(t: Terms) {
       name: "Full name",
       email: "Email address",
       emailHint: "Their sign-in. A six-digit code is emailed to it; there is no password.",
+      /** The same box for a driver or a marshal, whose address the school may not have yet. */
+      busEmailHint: "Their sign-in, which opens their own bus only. A six-digit code is emailed to it. You can add it later.",
+      /** And under Edit, once they have one. */
+      busEmailHeldHint: "Their sign-in, which opens their own bus only. Empty the box to take it away.",
       kind: "Account kind",
       kindHint: "What they can do in Rahat. Change the kinds, or add your own, below.",
       designation: "Post title",
@@ -224,6 +238,8 @@ export function staffCopy(t: Terms) {
       none: "None: they can do what their kind of account gives.",
       given: "Given",
       takenAway: "Taken away",
+      /** Beside a take-away of "admit children" that their place in the Office outweighs. */
+      outweighed: (office: string) => officeOutweighsWords(office),
       give: "Give ability",
       take: "Take away",
       ability: "Ability",
@@ -239,7 +255,9 @@ export function staffCopy(t: Terms) {
       recorded: "Recorded.",
       line: (verb: string, what: string, where: string) => `${verb}: ${what}, ${where}`,
       inClasses: (classes: string) => `in ${classes}`,
-      inSection: (section: string) => `in ${section}`,
+      /** `year`: the session of a Section that isn't this one's, "in 3-A of 2026-27". */
+      inSection: (section: string, year?: string | null) => (year ? `in ${section} of ${year}` : `in ${section}`),
+      endedWith: (year: string) => `ended with ${year}`,
       schoolWide: "across the school",
       endAria: (what: string) => `End the ability ${what}`,
       errors: {
@@ -250,8 +268,12 @@ export function staffCopy(t: Terms) {
         chooseSection: `Choose the ${t.Section}.`,
         notForAdmin: "The Admin's account does what the Admin kind gives; abilities are for other staff.",
         noSignIn: "This person never signs in, so there is nothing to give or take away.",
+        ownBusOnly: "A driver or a marshal signs in to their own bus only, so there is nothing to give or take away.",
         alreadyEnded: "That ability has already ended. Reload the page.",
+        sectionYearOver: `That ${t.Section}'s year is over. Reload the page and choose one of this year's.`,
         invalid: "That ability, or where it applies, isn't one Rahat can record.",
+        /** Taking "admit children" from someone in the Office, where everyone does it (officeAdmitsWords). */
+        inOffice: (office: string) => officeAdmitsWords("This person", office),
       },
     },
     designations: {
@@ -290,6 +312,8 @@ export function staffCopy(t: Terms) {
         "Your school's kinds of account: what each is for, and what it can do in Rahat. Rahat starts every school with these. Change any kind's ticks and put Rahat's back with one button, rename them, retire them, or add your own. A person's own page can give them more, or take something away.",
       builtIn: "Rahat default",
       noSignIn: "No sign-in",
+      /** In its place on Driver and Marshal. */
+      ownBus: "Own bus only",
       retired: "Retired",
       holders: (n: number) => (n === 0 ? "Nobody on it" : n === 1 ? "1 person on it" : `${n} people on it`),
       version: (v: number) => `Version ${v}`,
@@ -298,6 +322,8 @@ export function staffCopy(t: Terms) {
       /** The legend over the tick boxes, when adding or changing a kind. */
       canDo: "Tick what this kind can do",
       nothing: "Nothing in Rahat: on the school's record only.",
+      /** In its place on Driver and Marshal (Harsh, 22 December 2026). */
+      ownBusLine: "See the bus they are on that day: its route, its stops and the children who ride it. Nothing else of the school opens for them.",
       noneTicked: "Nothing ticked: they find any child by name, and nothing more.",
       /**
        * The Admin kind's card, in place of ticks: the admin reads every record
@@ -364,6 +390,17 @@ export function staffCopy(t: Terms) {
       approving: "Approving…",
       approved: (name: string) => `Added ${name}. You can now put staff on it.`,
       neverProposed: "Rahat never suggests School set-up or managing staff: those stay with the Admin.",
+      /**
+       * A kind's own notice days (Harsh, 5 December 2026, audit F-153: "This
+       * number can be the same for every employee of the school or even might
+       * vary"). Empty is the school's notice, on School set-up.
+       */
+      noticeLabel: "Notice period",
+      noticeHint:
+        "Days' notice someone on this kind gives before their last day. A whole number from 0 to 180. Leave it empty for the school's notice, set in School set-up.",
+      noticeSuffix: "days",
+      /** The kind's card, when it has notice days of its own. */
+      noticeMark: (n: number) => (n === 0 ? "No notice" : n === 1 ? "1 day's notice" : `${n} days' notice`),
     },
 
     /** Who is Class teacher of each Section (docs/school-architecture.md, part 7). */
@@ -480,12 +517,25 @@ export function staffCopy(t: Terms) {
       kindRequired: "Choose a kind of account.",
       kindRetired: "That kind of account has been retired. Choose another.",
       kindNoSignIn: "That kind of account cannot sign in, so it cannot be given to someone with a sign-in.",
+      kindOwnBusOnly:
+        "A driver or marshal signs in to their own bus only, so someone who already signs in to your school's pages cannot be changed to one.",
       alreadyStaff: "That email address is already on your school's staff.",
       // The address is the sign-in of an account that belongs to no school
       // (20261124010000). The words do not say whose it is.
       emailNotForSchools: "That email address cannot be given a sign-in at a school. Use another address for this person.",
       lastAdmin: "Your school's last admin cannot be removed or changed to another kind.",
       leftBeforeJoined: "A person cannot leave before they joined.",
+      // The sign-in found for this address was handed on to someone else at
+      // another school a moment before the save (handed_on_sign_in_guard(),
+      // 20261223150000); saving again looks the address up afresh.
+      signInHandedOn: "The sign-in for this address was handed on to someone else a moment ago. Save again.",
+      // A school's admin account stays (audit F-039): the database refuses its
+      // last day while no other admin account is in use without one, and the
+      // principal or another admin hands it on instead. Until Hand on reaches
+      // schools (HAND_ON_OPEN), the way on is another admin account first.
+      adminAccountStays: HAND_ON_OPEN
+        ? "This admin account cannot be given a last day while it is the only one in use. When the person looking after it leaves, the principal hands it on to the next person from its page on People."
+        : "This admin account cannot be given a last day while it is the only one in use. Make the next person an admin first, then give this one its last day.",
       /**
        * A department that is switched on always has someone in it (the owner,
        * 20 November 2026), so the database refuses a last day or a removal that
@@ -523,6 +573,7 @@ export function staffCopy(t: Terms) {
       descriptionRequired: "Say in a sentence or two what this person does.",
       descriptionTooLong: `Keep the description under ${FIELD_LIMITS.kindDescription} characters.`,
       codesInvalid: "One of those isn't something a kind can do.",
+      kindNoticeDays: "A kind's notice is a whole number of days from 0 to 180. Leave it empty for the school's notice.",
       /** Keeping fees or transport reads every child's, so a kind that reaches only its own children cannot (Permission.everyChild). */
       needsEveryChild: (sentence: string) =>
         `"${sentence}" is for a kind that reaches every child. Choose "Every child in the school", or untick it.`,

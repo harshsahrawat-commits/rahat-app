@@ -42,6 +42,7 @@ export type DocumentsRefusal =
   | "waiting"
   | "signing"
   | "picture"
+  | "letter_being_written"
   | "try_again";
 
 export type DocumentsResult<T> = { ok: true; value: T } | { ok: false; refusal: DocumentsRefusal };
@@ -64,6 +65,8 @@ const HINTS: Record<string, DocumentsRefusal> = {
   documents_waiting: "waiting",
   documents_signing: "signing",
   documents_picture: "picture",
+  // Restoring a relieving letter while a colleague writes one about the same person (restore_document(), audit F-062).
+  documents_letter_being_written: "letter_being_written",
 };
 
 type DbError = { code?: string; hint?: string | null; message?: string };

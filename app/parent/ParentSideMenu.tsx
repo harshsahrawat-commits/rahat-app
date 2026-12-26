@@ -15,7 +15,7 @@
  * section 5.8), My details, "Staff side" for someone who is also on a school's
  * staff (never shown otherwise), and Sign out. The bell sits beside the
  * Rahat name, as on the staff side, with every child's "Waiting for you" and
- * "For your information" (ParentLists.tsx); its Clear goes through
+ * "For your information" (ParentLists.tsx); its Clear and Clear all go through
  * the parent endpoints, and each school's items are new from that school's
  * visit.
  *
@@ -38,7 +38,7 @@ import { SIGN_OUT_COPY } from "@/components/app/sign-out-copy";
 import { PARENT_COPY } from "./copy";
 import { FAMILY_READ, fetchChildren, type FamilyRead } from "./parent-api";
 import { CALENDAR_PATH, CHATS_PATH, childPath, FEEDBACK_PATH, FEES_PATH, GUIDE_PATH, MEMORY_PATH, menuChildren, MESSAGES_PATH, NOTICES_PATH, parentPlace, rahatOn, type ChildRow } from "./parent-view";
-import ListClearButton from "./ListClearButton";
+import ListClearButton, { ListClearAllButton } from "./ListClearButton";
 import { useParentLists } from "./ParentLists";
 
 export default function ParentSideMenu({ name, startCollapsed }: { name: string; startCollapsed: boolean }) {
@@ -75,6 +75,9 @@ export default function ParentSideMenu({ name, startCollapsed }: { name: string;
             home="/parent"
             clearFor={(item) => (
               <ListClearButton item={{ schoolId: schoolOf(item), key: item.key, what: item.what }} />
+            )}
+            clearAllFor={(items, heading) => (
+              <ListClearAllButton items={items.map((item) => ({ schoolId: schoolOf(item), key: item.key }))} heading={heading} />
             )}
           />
         )

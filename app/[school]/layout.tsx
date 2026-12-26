@@ -7,10 +7,12 @@ import PageMatchesAddress from "@/components/app/PageMatchesAddress";
 import DueRunner from "@/components/app/DueRunner";
 import NotFoundView, { NotFoundHeader } from "@/components/app/NotFoundView";
 import RefusalView from "@/components/app/RefusalView";
+import OnePageHeader from "@/components/app/OnePageHeader";
 import MeetingSoonBar from "@/components/app/MeetingSoonBar";
 import ReminderBar from "@/components/app/ReminderBar";
 import SideMenu from "@/components/app/SideMenu";
 import VisitRecorder from "@/components/app/VisitRecorder";
+import YourBusOnly from "@/components/app/YourBusOnly";
 import YourTimeOnly from "@/components/app/YourTimeOnly";
 import { MENU_COOKIE, menuCollapsed } from "@/components/app/side-menu";
 import { todayInIndia } from "@/lib/attendance/register";
@@ -21,8 +23,7 @@ import { leaverForPage } from "@/lib/school/leaver-actor";
 import { signedInAs } from "@/lib/school/signed-in-as";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/app/actions/auth";
-import { mySchools, schoolBySlug, schoolExists, staffRoleIn } from "@/lib/supabase/access";
+import { myBusSchools, mySchools, schoolBySlug, schoolExists, staffRoleIn } from "@/lib/supabase/access";
 import { isAdminRole } from "@/lib/roles";
 import { BELL_COPY, bellCount } from "@/lib/waiting/items";
 import { dueReminder } from "@/lib/reminders/view";
@@ -62,18 +63,24 @@ async function titleFor(school: string): Promise<Metadata["title"]> {
     // A template, so the pages beneath that set their own title carry it too.
     return count > 0 ? { default: BELL_COPY.title(count, "Rahat"), template: BELL_COPY.title(count, "%s") } : "Rahat";
   }
-  if (await schoolLeft(school)) return "Rahat";
+  if ((await schoolOfMyBus(school)) || (await schoolLeft(school))) return "Rahat";
   return (await schoolExists(school)) ? "Not for you — Rahat" : "Page not found — Rahat";
 }
 
 /**
  * The school in the address, when it is one whose staff this person has left
- * (their last day has passed, #307). The database no longer shows them that
- * school, so its name comes from their own staff row through my_schools();
- * cached per request, so the title and the page share one call.
+ * (their last day has passed, #307), a driver's or a marshal's included. The
+ * database no longer shows them that school, so its name comes from their own
+ * staff row through my_schools() and my_bus_schools(); cached per request, so
+ * the title and the page share one call.
  */
 async function schoolLeft(slug: string) {
-  return (await mySchools()).find((s) => s.slug === slug && s.hasLeft) ?? null;
+  return [...(await mySchools()), ...(await myBusSchools())].find((s) => s.slug === slug && s.hasLeft) ?? null;
+}
+
+/** The school in the address, when this person is its driver or its marshal today (docs/transport.md). */
+async function schoolOfMyBus(slug: string) {
+  return (await myBusSchools()).find((s) => s.slug === slug && !s.hasLeft) ?? null;
 }
 
 export default async function SchoolLayout({
@@ -125,6 +132,21 @@ export default async function SchoolLayout({
   // it; what goes unshown here is the person's own data, never another school's.
   const found = await schoolBySlug(school);
   if (!found) {
+    // A driver or a marshal (Harsh, 22 December 2026) sees their own bus and
+    // nothing else of the school, which is why schoolBySlug() finds nothing
+    // for them: no side menu, no bell, no Rahat bar (./your-bus). One who is
+    // also a parent gets the way to the parent side.
+    if (await schoolOfMyBus(school)) {
+      const family = await supabase.rpc("parent_children_display");
+      return (
+        <>
+          <OnePageHeader parentSide={!family.error && (family.data ?? []).length > 0} />
+          <main id="main">
+            <YourBusOnly school={school}>{children}</YourBusOnly>
+          </main>
+        </>
+      );
+    }
     // A member of staff whose last day has passed (left_on, by the date in
     // India) is told so, by name of the school, instead of shown its pages (the
     // owner, 3 October 2026). Since #307 the database shows them nothing of the
@@ -140,16 +162,7 @@ export default async function SchoolLayout({
         <>
           {/* Your time's pages are left and gone back to as well (#1657). */}
           <PageMatchesAddress />
-          <header className="sticky top-0 z-50 bg-bg/95 backdrop-blur-sm border-b border-border">
-            <div className="px-5 sm:px-8 lg:px-12 2xl:px-16 h-16 flex items-center justify-between">
-              <span className="font-wordmark font-semibold text-[24px] text-text leading-none tracking-tight">Rahat</span>
-              <form action={signOut}>
-                <button type="submit" className="min-h-[44px] px-3 text-[15px] font-medium text-muted hover:text-text cursor-pointer">
-                  Sign out
-                </button>
-              </form>
-            </div>
-          </header>
+          <OnePageHeader />
           <main id="main">
             <YourTimeOnly school={school}>{children}</YourTimeOnly>
           </main>
@@ -210,7 +223,7 @@ export default async function SchoolLayout({
     isAdmin ? Promise.resolve(null) : supabase.rpc("parent_children_display"),
     readMenuReach(supabase, { schoolId: found.id, userId: user.id, role, today }),
   ]);
-  const { runsAdmissions, isClassTeacher, seesClasses, usesMarks, setsHomework, writesRemarks, writesNotices, looksAfterSalaries, keepsFees, keepsTransport, arrangesCover, entersTimetable } = reach;
+  const { runsAdmissions, isClassTeacher, seesClasses, usesMarks, setsHomework, writesRemarks, writesNotices, looksAfterSalaries, keepsFees, keepsTransport, keepsLibrary, arrangesCover, entersTimetable } = reach;
   const fallbackName = user.email || (user.phone ? formatIndianMobile(user.phone) : "");
   // Whether the person left the menu collapsed on this computer, read here so
   // the menu is drawn that way from the start.
@@ -265,6 +278,7 @@ export default async function SchoolLayout({
         looksAfterSalaries={looksAfterSalaries}
         keepsFees={keepsFees}
         keepsTransport={keepsTransport}
+        keepsLibrary={keepsLibrary}
         arrangesCover={arrangesCover}
         entersTimetable={entersTimetable}
         isParent={Boolean(family && !family.error && (family.data ?? []).length > 0)}

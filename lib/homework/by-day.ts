@@ -1,5 +1,6 @@
 /**
- * How a list of homework is shown, on the teacher's Homework page.
+ * How a list of homework is shown wherever it is read: the teacher's Homework
+ * page, a child's page on the staff side and the family's, and Your Class.
  * Under the day each piece is due: today and later first, soonest first, then
  * the days gone by, the newest first (the owner, 22 December 2026).
  *
@@ -22,6 +23,8 @@ export type HomeworkItem = {
   setBy: string | null;
   setAt: string;
   changedAt: string | null;
+  /** On one child's page: when he was marked as not having done it. */
+  notDoneAt?: string | null;
 };
 
 export type HomeworkDay<T extends HomeworkItem = HomeworkItem> = { day: string; heading: string; items: T[] };
@@ -40,6 +43,11 @@ export function dueDayHeading(day: string, today: string): string {
 export function setLine(item: Pick<HomeworkItem, "setBy" | "setAt" | "changedAt">): string {
   const set = `Set by ${item.setBy ?? "you"} on ${onDay(item.setAt)}`;
   return item.changedAt ? `${set} · Changed on ${onDay(item.changedAt)}` : set;
+}
+
+/** "Not done, marked on 7 January", on the page of a child who was marked; null for any other. */
+export function notDoneLine(item: Pick<HomeworkItem, "notDoneAt">): string | null {
+  return item.notDoneAt ? `Not done, marked on ${onDay(item.notDoneAt)}` : null;
 }
 
 /** The pieces under their due days. Within a day they keep the order given. */

@@ -15,16 +15,16 @@ import {
   WELCOME_LINE,
   type StaffEdit,
 } from "./setup-staff";
-import { setupStaffRuntimes, SETUP_STAFF_WORDS, type SetupStaffActions, type SetupStaffNow } from "./setup-staff-run";
+import { REAL_STAFF_NOW, setupStaffRuntimes, SETUP_STAFF_WORDS, type SetupStaffActions, type SetupStaffNow } from "./setup-staff-run";
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const CTX = { slug: "dev-school", db: {} as never, cardId: uid(900) };
 
 const TEACHER_KIND = uid(31);
-const DRIVER_KIND = uid(32);
+const SUPPORT_KIND = uid(32);
 const PGT = uid(41);
 const ADD = { name: "Ravi Kumar", email: "ravi@school.test", kindId: TEACHER_KIND, kind: "Teacher", noSignIn: false, designationId: PGT, designation: "PGT", joinedOn: "2026-11-01" };
-const DRIVER = { name: "Mohan Lal", email: null, kindId: DRIVER_KIND, kind: "Driver", noSignIn: true, designationId: null, designation: null, joinedOn: null };
+const GUARD = { name: "Mohan Lal", email: null, kindId: SUPPORT_KIND, kind: "Support", noSignIn: true, designationId: null, designation: null, joinedOn: null };
 const BEFORE = { name: "Tarun Teacher Test", kindId: TEACHER_KIND, kind: "Teacher", designationId: PGT, designation: "PGT", joinedOn: "2023-04-01", leftOn: null };
 const EDIT: StaffEdit = { staffId: uid(51), before: BEFORE, ...BEFORE, leftOn: "2027-03-31" };
 // A last day moved later: it gives back what the earlier day ended (#921), and can be undone.
@@ -50,6 +50,7 @@ function now(over: Partial<SetupStaffNow> = {}): SetupStaffNow {
   return {
     person: vi.fn(async () => AS_NOW),
     title: vi.fn(async () => ({ name: "Lab assistant", archived: false })),
+    losesBusSignIn: vi.fn(async () => false),
     ...over,
   };
 }
@@ -65,7 +66,7 @@ describe("School set-up's cards for staff and post titles", () => {
 
   it("say before the tap what can't come back", () => {
     expect(addStaffChange.lines(ADD)).toEqual(["Ravi Kumar, ravi@school.test", "Kind of account: Teacher. Post title: PGT.", "Joined on 1 Nov 2026", WELCOME_LINE]);
-    expect(addStaffChange.lines(DRIVER)).toEqual(["Mohan Lal", "Kind of account: Driver. Post title: none.", "Driver has no sign-in, so nothing is emailed: they are on record only."]);
+    expect(addStaffChange.lines(GUARD)).toEqual(["Mohan Lal", "Kind of account: Support. Post title: none.", "Support has no sign-in, so nothing is emailed: they are on record only."]);
     expect(editStaffChange.lines(EDIT)).toEqual(["Tarun Teacher Test", "Left on: 31 Mar 2027 (it was none). After that day they can no longer sign in.", LEAVING_ENDS_LINE]);
     expect(editStaffChange.lines(LATER)).toEqual(["Tarun Teacher Test", "Left on: 31 Mar 2027 (it was 20 Dec 2026). After that day they can no longer sign in.", LEAVING_KEPT_LINE]);
     expect(editStaffChange.lines({ ...LATER, leftOn: null })).toEqual(["Tarun Teacher Test", "Left on: none (it was 20 Dec 2026)", LEAVING_KEPT_LINE]);
@@ -79,9 +80,15 @@ describe("School set-up's cards for staff and post titles", () => {
     expect(removeStaffChange.lines({ staffId: uid(51), name: "Tarun Teacher Test" }).at(-1)).toBe(REMOVAL_LINE);
   });
 
+  it("say that a driver's sign-in opens their own bus only, or that it comes once the school has their email", () => {
+    const driver = { ...GUARD, name: "Ramesh Test", kind: "Driver", ownBus: true };
+    expect(addStaffChange.lines({ ...driver, email: "ramesh@school.test", noSignIn: false }).slice(2)).toEqual([WELCOME_LINE, "Their sign-in opens their own bus only."]);
+    expect(addStaffChange.lines(driver).slice(2)).toEqual(["Nothing is emailed yet: they can sign in once you add their email on their page."]);
+  });
+
   it("opens the email only for a person with a sign-in, and checks an edit", () => {
     expect(fieldsOf(addStaffChange, ADD).map((f) => f.key)).toEqual(["name", "email", "joinedOn"]);
-    expect(fieldsOf(addStaffChange, DRIVER).map((f) => f.key)).toEqual(["name", "joinedOn"]);
+    expect(fieldsOf(addStaffChange, GUARD).map((f) => f.key)).toEqual(["name", "joinedOn"]);
     expect(draftFrom(editStaffChange, EDIT)).toEqual({ name: "Tarun Teacher Test", joinedOn: "2023-04-01", leftOn: "2027-03-31" });
     // Leaving before joining, or no change at all, is not a version the card carries out.
     expect(editedVersion(editStaffChange, EDIT, { name: "Tarun Teacher Test", joinedOn: "2023-04-01", leftOn: "2022-01-01" })).toBeNull();
@@ -101,9 +108,9 @@ describe("School set-up's cards for staff and post titles", () => {
 
   it("takes away a person on record with no sign-in, unless changed or given work since", async () => {
     const a = actions();
-    const asAdded = now({ person: vi.fn(async () => ({ name: "Mohan Lal", kindId: DRIVER_KIND, designationId: null, joinedOn: null, leftOn: null })) });
+    const asAdded = now({ person: vi.fn(async () => ({ name: "Mohan Lal", kindId: SUPPORT_KIND, designationId: null, joinedOn: null, leftOn: null })) });
     const run = setupStaffRuntimes(a, asAdded).add_staff_member!;
-    const done = await run.carryOut(DRIVER, CTX);
+    const done = await run.carryOut(GUARD, CTX);
     expect(a.addStaffMember).toHaveBeenCalledWith("dev-school", expect.objectContaining({ email: "" }));
     const undoWith = done.ok ? done.undoWith : null;
     expect(await run.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "undone" });
@@ -114,7 +121,7 @@ describe("School set-up's cards for staff and post titles", () => {
     expect(await setupStaffRuntimes(held, asAdded).add_staff_member!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
 
     // A name typed with extra spaces on the card is saved folded by the page, and Undo still knows them.
-    const spaced = await setupStaffRuntimes(actions(), asAdded).add_staff_member!.carryOut({ ...DRIVER, name: " Mohan  Lal " }, CTX);
+    const spaced = await setupStaffRuntimes(actions(), asAdded).add_staff_member!.carryOut({ ...GUARD, name: " Mohan  Lal " }, CTX);
     const spacedWith = spaced.ok ? spaced.undoWith : null;
     expect(await setupStaffRuntimes(actions(), asAdded).add_staff_member!.undo({ after: spacedWith, undoWith: spacedWith }, CTX)).toEqual({ ok: true, outcome: "undone" });
   });
@@ -135,6 +142,38 @@ describe("School set-up's cards for staff and post titles", () => {
     // The last admin, refused by the database on the way back: said so.
     const last = actions({ updateStaffMember: vi.fn(async () => ({ ok: false as const, error: ADMIN_COPY.refusals.notAdmin })) });
     expect(await setupStaffRuntimes(last, now()).edit_staff_member!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: false, words: ADMIN_COPY.refusals.notAdmin });
+  });
+
+  it("leaves Ramesh (driver) as he is when he was given his sign-in since: he is not removed by an Undo, nor moved to a kind that would end it", async () => {
+    const asAdded = { person: vi.fn(async () => ({ name: "Mohan Lal", kindId: SUPPORT_KIND, designationId: null, joinedOn: null, leftOn: null })) };
+    const a = actions();
+    const done = await setupStaffRuntimes(a, now(asAdded)).add_staff_member!.carryOut(GUARD, CTX);
+    const added = done.ok ? done.after! : {};
+    const signsIn = now({ ...asAdded, losesBusSignIn: vi.fn(async () => true) });
+    expect(await setupStaffRuntimes(a, signsIn).add_staff_member!.undo({ after: added, undoWith: added }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+    expect(signsIn.losesBusSignIn).toHaveBeenCalledWith(CTX.db, uid(60), null);
+    expect(a.removeStaffMember).not.toHaveBeenCalled();
+
+    const asBefore = { person: vi.fn(async () => ({ ...AS_NOW, leftOn: "2026-12-20" })) };
+    const edited = await setupStaffRuntimes(a, now(asBefore)).edit_staff_member!.carryOut(LATER, CTX);
+    const editedWith = edited.ok ? edited.after! : {};
+    const losing = now({ losesBusSignIn: vi.fn(async () => true) });
+    expect(await setupStaffRuntimes(a, losing).edit_staff_member!.undo({ after: editedWith, undoWith: editedWith }, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+    expect(losing.losesBusSignIn).toHaveBeenCalledWith(CTX.db, uid(51), TEACHER_KIND);
+    // Nor is a card made before he had the sign-in carried out after it.
+    expect(await setupStaffRuntimes(a, now({ ...asBefore, losesBusSignIn: vi.fn(async () => true) })).edit_staff_member!.carryOut(LATER, CTX)).toMatchObject({ ok: false, reason: "changed_since" });
+    expect(a.updateStaffMember).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks the school's records whether a driver's sign-in would end: only one he has, and only by a removal or a kind with no bus", async () => {
+    const reading = (busUser: string | null, kind: { built_in_key: string | null; no_sign_in: boolean } | null) =>
+      ({ from: (table: string) => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: table === "staff" ? { bus_user_id: busUser } : kind, error: null }) }) }) }) }) as never;
+    const loses = REAL_STAFF_NOW.losesBusSignIn;
+    expect(await loses(reading(null, null), uid(60), null)).toBe(false);
+    expect(await loses(reading(uid(1), null), uid(60), null)).toBe(true);
+    expect(await loses(reading(uid(1), { built_in_key: "support", no_sign_in: true }), uid(60), SUPPORT_KIND)).toBe(true);
+    expect(await loses(reading(uid(1), { built_in_key: "marshal", no_sign_in: true }), uid(60), uid(36))).toBe(false);
+    expect(await loses(reading(uid(1), { built_in_key: "office", no_sign_in: false }), uid(60), uid(37))).toBe(false);
   });
 
   it("undoes a leaving day by putting the day back, which gives back what it ended (#323, #921)", async () => {

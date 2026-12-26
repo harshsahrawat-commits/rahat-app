@@ -231,6 +231,8 @@ describe("issuing a Workspace document", () => {
       [{ code: "42501", hint: "documents_not_issuer", message: "no" }, e.notIssuer],
       [{ code: "42501", hint: "documents_waiting_kind", message: "no" }, e.waitingKind],
       [{ code: "P0001", hint: "documents_no_prefix", message: "no" }, e.noPrefix],
+      // A second relieving letter about the same person, no correction of the one that stands (audit F-062).
+      [{ code: "23514", hint: "documents_letter_standing", message: "no" }, e.letterStanding],
       [{ code: "XX000", message: "down" }, COULDNT],
     ] as const) {
       const { db } = fakeDb({ start: { data: null, error } });
@@ -262,6 +264,15 @@ describe("issuing a Workspace document", () => {
     mockAdminRpc.mockResolvedValueOnce({ data: null, error: null }).mockResolvedValueOnce({ data: null, error: { message: "frozen" } });
     const { db, rpc } = fakeDb();
     expect(await issueDocument(db, input(), COULDNT)).toEqual({ ok: false, error: e.notPrinted(NUMBER) });
+    expect(rpcNames(rpc)).not.toContain("release_issued_document");
+  });
+
+  it("says only one relieving letter can stand when a colleague's about the same person was printed while this one was printing, and releases nothing (audit F-062)", async () => {
+    mockAdminRpc
+      .mockResolvedValueOnce({ data: null, error: null })
+      .mockResolvedValueOnce({ data: null, error: { code: "23514", hint: "documents_letter_standing", message: "no" } });
+    const { db, rpc } = fakeDb();
+    expect(await issueDocument(db, input(), COULDNT)).toEqual({ ok: false, error: e.letterStanding });
     expect(rpcNames(rpc)).not.toContain("release_issued_document");
   });
 

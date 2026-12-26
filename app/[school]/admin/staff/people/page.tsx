@@ -9,6 +9,7 @@ import { staffCopy } from "../copy";
 import { saidOnArrival } from "../left";
 import { requireAdminSchool } from "../../guard";
 import { partMetadata, partWords } from "../part-page";
+import { kindNoticeDays } from "@/lib/leaving/notice";
 import { readStaffSetUp } from "../setup-read";
 import StaffManager from "../StaffManager";
 
@@ -37,7 +38,7 @@ export default async function YourStaffPage({
         staff={d.staff}
         kinds={d.kinds}
         designations={d.designations}
-        noticeRule={{ days: settings.staffNoticeDays, today: todayInIndia() }}
+        noticeRule={{ days: settings.staffNoticeDays, byKind: kindNoticeDays(d.kinds), today: todayInIndia() }}
         said={saidOnArrival(left, staffCopy(terms))}
       />
     </div>
