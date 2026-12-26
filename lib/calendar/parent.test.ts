@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { childDay, childPlaces, familyCalendar, placeOn, type ParentCalendarRow } from "./parent";
+import { childDay, childPlaces, familyCalendar, placeOn, type ParentCalendarRow, type ParentPtmRow } from "./parent";
 
 const SESSION = { session_starts: "2026-04-01", session_ends: "2027-03-31" };
 const row = (over: Partial<ParentCalendarRow>): ParentCalendarRow => ({
@@ -133,5 +133,50 @@ describe("the family's School calendar", () => {
     expect(cal.days.map((d) => d.id)).toEqual(["after", "summer"]);
     // Riya has no place today: the Saturdays of the place she starts on 1 November.
     expect(cal.children[0]!.saturdays).toBe("all");
+  });
+
+  it("names each child's own time on a parent-teacher meeting day when the school gives times by roll number: Aarav Sharma (roll number 16) from 10 am, Riya Sharma (roll number 2) from 9 am", () => {
+    const times = { from: "09:00", per_slot: 15, minutes: 60 };
+    const ptm = (roll: string | null): ParentPtmRow => ({ place_from: "2026-04-01", place_to: null, session_starts: "2026-04-01", roll_no: roll, ptm_times: times });
+    const meeting = day("ptm", "ptm", "Parent-teacher meeting", "2026-11-14", "2026-11-14", true);
+    const children = [
+      { id: "aarav", fullName: "Aarav Sharma" },
+      { id: "riya", fullName: "Riya Sharma" },
+    ];
+    const rows = new Map([
+      ["aarav", [row({}), meeting]],
+      ["riya", [row({}), meeting]],
+    ]);
+    const cal = familyCalendar(children, rows, TODAY, new Map([["aarav", [ptm("16")]], ["riya", [ptm("2")]]]));
+    expect(cal.days[0]!.ptmTimes).toEqual([
+      { studentId: "aarav", slot: { from: "10:00", to: "11:00", firstRoll: 16, lastRoll: 30 } },
+      { studentId: "riya", slot: { from: "09:00", to: "10:00", firstRoll: 1, lastRoll: 15 } },
+    ]);
+    // A child with no roll number gets a time of none: the page says to ask the Class teacher.
+    expect(familyCalendar(children, rows, TODAY, new Map([["aarav", [ptm(null)]]])).days[0]!.ptmTimes).toEqual([{ studentId: "aarav", slot: null }]);
+    // A school that gives no times: the meeting day reads as it did, with no times at all.
+    expect(familyCalendar(children, rows, TODAY).days[0]).toEqual({ id: "ptm", kind: "ptm", name: "Parent-teacher meeting", startsOn: "2026-11-14", endsOn: "2026-11-14", studentIds: ["aarav", "riya"] });
+  });
+
+  it("counts the roll number of the Section the child is in on the meeting day: Riya, roll number 3 in 3-A until 31 October and 20 in 3-B from 1 November, comes from 10 am on 14 November", () => {
+    const times = { from: "09:00", per_slot: 15, minutes: 60 };
+    const first = { place_from: "2026-04-01", place_to: "2026-10-31" };
+    const moved = { place_from: "2026-11-01", place_to: null };
+    const meeting = (over: Partial<ParentCalendarRow>) => day("ptm", "ptm", "Parent-teacher meeting", "2026-11-14", "2026-11-14", true, undefined, over);
+    const cal = familyCalendar(
+      [{ id: "riya", fullName: "Riya Sharma" }],
+      new Map([["riya", [row(first), meeting(first), row(moved), meeting(moved)]]]),
+      TODAY,
+      new Map([
+        [
+          "riya",
+          [
+            { ...first, session_starts: "2026-04-01", roll_no: "3", ptm_times: times },
+            { ...moved, session_starts: "2026-04-01", roll_no: "20", ptm_times: times },
+          ],
+        ],
+      ]),
+    );
+    expect(cal.days[0]!.ptmTimes).toEqual([{ studentId: "riya", slot: { from: "10:00", to: "11:00", firstRoll: 16, lastRoll: 30 } }]);
   });
 });

@@ -123,3 +123,21 @@ describe("the Settings page's words", () => {
     expect(note).not.toMatch(/analysis page|remark draft|40%|33%/);
   });
 });
+
+describe("Parent-teacher meetings on Settings (audit F-286)", () => {
+  const words = settingsCopy(termsFor({ termForClass: "Class", termForSection: "Section" })).ptmTimes;
+
+  it("Mrs Rao (admin) reads her school's times as the first two slots: 9 am for roll numbers 1 to 15, then 10 am for 16 to 30", () => {
+    expect(words.current({ from: "09:00", per_slot: 15, minutes: 60 })).toBe(
+      "9 am to 10 am (roll numbers 1 to 15), then 10 am to 11 am (roll numbers 16 to 30), and so on.",
+    );
+  });
+
+  it("A school with no times reads that families aren't given a time", () => {
+    expect(words.current(null)).toBe("No times by roll number: families aren't given a time.");
+  });
+
+  it("A first slot whose next one would run past midnight shows the first alone", () => {
+    expect(words.current({ from: "22:00", per_slot: 10, minutes: 90 })).toBe("10 pm to 11:30 pm (roll numbers 1 to 10).");
+  });
+});

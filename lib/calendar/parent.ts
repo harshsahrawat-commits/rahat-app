@@ -15,10 +15,17 @@
  * places in the sessions that have not ended, each once, naming the children
  * it is for.
  *
+ * Where the school gives parent-teacher meeting times by roll number (audit
+ * F-286; parent_child_ptm_times(), migration 20261224175000), each place
+ * carries its roll number and the school's times, and a meeting day names
+ * each child's slot (lib/calendar/ptm-times.ts).
+ *
  * Pure: no Supabase, no React. Tested in parent.test.ts.
  */
 
+import { isValidSettingValue, type PtmTimes } from "@/lib/settings/registry";
 import { isDayKind, isSaturdays, schoolDay, type CalendarDay, type DayAnswer, type DayKind, type Saturdays, type SessionCalendar } from "./days";
+import { ptmSlot, type PtmSlot } from "./ptm-times";
 
 /** One row of parent_child_calendar(). */
 export type ParentCalendarRow = {
@@ -36,6 +43,15 @@ export type ParentCalendarRow = {
   created_at: string | null;
 };
 
+/** One row of parent_child_ptm_times(): a place of the child, its roll number and the school's times. */
+export type ParentPtmRow = {
+  place_from: string;
+  place_to: string | null;
+  session_starts: string;
+  roll_no: string | null;
+  ptm_times: unknown;
+};
+
 /** The one Class each place's calendar is asked about. */
 export const PLACE_CLASS = "place";
 
@@ -47,12 +63,14 @@ export type ChildPlace = {
   sessionStarts: string;
   sessionEnds: string;
   calendar: SessionCalendar;
+  /** The place's roll number and the school's meeting times; absent when the school gives no times. */
+  ptm?: { rollNo: string | null; times: PtmTimes };
 };
 
-/** Each of the child's places with its calendar, in the order they start. */
-export function childPlaces(rows: readonly ParentCalendarRow[]): ChildPlace[] {
+/** Each of the child's places with its calendar, in the order they start; with its meeting times when the school gives them. */
+export function childPlaces(rows: readonly ParentCalendarRow[], ptmRows: readonly ParentPtmRow[] = []): ChildPlace[] {
   const places = new Map<string, { place: ChildPlace; saturdays: Saturdays | null; days: CalendarDay[] }>();
-  const keyOf = (r: ParentCalendarRow) => `${r.place_from} ${r.place_to ?? ""} ${r.session_starts}`;
+  const keyOf = (r: { place_from: string; place_to: string | null; session_starts: string }) => `${r.place_from} ${r.place_to ?? ""} ${r.session_starts}`;
   for (const r of rows) {
     if (r.kind !== "place") continue;
     places.set(keyOf(r), {
@@ -66,6 +84,10 @@ export function childPlaces(rows: readonly ParentCalendarRow[]): ChildPlace[] {
       saturdays: null,
       days: [],
     });
+  }
+  for (const r of ptmRows) {
+    const p = places.get(keyOf(r));
+    if (p && isValidSettingValue("ptm_times", r.ptm_times)) p.place.ptm = { rollNo: r.roll_no, times: r.ptm_times as PtmTimes };
   }
   for (const r of rows) {
     const p = places.get(keyOf(r));
@@ -110,6 +132,8 @@ export type FamilyDay = {
   endsOn: string;
   /** The children it is for, in the family's order. */
   studentIds: string[];
+  /** A parent-teacher meeting's time for each child the school gives times to, in the family's order; a null slot is "ask the Class teacher". */
+  ptmTimes?: { studentId: string; slot: PtmSlot | null }[];
 };
 
 export type FamilyCalendarChild = {
@@ -130,27 +154,31 @@ export type FamilyCalendar = {
 /**
  * The family's School calendar: for each child, the days of every place in a
  * session that has not ended, kept to the days the place lasts, each day once
- * however many places or children share it.
+ * however many places or children share it. A parent-teacher meeting names
+ * each child's time when the school gives times by roll number.
  */
 export function familyCalendar(
   children: readonly { id: string; fullName: string }[],
   rows: ReadonlyMap<string, readonly ParentCalendarRow[]>,
   today: string,
+  ptmRows: ReadonlyMap<string, readonly ParentPtmRow[]> = new Map(),
 ): FamilyCalendar {
   const days = new Map<string, FamilyDay>();
   const out: FamilyCalendarChild[] = [];
   for (const child of children) {
-    const places = childPlaces(rows.get(child.id) ?? []).filter((p) => p.sessionEnds >= today);
+    const places = childPlaces(rows.get(child.id) ?? [], ptmRows.get(child.id) ?? []).filter((p) => p.sessionEnds >= today);
     const now = placeOn(places, today) ?? places.find((p) => p.from > today) ?? null;
     out.push({ studentId: child.id, fullName: child.fullName, saturdays: now?.calendar.saturdays ?? null });
     for (const place of places) {
       for (const d of place.calendar.days) {
         if (d.endsOn < place.from || d.startsOn > place.to) continue;
-        const known = days.get(d.id);
-        if (known) {
-          if (!known.studentIds.includes(child.id)) known.studentIds.push(child.id);
-        } else {
-          days.set(d.id, { id: d.id, kind: d.kind, name: d.name, startsOn: d.startsOn, endsOn: d.endsOn, studentIds: [child.id] });
+        const known = days.get(d.id) ?? { id: d.id, kind: d.kind, name: d.name, startsOn: d.startsOn, endsOn: d.endsOn, studentIds: [] };
+        days.set(d.id, known);
+        if (known.studentIds.includes(child.id)) continue;
+        known.studentIds.push(child.id);
+        // The roll number of the place the meeting falls in, counted in that Section.
+        if (d.kind === "ptm" && place.ptm) {
+          known.ptmTimes = [...(known.ptmTimes ?? []), { studentId: child.id, slot: ptmSlot(place.ptm.rollNo, place.ptm.times) }];
         }
       }
     }
