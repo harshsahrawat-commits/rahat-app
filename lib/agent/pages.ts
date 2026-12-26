@@ -87,6 +87,7 @@ export const PAGE_WORDS: readonly PageWords[] = [
   { screen: "/classes", words: ["classes", "all classes"] },
   { screen: "/students", words: ["students", "children", "all students", "all children", "students list"] },
   { screen: "/students/admit", words: ["admit a child", "admit a student"] },
+  { screen: "/students/board-registration", words: ["board registration", "cbse registration"] },
   { screen: "/marks", words: ["marks", "mark sheets"] },
   { screen: "/homework", words: ["homework", "my homework", "set homework"] },
   { screen: "/remarks", words: ["remarks"] },

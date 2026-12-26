@@ -1118,8 +1118,11 @@ with its own sign-in, never an ability switched on for a person. Which person
 looks after it (a member of staff, or the principal herself) is the school's
 own choice, made during its onboarding week; when that person leaves, the
 account stays and is handed over to the next person the school names, and
-nothing stops them leaving. Not built yet: a step that hands the account to
-the next person.
+nothing stops them leaving. The principal names that person (Harsh, 16
+December 2026: "leave it up to the principal to assign the next person who
+takes the responsibility of an admin"), with "Hand on this account" on the
+admin account's page on People ([protecting the admin
+account](#protecting-the-admin-account)).
 
 The admin **sees and may do anything inside the school** (the owner, 21
 November 2026), except for a list of exceptions that grows over time (below);
@@ -1298,9 +1301,13 @@ More settings are added as they are needed.
 its UDISE code. The name is the one parents see beside their child. The board
 is the school's own words, typed, with a few one-tap suggestions (CBSE, CISCE,
 State board, IB, Cambridge, NIOS); no list of boards is built in. The UDISE
-code is optional and, when given, is its 11 digits. Rahat records the board
-and the UDISE code but uses neither yet, and the screen says so. Only the
-admin changes the school's details (#131). The school's web address
+code is optional and, when given, is its 11 digits. The board, the UDISE code
+and the affiliation number are printed on the cover page of a leaving child's
+transfer package. At a CBSE school the board also lets Attendance rules
+suggest CBSE's rule, brings the board's circulars, opens Board registration
+to the office, and has Rahat ask the families of Classes 9 to 12 from
+1 September each year to check their child's details. Only the admin changes
+the school's details (#131). The school's web address
 (app.userahat.com/dev-school) is set when the Rahat team creates the school
 and never changes after, because every link and bookmark depends on it; it is
 lowercase letters, digits and hyphens, and never one of Rahat's own page
@@ -1456,8 +1463,49 @@ Section in its seats and next roll number.
   the only person in the Office ([departments](departments.md), "Never empty").
   Decided by Harsh on 5 Dec 2026 (audit F-039): the account stays when the
   person looking after it leaves and is handed to the next person the school
-  names. Not built yet: no step hands the account on
-  ([part 10](#10-what-the-admin-controls)).
+  names. So an admin account is given a last day only while another admin
+  account of the school is in use with none (hint `admin_account_stays`,
+  migration `20261223150000`): the Staff page says to hand it on instead,
+  and, while Hand on is not shown, to make the next person an admin first.
+- **Handing the account on** (migration `20261223150000`; Harsh, 16 December
+  2026; `app/actions/admin-hand-on.ts`). Built, and not shown to schools until
+  the next pull request switches it on with user journey 34 (`HAND_ON_OPEN`
+  in `lib/staff-page/hand-on.ts`); an admin account takes no leave, so there
+  is no leave balance to restart. On the
+  admin account's page on People, the principal in force, or another admin
+  but never the account's own holder, types the next person's name and an
+  address of theirs that signs in to nothing else in Rahat, and presses Hand
+  on (`hand_on_admin_account()`; the page asks `admin_hand_on_offered()`
+  whether to show it). The account stays the same account: its working files
+  and drafts, the notices it sent, its conversations with families, the Office
+  and departments, the school's settings and every record it made go on with
+  it. What was the person before's own does not pass (the coordinator's
+  reading of audit F-026 and E8b, 8 December 2026, and of the rule that a
+  leaver's diary and chats never pass on, 22 December 2026): their diary,
+  chats with Rahat, cards, scheduled tasks, own skills and skill offers,
+  reminders, habit records and what Rahat learned about how they work are
+  erased at once, as for a leaver ([leaving](leaving.md), "When the admin
+  account is handed on"); their saved signature stays kept but closed to the
+  next holder (`staff.held_since`, `in_my_time()`). Open one-to-one
+  conversations with colleagues and the account's own salary questions are
+  closed with a Rahat line naming both people, and the next holder sees none
+  of the one-to-one messages from before. The next holder's own pay starts
+  with the first month that begins on or after the hand-over
+  (`my_own_pay_from()`). In the same database step the sign-in moves to the
+  new address, anything pending on it is cleared and the account is signed
+  out on every device, so nothing is left half done; a sign-in the person
+  before finished in that same second is ended by Rahat's server straight
+  after (`admin_hand_on_settle()`). Rahat then emails both
+  addresses and removes the old diary's Supermemory copies; a note or a
+  removal its server did not finish is done by Rahat's clock
+  (`admin_hand_ons_to_finish()`).
+  An account whose sign-in also opens another account (staff at another
+  school, a driver's or marshal's bus sign-in anywhere, or a family's) is not
+  handed on. Should School Two be saving that sign-in at the very moment of
+  the hand-over, one waits for the other: a save that finished first stops
+  the hand-over, and one that comes after it is refused while it still names
+  the old address (`handed_on_sign_in_guard()`), so Kavita's sign-in never
+  gets a place at School Two under Anita's name.
 
 ### How a school gets its first admin
 
@@ -2029,23 +2077,39 @@ The owner's decisions:
   `pupils.admit` for that child
   (`app/[school]/students/[studentId]/FamilyConfirmation.tsx`). Both pages
   leave Confirmation out after the child's last day.
-  Since migration `20261225040000` the database also knows when a child's
-  details are about to go on an official form (the owner, 22 December 2026):
-  `ask_families_before_forms()`, for Rahat's hourly clock, asks his family in
-  Rahat's name, as an office ask does. For CBSE, Classes 9 to 12 of a CBSE
+  Rahat also asks by itself when a child's details are about to go on an
+  official form (the owner, 22 December 2026; migration `20261225040000`):
+  each hour its clock runs `ask_families_before_forms()`
+  (`lib/parent/forms-clock.ts`), which asks his family in Rahat's name, as an
+  office ask does, and the item says what for ("Needed for: Transfer
+  certificate"). For CBSE, Classes 9 to 12 of a CBSE
   school from 1 September to 31 October, days kept only in
   `board_form_window()`; for the transfer certificate, 30 days before the last
   day, or as soon as the school learns of a nearer one. A family that
   confirmed in the 30 days before that is left alone, and each form asks once
   (`family_forms_due()`). A family that takes its leaving notice back, or moves
   the last day far away, is no longer asked for the transfer certificate
-  (`family_confirm_state()`, #1639). `board_registration()` gives the office
-  and the admin those Classes' children, Section by Section, with what CBSE
-  needs and who has confirmed. The clock's call and the page come with the app's next
-  change; until then nobody is asked.
+  (`family_confirm_state()`, #1639). An unconfirmed child still blocks nothing:
+  the office can register him and issue his certificate.
+  **Board registration** (`app/[school]/students/board-registration/`,
+  opened from the Students page of a CBSE school) is where the office and the
+  admin check Classes 9 to 12 before registering them: Section by Section,
+  each child's name, birth date, parents' names and APAAR ID, whether the
+  family has confirmed, and what is missing, differs from the admission form
+  or is not written as CBSE asks (initials, a title, "Late"). They add an
+  APAAR ID there; for a name or a birth date they can only ask the family. Only
+  whoever admits children, and the admin, may open it, for the children they
+  admit (`board_registration()`). From 1 November the page says when Rahat asks
+  next, for whoever is in those Classes then, and sets nobody apart as leaving:
+  this session's children are registered (`forThisSession()`). CBSE also asks
+  for gender and category, which Rahat does not keep, and the page says so.
   The Students page counts who has not confirmed in each Section that person
   admits children for, names them with "Names", and has one "Ask families" for
   all families, a Class or a Section (`app/[school]/students/confirmation.ts`).
+  Since migration `20261225030000` the database also records each parent's
+  answer on whether the school may keep the child's record in Rahat, asked at
+  the first sign-in (the owner, 22 December 2026; `docs/parents-consent.md`);
+  no words are in force and no screen asks yet.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the
   class average stays hidden until at least five marks have been entered for
   the test; a teacher can un-share a test (a remark, once shared, cannot be),

@@ -25,6 +25,22 @@ describe("Board circulars in the menu", () => {
   });
 });
 
+describe("Board registration, reached from Students (Harsh, 22 December 2026)", () => {
+  const at = (board: string | null, who: { role: string; codes?: readonly string[] }) =>
+    read({ "rpc.notice_audiences": NONE, "schools.select": { data: { board }, error: null } }, who).reach;
+
+  it("is Mrs Iyer's (office; admits children) and the admin's at a CBSE school, and nobody's at another", async () => {
+    expect(await at("CBSE", { role: "office", codes: ["pupils.admit"] })).toMatchObject({ registersBoard: true });
+    expect(await at("CBSE", { role: "admin", codes: [] })).toMatchObject({ registersBoard: true });
+    expect(await at("ICSE", { role: "admin", codes: ["pupils.admit"] })).toMatchObject({ registersBoard: false, runsAdmissions: true });
+    expect(await at(null, { role: "office", codes: ["pupils.admit"] })).toMatchObject({ registersBoard: false });
+  });
+
+  it("is not Mr Verma's (teacher; Class teacher of 9-B)", async () => {
+    expect(await at("CBSE", { role: "teacher", codes: ["pupils.details", "pupils.family"] })).toMatchObject({ registersBoard: false });
+  });
+});
+
 describe("the side menu's places", () => {
   it("gives a Class teacher who keeps marks and writes remarks those places, with the codes they already hold", async () => {
     const { db, reach } = read(
@@ -40,6 +56,7 @@ describe("the side menu's places", () => {
     expect(await reach).toEqual({
       isAdmin: false,
       runsAdmissions: false,
+      registersBoard: false,
       isClassTeacher: true,
       seesClasses: false,
       usesMarks: true,
@@ -209,6 +226,7 @@ describe("the side menu's places", () => {
     expect(await reach).toEqual({
       isAdmin: false,
       runsAdmissions: false,
+      registersBoard: false,
       isClassTeacher: true,
       seesClasses: false,
       usesMarks: true,

@@ -16,6 +16,7 @@ const SECTIONS = [
 const NONE: QuickLinkReach = {
   isAdmin: false,
   runsAdmissions: false,
+  registersBoard: false,
   isClassTeacher: false,
   seesClasses: false,
   usesMarks: false,
@@ -89,6 +90,14 @@ describe("going to a page with no model", () => {
     expect(await match("open substitution", { ...NONE, arrangesCover: true })).toEqual({ screen: "/cover", href: "/dev-school/cover", title: "Substitution" });
     expect(await match("arrange substitutions", { ...NONE, arrangesCover: true })).toMatchObject({ screen: "/cover" });
     expect(await match("open substitution", NONE)).toBeNull();
+  });
+
+  it("opens Board registration for whoever admits children at a CBSE school, and not for a teacher (Harsh, 22 December 2026)", async () => {
+    const office: QuickLinkReach = { ...NONE, runsAdmissions: true, registersBoard: true };
+    expect(await match("open board registration", office)).toEqual({ screen: "/students/board-registration", href: "/dev-school/students/board-registration", title: "Board registration" });
+    expect(await match("CBSE registration", office)).toMatchObject({ screen: "/students/board-registration" });
+    expect(await match("open board registration", TEACHER)).toBeNull();
+    expect(await match("open board registration", { ...office, registersBoard: false })).toBeNull();
   });
 
   it("opens a Section's own pages for whoever reaches them", async () => {

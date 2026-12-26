@@ -24,7 +24,14 @@ describe("Check Aarav's details in his mother's Waiting for you (the families pl
 
   it("When the school asks again with a reason, the card says why", () => {
     const [item] = detailsCheckWaiting(aarav, { ...unconfirmed, neededSince: "2027-04-09T05:00:00Z", reason: "Trip to Jaipur on 10 Jan" }, [], "2027-04-09");
-    expect(item?.detail).toBe("The school asked for: Trip to Jaipur on 10 Jan");
+    expect(item?.detail).toBe("Needed for: Trip to Jaipur on 10 Jan");
+  });
+
+  it("On 1 September 2027 Rahat asks by itself, and Meera Nair (mother of Rohan in 9-B) finds what it is for (Harsh, 22 December 2026)", () => {
+    const rohan = { id: "stu-rohan", fullName: "Rohan Nair" };
+    const [item] = detailsCheckWaiting(rohan, { ...unconfirmed, neededSince: "2027-08-31T18:37:12.5+00:00", reason: "CBSE registration" }, [], "2027-09-01");
+    expect(item).toMatchObject({ what: "Check Rohan's details", detail: "Needed for: CBSE registration", arrived: "Asked", arrivedOn: "2027-09-01" });
+    expect(inBell(item!, "2027-09-01")).toBe(true);
   });
 
   // An undated item a person sent counts in the bell from the day it arrived (decision 6a; the owner, 26 and 27 October 2026).

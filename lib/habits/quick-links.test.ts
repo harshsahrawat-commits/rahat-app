@@ -102,6 +102,7 @@ describe("screenNeeds", () => {
     expect(screenNeeds("/fit")).toBe("isAdmin");
     expect(screenNeeds("/admissions/entry-level/claims")).toBe("runsAdmissions");
     expect(screenNeeds("/students/admit")).toBe("runsAdmissions");
+    expect(screenNeeds("/students/board-registration")).toBe("registersBoard");
     expect(screenNeeds("/your-class")).toBe("isClassTeacher");
     expect(screenNeeds("/classes")).toBe("seesClasses");
     expect(screenNeeds("/classes/sections/[sectionId]")).toBe("seesClasses");
@@ -128,6 +129,7 @@ describe("reachesScreen", () => {
   const nobody = {
     isAdmin: false,
     runsAdmissions: false,
+    registersBoard: false,
     isClassTeacher: false,
     seesClasses: false,
     usesMarks: false,
@@ -158,6 +160,7 @@ describe("who is offered Pin (audit F-035; Harsh, 5 December 2026: the office re
   const office = {
     isAdmin: false,
     runsAdmissions: false,
+    registersBoard: false,
     isClassTeacher: false,
     seesClasses: false,
     usesMarks: false,
