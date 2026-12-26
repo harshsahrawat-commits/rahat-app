@@ -7148,6 +7148,7 @@ export type Database = {
           asked_at: string
           asked_by: string | null
           asked_by_name: string
+          form: string | null
           id: string
           reason: string | null
           school_id: string
@@ -7157,6 +7158,7 @@ export type Database = {
           asked_at?: string
           asked_by?: string | null
           asked_by_name: string
+          form?: string | null
           id?: string
           reason?: string | null
           school_id: string
@@ -7166,6 +7168,7 @@ export type Database = {
           asked_at?: string
           asked_by?: string | null
           asked_by_name?: string
+          form?: string | null
           id?: string
           reason?: string | null
           school_id?: string
@@ -16607,6 +16610,9 @@ export type Database = {
         Args: { p_clubs: string[]; p_last_day: string; p_places_by?: string; p_school: string; p_take_turns?: boolean }
         Returns: string
       }
+      ask_families_before_forms: { Args: Record<PropertyKey, never>; Returns: number }
+      // Called only inside ask_families_before_forms() (no grant to anyone).
+      ask_families_before_forms_at: { Args: { p_now: string }; Returns: number }
       ask_families_to_confirm: {
         Args: { p_reason?: string; p_students: string[] }
         Returns: number
@@ -16646,6 +16652,24 @@ export type Database = {
       auth_end_sessions: { Args: { target: string }; Returns: number }
       belongs_to_school: { Args: { s: string }; Returns: boolean }
       blank_marks_i_see: { Args: { p_students: string[] }; Returns: { test_id: string; student_id: string }[] }
+      // Called only inside family_forms_due() and board_registration() (no grant to anyone).
+      board_form_window: {
+        Args: { p_school: string; p_year: number }
+        Returns: {
+          closes_on: string
+          opens_on: string
+        }[]
+      }
+      board_registration: {
+        Args: { p_school: string }
+        Returns: {
+          asks_from: string
+          asks_until: string
+          children: Json
+          section_id: string
+          standard_level: number
+        }[]
+      }
       boards_i_follow: { Args: Record<PropertyKey, never>; Returns: string[] }
       // Kept by hand: a child may have no relation, phone or email recorded;
       // Postgres records no nullability for a RETURNS TABLE column.
@@ -17560,6 +17584,16 @@ export type Database = {
           p_user: string
         }
         Returns: string
+      }
+      // Called only inside ask_families_before_forms() (no grant to anyone).
+      family_forms_due: {
+        Args: { p_today: string }
+        Returns: {
+          form: string
+          reason: string
+          school_id: string
+          student_id: string
+        }[]
       }
       family_own_row: {
         Args: { p_student: string; p_user: string }

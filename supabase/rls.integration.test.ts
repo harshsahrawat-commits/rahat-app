@@ -16862,6 +16862,479 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
         });
       });
+
+      describe("Rahat asks a child's family by itself before his details go on an official form (Harsh, 22 December 2026; 20261225040000)", () => {
+        type State = { needed_since: Date | null; reason: string | null; confirmed_at: Date | null; confirmed_by_name: string | null; confirmed_by_relation: string | null };
+        const stateOf = async (student: string) => rowOf<State>("select * from child_details_confirmation($1)", [student]);
+        /** On the owner connection: Rahat's clock runs at this time, in India; how many families it asked. */
+        const clockAt = async (at: string) =>
+          (await rowOf<{ n: number }>("select ask_families_before_forms_at($1::timestamptz) as n", [`${at}+05:30`])).n;
+        type Ask = { student_id: string; reason: string | null; form: string | null; asked_by: string | null; asked_by_name: string };
+        const asksOf = async (student: string) =>
+          (await client.query<Ask>("select student_id, reason, form, asked_by, asked_by_name from family_confirm_asks where student_id = $1 order by asked_at", [student])).rows;
+        const reasonsOf = async (student: string) => (await asksOf(student)).map((k) => k.reason);
+
+        /**
+         * A school in its 2027-28 session, with Classes VIII, IX, X and XII and
+         * children in them since 1 April 2027, each with a parent who has
+         * confirmed the child as theirs. Written with the guards off, since it
+         * stands for a day still to come.
+         */
+        const schoolIn2027 = async (board: string | null) => {
+          await client.query("set local session_replication_role = replica");
+          const school = await insId("insert into schools (slug, name, board) values ($1, 'Delhi Road School', $2) returning id", [`s-${randomUUID()}`, board]);
+          const session = await insId("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2027-28', '2027-04-01', '2028-03-31') returning id", [school]);
+          await client.query("update schools set current_session_id = $1 where id = $2", [session, school]);
+          const section = async (name: string, short: string, level: number, letter: string) =>
+            insSection(school, session, await insClassLevel(school, name, short, level), letter);
+          const sections = {
+            "8-A": await section("Class VIII", "VIII", 8, "A"),
+            "9-B": await section("Class IX", "IX", 9, "B"),
+            "10-A": await section("Class X", "X", 10, "A"),
+            "12-C": await section("Class XII", "XII", 12, "C"),
+          };
+          await client.query("set local session_replication_role = origin");
+          const place = async (student: string, admission: string, at: keyof typeof sections, from: string) => {
+            await client.query("set local session_replication_role = replica");
+            await client.query("update enrollments set valid_to = $2::date - 1, status = 'section_changed' where student_id = $1 and valid_to is null", [student, from]);
+            await client.query(
+              "insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) values ($1, $2, $3, $4, $5, $6)",
+              [school, student, admission, sections[at], session, from],
+            );
+            await client.query("set local session_replication_role = origin");
+          };
+          /** A child in a Section from a day, with one parent on Rahat. */
+          const child = async (name: string, at: keyof typeof sections, parent: { name: string; relation: string; user: string }, from = "2027-04-01") => {
+            await client.query("set local session_replication_role = replica");
+            const student = await insStudent(school, name);
+            const admission = await insId("insert into student_admissions (school_id, student_id, admitted_on) values ($1, $2, $3) returning id", [school, student, from]);
+            const guardian = (await client.query<{ id: string }>("select id from guardians where school_id = $1 and user_id = $2", [school, parent.user])).rows[0]?.id
+              ?? (await insId("insert into guardians (school_id, full_name, user_id) values ($1, $2, $3) returning id", [school, parent.name, parent.user]));
+            await client.query(
+              "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, $4, now(), $5)",
+              [school, student, guardian, parent.relation, parent.user],
+            );
+            await client.query("set local session_replication_role = origin");
+            await place(student, admission, at, from);
+            /** The family confirmed his details at this time, in India. */
+            const confirmed = (when: string, user = parent.user) =>
+              client.query(
+                "insert into family_confirmations (school_id, student_id, confirmed_by_name, confirmed_by_relation, confirmed_by_user, confirmed_at, asks_seen_until) values ($1, $2, $3, $4, $5, $6::timestamptz, $6::timestamptz)",
+                [school, student, parent.name, parent.relation, user, `${when}+05:30`],
+              );
+            const leavesOn = async (day: string) => {
+              await client.query("set local session_replication_role = replica");
+              await client.query("update student_admissions set left_on = $2, leaving_reason = 'Moving to Pune' where id = $1", [admission, day]);
+              await client.query("set local session_replication_role = origin");
+            };
+            return { id: student, confirmed, leavesOn, moves: (to: keyof typeof sections, day: string) => place(student, admission, to, day) };
+          };
+          return { school, child };
+        };
+        const MEERA = { name: "Meera Nair", relation: "mother", user: GPAR };
+
+        it("On Wednesday 1 September 2027 Meera Nair (mother of Rohan in 9-B) is asked to check his details for CBSE registration, though nobody in the office pressed anything; on 31 August nobody was", async () => {
+          await inTx(async (as) => {
+            const { child } = await schoolIn2027("CBSE");
+            const rohan = await child("Rohan Nair", "9-B", MEERA);
+            expect(await clockAt("2027-08-31 23:40")).toBe(0);
+            expect(await clockAt("2027-09-01 00:40")).toBe(1);
+            expect(await asksOf(rohan.id)).toEqual([{ student_id: rohan.id, reason: "CBSE registration", form: "board_registration", asked_by: null, asked_by_name: "Rahat" }]);
+            await as(GPAR);
+            expect(await stateOf(rohan.id)).toMatchObject({ needed_since: new Date("2027-09-01T00:40:00+05:30"), reason: "CBSE registration", confirmed_at: null });
+          });
+        });
+
+        it("Classes 10 and 12 are asked for the CBSE board exam the same day, Class 8 for nothing, and nobody at a school that is not CBSE", async () => {
+          await inTx(async () => {
+            const cbse = await schoolIn2027("Central Board of Secondary Education");
+            const arjun = await cbse.child("Arjun Rao", "10-A", MEERA);
+            const kavya = await cbse.child("Kavya Rao", "12-C", MEERA);
+            const small = await cbse.child("Ira Rao", "8-A", MEERA);
+            const others = [];
+            for (const board of ["ICSE", null]) others.push(await (await schoolIn2027(board)).child("Neel Shah", "9-B", MEERA));
+            expect(await clockAt("2027-09-01 06:10")).toBe(2);
+            expect(await reasonsOf(arjun.id)).toEqual(["CBSE board exam registration"]);
+            expect(await reasonsOf(kavya.id)).toEqual(["CBSE board exam registration"]);
+            for (const child of [small, ...others]) expect(await asksOf(child.id)).toEqual([]);
+          });
+        });
+
+        it("Arjun's father (10-A) confirmed on 20 August for a trip, so he is not asked on 1 September; Diya's mother (10-A) last confirmed on 2 April, so she is", async () => {
+          await inTx(async () => {
+            const { child } = await schoolIn2027("CBSE");
+            const arjun = await child("Arjun Rao", "10-A", { name: "Suresh Rao", relation: "father", user: GPAR });
+            const diya = await child("Diya Sen", "10-A", { name: "Anita Sen", relation: "mother", user: GPAR2 });
+            await arjun.confirmed("2027-08-20 19:00");
+            await diya.confirmed("2027-04-02 08:00");
+            expect(await clockAt("2027-09-01 06:10")).toBe(1);
+            expect(await reasonsOf(diya.id)).toEqual(["CBSE board exam registration"]);
+            // Nor later, once his confirmation is more than 30 days old.
+            for (const day of ["2027-09-19", "2027-09-20", "2027-10-31"]) expect(await clockAt(`${day} 06:10`), day).toBe(0);
+            expect(await asksOf(arjun.id)).toEqual([]);
+          });
+        });
+
+        it("A confirmation counts from the first moment of 2 August, 30 days before 1 September, and only from a sign-in that is still the child's parent", async () => {
+          await inTx(async () => {
+            const { child } = await schoolIn2027("CBSE");
+            const early = await child("Arjun Rao", "9-B", MEERA);
+            const inTime = await child("Kavya Rao", "9-B", MEERA);
+            const wrongFamily = await child("Diya Sen", "9-B", MEERA);
+            await early.confirmed("2027-08-01 23:59");
+            await inTime.confirmed("2027-08-02 00:00");
+            await wrongFamily.confirmed("2027-08-20 10:00", GPAR2);
+            expect(await clockAt("2027-09-01 06:10")).toBe(2);
+            expect(await reasonsOf(early.id)).toHaveLength(1);
+            expect(await reasonsOf(inTime.id)).toEqual([]);
+            expect(await reasonsOf(wrongFamily.id)).toHaveLength(1);
+          });
+        });
+
+        it("Rohan's family is asked once: on 2 September and every day after no second ask comes, confirmed or not, and the next September asks again", async () => {
+          await inTx(async () => {
+            const { child } = await schoolIn2027("CBSE");
+            const rohan = await child("Rohan Nair", "9-B", MEERA);
+            const tara = await child("Tara Nair", "9-B", MEERA);
+            expect(await clockAt("2027-09-01 00:40")).toBe(2);
+            await rohan.confirmed("2027-09-03 20:15");
+            for (const at of ["2027-09-01 01:40", "2027-09-02 00:40", "2027-09-30 12:40", "2027-10-04 12:40", "2027-10-31 23:40", "2027-11-01 00:40", "2028-08-31 23:40"])
+              expect(await clockAt(at), at).toBe(0);
+            expect(await clockAt("2028-09-01 00:40")).toBe(2);
+            expect(await reasonsOf(rohan.id)).toHaveLength(2);
+            expect(await reasonsOf(tara.id)).toHaveLength(2);
+          });
+        });
+
+        it("Sana joins 9-B on 20 September and her family is asked that day; a child who joins 8-A is not, and one who joins 9-B on 1 November is not", async () => {
+          await inTx(async () => {
+            const { child } = await schoolIn2027("CBSE");
+            await clockAt("2027-09-01 00:40");
+            const sana = await child("Sana Khan", "9-B", MEERA, "2027-09-20");
+            const small = await child("Ira Khan", "8-A", MEERA, "2027-09-20");
+            const last = await child("Omar Khan", "9-B", MEERA, "2027-10-31");
+            const late = await child("Zara Khan", "9-B", MEERA, "2027-11-01");
+            expect(await clockAt("2027-09-19 23:40")).toBe(0);
+            expect(await clockAt("2027-09-20 00:40")).toBe(1);
+            expect(await reasonsOf(sana.id)).toEqual(["CBSE registration"]);
+            expect(await clockAt("2027-10-31 23:40")).toBe(1);
+            expect(await reasonsOf(last.id)).toEqual(["CBSE registration"]);
+            expect(await clockAt("2027-11-01 00:40")).toBe(0);
+            for (const child of [small, late]) expect(await asksOf(child.id)).toEqual([]);
+          });
+        });
+
+        it("Moved up from 8-A to 9-B on 20 September, a child's 30 days are counted from that day; moved from 9-B to 10-A, a family asked or confirmed already is not asked again", async () => {
+          await inTx(async () => {
+            const { child } = await schoolIn2027("CBSE");
+            const old = await child("Arjun Rao", "8-A", MEERA);
+            const fresh = await child("Kavya Rao", "8-A", MEERA);
+            const across = await child("Rohan Nair", "9-B", MEERA);
+            const sure = await child("Tara Nair", "9-B", MEERA);
+            await sure.confirmed("2027-08-20 10:00");
+            await old.confirmed("2027-08-20 23:59");
+            await fresh.confirmed("2027-08-21 00:00");
+            expect(await clockAt("2027-09-01 00:40")).toBe(1);
+            for (const child of [old, fresh]) await child.moves("9-B", "2027-09-20");
+            for (const child of [across, sure]) await child.moves("10-A", "2027-10-10");
+            expect(await clockAt("2027-10-12 00:40")).toBe(1);
+            expect(await reasonsOf(old.id)).toEqual(["CBSE registration"]);
+            expect(await reasonsOf(fresh.id)).toEqual([]);
+            expect(await reasonsOf(across.id)).toEqual(["CBSE registration"]);
+            expect(await reasonsOf(sure.id)).toEqual([]);
+          });
+        });
+
+        it("A Class 9 child whose last day comes by 31 October is not asked for CBSE, but for his transfer certificate; one leaving later is asked for both, each in its time; a child taken off the roll for nothing", async () => {
+          await inTx(async () => {
+            const { child } = await schoolIn2027("CBSE");
+            const soon = await child("Arjun Rao", "9-B", MEERA);
+            const later = await child("Kavya Rao", "9-B", MEERA);
+            const told = await child("Tara Rao", "9-B", MEERA);
+            const gone = await child("Diya Sen", "9-B", MEERA);
+            await soon.leavesOn("2027-10-31");
+            await later.leavesOn("2027-11-01");
+            await client.query("update students set archived_at = now() where id = $1", [gone.id]);
+            expect(await clockAt("2027-09-01 00:40")).toBe(2);
+            expect(await reasonsOf(later.id)).toEqual(["CBSE registration"]);
+            // Asked for CBSE, and nine days later the school learns she leaves on 5 October: the certificate asks for itself.
+            await told.leavesOn("2027-10-05");
+            expect(await clockAt("2027-09-10 00:40")).toBe(1);
+            expect(await reasonsOf(told.id)).toEqual(["CBSE registration", "Transfer certificate"]);
+            expect(await clockAt("2027-09-30 23:40")).toBe(0);
+            expect(await clockAt("2027-10-01 00:40")).toBe(1);
+            expect(await reasonsOf(soon.id)).toEqual(["Transfer certificate"]);
+            expect(await clockAt("2027-10-02 00:40")).toBe(1);
+            expect(await reasonsOf(later.id)).toEqual(["CBSE registration", "Transfer certificate"]);
+            for (const at of ["2027-10-31 12:40", "2027-11-01 12:40", "2027-11-02 00:40"]) expect(await clockAt(at), at).toBe(0);
+            expect(await asksOf(gone.id)).toEqual([]);
+          });
+        });
+
+        it("Rohan's parents (9-B) said he would leave on 30 June, but nothing was recorded and he is still at school: his family is asked for CBSE on 1 September; Tara's leaving on 30 June was recorded, so hers is not", async () => {
+          await inTx(async () => {
+            const { school, child } = await schoolIn2027("CBSE");
+            const rohan = await child("Rohan Nair", "9-B", MEERA);
+            const tara = await child("Tara Nair", "9-B", MEERA);
+            await client.query("set local session_replication_role = replica");
+            for (const kid of [rohan, tara])
+              await client.query(
+                `insert into child_leaving_notices (school_id, student_id, last_day, reason, told_by_name, told_at, request_key)
+                 values ($1, $2, '2027-06-30', 'Moving to Pune', 'Meera Nair', '2027-06-01 10:00+05:30', gen_random_uuid())`,
+                [school, kid.id],
+              );
+            await client.query("set local session_replication_role = origin");
+            await tara.leavesOn("2027-06-30");
+            expect(await clockAt("2027-09-01 00:40")).toBe(1);
+            expect(await reasonsOf(rohan.id)).toEqual(["CBSE registration"]);
+            expect(await asksOf(tara.id)).toEqual([]);
+          });
+        });
+
+        it("For a last day of 31 March a family is asked for the transfer certificate on 1 March, in any Class and at any school", async () => {
+          await inTx(async () => {
+            const { child } = await schoolIn2027(null);
+            const small = await child("Ira Rao", "8-A", MEERA);
+            await small.leavesOn("2028-03-31");
+            expect(await clockAt("2028-02-29 23:40")).toBe(0);
+            expect(await clockAt("2028-03-01 00:40")).toBe(1);
+            expect(await asksOf(small.id)).toEqual([{ student_id: small.id, reason: "Transfer certificate", form: "transfer_certificate", asked_by: null, asked_by_name: "Rahat" }]);
+          });
+        });
+
+        it("Only Rahat's clock asks this way: nobody signed in runs it or reads what is due, and the clock itself runs only today's round", async () => {
+          await inTx(async (as) => {
+            await family();
+            const calls = [
+              "select ask_families_before_forms()",
+              "select ask_families_before_forms_at(now())",
+              "select * from family_forms_due(current_date)",
+              "select * from board_form_window(gen_random_uuid(), 2027)",
+            ];
+            for (const uid of [GPAR, TPRI, OFF, ADM]) {
+              await as(uid);
+              for (const sql of calls) expect((await attempt(sql))?.code, `${uid} ${sql}`).toBe("42501");
+            }
+            await as(null);
+            await client.query("set local role anon");
+            for (const sql of [...calls, "select * from board_registration(gen_random_uuid())"]) expect((await attempt(sql))?.code, `anon ${sql}`).toBe("42501");
+            await client.query("reset role");
+            await client.query("set local role service_role");
+            for (const sql of calls.slice(1)) expect((await attempt(sql))?.code, `server ${sql}`).toBe("42501");
+            expect(await attempt(calls[0])).toBeNull();
+          });
+        });
+
+        describe("Board registration, the office's page", () => {
+          type Row = { section_id: string; standard_level: number; asks_from: string; asks_until: string; children: Kid[] };
+          type Kid = {
+            id: string; name: string; admission_no: string | null; sees_details: boolean; date_of_birth: string | null;
+            sees_family: boolean; father_name: string | null; mother_name: string | null; apaar_id: string | null;
+            form: { name: string; date_of_birth: string | null; apaar_id: string | null; apaar_declined: boolean } | null;
+            asked: Record<string, string>; leaves_on: string | null; on_rahat: boolean; needed_since: string | null; confirmed_at: string | null; confirmed_by_name: string | null; confirmed_by_relation: string | null;
+          };
+          const page = async (school = S1) =>
+            (await client.query<Row>("select section_id, standard_level, asks_from::text, asks_until::text, children from board_registration($1)", [school])).rows;
+          /** School 1, a CBSE school, with 9-B: Rohan, Tara and Dev; and 3-A's children as ever. */
+          const nineB = async () => {
+            await client.query("update schools set board = 'CBSE' where id = $1", [S1]);
+            const level = await insClassLevel(S1, "Class IX", "IX", 9);
+            const section = await insSection(S1, s.sess1, level, "B");
+            const child = async (name: string, dob: string | null) => {
+              const id = await insStudent(S1, name);
+              await client.query("update students set date_of_birth = $2, father_name = 'Suresh Nair', mother_name = 'Meera Nair' where id = $1", [id, dob]);
+              await admitAndPlace(id, section);
+              return id;
+            };
+            const rohan = await child("Rohan Nair", "2013-05-14");
+            const tara = await child("Tara Sen", null);
+            const dev = await child("Dev Rao", "2013-01-02");
+            return { level, section, rohan, tara, dev };
+          };
+
+          it("Mrs Iyer (office) sees 9-B's children with what CBSE needs: a name beside the one on the admission form, a missing date of birth, an APAAR ID she types; Classes below 9 are not on it", async () => {
+            await inTx(async (as) => {
+              const { level, section, rohan, tara, dev } = await nineB();
+              await client.query(
+                `insert into admission_applications (school_id, session_id, class_level_id, reference, kind, status, first_name, last_name, date_of_birth, gender, address, pincode, first_time_in_school, apaar_declined, declared, student_id)
+                 values ($1, $2, $3, 'ADM-0A1B-2C3D', 'application', 'accepted', 'Rohan', 'Nayar', '2013-05-14', 'boy', '14 Civil Lines', '302006', true, true, true, $4)`,
+                [S1, s.sess1, level, rohan],
+              );
+              // Tara's family wrote her APAAR ID on the form; nobody has typed it on her record.
+              await client.query(
+                `insert into admission_applications (school_id, session_id, class_level_id, reference, kind, status, first_name, last_name, date_of_birth, gender, address, pincode, first_time_in_school, apaar_id, declared, student_id)
+                 values ($1, $2, $3, 'ADM-0A1B-2C3E', 'application', 'accepted', 'Tara', 'Sen', '2013-08-09', 'girl', '15 Civil Lines', '302006', true, '999988887777', true, $4)`,
+                [S1, s.sess1, level, tara],
+              );
+              await as(OFF);
+              await client.query("select set_child_id($1, $2, 'apaar', '123456789012')", [S1, dev]);
+              const rows = await page();
+              expect(rows.map((r) => [r.section_id, r.standard_level])).toEqual([[section, 9]]);
+              expect(rows[0].children.map((c) => c.name)).toEqual(["Dev Rao", "Rohan Nair", "Tara Sen"]);
+              const [d, r, t] = rows[0].children;
+              expect(d).toMatchObject({ id: dev, apaar_id: "123456789012", form: null, father_name: "Suresh Nair", mother_name: "Meera Nair", sees_details: true, sees_family: true, on_rahat: false, confirmed_at: null });
+              expect(r).toMatchObject({ id: rohan, date_of_birth: "2013-05-14", apaar_id: null, form: { name: "Rohan Nayar", date_of_birth: "2013-05-14", apaar_id: null, apaar_declined: true } });
+              expect(t).toMatchObject({ id: tara, date_of_birth: null, apaar_id: null, form: { date_of_birth: "2013-08-09", apaar_id: "999988887777", apaar_declined: false } });
+            });
+          });
+
+          it("Rahat asks on 1 September; Meera Nair corrects his father's name from 'S. Nair' to 'Suresh Nair' and confirms: the item goes and the page says 'Confirmed by Meera Nair (mother)'; Mrs Iyer's new ask makes Rohan unconfirmed again", async () => {
+            await inTx(async (as) => {
+              const { rohan, tara } = await nineB();
+              await client.query("update students set father_name = 'S. Nair' where id = $1", [rohan]);
+              // Meera is the parent of this family's sign-in.
+              await client.query("update guardians set full_name = 'Meera Nair' where id = $1", [s.gdnS1]);
+              await client.query(
+                "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)",
+                [S1, rohan, s.gdnS1, GPAR],
+              );
+              // Linked to Tara too, by the office, but Meera has not said she is hers.
+              await client.query("insert into student_guardians (school_id, student_id, guardian_id, relation) values ($1, $2, $3, 'mother')", [S1, tara, s.gdnS1]);
+              const kid = async (id: string) => (await page())[0].children.find((c) => c.id === id)!;
+              expect(await clockAt("2026-09-01 00:40")).toBe(3);
+              await as(OFF);
+              expect(await kid(rohan)).toMatchObject({ on_rahat: true, father_name: "S. Nair", confirmed_at: null, confirmed_by_name: null });
+              expect(new Date((await kid(rohan)).needed_since!)).toEqual(new Date("2026-09-01T00:40:00+05:30"));
+              await as(GPAR);
+              expect(await stateOf(rohan)).toMatchObject({ reason: "CBSE registration", confirmed_at: null });
+              await change(rohan, "father_name", "Suresh Nair", s.gdnS1);
+              const { at } = await rowOf<{ at: Date }>(
+                "select family_confirm_details($1, $2, (select needed_since from child_details_confirmation($1))) as at", [rohan, s.gdnS1]);
+              expect(await stateOf(rohan)).toMatchObject({ confirmed_at: at });
+              await as(OFF);
+              expect(await kid(rohan)).toMatchObject({ father_name: "Suresh Nair", confirmed_by_name: "Meera Nair", confirmed_by_relation: "mother" });
+              expect(new Date((await kid(rohan)).confirmed_at!)).toEqual(at);
+              expect(await kid(tara)).toMatchObject({ on_rahat: false, confirmed_at: null });
+              await client.query("select ask_families_to_confirm($1::uuid[], 'Photograph day')", [[rohan]]);
+              expect(await kid(rohan)).toMatchObject({ confirmed_at: null, confirmed_by_name: null });
+            });
+          });
+
+          it("Mr Verma, Class teacher of 9-B, cannot open it, and no parent or other school can; the admin can; and a school that is not CBSE has none", async () => {
+            await inTx(async (as) => {
+              const { section, rohan } = await nineB();
+              await makeClassTeacher(TSEC, section);
+              await client.query(
+                "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)",
+                [S1, rohan, s.gdnS1, GPAR],
+              );
+              for (const uid of [TSEC, TPRI, GPAR, P2]) {
+                await as(uid);
+                expect(await page(), uid).toEqual([]);
+              }
+              for (const uid of [OFF, ADM]) {
+                await as(uid);
+                expect((await page())[0].children, uid).toHaveLength(3);
+              }
+              await as(null);
+              await client.query("update schools set board = 'ICSE' where id = $1", [S1]);
+              await as(OFF);
+              expect(await page()).toEqual([]);
+            });
+          });
+
+          it("Someone who admits children for Class IX alone sees 9-B, but not a date of birth or a parent's name they may not read; for Class III alone, nothing", async () => {
+            await inTx(async (as) => {
+              const { level, section, rohan } = await nineB();
+              await client.query(
+                `insert into admission_applications (school_id, session_id, class_level_id, reference, kind, status, first_name, last_name, date_of_birth, gender, address, pincode, first_time_in_school, declared, student_id)
+                 values ($1, $2, $3, 'ADM-0A1B-2C3D', 'application', 'accepted', 'Rohan', null, '2013-05-14', 'boy', '14 Civil Lines', '302006', true, true, $4)`,
+                [S1, s.sess1, level, rohan],
+              );
+              for (const [uid, classes] of [[TSEC, level], [TPRI, s.lvl3]])
+                await client.query(
+                  `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from)
+                   select $1, st.id, 'pupils.admit', true, 'classes', array[$3::uuid], ${TODAY} from staff st where st.user_id = $2 and st.school_id = $1`,
+                  [S1, uid, classes],
+                );
+              await as(TSEC);
+              const rows = await page();
+              expect(rows.map((r) => r.section_id)).toEqual([section]);
+              expect(rows[0].children.find((c) => c.id === rohan)).toMatchObject({
+                name: "Rohan Nair", sees_details: false, date_of_birth: null, sees_family: false, father_name: null, mother_name: null,
+                form: { name: "Rohan", date_of_birth: null, apaar_id: null, apaar_declined: false },
+              });
+              await as(TPRI);
+              expect(await page()).toEqual([]);
+            });
+          });
+
+          it("Mrs Iyer asks the family to check his name and, twice, his date of birth: the page says each was asked, and when last, until they confirm; an ask about their address is not this page's", async () => {
+            await inTx(async (as) => {
+              const { rohan, tara } = await nineB();
+              await client.query(
+                "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)",
+                [S1, rohan, s.gdnS1, GPAR],
+              );
+              await as(OFF);
+              const asked = async (id: string) => (await page())[0].children.find((c) => c.id === id)!.asked;
+              expect(await asked(rohan)).toEqual({});
+              for (const field of ["full_name", "date_of_birth", "address", "date_of_birth"])
+                await client.query("select ask_family_to_check($1, $2, 'For CBSE')", [rohan, field]);
+              const checks = (await client.query<{ field: string; asked_at: Date }>("select field, asked_at from child_detail_checks($1)", [rohan])).rows;
+              const last = (field: string) => Math.max(...checks.filter((c) => c.field === field).map((c) => c.asked_at.getTime()));
+              const now = await asked(rohan);
+              expect(Object.keys(now).sort()).toEqual(["date_of_birth", "full_name"]);
+              for (const field of ["full_name", "date_of_birth"]) expect(new Date(now[field]).getTime(), field).toBe(last(field));
+              expect(await asked(tara)).toEqual({});
+              await as(GPAR);
+              await client.query("select family_confirm_details($1, $2, (select max(asked_at) from child_detail_checks($1)))", [rohan, s.gdnS1]);
+              await as(OFF);
+              expect(await asked(rohan)).toEqual({});
+            });
+          });
+
+          it("A child whose last day comes by the last day Rahat asks is on the page with that day, and is the one Rahat does not ask for CBSE; a day after it, or one that passed with nothing recorded, says nothing", async () => {
+            await inTx(async (as) => {
+              const { rohan, tara, dev } = await nineB();
+              await as(OFF);
+              const { asks_from, asks_until } = (await page())[0];
+              await as(null);
+              await client.query("set local session_replication_role = replica");
+              await client.query("update student_admissions set left_on = $2, leaving_reason = 'Moved city' where student_id = $1", [rohan, asks_until]);
+              await client.query("update student_admissions set left_on = $2::date + 1, leaving_reason = 'Moved city' where student_id = $1", [tara, asks_until]);
+              await client.query(
+                `insert into child_leaving_notices (school_id, student_id, last_day, reason, told_by_name, told_at, request_key)
+                 values ($1, $2, ${TODAY} - 1, 'Moving to Pune', 'Mohan Rao', now() - interval '20 days', gen_random_uuid())`,
+                [S1, dev],
+              );
+              await client.query("set local session_replication_role = origin");
+              await as(OFF);
+              const leaves = async () => (await page())[0].children.map((c) => [c.name, c.leaves_on]);
+              expect(await leaves()).toEqual([["Dev Rao", null], ["Rohan Nair", asks_until], ["Tara Sen", null]]);
+              // His parents' word counts as the office's record does.
+              await as(null);
+              await client.query("savepoint told");
+              await client.query(`update child_leaving_notices set last_day = ${TODAY} where student_id = $1`, [dev]);
+              const { today } = await rowOf<{ today: string }>(`select (${TODAY})::text as today`);
+              await as(OFF);
+              expect((await leaves())[0]).toEqual(["Dev Rao", today]);
+              await as(null);
+              await client.query("rollback to savepoint told");
+              // The clock runs on the first day Rahat asks, so Dev's last day passes on the day before that one, whatever today is.
+              await client.query("update child_leaving_notices set last_day = $2::date - 1, told_at = $2::date - 20 where student_id = $1", [dev, asks_from]);
+              await clockAt(`${asks_from} 06:10`);
+              expect(await reasonsOf(rohan)).toEqual([]);
+              for (const child of [tara, dev]) expect(await reasonsOf(child)).toEqual(["CBSE registration"]);
+            });
+          });
+
+          it("The page names the days Rahat asks: 1 September to 31 October of this year, and from 1 November the next year's; children who have left are not on it", async () => {
+            await inTx(async (as) => {
+              const { rohan, tara } = await nineB();
+              const { year } = await rowOf<{ year: number }>(`select extract(year from ${TODAY} + interval '2 months')::int as year`);
+              await client.query("set local session_replication_role = replica");
+              await client.query(`update student_admissions set left_on = ${TODAY} - 1, leaving_reason = 'Moved city' where student_id = $1`, [rohan]);
+              await client.query("update students set archived_at = now() where id = $1", [tara]);
+              await client.query("set local session_replication_role = origin");
+              await as(OFF);
+              const [row] = await page();
+              expect([row.asks_from, row.asks_until]).toEqual([`${year}-09-01`, `${year}-10-31`]);
+              expect(row.children.map((c) => c.name)).toEqual(["Dev Rao"]);
+            });
+          });
+        });
+      });
     });
 
     it("full health notes reach only the people Harsh kept, and the child's page shows them to exactly those (D-0029, 16 December 2026)", async () => {
@@ -35262,6 +35735,199 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               ).toBe(false);
             }
           }
+        });
+      });
+
+      describe("Rahat asks Aarav's family to check his details before his transfer certificate (Harsh, 22 December 2026; 20261225040000)", () => {
+        /** On the owner connection: Rahat's clock runs so many days from today, at noon in India; then the reasons Aarav's family was asked for so far. */
+        const askedBy = async (days: number) => {
+          await client.query("reset role");
+          await client.query(`select ask_families_before_forms_at(((${TODAYD} + $1::int) + time '12:00') at time zone 'Asia/Kolkata')`, [days]);
+          return (await client.query<{ reason: string }>("select reason from family_confirm_asks where student_id = $1 order by asked_at", [s.stuPriA])).rows.map((r) => r.reason);
+        };
+        const tell = async (as: (uid: string | null) => Promise<void>, days: number) => {
+          await as(GPAR);
+          return one(await client.query<{ id: string }>(
+            "select tell_school_child_leaving($1, $2, $3::date, 'Moving to Pune', null, gen_random_uuid()) as id", [S1, s.stuPriA, await dayIs(days)])).id;
+        };
+        /** The family confirmed his details so many days from today. */
+        const confirmed = async (as: (uid: string | null) => Promise<void>, days: number, time: string) => {
+          await as(null);
+          await client.query(
+            `insert into family_confirmations (school_id, student_id, confirmed_by_name, confirmed_by_relation, confirmed_by_user, confirmed_at)
+             values ($1, $2, 'Sunita Mehta', 'mother', $3, ((${TODAYD} + $4::int) + $5::time) at time zone 'Asia/Kolkata')`,
+            [S1, s.stuPriA, GPAR, days, time],
+          );
+        };
+        const TC = ["Transfer certificate"];
+
+        it("Aarav's mother says his last day is two weeks away and is asked the same day for the transfer certificate, once", async () => {
+          await inTx(async (as) => {
+            expect(await askedBy(0)).toEqual([]);
+            await tell(as, 14);
+            for (const day of [0, 0, 1, 14, 15, 40]) expect(await askedBy(day), `day ${day}`).toEqual(TC);
+            await as(GPAR);
+            expect(one(await client.query<{ reason: string }>("select reason from child_details_confirmation($1)", [s.stuPriA])).reason).toBe("Transfer certificate");
+          });
+        });
+
+        it("For a last day further away she is asked 30 days before it and not a day sooner; taken back before that, she is not asked", async () => {
+          await inTx(async (as) => {
+            const notice = await tell(as, 60);
+            expect(await askedBy(29)).toEqual([]);
+            await client.query("savepoint told");
+            expect(await askedBy(30)).toEqual(TC);
+            await client.query("rollback to savepoint told");
+            await as(GPAR);
+            await client.query("select take_back_child_leaving($1)", [notice]);
+            for (const day of [30, 45, 60]) expect(await askedBy(day), `day ${day}`).toEqual([]);
+          });
+        });
+
+        it("A confirmation in the 30 days before the ask would go out is enough: from 30 days before the school learns of a near last day, from the family or by the office's own record, or from 60 days before a far one", async () => {
+          for (const [how, last, due] of [["told", 14, 0], ["told", 60, 30], ["recorded", 10, 0]] as const) {
+            for (const [day, time, answer] of [[due - 31, "23:59", TC], [due - 30, "00:00", []]] as const) {
+              await inTx(async (as) => {
+                // His admission was last written long ago.
+                await client.query("set local session_replication_role = replica");
+                await client.query("update student_admissions set updated_at = now() - interval '100 days' where student_id = $1", [s.stuPriA]);
+                // An earlier stay's notice, settled then, says nothing about this leaving.
+                await client.query(
+                  `insert into child_leaving_notices (school_id, student_id, last_day, reason, told_by_name, told_at, settled_at, settled_last_day, request_key)
+                   select a.school_id, a.student_id, a.admitted_on - 10, 'Moving away', 'Sunita Mehta', a.admitted_on - 20, a.admitted_on - 10, a.admitted_on - 10, gen_random_uuid()
+                     from student_admissions a where a.student_id = $1`,
+                  [s.stuPriA],
+                );
+                await client.query("set local session_replication_role = origin");
+                await confirmed(as, day, time);
+                if (how === "told") await tell(as, last);
+                else await recordLeaving(as, await dayIs(last));
+                const at = `${how}, last day ${last}, confirmed on day ${day}`;
+                expect(await askedBy(due), at).toEqual(answer);
+                expect(await askedBy(last), `${at}, on it`).toEqual(answer);
+              });
+            }
+          }
+        });
+
+        it("Aarav's mother named a far last day 20 days ago; the day the office records a nearer one, his 30 days are counted from that day, and when it records the day she named, from the ask her notice brought", async () => {
+          for (const [named, records, day, time, answer] of [
+            [40, 5, -31, "23:59", TC],
+            [40, 5, -30, "00:00", []],
+            [14, 14, -31, "23:59", []],
+            [14, 14, -47, "23:59", TC],
+          ] as const) {
+            await inTx(async (as) => {
+              await as(null);
+              await client.query("set local session_replication_role = replica");
+              await client.query("update student_admissions set updated_at = now() - interval '100 days' where student_id = $1", [s.stuPriA]);
+              await client.query(
+                `insert into child_leaving_notices (school_id, student_id, last_day, reason, told_by_name, told_at, request_key)
+                 values ($1, $2, $3, 'Moving to Pune', 'Sunita Mehta', ((${TODAYD} - 20) + time '10:00') at time zone 'Asia/Kolkata', gen_random_uuid())`,
+                [S1, s.stuPriA, await dayIs(named)],
+              );
+              await client.query("set local session_replication_role = origin");
+              await confirmed(as, day, time);
+              await recordLeaving(as, await dayIs(records));
+              expect(await askedBy(0), `named day ${named}, recorded day ${records}, confirmed on day ${day}`).toEqual(answer);
+            });
+          }
+        });
+
+        it("The office records the leaving, with or without the family's notice: asked once all the same, and again only when the last day moves far away", async () => {
+          await inTx(async (as) => {
+            await tell(as, 14);
+            expect(await askedBy(0)).toEqual(TC);
+            await recordLeaving(as, await dayIs(20));
+            for (const day of [0, 5, 20]) expect(await askedBy(day), `day ${day}`).toEqual(TC);
+          });
+          await inTx(async (as) => {
+            await recordLeaving(as, await dayIs(10));
+            for (const day of [0, 1, 10]) expect(await askedBy(day), `day ${day}`).toEqual(TC);
+          });
+          await inTx(async (as) => {
+            const notice = await tell(as, 14);
+            expect(await askedBy(0)).toEqual(TC);
+            await as(GPAR);
+            await client.query("select take_back_child_leaving($1)", [notice]);
+            // An ask up to 60 days before the new last day is this one's; an earlier one is not.
+            await client.query("savepoint moved");
+            await tell(as, 60);
+            for (const day of [30, 60]) expect(await askedBy(day), `day ${day}`).toEqual(TC);
+            await client.query("rollback to savepoint moved");
+            await tell(as, 61);
+            expect(await askedBy(30)).toEqual(TC);
+            expect(await askedBy(31)).toEqual([...TC, ...TC]);
+          });
+        });
+
+        it("His mother takes the notice back, or moves his last day far away, and nothing is needed for a transfer certificate any more; told again near that day, or recorded as gone, the same ask waits; what the office asked stays (#1639)", async () => {
+          await inTx(async (as) => {
+            const state = async () => {
+              await as(GPAR);
+              const row = one(await client.query<{ reason: string | null; confirmed_by_name: string | null }>(
+                "select reason, confirmed_by_name from child_details_confirmation($1)", [s.stuPriA]));
+              return [row.reason, row.confirmed_by_name];
+            };
+            const takeBack = async (notice: string) => {
+              await as(GPAR);
+              await client.query("select take_back_child_leaving($1)", [notice]);
+            };
+            // Confirmed long before, in this session: what Rahat's ask set aside stands again once the ask falls away.
+            await as(null);
+            await client.query("update academic_sessions set starts_on = least(starts_on, current_date - 50) where id = (select current_session_id from schools where id = $1)", [S1]);
+            await confirmed(as, -40, "10:00");
+            expect(await state()).toEqual([null, "Sunita Mehta"]);
+            const near = await tell(as, 14);
+            expect(await askedBy(0)).toEqual(TC);
+            expect(await state()).toEqual(["Transfer certificate", null]);
+            await takeBack(near);
+            expect(await state(), "taken back").toEqual([null, "Sunita Mehta"]);
+            for (const [day, waits] of [[60, true], [61, false]] as const) {
+              const notice = await tell(as, day);
+              expect(await state(), `told again, last day ${day}`).toEqual(waits ? ["Transfer certificate", null] : [null, "Sunita Mehta"]);
+              await takeBack(notice);
+            }
+            // The day she named has passed with nothing recorded: he is still here.
+            const passed = await tell(as, 14);
+            await client.query("reset role");
+            await client.query("set local session_replication_role = replica");
+            await client.query(`update child_leaving_notices set told_at = told_at - interval '5 days', last_day = ${TODAYD} where id = $1`, [passed]);
+            expect(await state(), "on his last day").toEqual(["Transfer certificate", null]);
+            await client.query("reset role");
+            await client.query(`update child_leaving_notices set last_day = ${TODAYD} - 1 where id = $1`, [passed]);
+            await client.query("set local session_replication_role = origin");
+            expect(await state(), "the day after it").toEqual([null, "Sunita Mehta"]);
+            // The office's own ask is the office's, whatever reason it wrote.
+            await as(null);
+            await client.query(
+              "insert into family_confirm_asks (school_id, student_id, reason, asked_by_name) values ($1, $2, 'Transfer certificate', 'Mrs Iyer')", [S1, s.stuPriA]);
+            expect(await state(), "asked by the office").toEqual(["Transfer certificate", null]);
+          });
+          // Once the office has recorded that he left, his certificate may still be due.
+          await inTx(async (as) => {
+            await as(null);
+            await client.query(
+              "insert into family_confirm_asks (school_id, student_id, reason, form, asked_by_name, asked_at) values ($1, $2, 'Transfer certificate', 'transfer_certificate', 'Rahat', now() - interval '5 days')", [S1, s.stuPriA]);
+            await recordLeaving(as, await dayIs(-1));
+            await as(null);
+            expect(one(await client.query<{ reason: string | null }>("select reason from family_confirm_state($1)", [s.stuPriA])).reason).toBe("Transfer certificate");
+          });
+        });
+
+        it("Aarav's family has not confirmed, and the office can still have his transfer certificate issued", async () => {
+          await inTx(async (as) => {
+            await as(null);
+            await prefix();
+            await recordLeaving(as, await dayIs(10));
+            expect(await askedBy(0)).toEqual(TC);
+            await as(OFF);
+            expect(one(await client.query<{ confirmed_at: Date | null }>("select confirmed_at from child_details_confirmation($1)", [s.stuPriA])).confirmed_at).toBeNull();
+            const tc = await certificate(as, "Transfer certificate");
+            await as(OFF);
+            expect(marks(await pkg()).transfer_certificate).toEqual([true, true]);
+            expect(tc.number).toMatch(/^NGPS\//);
+          });
         });
       });
     });
