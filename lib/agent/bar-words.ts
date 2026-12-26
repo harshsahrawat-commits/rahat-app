@@ -42,10 +42,10 @@ export const BAR_WORDS = {
   whichSection: "Which Section?",
   /**
    * The same, when more registers open than an answer has buttons for: the
-   * person asks again with the Section, since Rahat reads no reply to its
-   * question as a Section (the coordinator, 23 December 2026).
+   * bar sends the person's reply with the request, and a reply that is one
+   * of those Sections' whole name opens its register (lib/agent/pages.ts).
    */
-  askAgain: (example: string) => `Which Section? Ask again with its name, such as "Open ${example}'s register".`,
+  nameSection: (example: string) => `Which Section? Say or type its name, such as "${example}".`,
   /**
    * The bar's button that moves the chat into the panel beside the page (pull
    * request 6), named for what it does, since "Continue" alone left a teacher

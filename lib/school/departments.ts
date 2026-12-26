@@ -86,25 +86,28 @@ export const PRESET_DEPARTMENT_JOBS: readonly PresetDepartmentJob[] = [
 
 // ─── the access a department carries (D5) ───────────────────────────────────
 
-/** A permission code a department of Rahat's carries for its members. */
-export type DepartmentAccessCode = "pay.manage" | "health.manage";
+/** The permission codes a department of Rahat's carries for its members. */
+export const DEPARTMENT_ACCESS_CODES = ["pay.manage", "health.manage", "transport.manage"] as const;
+export type DepartmentAccessCode = (typeof DEPARTMENT_ACCESS_CODES)[number];
 
 /**
  * The access each of Rahat's own departments carries, by its key, so a
  * renamed one keeps it (the owner, 20 November 2026, decision 5 in
  * docs/departments.md): being in Finance lets a person look after salaries,
  * being in Medical lets them see and record every child's health
- * information, both for the whole school, while the department is switched
+ * information, and being in Transport lets them look after the buses, all
+ * for the whole school, while the department is switched
  * on and unless the admin unticks it for that person
  * (department_members.carries_access). Every other department, the Office
  * included, carries none beyond reading its messages. The database keeps
  * the same list (department_access_code() in
- * supabase/migrations/20261122070000_departments_carry_access.sql); a test
+ * supabase/migrations/20261223120000_transport_in_the_menu.sql); a test
  * keeps the two equal.
  */
 export const DEPARTMENT_ACCESS: Readonly<Record<string, DepartmentAccessCode>> = {
   finance: "pay.manage",
   medical: "health.manage",
+  transport: "transport.manage",
 };
 
 /** The access a department carries for its members, by its key; null for one that carries none. */

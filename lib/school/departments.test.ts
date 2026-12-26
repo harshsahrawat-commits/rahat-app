@@ -31,7 +31,7 @@ const MIGRATION = readFileSync(
 );
 const SEED = MIGRATION.match(/function public\.seed_default_departments[\s\S]*?\n\$\$;/)?.[0] ?? "";
 const ACCESS_MIGRATION = readFileSync(
-  path.join(__dirname, "../../supabase/migrations/20261122070000_departments_carry_access.sql"),
+  path.join(__dirname, "../../supabase/migrations/20261223120000_transport_in_the_menu.sql"),
   "utf8",
 );
 const ACCESS_CODE = ACCESS_MIGRATION.match(/function public\.department_access_code[\s\S]*?\n\$\$;/)?.[0] ?? "";
@@ -202,9 +202,10 @@ describe("the access a department carries (D5)", () => {
     expect(departmentAccess(OFFICE_KEY)).toBeNull();
   });
 
-  it("is Finance's salaries and Medical's health information, and nothing for a department of the school's own", () => {
+  it("is Finance's salaries, Medical's health information and Transport's buses, and nothing for a department of the school's own", () => {
     expect(departmentAccess("finance")).toBe("pay.manage");
     expect(departmentAccess("medical")).toBe("health.manage");
+    expect(departmentAccess("transport")).toBe("transport.manage");
     expect(departmentAccess("sports")).toBeNull();
     expect(departmentAccess(null)).toBeNull();
     // A key is matched as it is, not through the object's own properties.
