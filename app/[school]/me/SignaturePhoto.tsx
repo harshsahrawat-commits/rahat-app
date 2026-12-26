@@ -12,7 +12,7 @@
 
 import { useId, useState } from "react";
 import { saveSignaturePhoto, signaturePhotoLink } from "@/app/actions/signing";
-import { uploadTypeOf, WORKSPACE_BUCKET } from "@/lib/documents/rules";
+import { fileAs, uploadTypeOf, WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { SIGNATURE_PHOTO_ACCEPT, signaturePhotoProblem } from "@/lib/documents/signing/photo";
 import { COULDNT_REACH, SIGNATURE_PHOTO_WORDS as w } from "@/lib/documents/words";
 import { createClient } from "@/lib/supabase/client";
@@ -42,7 +42,7 @@ export default function SignaturePhoto({ school, url }: { school: string; url: s
         setError(link.error);
         return;
       }
-      const sent = await createClient().storage.from(WORKSPACE_BUCKET).uploadToSignedUrl(link.path, link.token, file, { contentType: type! });
+      const sent = await createClient().storage.from(WORKSPACE_BUCKET).uploadToSignedUrl(link.path, link.token, fileAs(file, type!), { contentType: type! });
       if (sent.error) {
         setError(w.errors.failed);
         return;

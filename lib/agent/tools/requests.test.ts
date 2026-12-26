@@ -22,7 +22,7 @@ const person = (over: Partial<RequestPerson>): RequestPerson => ({ kind: "staff"
 
 const OFFICE = person({ kind: "office", name: "The office", via: "office", sortOrder: 3 });
 const RITU_P = person({ staffId: RITU, name: "Ritu Sharma", label: "Class teacher of 4-A", via: "class_teacher", sortOrder: 1 });
-const ANIL_P = person({ staffId: ANIL, name: "Anil Verma", label: "Co-Class teacher of 4-A", via: "class_teacher", sortOrder: 1 });
+const ANIL_P = person({ staffId: ANIL, name: "Anil Verma", label: "Mathematics teacher of 4-A", via: "subject_teacher", sortOrder: 2 });
 const MEERA_P = person({ staffId: MEERA, name: "Meera Iyer", label: "Hindi teacher of 4-A", via: "subject_teacher", sortOrder: 2 });
 const FAMILY_P = person({ kind: "family", studentId: AARAV, name: "Aarav Mehta's parents", via: "family", sortOrder: 0 });
 const PRINCIPAL_P = person({ staffId: uid(5), name: "Priya Iyer", label: "Principal" });
@@ -104,7 +104,7 @@ describe("whom the words name", () => {
     expect(pickPerson(all, "Verma sir", null)).toEqual({ kind: "one", person: ANIL_P });
   });
 
-  it("finds a child's teacher by their role, leaving the child's name out, and the Class teacher before a co-Class teacher", () => {
+  it("finds a child's teacher by their role, leaving the child's name out; there is no co-Class teacher (#198, #1567)", () => {
     expect(pickPerson(all, "Aarav's Hindi teacher", "Aarav Mehta")).toEqual({ kind: "one", person: MEERA_P });
     expect(pickPerson(all, "class teacher", "Aarav Mehta")).toEqual({ kind: "one", person: RITU_P });
     expect(pickPerson(all, "the principal", null)).toEqual({ kind: "one", person: PRINCIPAL_P });
@@ -241,6 +241,25 @@ describe("draft_reply", () => {
 });
 
 describe("my_messages and read_message", () => {
+  it("tell the admin that a parent's \"was at school\" a clerk has opened still waits for them (#953)", async () => {
+    const taken = summary({
+      askerKind: "family",
+      askerName: "Sunita Mehta",
+      askerStaffId: null,
+      askerStudentId: AARAV,
+      aboutStudentId: AARAV,
+      aboutOn: "2026-11-08",
+      neededBy: "2026-11-15",
+      title: "Aarav was present on 8 November",
+      recipient: { ...summary().recipient!, kind: "office", staffId: null, name: "The office", departmentId: "dept-office", claimedBy: ANIL },
+    });
+    const r = reads({ list: vi.fn(async () => [taken]), conversation: vi.fn(async () => ({ ...conversation(), request: taken })) });
+    const as = (name: string) => requestTools({ ...ctx, who: { admin: true, codes: [] } }, r).find((t) => t.name === name)!;
+    const listed = (await as("my_messages").run({ open: true }, undefined)).output as { conversations: { yourTurn?: boolean }[] };
+    expect(listed.conversations[0]?.yourTurn).toBe(true);
+    expect((await as("read_message").run({ id: REQ }, undefined)).output).toMatchObject({ yourTurn: true, askedBy: "a child's parent" });
+  });
+
   it("lists the person's conversations with whom, the child, whose turn it is, and buttons to open them", async () => {
     const r = reads({ list: vi.fn(async () => [summary({ aboutStudentId: AARAV }), summary({ id: uid(21), state: "done", title: "Old one" })]) });
     const done = await tool("my_messages", r).run({ open: false }, undefined);
@@ -272,6 +291,7 @@ describe("my_messages and read_message", () => {
       title: "Take 4-A's register today?",
       kind: "a question",
       withWhom: "From Ritu Sharma",
+      askedBy: "a colleague",
       state: "Open",
       yourTurn: true,
       messages: [{ from: "Ritu Sharma", words: "I'm unwell. Could you take 4-A's register today?", at: "2026-11-10T02:20:00Z" }],

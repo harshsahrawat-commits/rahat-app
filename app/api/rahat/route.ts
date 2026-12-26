@@ -13,10 +13,13 @@ export const maxDuration = 300;
 /**
  * POST /api/rahat — a question to Rahat from the bar on a member of staff's
  * page (the Rahat bar, pull request 5; docs/rahat-bar.md,
- * section 2). Body `{ school, words, chatId?, place?, requestKey }`: the
- * school is the one in the address, chatId the chat the bar is in (a new
- * chat when left out), place the page it was asked on, and requestKey the
- * browser's own id for this question, so a retried request starts one run.
+ * section 2). Body `{ school, words, chatId?, place?, requestKey, spoken?, after? }`:
+ * the school is the one in the address, chatId the chat the bar is in (a new
+ * chat when left out), place the page it was asked on, requestKey the
+ * browser's own id for this question, so a retried request starts one run,
+ * spoken "no" when no word of it was spoken, so a child's name in it
+ * counts as typed (#1550), and after the request Rahat last answered with
+ * "Which Section?", so a reply naming a Section opens it (#1583).
  *
  * Who is asking is the signed-in person's staff row in that school, re-read
  * here (staffAsker, lib/agent/ask.ts); everything Rahat reads, it reads
@@ -49,6 +52,6 @@ export async function POST(req: Request) {
   const limited = overLimit(asker.userId);
   if (limited) return limited;
 
-  const { words, chatId, place, requestKey } = question;
-  return streamed(ask({ asker, words, chatId, place, requestKey, tools, signal: req.signal }, deps));
+  const { words, chatId, place, requestKey, typed, after } = question;
+  return streamed(ask({ asker, words, chatId, place, requestKey, typed, after, tools, signal: req.signal }, deps));
 }

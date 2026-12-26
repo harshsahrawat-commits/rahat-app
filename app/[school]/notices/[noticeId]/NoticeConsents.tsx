@@ -17,8 +17,10 @@ const answerWords = (answers: readonly string[]) => answers.map((a) => FAMILY_SI
  * the principal does not yet) (the signing tail's S4c): the issued
  * document, to download, and, where each family signs it, how many have
  * signed and how they answered, each family's answers by the child's name
- * with their signed copy. The families still to sign are the notice's
- * "Families who haven't done it", since Done waits for the signature.
+ * with their signed copy, or "Signed on paper" with the slip's photo where
+ * the school recorded the slip signed in ink (should-have a80). The families
+ * still to sign are the notice's "Families who haven't done it", since Done
+ * waits for the signature.
  * Read by lib/documents/signing/notice-forms.ts.
  */
 export default function NoticeConsents({ consents, schoolId }: { consents: Consents; schoolId: string }) {
@@ -51,10 +53,17 @@ export default function NoticeConsents({ consents, schoolId }: { consents: Conse
                   <div className="min-w-0 flex-1">
                     <p className="text-[16px] leading-[1.4] text-text">{c.name ?? w.unnamed}</p>
                     <p className="mt-0.5 text-[15px] leading-[1.5] text-muted">
-                      {c.completedAt ? `${answerWords(c.answers)} · ${w.signedOn(dayOf(c.completedAt))}` : w.waiting(c.answers.length, c.needed)}
+                      {c.completedAt
+                        ? `${answerWords(c.answers)} · ${c.paperId ? w.onPaper(dayOf(c.completedAt)) : w.signedOn(dayOf(c.completedAt))}`
+                        : w.waiting(c.answers.length, c.needed)}
                     </p>
                   </div>
-                  {c.completedAt ? (
+                  {c.paperId ? (
+                    // The photo or scan of the slip signed in ink (should-have a80).
+                    <a href={`/api/paper/${c.paperId}?school=${schoolId}`} className={LINK}>
+                      {w.photo}
+                    </a>
+                  ) : c.completedAt ? (
                     <a href={`/api/signed/${c.copyId}/pdf?school=${schoolId}`} className={LINK}>
                       {w.downloadCopy}
                     </a>

@@ -34,7 +34,7 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
  * 20261202200000) is SECURITY DEFINER, takes no arguments, and returns seven
  * columns for the caller's own children: the child, the school and its name,
  * the Section's label, whether he is still at the school, and, for a child
- * who has left, his last day and the last day his family reads him (90 days on).
+ * who has left, his last day and the last day his family reads him (the school's days on, 90 by default).
  * Both display fields are nullable: a child with no place in a Section in the
  * school's current session has no label.
  *
@@ -64,9 +64,10 @@ export async function GET(req: Request) {
     });
   }
 
-  const [{ data: display, error: displayError }, { data: staffRows, error: staffError }, guardians] = await Promise.all([
+  const [{ data: display, error: displayError }, { data: staffRows, error: staffError }, { data: onBus, error: busError }, guardians] = await Promise.all([
     session.supabase.rpc("parent_children_display"),
     session.supabase.from("staff").select("id").eq("user_id", session.user.id).limit(1),
+    session.supabase.rpc("my_bus_schools"),
     session.supabase
       .from("guardians")
       .select("full_name")
@@ -75,7 +76,7 @@ export async function GET(req: Request) {
       .order("id", { ascending: true })
       .limit(5),
   ]);
-  if (displayError || staffError) return failed(session.user.id, displayError ?? staffError);
+  if (displayError || staffError || busError) return failed(session.user.id, displayError ?? staffError ?? busError);
   if (guardians.error) console.error("[parent/children] name read failed:", guardians.error);
   const name = (guardians.data ?? []).map((g) => g.full_name?.trim()).find((n) => n) || undefined;
 
@@ -91,7 +92,8 @@ export async function GET(req: Request) {
       },
     ]),
   );
-  const staff = (staffRows ?? []).length > 0;
+  // A driver or a marshal is staff too, by a sign-in kept apart from the others' (docs/transport.md).
+  const staff = (staffRows ?? []).length > 0 || (onBus ?? []).some((s) => !s.has_left);
   if (labels.size === 0) return json({ ok: true, staff, name, children: [] });
 
   const { data, error } = await session.supabase
@@ -130,7 +132,7 @@ export async function GET(req: Request) {
       identityConfirmed: row.verified_at !== null,
       identityConfirmedAt: row.verified_at,
       // A child who has left: his last day, and the last day his family reads
-      // him (90 days on); the list leaves him out after that (the leaving
+      // him (the school's days on, 90 by default); the list leaves him out after that (the leaving
       // plan, Part 8). The Rahat bar follows atSchool.
       lastDay: labels.get(row.id)?.lastDay ?? null,
       readsUntil: labels.get(row.id)?.readsUntil ?? null,

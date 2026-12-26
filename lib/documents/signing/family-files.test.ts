@@ -132,6 +132,13 @@ describe("giveFamilyFile", () => {
       }) as never;
     expect(await giveFamilyFile(refused("42501"), input, COULDNT)).toEqual({ ok: false, error: FAMILY_FILE_WORDS.errors.notYours });
     expect(await giveFamilyFile(refused("23514"), input, COULDNT)).toEqual({ ok: false, error: FAMILY_FILE_WORDS.errors.gone });
+    // Closed by its sender after its deadline (decision 11, should-have a46): the database takes no more files.
+    const closed = db({
+      "rpc.family_notice_items": { data: [item()] },
+      "rpc.record_family_upload": { data: FILE },
+      "rpc.give_notice_file": { error: { code: "23514", hint: "notice_closed", message: "no" } },
+    }) as never;
+    expect(await giveFamilyFile(closed, input, COULDNT)).toEqual({ ok: false, error: "This notice was closed, so it no longer takes answers." });
   });
 
   it("says Rahat couldn't when the upload never arrived", async () => {

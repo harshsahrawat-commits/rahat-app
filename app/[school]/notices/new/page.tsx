@@ -7,7 +7,7 @@ import { readAttachableForms } from "@/lib/documents/signing/notice-forms";
 import { jevKey } from "@/lib/jev/system-one";
 import { addDays, schoolDayIn } from "@/lib/calendar/days";
 import { closedWhy } from "@/lib/calendar/words";
-import { noticesCopy, reachesParents } from "@/lib/notices/compose";
+import { mayWriteToGroup, noticesCopy, reachesParents } from "@/lib/notices/compose";
 import type { ClosedDay } from "@/lib/notices/due-closed";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { refusalWords } from "@/lib/school/refusal";
@@ -31,7 +31,8 @@ export const metadata = { title: "Write a notice — Rahat" };
  * an optional deadline, with "About how many days does this take?" once
  * there is one; and Urgent. A notice is never edited after it is sent:
  * "Withdraw & edit" on a notice's page withdraws it and opens this form filled in
- * again (?from=<the withdrawn notice>). A notice to parents can carry one of
+ * again (?from=<the withdrawn notice>). "Write notice" on the page of a house,
+ * club or team opens it on that one (?to=<its id>). A notice to parents can carry one of
  * the school's issued documents, which each family signs once or twice, or
  * only reads (the signing tail's S4c); a notice to staff can carry one of the
  * sender's Workspace templates, which each person fills in and submits (S5).
@@ -45,10 +46,10 @@ export default async function WriteNoticePage({
   searchParams,
 }: {
   params: Promise<{ school: string }>;
-  searchParams: Promise<{ from?: string | string[] }>;
+  searchParams: Promise<{ from?: string | string[]; to?: string | string[] }>;
 }) {
   const { school } = await params;
-  const { from } = await searchParams;
+  const { from, to } = await searchParams;
   const actor = await staffForPage(school);
   if (!actor) notFound();
 
@@ -110,6 +111,7 @@ export default async function WriteNoticePage({
         terms={terms}
         today={today}
         draft={draft}
+        toGroup={typeof to === "string" && mayWriteToGroup(kinds, to) ? to : null}
         rahatReads={jevKey() !== null}
         forms={forms}
         templates={templates}

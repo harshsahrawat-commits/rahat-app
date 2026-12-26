@@ -1,0 +1,39 @@
+# Marked ready: tells the job "Promote migration" that a pull request with a
+# database change was turned from a draft into a ready one (#1866).
+#
+# Promote migration looks when a review is posted and when a check finishes.
+# A pull request that already had both when it was marked ready used to wait
+# for the next timed look, up to 24 minutes, with main held for everyone else
+# (#1857, 26 December 2026). This workflow does nothing itself: when it
+# finishes, Promote migration starts from main (its workflow_run trigger
+# lists this one by name), looks at that pull request and checks everything
+# as it always does. The timed look stays, for what this does not announce.
+#
+# It cannot tell the job directly: a pull request's own run uses the pull
+# request's copy of this file, so it must not hold the database password, and
+# GitHub blocks pull_request_target by default in public repositories. That is
+# also why it holds no permission, no secret and no checkout.
+#
+# It is not one of main's required checks (.github/rulesets/main.json).
+
+name: Marked ready
+
+on:
+  pull_request:
+    branches: [main]
+    types: [ready_for_review]
+    paths:
+      - supabase/migrations/**
+
+permissions: {}
+
+jobs:
+  marked-ready:
+    name: Marked ready
+    # Promote migration does not run while the repository is private either.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Say that the pull request is ready
+        run: echo "Promote migration looks at this pull request next."

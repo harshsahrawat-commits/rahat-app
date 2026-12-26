@@ -98,7 +98,7 @@ export const PARENT_COPY = {
       `Check ${labels.join(", ")} and change what is wrong first. When every detail below is right, confirm them.`,
     checksHeading: "To check",
     confirmNow: "Confirm",
-    askedFor: "The school asked for: ",
+    askedFor: "Needed for: ",
     intro: "These are yours to keep right. A change applies when you save it, and the school sees it at once.",
     introAfterLastDay: "You can read these details. They can't be changed after the last day.",
     address: "Address",
@@ -184,6 +184,8 @@ export const PARENT_COPY = {
     intro: "What the school has sent your family in the last year, newest first. Open one to read it.",
     none: "The school hasn't sent your family a notice in the last year.",
     withdrawn: "Withdrawn",
+    /** A notice its sender closed after its deadline before the family did it (should-have a46). */
+    closed: "Closed",
   },
   fees: {
     /** A row in the side menu once a child's school keeps fees in Rahat (docs/fees.md, part 6). */
@@ -391,6 +393,12 @@ export const PARENT_COPY = {
     },
   },
 
+  /** A child's homework (HomeworkSection.tsx); the lines under each piece are lib/homework/by-day.ts. */
+  homework: {
+    heading: "Homework",
+    none: (first: string) => `Nothing is due. What ${first}'s teachers set shows here with the day it is due.`,
+  },
+
   /** A child's remarks (RemarksSection.tsx, remarks-view.ts). */
   remarks: {
     heading: "Remarks",
@@ -400,8 +408,83 @@ export const PARENT_COPY = {
     meeting: (day: string) => `Shared after the parent-teacher meeting, ${day}`,
     /** Over the remark about the child as a whole, where a subject remark names its subject. */
     whole: (first: string) => `About ${first} as a whole`,
-    /** Under each remark. */
+    /** Under each remark: "Written by Priya Sharma on 10 Dec 2026" (audit F-267: each remark with its date). */
+    by: (name: string, day: string) => `Written by ${name} on ${day}`,
+  },
+
+  /** The house, clubs and teams a child is in (GroupsSection.tsx). */
+  groups: {
+    heading: "House, clubs and teams",
+    kinds: { house: "House", club: "Club", team: "Team" },
+    post: {
+      captain: (first: string) => `${first} is captain.`,
+      vice_captain: (first: string) => `${first} is vice-captain.`,
+    },
+    /** With the teachers' names, joined where it is drawn. */
+    inCharge: (names: string) => `In charge: ${names}`,
+    /** Their own house's alone (the owner, 22 December 2026). */
+    points: (total: string) => `Points this year: ${total}`,
+  },
+
+  /** A child's visits to the medical room (MedicalRoomSection.tsx). */
+  medicalRoom: {
+    heading: "Medical room",
+    /** Also said when the nurse kept a visit from the family, so it never claims there was none. */
+    none: "No visits to show.",
+    /** Over each visit: "22 Dec 2026, 10:40 am". */
+    when: (day: string, time: string) => `${day}, ${time}`,
+    given: (what: string) => `Given: ${what}`,
+    keptBack: "The reason is not written here. Ask the school.",
+    wrong: "Written by mistake.",
     by: (name: string) => `Written by ${name}`,
+    all: "Show all",
+  },
+
+  /** Choosing one child's clubs while the school asks (ClubChoices.tsx; the owner, 22 December 2026), and the line on the child's page that leads there (GroupsSection.tsx). */
+  clubs: {
+    heading: (first: string) => `${first}'s clubs`,
+    /** By how many choices the family gives: three, or as many as there are clubs on offer. */
+    asks: [
+      () => "",
+      (first: string, day: string) => `Say by the end of ${day} if ${first} joins this club.`,
+      (_first: string, day: string) => `Give a first and a second choice by the end of ${day}.`,
+      (_first: string, day: string) => `Give a first, a second and a third choice by the end of ${day}.`,
+    ],
+    /** After it, how the places are given (whenClubsFill()). */
+    whenFull: {
+      draw: "If a club fills up, the children who chose are put in one random order, and each in turn gets the highest choice that still has a place.",
+      turns: "If a club fills up, the children take turns: one who came late in the last draw comes early in this one, and each in turn gets the highest choice that still has a place.",
+      first_come: "If a club fills up, children whose families chose first go first.",
+      school: "The school decides which child gets a place in each club.",
+    },
+    /** After "first_come". A family asked again because a club it chose is gone keeps its turn (choose_clubs()). */
+    losesTurn: "If you change your choices, your child goes behind those who chose before.",
+    keepsTurn: "Your child keeps the same turn when you choose again now.",
+    none: "The school isn't asking about clubs now.",
+    /** The heading over the clubs, for a screen reader. */
+    offered: "Clubs to choose from",
+    learns: "What children learn",
+    places: (n: number) => (n === 1 ? "1 place" : `${n} places`),
+    ranks: ["First", "Second", "Third"],
+    /** The one button when a single club is on offer. */
+    join: "Choose",
+    rankAria: (rank: string, club: string) => `${rank} choice: ${club}`,
+    joinAria: (club: string) => `Choose ${club}`,
+    yours: "Your choices",
+    notYet: "Not chosen yet",
+    noClub: "No club",
+    noClubHint: (first: string) => `Tick this if ${first} joins none of these clubs this time.`,
+    save: "Save",
+    saving: "Saving…",
+    unfinished: ["", "Choose the club, or tick No club.", "Give both choices, or tick No club.", "Give all three choices, or tick No club."],
+    saved: (day: string) => `Saved. You can change it until the end of ${day}.`,
+    chosenBy: (who: string, day: string) => `Chosen by ${who} on ${day}.`,
+    /** On the child's page while the school asks. */
+    asking: (day: string) => `Families choose clubs until the end of ${day}.`,
+    chose: (names: string) => `Your family chose ${names}.`,
+    choseNone: "Your family chose no club this time.",
+    choose: "Choose clubs",
+    change: "Change choices",
   },
 
   /** A child's documents (DocumentsSection.tsx, documents-view.ts; the documents' core, pull request 10, part c). */

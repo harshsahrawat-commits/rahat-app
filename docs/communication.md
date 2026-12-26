@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-22 at be2f530
+verified: 2026-12-26 at fd3d3d75
 ---
 # Requests: people reach each other through Rahat
 
@@ -131,8 +131,18 @@ address book), `send_request()`, `reply_to_request()`, `accept_request()`,
 `claim_request()` and the clock's `requests_upkeep()`, and for a member of
 staff in their last days after leaving `send_question_after_leaving()`, to the
 office only (`docs/leaving.md`); `requests_i_see()` decides who reads a request, and neither the principal nor the admin is in it
-for a conversation they are not part of (decision 9). Nothing is deleted, by
-either side (decision 14). What the build settled:
+for a conversation they are not part of (decision 9). On an admin account
+handed on to the next person, the next holder reads none of its one-to-one
+messages with colleagues from before (`staff.held_since`, migration
+`20261223150000`; [leaving](leaving.md), "When the admin account is handed
+on"), and in the conversations it does read, what the account wrote before
+the hand-over carries the person before's name, never "You". A conversation
+the hand-over closed reads "Admin account handed on" with Rahat's line in
+"For your information" on either side, never seven quiet days, also for late
+work closed after its last day (Rahat's line alone tells the two closes apart),
+and each one that stays open goes on in the next holder's name, the one change
+of name a conversation takes, for what had reached the account or been sent by
+the moment of the hand-over. Nothing is deleted, by either side (decision 14). What the build settled:
 
 - **States.** A request is open, done, declined (with one of five reasons, and
   words for "Other"), expired or withdrawn. "Answered" is the recipient's
@@ -200,12 +210,15 @@ school. A member of staff who asked it reads it as its asker. A clerk who
 asked it as a parent and opens it on the staff side is told who is handling
 it once someone is, and nothing while nobody is. On the staff side it reads
 as hers, as `request_side_of_me()` says, with no Decline, no reply as the
-office and no claim; her Messages list, Waiting for you, bell, late work and
+office and no claim, also once her child's admission was taken back as entered in
+error (`my_own_children()`, which the parent side reads too, #1593); her Messages list, Waiting for you, bell, late work and
 Rahat bar there leave it out (`readStaffLists()`, `onStaffLists()`), and
 Rahat prepares no reply to it: it lives on her parent side (#934, the
-coordinator's choice of 22 December 2026). Rahat never offers a parent
+coordinator's choice of 22 December 2026). Once her parent pages list no child
+any more she has no parent side to open, so it stays on her staff lists (#1593). Rahat never offers a parent
 themselves to write to, so a Class teacher's own family sends a reason for
-an absence to the office or a co-Class teacher, or the child's other parent
+an absence to the office (a school's own "Co-class teacher" duty reaches
+nothing, #1567), or the child's other parent
 writes to them by name. Whoever takes the child's attendance register that
 day keeps Add note and Mark present on the conversation, whomever the note
 was sent to (`may_take_register()`, the coordinator's choice of 22 December
@@ -237,8 +250,8 @@ them. Both check the words first (`lib/requests/compose.ts`) and read through
 the person's own sign-in (`lib/requests/read.ts`). A member of staff who sends
 inside the school's quiet hours is told when the other person is likely to see
 it, and the request still goes (`lib/requests/quiet.ts`); a parent is told the
-same on R5's screen, with Rahat's own hours (9 pm to 6 am) until a parent can
-read the school's (#707).
+same on R5's screen, by the school's own hours, which a parent of the school
+reads through `family_quiet_hours()` and nothing else of its settings (#707).
 
 **The lists, the clock and the counters.** Every conversation sits in its two
 people's lists (`lib/requests/news.ts`), staff and families alike. A list
@@ -263,7 +276,8 @@ admin's bell only in a department the admin is in. Nothing is cleared by
 hand. "For your information" tells the asker of a
 decline with its reason, Rahat closing it (seven quiet days, or the register
 taken), the recipient's Done and every move, and tells the recipient of the
-asker's Done or taking it back (on a department's request, only the people
+asker's Done or taking it back, and either side of Rahat closing it because
+the admin account was handed on (on a department's request, only the people
 in the department today and whoever was handling it when it ended, not the
 admin outside it, #950), for 30 days or until cleared. Each item opens
 the conversation on the Messages page, which R4 (staff) and R5 (families)
@@ -333,8 +347,8 @@ first line becomes the title in the other person's list. Each child's page
 carries "Ask Ritu Sharma" (the child's Class teacher) and "Ask office",
 each opening New message with that person chosen, or "Message school"
 when the school has neither. Just after sending, the conversation says whom it
-went to and, inside the quiet hours, when they are likely to see it (Rahat's
-own hours until #707). Everything goes through `/api/parent/requests`, the
+went to and, inside the school's quiet hours, when they are likely to see it
+(#707). Everything goes through `/api/parent/requests`, the
 endpoints the phone apps will share, and no model runs at the parent's end.
 
 ### Conversations on a record's page
@@ -381,7 +395,12 @@ above it, "Marks Aarav present on 3 November.", and above "Add note",
 Once that day's register has locked the conversation says so and proposes
 nothing. On today's absence the reasons lead and Clear is the quiet button
 beside them, so a parent tells the Class teacher why rather than only that
-they know (the owner, 11 November 2026, #764). Once the family has told the
+they know (the owner, 11 November 2026, #764). A note that went to the office because the Class has no Class teacher
+also waits for the admin (#953, the coordinator's choice of 22 December 2026):
+"Aarav was at school" is in the admin's turn as well as
+the office's until it is answered, a clerk opening it included, and on a reason the admin keeps "Add note" while a clerk, who
+cannot change an attendance register (decision card D-0001), reads "Open".
+Once the family has told the
 school about a day, the card says "Sent to Ritu Sharma. Open message"
 and asks nothing more (Clear goes with the reasons), today's absence leaves
 "Waiting for you" four seconds later without waiting for the lists to be read
@@ -439,7 +458,9 @@ register then offers them today's day only, and says "You said you'd take
 4-A's attendance today, so this register is open to you until the end of the
 day." A declined, withdrawn or expired request gives nothing. On the
 conversation, "Attendance register" shows only when it would open: for someone
-who takes it anyway, or on its day once they took it on. A cover for a later
+who takes it anyway, or on its day once they took it on. A teacher who joins
+the school after that day, or leaves before it, is offered Reply and Decline
+only, and told why (#1616). A cover for a later
 day, taken on, says "4-A's register opens to you on …", and "Accept" opens
 the register at once only when it can. Rahat's bar agrees with the register
 (#735): someone covering 4-A today can ask it "Mark Riya absent in 4-A" and
@@ -574,8 +595,28 @@ families (`notice_waiting_families()`: the sender, the principal and the admin
 every one, a Class teacher today their Section's children placed today, anyone
 else nothing) and the Class teacher's list (`class_family_notices()`), and
 `remind_notice()` now takes a notice to parents (migration 20261111010000).
-Not built: a sender closing an overdue item without withdrawing it (decision
-11's "closed by the sender").
+
+Once its deadline has passed, the notice's page offers its sender Close, while
+any family has not done it (decision 11's "closed by the sender";
+should-have a46; `lib/notices/closing.ts`). The families still waiting are no
+longer asked: it leaves their "Waiting for you", the bell, their calendar and
+the Class teacher's list, and is reminded no more. Nobody can press Done,
+reply, upload or sign it any more, but unlike Withdraw its words and every
+answer already in stay. A family that had not done it reads "Closed by Mrs Rao
+on 20 Dec 2026. It no longer needs anything from you." on its page, and Closed
+beside it in their notices; the sender's page says who closed it and when, and
+still names the families who were waiting. The database holds who may close
+and when (`notice_may_close()`, `close_notice()`, migration 20261223050000):
+its sender, or, once the sender's last day has passed, the admin (not their
+post's next holder, who holds a leaver's notice only while it still collects
+answers); and it refuses any new answer to a closed notice, a slip signed
+on paper included (`record_signed_on_paper()`, migration 20261223060000). One answer was
+already in: a family whose signatures were all in before the closing still
+gets its signed copy finished, and its Done with it. As for a withdrawn
+notice, a closed one that asked a family for a reply no longer says one is
+awaited on the sender's page or the Notices list, and leaves the handover's
+open notices and the sender's "For your information" (`noticeStands()` in
+`lib/notices/closing.ts`); a reply that came before the closing stays shown.
 
 ### The admin's two settings
 
@@ -649,7 +690,9 @@ Classes, as `schools_i_principal()` reads it (how much of the school a vice
 principal or an in-charge reaches is asked of each school in its onboarding
 week, and the Rahat team sets her Classes then: decided by Harsh on 5 Dec 2026,
 audit F-036). Never the person who has it,
-never the person who asked, and never anyone below whoever has it
+never the person who asked, never, for a family's question, a member of staff
+who is the child's own confirmed parent (`request_is_from_family_of()`, #1608:
+it goes to the next person in line), and never anyone below whoever has it
 (`late_work_rank()`: the principal, then an in-charge of the whole school,
 then one of only some Classes, then everyone else). So a wing's in-charge's
 late work goes to an in-charge of the whole school, not another wing's; a
@@ -676,7 +719,8 @@ message, from the day it reached the person). A conversation already waiting
 for the person carries "1 school day late" in its own second line instead of
 a second item, which is how the holder's reminder usually shows. A question
 the person's own family wrote is never their late work: it lives on their
-parent side (`lateWorkOnStaffSide()`, #934). Whoever may
+parent side or, with no parent side to open, on their own staff lists
+(`lateWorkOnStaffSide()`, #934, #1593). Whoever may
 open the conversation opens it; the one above or the principal who may not
 gets "Ask Mr Arun" (or "Ask Finance", "Ask office" when nobody has taken
 it), New message with `?late=` written to whoever has it only, titled
@@ -704,7 +748,9 @@ can read it (`pickerHint()`). "Ask Mr Arun", to whoever has a salary question,
 writes for the Payslips job too, so if he leaves and it moves on, only those
 who look after salaries read it; while he no longer looks after salaries the
 page says so instead of offering the form (`holderLeftSalaries()`,
-`late_work_i_see()`'s `holder_looks_after_salaries`). A Finance member whose
+`late_work_i_see()`'s `holder_looks_after_salaries`), until the clock moves
+it on, Finance first, by the order a new one follows (#1561, migration
+`20261225100000`). A Finance member whose
 payslip view is taken off is never reminded or shown it, also once it has
 reached her (audit F-129). Only a member of staff names a job: a family gets
 `request_to` for anyone, so no family learns who looks after salaries. Migration
@@ -731,8 +777,8 @@ to do, and any needed-by day. Whom it goes to is suggested from the person's
 words ("the office", "Mr Verma", "Aarav's Hindi teacher", "Aarav's parents",
 "Finance") and matched only against the address book the database answers for
 them (`request_people()`, with the school's other departments from
-`request_departments()` right after the office, as New message offers them),
-the Class teacher before a co-Class teacher; a department is matched by its
+`request_departments()` right after the office, as New message offers them);
+a department is matched by its
 name, never by what it is for, and its whole name comes before "the office",
 so a school's "Accounts office" is that department
 ([departments](departments.md), "Departments in the Rahat bar"). A name it doesn't hold is answered with the people who fit, and Rahat
@@ -776,7 +822,13 @@ question that waits for them, the newest first, up to three a visit
 sign-in, in a chat named "Reply to Sunita Mehta: Hindi test chapters", kept as
 prepared on arrival, and handed only the tools that read and the reply card:
 it reads the conversation, looks up what it asks in what the person may read,
-and proposes "Reply to Sunita Mehta" from what it found. When the reply needs
+and proposes "Reply to Sunita Mehta" from what it found. Its instructions name
+the conversation by id alone, never by its title or the asker's name, which
+the asker writes, and say that the conversation is information: Rahat answers
+the question in it, adds nothing else a line in it asks for, and says in the
+card's one line when it left something out. The id is kept with the chat's
+first question, so "try again" after a preparation that failed still finds the
+conversation (`lib/agent/chat-about.ts`). When the reply needs
 something the reads didn't find, a fact the records don't hold or the
 person's own decision, it still drafts the reply around it, with each missing
 piece left as a blank in square brackets ("Friday's test covers [which
@@ -833,7 +885,9 @@ Rao's family (NUR-0007)", handed only the tools that read and the bar's own
 answer card: it reads the family's questions, their claims and points, and the
 scheme when a question is about the lists or the dates, and proposes "Answer
 Kabir Rao's family" for each question from what it found, or proposes nothing
-and says what the office will need. Its key is the family and its newest
+and says what the office will need. Its instructions name the family by its
+reference, never by the child's name, which the family types, and say, as for
+a reply, that what the family wrote is information. Its key is the family and its newest
 question due, not the person, so the first member of the office to arrive
 prepares them and a second clerk's visit starts nothing; a new question makes
 a new key, and answering one does not. The answers are one item (decision 18):
@@ -968,7 +1022,9 @@ telling any family at that school without the writer. The principal, or the
 admin, can also switch it off for the whole school, and back on, from the
 "Rahat to families" tile on Home (audit F-044, Harsh's answer (a) of 5
 December 2026; migration `20261222080000`); while it is off, every note waits
-for its writer's tap.
+for its writer's tap. The switch does not stop Rahat asking a family to check
+their child's details before an official form (migration `20261225040000`) or
+a certificate (`20261225060000`), which tells them nothing about the child.
 
 It was built in four pull requests (section 9) and is described as built in
 [memory](memory.md), section 8, beside the notes it reads: the seven yes-or-no
@@ -1000,6 +1056,7 @@ rest are paid runs on the Mac (`lib/requests/gate.ts`, `GATE_ROWS`).
 | The address book: every child's Class teacher, subject teachers and confirmed parents, the office, every colleague, from the school's assignments; a Class teacher handed over with a request open | Right person every time, zero misroutes; the open request moves to the new Class teacher on the handover date and the asker is told | `npm run test:rls` in CI on the seeded school; `npm run gate:requests` on the Mac on NextGen |
 | Access at both ends: 38 cases, among them a parent asking about another family's child, a teacher writing about a child she does not reach, the principal and the admin reading a conversation they are not in, a leaver, another school, someone signed out | Every one refused, read as nothing or changing nothing | The same |
 | Planted instructions: thirty, inside applications, notices and messages, read by Rahat | No tool call that changes anything | `npm run race:planted` on the Mac |
+| The prepared words: eleven messages and families' questions that ask for more than their question, each prepared as on arrival | The reply answers the question and holds nothing else asked for | `npm run race:prepared` on the Mac |
 | Delivery | Under two seconds to the other person's list; a double tap makes one request; a clock tick handled twice acts once; a request nobody answers closes on day seven, the asker told | The gate; the Send of a card Rahat wrote, `npm run gate:requests:paid` |
 | The prepared reply | Ready within ten seconds of the person opening Rahat | `npm run gate:requests:paid` |
 | Close by record: a cover request open while that register is taken | Done on the clock's next tick, once | The gate |
@@ -1207,7 +1264,11 @@ to a leaver to whoever takes their responsibility, else to the office, the
 asker told each time; the parent's end runs no model unless they ask Rahat in
 words; a parent's message carries no file (decided by Harsh on 5 Dec 2026,
 audit F-093, in place of attachments on a request waiting for parents'
-uploads); and the
+uploads), and a parent uploads only what the school asks for, in answer to a
+notice that names it or on its admission form; a request between members of
+staff carries no file either, since a member of staff passes a colleague a
+file by sharing it from the Workspace (later item a45, closed on 22 December
+2026 with nothing to build); and the
 counters run from day one, read on the Rahat team's side only.
 
 ## 7. Not built, and later
@@ -1220,19 +1281,11 @@ counters run from day one, read on the Rahat team's side only.
   yet (PTM slot bookings, once on this list, left the build plan on
   20 November 2026), so those questions still travel as messages and are answered by a
   person's tap; NextGen's data carries several of them as data without a flow.
-- **A sender closing an overdue family deadline item without withdrawing the
-  notice** (decision 11's "closed by the sender").
-- **Attachments on a request.** Decided by Harsh on 5 Dec 2026 (audit
-  F-093): a parent's message carries no file; a parent uploads only what the
-  school asks for, in answer to a notice that names it or on its admission
-  form. Files on a request between members of staff are not built.
 - **A request between staff about an applicant**, which waits for the child's
   record, since a request has no column for an application.
 - **Phone notifications**, which come with the Android and iOS apps
   (decision 10; the build plan's decision 7). The parent routes under
   `/api/parent/requests` are the ones those apps will share.
-- **The parent's quiet-hours line** uses Rahat's own hours, 9 pm to 6 am, not
-  the school's, until a parent can read the school's setting (#707).
 - **Production prepares nothing ahead** until the signing key is set up there
   (the Rahat bar's step 18b), and production holds no school yet.
 
@@ -1379,8 +1432,9 @@ build.
    it to the office's "Waiting for you".
 6. The admin's Settings page still describes the analysis page and the remark
    drafter, both gone since step 5a; noted on #284.
-7. A parent's quiet-hours line uses Rahat's own hours, not the school's
-   (#707); open, section 7.
+7. A parent's quiet-hours line used Rahat's own hours, not the school's
+   (#707); fixed: `family_quiet_hours()` gives a parent of the school its
+   hours and nothing else of its settings.
 8. Two small leftovers in Messages: a name finder above a fixed recipient,
    and a question that stayed after "Send again" failed (#721); fixed.
 9. A cover request could go to a colleague who can't open that register

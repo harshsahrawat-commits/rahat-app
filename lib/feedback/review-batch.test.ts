@@ -8,7 +8,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 const { batches, clients, MockAPIError } = vi.hoisted(() => {
-  class MockAPIError extends Error {}
+  class MockAPIError extends Error {
+    constructor(
+      message: string,
+      readonly status?: number,
+    ) {
+      super(message);
+    }
+  }
   return { batches: { create: vi.fn(), retrieve: vi.fn(), cancel: vi.fn(), results: vi.fn() }, clients: [] as unknown[], MockAPIError };
 });
 vi.mock("@anthropic-ai/sdk", () => {
@@ -24,6 +31,7 @@ vi.mock("@anthropic-ai/sdk", () => {
 
 import { MAX_CASE_TOKENS } from "@/lib/adapting/night";
 import { FEEDBACK_REVIEW_MODEL } from "@/lib/ai-models";
+import { takeClaudeRefusals } from "@/lib/claude-credit";
 import { collectReview, startReview } from "./review-batch";
 import { reviewParams, type FeedbackReview, type ReviewAnswer } from "./review";
 
@@ -69,7 +77,7 @@ describe("sending a fortnight's feedback to the model", () => {
     expect(requests).toEqual([{ custom_id: "review-2026-12-12", params: reviewParams(REVIEW) }]);
     expect(requests[0].params.model).toBe(FEEDBACK_REVIEW_MODEL);
     // Never sent again by the client itself: a create whose reply was lost may already have made the batch.
-    expect(clients.at(-1)).toEqual({ maxRetries: 0 });
+    expect(clients.at(-1)).toMatchObject({ maxRetries: 0 });
   });
 
   it("nothing is sent or paid for in a fortnight with no feedback, one too long to read, without a model key, or under a name the model's service would refuse", async () => {
@@ -86,6 +94,51 @@ describe("sending a fortnight's feedback to the model", () => {
   it("when the batch cannot be sent, the clock is told it failed instead of Rahat stopping with an error", async () => {
     batches.create.mockRejectedValue(new MockAPIError("overloaded"));
     expect(await startReview("review-1", REVIEW)).toEqual({ ok: false, reason: "failed" });
+  });
+
+  it("when Claude answered that it could not take the batch (no credit, a bad key, too many calls, overloaded), the review waits; a lost reply or a refused request does not", async () => {
+    for (const [status, words] of [[400, "Your credit balance is too low to access the Anthropic API."], [401, "invalid x-api-key"], [429, "slow down"], [529, "Overloaded"]] as const) {
+      batches.create.mockRejectedValue(new MockAPIError(words, status));
+      expect(await startReview("review-1", REVIEW)).toEqual({ ok: false, reason: "waiting" });
+    }
+    // The batch may have been made: sending again could be paid for twice, so it counts.
+    for (const status of [500, 504]) {
+      batches.create.mockRejectedValue(new MockAPIError("Internal server error", status));
+      expect(await startReview("review-1", REVIEW)).toEqual({ ok: false, reason: "failed" });
+    }
+    batches.create.mockRejectedValue(new MockAPIError("Connection error."));
+    expect(await startReview("review-1", REVIEW)).toEqual({ ok: false, reason: "failed" });
+    batches.create.mockRejectedValue(new MockAPIError("requests.0.params: invalid", 400));
+    expect(await startReview("review-1", REVIEW)).toEqual({ ok: false, reason: "failed" });
+  });
+});
+
+describe("no credit left at Anthropic", () => {
+  it("counts a call Claude refused for want of credit, so the clock emails the Rahat team, on sending the batch and on reading it (#1812)", async () => {
+    const noCredit = Object.assign(new MockAPIError("Your credit balance is too low to access the Anthropic API."), { status: 400 });
+    takeClaudeRefusals();
+    batches.create.mockRejectedValue(noCredit);
+    await startReview("review-1", REVIEW);
+    expect(takeClaudeRefusals()).toEqual({ credit: 1, setup: 0 });
+    batches.retrieve.mockRejectedValue(noCredit);
+    await collectReview("msgbatch_1", "review-1", REVIEW, false);
+    expect(takeClaudeRefusals()).toEqual({ credit: 1, setup: 0 });
+  });
+
+  it("a review Anthropic no longer knows, say because the key now belongs to a new account, is not reported to the Rahat team as a refused key, while a refused key still is (#1812)", async () => {
+    const unknown = Object.assign(new MockAPIError("not_found_error"), { status: 404 });
+    takeClaudeRefusals();
+    batches.retrieve.mockRejectedValue(unknown);
+    expect(await collectReview("msgbatch_1", "review-1", REVIEW, false)).toEqual({ state: "failed", reason: "failed" });
+    expect(takeClaudeRefusals()).toEqual({ credit: 0, setup: 0 });
+    // The key itself refused on the same look still counts.
+    batches.retrieve.mockRejectedValue(Object.assign(new MockAPIError("invalid x-api-key"), { status: 401 }));
+    await collectReview("msgbatch_1", "review-1", REVIEW, false);
+    expect(takeClaudeRefusals()).toEqual({ credit: 0, setup: 1 });
+    // Sending names the model, so not found there is a model the key may not use.
+    batches.create.mockRejectedValue(unknown);
+    await startReview("review-1", REVIEW);
+    expect(takeClaudeRefusals()).toEqual({ credit: 0, setup: 1 });
   });
 });
 

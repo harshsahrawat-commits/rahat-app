@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-12-22 at 22910adb
+verified: 2026-12-26 at 9f28bdc1
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -1077,7 +1077,19 @@ teacher, and is Finance switched on with someone in it who can sign in
   parents and the Rahat team read none of it, and nothing is deleted. Lines
   are added only by applying the plan.
 - **A school skill can come from the plan**: `rahat_skills.origin` takes
-  `onboarding` beside `asked` and `pattern`.
+  `onboarding` beside `asked` and `pattern`. It may belong to a line of
+  School rules (`rahat_skills.rulebook_id`, migration `20261224110000`), one
+  skill in use for a line. Whoever reads the line then reads the skill, by
+  the rulebook's own read rule: "Cash counting", made from a line for the
+  office, is a skill Mrs Das (office) can use and Mr Dev (teacher) never
+  sees. While the admin has the line taken out, the skill is the admin's alone
+  to read, as the line is: it still holds its name, so the admin finds it and
+  can stop it. It returns to the others when the line is put back in.
+- **A procedure's name and steps** are `procedure_name` and
+  `procedure_steps` (one step a line) on its finding (`case_findings`, the
+  same migration), only while the finding is sorted as written down: sorting
+  it as something else empties both, and rewording it keeps them. No screen
+  writes them and applying makes no skill from them yet.
 
 **As built (A12, part 2, 28 November 2026): applying, on a database on this
 machine.** No database change. The plain rules are `lib/adapting/apply.ts`;
@@ -1426,9 +1438,9 @@ The build, in order:
 | # | Pull request | Database |
 | --- | --- | --- |
 | F1 | Built (below). The row and the page for staff and parents, the thank-you, the person's own list, and the Rahat team's list of each school's feedback | Yes |
-| F1b | A screenshot or photo with a piece of feedback | Maybe (its storage rules) |
+| F1b | A picture of the screen with a piece of feedback, as Harsh decided on 22 December 2026 (option A): Rahat attaches a picture of what the person sees, who looks at it first and can remove it before sending. Only the sender and the Rahat team open it. Its database part is built (below); its screens come next | Yes (`20261225050000`) |
 | F2 | Built (below). The fortnightly review: the clock, alike pieces grouped across schools with the library check (A17), the team's review screen, and its answer for each group: Rahat already does this, it is a setting, build it for this school, build it for every school (A16's answers), about the school and not Rahat, or not planned. A group the team chooses to build becomes a GitHub issue. The model for the grouping is a proposal to test with the owner: Opus 5.5 at high, by batch, as the nightly run uses. Its thinking is built ahead of the slot (N11, below) | Yes |
-| F3 | Hearing back, as Harsh decided on 5 December 2026 (audit F-285): no reply to each person about their piece. The team turns the feedback into a plan and proposes it to the school's chosen decision maker; once the school's yes is given and the change is built, tested and released (as a beta or a full version), every user at that school is told "These are the new updates in Rahat", with a short thank-you to the people whose feedback asked for it. Not built yet | Not expected |
+| F3 | Hearing back, as Harsh decided on 5 December 2026 (audit F-285): no reply to each person about their piece. The team turns the feedback into a plan and proposes it to the school's chosen decision maker; once the school's yes is given and the change is built, tested and released (as a beta or a full version), every user at that school is told "These are the new updates in Rahat", with a short thank-you to the people whose feedback asked for it. The database parts of the update and of the thank-you are built (below); the screens of both come next | Yes, two (`20261224130000`, `20261224140000`) |
 | Later | "I have an idea" from the Rahat bar. Feedback by email to Rahat's address is not planned: feedback comes through the "Feedback and ideas" row (Harsh, 5 December 2026, audit F-183) | No |
 
 **As built (F1, 28 November 2026).** Migration
@@ -1461,6 +1473,28 @@ than inside a case, because it arrives after go-live, when a case may never
 have been opened; F2 brings it beside the interview answers in the school's
 own Supermemory space (section 5.7). The thank-you promises only what is
 built: the team reads everything every two weeks. Hearing back comes with F3.
+
+**As built (F1b, the database part, 22 December 2026).** Migration
+`20261225050000_feedback_carries_a_picture.sql` adds the private bucket
+`feedback-pictures` (JPEG only, 2 MB a picture, no policy, so only Rahat's
+server reaches the bytes) and `feedback_pictures`, one row a picture and one
+picture a piece, never changed but for the marks its erasing leaves. The words
+go first, through `send_feedback()` as before, so a picture that fails never
+loses them; then the server stores the picture, and
+`record_feedback_picture()` puts it on the piece its own sender sent within
+the hour. A picture can show children's names, so it opens for exactly the
+people who read the words on a page today: `feedback_pictures_to_open()`
+answers the Rahat team, and the sender while they are still on the school's
+staff or a parent of a child still there, and nobody else at the school, the
+admin and the principal included, nor the next holder of an admin account
+handed on after it was sent. The app says how many days a picture is kept
+and the row holds its last day, so changing the number needs no migration and
+keeps what earlier senders were told. From the day after, Rahat's clock erases
+the bytes (`claim_old_feedback_pictures()`, `feedback_pictures_erased()`), and
+a day after they arrived it removes bytes no row names
+(`unrecorded_feedback_pictures()`); the words stay. Its reverse is
+`supabase/reverse/20261225050000_feedback_carries_a_picture.sql`, and
+`docs/operations.md`, "The feedback pictures bucket", holds the runbook.
 
 **F2's thinking, built ahead of the slot (N11, 28 November 2026).**
 `lib/feedback/review.ts` reads a fortnight's pieces from every school, the
@@ -1511,7 +1545,8 @@ reads) and `feedback_review_save()` (one review's groups in one go: a piece
 the review did not read, or a group no longer open, is left out, and a new
 group left with no piece is not kept). Rahat's clock runs it each hour
 (`lib/feedback/clock.ts`; `docs/operations.md`, "Rahat's clock"). A review
-that came back unanswered is sent again as a new batch, three times at most,
+that came back unanswered is sent again as a new batch, three times at most
+(an hour when Claude could not take it is not counted, for fourteen days),
 rather than asked directly, so it always costs the batch price. Its reverse
 is `supabase/reverse/20261202150000_feedback_review.sql`.
 
@@ -1528,6 +1563,49 @@ functions `team_feedback_reviews()`, `team_feedback_review()`,
 `team_feedback_answer()`, `team_feedback_issue()` and `team_feedback_place()`
 refuse anyone else, and every change goes through
 `app/actions/feedback-review.ts`.
+
+**As built (F3, the update's database part, 22 December 2026; later lane
+L-D, a94).** Migration `20261224130000_new_updates_in_rahat.sql` adds
+`rahat_updates`: one row per update the Rahat team releases for one school,
+with a short title, its words, whether it is a beta or a proper version
+(Harsh: "as beta or a proper version"), and who at the school reads it. Who
+reads it is everyone by default; the team may narrow one update to the staff
+or to the families when the change touches only them (the coordinator's
+settling of 22 December 2026, which Harsh can change: it is one column whose
+default is everyone). Nobody holds a right on the table, and a released row is
+never changed. `team_release_update()` releases one (a second press with the
+same key finds the first), `team_rahat_updates()` lists a school's for the
+team, and `my_rahat_updates(school, side)` gives a member of the school's
+staff today (the staff side) or a parent who has said yes to a child still at
+the school (the parent side) the updates for that side, newest first; someone
+who has left, whose child has left, or who has not said yes reads none. The
+school's approval of the plan behind an update is not part of it: a change
+that came through Fit my school is approved there, and otherwise the team
+arranges it with the school. Its reverse is
+`supabase/reverse/20261224130000_new_updates_in_rahat.sql`.
+
+**As built (F3, the thank-you's database part, 22 December 2026; later lane
+L-D, b68).** Migration `20261224140000_thanks_for_feedback_in_updates.sql`
+adds `rahat_update_thanks`: which groups of feedback (the fortnightly review's
+`feedback_groups`, F2) each update answers, written once and never changed;
+nobody holds a right on it. `team_thank_for_update()` links one group to one
+update, only a group the team chose to build, for that school or for every
+school, with somebody to thank at the update's school; linking it again keeps
+one link. `team_update_feedback()` gives the team, for one update, the groups
+it may link and those it linked, each with how many people at the school it
+thanks, never who they are or what they wrote. Whom it thanks is one rule for
+all three (`rahat_update_thanks_whom()`): those who sent a piece in the group
+before the update was released, because a group stays open and the next review
+may add to it, and who read that update on the side they sent it from.
+`my_rahat_update_thanks(school, side)` gives the signed-in person the updates
+they read on that side (as `my_rahat_updates()` decides) that answer feedback
+they sent from that side at that school, so that person alone reads "Thank
+you: your feedback asked for this" on it. Someone who has left, whose child
+has left, or for whose side the update is not meant is thanked for nothing,
+and feedback sent from another school thanks nobody here. Somebody removed
+from the school by mistake and added again with the same sign-in reads the
+update and is thanked like anyone who never left. Its reverse is
+`supabase/reverse/20261224140000_thanks_for_feedback_in_updates.sql`.
 
 ### 5.9 A real school on the live system
 
@@ -1604,8 +1682,8 @@ pass US$10 waits for the owner's yes.
 
 ## 8. The pull requests, in order
 
-"Database" marks a pull request that carries a migration; one database change
-is in flight at a time. Every pull request that carries a migration (A1, A6,
+"Database" marks a pull request that carries a migration; one database push is
+in flight at a time, a single change or one group of up to five. Every pull request that carries a migration (A1, A6,
 A9, A12, A13, A16, A17, F1 and F2) is sensitive under [the review rules](code-review.md),
 and so is A10, whose public webhook decides which school's case an outside
 email enters. Each of these runs on a careful thread and gets the security

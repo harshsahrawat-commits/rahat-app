@@ -40,6 +40,7 @@ export const requestRow = (id: string, over: Record<string, unknown> = {}) => ({
   asker_name: "A parent",
   asker_staff_id: null,
   asker_student_id: null,
+  about_pay: false,
   about_student_id: null,
   about_section_id: null,
   about_on: null,
@@ -108,29 +109,33 @@ export const IYER_LATE = [lateRow("r-own", "Aarav's bus pass", "Lata Iyer"), lat
 /**
  * Mrs Iyer's school, signed in as her: `children` are the children the
  * database says are hers, Aarav unless the test makes her a clerk who is
- * no parent here; `late` is what late_work_i_see() finds; `closed` are the
+ * no parent here, `offRecord` for one whose record was taken back (#1593);
+ * `late` is what late_work_i_see() finds; `closed` are the
  * closed conversations the person reads, each with whom it went to.
  */
 export function iyerSchool(
-  children: readonly string[] = [AARAV],
+  children: readonly (string | { offRecord: string })[] = [AARAV],
   late: readonly unknown[] = IYER_LATE,
   closed: readonly { request: ReturnType<typeof requestRow>; to: Parameters<typeof recipientRow>[1] }[] = [],
+  /** Open conversations sent to the office beside IYER_REQUESTS, each already taken by a clerk. */
+  taken: readonly ReturnType<typeof requestRow>[] = [],
 ) {
+  const open = [...IYER_REQUESTS, ...taken];
   const toOf = (id: string) => closed.find((c) => c.request.id === id)?.to;
   return createMockSupabase({
     user: { id: "u-iyer" },
     responses: {
-      "rpc.parent_children_display": { data: children.map((student_id) => ({ student_id, class_label: "3-A" })) },
+      "rpc.my_own_children": { data: children.map((c) => (typeof c === "string" ? { student_id: c, on_parent_side: true } : { student_id: c.offRecord, on_parent_side: false })) },
       "staff.select": { data: { id: IYER } },
       "requests.select": (chain) => {
         const id = filteredOn(chain, "id");
-        if (id !== undefined) return { data: [...IYER_REQUESTS, ...closed.map((c) => c.request)].find((r) => r.id === id) ?? null };
-        return { data: filteredOn(chain, "state") === "open" ? IYER_REQUESTS : closed.map((c) => c.request) };
+        if (id !== undefined) return { data: [...open, ...closed.map((c) => c.request)].find((r) => r.id === id) ?? null };
+        return { data: filteredOn(chain, "state") === "open" ? open : closed.map((c) => c.request) };
       },
       "request_recipients.select": (chain) => {
         const id = filteredOn(chain, "request_id");
         if (id !== undefined) return { data: recipientRow(id as string, toOf(id as string)) };
-        return { data: [...IYER_REQUESTS.map((r) => recipientRow(r.id)), ...closed.map((c) => recipientRow(c.request.id, c.to))] };
+        return { data: [...open.map((r) => ({ ...recipientRow(r.id), claimed_by: taken.includes(r) ? "staff-a-clerk" : null })), ...closed.map((c) => recipientRow(c.request.id, c.to))] };
       },
       "request_messages.select": { data: [] },
       "students.select": { data: [{ id: AARAV, full_name: "Aarav Iyer" }, { id: RIYA, full_name: "Riya Shah" }] },

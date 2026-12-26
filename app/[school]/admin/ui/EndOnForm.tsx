@@ -114,12 +114,14 @@ export default function EndOnForm({
           width={WIDTH.date}
           frameClassName="w-full sm:w-auto"
         />
-        <PrimaryButton type="submit" busy={action.pending}>
-          {action.pending ? pendingLabel : confirmLabel}
-        </PrimaryButton>
-        <TextButton type="button" onClick={cancel}>
-          {cancelLabel}
-        </TextButton>
+        <div className="flex items-center gap-x-3">
+          <PrimaryButton type="submit" busy={action.pending}>
+            {action.pending ? pendingLabel : confirmLabel}
+          </PrimaryButton>
+          <TextButton type="button" onClick={cancel}>
+            {cancelLabel}
+          </TextButton>
+        </div>
       </div>
       <FormMessage />
     </form>

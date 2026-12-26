@@ -174,6 +174,14 @@ describe("the race's harness", () => {
     const byJev = await askOne({ ...ABSENT, words: "Open the register for 4A." }, contestant("jev-model"), jevSeat.seat, ticking(), true);
     expect(byJev).toMatchObject({ went: { title: "Attendance" }, jevCalls: 0 });
     expect(jevSeat.jev.asked).toEqual([]);
+    // Rahat's own "Which Section?" is its whole answer: its buttons, and no model (#1583).
+    const links = [
+      { href: "/dev-school/sections/s-4a/attendance", title: "4-A register" },
+      { href: "/dev-school/sections/s-8b/attendance", title: "8-B register" },
+    ];
+    const choosing = seat().seat;
+    const asked = await askOne({ ...ABSENT, words: "Rahat, open the register." }, contestant("sonnet-medium"), { ...choosing, deps: { ...choosing.deps, pages: async () => ({ ask: "Which Section?", links }) } }, ticking(), true);
+    expect(asked).toMatchObject({ outcome: "done", went: null, links, text: "Which Section?", modelCalls: 0, costUsd: 0 });
     // The race itself keeps neither.
     const raced = await askOne(ABSENT, contestant("sonnet-medium"), seat().seat);
     expect(raced).not.toHaveProperty("went");

@@ -102,6 +102,7 @@ describe("screenNeeds", () => {
     expect(screenNeeds("/fit")).toBe("isAdmin");
     expect(screenNeeds("/admissions/entry-level/claims")).toBe("runsAdmissions");
     expect(screenNeeds("/students/admit")).toBe("runsAdmissions");
+    expect(screenNeeds("/students/board-registration")).toBe("registersBoard");
     expect(screenNeeds("/your-class")).toBe("isClassTeacher");
     expect(screenNeeds("/classes")).toBe("seesClasses");
     expect(screenNeeds("/classes/sections/[sectionId]")).toBe("seesClasses");
@@ -111,6 +112,8 @@ describe("screenNeeds", () => {
     expect(screenNeeds("/notices")).toBe("writesNotices");
     expect(screenNeeds("/salaries")).toBe("looksAfterSalaries");
     expect(screenNeeds("/salaries/[month]/[staffId]")).toBe("looksAfterSalaries");
+    expect(screenNeeds("/transport")).toBe("keepsTransport");
+    expect(screenNeeds("/transport/buses/[busId]")).toBe("keepsTransport");
     expect(screenNeeds("/cover")).toBe("arrangesCover");
     // My pay is everyone's own.
     expect(screenNeeds("/pay")).toBeNull();
@@ -126,13 +129,17 @@ describe("reachesScreen", () => {
   const nobody = {
     isAdmin: false,
     runsAdmissions: false,
+    registersBoard: false,
     isClassTeacher: false,
     seesClasses: false,
     usesMarks: false,
+    setsHomework: false,
     writesRemarks: false,
     writesNotices: false,
     looksAfterSalaries: false,
     keepsFees: false,
+    keepsTransport: false,
+    keepsLibrary: false,
     arrangesCover: false,
     entersTimetable: false,
     followsBoard: false,
@@ -154,13 +161,17 @@ describe("who is offered Pin (audit F-035; Harsh, 5 December 2026: the office re
   const office = {
     isAdmin: false,
     runsAdmissions: false,
+    registersBoard: false,
     isClassTeacher: false,
     seesClasses: false,
     usesMarks: false,
+    setsHomework: false,
     writesRemarks: false,
     writesNotices: true,
     looksAfterSalaries: false,
     keepsFees: false,
+    keepsTransport: false,
+    keepsLibrary: false,
     arrangesCover: false,
     entersTimetable: false,
     followsBoard: false,
@@ -229,19 +240,32 @@ describe("the pages Quick links can name", () => {
     // staff member's page (the memory page plan, P2) is reached from People in the side menu, My details and
     // School set-up; Quick links has no way yet to name the person a pinned one is about, so it is not pinned.
     // One child's attendance is reached from an attendance line on that child's page and names the line (?line=),
-    // so, like the attendance letter, it is not pinned (Harsh, 16 December 2026).
+    // so, like the attendance letter, it is not pinned (Harsh, 16 December 2026). The page of a house, a club or a
+    // team, and the one that chooses its children, are named by the group in their address, which a Quick link has
+    // no way yet to hold; the teacher in charge opens it from "Your responsibilities" on her home page, the admin
+    // from School set-up.
+    // A bus's page is reached from Transport, which pins and lists every bus and route and opens the list of every
+    // change. Its Upload sheet page is for the week a school joins, and opens from there too. Bus changes is one day's
+    // changes, named by the day in its address (?on=), and is reached from "For your information" that day.
+    // Your bus is the driver's and the marshal's, who have no side menu; a teacher put on a bus has it only for those
+    // days (Harsh, 22 December 2026).
+    // One piece of homework is changed or deleted and done with; Homework, which pins, lists them all.
     expect(unpinnable).toEqual([
       "/",
       "/[...rest]",
       "/admin/[area]",
       "/admin/documents/report-cards/[stage]",
       "/admin/documents/school-documents/[layoutId]",
+      "/bus-changes",
       "/calendar/meeting/[meetingId]",
       "/classes/attendance-rules/[ruleId]",
       "/classes/sections/[sectionId]/analytics/subjects/[subjectId]",
       "/classes/sections/[sectionId]/analytics/tests/[testId]",
+      "/clubs/[studentGroupId]",
+      "/clubs/[studentGroupId]/children",
       "/cover/month",
       "/handover/[staffId]",
+      "/homework/[homeworkId]",
       "/leave/plan",
       "/messages/[requestId]",
       "/pay/[month]",
@@ -251,7 +275,15 @@ describe("the pages Quick links can name", () => {
       "/staff/[staffId]",
       "/students/[studentId]/attendance",
       "/students/[studentId]/attendance-letter",
+      "/transport/buses/[busId]",
+      "/transport/changes",
+      "/transport/children",
+      "/transport/children/[studentId]",
+      "/transport/routes/[routeId]",
+      "/transport/routes/[routeId]/list",
+      "/transport/upload",
       "/workspace/[documentId]",
+      "/your-bus",
       "/your-time",
       "/your-time/messages/[requestId]",
       "/your-time/pay/[month]",

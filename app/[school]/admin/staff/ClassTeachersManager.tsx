@@ -49,6 +49,8 @@ export type ResponsibilityView = {
   className: string | null;
   subjectId: string | null;
   subjectName: string | null;
+  /** The house, club or team it is for: "Chess Club". */
+  studentGroupName: string | null;
   from: string;
   to: string | null;
 };

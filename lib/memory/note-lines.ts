@@ -27,6 +27,7 @@ import Anthropic, { AnthropicError, APIError } from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { MODEL_PRICES, NOTE_LINES_EFFORT, NOTE_LINES_MODEL } from "@/lib/ai-models";
+import { claudeFetch } from "@/lib/claude-credit";
 
 /** A note on a child's record, as the reader reads it. */
 export type NoteForLines = {
@@ -200,7 +201,7 @@ export type NoteLinesClaude = {
 export class UnreadableLines extends Error {}
 
 /** A minute for one note, and one retry: the clock's run must end well inside its time. */
-const noteLinesClient = () => new Anthropic({ timeout: 60_000, maxRetries: 1 }) as unknown as NoteLinesClaude;
+const noteLinesClient = () => new Anthropic({ timeout: 60_000, maxRetries: 1, fetch: claudeFetch }) as unknown as NoteLinesClaude;
 
 export function claudeNoteLines(client: NoteLinesClaude = noteLinesClient()): NoteLinesReader {
   return {

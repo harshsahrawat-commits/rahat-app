@@ -32,6 +32,12 @@ describe("Remind staff (5), on a notice to staff", () => {
     expect(remindableCount(notice({ done: 23 }))).toBe(0);
   });
 
+  // Decision 11: a deadline item closed by its sender is reminded no more (should-have a46).
+  it("is not offered once its sender closed it after the deadline, and the database's refusal says so", () => {
+    expect(remindableCount(notice({ closedAt: "2026-11-15T05:00:00Z" }))).toBe(0);
+    expect(REMINDER_REFUSALS.notice_closed).toBe(REMINDER_WORDS.errors.closed);
+  });
+
   // Found in the browser check of the signing tail (12 November 2026, #792).
   it("says who hasn't when one is left, and who haven't for more", () => {
     expect(REMINDER_WORDS.button(5)).toBe("Remind staff (5)");
@@ -52,7 +58,7 @@ describe("Remind families (4), on a notice to parents (decision 11)", () => {
 
   it("is offered to the sender of a notice to parents with a deadline, counting the families not done that have a parent on Rahat", () => {
     expect(remindableCount(toFamilies())).toBe(4);
-    for (const audience of ["classes", "section", "group", "child"]) expect(remindableCount(toFamilies({ audience })), audience).toBe(4);
+    for (const audience of ["classes", "section", "group", "student_group", "child"]) expect(remindableCount(toFamilies({ audience })), audience).toBe(4);
     expect(toParents("section")).toBe(true);
     expect(toParents("staff")).toBe(false);
   });

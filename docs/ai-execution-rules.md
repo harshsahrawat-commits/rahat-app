@@ -133,7 +133,11 @@ Rahat reads from a school's uploaded year planner, which code also checks
 ([reader](../lib/calendar/planner-reader.ts)), and the school's own report
 card or another of its documents rebuilt as a draft layout
 ([reader](../lib/documents/example-reader.ts)) and its letterhead read
-([reader](../lib/documents/letterhead-reader.ts)). One more is built and
+([reader](../lib/documents/letterhead-reader.ts)). Another writes the plan for
+a teacher's long leave, which code checks against the school's rules and
+whoever arranges substitutions applies or not
+([writer](../lib/leave/rahat-plan-writer.ts),
+[leave](leave.md#the-plan-for-a-long-leave)). One more is built and
 switched off: which child a teacher meant by a name she spoke that no child on
 her page matches, offered to her for one tap
 ([reader](../lib/speech/meant.ts), [voice](voice.md#6-a-name-rahat-could-not-place)).

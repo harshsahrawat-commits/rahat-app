@@ -15,7 +15,7 @@
 import { useState } from "react";
 import { recordWorkspaceUploads, workspaceUploadLinks } from "@/app/actions/documents";
 import { createClient } from "@/lib/supabase/client";
-import { WORKSPACE_BUCKET, uploadProblem, uploadTypeOf, type UploadType } from "@/lib/documents/rules";
+import { WORKSPACE_BUCKET, fileAs, uploadProblem, uploadTypeOf, type UploadType } from "@/lib/documents/rules";
 import { DOCUMENTS_WORDS, FILE_WORDS } from "@/lib/documents/words";
 
 export type UploadState = {
@@ -53,7 +53,8 @@ export function useUploads(school: string) {
     const arrived: { fileId: string; type: UploadType; name: string }[] = [];
     const problems: string[] = [];
     for (const [i, link] of start.value.entries()) {
-      const { file, type } = typed[i]!;
+      const { file: chosen, type } = typed[i]!;
+      const file = fileAs(chosen, type);
       try {
         const { error } = await storage.uploadToSignedUrl(link.path, link.token, file, { contentType: type });
         if (error) throw error;

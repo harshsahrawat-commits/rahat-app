@@ -1,3 +1,4 @@
+import { PREPARED_REPLY_RULES } from "./chat-about";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { RAHAT_BAR_EFFORT, RAHAT_BAR_LIGHT_MODEL, RAHAT_BAR_MODEL } from "@/lib/ai-models";
@@ -212,7 +213,75 @@ describe("Rahat's socket", () => {
     const { mem, run } = setup([{ calls: [{ name: "read_listening", input: {} }] }, { text: "Which Aarav?" }, { calls: [{ name: "read_listening", input: {} }] }, { text: "Done." }]);
     await run({ words: "Mark Aarav absent today", tools: [listening] });
     await run({ chatId: mem.chats[0].id, words: "Aarav Mehta", tools: [listening] });
-    expect(heard).toEqual([{ heard: "Mark Aarav absent today" }, { heard: "Mark Aarav absent today\nAarav Mehta" }]);
+    // With each message and whether it was typed, and Rahat's question the second answers (the review of #1636).
+    expect(heard).toEqual([
+      { heard: "Mark Aarav absent today", said: [{ words: "Mark Aarav absent today", typed: false }] },
+      {
+        heard: "Mark Aarav absent today\nAarav Mehta",
+        said: [
+          { words: "Mark Aarav absent today", typed: false },
+          { words: "Aarav Mehta", typed: false },
+        ],
+        rahatAsked: "Which Aarav?",
+      },
+    ]);
+  });
+
+  it("hands each tool this question's own words when the person typed every one of them, so a name counts as typed (#1550)", async () => {
+    const heard: unknown[] = [];
+    const listening: AnyRahatTool = {
+      name: "read_listening",
+      does: "read",
+      description: "Hears the chat.",
+      input: z.object({}),
+      run: async (_input: unknown, _signal: unknown, turn: unknown) => {
+        heard.push(turn);
+        return { output: {}, line: "Heard" };
+      },
+    };
+    const { mem, run } = setup([{ calls: [{ name: "read_listening", input: {} }] }, { text: "Which Mohammad?" }, { calls: [{ name: "read_listening", input: {} }] }, { text: "Done." }]);
+    await run({ words: "Mark Mohammad absent today", typed: false, tools: [listening] });
+    await run({ chatId: mem.chats[0].id, words: "Mohammad Ali", typed: true, tools: [listening] });
+    expect(heard).toEqual([
+      { heard: "Mark Mohammad absent today", said: [{ words: "Mark Mohammad absent today", typed: false }] },
+      {
+        heard: "Mark Mohammad absent today\nMohammad Ali",
+        typed: "Mohammad Ali",
+        said: [
+          { words: "Mark Mohammad absent today", typed: false },
+          { words: "Mohammad Ali", typed: true },
+        ],
+        rahatAsked: "Which Mohammad?",
+      },
+    ]);
+  });
+
+  it("keeps whether each of the person's messages was typed, so a name typed earlier in the chat still counts as typed when they then say \"4-A\" (the review of #1636)", async () => {
+    const heard: unknown[] = [];
+    const listening: AnyRahatTool = {
+      name: "read_listening",
+      does: "read",
+      description: "Hears the chat.",
+      input: z.object({}),
+      run: async (_input: unknown, _signal: unknown, turn: unknown) => {
+        heard.push(turn);
+        return { output: {}, line: "Heard" };
+      },
+    };
+    const { mem, run } = setup([{ text: "Which Section is Mohammad in?" }, { calls: [{ name: "read_listening", input: {} }] }, { text: "Done." }]);
+    await run({ words: "Mark Mohammad absent today", typed: true, tools: [listening] });
+    await run({ chatId: mem.chats[0].id, words: "4-A", typed: false, tools: [listening] });
+    expect(heard).toEqual([
+      {
+        heard: "Mark Mohammad absent today\n4-A",
+        said: [
+          { words: "Mark Mohammad absent today", typed: true },
+          { words: "4-A", typed: false },
+        ],
+        rahatAsked: "Which Section is Mohammad in?",
+      },
+    ]);
+    expect(mem.messages.filter((m) => m.author === "person").map((m) => m.parts)).toEqual([[{ type: "typed" }], []]);
   });
 
   it("keeps a chat on the light model for a question Haiku can take", async () => {
@@ -252,6 +321,41 @@ describe("Rahat's socket", () => {
     // Only a question read as going to a page is matched.
     await run({ words: "Is the register open?" });
     expect(asked).toHaveLength(3);
+  });
+
+  it("asks which Section, with a button to each, when a request for the register names none and Sunita (teacher) takes two, with no model and nothing recorded (#1583)", async () => {
+    const links = [
+      { href: "/dev-school/sections/s-4a/attendance", title: "4-A register" },
+      { href: "/dev-school/sections/s-8b/attendance", title: "8-B register" },
+    ];
+    const asked: [string, string | null][] = [];
+    const pages: SocketDeps["pages"] = async (words, after) => {
+      asked.push([words, after]);
+      return after ? { href: links[1].href, title: links[1].title } : { ask: "Which Section?", links };
+    };
+    const { mem, model, run } = setup([{ text: "Not asked." }], { router: false, pages });
+    expect(await run({ words: "Rahat, open the register." })).toEqual([{ type: "choice", ask: "Which Section?", links }]);
+    expect(model.doStreamCalls).toHaveLength(0);
+    expect(mem.chats).toHaveLength(0);
+    expect(mem.runs).toHaveLength(0);
+    expect(mem.messages).toHaveLength(0);
+
+    // The bar sends the request back with Sunita's spoken "eight B", and 8-B's register opens.
+    expect(await run({ words: "eight B", after: "Rahat, open the register." })).toEqual([{ type: "go", ...links[1] }]);
+    expect(asked).toEqual([
+      ["Rahat, open the register.", null],
+      ["eight B", "Rahat, open the register."],
+    ]);
+  });
+
+  it("passes on the request a second \"Which Section?\" still answers, so the bar sends it back with Sunita's (teacher) next reply (#1583)", async () => {
+    const links = [
+      { href: "/dev-school/sections/s-8b/attendance", title: "8-B register" },
+      { href: "/dev-school/sections/s-viii-b/attendance", title: "VIII-B register" },
+    ];
+    const pages: SocketDeps["pages"] = async (_words, after) => ({ ask: "Which Section?", links, about: after ?? "none" });
+    const { run } = setup([{ text: "Not asked." }], { router: false, pages });
+    expect(await run({ words: "eight B", after: "Rahat, open the register." })).toEqual([{ type: "choice", ask: "Which Section?", links, about: "Rahat, open the register." }]);
   });
 
   it("answers with the model when matching a page fails", async () => {
@@ -384,6 +488,35 @@ describe("Rahat's socket", () => {
     const away = setup([{ text: "Here is a reply." }], { pages });
     await away.run({ words: "Prepare my reply.", ahead: { ...ahead, startedBy: "while_away" } });
     expect(away.mem.runs[0]).toMatchObject({ startedBy: "while_away" });
+  });
+
+  it("tells the model again which conversation a prepared reply's chat is about, when the preparation failed and the person asks to try again", async () => {
+    const about = "eeeeeeee-0000-4000-8000-000000000001";
+    let briefed = 0;
+    const { mem, model, run } = setup([{ text: "Here is a reply." }, { text: "Nobody." }], {
+      briefing: async () => {
+        briefed += 1;
+        if (briefed === 1) throw new Error("the school could not be read");
+        return { cached: "RULES AND SCHOOL", person: "You are answering Ritu Sharma, Teacher." };
+      },
+    });
+    const ahead = { title: "Reply to Meera Iyer: Hindi test chapters", note: "Rahat is preparing this reply by itself.", startedBy: "on_arrival" as const, about };
+    await run({ words: "Prepare my reply to this message.", ahead });
+    expect(mem.runs[0].end).toMatchObject({ outcome: "failed" });
+    expect(model.doStreamCalls).toHaveLength(0);
+
+    await run({ words: "try again", chatId: mem.chats[0].id });
+    const told = String(model.doStreamCalls[0].prompt[1].content);
+    expect(told).toContain(`read_message (id ${about})`);
+    // As careful as the first time: the same rules for the reply.
+    expect(told).toContain(PREPARED_REPLY_RULES);
+    // By id alone: the title and the name are the asker's words.
+    expect(told).not.toContain("Meera");
+    expect(told).not.toContain("Hindi test");
+
+    // A chat the person started themselves is told of none.
+    await run();
+    expect(String(model.doStreamCalls[1].prompt[1].content)).toBe("You are answering Ritu Sharma, Teacher.");
   });
 
   it("tells the model which document is open on the person's screen, after their line, and asks anyway when that read fails", async () => {

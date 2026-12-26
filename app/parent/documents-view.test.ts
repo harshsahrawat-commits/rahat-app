@@ -56,6 +56,11 @@ describe("a signed form's lines", () => {
     expect(signedLine(copy())).toBe("DPS/CF/2026-27/0004 · Signed 12 Nov 2026");
   });
 
+  it("says a slip the family signed in ink was signed on paper, on the day the school recorded it in India (a80)", () => {
+    expect(signedLine(copy({ paper: true }))).toBe("DPS/CF/2026-27/0004 · Signed on paper 12 Nov 2026");
+    expect(answersLine(copy({ paper: true, answers: ["no_consent"] }))).toBe("Answer: I do not give consent");
+  });
+
   it("gives one answer, or both answers of a two-signature form in order", () => {
     expect(answersLine(copy())).toBe("Answer: I give consent");
     expect(answersLine(copy({ answers: ["consent", "no_consent"] }))).toBe("Answers: I give consent; I do not give consent");

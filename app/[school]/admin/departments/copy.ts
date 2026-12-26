@@ -7,11 +7,13 @@
  * too, so a refusal reads the same wherever it is shown.
  *
  * Nothing here promises what is not built yet. Being in a department lets a
- * person read the messages sent to it (D4), and since D5 being in Finance or
- * Medical also lets them see and record every employee's salary, or
- * every child's health information, unless the admin unticks it for them
- * (department_access_code(), migration 20261122070000); the page says both,
- * and nothing more.
+ * person read the messages sent to it (D4), and since D5 being in Finance,
+ * Medical, Transport or Library also lets them see and record every employee's
+ * salary, every child's health information, or the school's buses with every
+ * child's stop, unless the admin unticks it for them
+ * (department_access_code()). Everyone in the Office admits children and
+ * records a child leaving, with no box to untick (Harsh, 26 December 2026,
+ * migration 20261226120000). The page says these, and nothing more.
  *
  * Plain apostrophes, sentence case, no exclamation marks.
  */
@@ -20,9 +22,13 @@ import {
   DEPARTMENT_JOB_MAX,
   DEPARTMENT_NAME_MAX,
   DEPARTMENT_PURPOSE_MAX,
+  accessHasTick,
   officeInWords,
+  OFFICE_STOP_TOO,
   officeStartingSentence,
   type DepartmentAccessCode,
+  type TickedAccessCode,
+  usesModuleWords,
 } from "@/lib/school/departments";
 import { DEFAULT_TERMS, type Terms } from "@/lib/terms";
 
@@ -32,12 +38,28 @@ export type DepartmentsCopy = ReturnType<typeof departmentsCopy>;
 const ACCESS_LETS: Record<DepartmentAccessCode, string> = {
   "pay.manage": "see and record every employee's salary",
   "health.manage": "see and record every child's health information",
+  "pupils.admit": "admit children, record a child leaving and do the rest of the office's work for every child",
+  "transport.manage": "look after the school's buses and see every child's stop",
+  "library.manage": "keep the library: give, renew and take back its books",
+};
+
+/**
+ * What has to happen before a place in the department lets anyone do that:
+ * the department switched on, and for Transport and Library the school using
+ * Rahat's transport or library. Null when nothing has to. Said ahead of time, so nobody comes
+ * to see every child's stop without the admin having been told.
+ */
+const accessAwaits = (department: string, code: DepartmentAccessCode, isOn: boolean, waits: boolean): string | null => {
+  const first = [...(isOn ? [] : [`${department} is switched on`]), ...(waits ? [usesModuleWords(code)] : [])];
+  return first.length === 0 ? null : `Once ${first.join(" and ")}, being in ${isOn ? department : "it"} lets`;
 };
 
 /** The same access, named as a thing, for a member's row and its checkbox. */
-const ACCESS_THING: Record<DepartmentAccessCode, string> = {
+const ACCESS_THING: Record<TickedAccessCode, string> = {
   "pay.manage": "salaries",
   "health.manage": "health information",
+  "transport.manage": "bus lists",
+  "library.manage": "library books",
 };
 
 /** The words of the page, in the school's words for Class and Section (lib/terms.ts). */
@@ -68,11 +90,16 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       /**
        * What being in a department that carries access lets a person do (D5),
        * after the line on its messages: on a switched-on department as it is
-       * today, and on one that is off as what switching it on brings. A row
-       * says when the Staff page took it away, which wins over the department.
+       * today, and on one that is off, or whose access waits for the school
+       * to use Rahat's transport or library, as what that brings. A row says when the
+       * Staff page took it away, which wins over the department.
+       * The Office's work comes with being in it, whatever the Staff page took
+       * away, so its line says how to stop someone.
        */
-      access: (department: string, code: DepartmentAccessCode, isOn: boolean) =>
-        `${isOn ? `Being in ${department} also lets a person` : `Once ${department} is switched on, being in it lets a person`} ${ACCESS_LETS[code]}, unless you untick it for them below.`,
+      access: (department: string, code: DepartmentAccessCode, isOn: boolean, waits: boolean) =>
+        !accessHasTick(code)
+          ? `Everyone in ${officeInWords(department)} can ${ACCESS_LETS[code]}. To stop someone, end their place in it. ${OFFICE_STOP_TOO}`
+          : `${accessAwaits(department, code, isOn, waits) ?? `Being in ${department} also lets`} a person ${ACCESS_LETS[code]}, unless you untick it for them below.`,
       noMembers: "Nobody is in it yet.",
       membersLabel: (department: string) => `Who is in ${department}`,
       earlier: (n: number) => `Earlier (${n})`,
@@ -90,6 +117,8 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       leaves: (day: string) => `last day at the school ${day}`,
       joins: (day: string) => `joins the school ${day}`,
       noSignIn: "no sign-in",
+      /** In its place for a driver or a marshal (docs/transport.md). */
+      ownBus: "own bus only",
       makeHead: "Make head",
       makeHeadAria: (name: string, department: string) => `Make ${name} the head of ${department}`,
       notHead: "Remove head",
@@ -109,17 +138,22 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       removeNote: "Use this for someone put in by mistake: their place is taken off as if it was never there.",
       removed: (name: string, department: string) => `${name} removed from ${department}.`,
       /** The checkbox for the access a place carries (D5): ticked while it does. */
-      access: (code: DepartmentAccessCode) => `Sees ${ACCESS_THING[code]}`,
-      accessAria: (name: string, department: string, code: DepartmentAccessCode) =>
+      access: (code: TickedAccessCode) => `Sees ${ACCESS_THING[code]}`,
+      accessAria: (name: string, department: string, code: TickedAccessCode) =>
         `${name} sees ${ACCESS_THING[code]} through ${department}`,
       /** In the row's facts, once the admin has unticked it. */
-      noAccess: (department: string, code: DepartmentAccessCode) => `no ${ACCESS_THING[code]} through ${department}`,
+      noAccess: (department: string, code: TickedAccessCode) => `no ${ACCESS_THING[code]} through ${department}`,
       /** In the row's facts, when the Staff page took the same access away from them, which wins over the department. */
-      accessTaken: (code: DepartmentAccessCode) => `${ACCESS_THING[code]} taken away on their Staff page`,
-      accessOn: (name: string, department: string, code: DepartmentAccessCode) =>
-        `${name} sees ${ACCESS_THING[code]} through ${department} again.`,
-      accessOff: (name: string, department: string, code: DepartmentAccessCode) =>
-        `${name} no longer sees ${ACCESS_THING[code]} through ${department}. They still get its work.`,
+      accessTaken: (code: TickedAccessCode) => `${ACCESS_THING[code]} taken away on their Staff page`,
+      /** Once the box is ticked or unticked; before the school uses Rahat's transport or library, what they will see from then. */
+      accessOn: (name: string, department: string, code: TickedAccessCode, waits: boolean) =>
+        waits
+          ? `${name} will see ${ACCESS_THING[code]} through ${department} once ${usesModuleWords(code)}.`
+          : `${name} sees ${ACCESS_THING[code]} through ${department} again.`,
+      accessOff: (name: string, department: string, code: TickedAccessCode, waits: boolean) =>
+        waits
+          ? `${name} won't see ${ACCESS_THING[code]} through ${department} once ${usesModuleWords(code)}. They still get its work.`
+          : `${name} no longer sees ${ACCESS_THING[code]} through ${department}. They still get its work.`,
     },
 
     add: {
@@ -133,18 +167,16 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       added: (name: string, department: string) => `${name} is in ${department}.`,
       noStaff: "Add your staff on the Staff page first.",
       /** Under the picker when the person chosen cannot sign in (#901). */
-      noSignInNote: (name: string, department: string) =>
-        `${name} can't sign in to Rahat, so they won't see ${department}'s work, and ${department} needs someone in it who can sign in as well.`,
+      noSignInNote: (name: string, department: string, ownBus = false) =>
+        `${name} ${ownBus ? "signs in to their own bus only" : "can't sign in to Rahat"}, so they won't see ${department}'s work, and ${department} needs someone in it who can sign in as well.`,
       /**
        * Under the picker, before the tap, for a department that carries
        * access (D5): what putting this person in it lets them see.
        */
-      accessNote: (name: string, department: string, code: DepartmentAccessCode, isOn: boolean) =>
-        isOn
-          ? `Joining ${department} lets ${name} ${ACCESS_LETS[code]}.`
-          : `Once ${department} is switched on, being in it lets ${name} ${ACCESS_LETS[code]}.`,
+      accessNote: (name: string, department: string, code: DepartmentAccessCode, isOn: boolean, waits: boolean) =>
+        `${accessAwaits(department, code, isOn, waits) ?? `Joining ${accessHasTick(code) ? department : officeInWords(department)} lets`} ${name} ${ACCESS_LETS[code]}.`,
       /** The same, for someone the Staff page took that access away from, which wins over the department. */
-      accessTakenNote: (name: string, department: string, code: DepartmentAccessCode) =>
+      accessTakenNote: (name: string, department: string, code: TickedAccessCode) =>
         `Joining ${department} won't let ${name} ${ACCESS_LETS[code]}: that was taken away on their Staff page.`,
     },
 
@@ -280,6 +312,8 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       endBeforeStart: "The last day can't be before their place began.",
       notAnOption: "That isn't one of the choices.",
       noAccess: "Being in this department carries no access to untick.",
+      /** The Office's work is not ticked person by person (Harsh, 26 December 2026). */
+      officeNoTick: (office: string) => `Everyone in ${officeInWords(office)} does its work, so there is nothing to untick. To stop someone, end their place in it. ${OFFICE_STOP_TOO}`,
     },
   };
 }

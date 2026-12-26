@@ -114,7 +114,21 @@ export default async function TestPage({
         />
       ) : null}
 
-      <TestSheet slug={school} schoolId={found.actor.schoolId} voiceOn={speechIsOn()} asksNames={heardNamesEnabled()} testId={test.id} maxMarks={test.maxMarks} state={state} mine={mine} sharedBefore={correcting} rows={rows} />
+      <TestSheet
+        slug={school}
+        schoolId={found.actor.schoolId}
+        voiceOn={speechIsOn()}
+        asksNames={heardNamesEnabled()}
+        testId={test.id}
+        maxMarks={test.maxMarks}
+        state={state}
+        mine={mine}
+        sharedBefore={correcting}
+        everPublished={state !== "working" || steps.some((s) => s.step === "published")}
+        testName={test.name}
+        afterDelete={`/${school}/marks/groups/${group.id}`}
+        rows={rows}
+      />
 
       {steps.length > 0 ? (
         <div className="mt-10">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import MoveOn from "@/components/app/MoveOn";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { dayInWords } from "@/lib/school/dates";
 import { DEFAULT_TERMS } from "@/lib/terms";
@@ -42,7 +43,7 @@ export default async function HolderTimetablePage({
   const { session: asked } = await searchParams;
   const place = await timetablePlace(school);
   if (!place) notFound();
-  if (place.kind === "admin") redirect(`/${place.actor.slug}/admin/timetable`);
+  if (place.kind === "admin") return <MoveOn href={`/${place.actor.slug}/admin/timetable`} />;
   const { actor } = place;
   const { terms } = await schoolWords(actor.schoolId);
   const copy = timetableCopy(terms);

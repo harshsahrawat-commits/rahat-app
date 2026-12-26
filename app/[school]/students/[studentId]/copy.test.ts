@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ERROR_DAYS } from "@/lib/admissions/entered-in-error";
-import { emergencyRows, ERROR_COPY, familyChangeLines, joinNames, LEAVING_COPY, relationWord, SIGN_IN_COPY } from "./copy";
+import { COULDNT_REACH } from "@/lib/documents/words";
+import { lateMonthsWords } from "@/lib/fees/not-paid";
+import { formatRupees } from "@/lib/pay/payslip";
+import { emergencyRows, ERROR_COPY, familyChangeLines, joinNames, LEAVING_COPY, listNotRead, relationWord, SIGN_IN_COPY } from "./copy";
 
 describe("the words of a child's parent sign-in", () => {
   it("names relations as people say them", () => {
@@ -91,8 +94,50 @@ describe("the words of a child's leaving (#1026)", () => {
     expect(LEAVING_COPY.left("Aarav", "2026-11-29", "2026-11-29", "29 November 2026")).toBe("Aarav leaves the school on 29 November 2026.");
   });
 
+  it("tells whoever records Aarav's leaving how long his family still sees him, from the school's own days for families: 90, 30, 1 or none after the last day (#1572 review)", () => {
+    expect(LEAVING_COPY.intro("Aarav", 90)).toBe(
+      "When Aarav leaves, record the last day and why. Aarav's place ends that day; nothing is deleted, and the family still sees Aarav on Rahat for 90 days after it.",
+    );
+    expect(LEAVING_COPY.intro("Aarav", 30)).toContain("the family still sees Aarav on Rahat for 30 days after it.");
+    expect(LEAVING_COPY.intro("Aarav", 1)).toContain("the family still sees Aarav on Rahat for 1 day after it.");
+    expect(LEAVING_COPY.intro("Aarav", 0)).toBe(
+      "When Aarav leaves, record the last day and why. Aarav's place ends that day; nothing is deleted, and the family sees Aarav on Rahat up to that day only.",
+    );
+  });
+
   it("says left from the day after the last day", () => {
     expect(LEAVING_COPY.left("Aarav", "2026-11-29", "2026-11-30", "29 November 2026")).toBe("Aarav left the school on 29 November 2026.");
+  });
+});
+
+describe("what moves with a corrected last day, when it could not be read (#1871)", () => {
+  const w = LEAVING_COPY.errors;
+
+  it("the connection dropped while Rahat read what would change: the box offers to try again, and the typed day can still be saved", () => {
+    expect(listNotRead(COULDNT_REACH)).toBe(COULDNT_REACH);
+    expect(listNotRead(w.tryAgain)).toBe("Rahat couldn't read what would change just now.");
+    expect(listNotRead(w.signIn)).toBe(w.signIn);
+  });
+
+  it("a day the school can't use is not a list that could not be read: it holds Save", () => {
+    const refused = Object.entries(w).filter(([name]) => name !== "tryAgain" && name !== "signIn");
+    expect(refused.map(([name, words]) => [name, listNotRead(words)])).toEqual(refused.map(([name]) => [name, null]));
+  });
+});
+
+describe("what Accounts reads about a leaving child's fees, and the note beside a dues row (audit F-021, item d55)", () => {
+  it("Kabir still owing ₹7,000 for December reads as the Fees pages write money and months", () => {
+    expect(LEAVING_COPY.fees.owed(formatRupees(7000), lateMonthsWords(["2026-12-01"]))).toBe("Fees still owed: ₹7,000 for Dec 2026.");
+    expect(LEAVING_COPY.fees.owed(formatRupees(10500), lateMonthsWords(["2026-12-01", "2027-01-01"]))).toBe("Fees still owed: ₹10,500 for Dec 2026 to Jan 2027.");
+  });
+
+  it("a family that owes nothing reads No fees owed, and the link to the child's fees is Open fees", () => {
+    expect(LEAVING_COPY.fees.none).toBe("No fees owed.");
+    expect(LEAVING_COPY.fees.open).toBe("Open fees");
+  });
+
+  it("the note never lets a dues row carry what the family still owes (Madras High Court, 19 July 2024)", () => {
+    expect(LEAVING_COPY.tc.duesNote).toBe("This certificate asks about school dues. Never write on it what the family still owes.");
   });
 });
 

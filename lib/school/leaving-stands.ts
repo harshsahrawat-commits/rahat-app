@@ -2,7 +2,8 @@
  * The words for a member of staff's last day on their page in School set-up
  * (docs/recheck.md, "A person's last day"; #921): what still stands on them after
  * it, each with who takes it on (staff_leaving_stands(), migration
- * 20261123120000), and, when the admin moves the day later or clears it,
+ * 20261123120000; a bus left without its driver or marshal,
+ * bus_jobs_left_by(), 20261223120000), and, when the admin moves the day later or clears it,
  * what came back (staff_left_back(), the same migration).
  *
  * Each thing moves on by itself the day after their last day, by the rules
@@ -12,23 +13,35 @@
  * Pure: no Supabase, no React.
  */
 
+import type { CrewJob } from "@/lib/transport/form";
 import { dayInWords, dayWithWeekday } from "./dates";
+import type { StudentGroupKind } from "./student-groups";
+
+/** A library book someone who is leaving still has: its title, the copy's accession number, when it has one, and the day it is due. */
+export type LibraryBookItem = { kind: "book"; title: string; number: string | null; due: string };
 
 /** One thing that stands on a person after their last day, with names already read. */
 export type StandItem =
   | { kind: "substitution"; on: string; lesson: string; takers: readonly string[] }
   | { kind: "meeting"; next: string; until: string | null; title: string }
   | { kind: "leave"; person: string; from: string; to: string; takers: readonly string[] }
-  | { kind: "request"; title: string; takers: readonly string[] }
+  /** `dept`: where it goes when no person takes it on, "the office" unless a salary question goes to Finance (#1561). */
+  | { kind: "request"; title: string; takers: readonly string[]; dept?: string }
   | { kind: "handling"; title: string; dept: string }
   | { kind: "job"; title: string; dept: string; takers: readonly string[] }
   | { kind: "head"; dept: string; takers: readonly string[] }
   /** A class she teaches: handed over with Apply (to `handedTo`, from `from`), or not, when it needs a substitute arranged by `takers`. */
   | { kind: "lesson"; lesson: string; handedTo: string | null; from: string | null; takers: readonly string[] }
   | { kind: "classTeacher"; section: string; takers: readonly string[] }
+  /** A house, a club or a team in her charge; `takers` are in charge of it the day after (migration 20261223190000). */
+  | { kind: "studentGroup"; name: string; of: StudentGroupKind; takers: readonly string[] }
+  /** The bus they drive, or are the marshal of: from `from` to `to` (open when null) it has nobody, and then `after`, if anyone. */
+  | { kind: "bus"; bus: string; job: CrewJob; from: string; to: string | null; after: string | null }
   | { kind: "signature"; title: string; takers: readonly string[] }
   /** A notice of hers still collecting answers after the day; `takers` hold it besides the admin. */
   | { kind: "notice"; title: string; due: string; takers: readonly string[] }
+  /** A library book they still have (library_leaving_books(), docs/library.md). */
+  | LibraryBookItem
   /** Her working files, counted, with whom a file with no part passes to. */
   | { kind: "files"; count: number; takers: readonly string[] };
 
@@ -41,10 +54,13 @@ export const STAND_ORDER: readonly StandItem["kind"][] = [
   "handling",
   "lesson",
   "classTeacher",
+  "studentGroup",
+  "bus",
   "job",
   "head",
   "signature",
   "notice",
+  "book",
   "files",
 ];
 
@@ -101,6 +117,12 @@ export function standsHeading(name: string, leftOn: string, count: number): stri
 export const STANDS_INTRO =
   "Each moves on by itself the day after their last day. Nothing needs doing unless a line says so; moving the last day later, or clearing it, keeps them with this person.";
 
+/** A library book on either list: it never refuses the save, and stays the library's to ask for. */
+const bookLine = (item: LibraryBookItem) => ({
+  what: `“${item.title}”, ${item.number ? `library copy ${item.number}` : "a library book with no number"}, is still out, due back on ${dayOfWeek(item.due)}`,
+  then: "Nobody takes it over, so ask for it back. The last day can be saved all the same, and the book stays on the library's list until it comes back.",
+});
+
 /** One line of the list: what it is, and what happens to it after their last day. */
 export function standLine(item: StandItem): { what: string; then: string } {
   switch (item.kind) {
@@ -128,7 +150,8 @@ export function standLine(item: StandItem): { what: string; then: string } {
     case "request":
       return {
         what: `“${item.title}”, a request to them`,
-        then: item.takers.length > 0 ? `Rahat moves it to ${andNames(item.takers)} after their last day.` : "Rahat moves it to the office after their last day.",
+        then:
+          item.takers.length > 0 ? `Rahat moves it to ${andNames(item.takers)} after their last day.` : `Rahat moves it to ${item.dept ?? "the office"} after their last day.`,
       };
     case "handling":
       return {
@@ -173,6 +196,21 @@ export function standLine(item: StandItem): { what: string; then: string } {
             ? `${andNames(item.takers)} ${item.takers.length === 1 ? "is" : "are"} ${item.section}'s Class teacher after them.`
             : `${item.section} has no Class teacher after their last day: choose one, or hand it over with the plan for their notice period.`,
       };
+    case "studentGroup":
+      return {
+        what: `${item.name}, a ${item.of} they are in charge of`,
+        then:
+          item.takers.length > 0
+            ? `${andNames(item.takers)} ${item.takers.length === 1 ? "is" : "are"} in charge of it after them.`
+            : "Nobody is in charge of it after their last day: add someone in Clubs, houses and teams, in School set-up.",
+      };
+    case "bus": {
+      const days = item.to === null ? `from ${dayOfWeek(item.from)}` : item.to === item.from ? `on ${dayOfWeek(item.from)}` : `from ${dayOfWeek(item.from)} to ${dayOfWeek(item.to)}`;
+      return {
+        what: `${item.job === "driver" ? "Driver" : "Marshal"} of ${item.bus}`,
+        then: `${item.bus} has no ${item.job} ${days}: choose one on the bus's page, under Transport.${item.after ? ` After that ${item.after} is its ${item.job}.` : ""}`,
+      };
+    }
     case "signature":
       return {
         what: `“${item.title}”, waiting for their signature`,
@@ -200,21 +238,26 @@ export function standLine(item: StandItem): { what: string; then: string } {
               : `The day after their last day Rahat sends each to whoever takes the part of their work it belongs to, and any with no part to ${andNames(item.takers)}. Their diary and their chats with Rahat never pass.`
             : `Nobody is there to receive ${item.count === 1 ? "it" : "them"}: the school has no admin.`,
       };
+    case "book":
+      return bookLine(item);
   }
 }
 
 /** One thing that already depends on a child after the day being typed, with names already read. */
 export type ChildStandItem =
   | { kind: "group"; group: string }
+  /** A house, a club or a team (student_group_members, 20261223080000). */
+  | { kind: "studentGroup"; name: string; of: StudentGroupKind }
   /** A test the person may not open comes with no name or day (assessments_read). */
   | { kind: "test"; title: string | null; group: string; on: string | null }
   | { kind: "notice"; title: string; due: string }
   | { kind: "signing"; title: string }
   | { kind: "meeting"; title: string; next: string }
-  | { kind: "request"; title: string };
+  | { kind: "request"; title: string }
+  | LibraryBookItem;
 
 /** The order the child's list shows them in: what refuses the save first, then what ends, then what goes on. */
-export const CHILD_STAND_ORDER: readonly ChildStandItem["kind"][] = ["test", "group", "notice", "signing", "meeting", "request"];
+export const CHILD_STAND_ORDER: readonly ChildStandItem["kind"][] = ["test", "group", "studentGroup", "book", "notice", "signing", "meeting", "request"];
 
 /** "Three things depend on Aarav after Monday, 30 November 2026". */
 export function childStandsHeading(first: string, lastDay: string, count: number): string {
@@ -237,6 +280,8 @@ export function childStandLine(item: ChildStandItem): { what: string; then: stri
       };
     case "group":
       return { what: item.group, then: "Their place in it ends on their last day." };
+    case "studentGroup":
+      return { what: `${item.name}, their ${item.of}`, then: "Their place in it ends on their last day." };
     case "notice":
       return { what: `“${item.title}”, a notice waiting for their family until ${day(item.due)}`, then: "It stays open, and the sender still sees it as not done." };
     case "signing":
@@ -245,6 +290,8 @@ export function childStandLine(item: ChildStandItem): { what: string; then: stri
       return { what: `${item.title}, next on ${dayOfWeek(item.next)}, invites them by name`, then: "Their family stays invited." };
     case "request":
       return { what: `“${item.title}”, an open request`, then: "It stays open after their last day." };
+    case "book":
+      return bookLine(item);
   }
 }
 
@@ -257,6 +304,8 @@ export type BackItem = {
   headStaysEnded: boolean;
   /** For a department place: its department's name. */
   dept?: string;
+  /** For a charge of a house, a club or a team: it has closed, so nobody can hold it. */
+  groupClosed?: true;
 };
 
 /**
@@ -266,16 +315,19 @@ export type BackItem = {
  */
 export function cameBackWords(items: readonly BackItem[]): string | null {
   const back = items.filter((i) => i.change === "back" || i.change === "partly_back");
+  // A charge of a house, a club or a team that has closed stays ended for that alone.
+  const closed = items.filter((i) => i.groupClosed && (i.change === "taken" || i.change === "changed_since"));
   // A department place is refused only when the person is in that department
   // again on those days, put back by hand: nobody else holds a place.
-  const taken = items.filter((i) => i.change === "taken" && !i.dept);
+  const taken = items.filter((i) => i.change === "taken" && !i.dept && !i.groupClosed);
   const placedAgain = items.filter((i) => i.change === "taken" && i.dept);
-  const changed = items.filter((i) => i.change === "changed_since");
+  const changed = items.filter((i) => i.change === "changed_since" && !i.groupClosed);
   const notHead = back.filter((i) => i.headStaysEnded && i.dept);
   const out: string[] = [];
   if (back.length > 0) out.push(`Given back: ${andNames(back.map((i) => i.label))}.`);
   for (const i of notHead) out.push(`Their place in ${i.dept} came back without the headship, as someone else heads ${i.dept} now.`);
   if (taken.length > 0) out.push(`Stays ended, as someone else holds it now: ${andNames(taken.map((i) => i.label))}.`);
+  if (closed.length > 0) out.push(`Stays ended, as that house, club or team has closed: ${andNames(closed.map((i) => i.label))}.`);
   for (const i of placedAgain) out.push(`Their old place in ${i.dept} stays ended, as they were put back in ${i.dept} after their last day.`);
   if (changed.length > 0) out.push(`Left as it was changed after their last day: ${andNames(changed.map((i) => i.label))}.`);
   return out.length > 0 ? out.join(" ") : null;

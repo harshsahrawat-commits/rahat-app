@@ -17,7 +17,7 @@
 import { useId, useState } from "react";
 import { exampleUploadLink, readSchoolDocument } from "@/app/actions/setup-examples";
 import { EXAMPLE_ACCEPT, exampleProblem, exampleTypeOf } from "@/lib/documents/example";
-import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
+import { fileAs, WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { DOCUMENT_NAME_MAX, documentName, SCHOOL_DOCUMENT_KINDS, type SchoolDocumentKind } from "@/lib/documents/school-documents";
 import { createClient } from "@/lib/supabase/client";
 import { PrimaryButton, SecondaryButton } from "../ui/buttons";
@@ -68,7 +68,7 @@ export default function SchoolDocuments({ school, documents }: { school: string;
           return link;
         }
         try {
-          const { error } = await createClient().storage.from(WORKSPACE_BUCKET).uploadToSignedUrl(link.path, link.token, file, { contentType: type });
+          const { error } = await createClient().storage.from(WORKSPACE_BUCKET).uploadToSignedUrl(link.path, link.token, fileAs(file, type), { contentType: type });
           if (error) throw error;
         } catch {
           setStep(null);

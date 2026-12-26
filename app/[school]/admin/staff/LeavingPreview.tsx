@@ -20,7 +20,20 @@ const PAUSE_MS = 400;
 
 type State = { day: string; items: StandItem[] } | { day: string; error: string } | null;
 
-export default function LeavingPreview({ school, staffId, day, savedDay }: { school: string; staffId: string; day: string; savedDay: string | null }) {
+export default function LeavingPreview({
+  school,
+  staffId,
+  day,
+  savedDay,
+  kindNote = null,
+}: {
+  school: string;
+  staffId: string;
+  day: string;
+  savedDay: string | null;
+  /** Said beside the list when the kind chosen in the form asks other notice than the saved one, which the list still counts (#1575 review). */
+  kindNote?: string | null;
+}) {
   const wanted = isIsoDay(day) && day !== savedDay ? day : null;
   const [state, setState] = useState<State>(null);
 
@@ -62,6 +75,7 @@ export default function LeavingPreview({ school, staffId, day, savedDay }: { sch
     <div aria-live="polite" className="flex max-w-[60rem] flex-col gap-2">
       <p className="text-[15px] font-medium text-text">{w.staffHeading(wanted, state.items.length)}</p>
       {state.items.length > 0 ? <p className="text-[14px] text-muted">{w.beforeSave}</p> : null}
+      {state.items.length > 0 && kindNote ? <p className="text-[14px] text-text">{kindNote}</p> : null}
       {after.length > 0 ? <PreviewList items={after} /> : null}
       {now.length > 0 ? (
         <>

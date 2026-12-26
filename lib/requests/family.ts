@@ -1,11 +1,11 @@
 /**
  * The family behind a parent's request routes (app/api/parent/requests):
  * the children the signed-in parent has confirmed, across every school, as
- * parent_children_display() names them, with each child's school read
- * through the parent's own client (row-level security underneath, as the
- * waiting list reads them). A request is written about one of these
- * children, at that child's school, and the parent is its asker when the
- * request names one of them (lib/requests/read.ts, sideOf).
+ * my_own_children() names them (migration 20261226040000), with each child's
+ * school. The parent is a request's asker when it names one of them
+ * (lib/requests/read.ts, sideOf), also a child whose admission was taken back
+ * as entered in error (#1593); a new one is written only about a child
+ * the parent's pages list now (childToWriteAbout).
  *
  * Also the answer every parent request route gives: private, never cached.
  */
@@ -13,23 +13,24 @@
 import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import { readSchoolSettings } from "@/lib/settings/read";
+import { settingsFromRows } from "@/lib/settings/registry";
 import { quietWarning } from "./quiet";
 import type { Me } from "./read";
 
 type Db = SupabaseClient<Database>;
 
-export type FamilyChild = { id: string; schoolId: string };
+export type FamilyChild = { id: string; schoolId: string; /** Whether the parent's pages list the child now: not once the admission was taken back as entered in error. */ onParentSide: boolean };
 
 /** The parent's confirmed children with their schools, or the read's error. */
 export async function readFamily(db: Db): Promise<{ ok: true; children: FamilyChild[] } | { ok: false; error: unknown }> {
-  const display = await db.rpc("parent_children_display");
-  if (display.error) return { ok: false, error: display.error };
-  const ids = [...new Set((display.data ?? []).map((row) => row.student_id))];
-  if (ids.length === 0) return { ok: true, children: [] };
-  const students = await db.from("students").select("id, school_id").in("id", ids).is("archived_at", null);
-  if (students.error) return { ok: false, error: students.error };
-  return { ok: true, children: (students.data ?? []).map((s) => ({ id: s.id, schoolId: s.school_id })) };
+  const own = await db.rpc("my_own_children");
+  if (own.error) return { ok: false, error: own.error };
+  return { ok: true, children: (own.data ?? []).map((c) => ({ id: c.student_id, schoolId: c.school_id, onParentSide: c.on_parent_side })) };
+}
+
+/** The parent's child a new message is about, or undefined when it is not one of theirs or their pages no longer list the child. */
+export function childToWriteAbout(children: readonly FamilyChild[], id: string | null | undefined): FamilyChild | undefined {
+  return children.find((c) => c.onParentSide && c.id.toLowerCase() === id?.toLowerCase());
 }
 
 /** Who the parent is, for telling their side of a request: no staff id, their children. */
@@ -46,20 +47,21 @@ export const QUIET_LINE_MINUTES = 15;
  * tomorrow. It's sent." Null outside the hours, once the line is stale, and
  * when the settings could not be read: the message went either way.
  *
- * The hours are read through the parent's own client. A parent reads no
- * school's settings today (school_settings is the staff's), so the read
- * finds no rows and the line uses Rahat's own hours, 9 pm to 6 am, until a
- * later database change lets a parent read the school's (#707).
+ * The hours are the school's own, read through the parent's own client with
+ * family_quiet_hours() (migration 20261223040000, #707): a parent reads no
+ * other setting of the school, since school_settings stays the staff's. No
+ * value means the school kept Rahat's 9 pm to 6 am, and the same check as
+ * the staff's settings decides what a stored value means (settingsFromRows).
  */
 export async function familyQuietLine(db: Db, schoolId: string, sentAt: Date, recipient: string): Promise<string | null> {
   if (Date.now() - sentAt.getTime() > QUIET_LINE_MINUTES * 60_000) return null;
-  try {
-    const settings = await readSchoolSettings(db, schoolId);
-    return quietWarning(sentAt, settings.quietHours, recipient);
-  } catch (e) {
-    console.error("[parent/requests] couldn't read the quiet hours for the sender's line:", e instanceof Error ? e.message : "unknown error");
+  const read = await db.rpc("family_quiet_hours", { p_school_id: schoolId });
+  if (read.error) {
+    console.error("[parent/requests] couldn't read the quiet hours for the sender's line:", read.error.message ?? "unknown error");
     return null;
   }
+  const settings = settingsFromRows(read.data == null ? [] : [{ key: "quiet_hours", value: read.data }]);
+  return quietWarning(sentAt, settings.quietHours, recipient);
 }
 
 /** Every parent response is private and uncacheable. */

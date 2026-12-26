@@ -286,6 +286,10 @@ describe("wipedTables", () => {
   it("empties every table but the product's own library of modules, and a school's switches go", () => {
     expect(wipedTables(["vocab", "rahat_modules", "school_modules", "schools"])).toEqual(["vocab", "school_modules", "schools"]);
   });
+
+  it("leaves the words of the page that asks parents for consent, and the parents' answers go", () => {
+    expect(wipedTables(["family_consent_words", "family_consent_answers", "family_consent_contacts"])).toEqual(["family_consent_answers", "family_consent_contacts"]);
+  });
 });
 
 describe("verifyAfter", () => {
@@ -342,8 +346,8 @@ describe("verifyAfter", () => {
 });
 
 describe("The wipe empties every Storage bucket Rahat stores files in (#248)", () => {
-  it("covers the documents, admission documents, school guides, workspace files and board circulars buckets", () => {
-    expect([...BUCKETS].sort()).toEqual(["admission-documents", "board-circulars", "documents", "school-guides", "workspace-files"]);
+  it("covers the documents, admission documents, school guides, workspace files, board circulars and feedback pictures buckets", () => {
+    expect([...BUCKETS].sort()).toEqual(["admission-documents", "board-circulars", "documents", "feedback-pictures", "school-guides", "workspace-files"]);
   });
 
   it("knows every bucket the schema creates, so a new bucket cannot be left out of the wipe", () => {

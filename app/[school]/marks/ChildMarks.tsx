@@ -17,7 +17,8 @@ const RESULTS = MARKS_COPY.results;
 
 function markText(r: ChildResult): string {
   if (r.mark.kind === "absent") return RESULTS.absent;
-  if (r.mark.kind === "none") return RESULTS.dash;
+  // Left blank when the test was published: never a zero (Harsh, 22 December 2026, audit F-268).
+  if (r.mark.kind === "none") return RESULTS.noMark;
   return RESULTS.markOutOf(formatMarks(r.mark.value), formatMarks(r.maxMarks));
 }
 

@@ -39,6 +39,7 @@ function application() {
     pincode: "110034",
     firstTime: "yes",
     declared: true,
+    consent: true,
   };
   d.people = {
     father: { name: "Rohit Sharma", guardianRelation: "", phone: "9876543210", email: "" },

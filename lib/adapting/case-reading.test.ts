@@ -170,7 +170,7 @@ describe("what the Rahat team types for a reading", () => {
     });
     expect(cleanReading({ reader: "staff_list", headingsRow: "0" })).toEqual({ ok: false, problem: "headingsRow" });
     expect(cleanReading({ reader: "staff_list", listColumns: ["name", "admissionNo"] })).toEqual({ ok: false, problem: "listColumns" });
-    expect(cleanReading({ reader: "staff_list", postKinds: [{ key: "x", kind: "driver" }] })).toEqual({ ok: false, problem: "postKinds" });
+    expect(cleanReading({ reader: "staff_list", postKinds: [{ key: "x", kind: "tailor" }] })).toEqual({ ok: false, problem: "postKinds" });
   });
 
   it("takes a student list with the session its children are in and the Rahat team's answers", () => {

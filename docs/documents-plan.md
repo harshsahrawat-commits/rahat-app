@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 5, documents inside Rahat, whose core an
 read_when: Building requests' attachments, the Rahat bar's document tools, the sheet or slides, or running the documents' checks on NextGen; for documents as built, signing included, read docs/documents.md
 kind: plan
 delete_when: The sheet, slides and the Rahat bar's document tools are built, the gate's checks have run, and a living document describes them
-verified: 2026-12-22 at a46310d
+verified: 2026-12-22 at 91c5f62
 ---
 # Capability 5: documents inside Rahat
 
@@ -30,7 +30,8 @@ of what is still to come, which waits for the pieces it stands on:
   carries"). "Send for review" is built as Request issue, waiting
   under the issuer's Waiting for you exactly as sent (the owner, 3 November
   2026), and each signer's stamp lands in its signature place in the
-  document. Still to come: attachments on a request.
+  document. A request carries no file: a member of staff shares one from the
+  Workspace instead ([communication](communication.md), section 6).
 - **With the Rahat bar, at step 5:** the helper's four document tools, under the
   lock, and the admin changing a layout in words (both built, except the chart
   tool, which comes with the sheet).

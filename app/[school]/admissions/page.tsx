@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import MoveOn from "@/components/app/MoveOn";
 import RefusalView from "@/components/app/RefusalView";
 import RememberChoice from "@/components/app/RememberChoice";
 import {
@@ -92,7 +93,7 @@ export default async function ApplicationsPage({
       sessions.map((s) => s.id),
       classes.map((c) => c.id),
     );
-    if (last) redirect(applicationsHref(school, last));
+    if (last) return <MoveOn href={applicationsHref(school, last)} />;
   }
   const sessionName = new Map(sessions.map((s) => [s.id, s.name]));
   const className = new Map(classes.map((c) => [c.id, c.name]));

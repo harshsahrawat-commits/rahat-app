@@ -95,6 +95,19 @@ describe("When the User journeys check walks the journeys", () => {
   });
 });
 
+// The test stack is made with the day's own dates: its sample school's last
+// month of salaries, for one. A wait after that walked a new month against the
+// old month's school and failed journey 8 (#1677).
+describe("Where the walk waits for midnight in India", () => {
+  it("waits before the test school is made, so the school belongs to the day the walk runs on", () => {
+    const lines = jobLines("walk");
+    const waits = lines.findIndex((l) => l.trim() === "run: node --experimental-strip-types journeys/wait-for-new-day.ts");
+    const makes = lines.findIndex((l) => l.trim() === "uses: ./.github/actions/test-stack");
+    expect(waits).toBeGreaterThan(-1);
+    expect(makes).toBeGreaterThan(waits);
+  });
+});
+
 // The verdict step's script, as the workflow writes it.
 function verdictScript(): string {
   const lines = jobLines("user-journeys");

@@ -183,7 +183,7 @@ describe("POST /api/parent/children/[studentId]/details", () => {
     const { supabase } = signedIn();
     const res = await POST(post({ kind: "confirm", who: SUNITA, seen: "2027-01-02T05:00:00.123456+00:00" }), at());
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true });
+    expect(await res.json()).toMatchObject({ ok: true });
     // The latest ask her page showed goes with it as the database wrote it, so a later ask stays open.
     expect(supabase.callsFor("rpc.family_confirm_details").map((c) => c.args[0])).toEqual([{ p_student: KABIR, p_who: SUNITA, p_asks_seen: "2027-01-02T05:00:00.123456+00:00" }]);
   });
@@ -203,7 +203,7 @@ describe("POST /api/parent/children/[studentId]/details", () => {
     const { supabase } = signedIn();
     const res = await POST(post({ kind: "detail", field: "date_of_birth", value: "2018-03-21", who: SUNITA }), at());
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true });
+    expect(await res.json()).toMatchObject({ ok: true });
     expect(supabase.callsFor("rpc.family_change_detail")[0]?.args[0]).toEqual({ p_student: KABIR, p_field: "date_of_birth", p_value: "2018-03-21", p_who: SUNITA });
   });
 
@@ -240,6 +240,19 @@ describe("POST /api/parent/children/[studentId]/details", () => {
       { p_student: KABIR, p_field: "conditions", p_value: "Asthma", p_who: SUNITA },
       { p_student: KABIR, p_field: "allergies", p_value: null, p_who: SUNITA },
     ]);
+  });
+
+  it("answers a saved change with the details as they now stand, so the page never offers the old value again (#1767)", async () => {
+    signedIn();
+    const res = await POST(post({ kind: "detail", field: "address", value: "14 Civil Lines, Jaipur", who: SUNITA }), at());
+    expect(await res.json()).toMatchObject({ ok: true, now: { details: { address: "14 Civil Lines,\nJaipur 302006" }, signedIn: expect.any(String) } });
+  });
+
+  it("still says a change is saved when the read after it fails", async () => {
+    signedIn({ "rpc.child_record": { data: null, error: { message: "timeout" } } });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await POST(post({ kind: "detail", field: "address", value: "14 Civil Lines, Jaipur", who: SUNITA }), at());
+    expect(await res.json()).toMatchObject({ ok: true });
   });
 
   it("puts a refused blood group into words", async () => {

@@ -33,6 +33,7 @@ import { revalidatePath } from "next/cache";
 import { todayInIndia } from "@/lib/attendance/register";
 import { jevAsker } from "@/lib/jev/system-one";
 import { checkNotice, noticesCopy, type NoticeField, type NoticeInput } from "@/lib/notices/compose";
+import { CLOSE_REFUSALS, CLOSE_WORDS } from "@/lib/notices/closing";
 import { REMINDER_REFUSALS, REMINDER_WORDS } from "@/lib/notices/reminder";
 import { settleNoticeLevel } from "@/lib/notices/settle";
 import { checkTemplateCarry, type TemplateCarry, type TemplateRefusal } from "@/lib/documents/notice-templates";
@@ -250,6 +251,31 @@ export async function remindNotice(slug: string, noticeId: string): Promise<Remi
   }
   revalidatePath("/[school]", "layout");
   return { ok: true, reminded: typeof data === "number" ? data : 0 };
+}
+
+export type CloseNoticeResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * The sender closes a family's overdue deadline item without withdrawing it
+ * (should-have a46; lib/notices/closing.ts): the families still waiting are
+ * no longer asked, and its words and answers stay. The database holds who
+ * may, and when (close_notice(), migration 20261223050000).
+ */
+export async function closeNotice(slug: string, noticeId: string): Promise<CloseNoticeResult> {
+  if (!isUuid(noticeId)) return { ok: false, error: CLOSE_WORDS.errors.notYours };
+  const gate = await staffForAction(slug);
+  if (!gate.ok) {
+    return { ok: false, error: gate.refusal === "sign_in" ? words.signIn : gate.refusal === "not_staff" ? words.notStaff : words.tryAgain };
+  }
+  const { error } = await gate.actor.supabase.rpc("close_notice", { p_notice_id: noticeId });
+  if (error) {
+    const refusal = (error.hint && CLOSE_REFUSALS[error.hint]) || (error.code === "42501" ? CLOSE_WORDS.errors.notYours : null);
+    if (refusal) return { ok: false, error: refusal };
+    console.error("[notices] close_notice failed:", error);
+    return { ok: false, error: CLOSE_WORDS.errors.couldnt };
+  }
+  revalidatePath("/[school]", "layout");
+  return { ok: true };
 }
 
 export type NoticeStepResult = { ok: true } | { ok: false; error: string };

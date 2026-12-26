@@ -35,6 +35,12 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // No "X-Powered-By: Next.js": it tells a stranger what to try first.
   poweredByHeader: false,
+  // A production build type-checks the app without its tests: npm run typecheck
+  // and the Typecheck check already read every file, and both together no
+  // longer fit in the 4 GB the checks give the build.
+  typescript: {
+    tsconfigPath: process.env.NODE_ENV === "production" ? "tsconfig.build.json" : "tsconfig.json",
+  },
   // A Workspace document's words also travel through server actions (Save
   // copy, say; saving as the person types has a route of its own), and the database
   // takes a body of up to 2 MB (BODY_MAX_BYTES, lib/documents/rules.ts), with
@@ -70,7 +76,10 @@ const nextConfig: NextConfig = {
   // Tiptap's server reader on happy-dom (lib/documents/reading/word.ts); both
   // are kept out of the bundle too and loaded from node_modules as they ship,
   // as the tests run them, rather than rewritten by the bundler.
-  serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core", "mammoth", "happy-dom"],
+  // unzipper (under exceljs, for a stream reader Rahat does not use) asks for
+  // Amazon's S3 client inside a function Rahat never calls. The bundler stops
+  // on that missing package, so unzipper is loaded from node_modules instead.
+  serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core", "mammoth", "happy-dom", "unzipper"],
   outputFileTracingIncludes: {
     "/api/documents/\\[documentId\\]/download": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/\\[school\\]/workspace/\\[documentId\\]": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],

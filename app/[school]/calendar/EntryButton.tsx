@@ -208,7 +208,7 @@ export default function EntryButton({ school, entry, look }: { school: string; e
         onClick={() => setOpen(true)}
         title={look === "month" ? shortWords(entry) : undefined}
         aria-haspopup="dialog"
-        className={`block w-full min-h-[44px] cursor-pointer rounded-md px-2 py-1.5 text-left transition-[filter] duration-150 hover:brightness-[0.97] ${tone(entry)} ${FOCUS}`}
+        className={`block w-full min-h-[44px] cursor-pointer break-words rounded-md px-2 py-1.5 text-left transition-[filter] duration-150 hover:brightness-[0.97] ${tone(entry)} ${FOCUS}`}
       >
         {look === "month" ? (
           <span className={`line-clamp-2 block text-[15px] leading-[1.35] ${entry.kind === "meeting" && entry.cancelled ? "line-through" : ""}`}>{shortWords(entry)}</span>

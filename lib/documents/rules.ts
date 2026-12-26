@@ -64,6 +64,15 @@ export function uploadTypeOf(file: { name: string; type: string }): UploadType |
 }
 
 /**
+ * The same file under the kind worked out for it. The storage reads a chosen
+ * file's own type and ignores the one passed beside it, and it refuses a type
+ * it does not take, so a file the browser left untyped is retyped (#1693).
+ */
+export function fileAs(file: File, type: string): File {
+  return file.type === type ? file : new File([file], file.name, { type });
+}
+
+/**
  * Where a person's upload is stored, as record_upload() expects it:
  * <school>/uploads/<user>/<file>.<ending>. Only files under uploads/ are ever
  * erased, 30 days after nothing refers to them (Harsh, 1 November 2026).
@@ -71,6 +80,19 @@ export function uploadTypeOf(file: { name: string; type: string }): UploadType |
 export function uploadPath(schoolId: string, userId: string, fileId: string, type: UploadType): string {
   return `${schoolId}/uploads/${userId}/${fileId}.${UPLOAD_TYPES[type]}`;
 }
+
+/**
+ * The folder a file comes up into before Rahat's server has checked it
+ * (arrived-file.ts). What may be kept goes from here to its own address, so a
+ * photo that still says where it was taken never stands at the address of a
+ * kept one. The second copies of files leave this folder out
+ * (lib/file-copy/clock.ts, scripts/copy-files-to-drive-lib.mjs), and the clock
+ * takes out what is left in it after a day.
+ */
+export const ARRIVING = "arriving";
+
+/** Where the file with this address comes up first. */
+export const arrivingPath = (path: string): string => `${ARRIVING}/${path}`;
 
 export type UploadProblem = "none" | "too_many" | "type" | "size" | "empty";
 
@@ -153,7 +175,7 @@ export function isDocumentBody(value: unknown): value is { type: "doc"; content:
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const body = value as { type?: unknown; content?: unknown };
   if (body.type !== "doc" || !Array.isArray(body.content)) return false;
-  return new TextEncoder().encode(JSON.stringify(value)).length <= BODY_MAX_BYTES;
+  return storedBytes(value) <= BODY_MAX_BYTES;
 }
 
 /** The lock's lease, as lock_document() takes it: two minutes. */

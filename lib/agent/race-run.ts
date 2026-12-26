@@ -142,6 +142,11 @@ export async function askOne(task: BankTask, contestant: Contestant, seat: RaceS
       // A page opened in place of an answer: nothing ran, and that is the whole of it.
       went = { href: e.href, title: e.title };
       outcome = "done";
+    } else if (e.type === "choice") {
+      // Rahat's own "Which Section?" in place of an answer: nothing ran, and its buttons are the whole of it.
+      text = e.ask;
+      links.push(...e.links.map((l) => ({ href: l.href, title: l.title })));
+      outcome = "done";
     } else if (e.type === "link") {
       links.push({ href: e.link.href, title: e.link.title });
     } else if (e.type === "refused") {

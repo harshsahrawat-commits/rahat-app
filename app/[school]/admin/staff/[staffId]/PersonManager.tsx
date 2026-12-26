@@ -21,6 +21,7 @@ import { recordAbility, endAbility, type AbilityScope } from "@/app/actions/setu
 import { assignResponsibility, endResponsibility } from "@/app/actions/setup-responsibilities";
 import { assignTeacher, endAssignment } from "@/app/actions/setup-teaching";
 import { isWholeSchoolOnly } from "@/lib/permissions/catalogue";
+import { isBusKind } from "@/lib/school/bus-kinds";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import type { StandItem } from "@/lib/school/leaving-stands";
 import { isBuiltInResponsibility } from "@/lib/school/responsibilities";
@@ -45,7 +46,18 @@ import { WORKING_FILES_WORDS, type WorkingFilesView } from "@/lib/leaving/workin
 import LeavingStands from "./LeavingStands";
 import { staffListAfterRemoval } from "../left";
 
-export type AbilityView = { id: string; what: string; given: boolean; where: string; from: string; to: string | null };
+export type AbilityView = {
+  id: string;
+  what: string;
+  given: boolean;
+  where: string;
+  from: string;
+  to: string | null;
+  /** Said in place of its two days when it would only begin after its Section's year is over (#1741). */
+  ended: string | null;
+  /** Why it does nothing today, when their place in the Office outweighs it. */
+  note?: string;
+};
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
 const SECTION = "min-w-0 border-t border-border pt-8";
@@ -158,6 +170,7 @@ export default function PersonManager({
           abilities={abilities}
           choices={abilityChoices}
           open={abilitiesOpen}
+          ownBus={isBusKind(kinds.find((k) => k.id === person.kindId)?.builtInKey)}
           roles={roles}
           onSaid={setAnnounce}
         />
@@ -659,6 +672,7 @@ function AbilitiesPart({
   abilities,
   choices,
   open,
+  ownBus,
   roles,
   onSaid,
 }: {
@@ -668,12 +682,15 @@ function AbilitiesPart({
   abilities: AbilityView[];
   choices: { code: string; sentence: string }[];
   open: boolean;
+  /** A driver or a marshal: their sign-in opens their own bus and nothing here can add to it. */
+  ownBus: boolean;
   roles: RolesContext;
   onSaid: (message: string) => void;
 }) {
   const words = copy.abilities;
-  const current = abilities.filter(isOpen);
-  const earlier = abilities.filter((a) => !isOpen(a));
+  const holds = (a: AbilityView) => a.ended === null && isOpen(a);
+  const current = abilities.filter(holds);
+  const earlier = abilities.filter((a) => !holds(a));
   const line = (a: AbilityView) => words.line(a.given ? words.given : words.takenAway, a.what, a.where);
   const [given, setGiven] = useState<"give" | "take">("give");
   const [code, setCode] = useState("");
@@ -725,7 +742,11 @@ function AbilitiesPart({
           {current.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-5">
               <p className="text-[15px] text-text">
-                {line(a)} <span className="text-muted">· {since(copy.person, a)}</span>
+                {line(a)}{" "}
+                <span className="text-muted">
+                  · {since(copy.person, a)}
+                  {a.note ? `, ${a.note}` : null}
+                </span>
               </p>
               <EndOnForm
                 label={copy.person.endsOn}
@@ -742,7 +763,7 @@ function AbilitiesPart({
           ))}
         </ul>
       )}
-      <Earlier copy={copy} items={earlier.map((a) => ({ id: a.id, text: line(a), from: a.from, to: a.to }))} />
+      <Earlier copy={copy} items={earlier.map((a) => ({ id: a.id, text: line(a), from: a.from, to: a.to, ended: a.ended }))} />
       {open ? (
         <form noValidate onSubmit={submit} className="mt-5 flex flex-col gap-4 rounded-md border border-border px-4 py-4">
           <ChoiceGroup
@@ -828,7 +849,7 @@ function AbilitiesPart({
           <FormMessage error={action.error} />
         </form>
       ) : (
-        <p className="mt-4 text-[15px] text-muted">{person.signIn ? words.errors.notForAdmin : words.errors.noSignIn}</p>
+        <p className="mt-4 text-[15px] text-muted">{ownBus ? words.errors.ownBusOnly : person.signIn ? words.errors.notForAdmin : words.errors.noSignIn}</p>
       )}
     </section>
   );
@@ -864,7 +885,7 @@ function FromField({
   );
 }
 
-function Earlier({ copy, items }: { copy: StaffCopy; items: { id: string; text: string; from: string; to: string | null }[] }) {
+function Earlier({ copy, items }: { copy: StaffCopy; items: { id: string; text: string; from: string; to: string | null; ended?: string | null }[] }) {
   if (items.length === 0) return null;
   return (
     <details className="mt-2">
@@ -874,7 +895,7 @@ function Earlier({ copy, items }: { copy: StaffCopy; items: { id: string; text: 
       <ul className="mt-1 text-[15px] text-muted">
         {items.map((i) => (
           <li key={i.id} className="py-0.5">
-            {i.text} · {copy.person.fromTo(day(i.from), i.to ? day(i.to) : "")}
+            {i.text} · {i.ended ?? copy.person.fromTo(day(i.from), i.to ? day(i.to) : "")}
           </li>
         ))}
       </ul>

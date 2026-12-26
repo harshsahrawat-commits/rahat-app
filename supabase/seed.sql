@@ -84,6 +84,8 @@
 -- One DO block, so the tripwire and the inserts succeed or fail as a unit.
 do $$
 declare
+  -- India's today: the database's own date is on yesterday until 5:30 AM India time (#1737).
+  today          constant date := (now() at time zone 'Asia/Kolkata')::date;
   dev_school_id constant uuid := 'de000000-0000-4000-8000-0000000000a1';
 
   principal_user_id constant uuid := 'de000000-0000-4000-8000-000000000001';
@@ -145,9 +147,9 @@ declare
   -- An April-to-March session holding today, so the attendance and tests
   -- below always fall inside it, whenever the seed runs.
   session_start constant date := make_date(
-    extract(year from current_date)::int - case when extract(month from current_date) < 4 then 1 else 0 end, 4, 1);
+    extract(year from today)::int - case when extract(month from today) < 4 then 1 else 0 end, 4, 1);
   -- The twelve weeks before today, or as much of them as the session holds.
-  window_start constant date := greatest(current_date - 84, session_start);
+  window_start constant date := greatest(today - 84, session_start);
   level_4 uuid;
   level_8 uuid;
   maths_4a_group uuid;
@@ -464,7 +466,7 @@ begin
   perform public.admit_student(stu_3, null, session_start, section_4a, '3');
   perform public.admit_student(stu_4, null, session_start, section_8a, '1');
   perform public.admit_student(stu_5, null, session_start, section_8a, '2');
-  perform public.admit_student(stu_6, level_4, current_date, null, null);
+  perform public.admit_student(stu_6, level_4, today, null, null);
 
   -- 6b. The parent of Aarav Test: a guardian row that signs in as the parent
   --     account above, and a link the parent has ALREADY confirmed, so /parent shows the
@@ -484,9 +486,9 @@ begin
   -- 7. Tests and marks. 40% of 50 is 20. A test belongs to a teaching group;
   --    a mark needs the child's membership of it, which step 6 made.
   insert into public.assessments (id, school_id, teaching_group_id, name, max_marks, conducted_on) values
-    (asm_clear, dev_school_id, maths_4a_group,   'Sample test 1 — nobody below 40%',         50, greatest(current_date - 14, session_start)),
-    (asm_mixed, dev_school_id, maths_4a_group,   'Sample test 2 — below, exactly at, above', 50, greatest(current_date - 7, session_start)),
-    (asm_8a,    dev_school_id, science_8a_group, 'Sample test (secondary)',                  50, greatest(current_date - 7, session_start));
+    (asm_clear, dev_school_id, maths_4a_group,   'Sample test 1 — nobody below 40%',         50, greatest(today - 14, session_start)),
+    (asm_mixed, dev_school_id, maths_4a_group,   'Sample test 2 — below, exactly at, above', 50, greatest(today - 7, session_start)),
+    (asm_8a,    dev_school_id, science_8a_group, 'Sample test (secondary)',                  50, greatest(today - 7, session_start));
 
   insert into public.marks (school_id, assessment_id, student_id, obtained_marks, status) values
     (dev_school_id, asm_clear, stu_1, 35, 'submitted'),
@@ -504,6 +506,15 @@ begin
      set published_at = now(), published_by = teacher_staff_id, shared_with_parents_at = now(), shared_by = teacher_staff_id
    where id = asm_clear;
   update public.assessments set published_at = now(), published_by = teacher2_staff_id where id = asm_8a;
+
+  -- Homework whose day has gone by (docs/homework.md): the last weekday or
+  -- Saturday before today, so its teacher can already mark who did not do it.
+  -- It is over, so no family has it as a notification.
+  insert into public.homework (school_id, teaching_group_id, session_id, body, due_on, set_by, request_key, created_at)
+  select dev_school_id, maths_4a_group, g.session_id, 'Do sums 1 to 10 on page 8.',
+         greatest(current_date - case when extract(isodow from current_date - 1) = 7 then 2 else 1 end, session_start),
+         teacher_staff_id, gen_random_uuid(), now() - interval '4 days'
+    from public.teaching_groups g where g.id = maths_4a_group;
 
   insert into public.student_health (school_id, student_id, blood_group, conditions, allergies, notes)
   values (dev_school_id, stu_1, 'B+', 'Mild asthma', 'Peanuts', 'Inhaler in the school bag.');
@@ -526,7 +537,7 @@ begin
     end
   from (
     select g::date as day, row_number() over (order by g) as rn
-    from generate_series(window_start, current_date - 1, interval '1 day') as g
+    from generate_series(window_start, today - 1, interval '1 day') as g
     where extract(isodow from g) < 7
   ) as d
   cross join (values (stu_1), (stu_2), (stu_3)) as s(id);
@@ -592,6 +603,8 @@ values
 --      race's task bank is her, so the offer changes no task the race asks.
 do $$
 declare
+  -- India's today: the database's own date is on yesterday until 5:30 AM India time (#1737).
+  today          constant date := (now() at time zone 'Asia/Kolkata')::date;
   dev_school_id  constant uuid := 'de000000-0000-4000-8000-0000000000a1';
   principal_user constant uuid := 'de000000-0000-4000-8000-000000000001';
   teacher_user   constant uuid := 'de000000-0000-4000-8000-000000000002';
@@ -602,8 +615,8 @@ declare
   -- The register's marks in its own order (lib/attendance/register.ts).
   marks_order    constant text[] := array['present', 'absent', 'approved_leave', 'medical_leave'];
   session_start  constant date := make_date(
-    extract(year from current_date)::int - case when extract(month from current_date) < 4 then 1 else 0 end, 4, 1);
-  window_start   constant date := greatest(current_date - 84, session_start);
+    extract(year from today)::int - case when extract(month from today) < 4 then 1 else 0 end, 4, 1);
+  window_start   constant date := greatest(today - 84, session_start);
   skill uuid;
   first_version uuid;
   second_version uuid;
@@ -637,7 +650,7 @@ begin
          'asked', 'fixed', 'job', gen_random_uuid(), 'done', f.started, f.started + interval '1 minute'
   from (
     select (g::date + time '15:00') at time zone 'Asia/Kolkata' as started
-    from generate_series(current_date - 28, current_date - 1, interval '1 day') as g
+    from generate_series(today - 28, today - 1, interval '1 day') as g
     where extract(isodow from g) = 5
   ) as f
   where f.started > now() - interval '30 days';
@@ -658,7 +671,7 @@ begin
   insert into public.rahat_scheduled_tasks (school_id, user_id, side, title, words, weekdays, at_time, next_run_at, created_at)
   values (dev_school_id, teacher_user, 'staff', 'Monday absences', 'Tell me who in 4-A was absent last week.',
           '{1}', time '07:30',
-          ((current_date + (7 - (extract(isodow from current_date)::int - 1) % 7)) + time '07:30') at time zone 'Asia/Kolkata',
+          ((today + (7 - (extract(isodow from today)::int - 1) % 7)) + time '07:30') at time zone 'Asia/Kolkata',
           now() - interval '2 days');
 
   -- Sunita Teacher Test's weeks, Monday to Saturday as 4-A's register above.
@@ -666,7 +679,7 @@ begin
   -- same whenever the seed runs.
   for d in
     select g::date as day, row_number() over (order by g) as rn
-    from generate_series(window_start, current_date - 1, interval '1 day') as g
+    from generate_series(window_start, today - 1, interval '1 day') as g
     where extract(isodow from g) < 7
   loop
     -- Rahat's home page each morning: a day with a visit, so the day is in
@@ -819,5 +832,33 @@ begin
     join public.class_levels cl on cl.school_id = s and cl.name = v.class_name;
   insert into public.fee_pay_settings (school_id, upi_on, upi_id, upi_name)
   values (s, true, 'devschool@okaxis', 'Dev School');
+end
+$$;
+
+-- 12. The Library (docs/library.md; the owner, 22 December 2026): Dev School
+--     keeps its library in Rahat, so whoever keeps it, and the admin, have
+--     books to give and take back. A child may have 2 books for 14 days and
+--     renew once, a member of staff 5 books for 30 days. Five copies of three
+--     books, none given out; the encyclopedia is for reference. All made up.
+do $$
+declare
+  s uuid;
+begin
+  select id into strict s from public.schools where slug = 'dev-school';
+  insert into public.school_modules (school_id, module_key) values (s, 'library');
+  insert into public.library_rules (school_id, borrower, loan_days, books_at_once, renewals)
+  values (s, 'child', 14, 2, 1), (s, 'staff', 30, 5, 2);
+  with books as (
+    insert into public.library_books (school_id, title, author, publisher, subject, shelf)
+    values (s, 'The Blue Umbrella', 'Ruskin Bond', 'Rupa', 'Fiction', 'B-4'),
+           (s, 'Malgudi Days', 'R. K. Narayan', 'Indian Thought', 'Fiction', 'N-1'),
+           (s, 'Children''s Encyclopedia', 'Various', 'Dev Press', 'Reference', 'R-1')
+    returning id, title
+  )
+  insert into public.library_copies (school_id, book_id, accession_no, reference_only)
+  select s, b.id, v.number, v.reference
+    from (values ('1041', 'The Blue Umbrella', false), ('1042', 'The Blue Umbrella', false), ('1043', 'The Blue Umbrella', false),
+                 ('1050', 'Malgudi Days', false), ('R-7', 'Children''s Encyclopedia', true)) as v(number, title, reference)
+    join books b on b.title = v.title;
 end
 $$;

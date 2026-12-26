@@ -24,7 +24,7 @@ import mammoth from "mammoth";
 import sharp from "sharp";
 import { PICTURE_MAX_CHARS, PICTURE_MAX_WIDTH } from "@/components/documents/editor/picture";
 import { bodyFromHtml } from "@/lib/documents/editor/import-html";
-import { BODY_MAX_BYTES } from "@/lib/documents/rules";
+import { BODY_MAX_BYTES, storedBytes } from "@/lib/documents/rules";
 import type { PreviewProblem } from "./kinds";
 import { zipWithinLimits } from "./zip";
 
@@ -75,8 +75,6 @@ function forTheSchema(html: string): string {
     .replace(/<hr class="rahat-page-break" \/>/g, "<div data-page-break></div>");
 }
 
-const sizeOf = (body: unknown) => Buffer.byteLength(JSON.stringify(body), "utf8");
-
 export async function readWord(file: Uint8Array): Promise<WordReading> {
   const zip = zipWithinLimits(file);
   if (!zip) return { ok: false, problem: "unreadable" };
@@ -107,10 +105,10 @@ export async function readWord(file: Uint8Array): Promise<WordReading> {
 
   const read = bodyFromHtml(html);
   if (!read.ok) return { ok: false, problem: "unreadable" };
-  if (sizeOf(read.body) <= BODY_MAX_BYTES) return { ok: true, body: read.body, picturesLeftOut: pictures - kept };
+  if (storedBytes(read.body) <= BODY_MAX_BYTES) return { ok: true, body: read.body, picturesLeftOut: pictures - kept };
 
   // Too large with its pictures: the words, without them.
   const words = bodyFromHtml(html.replace(/<img [^>]*\/>/g, ""));
-  if (!words.ok || sizeOf(words.body) > BODY_MAX_BYTES) return { ok: false, problem: "too_large" };
+  if (!words.ok || storedBytes(words.body) > BODY_MAX_BYTES) return { ok: false, problem: "too_large" };
   return { ok: true, body: words.body, picturesLeftOut: pictures };
 }

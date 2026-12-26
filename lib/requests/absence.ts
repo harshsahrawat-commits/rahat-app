@@ -156,12 +156,11 @@ export function lastChangeableDay(day: string): string {
 
 /**
  * Whom an absence note goes to, from the child's address book
- * (request_people()): the child's Class teacher (not a co-Class teacher,
- * while there is one), else the office, else nobody.
+ * (request_people()): the child's Class teacher, else the office, else
+ * nobody. There is no co-Class teacher (#198, #1567).
  */
 export function absenceRecipient<T extends Pick<RequestPerson, "kind" | "via" | "label">>(people: readonly T[]): T | null {
-  const classTeachers = people.filter((p) => p.kind === "staff" && p.via === "class_teacher");
-  return classTeachers.find((p) => !p.label?.startsWith("Co-")) ?? classTeachers[0] ?? people.find((p) => p.kind === "office") ?? null;
+  return people.find((p) => p.kind === "staff" && p.via === "class_teacher") ?? people.find((p) => p.kind === "office") ?? null;
 }
 
 /** Whether a request is a family's note about one day of their child's register. */

@@ -26,6 +26,7 @@ const EVENTS: SocketEvent[] = [
   },
   { type: "link", link: { href: "/parent/notices/n-1", title: "Notice: Trip forms" } },
   { type: "end", outcome: "done", notice: null },
+  { type: "choice", ask: "Which Section?", links: [{ href: "/dev-school/sections/s-4a/attendance", title: "4-A register" }] },
 ];
 
 async function* from(events: SocketEvent[]) {

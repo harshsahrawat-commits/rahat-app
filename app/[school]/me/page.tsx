@@ -45,7 +45,7 @@ export default async function MyDetailsPage({ params }: { params: Promise<{ scho
     data: { user },
   } = await actor.supabase.auth.getUser();
   const [meRead, away, photoRead, noticeRead, { settings, terms }] = await Promise.all([
-    actor.supabase.from("staff").select("full_name, phone, joined_on, left_on").eq("id", actor.staffId).maybeSingle(),
+    actor.supabase.from("staff").select("full_name, phone, joined_on, left_on, kind_id").eq("id", actor.staffId).maybeSingle(),
     readAwaySwitch(actor.supabase, actor.schoolId),
     actor.supabase.rpc("my_signature_image", { p_school_id: actor.schoolId }),
     // Their open notice, if any: at most one (staff_leaving_notices_one_open).
@@ -61,6 +61,10 @@ export default async function MyDetailsPage({ params }: { params: Promise<{ scho
   ]);
   const me = readData(meRead);
   const open = readData(noticeRead);
+  // Their kind's own notice days, where it has one (audit F-153); else the school's.
+  const kindNotice = me?.kind_id
+    ? (readData(await actor.supabase.from("staff_kinds").select("notice_days").eq("id", me.kind_id).eq("school_id", actor.schoolId).maybeSingle())?.notice_days ?? null)
+    : null;
   const photoUrl = await signaturePhotoUrl(readData(photoRead)?.[0]?.storage_path ?? null);
   const marker = (await cookies()).get(MARKER_COOKIE)?.value;
   const now = new Date();
@@ -142,7 +146,7 @@ export default async function MyDetailsPage({ params }: { params: Promise<{ scho
       <GiveNotice
         school={school}
         today={todayInIndia(now)}
-        noticeDays={settings.staffNoticeDays}
+        noticeDays={kindNotice ?? settings.staffNoticeDays}
         joinedOn={me?.joined_on ?? null}
         leftOn={me?.left_on ?? null}
         notice={open ? { id: open.id, lastDay: open.last_day, note: open.note, givenOn: istDayOf(open.given_at) } : null}

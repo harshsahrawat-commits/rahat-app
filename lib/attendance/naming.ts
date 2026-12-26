@@ -82,34 +82,38 @@ export const NAMING_WORDS = {
     day: "A teacher is named for today or one of the next 14 days of the school year.",
     notYours: "Only the Class teacher or the admin names a teacher for this class's attendance.",
     taken: "The Class teacher already named a teacher for that day, so only the Class teacher changes it.",
-    staff: "Name a teacher of this school who is still here that day.",
+    staff: "Name a teacher who works at this school that day.",
     self: "Name someone else: you take this attendance yourself.",
   },
 } as const;
 
 /**
  * Whether a name still counts on its day: the one named is still on the
- * Teacher or the Principal kind of account (NAMED_ROLES) and has not left
- * before that day. A name that stopped counting opens nothing, keeps the
+ * Teacher or the Principal kind of account (NAMED_ROLES), has joined by that
+ * day (#1616) and has not left before it. A name that stopped counting opens nothing, keeps the
  * register from nobody and no longer stops the admin naming someone else
  * (registers_open_on() and name_register_teacher(), migration
- * 20261208190000; #1262, #1264), so the page leaves it out of "Named so
+ * 20261208190000, 20261226010000; #1262, #1264), so the page leaves it out of "Named so
  * far" rather than tell Mrs Sharma that Friday is taken care of.
  */
-export function nameStillCounts(named: { role: string; leftOn: string | null }, day: string): boolean {
-  return (NAMED_ROLES as readonly string[]).includes(named.role) && (named.leftOn === null || named.leftOn >= day);
+export function nameStillCounts(named: { role: string; joinedOn: string | null; leftOn: string | null }, day: string): boolean {
+  return (
+    (NAMED_ROLES as readonly string[]).includes(named.role) &&
+    (named.joinedOn === null || named.joinedOn <= day) &&
+    (named.leftOn === null || named.leftOn >= day)
+  );
 }
 
 /** A name kept in register_named_teachers, as the page reads it. */
 export type KeptName = { day: string; staff_id: string; named_by: string };
 /** A member of staff a kept name points at: the one named, or the one who named them. */
-export type NamedPerson = { id: string; full_name: string | null; role: string; left_on: string | null };
+export type NamedPerson = { id: string; full_name: string | null; role: string; joined_on: string | null; left_on: string | null };
 
 /**
  * What "Named so far" lists: each kept name for today or a day after it whose
  * person still counts that day (nameStillCounts), with who named them and
  * whether an admin did, earliest first. A name whose person moved off the
- * Teacher or Principal kind, or left before the day, holds nothing in the
+ * Teacher or Principal kind, left before the day or joins after it, holds nothing in the
  * database, so it is not listed as named (#1262).
  */
 export function namesToList(
@@ -121,7 +125,7 @@ export function namesToList(
   return upcomingNamings(
     kept.flatMap((n) => {
       const person = byId.get(n.staff_id);
-      if (!person || !nameStillCounts({ role: person.role, leftOn: person.left_on }, n.day)) return [];
+      if (!person || !nameStillCounts({ role: person.role, joinedOn: person.joined_on, leftOn: person.left_on }, n.day)) return [];
       return [
         {
           day: n.day,
@@ -147,7 +151,7 @@ export function upcomingNamings(rows: readonly Naming[], today: string): Naming[
  * the page as `teacherStaffIds`), so never the office, accounts, the
  * counsellor or the admin, and not the person naming (the database refuses
  * it), each once, in name order.
- * Whether someone is still here that day is the database's to say.
+ * Whether someone works here that day is the database's to say.
  */
 export function colleaguesToName<T extends { staffId: string; name: string }>(
   people: readonly T[],

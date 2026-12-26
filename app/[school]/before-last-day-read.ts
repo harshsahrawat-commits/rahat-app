@@ -69,8 +69,8 @@ export async function readBeforeLastDay(
     q = subjectId === null ? q.is("subject_id", null) : q.eq("subject_id", subjectId);
     return new Set((readData(await q) ?? []).map((r) => r.student_id));
   };
-  const without = (rows: readonly { studentId: string; remarkId: string | null }[], shared: Set<string>) =>
-    rows.filter((r) => !r.remarkId && !shared.has(r.studentId)).length;
+  const without = (rows: readonly { studentId: string; mine: number }[], shared: Set<string>) =>
+    rows.filter((r) => r.mine === 0 && !shared.has(r.studentId)).length;
   let remarkGroups: RemarkGroup[] = [];
   if (ptms.length > 0 && writesRemarks(actor)) {
     const [allGroups, mySections] = await Promise.all([readRemarkGroups(actor), readMyClassSections(actor)]);

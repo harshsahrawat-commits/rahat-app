@@ -101,6 +101,7 @@ function startRefusal(error: { hint?: string | null; code?: string }, replacing:
   if (error.hint === "documents_kind") return e.kind;
   if (error.hint === "documents_title") return e.title;
   if (error.hint === "documents_card_standing") return e.cardStanding;
+  if (error.hint === "documents_letter_standing") return e.letterStanding;
   if (error.hint === "report_card_term") return e.cardTerm;
   // Most often a colleague corrected it a moment ago.
   if (error.hint === "documents_issue" && replacing) return e.replaced(replacing);
@@ -387,6 +388,8 @@ export async function numberPrintAndFile(
       name: issuedFileName(issue.number, input.title),
     });
     const finished = await createAdminClient().rpc("finish_issue", { p_issue: issue.id, p_file: fileId });
+    // A colleague's relieving letter about the same person was printed meanwhile: only one stands (audit F-062).
+    if (finished.error?.hint === "documents_letter_standing") return { ok: false, error: e.letterStanding };
     if (finished.error) throw finished.error;
   } catch (error) {
     console.error("[documents/issue] keeping the PDF failed:", error);

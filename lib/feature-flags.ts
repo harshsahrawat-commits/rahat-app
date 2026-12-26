@@ -41,11 +41,23 @@ export function noteLinesEnabled(env: Env = process.env): boolean {
 }
 
 /**
+ * Rahat's own plan for a long leave, written by a model
+ * (lib/leave/rahat-plan-writer.ts; the owner's answer F-279). ON: the owner
+ * picked the model from its results on the made-up schools and asked for it to
+ * be switched on (22 December 2026). LONG_LEAVE_PLAN=off in the deployment's
+ * environment switches it off: the page then shows the plan by the school's
+ * rules and nothing is sent anywhere.
+ */
+export function longLeavePlanEnabled(env: Env = process.env): boolean {
+  return env.LONG_LEAVE_PLAN?.trim().toLowerCase() !== "off";
+}
+
+/**
  * Asking a model who a teacher meant by a name Rahat's own rules could not
  * place (lib/speech/meant.ts), on the marks sheet and in the remark and note
- * boxes. OFF until the owner has seen the models' results on the bank of
- * misheard names (`npm run heard-names:bank`) and picked one; then
- * HEARD_NAMES=on switches it on. Without Anthropic's key it stays off.
+ * boxes. OFF everywhere until the owner says to turn it on, though the model
+ * is chosen (HEARD_NAME_MODEL in lib/ai-models.ts); HEARD_NAMES=on switches it
+ * on. Without Anthropic's key it stays off.
  */
 export function heardNamesEnabled(env: Env = process.env): boolean {
   return env.HEARD_NAMES?.trim().toLowerCase() === "on" && !!env.ANTHROPIC_API_KEY?.trim();

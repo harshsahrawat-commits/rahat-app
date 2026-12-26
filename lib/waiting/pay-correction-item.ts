@@ -34,5 +34,6 @@ export function payCorrectionItems(slug: string, rows: readonly LeaveCorrectionR
     arrivedAt: r.corrected_at,
     href: `/${slug}/salaries/${monthSlug(r.month)}`,
     action: PAY_CORRECTION_WORDS.action,
+    keptByClearAll: true,
   }));
 }

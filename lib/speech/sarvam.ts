@@ -53,12 +53,14 @@ const TAKES_KEYTERMS = new Set(["saaras:v4"]);
  * The words Sarvam is told to expect: each name on the page as it is spelt
  * there, after "Rahat" (a teacher may say "Rahat, open 8-B's register"). When
  * the full names do not fit in 50, the separate words of the names are sent
- * instead, in the page's order, as many as fit. A name too long for a term is
- * cut at a word. No names, no terms: the trial's "without the names" setup
- * hears exactly what an untold service hears.
+ * instead, in the page's order, as many as fit. Then the school's own words
+ * (its subjects, Classes and tests' codes), only while room is left: the names on
+ * the page matter most. A term too long is cut at a word. No names and no
+ * words, no terms: the trial's "without the names" setup hears exactly what
+ * an untold service hears.
  */
-export function sarvamKeyterms(names: string[]): string[] {
-  if (names.every((n) => n.trim() === "")) return [];
+export function sarvamKeyterms(names: string[], words: string[] = []): string[] {
+  if ([...names, ...words].every((n) => n.trim() === "")) return [];
   const unique = (list: string[]) => {
     const seen = new Set<string>();
     return list.filter((t) => {
@@ -74,10 +76,10 @@ export function sarvamKeyterms(names: string[]): string[] {
     const space = cut.lastIndexOf(" ");
     return (space > 0 ? cut.slice(0, space) : t.slice(0, MAX_KEYTERM_LENGTH)).trim();
   };
-  const full = unique(["Rahat", ...names.map((n) => clip(n.trim().replace(/\s+/g, " ")))]);
-  if (full.length <= MAX_KEYTERMS) return full;
-  const parts = unique(["Rahat", ...names.flatMap((n) => n.trim().split(/\s+/)).map(clip)]);
-  return parts.slice(0, MAX_KEYTERMS);
+  const tidy = (t: string) => clip(t.trim().replace(/\s+/g, " "));
+  let named = unique(["Rahat", ...names.map(tidy)]);
+  if (named.length > MAX_KEYTERMS) named = unique(["Rahat", ...names.flatMap((n) => n.trim().split(/\s+/)).map(clip)]).slice(0, MAX_KEYTERMS);
+  return unique([...named, ...words.map(tidy)]).slice(0, MAX_KEYTERMS);
 }
 
 /** The WebSocket address with Rahat's settings. Keyterms go only to a model that takes them. */
@@ -143,7 +145,7 @@ export function sarvamService(options: SarvamOptions): SpeechService {
     id: `sarvam ${options.model}`,
     rupeesPerMinute: SARVAM_RUPEES_PER_MINUTE,
     listen(setup, onWords, onError) {
-      const url = sarvamUrl({ model: options.model, language: setup.language, keyterms: sarvamKeyterms(setup.names) });
+      const url = sarvamUrl({ model: options.model, language: setup.language, keyterms: sarvamKeyterms(setup.names, setup.words) });
       // Node's WebSocket (undici) takes headers in an options object; the DOM
       // type only knows sub-protocols, hence the cast.
       const ws = new Socket(url, { headers: { "api-subscription-key": options.apiKey } } as unknown as string[]);
@@ -320,7 +322,7 @@ export function sarvamTranscriber(options: SarvamTranscriberOptions): Transcribe
       form.set("file", new Blob([encodeWav(pcm, SPEECH_SAMPLE_RATE) as Uint8Array<ArrayBuffer>], { type: "audio/wav" }), "speech.wav");
       form.set("model", options.model);
       form.set("language_code", setup.language);
-      const keyterms = TAKES_KEYTERMS.has(options.model) ? sarvamKeyterms(setup.names) : [];
+      const keyterms = TAKES_KEYTERMS.has(options.model) ? sarvamKeyterms(setup.names, setup.words) : [];
       if (keyterms.length > 0) form.set("keyterms", JSON.stringify(keyterms));
       let response: Response;
       try {

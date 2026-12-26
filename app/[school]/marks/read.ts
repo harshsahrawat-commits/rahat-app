@@ -47,6 +47,9 @@ function andList(items: readonly string[]): string {
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
+/** The most rows one read returns (PostgREST's cap), so a longer list is read a page at a time. */
+const ROWS_PAGE = 1000;
+
 /** Ids in lists short enough for one request's address. */
 const ID_CHUNK = 100;
 function chunks(ids: readonly string[]): string[][] {
@@ -203,6 +206,70 @@ async function readMemberships(actor: Reader, groupId: string): Promise<Membersh
   );
 }
 
+/** A child of one of a person's groups on a day, as the Rahat bar weighs a name over them all. */
+export type GroupChild = { groupId: string; studentId: string; name: string; rollNo: string | null };
+
+/**
+ * The children of these groups on a day, each with their roll number in
+ * their Section that day: the Rahat bar judges a name said for a mark over
+ * every group the teacher keeps, not only the test's own (the coordinator, 22
+ * December 2026, for #1550).
+ */
+export async function readGroupChildren(actor: Reader, groupIds: readonly string[], day: string): Promise<GroupChild[]> {
+  if (groupIds.length === 0) return [];
+  const { supabase, schoolId } = actor;
+  // Only the day's memberships, a page at a time: a hundred groups hold thousands of children, past PostgREST's
+  // 1,000 rows, and a list cut short would leave out a child the teacher may mean.
+  const on = (
+    await Promise.all(
+      chunks(groupIds).map(async (ids) => {
+        const rows: { teaching_group_id: string | null; student_id: string }[] = [];
+        for (let from = 0; ; ) {
+          const got =
+            readData(
+              await supabase
+                .from("subject_enrollments")
+                .select("teaching_group_id, student_id")
+                .eq("school_id", schoolId)
+                .in("teaching_group_id", ids)
+                .eq("status", "active")
+                .lte("valid_from", day)
+                .or(`valid_to.is.null,valid_to.gte.${day}`)
+                .order("id", { ascending: true })
+                .range(from, from + ROWS_PAGE - 1),
+            ) ?? [];
+          rows.push(...got);
+          if (got.length < ROWS_PAGE) break;
+          from += got.length;
+        }
+        return rows;
+      }),
+    )
+  ).flat();
+  const ids = [...new Set(on.map((r) => r.student_id))];
+  if (ids.length === 0) return [];
+  const nameOf = new Map<string, string>();
+  const rollOf = new Map<string, string | null>();
+  for (const part of chunks(ids)) {
+    const [students, places] = await Promise.all([
+      supabase.from("students").select("id, full_name").eq("school_id", schoolId).in("id", part).is("archived_at", null),
+      supabase
+        .from("enrollments")
+        .select("student_id, roll_no")
+        .eq("school_id", schoolId)
+        .in("student_id", part)
+        .lte("valid_from", day)
+        .or(`valid_to.is.null,valid_to.gte.${day}`),
+    ]);
+    for (const s of readData(students) ?? []) nameOf.set(s.id, s.full_name);
+    for (const p of readData(places) ?? []) rollOf.set(p.student_id, p.roll_no);
+  }
+  return on.flatMap((r) => {
+    const name = nameOf.get(r.student_id);
+    return name === undefined || r.teaching_group_id === null ? [] : [{ groupId: r.teaching_group_id, studentId: r.student_id, name, rollNo: rollOf.get(r.student_id) ?? null }];
+  });
+}
+
 export type TestRow = {
   id: string;
   name: string;
@@ -267,6 +334,13 @@ export type SheetRow = {
   rollNo: string | null;
   mark: MarkValue;
   note: string | null;
+  /**
+   * The database names this child as left blank on this published test
+   * (blank_marks_i_see), so a read-only sheet says "No mark yet"; a child
+   * with no mark it does not name is out of the reader's reach, and reads as
+   * a dash (Harsh, 22 December 2026, audit F-268).
+   */
+  blank: boolean;
 };
 
 export type ReleaseLine = { step: ReleaseStep; by: string | null; at: string };
@@ -319,9 +393,9 @@ export async function readTestPage(actor: Reader, testId: string): Promise<TestP
   // The group's children on the test's day, and anyone with a mark who has
   // since left the group: a mark is never hidden by a later move.
   const ids = [...new Set([...membersOn(memberships, day), ...marks.map((m) => m.student_id)])];
-  const [studentsRes, placesRes] =
+  const [studentsRes, placesRes, blanksRes] =
     ids.length === 0
-      ? [null, null]
+      ? [null, null, null]
       : await Promise.all([
           supabase.from("students").select("id, full_name").eq("school_id", schoolId).in("id", ids),
           supabase
@@ -331,7 +405,14 @@ export async function readTestPage(actor: Reader, testId: string): Promise<TestP
             .in("student_id", ids)
             .lte("valid_from", day)
             .or(`valid_to.is.null,valid_to.gte.${day}`),
+          // Only a published test has children left blank on it; the database tells them from marks out of reach.
+          // Asked for this test alone: the function answers for every published test of these children, and one answer stops at 1,000 rows.
+          test.published_at ? supabase.rpc("blank_marks_i_see", { p_students: ids }).eq("test_id", testId) : null,
         ]);
+  // This sheet keeps its own test's blanks (the filter above already asks for no other).
+  const blank = new Set(
+    (blanksRes ? (readData(blanksRes) ?? []) : []).filter((b) => b.test_id === testId).map((b) => b.student_id),
+  );
   const nameOf = new Map((studentsRes ? (readData(studentsRes) ?? []) : []).map((s) => [s.id, s.full_name] as const));
   const rollOf = new Map<string, string | null>();
   for (const p of placesRes ? (readData(placesRes) ?? []) : []) rollOf.set(p.student_id, p.roll_no);
@@ -342,6 +423,7 @@ export async function readTestPage(actor: Reader, testId: string): Promise<TestP
       rollNo: rollOf.get(id) ?? null,
       mark: markValue(markOf.get(id)),
       note: markOf.get(id)?.notes ?? null,
+      blank: blank.has(id),
     }))
     .sort(compareRoll);
 

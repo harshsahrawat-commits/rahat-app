@@ -19,7 +19,7 @@
  */
 
 import type { DocumentsRefusal } from "./operations";
-import { BODY_MAX_BYTES, LOCK_RENEW_SECONDS } from "./rules";
+import { BODY_MAX_BYTES, LOCK_RENEW_SECONDS, storedBytes } from "./rules";
 import { DOCUMENTS_WORDS } from "./words";
 
 /** Save this long after the last change. */
@@ -59,8 +59,6 @@ export type SaverHooks = {
 };
 
 const GONE: ReadonlySet<DocumentsRefusal | undefined> = new Set(["not_found", "deleted", "no_access", "not_staff", "kind"]);
-
-const bytes = (body: unknown) => new TextEncoder().encode(JSON.stringify(body) ?? "").length;
 
 export class DocumentSaver {
   private versionNo: number;
@@ -209,7 +207,7 @@ export class DocumentSaver {
     if (this.closed || this.stopped) return false;
     if (!this.dirty && name === null) return true;
     const body = this.hooks.body();
-    if (bytes(body) > BODY_MAX_BYTES) {
+    if (storedBytes(body) > BODY_MAX_BYTES) {
       this.set({ kind: "refused", error: DOCUMENTS_WORDS.refusals.body });
       return false;
     }

@@ -269,13 +269,15 @@ export type OpenNotice = {
   /** Its deadline, as the notice states it. */
   dueOn: string | null;
   withdrawnAt: string | null;
+  /** When it was closed past its deadline (should-have a46): it then waits on nobody, its replies included. */
+  closedAt?: string | null;
   /** The last day it is open, when later than its deadline: a notice to one child that asks for a reply (childNoticeOpenUntil()). */
   openUntil?: string | null;
 };
 export type OpenMessage = { id: string; title: string; askerName: string; state: string; lastMessageAt: string };
 
 /**
- * Whether a notice to a class or a Section is still open: not withdrawn, and its deadline is today or later. Such a
+ * Whether a notice to a class or a Section is still open: not withdrawn or closed, and its deadline is today or later. Such a
  * notice never takes replies (only a notice to one child can ask for one: notices_reply_only_child and send_notice()),
  * so what waits on whoever takes the class is the deadline itself.
  */
@@ -290,7 +292,7 @@ export function childNoticeOpenUntil(n: { asksReply: boolean; sentAt: string; du
 
 export function noticeIsOpen(n: OpenNotice, today: string): boolean {
   const until = n.openUntil ?? n.dueOn;
-  return n.withdrawnAt === null && until !== null && until >= today;
+  return n.withdrawnAt === null && (n.closedAt ?? null) === null && until !== null && until >= today;
 }
 
 /** The notices still open (soonest due first), then the messages still open (latest first). */

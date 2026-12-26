@@ -171,6 +171,19 @@ describe("Mrs Gupta (office) records Aarav collected early by his father after c
     expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 
+  it("shows Aarav's parents as they now stand when his father, picked under Collected by, stopped being linked to him since the page was read", async () => {
+    // #1663: the refusal named "who", though Mrs Gupta did choose, and his father stayed on offer, so each try was refused again.
+    setup({
+      "rpc.record_early_collection": { data: null, error: { code: "22023", hint: "who" } },
+      "rpc.child_collect_parents": { data: [], error: null },
+    });
+    expect(await recordEarlyCollection("sunrise", RECORD)).toEqual({
+      ok: false,
+      error: "Choose who is collecting Aarav: one of the parents, or a person on the list.",
+      present: expect.objectContaining({ rule: "office_list", parents: [] }),
+    });
+  });
+
   it("puts the gate's refusals into words", async () => {
     mockStaffForAction.mockResolvedValue({ ok: false, refusal: "sign_in" });
     expect(await recordEarlyCollection("sunrise", RECORD)).toEqual({ ok: false, error: "Your sign-in has ended. Sign in again, then try once more." });

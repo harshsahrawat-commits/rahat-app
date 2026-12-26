@@ -1,8 +1,8 @@
 ---
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave, its one paid-or-unpaid decision and the admin's correction of it, a training she chose decided paid or unpaid, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
-read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan()), the leave year or the long-leave length (leave_year_rules, set_leave_year(), long_leave_plan_days), whether the holidays inside one leave count (leave_holiday_rules, set_leave_holidays(), leave_day_counts())
+read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan()), Rahat's kept plan (long_leave_plans), the leave year or the long-leave length (leave_year_rules, set_leave_year(), long_leave_plan_days), whether the holidays inside one leave count (leave_holiday_rules, set_leave_holidays(), leave_day_counts())
 kind: living
-verified: 2026-12-22 at b50b100
+verified: 2026-12-26 at 0ebb44ad
 ---
 # Staff leave
 
@@ -45,8 +45,9 @@ Planned with the owner on 17 November 2026, six questions and two follow-ups:
    How many days each kind gives is each school's own, told in its
    onboarding week (decided by Harsh on 5 Dec 2026, audit F-277;
    [Leave types](#leave-types)).
-   Rahat helps plan how her work is shared out (a temporary teacher, changed
-   schedules) and suggests schedules.
+   Rahat helps plan how her work is shared out and suggests schedules. When no
+   other teacher of a subject can take her lessons, Rahat says so and the
+   school decides: it suggests no temporary teacher (Harsh, 22 Dec 2026).
 6. Parents tell the school of a child's leave through Rahat, ahead or on the
    day, with no approval ([children-leave.md](children-leave.md)).
 
@@ -60,9 +61,10 @@ Follow-ups, "I'll go with your recommendation":
   Decided by Harsh on 5 Dec 2026 (audit F-279), in place of "rules first": the plan
   needs an AI model, because it has to weigh her responsibilities and the
   exams, assignments and events coming up, which matching timetables alone
-  cannot do; it still only suggests. Not built yet: the plan is built by
-  rules ([The plan for a long leave](#the-plan-for-a-long-leave)), and the
-  model is named, discussed with Harsh and tested before it is used.
+  cannot do; it still only suggests. Built and switched on ("Rahat's own
+  plan", [The plan for a long leave](#the-plan-for-a-long-leave)): Harsh
+  picked Opus 5.5 from its test results on 22 December 2026, and the plan
+  built by rules shows while Rahat writes and when it cannot.
   Rahat only suggests the school's schedule changes, to her Leave approver and
   the Substitution in Charge, and nothing is applied without their tap.
 
@@ -1015,8 +1017,8 @@ Mrs Sharma's maternity leave runs from 1 December to 31 March. Whoever
 approves her leave, from the moment she applies, and whoever arranges cover
 for one of her Sections, once it is approved, see Rahat's plan for her weeks
 away (decision 5 and follow-up B (c)): who takes each of her classes, who
-stands in as 3-A's Class teacher, and how many periods a week are left for a
-temporary teacher. Whoever arranges substitutions for her classes applies it once
+stands in as 3-A's Class teacher, and how many periods a week nobody is
+free for, which the school decides (Harsh, 22 Dec 2026). Whoever arranges substitutions for her classes applies it once
 her leave is approved (the owner's answer "1. a" of 20 November 2026): Apply
 hands each class and Class teacher post to its colleague for exactly her
 leave's days, and the day after her last everything is hers again by itself.
@@ -1053,30 +1055,100 @@ tenant-isolation suite compares). A new length holds at once.
   session that day falls in, or the first to begin after it; a leave that
   runs past that session's end says so, and the next session's timetable
   needs its own look. Her lessons that run on some day of it, in groups not
-  closed by then; the Class teachers on that day; her colleagues at work
+  closed by then; the Sections she is Class teacher of on that day, and those
+  a colleague is Class teacher of on any day of it, one saved to begin later
+  included; her colleagues at work
   through all of it (not her, not the admin's account, not leaving before
-  her last day, not on approved leave in the 63 days from that day, which is
-  what `staff_on_leave()` answers); each one's covers this month as the
+  her last day, not on approved leave on any day of it, which
+  `staff_on_leave()` answers 63 days at a time; with Rahat's own plan
+  switched off, only the first 63 days, and the Class teachers on the plan's
+  first day, are read); each one's covers this month as the
   Substitution page counts them; and the school's cover settings
   (`cover_max_a_day`, `cover_principal`, `cover_order`). An in-charge's own
   long leave is not listed for them, as nobody approves their own.
 - **The rules** (`lib/leave/long-leave-plan.ts`, pure and tested alone), the
   cover suggestion's (`lib/timetable/suggest.ts`) for a whole group at a
   time, so a class keeps one teacher: the groups with the most periods
-  first; each to someone free in every period of its week, after what the
+  first; each to someone free in every period of its week, with no lesson then
+  and not booked as a substitute then on any day still to be handed over, after what the
   plan has already given them, who already teaches its subject or one of its
-  Sections; in the school's cover order, those who know the class best first
+  Sections (a class they have only for a colleague's leave makes them no
+  teacher of its subject); in the school's cover order, those who know the class best first
   (its subject and a Section, then its subject, then a Section) and then the
   fewest periods from this plan and covers this month together, or the
   fewest first and then who knows it best; then by name. Unlike one period's
   cover, which puts the Section first, the subject comes before the Section
   here: for weeks on end the class needs its subject taught. At most the
-  school's covers a day of extra periods on any day; never the principal
-  unless the school lets Rahat suggest the principal when nobody else can. A group nobody can take counts its periods towards the
-  temporary teacher. Her Class teacher stand-in is whoever teaches that
+  school's covers a day of extra periods on any day, counting what Apply has already handed over for any leave on these days (also a class the admin has since given to another teacher); never the principal
+  unless the school lets Rahat suggest the principal when nobody else can. A group nobody can take counts its periods under
+  "Nobody free". Her Class teacher stand-in is whoever teaches that
   Section the most periods a week and is Class teacher of no other Section,
   never the principal, and one person stands in for one Section only (Rahat
   has no co-class teacher: `docs/school-architecture.md`).
+- **Rahat's own plan** (audit F-279), on since Harsh asked for it on 22
+  December 2026; `LONG_LEAVE_PLAN=off` in Vercel switches it off.
+  Off, nothing is read for it or sent anywhere, and the page is the rules'
+  plan alone. On, the first person to open a plan has Rahat write it
+  (`app/api/leave/plan/route.ts`, a route so that Apply can be pressed while
+  it writes): one call to the model named in
+  `LONG_LEAVE_PLAN_MODEL` (`lib/ai-models.ts`), asked once more when its
+  answer breaks a rule (`lib/leave/rahat-plan-writer.ts`). It weighs all of
+  the leave together: who takes each class, who stands in as Class teacher,
+  who sets and marks the papers of each exam and test, who could hold their
+  other responsibilities, and what each meeting or event needs, with a line
+  of reason for each and a short summary. Someone who opens the page meanwhile
+  sees it as soon as it is written. While it writes, and when it
+  fails, the rules' plan shows, and the page says which it is. While it
+  writes a new one in place of a plan of its own that still holds, that plan
+  stays and the page says so.
+  - **What it is sent** is `planText()` and nothing else: names of staff,
+    classes, periods, dates, and the school's names of exams, tests, events
+    and responsibilities. Never the kind of leave, the note or anything of a
+    child's.
+  - **The word "cover" never reaches a person**: the model is told so, and
+    `inSubstitutionWords()` still rewords each of its sentences before the
+    plan is kept, leaving a name the school typed as it is.
+  - **What it may answer** (`lib/leave/rahat-plan.ts`, `planProblems()`): a
+    class goes to one colleague who teaches its subject and is free in all
+    its periods, inside the school's extra periods a day over the whole plan,
+    or to nobody, which leaves it to the school, and only when no colleague
+    is left for it as the plan is written. A sentence that suggests a
+    temporary or outside teacher, or sharing one class between people, is
+    refused (Harsh, 22 Dec 2026); sharing a class's results with parents, or
+    splitting a class into groups for a fair, is not that. The periods of classes handed over already, for
+    this or another long leave, count, and the principal, where the school allows it, is given
+    a class only when no other colleague is left for it as the plan is
+    written (a colleague back from leave later leaves it standing). Words
+    that say or guess why the teacher is away are refused too; a name of the
+    school's ("Medical check-up day") may be written, and lends its words to
+    nothing beside it but the line on that very event, paper or
+    responsibility ("collects the medical forms"). An answer that breaks this is never kept.
+  - **Only suggested:** Apply hands over classes and Class teacher posts as
+    below and nothing else. Naming someone for a paper gives them no access
+    to papers or marks, and the admin moves a responsibility in School
+    set-up.
+  - **When something changes after it is written** (`planChanges()`): the
+    page says what changed, and offers "Write again". If the plan could no
+    longer be applied (the dates, the timetable, the substitution rules, the
+    leave of a colleague it gives something, or a substitution arranged for
+    them in a period of a class it gives them), the rules' plan takes its
+    place until then; a new test, or the leave of a colleague it gives
+    nothing, leaves it standing. So does a class or post handed over to
+    someone else than the plan said, by the rules' plan applied while Rahat
+    was writing: the page says so, and the class's papers go with whoever has
+    it. It weighs who is on leave, the timetable, the Class teachers and her
+    responsibilities over every day of the leave, never from today, so a
+    lesson that runs out by its own date changes nothing. A substitution is
+    checked by itself: once its day is over the plan may be used again.
+  - **Free for part of it:** where nobody is suggested for a class but a
+    colleague could take some of its periods, the page says that nobody is
+    free for every period and that colleagues are free for some
+    (`partlyFreeGroups()`, worked out by the code for both plans). It names
+    nobody and suggests no sharing: the school decides (22 December 2026).
+  - **How it is tested:** `npm run leave-plan:bank` puts seventeen made-up
+    leaves (`lib/leave/rahat-plan-bank.ts`) to each model in the running and
+    to the rules, and scores each plan on what a good one must hold. It makes
+    paid calls and stops at US$8.
 - **Apply** (`app/[school]/leave/plan/ApplyPlan.tsx`,
   `app/actions/leave-plan.ts`): under the plan, for whoever arranges cover
   for one of her Sections once her leave is approved, each change in words
@@ -1142,6 +1214,10 @@ tenant-isolation suite compares). A new length holds at once.
   (`ended_on`, `ended_at`, `ended_by`). Read by the admin, whoever arranges cover in the school, herself,
   whoever approves her leave today, and the colleague named (their own row
   only); written only by `apply_long_leave_plan()` and `leave_plan_end()`.
+  To count a colleague's extra periods, the plan reads the classes handed
+  over on its days for every leave through `handed_over_periods()`
+  (migration 20261226100000, #1795): a Leave approver who arranges no
+  substitutions would otherwise count only the leaves they approve.
   The plan page lists them
   under **Applied** ("English, 3-B: Mrs Rao", "Tuesday 1 December to
   Wednesday 31 March · applied by Mr Verma on Saturday 21 November") and
@@ -1157,6 +1233,26 @@ tenant-isolation suite compares). A new length holds at once.
   colleague now teaches this class while its teacher is on leave" with the
   Substitution page's other called-off substitutions (not by name: a lesson that only begins during her
   leave is handed over whole, so the lesson names the colleague by then).
+- **Kept in the database** (migration 20261224150000; written and
+  read only while Rahat's own plan is switched on): `long_leave_plans`, one row for each leave, holds
+  the plan Rahat's model wrote, the model, a fingerprint of the facts it was
+  made from, and whether one is being written now. `long_leaves_i_plan()`
+  says who reads it: the admin and whoever approves her leave from her
+  application on, whoever arranges substitutions for one of her classes once
+  it is approved, while a lesson of hers there runs today or later or the
+  class is handed over, and until she presses "Back today" (never a sickness
+  reported the same day), as their page lists it, never she herself, and only while the leave is long and not
+  over (`long_leave_last_day()`, counted as the page counts it). `long_leave_i_plan_from(staff, first day)`
+  finds the one the page is on, the leave applied for when a sickness begins
+  the same day; `long_leave_tests(staff, first day)`
+  gives the same people the names and dates, never a mark, of her classes'
+  tests held or due to be marked during the leave, on days the class would
+  be hers. Only Rahat's server
+  writes: `long_leave_plan_begin()` lets one writing run at a time (another
+  may begin after five minutes) and six a day for each leave, and
+  `long_leave_plan_save()` keeps the plan of the writing that is running, or
+  records that it failed and leaves the plan before it; an answer from a
+  writing another has replaced is not kept.
 - **Coming back early** (migration 20261122010000, `leave_plan_end()`):
   whenever her leave ends before its last day, what Apply handed over comes
   back to her from her first day back, in the same moment and with nobody
@@ -1206,7 +1302,5 @@ tenant-isolation suite compares). A new length holds at once.
 Children's leave, told by parents (decision 6), is its own document:
 [children-leave.md](children-leave.md).
 
-The plan for a long leave stays made by rules alone: a model for moving
-lessons to free a period was weighed and left out on 21 November 2026,
-because counting by rules showed it offers no real benefit (the owner: skip
-the model while that holds; decision B).
+A model for moving lessons to free a period stays left out: counting by rules
+on 21 November 2026 showed it offers no real benefit.

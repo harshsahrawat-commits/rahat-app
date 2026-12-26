@@ -13,6 +13,7 @@ describe("a parent's page opened at a part that arrives late", () => {
   let root: Root;
   let grew = () => {};
   let scrollY = 0;
+  let sections: HTMLElement;
   const brought = vi.fn();
 
   beforeEach(() => {
@@ -33,7 +34,8 @@ describe("a parent's page opened at a part that arrives late", () => {
     Object.defineProperty(window, "scrollY", { configurable: true, get: () => scrollY });
     window.location.hash = "#leave";
     const place = document.createElement("div");
-    document.body.replaceChildren(place);
+    sections = document.createElement("div");
+    document.body.replaceChildren(place, sections);
     root = createRoot(place);
     act(() => root.render(createElement(ScrollToHash, { settle: true })));
   });
@@ -56,6 +58,26 @@ describe("a parent's page opened at a part that arrives late", () => {
   it("brings a parent who waited to the part when it arrives", () => {
     arrives();
     expect(brought).toHaveBeenCalledTimes(1);
+  });
+
+  /** The Leave section is put in among the sections, which stand beside a longer column, so the page grows no taller. */
+  const arrivesBeside = async () => {
+    const part = document.createElement("section");
+    part.id = "leave";
+    part.scrollIntoView = brought;
+    sections.append(part);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+
+  it("brings a parent on a laptop to the part when it arrives last, though the page grows no taller", async () => {
+    await arrivesBeside();
+    expect(brought).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a mother who has begun to type a reason for leave where she is when the part arrives", async () => {
+    window.dispatchEvent(new Event("keydown"));
+    await arrivesBeside();
+    expect(brought).not.toHaveBeenCalled();
   });
 
   it("leaves a parent who moved the page by the scrollbar or a screen reader where they are when it arrives", () => {

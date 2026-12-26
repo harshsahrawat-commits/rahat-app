@@ -44,6 +44,8 @@ export type ReviewListItem = {
 /** The words for where a review stands. */
 export function stateWords(state: ReviewState, reason: string | null): string {
   if (state === "failed") return w.state.failed(w.reasons[reason ?? ""] ?? reason ?? "");
+  // Not sent yet: no credit, a bad key or too many calls (lib/feedback/clock.ts).
+  if (state === "sent" && reason === "waiting") return w.state.waiting;
   return w.state[state];
 }
 
@@ -214,7 +216,7 @@ export function reviewView(data: unknown): ReviewView | null {
     day,
     state,
     stateWords: stateWords(state, reason),
-    againWords: state === "sent" && reason !== null ? w.inFlightReason(w.reasons[reason] ?? reason) : null,
+    againWords: state === "sent" && reason !== null && reason !== "waiting" ? w.inFlightReason(w.reasons[reason] ?? reason) : null,
     cost: sends > 0 && (num(data.input_tokens) > 0 || num(data.output_tokens) > 0) ? w.page.cost(sends, num(data.input_tokens), num(data.output_tokens)) : null,
     dropped,
     brief,

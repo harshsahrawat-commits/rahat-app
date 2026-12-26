@@ -34,6 +34,8 @@ export type InfoItem = {
   what: string;
   /** A second line, when there is more to say: "Your class · Joined 6 Oct 2026". */
   detail: string | null;
+  /** More lines, each on its own, when one line would run them together: the days a child's bus is changed. */
+  lines?: readonly string[];
   /** When it reached the person, an ISO time: for the order and the "New" tag. */
   arrivedAt: string;
   /** Where to see more. */
@@ -42,6 +44,8 @@ export type InfoItem = {
   action: string;
   /** Rahat's own work for the person, such as a scheduled task's answer: tagged "From Rahat" (./rahat-task-items.ts). */
   fromRahat?: boolean;
+  /** Something may still need putting right, such as a mark to change today: only its own Clear takes it away, never Clear all (./clear-all.ts). */
+  keptByClearAll?: boolean;
 };
 
 /** Whether the item carries a "New" tag: it arrived after the person's previous visit ended, or there is none yet. */

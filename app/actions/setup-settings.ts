@@ -31,6 +31,10 @@
  * Rahat's 2, and removes the row), whether it suggests the principal, and
  * whom it puts first among the free.
  *
+ * The times families come to a parent-teacher meeting by roll number (audit
+ * F-286) are one more, saved as one row of three numbers; all three boxes
+ * empty removes it, so families are given no time.
+ *
  * The school's details (its name, board and UDISE code) are not settings:
  * they are columns of the school's own row in `schools`, written as the admin
  * (the row's update policy admits the admin, migration 20260627120001:148).
@@ -42,16 +46,20 @@ import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { settingsCopy, type SettingsCopy } from "@/app/[school]/admin/settings/copy";
 import { checkSchoolDetails, type DetailsCheck, type DetailsInput } from "@/app/[school]/admin/settings/details";
 import { classRenames, renameProblem, type ClassRename } from "@/app/[school]/admin/settings/rename";
+import { lastRollWithTime } from "@/lib/calendar/ptm-times";
 import { recordEvent } from "@/lib/events";
 import type { AdminActor } from "@/lib/school/admin-action";
 import { setupErrorKind } from "@/lib/school/setup-errors";
 import type { SetupResult } from "@/lib/school/setup-result";
 import { readSchoolSettings } from "@/lib/settings/read";
 import {
+  DEFAULT_SETTINGS,
   EARLY_COLLECTION,
+  parsePtmTimesInput,
   parseSettingInput,
   type ClassWord,
   type EarlyCollection,
+  type PtmTimes,
   type SchoolSettings,
   type SettingInput,
   type SettingKey,
@@ -116,7 +124,7 @@ function settingRefusal(error: DbError, key: SettingKey): Refusal {
 async function writeSetting(
   actor: AdminActor,
   key: SettingKey,
-  value: string | number,
+  value: string | number | PtmTimes,
 ): Promise<{ ok: true; id: string } | Refusal> {
   const { data, error } = await actor.supabase
     .from("school_settings")
@@ -134,7 +142,7 @@ async function recordSetting(
   id: string | null,
   action: "school_setting.updated" | "school_setting.removed",
   key: SettingKey,
-  value: string | number | null,
+  value: string | number | PtmTimes | null,
 ) {
   await recordEvent(actor.supabase, {
     schoolId: actor.schoolId,
@@ -314,8 +322,10 @@ async function clearSetting(
     | "staff_notice_days"
     | "family_notice_days"
     | "leaver_access_days"
+    | "family_leaver_access_days"
     | "long_leave_plan_days"
-    | "early_collection",
+    | "early_collection"
+    | "ptm_times",
 ): Promise<SetupResult> {
   const { data, error } = await actor.supabase
     .from("school_settings")
@@ -507,15 +517,20 @@ export async function saveLongLeavePlanDays(slug: string, raw: string): Promise<
 }
 
 /**
- * School set-up › Settings, "Notice period" (docs/leaving-plan.md, Parts 1
- * and 9; the owner, 29 November 2026): how many days' notice a member of
- * staff gives, how many a family gives, and how many days after their last
- * day a member of staff keeps Your time at the school, saved together. Every box is checked
- * before anything is written; an empty box removes the row, so the school is
- * back on Rahat's 30 days. Neither refuses a last day: the screens only say
- * when one comes with less notice.
+ * School set-up › Settings, "Notice period" (docs/leaving-plan.md, Parts 1,
+ * 8 and 9; the owner, 29 November 2026; #1187): how many days' notice a
+ * member of staff gives, how many a family gives, how many days after their
+ * last day a member of staff keeps Your time at the school, and how many days
+ * after their child's last day a family still reads him, saved together.
+ * Every box is checked before anything is written; an empty box removes the
+ * row, so the school is back on Rahat's own number (30, 30, 2 and 90 days).
+ * Neither notice refuses a last day: the screens only say when one comes with
+ * less notice.
  */
-export async function saveNoticePeriod(slug: string, input: { staff: string; family: string; leaver?: string }): Promise<SetupResult> {
+export async function saveNoticePeriod(
+  slug: string,
+  input: { staff: string; family: string; leaver?: string; familyLeaver?: string },
+): Promise<SetupResult> {
   const words = copy.noticePeriod.errors;
   const staff = parseSettingInput("staff_notice_days", String(input?.staff ?? ""));
   if (!staff.ok) return { ok: false, error: staff.reason === "out_of_range" ? words.staffOutOfRange : words.notWholeNumber, field: "staff" };
@@ -525,14 +540,42 @@ export async function saveNoticePeriod(slug: string, input: { staff: string; fam
   const leaverSent = typeof input?.leaver === "string";
   const leaver = parseSettingInput("leaver_access_days", leaverSent ? input.leaver! : "");
   if (!leaver.ok) return { ok: false, error: leaver.reason === "out_of_range" ? words.leaverOutOfRange : words.notWholeNumber, field: "leaver" };
+  // Nor before the fourth (#1187): a family's days are then left as they are.
+  const familyLeaverSent = typeof input?.familyLeaver === "string";
+  const familyLeaver = parseSettingInput("family_leaver_access_days", familyLeaverSent ? input.familyLeaver! : "");
+  if (!familyLeaver.ok) {
+    return { ok: false, error: familyLeaver.reason === "out_of_range" ? words.familyLeaverOutOfRange : words.notWholeNumber, field: "familyLeaver" };
+  }
   const gate = await gateAdmin(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
 
+  // An empty "Family access" box writes Rahat's 90 rather than removing the
+  // row, but only over another number: the row's updated_at is the day the
+  // number changed, and a family's diary is never erased within seven days of
+  // a change (family_leaver_due(), migration 20261223140000), so going back to
+  // 90 must be dated too. A school that never chose a number, or already has
+  // 90, gets no row and no change in its history, so no erasure waits on a
+  // change nobody made (#1572 review).
+  let familyLeaverWrite = familyLeaverSent;
+  let familyLeaverValue: typeof familyLeaver = familyLeaver;
+  if (familyLeaverSent && familyLeaver.value === null) {
+    const { data: row, error } = await actor.supabase
+      .from("school_settings")
+      .select("value")
+      .eq("school_id", actor.schoolId)
+      .eq("key", "family_leaver_access_days")
+      .maybeSingle();
+    if (error) return failed("family_leaver_access_days read", error);
+    const standing = row ? Number(row.value) : null;
+    familyLeaverWrite = standing !== null && standing !== DEFAULT_SETTINGS.familyLeaverAccessDays;
+    familyLeaverValue = { ok: true as const, value: DEFAULT_SETTINGS.familyLeaverAccessDays };
+  }
   for (const [key, parsed] of [
     ["staff_notice_days", staff],
     ["family_notice_days", family],
     ...(leaverSent ? ([["leaver_access_days", leaver]] as const) : []),
+    ...(familyLeaverWrite ? ([["family_leaver_access_days", familyLeaverValue]] as const) : []),
   ] as const) {
     if (parsed.value === null) {
       const cleared = await clearSetting(actor, key);
@@ -543,6 +586,47 @@ export async function saveNoticePeriod(slug: string, input: { staff: string; fam
     if (!saved.ok) return saved;
     await recordSetting(actor, saved.id, "school_setting.updated", key, parsed.value);
   }
+  revalidatePath("/[school]", "layout");
+  return { ok: true };
+}
+
+/**
+ * Parent-teacher meeting times by roll number (audit F-286): when the first
+ * slot starts, how many roll numbers a slot holds and how long it lasts,
+ * saved together as one row (lib/calendar/ptm-times.ts works out each
+ * child's slot). All three boxes empty removes the row, so families are
+ * given no time.
+ */
+export async function savePtmTimes(slug: string, input: { from: string; perSlot: string; minutes: string }): Promise<SetupResult> {
+  const words = copy.ptmTimes.errors;
+  const parsed = parsePtmTimesInput({ from: String(input?.from ?? ""), perSlot: String(input?.perSlot ?? ""), minutes: String(input?.minutes ?? "") });
+  if (!parsed.ok) {
+    const error =
+      parsed.field === "from"
+        ? parsed.reason === "missing"
+          ? words.fromMissing
+          : words.notATime
+        : parsed.reason === "missing"
+          ? parsed.field === "perSlot"
+            ? words.perSlotMissing
+            : words.minutesMissing
+          : parsed.reason === "out_of_range"
+            ? parsed.field === "perSlot"
+              ? words.perSlotOutOfRange
+              : words.minutesOutOfRange
+            : words.notWholeNumber;
+    return { ok: false, error, field: parsed.field };
+  }
+  // Times where not even the first slot ends before midnight give no family a time (#1891).
+  if (parsed.value !== null && lastRollWithTime(parsed.value) === 0) return { ok: false, error: words.noSlotBeforeMidnight, field: "from" };
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  if (parsed.value === null) return clearSetting(actor, "ptm_times");
+  const saved = await writeSetting(actor, "ptm_times", parsed.value);
+  if (!saved.ok) return saved;
+  await recordSetting(actor, saved.id, "school_setting.updated", "ptm_times", parsed.value);
   revalidatePath("/[school]", "layout");
   return { ok: true };
 }
