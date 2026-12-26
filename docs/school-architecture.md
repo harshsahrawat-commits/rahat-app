@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 0ebb44ad
+verified: 2026-12-26 at 83409489
 ---
 
 # How Rahat understands a school
@@ -1604,6 +1604,11 @@ Section in its seats and next roll number.
   account of the school is in use with none (hint `admin_account_stays`,
   migration `20261223150000`): the Staff page says to hand it on instead,
   and, while Hand on is not shown, to make the next person an admin first.
+  An admin account with a last day does not count as the one that keeps the
+  school's admin: while Anita's account has a last day, the school's only
+  other admin account cannot be made a teacher's, lose its sign-in or be
+  removed, so the school is never left with none from her last day on
+  (#1968, migration `20261227110000`).
 - **Handing the account on** (migration `20261223150000`; Harsh, 16 December
   2026; `app/actions/admin-hand-on.ts`). Built, and not shown to schools until
   the next pull request switches it on with user journey 34 (`HAND_ON_OPEN`
@@ -2807,7 +2812,7 @@ another trigger), and dropped the three helpers.
 
 | Word in this document | Name in the code (built, or planned for its step) | Step |
 |---|---|---|
-| Admin | `staff.role = 'admin'`; `is_admin(s)` and `is_school_staff(s)`; `has_role()` re-poured so an admin passes every role check, with health information (`student_health_rw` re-created with `and not is_admin(school_id)`) kept out of the admin's reach until #64; `staff_admin_write` replaced by `staff_insert_admin`, `staff_update_privileged` and `staff_delete_admin`; the `staff_role_write_guard` trigger (only an admin of that school, or a connection with no JWT, adds or removes staff, changes a role, `user_id` or `school_id`, or edits an admin's row; the last admin with a login cannot be removed; it sorts after `staff_role_vocab_check`). In the app, `lib/roles.ts` (`roleSatisfies`) mirrors `has_role()`. Migration `20260922120000_admin_account.sql` | 2 |
+| Admin | `staff.role = 'admin'`; `is_admin(s)` and `is_school_staff(s)`; `has_role()` re-poured so an admin passes every role check, with health information (`student_health_rw` re-created with `and not is_admin(school_id)`) kept out of the admin's reach until #64; `staff_admin_write` replaced by `staff_insert_admin`, `staff_update_privileged` and `staff_delete_admin`; the `staff_role_write_guard` trigger (only an admin of that school, or a connection with no JWT, adds or removes staff, changes a role, `user_id` or `school_id`, or edits an admin's row; the last admin with a login and no last day cannot be removed, `20261227110000`; it sorts after `staff_role_vocab_check`). In the app, `lib/roles.ts` (`roleSatisfies`) mirrors `has_role()`. Migration `20260922120000_admin_account.sql` | 2 |
 | Academic session | `academic_sessions` (name, `starts_on`, `ends_on`, `archived_at`), and `schools.current_session_id` as a composite foreign key (no action on delete, so the current session cannot be deleted). Each session's dates replace `schools.academic_year_start_month`, which nothing reads | 3 |
 | Term | `session_terms` (name, `starts_on`, `ends_on`), inside its session | 3 |
 | Class | `class_levels` (`name`, `short_name`, `sort_order`, `standard_level smallint null` from −3 to 12: zero and below is pre-primary, null counts as primary), until 4 October 2026 with a `division` set by trigger from `derive_division(standard_level)` (retired, part 14) | 3 |
