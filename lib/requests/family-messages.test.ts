@@ -206,25 +206,21 @@ describe("the title from the first line", () => {
 
 describe("the child's page's Ask buttons", () => {
   const people = [
-    person({ staffId: "co", name: "Anil Rao", label: "Co-Class teacher of 3-A", via: "class_teacher", sortOrder: 1 }),
     person({ staffId: "ct", name: "Ritu Sharma", label: "Class teacher of 3-A", via: "class_teacher", sortOrder: 1 }),
     person({ staffId: "hi", name: "Meena Nair", label: "Hindi teacher", via: "subject_teacher", sortOrder: 2 }),
     person({ kind: "office", name: "The office", via: "office", sortOrder: 3 }),
     person({ staffId: "pr", name: "Kavita Iyer", label: "Principal", sortOrder: 4 }),
   ];
 
-  it("asks the Class teacher, not the co-Class teacher, and the office", () => {
+  it("asks the Class teacher and the office; there is no co-Class teacher (#198, #1567)", () => {
     expect(askLinks(people)).toEqual([
       { label: "Ask Ritu Sharma", to: "staff:ct" },
       { label: "Ask office", to: "office" },
     ]);
   });
 
-  it("falls back to a co-Class teacher, and leaves out whoever the school does not have", () => {
-    expect(askLinks(people.filter((p) => p.staffId !== "ct"))).toEqual([
-      { label: "Ask Anil Rao", to: "staff:co" },
-      { label: "Ask office", to: "office" },
-    ]);
+  it("leaves out whoever the school does not have", () => {
+    expect(askLinks(people.filter((p) => p.staffId !== "ct"))).toEqual([{ label: "Ask office", to: "office" }]);
     expect(askLinks(people.filter((p) => p.via !== "class_teacher" && p.kind !== "office"))).toEqual([]);
   });
 

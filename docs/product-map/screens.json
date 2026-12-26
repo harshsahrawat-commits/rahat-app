@@ -17644,9 +17644,9 @@
    "route": "/[school]/classes/sections/[sectionId]/teachers",
    "name": "A Section's teachers, in Classes",
    "area": "Staff",
-   "purpose": "The whole of the 'Teachers' card on a Section's page in Classes (the owner, 3 November 2026), read-only: the Section's Class teacher and co-class teacher, then each subject taught to it with whoever teaches it today, and the subjects nobody teaches yet. A group the admin made and named shows its name under its subject. The admin changes who teaches what in School set-up.",
+   "purpose": "The whole of the 'Teachers' card on a Section's page in Classes (the owner, 3 November 2026), read-only: the Section's Class teacher (there is no co-class teacher, #198), then each subject taught to it with whoever teaches it today, and the subjects nobody teaches yet. A group the admin made and named shows its name under its subject. The admin changes who teaches what in School set-up.",
    "shows": [
-    "The trail 'Classes \u203a Class 4 \u203a 4-A \u203a Teachers', the heading 'Teachers of 4-A', 'Class teacher: Anita Rao' (or 'No Class teacher set') and 'Co-class teacher: Meera Nair' when there is one",
+    "The trail 'Classes \u203a Class 4 \u203a 4-A \u203a Teachers', the heading 'Teachers of 4-A', 'Class teacher: Anita Rao' (or 'No Class teacher set'); a school's own duty named Co-class teacher is not listed (#1567)",
     "A table of Subject and Taught by, by subject: 'Mathematics' and 'Anita Rao, Tarun Mehta'; a named group's name under its subject, such as 'Sanskrit' over 'Sanskrit, 4-A and 4-B'; 'No teacher yet' in grey for a subject nobody teaches today; then 'Who teaches each subject today. The admin changes this in School set-up.'",
     "No subjects: 'No subjects are set for this Section yet. The admin sets who teaches what in School set-up.'",
     "For the admin only, the link 'Who teaches what, in School set-up'",

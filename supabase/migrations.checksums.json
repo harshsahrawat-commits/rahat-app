@@ -291,6 +291,7 @@
     "20261223180000_each_kind_of_staff_can_have_its_own_notice_days.sql": "sha256:ff24c601b0510d5741286eac91678a6aca97346331bc581caa72fb97269caecd",
     "20261223190000_the_leaving_list_names_the_club_she_is_in_charge_of.sql": "sha256:e9bde8cad12eb8e841605d73867adccba2f2d6924fdb8ae63d44dd5f281fe339",
     "20261223210000_library_books_and_who_has_them.sql": "sha256:100a0f3de23ff99afeb2fdfb90a6df0072c431fd8857ea1d52a01a80d252cce1",
+    "20261224170000_there_is_no_co_class_teacher.sql": "sha256:7f08f886f89079657bcdc5f3354a61fc3d1b847cda330c13806d4dc5967579d5",
     "20261225100000_a_salary_question_moves_when_salary_work_is_taken_away.sql": "sha256:465f82119042d7759b8b253e764326bbf69fe637fcc82b2e5fb8437a5d7d11be",
     "20261226080000_a_save_from_an_older_tab_gets_its_answer.sql": "sha256:ad19dde3803a8a5452c452f5f6ceab5b36402508259fc9691d4f0e81681c26f4",
     "20261226100000_a_leave_approver_counts_every_class_handed_over.sql": "sha256:688d3d5beb1f970c019730375e1daf5a90c1ee46ec3871469b48b32c069a7af8",

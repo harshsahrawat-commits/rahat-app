@@ -29482,6 +29482,61 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("there is no co-Class teacher (#198, #1567; 20261224170000): Mr Verma, whose own school duty is called Co-class teacher of 3-A, is offered to 3-A's families only by his name, a message already with him as Class teacher moves to 3-A's Class teacher on the next clock run, and when her post ends with nobody named it never passes to him", async () => {
+      await inTx(async (as) => {
+        await people();
+        const rct = await staffOf(RCT);
+        const tsec = await staffOf(TSEC);
+        // The code is free since the tidy-up of 3 October 2026, so a school may name a duty of its own "Co-class teacher".
+        await client.query("insert into vocab (school_id, domain, code, label) values ($1, 'responsibility', 'co_class_teacher', 'Co-class teacher')", [S1]);
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+           values ($1, $2, 'co_class_teacher', $3, '2026-04-01')`,
+          [S1, tsec, s.secPriA],
+        );
+        await as(GPAR);
+        const book = await offered("parent", s.stuPriA);
+        expect(book[0]).toBe(`staff:${rct}:class_teacher`);
+        expect(book).toContain(`staff:${tsec}:person`);
+        expect(book).not.toContain(`staff:${tsec}:class_teacher`);
+        const labels = (await client.query<{ label: string | null }>("select label from request_people($1, 'parent', $2)", [S1, s.stuPriA])).rows.map((r) => r.label ?? "");
+        expect(labels.filter((l) => /^Co-/.test(l))).toEqual([]);
+
+        // A message sent to him as 3-A's Class teacher before this change moves to the Class teacher.
+        await as(null);
+        const held = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_student_id, asker_name, kind, title, about_student_id,
+                                 sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'family', $2, 'Parent', 'question', 'Hindi test chapters', $2,
+                   now(), ${TODAY}, now(), ${TODAY} + 7) returning id`,
+          [S1, s.stuPriA],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, staff_id, via, via_section_id, name)
+           values ($1, $2, 'staff', $3, 'class_teacher', $4, 'tsec')`,
+          [held, S1, tsec, s.secPriA],
+        );
+        expect((await upkeep()).moved).toBe(1);
+        expect(await state(held)).toMatchObject({ state: "open", kind: "staff", staff_id: rct, via: "class_teacher", name: "rct" });
+        expect(Object.values(await upkeep()).every((n) => n === 0)).toBe(true);
+
+        // Mrs Rao's time as 3-A's Class teacher ends and nobody is named in her
+        // place yet: the message stays with her, and Mr Verma's own duty never
+        // makes him the one it passes to.
+        await client.query(
+          `update responsibility_assignments set valid_to = ${TODAY} - 1 where staff_id = $1 and code = 'class_teacher'`,
+          [rct],
+        );
+        expect((await upkeep()).moved).toBe(0);
+        expect(await state(held)).toMatchObject({ state: "open", kind: "staff", staff_id: rct, via: "class_teacher" });
+
+        // Once she leaves too, it goes to the office, still not to him.
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [RCT, S1]);
+        expect((await upkeep()).moved).toBe(1);
+        expect(await state(held)).toMatchObject({ state: "open", kind: "office", staff_id: null, via: "office" });
+      });
+    });
+
     it("a request to take 3-A's attendance register, taken on (20261111020000): the teacher who said I'll do it to the Class teacher's request takes that attendance register, that day only; the office or the counsellor who says it takes nothing (Harsh, 8 December 2026: teachers only, in place of #718's anyone on staff), and nobody else gains it (audit F-046)", async () => {
       await inTx(async (as) => {
         await people();
@@ -64704,6 +64759,29 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query(`update staff set left_on = ${TODAY} where school_id = $1 and user_id = $2`, [S1, TPRI]);
         await as(TPRI);
         expect((await linesOf(s.stuPriA)).filter((l) => l.month === "2026-12-01").map((l) => l.due)).toEqual(["5000.00"]);
+      });
+    });
+
+    it("there is no co-Class teacher (#198, #1567; 20261224170000): Mr Verma, whose own school duty is called Co-class teacher of III-A, sees none of Kabir's fees, while Mrs Iyer, III-A's Class teacher, does", async () => {
+      await inTx(async (as) => {
+        await feesOn();
+        await onAccounts();
+        await makeClassTeacher(TPRI, s.secPriA);
+        // The code is free since the tidy-up of 3 October 2026, so a school may name a duty of its own "Co-class teacher".
+        await client.query("insert into vocab (school_id, domain, code, label) values ($1, 'responsibility', 'co_class_teacher', 'Co-class teacher')", [S1]);
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), 'co_class_teacher', $3, '2026-04-01')`,
+          [S1, TSEC, s.secPriA],
+        );
+        await as(FEEACC);
+        const p = await typePlan("larger");
+        await client.query("insert into fee_child_choices (school_id, student_id, head_id, choice, from_month) values ($1, $2, $3, 'Band 2', '2026-04-01')", [S1, s.stuPriA, p.transport]);
+        await as(TSEC);
+        expect((await attempt(READ_CHILD, [S1, s.stuPriA, session1]))?.hint).toBe("fees_not_yours");
+        expect((await client.query("select id from fee_child_choices")).rowCount).toBe(0);
+        await as(TPRI);
+        expect((await linesOf(s.stuPriA)).filter((l) => l.month === "2026-12-01").map((l) => l.due)).toEqual(["5000.00", "2000.00"]);
       });
     });
 
