@@ -125,6 +125,9 @@ export const TRIGGER_HINTS = [
   // through its own responsibility and only while it runs.
   "responsibility_group_wrong",
   "student_group_closed",
+  // Giving a Section its houses, when a house or a child has gone meanwhile.
+  "student_group_gone",
+  "student_group_child_gone",
   // 20261223150000: a school's last admin account is never given a last day
   // on the Staff page; it is handed on to the next person instead (audit F-039).
   "admin_account_stays",

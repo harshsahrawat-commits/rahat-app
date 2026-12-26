@@ -113,14 +113,24 @@ describe("POST /api/rahat", () => {
     expect(mem.runs).toHaveLength(0);
   });
 
-  it("asks Sunita (teacher) \"Which Section?\" with a button to each of her attendance registers, with no model run (#1583)", async () => {
+  it("asks Sunita (teacher) \"Which Section?\" and hands her reply \"8-B\" to the page match with the request it answers (#1583)", async () => {
+    const asked: [string, string | null | undefined][] = [];
     const links = [
       { href: "/dev-school/sections/s-4a/attendance", title: "4-A register" },
       { href: "/dev-school/sections/s-8b/attendance", title: "8-B register" },
     ];
-    const pages: SocketDeps["pages"] = async () => ({ ask: "Which Section?", links });
+    const pages: SocketDeps["pages"] = async (words, after) => {
+      asked.push([words, after]);
+      return after ? links[1] : { ask: "Which Section?", links };
+    };
     const { model } = signedIn([{ text: "unused" }], { kind: "go", pages });
     expect(await events(await POST(req({ school: "dev-school", words: "Rahat, open the register.", requestKey: KEY })))).toEqual([{ type: "choice", ask: "Which Section?", links }]);
+    const reply = await events(await POST(req({ school: "dev-school", words: "8-B", requestKey: "2b7d2c1e-4f5a-4b6c-8d7e-9f0a1b2c3d4e", after: "Rahat, open the register." })));
+    expect(reply).toEqual([{ type: "go", ...links[1] }]);
+    expect(asked).toEqual([
+      ["Rahat, open the register.", null],
+      ["8-B", "Rahat, open the register."],
+    ]);
     expect(model.doStreamCalls).toHaveLength(0);
   });
 

@@ -296,14 +296,14 @@
      "label": "[a page Rahat opens] (a question that only asks to go to a page: \"open 8-B's register\")",
      "to": "/[school]/notices",
      "when": "Every page of the staff side, a question Rahat matches to one page, in the bar, the panel or Your chats (the parent side matches none yet)",
-     "at": "components/app/rahat-chat.tsx:125",
+     "at": "components/app/rahat-chat.tsx:137",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts); anything else it answers in the bar"
     },
     {
      "label": "[a button under Rahat's answer] (a page of the parent's own that the answer read from)",
      "to": "/parent/notices/[noticeId]",
      "when": "A parent's question whose answer read a notice, a child's register, results, remarks or documents, the calendar, the guide or their notes: up to three buttons, in the bar, the panel or Your chats (no staff read hands one on yet)",
-     "at": "components/app/rahat-chat.tsx:215",
+     "at": "components/app/rahat-chat.tsx:238",
      "toNote": "Each button opens a page of the parent's own that the read spoke of: a notice waiting for them, for Done, a reply or, with no deadline, until they clear it (/parent/notices/[noticeId]), Notices, the child's page at its register, results, remarks or documents (/parent/children/[studentId]), the calendar, the welcome guide or their notes (lib/agent/tools/parents.ts, BUTTON); the parent presses Done there themselves"
     }
    ]
@@ -10592,6 +10592,7 @@
    "shows": [
     "Heading 'Clubs, houses and teams' and an intro: the groups the children belong to across Classes and Sections (in the school's own words), and who is in charge of each",
     "'Houses', 'Clubs' and 'Teams', each with its own Add button and a card for each one that runs, by name, side by side on a wide screen (two, three or four); 'No houses yet.', 'No clubs yet.' or 'No teams yet.' when there is none",
+    "'Give houses' beside 'Houses', once the school has a house that runs",
     "On each card: a spot in the house's colour (its word is read aloud), the name, '212 children' (or '1 child', 'No children yet'), the note such as 'Fridays, last period', and 'In charge' with each person and 'since 1 April 2026', 'from 5 January 2027' or '1 April 2026 to 31 March 2027'; 'Nobody yet' when none",
     "'Add house', 'Add club' or 'Add team': Name, Colour (houses only; the first colour no other house has is offered, and 'No colour' may be chosen) and 'Note' (optional)",
     "'Add in-charge' (read aloud as 'Put someone in charge of Chess Club'): Person (staff who can sign in) and From (today unless changed), then Save; when the school has stopped using the responsibility, a line saying where to use it again instead of the form; 'Nobody on your Staff page can sign in yet.' with no staff",
@@ -10607,37 +10608,37 @@
      "label": "Add house / Add club / Add team",
      "does": "Makes a house, a club or a team; a second running one of its kind with the same name is refused",
      "calls": "app/actions/setup-clubs.addStudentGroup",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:151"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:162"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes its name, a house's colour and its note",
      "calls": "app/actions/setup-clubs.changeStudentGroup",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:287"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:289"
     },
     {
      "label": "Add in-charge, then Save",
      "does": "Puts a member of staff in charge from a day, through the responsibility House master or mistress (a house) or Club or activity in-charge (a club or a team)",
      "calls": "app/actions/setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:410"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:412"
     },
     {
      "label": "End, then End",
      "does": "Ends a person's time in charge on their last day",
      "calls": "app/actions/setup-responsibilities.endResponsibility",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:354"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:356"
     },
     {
      "label": "Close, then Close",
      "does": "After asking, closes it today: every child leaves it and nobody is in charge of it any more; what it was is kept",
      "calls": "app/actions/setup-clubs.closeStudentGroup",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:311"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:313"
     },
     {
      "label": "Reopen",
      "does": "Opens a closed one again, empty",
      "calls": "app/actions/setup-clubs.reopenStudentGroup",
-     "at": "app/[school]/admin/clubs/ClubsManager.tsx:199"
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:210"
     }
    ],
    "leadsTo": [
@@ -10651,13 +10652,13 @@
      "label": "Session and terms (side menu)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
      "label": "Calendar (side menu)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
      "label": "Classes and Sections (side menu, in the school's words)",
@@ -10669,67 +10670,67 @@
      "label": "Subjects (side menu)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
      "label": "Departments (side menu)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
      "label": "Attendance rules (side menu)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
      "label": "Clubs, houses and teams (side menu)",
      "to": "/[school]/admin/clubs",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
      "label": "Documents (side menu)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
      "label": "Welcome guide (side menu)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:38"
+     "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
      "label": "Rahat (side menu)",
@@ -10748,6 +10749,12 @@
      "to": "/[school]/students",
      "when": null,
      "at": "components/app/SideMenu.tsx:156"
+    },
+    {
+     "label": "Give houses",
+     "to": "/[school]/admin/clubs/houses",
+     "when": "the school has a house that runs",
+     "at": "app/[school]/admin/clubs/ClubsManager.tsx:149"
     }
    ],
    "access": [
@@ -10802,7 +10809,260 @@
     }
    ],
    "differences": null,
-   "asBuilt": "Built with the records of migration 20261223080000 (docs/school-architecture.md, 'Houses, clubs and teams'), as the owner asked on 22 December 2026. The children themselves, and the page of the teacher in charge, follow."
+   "asBuilt": "Built with the records of migration 20261223080000 (docs/school-architecture.md, 'Houses, clubs and teams'), as the owner asked on 22 December 2026. The children of a club or a team, and the page of the teacher in charge, follow."
+  },
+  {
+   "route": "/[school]/admin/clubs/houses",
+   "name": "Give children their houses",
+   "area": "School set-up",
+   "purpose": "Give the children of a whole Section their houses at once: shared evenly by Rahat, chosen one by one, or both, and saved together.",
+   "shows": [
+    "Heading 'Give children their houses', the way back to Clubs, houses and teams, and how many children in the school's Sections have no house yet",
+    "The current session's Sections in the school's order, each with '7 with no house', 'All given' or 'No children'; the page opens on the first Section with a child who has no house, and keeps to it: when its address names no Section, the page sends the admin on to the address that does, while 'One moment\u2026' shows, so a choice not saved yet stays while the open page reads itself again",
+    "The Section shown: how many of its children each house has and how many have no house, as chosen on the page (at the foot of the screen, beside Save)",
+    "Its children by roll number, each with a choice of every house (with its colour) and 'None'",
+    "At the foot of the screen, kept there while the list scrolls: '2 children not saved yet' with Undo and Save. Pressing another Section meanwhile answers 'Save 8-A first, or undo its changes.' Once saved, '8-A saved: 2 children changed.'; once the whole Section has houses, 'Next Section' opens the next one with a child who has none",
+    "Before there is anything to give: 'Your school has no houses yet.', 'Your school has no session running yet.' or 'This session has no Sections yet.', each with a link to the page that adds it; 'No children in 8-C yet.' for an empty Section",
+    "Refusals in plain words, such as 'One of these houses is closed now. Reload the page.' or 'One of these children has left the school. Reload the page.'",
+    "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Share evenly",
+     "does": "Chooses a house for every child of the Section who has none: the house with the fewest of the Section's children, then the fewest in the school. A child who has a house is never moved, and nothing is saved",
+     "calls": null,
+     "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:101"
+    },
+    {
+     "label": "Undo",
+     "does": "Puts every choice not saved back to what is saved",
+     "calls": null,
+     "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:154"
+    },
+    {
+     "label": "Save",
+     "does": "Saves the Section's choices from today, all of them or none; a child given another house leaves the one they were in",
+     "calls": "app/actions/setup-clubs.saveHouses",
+     "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:163"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:46"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Clubs, houses and teams (side menu)",
+     "to": "/[school]/admin/clubs",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Rahat (side menu)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/MenuFrame.tsx:176"
+    },
+    {
+     "label": "School set-up (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:214"
+    },
+    {
+     "label": "Students (side menu)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:156"
+    },
+    {
+     "label": "A Section in the list",
+     "to": "/[school]/admin/clubs/houses",
+     "when": null,
+     "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:199"
+    },
+    {
+     "label": "Save",
+     "to": "/[school]/admin/clubs/houses",
+     "when": "the save was kept: the same Section again, with what was saved",
+     "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:166"
+    },
+    {
+     "label": "Next Section",
+     "to": "/[school]/admin/clubs/houses",
+     "when": "every child of this Section has a house, everything is saved, and another Section has a child with none",
+     "at": "app/[school]/admin/clubs/houses/HousesManager.tsx:108"
+    },
+    {
+     "label": "(moved in the browser)",
+     "to": "/[school]/admin/clubs/houses",
+     "when": "Where the page sends the person on, once, in place of this address, while 'One moment\u2026' shows (#1674): its address names no Section of this session",
+     "at": "components/app/MoveOnNow.tsx:44"
+    },
+    {
+     "label": "Open (if the move is slow)",
+     "to": "/[school]/admin/clubs/houses",
+     "when": "Still on 'One moment\u2026' after a few seconds",
+     "at": "components/app/MoveOnNow.tsx:57"
+    },
+    {
+     "label": "Open (plain press)",
+     "to": "/[school]/admin/clubs/houses",
+     "when": "A plain press on Open replaces this address, so Back does not send the person on again",
+     "at": "components/app/MoveOnNow.tsx:63"
+    },
+    {
+     "label": "\u2190 Clubs, houses and teams",
+     "to": "/[school]/admin/clubs",
+     "when": null,
+     "at": "app/[school]/admin/clubs/houses/page.tsx:71"
+    },
+    {
+     "label": "Set up the session",
+     "to": "/[school]/admin/session",
+     "when": "no session is running",
+     "at": "app/[school]/admin/clubs/houses/page.tsx:81"
+    },
+    {
+     "label": "Add your Classes and Sections",
+     "to": "/[school]/admin/classes",
+     "when": "the session has no Sections",
+     "at": "app/[school]/admin/clubs/houses/page.tsx:81"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:204",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/clubs/houses/page.tsx:45",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Home', beside the usual side menu (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "The admin gives houses (docs/school-architecture.md, 'Houses, clubs and teams'; the owner, 22 December 2026)."
   },
   {
    "route": "/[school]/admin/staff/[staffId]",
@@ -26226,7 +26486,7 @@
      "label": "Reply (Enter)",
      "does": "Asks Rahat in the open chat, or starts a new chat; the answer streams in under the question",
      "calls": "POST /api/rahat",
-     "at": "components/app/rahat-chat.tsx:110"
+     "at": "components/app/rahat-chat.tsx:115"
     },
     {
      "label": "Approve (a card Rahat proposed, under its answer or above a new chat; also in the panel beside any page)",
@@ -26294,15 +26554,15 @@
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
      "to": "/[school]/notices",
      "when": "Every member of staff, a question Rahat matches to one page",
-     "at": "components/app/rahat-chat.tsx:125",
+     "at": "components/app/rahat-chat.tsx:137",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts)"
     },
     {
      "label": "[a button under Rahat's answer] (Rahat's \"Which Section?\")",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "A request for the attendance register that names no Section, from someone who takes two or three Sections' registers: a button to each (#1583)",
-     "at": "components/app/rahat-chat.tsx:215",
-     "toNote": "Each button opens one Section's attendance register; a reply that names a Section opens it too (lib/agent/pages.ts). The same chat on the parent side puts up to three buttons under an answer, to the parent's own pages the answer read from (lib/agent/tools/parents.ts, BUTTON)"
+     "at": "components/app/rahat-chat.tsx:238",
+     "toNote": "Each button opens one Section's attendance register; a reply that is the whole name of one Section offered opens it too (lib/agent/pages.ts). The same chat on the parent side puts up to three buttons under an answer, to the parent's own pages the answer read from (lib/agent/tools/parents.ts, BUTTON)"
     },
     {
      "label": "[a chat] (From your chat:, under a card waiting above a new chat)",
@@ -26431,7 +26691,7 @@
      "label": "Reply (Enter)",
      "does": "Asks Rahat in the open chat, or starts a new chat; the answer streams in under the question",
      "calls": "POST /api/parent/rahat",
-     "at": "components/app/rahat-chat.tsx:110"
+     "at": "components/app/rahat-chat.tsx:115"
     },
     {
      "label": "Approve (a card for the parent's own diary, under Rahat's answer; also in the panel beside any page)",
@@ -26481,14 +26741,14 @@
      "label": "[a page Rahat opens] (a question that only asks to go to a page)",
      "to": "/[school]/notices",
      "when": "Never on the parent side yet: no parent page is matched",
-     "at": "components/app/rahat-chat.tsx:125",
+     "at": "components/app/rahat-chat.tsx:137",
      "toNote": "Rahat opens the one page the question names, among the pages the person's own side menu leads to and a Section's pages (lib/agent/pages.ts)"
     },
     {
      "label": "[a button under Rahat's answer]",
      "to": "/parent/notices/[noticeId]",
      "when": "An answer that read a notice, a child's register, results, remarks or documents, the calendar, the guide or their notes: up to three buttons, kept with the chat",
-     "at": "components/app/rahat-chat.tsx:215",
+     "at": "components/app/rahat-chat.tsx:238",
      "toNote": "Each button opens a page of the parent's own that the read spoke of: a notice waiting for them, for Done, a reply or, with no deadline, until they clear it (/parent/notices/[noticeId]), Notices, the child's page at its register, results, remarks or documents (/parent/children/[studentId]), the calendar, the welcome guide or their notes (lib/agent/tools/parents.ts, BUTTON); the parent presses Done there themselves"
     },
     {

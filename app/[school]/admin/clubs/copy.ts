@@ -90,6 +90,37 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
       allInCharge: (name: string) => `Everyone who can sign in is already in charge of ${name}.`,
       stopped: (label: string) => `Your school has stopped using “${label}”, so nobody new can be put in charge. Use it again under Staff, Other responsibilities.`,
     },
+    houses: {
+      /** The link beside Houses, and the page it opens. */
+      link: "Give houses",
+      title: "Give children their houses",
+      intro: `Choose a ${t.Section}, then a house for each child. “Share evenly” fills in only the children who have no house. Nothing changes until you save.`,
+      sections: t.Sections,
+      /** A child admitted and not placed in a Section yet is on no list here, so the words speak of the Sections alone. */
+      without: (n: number) => (n === 0 ? `Every child in your ${t.Sections} has a house.` : n === 1 ? `1 child in your ${t.Sections} has no house yet.` : `${n} children in your ${t.Sections} have no house yet.`),
+      left: (n: number) => (n === 1 ? "1 with no house" : `${n} with no house`),
+      allGiven: "All given",
+      empty: "No children",
+      none: "None",
+      noneCount: "No house",
+      counts: (section: string) => `Houses in ${section}`,
+      children: (section: string) => `Children of ${section}`,
+      share: "Share evenly",
+      next: `Next ${t.Section}`,
+      undo: "Undo",
+      /** Pressed another Section while this one has choices not saved. */
+      saveFirst: (section: string) => `Save ${section} first, or undo its changes.`,
+      unsaved: (n: number) => (n === 1 ? "1 child not saved yet" : `${n} children not saved yet`),
+      saved: (section: string, n: number) =>
+        n === 0 ? `${section} saved: these children already had no house.` : n === 1 ? `${section} saved: 1 child changed.` : `${section} saved: ${n} children changed.`,
+      noHouses: "Your school has no houses yet.",
+      noHousesLink: "Add your houses first",
+      noSession: "Your school has no session running yet.",
+      noSessionLink: "Set up the session",
+      noSections: `This session has no ${t.Sections} yet.`,
+      noSectionsLink: `Add your ${t.Classes} and ${t.Sections}`,
+      noChildren: (section: string) => `No children in ${section} yet.`,
+    },
     errors: {
       nameMissing: "Give it a name.",
       nameTooLong: `Keep the name to ${STUDENT_GROUP_NAME_MAX} characters.`,
@@ -98,6 +129,8 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
       nameTaken: (one: string) => `Your school already has a ${one} with that name.`,
       gone: "That is no longer there. Reload the page.",
       closed: "That is closed. Reload the page.",
+      houseClosed: "One of these houses is closed now. Reload the page.",
+      childLeft: "One of these children has left the school. Reload the page.",
     },
   };
 }
