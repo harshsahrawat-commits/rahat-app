@@ -123,4 +123,13 @@ describe("GET /api/parent/children/[studentId]/groups", () => {
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ ok: false, error: "Couldn't load right now. Try again in a moment." });
   });
+
+  it("when the family's own list can't be read, Pooja (parent; mother of Aarav) is asked to try again, never told that her son isn't on her list", async () => {
+    signedIn({ "rpc.parent_children_display": { error: { message: "boom" } }, [RPC]: { data: [row()] } });
+
+    const res = await GET(req(), params(STUDENT));
+
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ ok: false, error: "Couldn't load right now. Try again in a moment." });
+  });
 });

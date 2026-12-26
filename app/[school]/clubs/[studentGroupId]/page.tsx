@@ -74,7 +74,7 @@ export default async function StudentGroupPage({ params }: Params) {
         {group.colour ? <ColourSpot colour={group.colour} /> : null}
         {group.name}
       </h1>
-      <p className="mt-3 text-[18px] leading-[1.55] text-muted">
+      <p className="mt-3 text-[18px] leading-[1.55] text-muted [overflow-wrap:anywhere]">
         <Parts parts={said(copy.kinds[group.kind], group.note, group.closedOn ? null : copy.count(group.today))} />
       </p>
       <p className="mt-1 text-[18px] leading-[1.55] text-text">{group.closedOn ? copy.closed(day(group.closedOn)) : copy.inCharge(group.inCharge)}</p>
