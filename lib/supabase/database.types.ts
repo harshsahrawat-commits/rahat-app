@@ -18810,6 +18810,46 @@ export type Database = {
         Args: { p_guardian: string; p_student: string }
         Returns: boolean
       }
+      family_consent_on_rahat: {
+        Args: { p_student: string }
+        Returns: {
+          agreed: boolean
+          answered_at: string
+          guardian_id: string | null
+          id: string
+          language: string
+          parent_name: string
+          relation: string | null
+          revision: number
+          said_adult: boolean
+          school_id: string
+          shown: Json
+          sign_in_of: string | null
+          student_id: string
+          user_id: string | null
+          version: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "family_consent_answers"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      family_consent_own: {
+        Args: { p_student: string; p_user: string }
+        Returns: {
+          agreed: boolean
+          answer_id: string
+          answered_at: string
+          guardian_id: string | null
+          parent_name: string
+          relation: string | null
+          signed_on: string | null
+          user_id: string | null
+          version: number
+        }[]
+      }
       family_consent_school: {
         Args: { p_student: string }
         Returns: string | null

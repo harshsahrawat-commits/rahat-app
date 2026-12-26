@@ -278,9 +278,11 @@ comment on function public.answer_consent(uuid[], uuid, boolean, boolean, intege
 -- by a later one on another email of the parent whose sign-in it was given on,
 -- and by its own parent's form of a later day; a form by a later form of the
 -- same parent, or by an answer they gave on Rahat that day or after. A form
--- says no hour, so on the same day the answer given on Rahat stands: the parent
--- pressed it themselves and can change it there, and a "Don't agree" is never
--- undone by a form the office uploads later. What replaced an answer or a form
+-- says no hour, so of one day a no counts: what was pressed on Rahat stands,
+-- unless the form says "Don't agree" and nothing was pressed since the office
+-- recorded it. So no refusal is undone without a word, and an Agree pressed
+-- once the form is on the record is the newer answer (the coordinator's choice,
+-- 26 December 2026, to be told to Harsh). What replaced an answer or a form
 -- need not count itself, so neither comes back once that sign-in no longer
 -- counts, because an old yes would then undo a no: that parent is asked again.
 -- Only a form marked a mistake gives its place back.
@@ -354,7 +356,12 @@ begin
       select 1
       from public.family_consent_answers later
       where later.student_id = a.student_id
-        and (later.user_id = a.user_id or later.sign_in_of = a.sign_in_of or later.guardian_id = a.guardian_id)
+        -- Whose sign-in it was counts while it is still theirs: one the office
+        -- has moved to Vikram's name keeps his answer when Sunita, on a sign-in
+        -- of her own, gives hers.
+        and (later.user_id = a.user_id or later.guardian_id = a.guardian_id
+             or (later.sign_in_of = a.sign_in_of
+                 and exists (select 1 from public.guardians g where g.id = a.sign_in_of and g.user_id = a.user_id)))
         and (later.answered_at, later.id) > (a.answered_at, a.id)
     )
     and public.family_word_counts(p_student, a.user_id)
@@ -382,42 +389,45 @@ language plpgsql stable security definer rows 2 set search_path = '' as $$
 #variable_conflict use_column
 begin
   return query
+  -- Each parent's newest form: an older one replaces nothing any more.
   with papers as materialized (
-    select p.*
+    select distinct on (p.guardian_id) p.*
     from public.family_consent_papers p
     where p.student_id = p_student and p.mistake_marked_at is null
+    order by p.guardian_id, p.signed_on desc, p.recorded_at desc, p.id desc
   )
   select o.id, o.user_id, o.parent_name, o.relation, o.agreed, o.version, o.answered_at, o.guardian_id, null::date
   from public.family_consent_on_rahat(p_student) o
   where not exists (
     select 1 from papers p
     where p.guardian_id = o.guardian_id
-      and p.signed_on > (o.answered_at at time zone 'Asia/Kolkata')::date
+      and (p.signed_on > (o.answered_at at time zone 'Asia/Kolkata')::date
+           or (p.signed_on = (o.answered_at at time zone 'Asia/Kolkata')::date
+               and not p.agreed and p.recorded_at >= o.answered_at))
   )
   union all
   select p.id, null::uuid, p.parent_name, p.relation, p.agreed, p.version, p.recorded_at, p.guardian_id, p.signed_on
   from papers p
   where not exists (
-      select 1 from papers later
-      where later.guardian_id = p.guardian_id
-        and (later.signed_on, later.recorded_at, later.id) > (p.signed_on, p.recorded_at, p.id)
-    )
-    and not exists (
       select 1 from public.family_consent_answers a
       where a.student_id = p_student and a.guardian_id = p.guardian_id
-        and (a.answered_at at time zone 'Asia/Kolkata')::date >= p.signed_on
+        and ((a.answered_at at time zone 'Asia/Kolkata')::date > p.signed_on
+             or ((a.answered_at at time zone 'Asia/Kolkata')::date = p.signed_on
+                 and (p.agreed or a.answered_at > p.recorded_at)))
     )
     and public.family_consent_may_sign(p_student, p.guardian_id);
 end;
 $$;
 revoke execute on function public.family_consent_standing(uuid) from public, anon, authenticated, service_role;
 comment on function public.family_consent_standing(uuid) is
-  'The answers that stand for a child: those given on Rahat (family_consent_on_rahat()) that no form of a later day by the same parent has replaced, and each parent''s newest form signed on paper (signed_on set, user_id empty), not marked a mistake, that no answer they gave on Rahat that day or after has replaced. Asks nothing of the caller, so for the consent functions only; 20261225080000.';
+  'The answers that stand for a child: those given on Rahat (family_consent_on_rahat()) that no form of a later day by the same parent has replaced, and each parent''s newest form signed on paper (signed_on set, user_id empty), not marked a mistake, that no answer they gave on Rahat that day or after has replaced; of one day, a form that says "Don''t agree" counts until they press again after it was recorded. Asks nothing of the caller, so for the consent functions only; 20261225080000.';
 
 -- Of the answers that stand, the one a sign-in goes by: the newest of what was
 -- answered on it, the form its own parent signed, and the form that took the
 -- place of what was answered on it (Vikram answers on Sunita's sign-in, then
--- signs one); of two forms of one day, its own parent's. Any other parent's form
+-- signs one); of one day what was pressed, but a form that says "Don't agree"
+-- until something is pressed after it was recorded, and of two forms the one of
+-- the sign-in's own parent. Any other parent's form
 -- is that parent's own: Vikram's signed yes never answers for Sunita, who is
 -- asked and has said nothing yet.
 create or replace function public.family_consent_own(p_student uuid, p_user uuid)
@@ -436,8 +446,11 @@ language plpgsql stable security definer rows 1 set search_path = '' as $$
 #variable_conflict use_column
 begin
   return query
-  select st.*
-  from public.family_consent_standing(p_student) st
+  select st.answer_id, st.user_id, st.parent_name, st.relation, st.agreed, st.version, st.answered_at, st.guardian_id, st.signed_on
+  from (
+    select x.*, max(x.answered_at) filter (where x.user_id = p_user) over () as pressed_at
+    from public.family_consent_standing(p_student) x
+  ) st
   where st.user_id = p_user
      or (st.signed_on is not null
          and (exists (
@@ -448,7 +461,7 @@ begin
                 where o.user_id = p_user and o.guardian_id = st.guardian_id
               )))
   order by coalesce(st.signed_on, (st.answered_at at time zone 'Asia/Kolkata')::date) desc,
-           (st.signed_on is not null),
+           (st.signed_on is not null and st.pressed_at is not null and (st.agreed or st.answered_at < st.pressed_at)),
            (not exists (select 1 from public.guardians g where g.id = st.guardian_id and g.user_id = p_user)),
            st.answered_at desc, st.answer_id desc
   limit 1;

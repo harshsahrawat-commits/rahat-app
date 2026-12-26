@@ -89,12 +89,18 @@ Migration `20261225030000`. Three tables nobody signed in writes directly:
   whoever gave it (a father and a mother who share one sign-in give one answer),
   also when the office has changed that sign-in's email since (`sign_in_of` keeps
   whose sign-in it was), or from the same parent on any other sign-in, and by that
-  parent's signed form of a later day. A form is replaced by a later form of the same parent, or by
+  parent's signed form of a later day. A sign-in the office has moved from
+  Sunita's name to Vikram's keeps what he answered on it when she later answers
+  on one of her own. A form is replaced by a later form of the same parent (of
+  two of one day, the one uploaded last), or by
   an answer they gave on Rahat that day or after. The day counts, not when the
   office got to it: a form signed on 14 May and uploaded on 20 May is older than
-  an answer given on Rahat on 16 May. On the same day the answer given on Rahat
-  stands, whenever the form was uploaded: a form says no hour, and the parent
-  can change their own answer on Rahat at once.
+  an answer given on Rahat on 16 May. A form says
+  no hour, so on the same day the answer given on Rahat stands, whenever the form
+  was uploaded, unless the form says "Don't agree": a signed no counts over an
+  Agree pressed that day, because a refusal is not to be undone without a word.
+  An Agree pressed after the office has recorded that form is the newer answer
+  and counts, so nobody is stuck (the coordinator's choice, 26 December 2026).
   An answer on Rahat nobody has replaced counts while its sign-in is the child's
   confirmed parent and still speaks for the parent who gave it
   (`family_consent_speaks_for()`): a father who answered on the mother's sign-in
@@ -106,7 +112,8 @@ Migration `20261225030000`. Three tables nobody signed in writes directly:
   on a new paper form.
 - **Which of them one sign-in goes by** (`family_consent_own()`): the newest of
   the answer given on it, the form its own parent signed, and the form signed
-  since by the parent who answered on it. Any other parent's form is that
+  since by the parent who answered on it; on the same day as above, and of two
+  forms of one day its own parent's. Any other parent's form is that
   parent's own. Vikram, who has no sign-in, signs Agree: the office no longer
   waits for the family, and Sunita is still asked and has not agreed. Pressing
   the answer the sign-in already goes by writes no second line; pressing it

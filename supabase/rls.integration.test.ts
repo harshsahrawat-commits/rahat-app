@@ -87332,6 +87332,73 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Sunita presses Agree on Rahat and signs Don't agree on paper the same day: her signed no counts, and Kabir's family is found under Not agreed; the Agree she presses after Mrs Gupta has recorded the form counts again", async () => {
+        await inTx(async (as) => {
+          await started();
+          const stands = async () => (await linesOf(s.stuPriA)).filter((l) => l.stands).map((l) => [l.agreed, l.signed_on]);
+          // Uploaded that same day, and on the Monday after.
+          for (const from of [0, -3]) {
+            await as(GPAR);
+            await answer(s.gdnS1, true);
+            if (from) {
+              await as(null);
+              await client.query("set local session_replication_role = replica");
+              await client.query("delete from family_consent_papers");
+              await client.query("set local session_replication_role = origin");
+              await movedTo(s.stuPriA, from, 21);
+            }
+            await record(s.gdnS1, await photo(as, OFF), { agree: false, day: from });
+            expect(await stands(), `${from}`).toEqual([[false, await day(from)]]);
+            expect((await office()).notAgreed, `${from}`).toContain(s.stuPriA);
+            await as(GPAR);
+            expect(await mineOf(s.stuPriA), `${from}`).toMatchObject({ needs_answer: false, agreed: false, answered_by_name: "Sunita Mehta" });
+            await answer(s.gdnS1, true);
+            expect(await mineOf(s.stuPriA), `${from}`).toMatchObject({ needs_answer: false, agreed: true, signed_on: null });
+            await as(OFF);
+            expect(await stands(), `${from}`).toEqual([[true, null]]);
+            expect((await office()).notAgreed, `${from}`).not.toContain(s.stuPriA);
+          }
+        });
+      });
+
+      it("Vikram signs Agree, thinks again the same day and signs Don't agree: of the two forms the one Mrs Gupta uploads last counts, and Kabir is found under Not agreed", async () => {
+        await inTx(async (as) => {
+          const father = await started();
+          await record(father, await photo(as, OFF), { agree: true, day: -3 });
+          await record(father, await photo(as, OFF), { agree: false, day: -3 });
+          expect((await linesOf(s.stuPriA)).filter((l) => l.stands).map((l) => l.agreed)).toEqual([false]);
+          expect((await office()).notAgreed).toEqual([s.stuPriA]);
+        });
+      });
+
+      it("Sunita pressed Agree, and signed a Don't agree and then an Agree on paper, all on one day: the later form took the place of the first, so her press still counts and she is not asked again", async () => {
+        await inTx(async (as) => {
+          await started();
+          await as(GPAR);
+          await answer(s.gdnS1, true);
+          await record(s.gdnS1, await photo(as, OFF), { agree: false });
+          await record(s.gdnS1, await photo(as, OFF), { agree: true });
+          expect((await linesOf(s.stuPriA)).filter((l) => l.stands).map((l) => [l.agreed, l.signed_on])).toEqual([[true, null]]);
+          await as(GPAR);
+          expect(await mineOf(s.stuPriA)).toMatchObject({ needs_answer: false, agreed: true, signed_on: null });
+        });
+      });
+
+      it("Vikram answers on Sunita's sign-in the day she signs a form of her own: her page goes by what he pressed, but her signed Don't agree counts over his Agree until Agree is pressed there after Mrs Gupta has recorded it", async () => {
+        for (const pressed of [false, true]) {
+          await inTx(async (as) => {
+            const father = await started();
+            await as(GPAR);
+            await answer(father, pressed);
+            await record(s.gdnS1, await photo(as, OFF), { agree: !pressed });
+            await as(GPAR);
+            expect(await mineOf(s.stuPriA), `${pressed}`).toMatchObject({ needs_answer: false, agreed: false, answered_by_name: pressed ? "Sunita Mehta" : "Vikram Mehta" });
+            await answer(father, true);
+            expect(await mineOf(s.stuPriA), `${pressed}`).toMatchObject({ needs_answer: false, agreed: true, answered_by_name: "Vikram Mehta", signed_on: null });
+          });
+        }
+      });
+
       it("Vikram signed Agree on 14 May and said Don't agree on Sunita's sign-in on 16 May; in June he gets a sign-in of his own: his old yes does not come back, Kabir's family is waited for, and he is asked", async () => {
         await inTx(async (as) => {
           const father = await started();
@@ -87405,6 +87472,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(OFF);
           expect(await says(s.stuPriA)).toEqual([["Vikram Mehta", false, false, true], ["Sunita Mehta", true, false, false]]);
           expect((await office()).notAgreed).toContain(s.stuPriA);
+        });
+      });
+
+      it("Vikram agreed on the family's one sign-in while it stood under Sunita's name, and the office moves it to his; later Sunita gets a sign-in of her own and presses Don't agree: his yes stands on his, hers is her own, and Kabir's family counts as agreed", async () => {
+        const NEW = "a1b2c3d4-0000-4000-8000-0000000c0228";
+        await inTx(async (as) => {
+          const father = await started();
+          await client.query("insert into auth.users (id, email) values ($1, 'sunita.own@example.test')", [NEW]);
+          /** The office gives a parent a sign-in, and they say Kabir is theirs. */
+          const gives = async (parent: string, uid: string) => {
+            await client.query("update guardians set user_id = $2 where id = $1", [parent, uid]);
+            await client.query("update student_guardians set confirmed_at = now(), confirmed_by = $2 where guardian_id = $1 and student_id = $3", [parent, uid, s.stuPriA]);
+          };
+          await as(GPAR);
+          await answer(father, true);
+          await as(null);
+          await client.query("update guardians set user_id = null where id = $1", [s.gdnS1]);
+          await gives(father, GPAR);
+          await as(GPAR);
+          expect(await mineOf(s.stuPriA)).toMatchObject({ needs_answer: false, agreed: true });
+          await as(null);
+          await gives(s.gdnS1, NEW);
+          await as(NEW);
+          await answer(s.gdnS1, false);
+          expect(await mineOf(s.stuPriA)).toMatchObject({ needs_answer: false, agreed: false, answered_by_name: "Sunita Mehta" });
+          await as(GPAR);
+          expect(await mineOf(s.stuPriA)).toMatchObject({ needs_answer: false, agreed: true, answered_by_name: "Vikram Mehta" });
+          await as(OFF);
+          expect(await says(s.stuPriA)).toEqual([["Sunita Mehta", false, false, true], ["Vikram Mehta", true, false, true]]);
+          const list = await office();
+          expect([...list.waiting, ...list.notAgreed]).not.toContain(s.stuPriA);
         });
       });
 
@@ -87606,6 +87704,47 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await refused(father, await photo(as, OFF), { version: 7 }))?.hint).toBe("words");
           expect((await office()).waiting).toContain(s.stuPriA);
           expect((await linesOf(s.stuPriA)).map((l) => l.stands)).toEqual([true, false]);
+        });
+      });
+
+      it("a photo the clock is erasing, or one that is not in Mrs Gupta's upload folder, is not a signed form", async () => {
+        await inTx(async (as) => {
+          const father = await started();
+          const erasing = await photo(as, OFF);
+          const elsewhere = await photo(as, OFF);
+          await as(null);
+          await client.query("set local session_replication_role = replica");
+          await client.query("update files set erasing_since = now() where id = $1", [erasing]);
+          await client.query("update files set storage_path = replace(storage_path, '/uploads/', '/signing/') where id = $1", [elsewhere]);
+          await client.query("set local session_replication_role = origin");
+          await as(OFF);
+          for (const file of [erasing, elsewhere]) expect((await refused(father, file))?.hint, file === erasing ? "erasing" : "elsewhere").toBe("file");
+          expect(await linesOf(s.stuPriA)).toEqual([]);
+        });
+      });
+
+      it("Vikram, on no sign-in, signed a form for Kabir: whoever holds Sunita's sign-in reads its line only once they have said Kabir is theirs, and no longer once they say he is not", async () => {
+        await inTx(async (as) => {
+          const father = await started();
+          await record(father, await photo(as, OFF));
+          await as(GPAR);
+          expect(await linesOf(s.stuPriA)).toHaveLength(1);
+          for (const link of ["confirmed_at = null, confirmed_by = null", "confirmed_at = null, confirmed_by = null, denied_at = now(), denied_by = $3"]) {
+            await as(null);
+            await client.query(`update student_guardians set ${link} where guardian_id = $1 and student_id = $2`, [s.gdnS1, s.stuPriA, ...(link.includes("$3") ? [GPAR] : [])]);
+            await as(GPAR);
+            expect(await linesOf(s.stuPriA), link).toEqual([]);
+          }
+        });
+      });
+
+      it("Mrs Rao (admin) recorded Vikram's form: she is told she may mark it a mistake, and Mrs Gupta (office), who reads the same line, is not", async () => {
+        await inTx(async (as) => {
+          const father = await started();
+          await record(father, await photo(as, ADM));
+          expect((await linesOf(s.stuPriA)).map((l) => l.can_mark_mistake)).toEqual([true]);
+          await as(OFF);
+          expect((await linesOf(s.stuPriA)).map((l) => l.can_mark_mistake)).toEqual([false]);
         });
       });
 
