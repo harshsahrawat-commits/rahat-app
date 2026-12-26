@@ -96,6 +96,7 @@ import { coverCopy } from "../app/[school]/cover/copy";
 import { DEFAULT_TERMS } from "../lib/terms";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { housesOn } from "../lib/school/house-places";
+import { checkClubDetails, isReadyForFamilies, type ClubDetailsTyped } from "../lib/school/club-choices";
 import { HOUSE_POINTS_MAX, HOUSE_POINTS_REASON_MAX, typedPoints } from "../lib/school/house-points";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
@@ -71434,6 +71435,64 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await attempt("update student_groups set places = 5 where id = $1", [c.chess]))?.code).toBe("42501");
           await client.query(`update student_groups set closed_on = ${TODAY} where id = $1`, [c.chess]);
           expect(await hintFrom(DETAILS, [c.chess, "x", "y", null, []])).toBe("student_group_gone");
+        });
+      });
+
+      it("what Club choices takes for a club's lines and places, and refuses, the database takes and refuses the same", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const typed = (more: ClubDetailsTyped): ClubDetailsTyped => ({ about: "Two boards and a clock", learns: "Openings", places: "24", everyClass: false, classes: [s.lvl3, s.lvl7], ...more });
+          const taken: ClubDetailsTyped[] = [
+            typed({}),
+            typed({ about: "x".repeat(300) }),
+            typed({ learns: `  ${"x".repeat(300)}  ` }),
+            typed({ about: `${"\u0936".repeat(299)}\u{1F916}` }),
+            typed({ learns: `${"x".repeat(299)}\u{1F916}` }),
+            typed({ about: " ", learns: "" }),
+            typed({ places: "1" }),
+            typed({ places: "1000" }),
+            typed({ places: "", everyClass: true }),
+          ];
+          for (const t of taken) {
+            const said = checkClubDetails(t);
+            if (!said.ok) throw new Error(`Club choices refuses ${JSON.stringify(t)}: ${said.wrong}`);
+            const { about, learns, places, classes } = said.details;
+            expect(await hintFrom(DETAILS, [c.chess, about, learns, places, classes]), JSON.stringify(t)).toBe("no error");
+            // Kept as the page would show it again, with nothing cut, and no Class named means every Class.
+            expect((await client.query("select about, learns, places, all_classes from student_groups where id = $1", [c.chess])).rows).toEqual([{ about, learns, places, all_classes: t.everyClass === true }]);
+            expect((await client.query<{ id: string }>("select class_level_id as id from student_group_classes where group_id = $1", [c.chess])).rows.map((r) => r.id).sort()).toEqual([...classes].sort());
+          }
+          const refused: ClubDetailsTyped[] = [
+            typed({ about: "x".repeat(301) }),
+            typed({ learns: "x".repeat(301) }),
+            typed({ about: `${"x".repeat(300)}\u{1F916}` }),
+            typed({ places: "0" }),
+            typed({ places: "-1" }),
+            typed({ places: "1001" }),
+          ];
+          for (const t of refused) {
+            expect(checkClubDetails(t).ok, JSON.stringify(t)).toBe(false);
+            expect(await hintFrom(DETAILS, [c.chess, t.about, t.learns, Number(t.places), t.classes]), JSON.stringify(t)).toBe("club_details_bad");
+          }
+        });
+      });
+
+      it("the clubs Club choices counts as having both lines are the ones families can be asked about", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const answers: boolean[] = [];
+          for (const about of ["Two boards and a clock", "  "])
+            for (const learns of ["Openings", ""]) {
+              const said = checkClubDetails({ about, learns, places: "", everyClass: true });
+              if (!said.ok) throw new Error(said.wrong);
+              await client.query(DETAILS, [c.chess, said.details.about, said.details.learns, null, []]);
+              const kept = one((await client.query<{ about: string | null; learns: string | null }>("select about, learns from student_groups where id = $1", [c.chess])));
+              const ready = isReadyForFamilies(kept);
+              expect(await hintFrom(ASK, [S1, [c.chess, c.robotics], await day(3)]), `${about}, ${learns}`).toBe(ready ? "no error" : "club_about_missing");
+              answers.push(ready);
+              if (ready) await client.query("select stop_club_round(id) from club_choice_rounds where stopped_at is null and placed_at is null");
+            }
+          expect(answers).toEqual([true, false, false, false]);
         });
       });
 

@@ -11432,7 +11432,7 @@
     "Heading 'Club choices', the way back to Clubs, houses and teams, and a line saying what the page is for",
     "'What families read' with 'Every club has both lines.' or '4 of 6 clubs have both lines.', and a table of every running club by name: 'Club' with its note and '30 places \u00b7 Class VI to Class VIII' (in the school's own words) under it, 'About' and 'Learning'; 'Not written yet', 'No limit on places' and 'Every Class' where nothing is set",
     "'Edit' opens that club's own form under its row, one at a time: 'About' ('What the club is.'), 'Learning' ('What a child learns there.'), 'Places' ('How many children it has room for. Leave it empty for no limit.'), and 'Every Class' or the Classes ticked one by one",
-    "'Robotics saved.' and refusals in plain words beside the box, such as 'Keep it to 300 characters.', 'A whole number from 1 to 1000, or nothing for no limit.' or 'Tick at least one Class, or \u201cEvery Class\u201d.'; while families are choosing, 'Families are choosing clubs now, so About and Learning can change but not be empty.'",
+    "'Robotics saved.' and refusals in plain words beside the box, such as 'Keep it to 300 characters.' (a longer line stays whole in its box), 'A whole number from 1 to 1000, or nothing for no limit.' or 'Tick at least one Class, or \u201cEvery Class\u201d.'; while families are choosing, 'Families are choosing clubs now, so About and Learning can change but not be empty.'",
     "Before there is a club: 'Your school has no clubs yet.' with 'Add your clubs first'",
     "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
@@ -11441,7 +11441,7 @@
      "label": "Edit, then Save",
      "does": "Keeps the club's two lines, its places and its Classes together, all of them or none",
      "calls": "app/actions/setup-club-choices.saveClubDetails",
-     "at": "app/[school]/admin/clubs/choices/ChoicesManager.tsx:160"
+     "at": "app/[school]/admin/clubs/choices/ChoicesManager.tsx:161"
     }
    ],
    "leadsTo": [
