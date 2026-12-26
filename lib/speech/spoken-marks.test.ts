@@ -905,6 +905,8 @@ describe("a spoken mark is read whole or not at all (#1863; the coordinator, 26 
     // After an "and" or a count a word on no list can be a name, whose mark may come after a pause, so Rahat asks (#1930).
     expect(said("Harsh twenty and quarter Swavik")).toEqual(["harsh: twenty and quarter (not_whole)"]);
     expect(said("Harsh twenty, three quarters Swavik")).toEqual(["harsh: twenty three quarters (not_whole)"]);
+    // An "and" after the half ends the mark.
+    expect(said("Harsh twenty and quarter and Swavik")).toEqual(["harsh: 20.25"]);
     for (const part of ["and a half", "and half", "a half", "a quarter", "three quarters"]) {
       expect([part, inOrder(`${part} Swavik`, SHEET, readSpokenMarks("Harsh twenty", SHEET, 50).dictation, 50)]).toEqual([part, ["undo harsh", `harsh ${part} (not_whole)`]]);
     }
@@ -1098,7 +1100,7 @@ describe("the rarer ways a part of a mark is said are read whole or asked about 
     }
     const kartar = [...SHEET, { studentId: "kartar", name: "Kartar Singh", rollNo: "30" }];
     expect(heard(["Harsh 7 and Viraj 1", "third"], SHEET, 10)[1]).toEqual([]);
-    expect(heard(["Harsh 7 and 1", "Quarter Singh 8"], kartar, 10)[1]!.filter((e) => e.startsWith("undo"))).toEqual([]);
+    expect(heard(["Harsh 22 and 1", "Quarter Singh 8"], kartar)[1]!.filter((e) => e.startsWith("undo"))).toEqual([]);
   });
 
   it("asks when \"so\" or \"now\" stands before \"point five\", \"quarters\" or their count", () => {
@@ -1135,6 +1137,7 @@ describe("the rarer ways a part of a mark is said are read whole or asked about 
       ["Harsh twenty and", "a half pens down"],
       ["Harsh twenty and", "and a half"],
       ["Harsh twenty and a", "um, and a half"],
+      ["Harsh twenty and a", "a half"],
     ]) {
       expect([first, second, onPage([first!, second!])[1]!.slice(0, 1)]).toEqual([first, second, ["undo harsh"]]);
     }
