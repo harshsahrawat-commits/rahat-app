@@ -1027,6 +1027,7 @@ describe("the rarer ways a part of a mark is said are read whole or asked about 
       expect([talk, inOrder(`roll order twenty ${talk}`).slice(0, 2)]).toEqual([talk, ["roll order", "aadhya 20*"]]);
     }
     expect(said("Harsh twenty and a half of a mark, Viraj 40")).toEqual(["harsh: 20.5", "viraj: 40"]);
+    for (const talk of ["And the half day is on Monday", "The quarter plates are here"]) expect([talk, said(`Harsh twenty. ${talk}`)[0]]).toEqual([talk, "harsh: 20"]);
     // The test's total is no talk, and with no "and" it can be twenty-three quarters.
     expect(said("Harsh twenty and a half of fifty, Viraj 40")[0]).toEqual("harsh: 20.5");
     expect(said("Harsh twenty three quarters of the class are absent")[0]).toEqual("harsh: twenty three quarters (not_whole)");
@@ -1066,7 +1067,7 @@ describe("the rarer ways a part of a mark is said are read whole or asked about 
   });
 
   it("reads \"and a half\" when the words after it are about the mark, or lead to the next child", () => {
-    for (const after of [" only", " please", " very good", " very good. Sit down", " so", " the next is"]) {
+    for (const after of [" only", " please", " very good", " very good. Sit down", " so", " the next is", " marks Swavik", " marks for Viraj"]) {
       expect([after, said(`Harsh twenty and a half${after}. Viraj 40`)[0]]).toEqual([after, "harsh: 20.5"]);
     }
     for (const after of ["so Viraj 40", "now Viraj 40", "the next is Viraj 40", "so 40"]) expect([after, said(`Harsh twenty and a half ${after}`)[0]]).toEqual([after, "harsh: 20.5"]);
