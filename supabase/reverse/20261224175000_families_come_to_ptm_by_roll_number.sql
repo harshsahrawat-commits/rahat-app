@@ -1,5 +1,5 @@
 -- Reverse of 20261224175000_families_come_to_ptm_by_roll_number.sql: drops parent_child_ptm_times() and pours
--- school_setting_is_valid() back as 20261223200000 left it, without ptm_times.
+-- school_setting_is_valid() back as 20261224080000 left it, without ptm_times.
 -- A stored ptm_times row stays (a CHECK is not re-run on stored rows) and the
 -- app before it reads it as nothing; delete it by hand only if the forward
 -- step is never applied again. Deploy the earlier app first: the app that
@@ -70,10 +70,19 @@ create or replace function public.school_setting_is_valid(setting text, value js
       case when jsonb_typeof(value) <> 'number' then false
            else value::numeric between 10 and 18 and value::numeric = trunc(value::numeric)
       end
+    when 'bus_handover_class' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 0 and 12 and value::numeric = trunc(value::numeric)
+      end
+    when 'bus_phone' then jsonb_typeof(value) = 'string' and (value #>> '{}') ~ '^[0-9]{10,15}$'
+    when 'progress_card_up_to' then
+      case when jsonb_typeof(value) <> 'number' then false
+           else value::numeric between 0 and 2 and value::numeric = trunc(value::numeric)
+      end
     else false
   end;
 $$;
 comment on function public.school_setting_is_valid(text, jsonb) is
-  'The settings a school can choose, and their allowed values. Mirrors lib/settings/registry.ts; the RLS suite checks the two agree. Only ever widen it: a CHECK is not re-run on stored rows, so to narrow it, migrate the rows and drop and re-add the constraint in the same migration. Widened by 20261104120000 with quiet_hours, by 20261110150000 with parents_may_message and standing_answer_hours, by 20261115060000 with cover_max_a_day, cover_principal and cover_order, by 20261128100000 with late_work_step_days, by 20261130120000 with staff_notice_days, family_notice_days and leaver_access_days, by 20261209183000 with long_leave_plan_days, by 20261222210000 with early_collection, by 20261223140000 with family_leaver_access_days, and by 20261223200000 with private_visits_from_age.';
+  'The settings a school can choose, and their allowed values. Mirrors lib/settings/registry.ts; the RLS suite checks the two agree. Only ever widen it: a CHECK is not re-run on stored rows, so to narrow it, migrate the rows and drop and re-add the constraint in the same migration. Widened by 20261104120000 with quiet_hours, by 20261110150000 with parents_may_message and standing_answer_hours, by 20261115060000 with cover_max_a_day, cover_principal and cover_order, by 20261128100000 with late_work_step_days, by 20261130120000 with staff_notice_days, family_notice_days and leaver_access_days, by 20261209183000 with long_leave_plan_days, by 20261222210000 with early_collection, by 20261223140000 with family_leaver_access_days, by 20261223200000 with private_visits_from_age, by 20261224030000 with bus_handover_class, by 20261224040000 with bus_phone, and by 20261224080000 with progress_card_up_to.';
 
 reset lock_timeout;
