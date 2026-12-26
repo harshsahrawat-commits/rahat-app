@@ -37,6 +37,8 @@ export type SetupField =
   | "classLevel"
   | "departments"
   | "subject"
+  // The house, club or team a teacher is in charge of (20261223080000)
+  | "studentGroup"
   | "from"
   | "endsOn"
   | "label"

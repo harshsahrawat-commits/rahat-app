@@ -37,6 +37,8 @@ export type SetUpGroup = {
  * numbers all follow this list, so a change of mind is one edit. Leave sits
  * with the staff it is for, as step 7: it needs nothing from Who teaches
  * what or the Timetable (its approvers are given on the Staff page, step 5).
+ * Clubs, houses and teams opens Your school: the groups a child belongs to
+ * across the whole school, put in the charge of staff who are added first.
  */
 export function setUpGroups(t: Terms): readonly SetUpGroup[] {
   const area = areasBySlug(t);
@@ -45,7 +47,7 @@ export function setUpGroups(t: Terms): readonly SetUpGroup[] {
     { title: t.Classes, areas: [area.classes, area.subjects] },
     { title: "Your staff", areas: [area.staff, area.departments, area.leave] },
     { title: "Teaching", areas: [area.teaching, area.timetable, area.attendance] },
-    { title: "Your school", areas: [area.settings, area.documents, area.guide] },
+    { title: "Your school", areas: [area.clubs, area.settings, area.documents, area.guide] },
   ];
 }
 
@@ -61,6 +63,7 @@ type AreaSlug =
   | "subjects"
   | "staff"
   | "departments"
+  | "clubs"
   | "teaching"
   | "timetable"
   | "leave"
@@ -106,6 +109,12 @@ function areasBySlug(t: Terms): Record<AreaSlug, SetUpArea> {
       slug: "departments",
       title: "Departments",
       summary: "The teams your school runs by, such as Finance and the Office: who is in each, its head, and its named jobs.",
+      ready: true,
+    },
+    {
+      slug: "clubs",
+      title: "Clubs, houses and teams",
+      summary: "The groups your children belong to across the school: your houses, clubs and teams, and who is in charge of each.",
       ready: true,
     },
     {
@@ -195,6 +204,12 @@ export const ADMIN_COPY = {
       staffCount: (n: number) => (n === 1 ? "1 staff member" : `${n} staff`),
       withoutSignIn: (n: number) => `${n} without a sign-in`,
       departmentsOn: (on: number, total: number) => `${on} of ${total} ${total === 1 ? "department" : "departments"} on`,
+      studentGroups: (houses: number, clubs: number, teams: number) =>
+        [
+          houses === 1 ? "1 house" : `${houses} houses`,
+          clubs === 1 ? "1 club" : `${clubs} clubs`,
+          teams === 1 ? "1 team" : `${teams} teams`,
+        ],
       sectionsWithClassTeacher: (t: Terms, n: number, total: number) =>
         `${n} of ${total} ${total === 1 ? t.Section : t.Sections} ${total === 1 ? "has" : "have"} a Class teacher`,
       subjectsWithoutTeacher: (n: number) =>

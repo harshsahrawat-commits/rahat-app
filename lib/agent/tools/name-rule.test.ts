@@ -1343,3 +1343,156 @@ describe("a first message that refuses, asks without a question mark or tells, o
   });
 
 });
+
+describe("Two children told apart by an initial (#1563)", () => {
+  const KAVYA_A = kid(30, "Kavya A", "12");
+  const KAVYA_B = kid(31, "Kavya B", "13");
+  const BOTH = [KAVYA_A, KAVYA_B, ZUBIN];
+  const says = (words: string, child: RosterChild) => saidBy(words, child.name, child, BOTH, words);
+
+  it("\"Mark Kavya A absent\" names Kavya A and not Kavya B, typed or spoken", () => {
+    for (const words of ["Mark Kavya A absent", "Kavya A. is absent", "mark kavya b and Kavya A absent"]) expect(says(words, KAVYA_A)).toBe(true);
+    expect(says("Mark Kavya A absent", KAVYA_B)).toBe(false);
+    expect(saidBy("Mark Kavya A absent", "Kavya A", KAVYA_A, BOTH)).toBe(true);
+    expect(says("mark kavya b absent", KAVYA_B)).toBe(true);
+  });
+
+  it("a lone letter anywhere else names neither: the A of 4-A, the word a, the name alone", () => {
+    for (const words of ["Mark everyone in 4-A present", "Kavya, 4-A, is absent", "give Kavya a warning", "Mark Kavya absent"]) {
+      expect(says(words, KAVYA_A)).toBe(false);
+      expect(says(words, KAVYA_B)).toBe(false);
+    }
+  });
+
+  it("gives the attendance card for Kavya A when the teacher typed \"Mark Kavya A absent in 4-A today\"", async () => {
+    const reads = registerReads({ [SEC_4A.id]: [KAVYA_A, KAVYA_B], [SEC_4B.id]: [KABIR] });
+    const done = await markAbsent(reads, KAVYA_A.name, typed("Mark Kavya A absent in 4-A today"));
+    expect(done.card).toBeDefined();
+  });
+});
+
+describe("What an initial must not take for itself (#1563)", () => {
+  const roster = (...names: string[]) => names.map((name, i) => kid(40 + i, name, String(20 + i)));
+  const says = (words: string, children: RosterChild[], typed: string | null = words) => saidBy(words, children[0]!.name, children[0]!, children, typed);
+
+  it("the A of the Section 4-A is not the initial of A Kumar", () => {
+    for (const words of ["Mark 4-A Kumar absent", "Mark everyone present in 4-A. Kumar is absent", "In 4 A Kumar is absent"]) expect(says(words, roster("A Kumar", "Ravi Kumar"))).toBe(false);
+    expect(says("Mark A Kumar absent", roster("A Kumar", "Ravi Kumar"))).toBe(true);
+  });
+
+  it("a longer name said is not the shorter name inside it", () => {
+    expect(says("Mark Ravi A Kumar absent", roster("A Kumar", "Ravi A Kumar"))).toBe(false);
+    expect(says("Mark Kavya D'Souza absent", roster("Kavya D", "Kavya D'Souza"))).toBe(false);
+    expect(says("Mark S R Karthik absent", roster("R Karthik", "S R Karthik"))).toBe(false);
+    expect(says("Mark A Kumar and Ravi A Kumar absent", roster("A Kumar", "Ravi A Kumar"))).toBe(true);
+  });
+
+  it("a spoken Riya A with a Ria A in the Section is asked about; typed, it is taken", () => {
+    const both = roster("Riya A", "Ria A");
+    expect(says("Mark Riya A absent", both, null)).toBe(false);
+    expect(says("Mark Riya A absent", both)).toBe(true);
+  });
+});
+
+describe("An initial typed small before the mark (#1563)", () => {
+  const two = [kid(60, "Kavya A", "31"), kid(61, "Kavya B", "32")];
+  const says = (words: string) => saidBy(words, "Kavya A", two[0]!, two, words);
+
+  it("\"mark kavya a absent\" names Kavya A, and \"give Kavya a warning\" nobody", () => {
+    expect(says("mark kavya a absent")).toBe(true);
+    expect(says("kavya a present")).toBe(true);
+    expect(says("give Kavya a warning")).toBe(false);
+    expect(says("give Kavya a leave")).toBe(false);
+  });
+});
+
+describe("An initial is read only where a name can begin and end (#1563, the review of #1810)", () => {
+  const roster = (...names: string[]) => names.map((name, i) => kid(70 + i, name, String(50 + i)));
+  const says = (words: string, children: RosterChild[], typed: string | null = words) => saidBy(words, children[0]!.name, children[0]!, children, typed);
+
+  it("the A of UKG-A, IV-A, Nursery A or Section A is the Section's, not A Kumar's initial", () => {
+    const two = roster("A Kumar", "Ravi Kumar");
+    for (const words of ["Mark UKG-A Kumar absent", "Mark IV-A Kumar absent", "Mark Class IV A Kumar absent", "Nursery A Kumar absent", "In Section A Kumar is absent"]) {
+      expect(says(words, two), words).toBe(false);
+      expect(says(words, two, null), `spoken: ${words}`).toBe(false);
+    }
+    expect(says("Present today, A Kumar absent", two)).toBe(true);
+    expect(says("Mark A Kumar's attendance, absent", two)).toBe(true);
+  });
+
+  it("the word \"I\" is not Kavya I's initial", () => {
+    const two = roster("Kavya I", "Kavya B");
+    expect(says("Mark Kavya I think she is absent", two)).toBe(false);
+    expect(says("Kavya I forgot to mark, she is absent", two)).toBe(false);
+    expect(says("Mark Kavya I also forgot", two)).toBe(false);
+    expect(says("Mark Kavya I absent", two)).toBe(true);
+    expect(says("Kavya I is present", two)).toBe(true);
+    expect(says("Mark kavya i. absent", two)).toBe(true);
+  });
+
+  it("a longer name said is not the shorter one inside it, however it is spelled", () => {
+    expect(says("Mark Ravee A Kumar absent", roster("A Kumar", "Ravi A Kumar"))).toBe(false);
+    expect(says("Mark Ravee A Kumar absent", roster("A Kumar", "Ravi A Kumar"), null)).toBe(false);
+    expect(says("Mark Ravi A Kumarr absent", roster("Ravi A", "Ravi A Kumar"))).toBe(false);
+    expect(says("Mark Ravi A. Kumarr absent", roster("Ravi A", "Ravi A Kumar"))).toBe(false);
+    expect(says("Mark Ravi A Kumar absent", roster("A Kumar", "Ravi Kumar"))).toBe(false);
+  });
+
+  it("an initial's dot keeps one name together, and a comma keeps two apart", () => {
+    expect(says("Mark Kavya A. Sharma absent", roster("Kavya A Sharma", "Kavya B Sharma"))).toBe(true);
+    expect(says("mark kavya a. today", roster("Kavya A", "Kavya B"))).toBe(true);
+    expect(says("Mark Kavya A. She is absent", roster("Kavya A", "Kavya B"))).toBe(true);
+    expect(says("kavya i will mark her", roster("Kavya I", "Kavya B"))).toBe(false);
+    expect(says("Ravi, A Kumar", roster("Ravi A Kumar", "Ravi B Kumar"))).toBe(false);
+  });
+});
+
+describe("The marks around a whole name with an initial (#1563, the second review of #1810)", () => {
+  const roster = (...names: string[]) => names.map((name, i) => kid(80 + i, name, String(60 + i)));
+  const says = (words: string, children: RosterChild[], typed: string | null = words) => saidBy(words, children[0]!.name, children[0]!, children, typed);
+
+  it("a dash with a space beside it, and &, stand around a name as a teacher types a list", () => {
+    const two = roster("Kavya A", "Kavya B");
+    for (const words of ["Kavya A - absent", "Absent - Kavya A", "Kavya A & Zubin absent", "Zubin & Kavya A absent", "Kavya A, Zubin absent", "Mark everyone present in 4-A. Kavya A is absent"]) expect(says(words, two), words).toBe(true);
+    expect(says("Mark UKG - A Kumar absent", roster("A Kumar", "Ravi Kumar"))).toBe(false);
+    expect(says("Mark 4-A Kavya A absent", two)).toBe(true);
+  });
+
+  it("the dot of an initial or of a Section's name begins nothing", () => {
+    for (const words of ["Mark S.R. Karthik absent", "Mark S. R. Karthik absent"]) {
+      expect(says(words, roster("R Karthik", "S R Karthik")), words).toBe(false);
+      expect(says(words, roster("R Karthik", "S R Karthik"), null), `spoken: ${words}`).toBe(false);
+    }
+    for (const words of ["Mark 4.A Kumar absent", "Mark UKG.A Kumar absent", "Mark 4:A Kumar absent"]) expect(says(words, roster("A Kumar", "Ravi Kumar")), words).toBe(false);
+  });
+
+  it("a comma after an initial never joins two children into one", () => {
+    expect(says("Kavya A, Sharma absent", roster("Kavya A Sharma", "Kavya B Sharma"))).toBe(false);
+  });
+});
+
+describe("A full stop after a short form of a name ends no sentence (#1563, the third review of #1810)", () => {
+  const roster = (...names: string[]) => names.map((name, i) => kid(90 + i, name, String(70 + i)));
+  const says = (words: string, children: RosterChild[], typed: string | null = words) => saidBy(words, children[0]!.name, children[0]!, children, typed);
+
+  it("\"Mark Md. A Rahman absent\" asks, and so does any other shortened name before a full stop", () => {
+    for (const [shortened, child] of [["Md", "A Rahman"], ["Mohd", "Rafi A"], ["Mhd", "Rafi A"], ["Mohmd", "Rafi A"], ["Kr", "A Singh"], ["Ku", "A Singh"], ["Smt", "A Devi"], ["Sk", "A Ali"], ["Sd", "A Ali"]] as const) {
+      const two = roster(child, `${shortened} ${child}`);
+      const words = `Mark ${shortened}. ${child} absent`;
+      expect(says(words, two), words).toBe(false);
+      expect(says(words, two, null), `spoken: ${words}`).toBe(false);
+    }
+  });
+
+  it("a full stop after a word of an attendance sentence, a number or a numbered Section still ends one", () => {
+    const two = roster("Kavya A", "Kavya B");
+    for (const words of ["Mark everyone present. Kavya A is absent", "Roll 7. Kavya A absent", "Mark everyone present in 4-A. Kavya A is absent"]) expect(says(words, two), words).toBe(true);
+  });
+
+  it("a hyphen joined to the name, and three initials, keep a longer name from counting as a shorter one", () => {
+    expect(says("Kavya A-Sharma absent", roster("Kavya A", "Kavya A Sharma"))).toBe(false);
+    expect(says("Anne-Kavya A absent", roster("Kavya A", "Anne Kavya A"))).toBe(false);
+    expect(says("Mark K.S. R Karthik absent", roster("R Karthik", "K S R Karthik"))).toBe(false);
+    expect(says("Mark K.S: R Karthik absent", roster("R Karthik", "K S R Karthik"))).toBe(false);
+  });
+});

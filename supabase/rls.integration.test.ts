@@ -61,7 +61,9 @@ import { emptiesTheLists } from "../lib/early-collection/collect";
 import { coverComing, packageProblem, packageToSend, reprintsCover, type SendIssue } from "../lib/leaving/send-package";
 import { ABOUT_NOBODY, standingSlips, type SlipRow } from "../lib/documents/signing/notice-forms";
 import { changesInWords, idsNamed, type ChangeRow } from "../lib/transport/changes";
-import { ahead, jobOn, type Ahead, type CrewTurn, type Span } from "../lib/transport/view";
+import { asStaff, type RideChangeRow } from "../lib/transport/ride-changes";
+import { seatsLeft, type Place } from "../lib/transport/riders";
+import { ahead, jobOn, onDay, type Ahead, type CrewTurn, type Span } from "../lib/transport/view";
 import { checkGradeBands, gradesFromSettings } from "../lib/documents/grade-bands";
 import { familyNotices, needsFamily, type ParentNoticeRow } from "../lib/notices/parent-items";
 import { CBSE_BANDS } from "../lib/documents/card-marks";
@@ -58821,6 +58823,52 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("check 4: the seats a route's page says are left are the seats the database gives, day by day, while a smaller van runs it, one child leaves and another joins", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        await busPeople();
+        const riders = (
+          await client.query<{ id: string }>("insert into students (school_id, full_name) select $1, 'Rider ' || n from generate_series(1, 5) n returning id", [S1])
+        ).rows.map((r) => r.id);
+        await client.query("insert into student_admissions (school_id, student_id, admitted_on) select $1, unnest($2::uuid[]), '2026-04-01'", [S1, riders]);
+        const [stays, leaves, joins, visits, asks] = riders as [string, string, string, string, string];
+        await as(KHAN);
+        const b = await bus4(3);
+        const van = await insId(NEW_BUS, [S1, "Van 1", 2]);
+        await client.query(PLACE, [stays, b.stops[0], BOTH, day(-5)]);
+        await client.query(PLACE, [leaves, b.stops[1], ["to_school"], day(-5)]);
+        await client.query(OFF_BUS, [leaves, ["to_school"], day(6)]);
+        await client.query(PLACE, [joins, b.stops[0], ["to_school"], day(9)]);
+        await client.query(PLACE_FOR, [visits, b.stops[1], BOTH, day(11), day(12), null]);
+        await client.query(RUNS, [b.route, van, day(3), day(5), "Bus 4 is in the workshop"]);
+
+        // What the page reads: the buses of the route, their seats and the children's places.
+        const runs = (await client.query<Span<string>>("select bus_id as value, valid_from::text as from, valid_to::text as to from bus_route_buses where route_id = $1", [b.route])).rows;
+        const places = (
+          await client.query<Place>(
+            `select student_id as "studentId", stop_id as "stopId", trip, valid_from::text as from, valid_to::text as to from bus_places where stop_id = any($1::uuid[])`,
+            [b.stops],
+          )
+        ).rows;
+        const seats = new Map((await client.query<{ id: string; seats: number }>("select id, seats from buses where school_id = $1", [S1])).rows.map((r) => [r.id, r.seats]));
+
+        const said = { to_school: "", to_home: "" };
+        for (const trip of ["to_school", "to_home"] as const) {
+          const left = seatsLeft(ahead(runs, day(0)), seats, places, trip, day(0));
+          for (let n = 0; n <= 14; n++) {
+            const free = onDay(left, day(n))!;
+            said[trip] += free;
+            // Tried for that one day, and undone before the next.
+            await client.query("savepoint one_day");
+            expect(await hintFrom(PLACE_FOR, [asks, b.stops[0], [trip], day(n), day(n), null]), `${trip} on day ${n}: ${free} left`).toBe(free > 0 ? "no error" : "bus_full");
+            await client.query("rollback to savepoint one_day");
+          }
+        }
+        // Three seats; two while the van runs it; the one who leaves rides until day 6, the one who joins rides from day 9.
+        expect(said).toEqual({ to_school: "111000122110011", to_home: "222111222221122" });
+      });
+    });
+
     it("another bus runs a route from a day, for good or for some days, with the seats for it on each of them, and the bus a child rode on a past day never changes (Harsh, 22 December 2026, in place of only until a child has ridden it)", async () => {
       await inTx(async (as) => {
         await transportOn();
@@ -59161,6 +59209,46 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await later();
         await client.query(PLACE, [s.stuPriB, four.stops[1], ["to_school"], day(3)]);
         expect((await toldOf()).map((t) => [t.child, t.from, t.was, t.now])).toEqual([[s.stuPriB, day(3), "", "Bus 4A, Rohini West metro, 07:15"]]);
+      });
+    });
+
+    it("check 12: the school's list of changed buses holds the children a person looks after at the school; a teacher whose own child rides reads that child's only in the family's app", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        await busPeople();
+        // Mrs Rao (teacher; Class teacher of Aarav's Section) is also Ishaan's mother, in another Section.
+        await makeClassTeacher(TPRI, s.secPriA);
+        const parent = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Mrs Rao', $2) returning id", [S1, TPRI]);
+        await client.query("insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)", [S1, s.stuPriB, parent, TPRI]);
+        await as(KHAN);
+        const four = await bus4();
+        await client.query(PLACE, [s.stuPriA, four.stops[0], ["to_school"], day(3)]);
+        await client.query(PLACE, [s.stuPriB, four.stops[1], ["to_school"], day(3)]);
+        // What lib/transport/ride-news.ts reads, and the rule it keeps of its own.
+        const read = async () => {
+          const rows = (
+            await client.query<RideChangeRow>(
+              `select student_id, changed_at::text, reason, trip, valid_from::text, valid_to::text, was_bus, was_stop, was_at::text, bus, stop, at::text
+                 from bus_rides_changed($1, now() - interval '1 second')`,
+              [S1],
+            )
+          ).rows;
+          const ids = async (sql: string) => (await client.query<{ id: string }>(sql)).rows.map((r) => r.id);
+          const whole = [...(await ids("select x as id from schools_i_keep_transport() x")), ...(await ids("select x as id from schools_i_principal() x"))];
+          const staff = asStaff(rows, { wholeSchool: whole.includes(S1), inMyClass: await ids("select x as id from children_i_class_teach() x") });
+          return { answered: rows.map((r) => r.student_id).sort(), asStaff: staff.map((r) => r.student_id).sort() };
+        };
+        const both = [s.stuPriA, s.stuPriB].sort();
+        for (const uid of [KHAN, ADM, P1]) {
+          await as(uid);
+          expect(await read(), uid).toEqual({ answered: both, asStaff: both });
+        }
+        await as(TPRI);
+        expect(await read()).toEqual({ answered: both, asStaff: [s.stuPriA] });
+        for (const uid of [OFF, TSEC, KAVITA]) {
+          await as(uid);
+          expect(await read(), uid).toEqual({ answered: [], asStaff: [] });
+        }
       });
     });
 
