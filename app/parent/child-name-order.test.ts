@@ -25,6 +25,7 @@ vi.mock("./DocumentsSection", () => ({ default: () => null }));
 vi.mock("./CertificatesSection", () => ({ default: () => null }));
 vi.mock("./LeavingSection", () => ({ default: () => null }));
 vi.mock("./RemarksSection", () => ({ default: () => null }));
+vi.mock("./MedicalRoomSection", () => ({ default: () => null }));
 vi.mock("./ResultsSection", () => ({ default: () => null }));
 vi.mock("./HomeworkSection", () => ({ default: () => null }));
 vi.mock("./FamilyLists", () => ({ default: () => null }));

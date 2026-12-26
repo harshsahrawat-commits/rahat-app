@@ -33,6 +33,7 @@ const CELL = "px-3 py-2.5 align-middle";
 
 export default function ArrangeList({
   school,
+  classId,
   yearId,
   listId,
   canChange,
@@ -43,6 +44,7 @@ export default function ArrangeList({
   terms,
 }: {
   school: string;
+  classId: string;
   yearId: string;
   listId: string;
   canChange: boolean;
@@ -178,7 +180,7 @@ export default function ArrangeList({
               {shown.map((c) => {
                 const by = w.filledBy(c);
                 const marks = `/${school}/students/${c.studentId}#${CHILD_MARKS_ANCHOR}`;
-                const marksHere = `?${new URLSearchParams({ session: yearId, marks: c.studentId })}`;
+                const marksHere = `/${school}/next-year/${classId}?session=${yearId}&marks=${c.studentId}`;
                 return (
                   <tr key={c.studentId} className={`border-b border-border last:border-b-0 ${chosen.has(c.studentId) ? "bg-surface" : ""}`}>
                     {canChange ? (

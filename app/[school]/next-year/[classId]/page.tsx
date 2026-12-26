@@ -211,6 +211,7 @@ export default async function NextYearClassPage({
               ) : (
                 <ArrangeList
                   school={school}
+                  classId={list.classId}
                   yearId={shown.id}
                   listId={list.listId!}
                   canChange={canChange}
@@ -224,7 +225,7 @@ export default async function NextYearClassPage({
             </div>
             <div className="order-1 flex flex-col gap-8 xl:sticky xl:top-4 xl:order-2 xl:max-h-[calc(100vh-2rem)] xl:self-start xl:overflow-y-auto">
               <div aria-live="polite" className={childMarks ? "" : "hidden"}>
-                {childMarks && asked && from ? <ChildMarks name={asked.name} year={from.name} marks={childMarks} closeHref={`?${new URLSearchParams({ session: shown.id })}`} copy={COPY} /> : null}
+                {childMarks && asked && from ? <ChildMarks name={asked.name} year={from.name} marks={childMarks} closeHref={`/${school}/next-year/${list.classId}?session=${shown.id}`} copy={COPY} /> : null}
               </div>
               <Balance sections={list.sections} copy={COPY} />
             </div>
