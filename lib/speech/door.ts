@@ -26,9 +26,11 @@ export type ListenSetup = {
    */
   names: string[];
   /**
-   * The school's own words (its subjects, its Classes, its tests), told
-   * after the names while there is room: never a person's name or anything
-   * else about a person (lib/speech/school-words.ts).
+   * The school's own words (its subjects, its Classes, the codes in its
+   * tests' names such as "UT-2"), told after the names while there is room.
+   * None comes from a table about a person, and a test gives only its codes,
+   * so a test a teacher named after a child does not send the child's name
+   * (lib/speech/school-words.ts).
    */
   words?: string[];
   /** The language the teacher speaks: Indian English for now. */

@@ -47,10 +47,13 @@ Sarvam's latest and recommended model, in Indian English (`en-IN`), at ₹0.49 a
 names on the page as "keyterms" (up to 50 terms of up to 64 characters; "Rahat" and each name as the register
 spells it, or the separate words of the names when the full names do not fit), so "Lalremruata" comes back spelt
 as the register has it. For a member of staff, the school's own words follow the names while room is left: its
-subjects with their short names, its Classes and the names of its newest 200 tests, as that person can already see
-them (`lib/speech/school-words.ts`, read as the person and kept ten minutes), so "EVS", "UKG" or "UT-2" comes back as
-the school writes it. They never include a person's name or anything else about a person, and a failed read leaves
-the piece told the names alone. The echo check (`lib/speech/echo.live.test.ts`, `SKIP_ECHO_CHECK=0 npx vitest
+subjects with their short names, its Classes and the codes in the names of its newest 200 tests ("UT-2", "FA1",
+"SA-II", "UT 2"), taken one from each in turn so all three have places beside a full class page, as that person can
+already see them (`lib/speech/school-words.ts`, read as the person and kept ten minutes), so "EVS", "UKG" or "UT-2"
+comes back as the school writes it. None comes from a table about a person. A teacher types a test's name freely
+("Retest - Riya"), so only its codes are told, never the rest, and a name of whole words ("Half-Yearly", "Unit Test
+2") is not told at all, since Sarvam writes everyday words without help; the one name that could still pass is one
+typed in capitals with a figure beside it ("RAM2"). A failed read leaves the piece told the names alone. The echo check (`lib/speech/echo.live.test.ts`, `SKIP_ECHO_CHECK=0 npx vitest
 run` on it; run on the Mac on 22 December 2026 for about ₹0.29) sent Saaras v4 silence, a room's hiss, a fan, a
 cough and three knocks, told the 40 trial names and told nothing: it wrote nothing back for any of them, so a list
 of words told to Sarvam does not come back on its own. A piece goes to Sarvam's one-request speech-to-text

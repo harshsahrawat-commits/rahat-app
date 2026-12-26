@@ -41,8 +41,8 @@ function reply(body: { ok: true; words: string } | { ok: false; error: string },
  * (the names on that page, as a JSON list, so Sarvam spells them as the
  * register does) and `audio` (a WAV of 16 kHz mono speech, under 25
  * seconds). For staff, Sarvam is also told the school's own words (its
- * subjects, Classes and tests, as the person can see them) after the names
- * (lib/speech/school-words.ts). The answer is `{ ok: true, words }`, or `{ ok: false, error }`
+ * subjects, Classes and the codes in its tests' names such as "UT-2", as the
+ * person can see them) after the names (lib/speech/school-words.ts). The answer is `{ ok: true, words }`, or `{ ok: false, error }`
  * with words a screen shows as they are.
  *
  * Who is speaking is the signed-in person, by cookie or bearer token
@@ -93,7 +93,7 @@ export async function POST(req: Request) {
       return data === true ? "yes" : "no";
     },
     transcriber: apiKey ? sarvamTranscriber({ apiKey, model: SPEECH_MODEL }) : null,
-    // Read as the person, so only the subjects, Classes and tests they can already see; never anyone's name.
+    // Read as the person, so only the subjects, Classes and tests they can already see; of a test only its codes, never what else a teacher typed.
     schoolWords: (schoolId) => schoolWords.get(userId, schoolId, () => readSchoolWords(session.supabase, schoolId)),
     record: async (use) => {
       // The service role may only add rows here (20261114170000_speech_uses.sql).

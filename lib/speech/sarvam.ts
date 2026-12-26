@@ -54,7 +54,7 @@ const TAKES_KEYTERMS = new Set(["saaras:v4"]);
  * there, after "Rahat" (a teacher may say "Rahat, open 8-B's register"). When
  * the full names do not fit in 50, the separate words of the names are sent
  * instead, in the page's order, as many as fit. Then the school's own words
- * (its subjects, Classes and tests), only while room is left: the names on
+ * (its subjects, Classes and tests' codes), only while room is left: the names on
  * the page matter most. A term too long is cut at a word. No names and no
  * words, no terms: the trial's "without the names" setup hears exactly what
  * an untold service hears.
