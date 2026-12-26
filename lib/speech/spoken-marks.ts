@@ -463,13 +463,10 @@ function endsPart(ws: string[], i: number, names: SheetNames, sure: boolean): "p
   if (w === undefined || w === PAUSE || /^(?:marks?|out|upon|by|roll)$/.test(w) || BETWEEN.has(w)) return "part";
   if (w === "of" && (ws[i + 1] === "a" || ws[i + 1] === "one") && ws[i + 2] === "mark") return "part";
   if (classAt(ws, i) || (w === "of" && (classAt(ws, i + 1) || /^(?:you|us|them|these|those|it)$/.test(ws[i + 1] ?? "")))) return "talk";
-  if (markAt(ws, i) || names.is(i) || names.quarter(i) !== null) return "part";
   let j = i;
-  if (!VERBS.has(w)) {
-    // Over a filler word or two: "and a half so Viraj forty", "and a half very good, next is Viraj".
-    while (ws[j] !== PAUSE && (FILLER.has(ws[j]) || ABOUT_A_MARK.has(ws[j]))) j++;
-    if (ws[j] === undefined || ws[j] === PAUSE || markAt(ws, j) || names.is(j)) return "part";
-  }
+  // Over a filler word or two: "and a half so Viraj forty", "and a half very good, next is Viraj".
+  if (!VERBS.has(w)) while (ws[j] !== PAUSE && (FILLER.has(ws[j]) || ABOUT_A_MARK.has(ws[j]))) j++;
+  if (ws[j] === undefined || ws[j] === PAUSE || markAt(ws, j) || names.is(j) || names.quarter(j) !== null) return "part";
   const everyday = (word: string) => COMMON_WORDS.has(word) || MORE_COMMON_WORDS.has(word);
   for (; ws[j] !== undefined && ws[j] !== PAUSE && !everyday(ws[j]); j++) {
     const next = skipJoining(ws, j + 1).at;

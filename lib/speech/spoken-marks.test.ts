@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { markSaved, matchChild, nameKey, NEW_DICTATION, readSpokenMarks, type Dictation, type SheetChild, type SpokenEntry } from "./spoken-marks";
+import { markSaved, matchChild, nameKey, NEW_DICTATION, numberAt, readSpokenMarks, type Dictation, type SheetChild, type SpokenEntry } from "./spoken-marks";
 
 // A Section with the names that make spoken marks hard: two Aaravs, a surname
 // shared by two children, names with several common spellings, and two short
@@ -968,6 +968,7 @@ describe("the rarer ways a part of a mark is said are read whole or asked about 
     expect(heard(["roll order 7, 1", "half"], ROLL, 10)[1]).toEqual(["undo bikash", "undo aadhya", "aadhya half (not_whole)"]);
     expect(heard(["roll order 7, 4", "quarters"], ROLL, 10)[1]).toEqual(["undo bikash", "bikash quarters (not_whole)"]);
     expect(heard(["roll order 7, 1", "and a half"], ROLL, 10)[1]).toEqual(["undo bikash", "bikash and a half (not_whole)"]);
+    expect(heard(["roll order 7, 1", "and half"], ROLL, 10)[1]).toEqual(["undo bikash", "bikash and half (not_whole)"]);
     expect(heard(["Harsh 7. Viraj 3", "quarters"])[1]).toEqual(["undo viraj", "viraj quarters (not_whole)"]);
     for (const pieces of [["roll order 7, 2", "third, sit down"], ["roll order 1", "third, sit down"]]) expect(heard(pieces, ROLL, 10)[1]).toEqual([]);
     for (const last of ["1", "2", "8"]) expect(heard([`roll order 7, ${last}`, "third row, sit down"], ROLL, 10)[1]).toEqual([]);
@@ -1049,8 +1050,19 @@ describe("the rarer ways a part of a mark is said are read whole or asked about 
     expect(said("Harsh twenty and a half Swavik Das got 40")).toEqual(["harsh: 20.5", "nobody: 40"]);
     for (const name of ["Viraj", "Sidarth"]) expect([name, said(`Harsh twenty and a half ${name}`)]).toEqual([name, ["harsh: 20.5"]]);
     // Also a child whose name is an everyday word, or whose mark comes next.
-    expect(inOrder("Harsh twenty, half Hope", [...SHEET, { studentId: "hope", name: "Hope Thomas", rollNo: "30" }], NEW_DICTATION, 50)).toEqual(["harsh twenty half (not_whole)"]);
+    const more = [...SHEET, { studentId: "hope", name: "Hope Thomas", rollNo: "30" }, { studentId: "good", name: "Good Shepherd", rollNo: "31" }, { studentId: "kartar", name: "Kartar Singh", rollNo: "32" }];
+    for (const name of ["Hope", "so Hope", "Good", "so Quarter"]) {
+      expect([name, inOrder(`Harsh twenty, half ${name}`, more, NEW_DICTATION, 50)[0]]).toEqual([name, "harsh twenty half (not_whole)"]);
+      expect([name, inOrder(`Harsh twenty and a half ${name}`, more, NEW_DICTATION, 50)[0]]).toEqual([name, "harsh 20.5"]);
+    }
     expect(said("Harsh twenty, half forty")[0]).toEqual("harsh: twenty half (not_whole)");
+  });
+
+  it("leaves the numbers of the attendance register and of the misheard names as they were", () => {
+    const read = (words: string) => { const n = numberAt(words.split(" "), 0); return n && `${n.text}, ${n.end} words`; };
+    expect(["twenty and a half", "twenty and half", "twenty and a quarter", "twenty and quarter", "twenty point five and a half", "twenty and three quarters"].map(read)).toEqual([
+      "20.5, 4 words", "20.5, 3 words", "20.25, 4 words", "20, 1 words", "20.5, 3 words", "20, 1 words",
+    ]);
   });
 
   it("reads \"and a half\" when the words after it are about the mark, or lead to the next child", () => {
