@@ -13,17 +13,29 @@
 //   node scripts/promote-migration.mjs connection <cli answer file>
 //   node scripts/promote-migration.mjs dry-run <cli answer file> <migration>
 //   node scripts/promote-migration.mjs pushed <cli answer file> <migration>
+//   node scripts/promote-migration.mjs dry-run-group <cli answer file> <history file> <migrations> <proven live>
+//   node scripts/promote-migration.mjs pushed-group <cli answer file> <history file> <migrations> <left to push>
 //   node scripts/promote-migration.mjs up-to-date <cli answer file>
 //   node scripts/promote-migration.mjs report
+//
+// A group's lists of migrations travel between the steps as one line, the
+// file names with a space between them.
 
 import { appendFileSync, readFileSync } from "node:fs";
 import {
+  carriedPullRequests,
   checkCandidate,
   checkDryRun,
+  checkGroup,
+  checkGroupDryRun,
+  checkGroupPushed,
   checkPushed,
   checkUpToDate,
   firstToPromote,
+  groupReportText,
   listsEveryOpenPullRequest,
+  liveFromHere,
+  liveNotes,
   parseInputs,
   pullRequestsFromRun,
   pullRequestsToWeigh,
@@ -40,8 +52,8 @@ const API = process.env.GITHUB_API_URL ?? "https://api.github.com";
 const REPOSITORY = process.env.GITHUB_REPOSITORY ?? "";
 const OWNER = process.env.GITHUB_REPOSITORY_OWNER ?? "";
 
-/** One GET on GitHub's REST API with the job's own token. */
-async function get(path) {
+/** One GET on GitHub's REST API with the job's own token; `orNull` turns "not there" into null. */
+async function get(path, orNull = false) {
   const response = await fetch(`${API}${path}`, {
     headers: {
       Accept: "application/vnd.github+json",
@@ -49,6 +61,7 @@ async function get(path) {
       "X-GitHub-Api-Version": "2022-11-28",
     },
   });
+  if (orNull && response.status === 404) return null;
   if (!response.ok) throw new Error(`GitHub answered ${response.status} for ${path}`);
   return response.json();
 }
@@ -87,6 +100,59 @@ async function facts(pr, sha, repo) {
   return { sha, owner: OWNER, repo, pull, compare, checkRuns, comments, files };
 }
 
+/**
+ * The fingerprint of each file's contents at one exact commit, and the words
+ * of the files asked for. A file that is not there is left out.
+ */
+async function contents(paths, sha) {
+  const blobs = {};
+  const text = {};
+  await Promise.all(
+    paths.map(async (path) => {
+      const file = await get(`/repos/${REPOSITORY}/contents/${path}?ref=${sha}`, true);
+      if (!file || file.type !== "file") return;
+      blobs[path] = file.sha;
+      if (file.encoding === "base64") text[path] = Buffer.from(file.content, "base64").toString("utf8");
+    }),
+  );
+  return { blobs, text };
+}
+
+/** The migrations a pull request adds, with the path of each one's reverse. */
+function migrationPaths(files) {
+  const added = files.filter((file) => file.status === "added" && file.filename.startsWith("supabase/migrations/")).map((file) => file.filename);
+  return added.flatMap((path) => [path, path.replace("supabase/migrations/", "supabase/reverse/")]);
+}
+
+/** What checkGroup and liveFromHere need besides a carrier's own facts: each change's own pull request, and the files at each commit. */
+async function groupFacts(known, pr, prs) {
+  const sources = await Promise.all(
+    prs.map(async (source) => {
+      const [pull, comments, files] = await Promise.all([
+        get(`/repos/${REPOSITORY}/pulls/${source}`),
+        getAll(`/repos/${REPOSITORY}/issues/${source}/comments`),
+        getAll(`/repos/${REPOSITORY}/pulls/${source}/files`),
+      ]);
+      return { pr: source, pull, comments, files };
+    }),
+  );
+  const carried = migrationPaths(known.files);
+  const everyPath = [...new Set([...carried, ...sources.flatMap((source) => migrationPaths(source.files))])];
+  const here = await contents(everyPath, known.sha);
+  const blobsAt = {};
+  for (const { sha } of liveNotes(known.comments)) blobsAt[sha] ??= (await contents(carried, sha)).blobs;
+  return {
+    ...known,
+    pr,
+    blobs: here.blobs,
+    sql: Object.fromEntries(Object.entries(here.text).map(([path, words]) => [path.split("/").at(-1), words])),
+    blobsAt,
+    sources: await Promise.all(
+      sources.map(async (source) => ({ ...source, blobs: (await contents(everyPath, source.pull.head.sha)).blobs })),
+    ),
+  };
+}
+
 /** The other open pull requests into main from this repository, with their files and the job's comments. */
 async function otherOpenPullRequests(pr, repo) {
   const open = await getAll(`/repos/${REPOSITORY}/pulls?state=open&base=main`);
@@ -94,6 +160,7 @@ async function otherOpenPullRequests(pr, repo) {
     pullRequestsToWeigh(open, pr, repo.full_name).map(async (pull) => ({
       pr: pull.number,
       draft: pull.draft,
+      carries: carriedPullRequests(pull.body).prs,
       files: await getAll(`/repos/${REPOSITORY}/pulls/${pull.number}/files`),
       comments: await getAll(`/repos/${REPOSITORY}/issues/${pull.number}/comments`),
     })),
@@ -146,7 +213,10 @@ async function find() {
     const known = await facts(candidate.pr, candidate.sha, repo);
     const verdict = readyToStart(known);
     if (verdict.ready) {
-      verdict.reasons = waitsForAnother({ pr: candidate.pr, files: known.files }, await otherOpenPullRequests(candidate.pr, repo));
+      verdict.reasons = waitsForAnother(
+        { pr: candidate.pr, files: known.files, carries: carriedPullRequests(known.pull.body).prs },
+        await otherOpenPullRequests(candidate.pr, repo),
+      );
       verdict.ready = verdict.reasons.length === 0;
     }
     if (verdict.ready) ready.push({ ...candidate, files: known.files });
@@ -210,6 +280,17 @@ async function check() {
     setOutput("migration", "");
     return;
   }
+  const { prs } = carriedPullRequests(known.pull.body);
+  if (prs) {
+    const group = await groupFacts(known, inputs.pr, prs);
+    const { migrations, problems } = checkGroup(group);
+    if (!migrations) stop(problems);
+    console.log(`Pull request #${inputs.pr} at ${inputs.sha} may be promoted as a group: it carries ${migrations.join(", ")}.`);
+    setOutput("group", "true");
+    setOutput("migration", migrations.join(" "));
+    setOutput("proven", liveFromHere(group).filter((name) => migrations.includes(name)).join(" "));
+    return;
+  }
   const result = checkCandidate(known);
   if (result.problems.length > 0) stop(result.problems);
   console.log(`Pull request #${inputs.pr} at ${inputs.sha} may be promoted: it adds ${result.migration}.`);
@@ -228,20 +309,62 @@ function verdict(problems, success) {
   console.log(success);
 }
 
+/** A list of migrations as the steps hand it on: file names with a space between them. */
+const list = (line) => (line ?? "").split(" ").filter(Boolean);
+
+function groupDryRun([dryRun, history, migrations, proven]) {
+  const { left, problems } = checkGroupDryRun({
+    dryRun: readFileSync(dryRun, "utf8"),
+    history: readFileSync(history, "utf8"),
+    migrations: list(migrations),
+    proven: list(proven),
+  });
+  if (!left) stop(problems);
+  setOutput("left", left.join(" "));
+  const already = list(migrations).filter((name) => !left.includes(name));
+  if (already.length > 0) console.log(`Live from this pull request already: ${already.join(", ")}.`);
+  console.log(left.length === 0 ? "Nothing is left to push." : `The dry run lists exactly ${left.join(", ")}.`);
+}
+
+function groupPushed([pushed, history, migrations, left]) {
+  const result = checkGroupPushed({
+    pushed: readFileSync(pushed, "utf8"),
+    history: readFileSync(history, "utf8"),
+    migrations: list(migrations),
+    left: list(left),
+  });
+  // Written before stopping, so the result on the pull request can name what
+  // is live and what failed.
+  setOutput("live", (result.live ?? []).join(" "));
+  setOutput("failed", result.failed ?? "");
+  verdict(result.problems, `Production's history lists ${list(migrations).join(", ")}.`);
+}
+
 async function report() {
   const pr = (process.env.INPUT_PR ?? "").trim();
   // A number the check refused has no pull request to write on.
   if (!/^[1-9]\d*$/.test(pr)) return;
-  const body = reportText({
+  const live = list(process.env.LIVE);
+  const run = {
     jobStatus: process.env.JOB_STATUS ?? "",
     pushOutcome: process.env.PUSH_OUTCOME ?? "",
     afterOutcome: process.env.AFTER_OUTCOME ?? "",
     dryRun: process.env.INPUT_DRY_RUN === "true",
     waited: process.env.WAITED === "true",
-    migration: process.env.MIGRATION ?? "",
     sha: process.env.INPUT_SHA ?? "",
     runUrl: `${process.env.GITHUB_SERVER_URL}/${REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`,
-  });
+  };
+  const failed = process.env.FAILED ?? "";
+  const body =
+    process.env.GROUP === "true"
+      ? groupReportText({
+          ...run,
+          migrations: list(process.env.MIGRATION),
+          // Neither named: the push never ran, or the history could not be read.
+          live: live.length === 0 && failed === "" ? null : live,
+          failed,
+        })
+      : reportText({ ...run, migration: process.env.MIGRATION ?? "" });
   const response = await fetch(`${API}/repos/${REPOSITORY}/issues/${pr}/comments`, {
     method: "POST",
     headers: {
@@ -266,7 +389,9 @@ try {
     verdict(checkDryRun(read(args[0]), args[1]), `The dry run lists exactly ${args[1]}.`);
   } else if (command === "pushed") {
     verdict(checkPushed(read(args[0]), args[1]), `${args[1]} was applied to production.`);
-  } else if (command === "up-to-date") {
+  } else if (command === "dry-run-group") groupDryRun(args);
+  else if (command === "pushed-group") groupPushed(args);
+  else if (command === "up-to-date") {
     verdict(checkUpToDate(read(args[0])), "A second dry run finds production up to date.");
   } else if (command === "report") await report();
   else stop([`Unknown step "${command}".`]);
