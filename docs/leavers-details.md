@@ -175,7 +175,7 @@ deletion is:
 4. the list shows the reason he left, who typed his last day and when, and the
    day of the transfer certificate printed for that stay, or that he has none
    (`leaver_details_last_day()`);
-5. Keep, at any moment until the date;
+5. Keep, in the week before the date;
 6. the locked copy, for 90 days after.
 
 ## The check on the list below

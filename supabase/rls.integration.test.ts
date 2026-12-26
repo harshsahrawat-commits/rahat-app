@@ -59125,8 +59125,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
            insert into record_notes (school_id, chain_id, application_id, writer_name, body, about_on, request_key, noted_at) select $1, gen_random_uuid(), f.id, 'Mrs Das', 'His mother asked about the bus', ${DAY}, gen_random_uuid(), $3 from f`,
           "2025-06-01 10:00+05:30",
         );
-        // Another child's form is none of his.
-        await write(`with f as (${form({ student_id: `'${s.stuPriB}'` })}) insert into admission_application_documents (school_id, application_id, kind, n, storage_path, content_type, size_bytes) select $1, f.id, 'photo', 1, f.id || '/photo', 'image/jpeg', 1000 from f`, "2025-06-01 10:00+05:30");
+        // Another child's form is none of his: not its photo, its note, or its question and answer.
+        await write(
+          `with f as (${form({ student_id: `'${s.stuPriB}'` })}),
+             papers as (insert into admission_application_documents (school_id, application_id, kind, n, storage_path, content_type, size_bytes) select $1, f.id, 'photo', 1, f.id || '/photo', 'image/jpeg', 1000 from f),
+             asked as (insert into admission_questions (school_id, application_id, round, question, asked_at, answer, answered_at) select $1, f.id, 'first', 'Is the bus full?', $3, 'Not yet.', $3 from f)
+           insert into record_notes (school_id, chain_id, application_id, writer_name, body, about_on, request_key, noted_at) select $1, gen_random_uuid(), f.id, 'Mrs Das', 'His father will ring again', ${DAY}, gen_random_uuid(), $3 from f`,
+          "2025-06-01 10:00+05:30",
+        );
         await client.query("set local session_replication_role = origin");
         const before = await heldAboutAarav();
         const days = Number((await rowOf<{ n: string }>("select count(distinct day) as n from attendance where student_id = $1", [s.stuPriA])).n);
@@ -59167,14 +59173,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const clerk = (await rowOf<{ n: string }>("select full_name as n from staff where user_id = $1 and school_id = $2", [OFF, S1])).n;
         const typed = ["Moved to Pune", clerk, await day(TODAY)];
         expect(await facts()).toEqual([...typed, null]);
-        // A character certificate, a transfer certificate not printed yet and one from before he joined are not his.
-        const certificate = async (n: number, title: string, on: string, printed = true) => {
+        // A character certificate, a transfer certificate not printed yet, one from before he joined and Kabir's own are not his.
+        const certificate = async (n: number, title: string, on: string, printed = true, student = s.stuPriA) => {
           await as(null);
           await client.query("set local session_replication_role = replica");
           await client.query(
             `insert into issued_documents (school_id, kind, session_id, seq, number, title, issued_on, student_id, pdf_file_id, printed_at, verification_hash)
              select $1, 'certificate', gen_random_uuid(), $2::integer, 'SS/C/' || $2::text, $3, $4::date, $5, case when $6 then gen_random_uuid() end, case when $6 then now() end, md5($2::text) || md5($3)`,
-            [S1, n, title, on, s.stuPriA, printed],
+            [S1, n, title, on, student, printed],
           );
           await client.query("set local session_replication_role = origin");
         };
@@ -59182,6 +59188,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await certificate(9001, "Character certificate", lastDay);
         await certificate(9002, "Transfer certificate", lastDay, false);
         await certificate(9003, "Transfer certificate", await day(`'${joined}'::date - 1`));
+        await certificate(9005, "Transfer certificate", await day(`'${lastDay}'::date + 9`), true, s.stuPriB);
         expect(await facts()).toEqual([...typed, null]);
         await as(null);
         const given = await day(`'${lastDay}'::date + 5`);
