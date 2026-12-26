@@ -11309,6 +11309,76 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      // Category, gender and the parent's yes (Harsh, 22 December 2026; 20261227220000).
+      const recorded = (id: string) => rowOf("select gender, social_category from students where id = $1", [id]);
+
+      it("the admission form keeps the child's category, and the parent's yes with its time and wording", async () => {
+        await inTx(async (as) => {
+          await client.query("insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)", [S1, s.sess1]);
+          await asServer();
+          const meera = await submit(childApplication({ first_name: "Rohan", social_category: "obc", consent: true, consent_version: "2027-01-05" }));
+          // The app from before this sends a yes with no wording named, and no category.
+          const earlier = await submit(childApplication({ first_name: "Diya", consent: true }));
+          const silent = await submit(childApplication({ first_name: "Kabir" }));
+          expect((await attempt("select public.submit_admission_application('s1', $1)", [JSON.stringify(childApplication({ first_name: "Isha", social_category: "mbc" }))]))?.code).toBe("23514");
+          await as(null);
+          const kept = (reference: string) =>
+            rowOf(
+              "select social_category, consented_at = submitted_at as timed, consent_version from admission_applications where reference = $1",
+              [reference],
+            );
+          expect(await kept(meera.reference)).toEqual({ social_category: "obc", timed: true, consent_version: "2027-01-05" });
+          expect(await kept(earlier.reference)).toEqual({ social_category: null, timed: true, consent_version: "first" });
+          expect(await kept(silent.reference)).toEqual({ social_category: null, timed: null, consent_version: null });
+        });
+      });
+
+      it("accepting an application puts the gender and category given on the form on the child's record", async () => {
+        await inTx(async (as) => {
+          await client.query("insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)", [S1, s.sess1]);
+          await asServer();
+          const sent = await submit(childApplication({ first_name: "Zoya", gender: "girl", social_category: "sc", consent: true }));
+          await as(null);
+          const appId = (await rowOf<{ id: string }>("select id from admission_applications where reference = $1", [sent.reference])).id;
+          await as(OFF);
+          const r = one(
+            await client.query<{ r: { student_id: string } }>(
+              "select public.accept_admission_application($1, 'submitted', 'Zoya Sharma', '2019-01-01', 'ADM-911', $2, '2026-04-01', null, null, '[]') as r",
+              [appId, s.lvl3],
+            ),
+          ).r;
+          await as(null);
+          expect(await recorded(r.student_id)).toEqual({ gender: "girl", social_category: "sc" });
+        });
+      });
+
+      it("Admit a child: the gender and category the office gives go on the child's record, and the office changes neither afterwards", async () => {
+        await inTx(async (as) => {
+          const older = await insStudent(S1, "Older Child");
+          await client.query("update students set created_at = now() - interval '1 day' where id = $1", [older]);
+          await as(OFF);
+          const admit = async (name: string, number: string, more: string, values: unknown[]) =>
+            one(
+              await client.query<{ r: { student_id: string } }>(
+                `select public.admit_child_with_family($1, $2, '2018-02-02', null, null, $3, null, '2026-06-01', $4, null, '[]'::jsonb${more}) as r`,
+                [S1, name, number, s.secSec, ...values],
+              ),
+            ).r.student_id;
+          const both = await admit("Category Child", "CAT-1", ", $5, $6", ["boy", "st"]);
+          const neither = await admit("Plain Child", "CAT-2", "", []);
+          const change = "select public.record_admitted_gender_category($1, 'girl', 'sc')";
+          expect((await attempt(change, [older]))?.code).toBe("42501");
+          await as(null);
+          expect(await recorded(both)).toEqual({ gender: "boy", social_category: "st" });
+          expect(await recorded(neither)).toEqual({ gender: null, social_category: null });
+          expect(await recorded(older)).toEqual({ gender: null, social_category: null });
+          // Someone who admits no children writes nothing, even on a record made just now.
+          const fresh = await insStudent(S1, "Fresh Child");
+          await as(TPRI);
+          expect((await attempt(change, [fresh]))?.code).toBe("42501");
+        });
+      });
+
       it("an admission entered in error (#575): only whoever admits children takes back a fresh mistake; the place never stood, the record is hidden and gives its number back, the application returns to its step, the family and the trace stay", async () => {
         await inTx(async (as) => {
           await client.query("insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)", [S1, s.sess1]);
@@ -87125,7 +87195,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "child_never_placed(uuid)",
         "guardians_in_scope()",
         // Admitting a child (docs/admissions.md, step 1).
-        "admit_child_with_family(uuid,text,date,text,text,text,uuid,date,uuid,text,jsonb)",
+        "admit_child_with_family(uuid,text,date,text,text,text,uuid,date,uuid,text,jsonb,text,text)",
+        // The office's gender and category, for the child it is admitting (20261227220000): checks inside.
+        "record_admitted_gender_category(uuid,text,text)",
         "possible_same_child(uuid,text,date,text)",
         // An admission entered in error (#575).
         "enter_admission_in_error(uuid,text)",

@@ -10,6 +10,7 @@ import { readApplicationClaims, type ApplicationClaim } from "@/lib/admissions/e
 import { arrivalFrom } from "@/lib/admissions/parent-sign-in-arrival";
 import { teacherToldFrom } from "@/lib/admissions/teacher-told";
 import { readParentsOnRecord, readTakenBackSignIn } from "@/lib/admissions/parent-sign-in-state";
+import { categoryShown } from "@/lib/admissions/gender-category";
 import { monthsInWords } from "@/lib/admissions/settings";
 import { formatDate } from "@/lib/dates";
 import { deadlinePassed, readOffer, type OfferView } from "@/lib/admissions/entry-offers";
@@ -269,6 +270,7 @@ export default async function ApplicationPage({
                 // The age is counted only for a Class with an age rule.
                 ...(app.age_months === null ? [] : [[copy.fields.age, monthsInWords(app.age_months)] as [string, string]]),
                 [copy.fields.gender, copy.genders[app.gender] ?? app.gender],
+                [copy.fields.category, app.social_category ? categoryShown(app.social_category) : copy.notGiven],
               ]}
             />
           </Block>

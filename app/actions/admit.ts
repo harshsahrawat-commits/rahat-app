@@ -33,6 +33,7 @@ import { admitCopy, type Relation } from "@/app/[school]/students/admit/copy";
 import { readKnownParents, type KnownParent } from "@/lib/admissions/known-parents";
 import { giveSignInOnAdmission, type SignInOutcome } from "@/lib/admissions/parent-sign-in";
 import { tellClassTeacher, type TeacherTold } from "@/lib/admissions/tell-class-teacher";
+import { CATEGORIES, GENDERS } from "@/lib/admissions/gender-category";
 import { todayInIndia } from "@/lib/attendance/register";
 import { EMAIL_REGEX, PHONE_REGEX, canonicalizePhone } from "@/lib/contact";
 import { isValidISODate } from "@/lib/dates";
@@ -51,6 +52,9 @@ export type AdmitInput = {
   firstName: string;
   lastName: string;
   dateOfBirth: string;
+  /** Empty when the office leaves it for the family. */
+  gender: string;
+  category: string;
   admissionNo: string;
   classLevelId: string;
   /** Null: admitted into the Class, not placed in a Section yet. */
@@ -101,6 +105,9 @@ function check(input: AdmitInput):
   if (tooLong(name, FIELD_LIMITS.fullName)) return { ok: false, error: words.nameTooLong, field: "firstName" };
   if (!isValidISODate(input.dateOfBirth)) return { ok: false, error: words.dateOfBirth, field: "dateOfBirth" };
   if (input.dateOfBirth > todayInIndia()) return { ok: false, error: words.dateOfBirthFuture, field: "dateOfBirth" };
+  // Chosen from a list, so anything else is not from this form.
+  if (input.gender && !(GENDERS as readonly string[]).includes(input.gender)) return { ok: false, error: words.gone, field: "firstName" };
+  if (input.category && !(CATEGORIES as readonly string[]).includes(input.category)) return { ok: false, error: words.gone, field: "firstName" };
   const admissionNo = tidy(input.admissionNo);
   if (!admissionNo) return { ok: false, error: words.admissionNo, field: "admissionNo" };
   if (tooLong(admissionNo, FIELD_LIMITS.admissionNo)) return { ok: false, error: words.admissionNoTooLong, field: "admissionNo" };
@@ -232,6 +239,8 @@ export async function admitChild(slug: string, input: AdmitInput): Promise<Admit
     p_class_level_id: input.classLevelId,
     p_admitted_on: input.admittedOn,
     ...(input.sectionId ? { p_section_id: input.sectionId } : {}),
+    ...(input.gender ? { p_gender: input.gender } : {}),
+    ...(input.category ? { p_social_category: input.category } : {}),
     ...(checked.rollNo && input.sectionId ? { p_roll_no: checked.rollNo } : {}),
     p_family: checked.family.map((p) => (linkOf.has(p.relation) ? { ...p, guardian_id: linkOf.get(p.relation) } : p)),
   });

@@ -43,6 +43,7 @@ export function applicationCopy(t: Terms) {
       dateOfBirth: "Birth date",
       age: "Age on the counting day",
       gender: "Gender",
+      category: "Category",
       relation: "Relation",
       phone: "Mobile",
       email: "Email",

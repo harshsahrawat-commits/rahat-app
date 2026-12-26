@@ -14826,13 +14826,13 @@
      "label": "← Applications",
      "to": "/[school]/admissions",
      "when": null,
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:222"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:223"
     },
     {
      "label": "A possible duplicate's reference",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Another application has the same name and date of birth",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:247",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:248",
      "toNote": "that application's own page"
     },
     {
@@ -14845,32 +14845,32 @@
      "label": "Open record (the one taken back)",
      "to": "/[school]/students/[studentId]",
      "when": "An admission was taken back as entered in error and a parent with no other child at the school still signs in on that record",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:390"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:392"
     },
     {
      "label": "Open record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is accepted",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:382"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:384"
     },
     {
      "label": "Open record (under 'Parent's sign-in')",
      "to": "/[school]/students/[studentId]",
      "when": "Accepted, for whoever admits children: where the email is corrected, the sign-in given to the other parent or taken away",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:471"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:473"
     },
     {
      "label": "Check claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "An entry-level application",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:648",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:650",
      "toNote": "its session and Class"
     },
     {
      "label": "Open (a document)",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:494",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:496",
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
@@ -14933,7 +14933,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'admit children' (everyone in the Office, and the Office kind by default) and the admin, who holds it by being the admin (#1025): the only people row-level security lets read applications, and they decide",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:86",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:87",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
     {
@@ -14943,7 +14943,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not an application's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:93",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:94",
      "text": "if (!isUuid(applicationId)) notFound();"
     },
     {
@@ -14953,7 +14953,7 @@
      ],
      "result": "not-found",
      "note": "An application that is not this school's, or no application at all: the same 'This page doesn't exist.'",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:101",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:102",
      "text": "if (!app) notFound();"
     },
     {
@@ -14965,7 +14965,7 @@
      ],
      "result": "refused",
      "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Home', beside the side menu (#228), whatever the address names",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:91",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:92",
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
@@ -17027,49 +17027,49 @@
      "label": "Class",
      "does": "Chooses the Class; the Section is set to Rahat's suggestion and the roll number to the next one there",
      "calls": null,
-     "at": "app/[school]/students/admit/AdmitForm.tsx:290"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:313"
     },
     {
      "label": "Section",
      "does": "Chooses the Section (or 'Not placed in a Section yet'); the roll number follows unless it was typed",
      "calls": null,
-     "at": "app/[school]/students/admit/AdmitForm.tsx:309"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:332"
     },
     {
      "label": "Main contact",
      "does": "Chooses whom the school contacts first, among the family named",
      "calls": null,
-     "at": "app/[school]/students/admit/AdmitForm.tsx:442"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:465"
     },
     {
      "label": "Rahat sign-in (choice)",
      "does": "Picks whose email gets the parent's Rahat sign-in: a parent with an email (the main contact's by default), or 'No sign-in for now'",
      "calls": null,
-     "at": "app/[school]/students/admit/AdmitForm.tsx:458"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:481"
     },
     {
      "label": "Existing record (tick box)",
      "does": "Shown under a parent with the same email or mobile as one the school already has, ticked: the child is linked to that parent's record instead of a new one, and joins their sign-in if they have one",
      "calls": null,
-     "at": "app/[school]/students/admit/AdmitForm.tsx:424"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:447"
     },
     {
      "label": "Admit (Admitting… while saving)",
      "does": "Checks the form, looks for the child among the school's children, then saves the child, admission, place and family in one step and opens the child's record; then, when the family has a parent the school already has that the office hasn't been shown, shows them and asks again; once admitted, gives the parent picked under 'Rahat sign-in' their sign-in and welcome email, and opens the child's record saying what happened",
      "calls": "app/actions/admit.admitChild",
-     "at": "app/[school]/students/admit/AdmitForm.tsx:519"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:542"
     },
     {
      "label": "Admit anyway",
      "does": "Admits after the office confirms the child shown is someone else",
      "calls": "app/actions/admit.admitChild",
-     "at": "app/[school]/students/admit/AdmitForm.tsx:509"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:532"
     },
     {
      "label": "Go back",
      "does": "Closes the list of possible matches without saving",
      "calls": null,
-     "at": "app/[school]/students/admit/AdmitForm.tsx:512"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:535"
     },
     {
      "label": "This device",
@@ -17101,13 +17101,13 @@
      "label": "Admitted: the child's record",
      "to": "/[school]/students/[studentId]",
      "when": "After admitting: a full page load (#252), with ?signIn= saying what happened to the parent's sign-in, and ?teacher= whether the Class teacher was emailed (#324)",
-     "at": "app/[school]/students/admit/AdmitForm.tsx:160"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:165"
     },
     {
      "label": "Open record",
      "to": "/[school]/students/[studentId]",
      "when": "A possible match, in a new tab",
-     "at": "app/[school]/students/admit/AdmitForm.tsx:499"
+     "at": "app/[school]/students/admit/AdmitForm.tsx:522"
     },
     {
      "label": "Rahat (wordmark)",
@@ -22176,67 +22176,67 @@
      "label": "A session (step 1)",
      "does": "Chooses the session, when more than one is offered",
      "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:487"
+     "at": "app/apply/[school]/ApplyForm.tsx:489"
     },
     {
      "label": "A Class (step 1)",
      "does": "Chooses the Class applied for; it decides between the admission form and the waiting list",
      "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:502"
+     "at": "app/apply/[school]/ApplyForm.tsx:504"
     },
     {
      "label": "Next",
      "does": "Checks the step and moves on, or says beside each field what is missing",
      "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:744"
+     "at": "app/apply/[school]/ApplyForm.tsx:754"
     },
     {
      "label": "Back",
      "does": "Goes to the step before, keeping what was typed",
      "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:747"
+     "at": "app/apply/[school]/ApplyForm.tsx:757"
     },
     {
      "label": "Choose file / Add page (step 6)",
      "does": "Opens the phone's or computer's file picker for that document; a file that isn't JPEG, PNG or PDF, or is over 10 MB, is refused at once",
      "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:825"
+     "at": "app/apply/[school]/ApplyForm.tsx:835"
     },
     {
      "label": "Remove (a chosen file)",
      "does": "Takes the file off the form before it is sent",
      "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:802"
+     "at": "app/apply/[school]/ApplyForm.tsx:812"
     },
     {
      "label": "The two ticks",
      "does": "Confirms the information is true, and agrees to the school and Rahat using the details and papers; both are needed to send",
      "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:760"
+     "at": "app/apply/[school]/ApplyForm.tsx:770"
     },
     {
      "label": "Send / Join waiting list",
      "does": "Checks every step, then sends the form; the server decides between the application and the waiting list from the Class's state at that moment, saves it, emails the family's sign-in address, and gives one-time upload links; the phone then uploads each chosen file straight to the private bucket and has what arrived recorded. Waits for the 'I'm not a robot' check first (#349); the server refuses a request without its pass.",
      "calls": "app/api/apply/[school], then app/api/apply/[school]/documents",
-     "at": "app/apply/[school]/ApplyForm.tsx:787"
+     "at": "app/apply/[school]/ApplyForm.tsx:797"
     },
     {
      "label": "Start again",
      "does": "Clears what was kept on this phone from an earlier visit",
      "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:435"
+     "at": "app/apply/[school]/ApplyForm.tsx:437"
     },
     {
      "label": "New application",
      "does": "Starts a new form, keeping the parents and home for a brother or sister",
      "calls": null,
-     "at": "app/apply/[school]/ApplyForm.tsx:419"
+     "at": "app/apply/[school]/ApplyForm.tsx:421"
     },
     {
      "label": "Retry upload",
      "does": "Uploads again the files that didn't go, through the same one-time links, and has what arrived recorded",
      "calls": "app/api/apply/[school]/documents",
-     "at": "app/apply/[school]/ApplyForm.tsx:413"
+     "at": "app/apply/[school]/ApplyForm.tsx:415"
     }
    ],
    "leadsTo": [
@@ -22244,7 +22244,7 @@
      "label": "Lists & notices →",
      "to": "/apply/[school]/lists",
      "when": "An entry Class (Nursery, KG or Class I) is chosen after its forms have closed",
-     "at": "app/apply/[school]/ApplyForm.tsx:1014"
+     "at": "app/apply/[school]/ApplyForm.tsx:1024"
     },
     {
      "label": "Check status →",
@@ -22256,7 +22256,7 @@
      "label": "Check status →",
      "to": "/apply/[school]/status",
      "when": "On the confirmation, with the reference filled in",
-     "at": "app/apply/[school]/ApplyForm.tsx:413"
+     "at": "app/apply/[school]/ApplyForm.tsx:415"
     }
    ],
    "access": [

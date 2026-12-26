@@ -73,6 +73,9 @@ export function applyCopy(t: Terms) {
       dateOfBirth: "Date of birth",
       gender: "Gender",
       genders: { girl: "Girl", boy: "Boy", transgender: "Transgender" } satisfies Record<Gender, string>,
+      category: "Category",
+      categoryHint: "Optional. As on your child's papers.",
+      categorySkipped: "Not given",
       ageOn: (age: string, on: string) => `Age on ${on}: ${age}.`,
       ageOutside: (klass: string, relaxDays: number) =>
         `This is outside the school's age for ${klass}. You can still send the form: the school will decide${relaxDays > 0 ? `, and its head may relax the age by up to ${relaxDays} days` : ""}.`,

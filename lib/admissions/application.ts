@@ -28,6 +28,7 @@ import {
   type PublicEntryScheme,
   type SentEntry,
 } from "./entry-claims";
+import { CATEGORIES, GENDERS, type Category, type Gender } from "./gender-category";
 import { ageInMonths } from "./settings";
 
 // ─── what the page is given (admission_public_page) ─────────────────────────
@@ -77,8 +78,14 @@ export type PublicPage = {
 export const RELATIONS = ["father", "mother", "guardian"] as const;
 export type Relation = (typeof RELATIONS)[number];
 
-export const GENDERS = ["girl", "boy", "transgender"] as const;
-export type Gender = (typeof GENDERS)[number];
+export { CATEGORIES, GENDERS, type Category, type Gender };
+
+/**
+ * The date of the wording of the parent's yes (copy.ts, finish.consent), saved
+ * with each application so a school can show what was agreed to. Change it in
+ * the same commit as the words.
+ */
+export const CONSENT_VERSION = "2026-12-22";
 
 /** The boards a parent picks from; "Other" lets them type one. */
 export const BOARDS = ["CBSE", "ICSE / ISC", "State board", "IB", "Cambridge (IGCSE)", "NIOS", "Other"] as const;
@@ -92,6 +99,8 @@ export type Draft = {
   lastName: string;
   dateOfBirth: string;
   gender: Gender | "";
+  /** Optional on the form: empty when the parent leaves it. */
+  category: Category | "";
   people: Record<Relation, DraftPerson>;
   /** The main contact, and whose email signs the family in to Rahat. */
   main: Relation | "";
@@ -126,6 +135,7 @@ export function emptyDraft(): Draft {
     lastName: "",
     dateOfBirth: "",
     gender: "",
+    category: "",
     people: { father: { ...NOBODY }, mother: { ...NOBODY }, guardian: { ...NOBODY } },
     main: "",
     signIn: "",
@@ -174,6 +184,7 @@ export function restoreDraft(stored: unknown): Draft {
   }
   draft.entry = restoreEntryDraft(s.entry);
   if (!(GENDERS as readonly string[]).includes(draft.gender)) draft.gender = "";
+  if (!(CATEGORIES as readonly string[]).includes(draft.category)) draft.category = "";
   if (!(RELATIONS as readonly string[]).includes(draft.main)) draft.main = "";
   if (!(RELATIONS as readonly string[]).includes(draft.signIn)) draft.signIn = "";
   if (!["yes", "no"].includes(draft.firstTime)) draft.firstTime = "";
@@ -459,6 +470,8 @@ export type Application = {
   last_name: string | null;
   date_of_birth: string;
   gender: Gender;
+  /** Absent from a page loaded before the form asked it. */
+  social_category?: Category | null;
   address: string;
   locality: string | null;
   pincode: string;
@@ -484,6 +497,7 @@ export type Application = {
   declared: boolean;
   /** The parent's yes to the school, and Rahat for it, using the details. Refused without it. */
   consent: boolean;
+  consent_version?: string;
   people: ApplicationPerson[];
   /** The group and claims of an entry-level form; null otherwise. */
   entry: SentEntry | null;
@@ -502,6 +516,7 @@ export function toApplication(draft: Draft, klass: PublicClass): Application {
     last_name: orNull(draft.lastName),
     date_of_birth: draft.dateOfBirth,
     gender: draft.gender as Gender,
+    social_category: draft.category || null,
     address: tidy(draft.address),
     // Only an entry-level form asks a locality (for points); no other form does.
     locality: isEntry(klass) && asksLocality(klass.scheme) ? entryLocality(klass.scheme, draft.entry) : null,
@@ -526,6 +541,7 @@ export function toApplication(draft: Draft, klass: PublicClass): Application {
     transfer_reason: klass.transfer_only ? orNull(draft.transferReason) : null,
     declared: draft.declared,
     consent: draft.consent,
+    consent_version: CONSENT_VERSION,
     people: namedPeople(draft).map((relation) => {
       const p = draft.people[relation];
       const phone = p.phone.trim();
@@ -572,6 +588,7 @@ export function checkApplication(input: unknown, today: string): Application | n
     a.date_of_birth <= today &&
     typeof a.gender === "string" &&
     (GENDERS as readonly string[]).includes(a.gender) &&
+    (a.social_category === undefined || a.social_category === null || (CATEGORIES as readonly unknown[]).includes(a.social_category)) &&
     str("address", MAX.address, true) &&
     str("locality", MAX.locality, false) &&
     (a.locality === null || (typeof a.entry === "object" && a.entry !== null)) &&
@@ -598,6 +615,7 @@ export function checkApplication(input: unknown, today: string): Application | n
     str("transfer_reason", MAX.transferReason, false) &&
     a.declared === true &&
     a.consent === true &&
+    (a.consent_version === undefined || (typeof a.consent_version === "string" && isValidISODate(a.consent_version))) &&
     checkPeople(a.people) &&
     (a.entry === null || a.entry === undefined || checkEntry(a.entry));
   return ok ? (a as unknown as Application) : null;

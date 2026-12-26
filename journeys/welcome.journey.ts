@@ -65,6 +65,7 @@ test("7. A new family applies and the office admits the child: Omkar opens admis
     await guptas.getByRole("textbox", { name: /^Last name/ }).fill("Gupta");
     await guptas.getByLabel(/^Date of birth/).fill("2017-05-14");
     await guptas.getByRole("radio", { name: "Boy", exact: true }).check();
+    await guptas.getByLabel(/^Category/).selectOption({ label: "OBC" });
     await guptas.getByRole("button", { name: "Next" }).click();
 
     await expect(guptas.getByRole("heading", { level: 2, name: "Parents or guardian" })).toBeVisible();
@@ -107,6 +108,7 @@ test("7. A new family applies and the office admits the child: Omkar opens admis
     await omkar.goto(`${SCHOOL}/admissions`);
     await omkar.getByRole("link", { name: child, exact: true }).click();
     await expect(omkar.getByRole("heading", { level: 1, name: child })).toBeVisible();
+    await expect(omkar.getByText("OBC", { exact: true })).toBeVisible();
     await omkar.getByRole("link", { name: "Admit…" }).click();
     await expect(omkar.getByRole("heading", { level: 1, name: `Accept ${child}` })).toBeVisible();
     const number = omkar.getByRole("textbox", { name: /^Admission number/ });

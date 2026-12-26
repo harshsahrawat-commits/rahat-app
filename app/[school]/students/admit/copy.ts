@@ -48,6 +48,12 @@ export function admitCopy(t: Terms) {
       admittedOnHint: `The child's place in the ${t.Section} starts on this day, or on the session's first day if that is later.`,
       sessionGroup: (name: string, current: boolean) => (current ? `${name} (this session)` : name),
     },
+    details: {
+      gender: "Gender",
+      category: "Category",
+      later: "Choose later",
+      hint: "The family can change this later.",
+    },
     family: {
       heading: "Family",
       intro: "Their names are recorded on the child's record. A phone or an email lets the school reach them; the main contact is the one the school calls first. Fill in a guardian only if the child lives with someone other than their parents.",

@@ -490,6 +490,8 @@ export type Database = {
           class_x_board: string | null
           class_x_marks: string | null
           class_x_roll_no: string | null
+          consent_version: string | null
+          consented_at: string | null
           created_at: string
           date_of_birth: string
           declared: boolean
@@ -514,6 +516,7 @@ export type Database = {
           school_id: string
           session_id: string
           source: string
+          social_category: string | null
           status: string
           stream: string | null
           student_id: string | null
@@ -535,6 +538,8 @@ export type Database = {
           class_x_board?: string | null
           class_x_marks?: string | null
           class_x_roll_no?: string | null
+          consent_version?: string | null
+          consented_at?: string | null
           created_at?: string
           date_of_birth: string
           declared: boolean
@@ -559,6 +564,7 @@ export type Database = {
           school_id: string
           session_id: string
           source?: string
+          social_category?: string | null
           status: string
           stream?: string | null
           student_id?: string | null
@@ -580,6 +586,8 @@ export type Database = {
           class_x_board?: string | null
           class_x_marks?: string | null
           class_x_roll_no?: string | null
+          consent_version?: string | null
+          consented_at?: string | null
           created_at?: string
           date_of_birth?: string
           declared?: boolean
@@ -604,6 +612,7 @@ export type Database = {
           school_id?: string
           session_id?: string
           source?: string
+          social_category?: string | null
           status?: string
           stream?: string | null
           student_id?: string | null
@@ -17555,10 +17564,12 @@ export type Database = {
           p_family?: Json
           p_father_name: string
           p_full_name: string
+          p_gender?: string
           p_mother_name: string
           p_roll_no?: string
           p_school_id: string
           p_section_id?: string
+          p_social_category?: string
         }
         Returns: Json
       }
@@ -21804,6 +21815,14 @@ export type Database = {
       record_application_documents: {
         Args: { p_reference: string; p_slug: string }
         Returns: Json
+      }
+      record_admitted_gender_category: {
+        Args: {
+          p_gender: string
+          p_social_category: string
+          p_student: string
+        }
+        Returns: undefined
       }
       record_application_test_result: {
         Args: { p_application_id: string; p_result: string }

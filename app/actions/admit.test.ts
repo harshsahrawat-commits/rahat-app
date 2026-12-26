@@ -68,6 +68,8 @@ const input = (over: Partial<AdmitInput> = {}): AdmitInput => ({
   signIn: null,
   links: [],
   knownSeen: [],
+  gender: "",
+  category: "",
   ...over,
 });
 
@@ -113,6 +115,15 @@ describe("admitChild", () => {
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
     // The Section's Class teacher hears of the child (step 12).
     expect(mockTellClassTeacher).toHaveBeenCalledWith(expect.objectContaining({ schoolId: SCHOOL }), expect.objectContaining({ studentId: CHILD, sectionId: SECTION }));
+  });
+
+  it("sends the gender and category the office chose, and refuses one that is on no list", async () => {
+    const supabase = setup(admitted);
+    expect(await admitChild("sunrise", input({ gender: "girl", category: "st" }))).toMatchObject({ ok: true });
+    expect(sentArgs(supabase, "admit_child_with_family")).toMatchObject({ p_gender: "girl", p_social_category: "st" });
+    const other = setup(admitted);
+    expect(await admitChild("sunrise", input({ category: "mbc" }))).toMatchObject({ ok: false });
+    expect(other.callsFor("rpc.admit_child_with_family")).toHaveLength(0);
   });
 
   it("says how the Class teacher's email went, so the page can ask the office to tell them another way (#324)", async () => {
