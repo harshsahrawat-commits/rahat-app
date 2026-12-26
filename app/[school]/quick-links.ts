@@ -38,6 +38,7 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { registersITakeToday } from "@/lib/attendance/takers";
 import { codesForChild, staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { sectionsIEnterTimetable } from "./admin/timetable/access";
+import { readsRegister, todaysRegistersRead } from "./classes/attendance-rules-read";
 import { describeGroups, readMayMarkAmong } from "./marks/read";
 import { staffNotices } from "./notices/received";
 import { readRemarkGroups, writesRemarks } from "./remarks/read";
@@ -110,6 +111,12 @@ const PAGE_CHECKS: Record<string, PageCheck> = {
     const takes = await registersITakeToday(actor.supabase, todayInIndia());
     return ids.filter((id) => takes.has(id));
   },
+  // A Section's attendance under Classes for whoever reads its register today, as that page asks (todaysRegistersRead, #987):
+  // an in-charge of some Classes reaches every Section's page but reads only her own Classes' registers and one she substitutes in.
+  "/classes/sections/[sectionId]/attendance": async (actor, ids) => {
+    const reads = await todaysRegistersRead(actor, todayInIndia());
+    return ids.filter((id) => readsRegister(reads, id));
+  },
   // A Section's week the person enters as Timetable in Charge today, as the page asks (sectionsIEnterTimetable); a link to a Section they no longer hold is set aside.
   "/timetable/sections/[sectionId]": async (actor, ids) => {
     const mine = await sectionsIEnterTimetable(actor.supabase, actor.schoolId);
@@ -136,8 +143,18 @@ const PAGE_CHECKS: Record<string, PageCheck> = {
  * bar asks it before going to a Section's page (lib/agent/pages.ts, #619).
  */
 export async function opensPage(actor: StaffActor, screen: string, id: string): Promise<boolean> {
-  if (!Object.hasOwn(PAGE_CHECKS, screen)) return true;
-  return (await PAGE_CHECKS[screen]!(actor, [id])).includes(id);
+  return (await opensPages(actor, screen, [id])).includes(id);
+}
+
+/**
+ * Of some records, those whose page the person may open, asked once for all
+ * of them: the Rahat bar asks it of every Section when a request names a
+ * Section's page but no Section ("open the register", #1583).
+ */
+export async function opensPages(actor: StaffActor, screen: string, ids: readonly string[]): Promise<readonly string[]> {
+  if (!Object.hasOwn(PAGE_CHECKS, screen)) return ids;
+  const allowed = new Set(await PAGE_CHECKS[screen]!(actor, ids));
+  return ids.filter((id) => allowed.has(id));
 }
 
 /**
