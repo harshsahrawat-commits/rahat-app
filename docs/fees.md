@@ -2,7 +2,7 @@
 purpose: Fees as built, part by part. The school's fee plan by head, what each child owes month by month, payments and their receipts, the yearly fee certificate for income tax, who sees a child's fees, the fees module and the tick "Keep fees", the owner's decisions, and what is not built yet
 read_when: Changing fee_plans, fee_heads, fee_rates, fee_concessions, a child's fee choices or concessions, fee_payments, a fee receipt or how it prints, Record payment, the school's ways to pay (fee_pay_settings), a family's "I've paid" (fee_pay_claims), Online payments, Payments to confirm, Fees not paid or the principal's fees tile, fee_child_months() or fee_school_months(), the fee certificate for income tax (fee_tax_certificates, fees_make_tax_certificate(), which heads count), the tick fees.manage, the parent fee endpoints, or any fees screen
 kind: living
-verified: 2026-12-22 at e1f0637
+verified: 2026-12-26 at 35c60623
 ---
 # Fees
 
@@ -32,15 +32,16 @@ Class teacher and the principal.
 | Module `fees` | Off for every school until the Rahat team switches it on (`school_modules`). While off, nobody reads or writes a fee. `fees_on(s)`. |
 | Tick `fees.manage`, "Keep fees" | Held by the Accounts kind and the admin; given or taken for the whole school only (`staff_abilities_fees_whole_school`). `schools_i_keep_fees()`: from the joining day, module on. |
 | `fee_plans` | One a session; `concessions_combine` is `larger` (the largest counts) or `add` (added up, never past 100%), with no default. |
-| `fee_heads` | Name, `charged_by` (`class`: every child by their Class's amount; `choice`: only children on one of its choices, such as a bus band), the calendar `months` it is charged (4 = April), `due_day` (1 to 28). |
+| `fee_heads` | Name, `charged_by` (`class`: every child by their Class's amount; `choice`: only children on one of its choices, such as a bus band; `library`: Rahat's own "Library late fee", added to a plan by itself with the first late fee of its session and changed by nobody, `fees_head_library`, `docs/library.md`), the calendar `months` it is charged (4 = April), `due_day` (1 to 28). |
 | `fee_rates` | The amounts: one per Class for a head charged by Class (no row, no charge); one per choice for a head charged by choice, for every Class or one Class (the Class's own wins). |
 | `fee_concessions`, `fee_concession_heads` | A percentage, and the heads it reduces. |
 | `fee_child_choices`, `fee_child_concessions` | A child on a choice, or given a concession, from the first of a month until a month (or open). One choice of a head a month. A choice needs an amount for the child's Class (for every Class, or the Class of the place held in the plan's session), and while a child is on it the last such amount cannot be removed, renamed or moved to another Class (`fee_choice_priced()`, hint `fees_choice_in_use`). |
 
 `fee_child_months(school, child, session)` gives a child's lines, month by
 month and head by head: amount, concession, due, due date. A month counts from
-the month of admission to the month of the last day, while the child holds a
-place in a Section of that session (the place that month decides the Class).
+the month of admission to the month of the last day, except a library late fee,
+in the month the book came back, while the child holds a place in a Section of
+that session (the place that month decides the Class).
 `fee_school_months(school, session)` gives every child's monthly total, for
 whoever keeps fees and the principal. Both refuse anyone else with
 `fees_not_yours`.
@@ -116,7 +117,11 @@ month's tick ticks its heads), each amount starting at what is still owed,
 watches the total reach ₹21,000, and gives the day, the way, the cheque's
 number and who paid. The database decides everything
 (`fees_record_payment()`); the form (`lib/fees/payment-form.ts`) only says a
-mistake in plain words first, and the button ignores a second press.
+mistake in plain words first, and the button ignores a second press. For a
+leaving child the page also says "Last day at school: 15 January 2027. Still
+owed up to then: ₹7,000 for Dec 2026." (or "Nothing is owed up to then."), the
+same sum the Leaving part of the child's record shows the office
+(`readLeaverOwed()`, audit d55; drawn by `LeavingLine`).
 
 Then Rahat's server prints the receipt (`lib/fees/receipts.ts`): it reads
 what the receipt holds (`fees_receipt_data()`), lays it out
@@ -178,6 +183,7 @@ receipt is ever made for it.
 | `fees_claim_not_received()` | whoever keeps fees | Marks a waiting claim not received, with a note for the family if given. |
 | `fee_child_months()`, `fee_school_months()` | as part 1 | Also "waiting": what a family said it paid that waits for the school to confirm. |
 | `fee_family_links()` | whoever keeps fees, the principal | Which child shares a guardian with which (a link the parent denied left out), as two ids, so "Fees not paid" and the principal's tile count families (part 8). Neither reads the links themselves. |
+| `fee_leavers()` | whoever keeps fees | Each leaving child and their last day, and nothing else of the leaving: the day the office recorded on the child's newest admission, else the day an open family notice names (`transfer_last_day()`), from the first day of the current session on, and never a child whose every admission was entered in error, whose family's notice stays open (audit d55; `20261224160000`). Accounts reads neither the admission nor the notice. |
 
 Who reads a claim and its lines: whoever may see the child's fees, as a
 payment. Only the child's own family claims; only whoever keeps fees
@@ -262,8 +268,8 @@ On 11 December Mr Arun opens "Not paid" on Fees and sees every family that
 still owes for a month whose due day has passed, the longest late first; the
 principal reads "₹38.2 lakh of ₹41 lakh paid of what has fallen due, 46
 families late" on the home page (the office and Accounts plan, B5; the plan's
-check 9). No database change of its own: it reads `fee_school_months()` and
-`fee_family_links()` (part 5).
+check 9). It reads `fee_school_months()` and `fee_family_links()` (part 5),
+and `fee_leavers()` for who is leaving (part 5, audit d55).
 
 | Rule | Where |
 |---|---|
@@ -273,6 +279,7 @@ check 9). No database change of its own: it reads `fee_school_months()` and
 | The tile adds up everything whose due day has come this session and what stands paid of it (confirmed payments only, never an "I've paid" still waiting, and never more of a month than was due), and counts the late families. Numbers only, never a family or a child. | `lib/fees/not-paid-read.ts` |
 | On the tile, lakh and crore are written to one decimal, what is paid rounded down and what has fallen due rounded up, so a school still owed never reads as paid in full (₹38,20,000 of ₹38,29,000 reads "₹38.2 lakh of ₹38.3 lakh"), and once everything due is paid both are written alike. | `tileRupees()` in `lib/fees/not-paid.ts` |
 | Each late child shows under the Section they are in today; a move recorded ahead counts from its first day, as on the Fees pages. | `lib/fees/not-paid-read.ts` |
+| A leaving child carries "Last day 15 January 2027" beside their name, so Accounts follows up before the family goes; never why or who told it. | `readFeeLeavers()` in `lib/fees/reads.ts`, `fee_leavers()`, drawn by `LateChildren` |
 | The tile shows for the principal (the Principal kind, with the fees module on) and the admin (who keeps fees), once the session charges anything. A failed read says so on the tile. | `readFeesTile()` |
 | Fees by Class and a Section's children also show "Paid so far": what stands paid of the months up to this one. | `lib/fees/totals.ts` |
 
@@ -330,10 +337,31 @@ Who reads a printed one: whoever may see the child's fees, as a receipt. The
 principal and the Class teacher make none. Once a child has left more than 90
 days ago the family's side is closed, and whoever keeps fees makes it.
 
+## Part 10: last year's unpaid fees after the school moves on (20261225110000)
+
+On 1 April 2027 NextGen makes 2027-28 its current session. Kabir's family
+still owes ₹4,000 for March 2027. That month stays in sight and can be paid
+like any other, marked with its year, and never counts in 2027-28's totals
+(issue #1606).
+
+| Piece | What it does |
+|---|---|
+| `fees_child_earlier_sessions(s, stu)` | The sessions before the current one that have a fee plan and in which the child held a place (not one entered in error), oldest first. For whoever may see the child's fees (`fee_child_readable()`), so a family sees them while its window is open and nobody while fees are off; a family cannot read the sessions table itself. A child who joined this year has none. |
+| `fees_earlier_sessions(s)` | The school's sessions before the current one that have a fee plan, oldest first, for whoever keeps fees and the principal (with fees on): the school-wide pages ask it, so no screen works out which years count again. |
+| Already true | `fee_child_months()`, `fees_record_payment()` and `fees_claim_payment()` take any session with a fee plan, and a receipt prints the session it pays ("Session 2026-27"). Its number follows the series of the year it is given (NGPS/FR/2027-28/0007), as every receipt's does. |
+
+Not built yet: the screens that ask for it (a child's earlier years on Accounts'
+pages and on the family's Fees page).
+
 ## Not built yet
 
 The plan and its
 checks: `/mnt/project-files/planning/fees/plan-21-dec.md` in the project
 files. Later: reminders and Accounts' follow-up, the "nudge" of the plan's B5
 (audit F-024), uploading the
-bank's sheet, and whether a transfer certificate waits for unpaid fees (each school's choice, audit F-021 b).
+bank's sheet. A transfer certificate never waits for
+unpaid fees, in any Class: it goes out at once and Accounts follows up what is
+owed (Harsh, 22 December 2026, in place of audit F-021 b; `docs/leaving.md`,
+"Unpaid fees and the transfer certificate", which also says who sees what a
+leaving family still owes: on the child's page, and for Accounts on "Fees not
+paid" and the child's fees page).

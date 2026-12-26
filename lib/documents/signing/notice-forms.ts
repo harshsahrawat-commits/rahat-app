@@ -90,7 +90,7 @@ export type NoticeCarry = { issueId: string | null; familiesSign: 1 | 2 | null; 
 export const ASKS_FILE_MAX = 120;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const FAMILY_AUDIENCES = new Set(["school", "classes", "section", "group", "child"]);
+const FAMILY_AUDIENCES = new Set(["school", "classes", "section", "group", "student_group", "child"]);
 
 export type CarryRefusal = "form" | "needsDeadline" | "toFamilies" | "file" | "fileNeedsDeadline" | "fileToFamilies";
 

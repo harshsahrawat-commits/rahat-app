@@ -144,3 +144,19 @@ export function teamDestination(raw: string | null | undefined): string {
   const path = url.pathname;
   return path === TEAM_HOME || path.startsWith(`${TEAM_HOME}/`) ? path + url.search : TEAM_HOME;
 }
+
+/** Your bus, the one page a driver and a marshal have in a school (app/[school]/your-bus). */
+export function yourBusPath(schoolSlug: string): string {
+  return `/${schoolSlug}/your-bus`;
+}
+
+/**
+ * Where a driver or a marshal lands: their own bus, whatever address of the
+ * school was remembered, because no other opens for them. The parent side
+ * only when the address names it: a driver whose own child is at a school in
+ * Rahat has one sign-in for both.
+ */
+export function busDestination(raw: string | null | undefined, schoolSlug: string): string {
+  const path = rememberedUrl(raw)?.pathname ?? "";
+  return path === "/parent" || path.startsWith("/parent/") ? destinationFor(raw, schoolSlug) : yourBusPath(schoolSlug);
+}

@@ -71,6 +71,7 @@ const request = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   closedBy: null,
   declineReason: null,
   declineWords: null,
+  handedOnLine: null,
   ...over,
 });
 
@@ -446,6 +447,10 @@ describe("a member of staff whose own family wrote from the parent side (#934)",
 
   it("leaves the question Mrs Iyer wrote to the office as Aarav's mother out of her own lists, where it waits on her parent side", () => {
     expect(onStaffLists(fromIyer, "staff-iyer")).toBe(false);
+  });
+
+  it("keeps it on her own lists once Aarav's admission was taken back and she has no parent side to open (#1593)", () => {
+    expect(onStaffLists({ ...fromIyer, noParentSide: true }, "staff-iyer")).toBe(true);
   });
 
   it("keeps a family's question she answers for the office, and her own question to a colleague, on her lists", () => {

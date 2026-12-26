@@ -212,13 +212,12 @@ export type AskLink = { label: string; to: string };
 
 /**
  * "Ask Ritu Sharma" and "Ask office" for a child's page: the child's
- * Class teacher (not a co-Class teacher, while there is one), and the office
+ * Class teacher (there is no co-Class teacher, #198), and the office
  * when someone admits children today, from the address book the child's
  * people route answered. Either is left out when the school has nobody there.
  */
 export function askLinks(people: readonly RequestPerson[]): AskLink[] {
-  const classTeachers = people.filter((p) => p.kind === "staff" && p.via === "class_teacher");
-  const teacher = classTeachers.find((p) => !p.label?.startsWith("Co-")) ?? classTeachers[0] ?? null;
+  const teacher = people.find((p) => p.kind === "staff" && p.via === "class_teacher") ?? null;
   const office = people.find((p) => p.kind === "office") ?? null;
   const links: AskLink[] = [];
   if (teacher) links.push({ label: FAMILY_MESSAGES_WORDS.ask.person(teacher.name), to: personValue(teacher) });

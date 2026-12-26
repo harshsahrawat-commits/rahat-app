@@ -51,6 +51,9 @@ describe("whether a mark that fits no child was said with a name", () => {
     ["roll seventeen swavik forty and a half", "swavik"],
   ])("is in \"%s\": %s, without the mark or the roll number", (heard, name) => expect(nameHeard(heard)).toBe(name));
   it.each(["roll 62 40", "roll number sixty two forty", "roll 9 absent", "roll 62 got 40", "roll 62 scored 40 marks", "roll 9 absentee", "roll 62 okay 40"])("is not in \"%s\", so nothing is asked", (heard) => expect(nameHeard(heard)).toBeNull());
+  // What is left is a part of a mark, which the model would read as "…": a child named for it would be a guess.
+  it.each(["quarters thirty", "halves thirty", "thirds thirty", "three quarters mark thirty", "okay quarters thirty", "a quarter thirty", "dozen thirty", "cent percent thirty"])("is not in \"%s\", a part of a mark alone, so nothing is asked", (heard) => expect(nameHeard(heard)).toBeNull());
+  it.each([["quarter thirty", "quarter"], ["quarter singh thirty", "quarter singh"], ["quarters rohaan thirty", "quarters rohaan"]])("is in \"%s\", where Kartar or another name is left", (heard, name) => expect(nameHeard(heard)).toBe(name));
 });
 
 describe("what one tap on the child changes in the remark", () => {

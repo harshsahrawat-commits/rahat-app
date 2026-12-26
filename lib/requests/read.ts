@@ -12,7 +12,9 @@
  * read, as request_side_of_me() does in the database: the asker when they
  * asked (as a member of staff, by their staff id; as a family, by one of
  * their children), otherwise the recipient, the only other side row-level
- * security lets them see.
+ * security lets them see. A salary question the admin account asked before
+ * it was handed on to them is the person before's, not theirs: they read it
+ * as the admin, where Finance does (migration 20261223150000).
  *
  * A failed read throws (readData): a list that silently came back empty
  * would tell a person nobody wrote to them. The parent routes turn the throw
@@ -33,7 +35,12 @@ export type RequestSide = "asker" | "recipient";
 export type RequestState = "open" | "done" | "declined" | "expired" | "withdrawn";
 
 /** Who the person is, for telling their side: their staff id at the school, or their children. */
-export type Me = { staffId: string | null; childIds: ReadonlySet<string> };
+export type Me = {
+  staffId: string | null;
+  childIds: ReadonlySet<string>;
+  /** On the staff side: a parent whose pages list no child any more, so there is no parent side to read a question on (#1593). */
+  noParentSide?: boolean;
+};
 
 /** Who a request reaches now. */
 export type RequestRecipient = {
@@ -73,6 +80,8 @@ export type RequestSummary = {
   title: string;
   state: RequestState;
   side: RequestSide;
+  /** Its reader is a member of staff with no parent side to open: what their own family asked stays on their staff lists (#1593). */
+  noParentSide?: boolean;
   askerKind: "staff" | "family";
   askerName: string;
   askerStaffId: string | null;
@@ -99,6 +108,12 @@ export type RequestSummary = {
   closedBy: string | null;
   declineReason: DeclineReason | null;
   declineWords: string | null;
+  /**
+   * Rahat's line when the admin account's hand-over closed it (line 'handed_on', migration 20261223150000), which
+   * names who looks after the account now; null for every other close, seven quiet days included, so the news never
+   * tells the other person "Nobody wrote for seven days" about a conversation that closed because of a hand-over.
+   */
+  handedOnLine: string | null;
 };
 
 /** One message in a conversation, Rahat's own lines included. */
@@ -131,7 +146,7 @@ export type RequestPerson = {
 };
 
 const REQUEST_COLUMNS =
-  "id, school_id, kind, title, state, asker_kind, asker_name, asker_staff_id, asker_student_id, about_student_id, about_section_id, about_on, closes_by, needed_by, sent_at, sent_on, last_message_at, last_message_side, expires_on, closed_at, closed_side, closed_by, decline_reason, decline_words";
+  "id, school_id, kind, title, state, asker_kind, asker_name, asker_staff_id, asker_student_id, about_student_id, about_section_id, about_on, closes_by, needed_by, sent_at, sent_on, last_message_at, last_message_side, expires_on, closed_at, closed_side, closed_by, decline_reason, decline_words, about_pay";
 const RECIPIENT_COLUMNS = "request_id, kind, staff_id, student_id, name, label, department_id, claimed_by, handed_at, accepted_at, accepted_by, first_reply_at, reached_at";
 
 type RequestRow = Pick<
@@ -145,6 +160,7 @@ type RequestRow = Pick<
   | "asker_name"
   | "asker_staff_id"
   | "asker_student_id"
+  | "about_pay"
   | "about_student_id"
   | "about_section_id"
   | "about_on"
@@ -178,32 +194,39 @@ type RecipientRow = Pick<
   | "reached_at"
 >;
 
-/** The person's side of a request they can read: the asker when they asked, else the recipient. */
-export function sideOf(row: Pick<RequestRow, "asker_kind" | "asker_staff_id" | "asker_student_id">, me: Me): RequestSide {
-  if (row.asker_kind === "staff" && row.asker_staff_id !== null && row.asker_staff_id === me.staffId) return "asker";
+/**
+ * The person's side of a request they can read: the asker when they asked, else the recipient. `heldSince` is when
+ * the admin account was handed on to them (staff.held_since; null when it never was): a salary question the account
+ * asked before then is the person before's, so they are not its asker (request_side_of_me(), 20261223150000).
+ */
+export function sideOf(
+  row: Pick<RequestRow, "asker_kind" | "asker_staff_id" | "asker_student_id"> & Partial<Pick<RequestRow, "about_pay" | "sent_at">>,
+  me: Me,
+  heldSince: string | null = null,
+): RequestSide {
+  const theirsBefore = row.about_pay === true && heldSince !== null && row.sent_at !== undefined && Date.parse(row.sent_at) < Date.parse(heldSince);
+  if (row.asker_kind === "staff" && row.asker_staff_id !== null && row.asker_staff_id === me.staffId && !theirsBefore) return "asker";
   if (row.asker_kind === "family" && row.asker_student_id !== null && me.childIds.has(row.asker_student_id)) return "asker";
   return "recipient";
 }
 
 /**
  * Who a member of staff is, for telling their side of a request: their staff
- * id, and the children they confirmed as a parent (parent_children_display(),
+ * id, and the children they confirmed as a parent (my_own_children(),
  * as the family side reads them, lib/requests/family.ts). A member of staff
  * whose own child is at the school may write to the office from the parent
  * side; that question stays theirs on the staff side too, as
  * request_side_of_me() says, so they are never shown it as one to answer
- * (#934). A failed read throws, rather than showing it to them that way.
- * One child differs from the database's rule: one whose admission was taken
- * back as entered in error, which parent_children_display() leaves out and
- * is_guardian_of() keeps (#1593; matching it needs a database read).
+ * (#934), also when that child's admission was since taken back as entered in
+ * error (#1593). A failed read throws, rather than showing it to them that way.
  */
 export async function staffMe(db: Db, staffId: string): Promise<Me> {
-  return staffMeFrom(staffId, readData(await db.rpc("parent_children_display")) ?? []);
+  return staffMeFrom(staffId, readData(await db.rpc("my_own_children")) ?? []);
 }
 
-/** The same, from rows of parent_children_display() already read. */
-export function staffMeFrom(staffId: string, children: readonly { student_id: string }[]): Me {
-  return { staffId, childIds: new Set(children.map((c) => c.student_id)) };
+/** The same, from rows of my_own_children() already read. */
+export function staffMeFrom(staffId: string, children: readonly { student_id: string; on_parent_side: boolean }[]): Me {
+  return { staffId, childIds: new Set(children.map((c) => c.student_id)), noParentSide: !children.some((c) => c.on_parent_side) };
 }
 
 function toRecipient(row: RecipientRow): RequestRecipient {
@@ -224,11 +247,29 @@ function toRecipient(row: RecipientRow): RequestRecipient {
 }
 
 /**
+ * When the admin account was handed on to the signed-in person (staff.held_since), for sideOf: read only when the rows
+ * hold a salary question their account asked, the one case it decides, so other lists cost no read.
+ */
+async function heldSinceFor(db: Db, rows: readonly RequestRow[], me: Me): Promise<string | null> {
+  if (me.staffId === null || !rows.some((r) => r.about_pay === true && r.asker_kind === "staff" && r.asker_staff_id === me.staffId)) return null;
+  return readData(await db.from("staff").select("held_since").eq("id", me.staffId).maybeSingle())?.held_since ?? null;
+}
+
+/**
+ * When the admin account was handed on to the signed-in person, for one conversation: besides sideOf, its messages
+ * written before then are the person before's, never "You" (20261223150000). Null for anyone it was never handed on to.
+ */
+async function myHeldSince(db: Db, me: Me): Promise<string | null> {
+  if (me.staffId === null) return null;
+  return readData(await db.from("staff").select("held_since").eq("id", me.staffId).maybeSingle())?.held_since ?? null;
+}
+
+/**
  * One request as every screen reads it. A substitution request's title says "today" as it was sent, and reads by
  * its day once that day has passed (coverTitleOn, #753), so Waiting for you, the bell, Messages and the Rahat bar
- * all show the same words.
+ * all show the same words. heldSince decides sideOf for a salary question the signed-in person's account asked.
  */
-export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: Me, today: string = todayInIndia()): RequestSummary {
+export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: Me, heldSince: string | null = null, today: string = todayInIndia()): RequestSummary {
   const closesBy = row.closes_by === "register" ? "register" : null;
   return {
     id: row.id,
@@ -236,7 +277,8 @@ export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: M
     kind: row.kind as RequestKind,
     title: coverTitleOn({ title: row.title, closesBy, aboutOn: row.about_on, sentOn: row.sent_on }, today),
     state: row.state as RequestState,
-    side: sideOf(row, me),
+    side: sideOf(row, me, heldSince),
+    ...(me.noParentSide ? { noParentSide: true } : {}),
     askerKind: row.asker_kind as "staff" | "family",
     askerName: row.asker_name,
     askerStaffId: row.asker_staff_id,
@@ -257,7 +299,27 @@ export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: M
     closedBy: row.closed_by,
     declineReason: row.decline_reason as DeclineReason | null,
     declineWords: row.decline_words,
+    handedOnLine: null,
   };
+}
+
+/**
+ * Whether Rahat's close could be the admin account's hand-over's: any conversation Rahat closed as expired. Seven quiet
+ * days close one so, and so does the hand-over (20261223150000), on any day: late work stays open past its last day
+ * (requests_upkeep() never closes it), so the day it closed tells nothing, and only Rahat's hand-over line, which
+ * handedOnLines() reads, says which it was (part 64's second review of #1571).
+ */
+export const handOverCouldClose = (r: Pick<RequestRow, "state" | "closed_side" | "closed_at">) =>
+  r.state === "expired" && r.closed_side === "rahat" && r.closed_at !== null;
+
+/** Rahat's hand-over line on each conversation the hand-over could have closed, read in batches of IDS_PER_READ ids. */
+async function handedOnLines(db: Db, rows: readonly RequestRow[]): Promise<Map<string, string>> {
+  const ids = rows.filter(handOverCouldClose).map((r) => r.id);
+  if (ids.length === 0) return new Map();
+  const read = await Promise.all(
+    idBatches(ids).map(async (batch) => readData(await db.from("request_messages").select("request_id, body").in("request_id", batch).eq("line", "handed_on")) ?? []),
+  );
+  return new Map(read.flat().map((m) => [m.request_id, m.body]));
 }
 
 /**
@@ -292,8 +354,9 @@ async function withRecipients(db: Db, rows: RequestRow[], me: Me): Promise<Reque
   );
   const recipients = read.flat();
   const current = new Map(recipients.map((r) => [r.request_id, r]));
+  const [heldSince, lines] = await Promise.all([heldSinceFor(db, rows, me), handedOnLines(db, rows)]);
   const today = todayInIndia();
-  const list = rows.map((r) => toSummary(r, current.get(r.id) ?? null, me, today));
+  const list = rows.map((r) => ({ ...toSummary(r, current.get(r.id) ?? null, me, heldSince, today), handedOnLine: lines.get(r.id) ?? null }));
   return [...list.filter((r) => r.state === "open"), ...list.filter((r) => r.state !== "open")];
 }
 
@@ -385,7 +448,7 @@ export async function readRequestsAbout(db: Db, schoolId: string, me: Me, about:
 export async function readConversation(db: Db, requestId: string, me: Me): Promise<Conversation | null> {
   const row = readData(await db.from("requests").select(REQUEST_COLUMNS).eq("id", requestId).maybeSingle());
   if (!row) return null;
-  const [recipient, messages] = await Promise.all([
+  const [recipient, messages, heldSince] = await Promise.all([
     db.from("request_recipients").select(RECIPIENT_COLUMNS).eq("request_id", requestId).eq("current", true).maybeSingle(),
     db
       .from("request_messages")
@@ -393,14 +456,18 @@ export async function readConversation(db: Db, requestId: string, me: Me): Promi
       .eq("request_id", requestId)
       .order("sent_at", { ascending: true })
       .order("id", { ascending: true }),
+    myHeldSince(db, me),
   ]);
+  /** Written by the person before: the account keeps its sign-in, so their messages carry it, yet they are not the reader's. */
+  const before = (sentAt: string) => heldSince !== null && Date.parse(sentAt) < Date.parse(heldSince);
+  const read = readData(messages) ?? [];
   return {
-    request: toSummary(row, readData(recipient), me),
-    messages: (readData(messages) ?? []).map((m) => ({
+    request: { ...toSummary(row, readData(recipient), me, heldSince), handedOnLine: read.find((m) => m.line === "handed_on")?.body ?? null },
+    messages: read.map((m) => ({
       id: m.id,
       side: m.side as RequestMessage["side"],
       authorName: m.author_name,
-      authorUserId: m.author_user_id,
+      authorUserId: before(m.sent_at) ? null : m.author_user_id,
       body: m.body,
       choice: m.choice,
       drafted: m.drafted,

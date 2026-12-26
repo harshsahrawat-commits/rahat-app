@@ -43,7 +43,9 @@ import {
   type AccessPlace,
   type DepartmentAccessCode,
   takesOfficeWork,
+  usesModuleWords,
 } from "@/lib/school/departments";
+import { isBusKind } from "@/lib/school/bus-kinds";
 import { readData } from "@/lib/supabase/read-guard";
 import {
   ABILITY_CODES,
@@ -94,7 +96,7 @@ export type PersonAbility = {
 export type DepartmentPlace = AccessPlace & {
   staffId: string;
   department: string;
-  /** What it gives starts only once the school uses Rahat's transport, as the Departments page's read says it. */
+  /** What it gives starts only once the school uses Rahat's transport or library, as the Departments page's read says it. */
   accessWaits: boolean;
 };
 
@@ -105,7 +107,7 @@ export type SetupKindReads = Pick<SetupReads, "sessions" | "classes"> &
     people(ctx: StaffToolContext): Promise<KindPerson[]>;
     /** Every ability at the school, ended or not, newest first. */
     abilities(ctx: StaffToolContext): Promise<PersonAbility[]>;
-    /** Every place, ended or not, in a department that carries access (Finance, Medical, Transport). */
+    /** Every place, ended or not, in a department that carries access (Finance, Medical, Transport, Library, the Office). */
     departmentPlaces(ctx: StaffToolContext): Promise<DepartmentPlace[]>;
   };
 
@@ -123,8 +125,8 @@ export const REAL_SETUP_KIND_READS: SetupKindReads = {
       .sort((a, b) => rank(a.builtInKey) - rank(b.builtInKey) || a.name.localeCompare(b.name));
   },
   async people(ctx) {
-    const rows = readData(await ctx.db.from("staff").select("id, full_name, email, user_id, kind_id, left_on").eq("school_id", ctx.schoolId)) ?? [];
-    return rows.map((p) => ({ id: p.id, name: p.full_name ?? p.email ?? "", kindId: p.kind_id, signsIn: p.user_id !== null, left: p.left_on !== null && p.left_on < ctx.today }));
+    const rows = readData(await ctx.db.from("staff").select("id, full_name, email, user_id, bus_user_id, kind_id, left_on").eq("school_id", ctx.schoolId)) ?? [];
+    return rows.map((p) => ({ id: p.id, name: p.full_name ?? p.email ?? "", kindId: p.kind_id, signsIn: p.user_id !== null || p.bus_user_id !== null, left: p.left_on !== null && p.left_on < ctx.today }));
   },
   async abilities(ctx) {
     const rows =
@@ -148,13 +150,15 @@ export const REAL_SETUP_KIND_READS: SetupKindReads = {
     }));
   },
   async departmentPlaces(ctx) {
-    const [departments, members, staff, transport] = await Promise.all([
+    const [departments, members, staff, transport, library] = await Promise.all([
       ctx.db.from("departments").select("id, name, built_in_key, is_on").eq("school_id", ctx.schoolId),
       ctx.db.from("department_members").select("staff_id, department_id, valid_from, valid_to, carries_access").eq("school_id", ctx.schoolId),
       ctx.db.from("staff").select("id, joined_on, left_on").eq("school_id", ctx.schoolId),
       ctx.db.rpc("transport_on", { s: ctx.schoolId }),
+      ctx.db.rpc("library_on", { s: ctx.schoolId }),
     ]);
     const usesTransport = readData(transport) === true;
+    const usesLibrary = readData(library) === true;
     const carrying = new Map((readData(departments) ?? []).filter((d) => departmentAccess(d.built_in_key) !== null).map((d) => [d.id, d] as const));
     const days = new Map((readData(staff) ?? []).map((p) => [p.id, p] as const));
     return (readData(members) ?? []).flatMap((m) => {
@@ -172,7 +176,7 @@ export const REAL_SETUP_KIND_READS: SetupKindReads = {
           to: m.valid_to,
           joinedOn: person?.joined_on ?? null,
           leftOn: person?.left_on ?? null,
-          accessWaits: departmentAccess(d.built_in_key) === "transport.manage" && !usesTransport,
+          accessWaits: (departmentAccess(d.built_in_key) === "transport.manage" && !usesTransport) || (departmentAccess(d.built_in_key) === "library.manage" && !usesLibrary),
         },
       ];
     });
@@ -195,6 +199,7 @@ const THROUGH: Record<DepartmentAccessCode, { does: string; may: string }> = {
   "pay.manage": { does: "Looks after salaries", may: "look after salaries" },
   "health.manage": { does: "Sees and records health information", may: "see and record health information" },
   "transport.manage": { does: "Looks after the school's buses and sees every child's stop", may: "look after the school's buses and see every child's stop" },
+  "library.manage": { does: "Keeps the school's library and sees which books every person has", may: "keep the school's library and see which books every person has" },
   "pupils.admit": { does: "Admits children, records a child leaving and does the rest of the office's work", may: "admit children" },
 };
 
@@ -220,6 +225,9 @@ const catalogue = () =>
 const ADMIN_FIXED = "The Admin kind is fixed: it sets the school up, manages staff, admits children and sees every record, and cannot be changed or retired.";
 const NOT_FOR_ADMIN = "The Admin's account does what the Admin kind gives; abilities are for other staff.";
 const NO_SIGN_IN = "never signs in, so there is nothing to give or take away.";
+/** In its place for a driver or a marshal (docs/transport.md). */
+const OWN_BUS = "signs in to their own bus only, so there is nothing to give or take away.";
+const nothingToGive = (k: KindRow | null) => (isBusKind(k?.builtInKey) ? OWN_BUS : NO_SIGN_IN);
 
 export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = REAL_SETUP_KIND_READS): AnyRahatTool[] {
   async function load() {
@@ -274,7 +282,9 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
       ...(k.builtInKey === ADMIN_KEY
         ? { fixed: ADMIN_FIXED }
         : k.noSignIn
-          ? { noSignIn: "On record only: its people never sign in, so it takes no ticks." }
+          ? isBusKind(k.builtInKey)
+            ? { ownBusOnly: "Its people sign in to their own bus only: its route, its stops and the children on it that day. It takes no ticks." }
+            : { noSignIn: "On record only: its people never sign in, so it takes no ticks." }
           : { canDo: inOrder(k.codes).map(sentenceOf), reach: REACH_WORDS[k.reach] }),
       people: r.onKind(k).length,
       ...(k.retired ? { retired: "Nobody new can be put on it." } : {}),
@@ -305,7 +315,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
         const inForce = (x: PersonAbility) => x.to === null || x.to >= ctx.today;
         const now = theirs.filter(inForce);
         const earlier = theirs.filter((x) => !inForce(x));
-        // What a place in Finance, Medical or Transport gives them today; a take-away for the whole school wins over it
+        // What a place in Finance, Medical, Transport or Library gives them today; a take-away for the whole school wins over it
         // (D5), but not over the Office's work, which everyone in it does (Harsh, 26 December 2026). Not for
         // the admin, who holds what the Admin kind gives and records no health information wherever they are (audit
         // F-003), or for someone who never signs in, who uses none of it (#1626's review).
@@ -319,7 +329,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
             taken
               ? `${d.department} would let them ${THROUGH[code].may}, but that was taken away on their Staff page`
               : d.accessWaits
-                ? `Will ${THROUGH[code].may} through ${d.department} once the school uses Rahat's transport, which it does not yet`
+                ? `Will ${THROUGH[code].may} through ${d.department} once ${usesModuleWords(code)}, which it does not yet`
                 : `${THROUGH[code].does} through ${placeWords(d)}`,
           );
         }
@@ -335,7 +345,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
             ),
             ...(earlier.length > 0 ? { abilitiesEarlier: earlier.slice(0, 30).map((x) => `${at.words(x)} (${formatDate(x.from)} to ${formatDate(x.to)})`) } : {}),
             ...(through.size > 0 ? { throughDepartments: [...through] } : {}),
-            ...(k?.builtInKey === ADMIN_KEY ? { noAbilities: NOT_FOR_ADMIN } : !p.signsIn || k?.noSignIn ? { noAbilities: `${p.name} ${NO_SIGN_IN}` } : {}),
+            ...(k?.builtInKey === ADMIN_KEY ? { noAbilities: NOT_FOR_ADMIN } : !p.signsIn || k?.noSignIn ? { noAbilities: `${p.name} ${nothingToGive(k)}` } : {}),
             ...(p.left ? { left: "They have left the school." } : {}),
           },
           line: `${p.name}: ${now.length} abilit${now.length === 1 ? "y" : "ies"}`,
@@ -410,7 +420,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
       if (a.do === "change") {
         const had = inOrder(k.codes);
         const codes = a.can ? inOrder(a.can) : inOrder([...had.filter((c) => !(a.remove ?? []).includes(c)), ...(a.add ?? [])]);
-        if (k.noSignIn && codes.length > 0) return not(`${k.name}'s people never sign in, so it takes no codes.`, "No sign-in");
+        if (k.noSignIn && codes.length > 0) return not(`${k.name}'s people ${isBusKind(k.builtInKey) ? "sign in to their own bus only" : "never sign in"}, so it takes no codes.`, "No sign-in");
         const name = a.name ?? k.name;
         const description = a.description ?? k.description;
         if (!description) return not(`Ask the admin what a person of ${k.name} does: a kind needs a description.`, "What do they do?");
@@ -464,7 +474,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
     name: "change_ability",
     does: "draft",
     description: [
-      "Proposes, as a card, one of a person's own page's steps on their abilities, beyond what their kind of account gives: give gives them one (such as health.see, to see children's health; health.manage is the medical room's, and only Rahat's Medical kind or a place in the Medical department records it; pay.see, See salaries, shows every employee's payslips and records none, while pay.manage, Look after salaries, shows and records them); take_away takes away one their kind gives, or that their place in Finance (pay.manage), Medical (health.manage) or Transport (transport.manage) gives, for them alone, but never admitting children (pupils.admit) from someone in the Office, whose place there gives it whatever is taken away: end their place in it instead; end ends one of theirs on its last day.",
+      "Proposes, as a card, one of a person's own page's steps on their abilities, beyond what their kind of account gives: give gives them one (such as health.see, to see children's health; health.manage is the medical room's, and only Rahat's Medical kind or a place in the Medical department records it; pay.see, See salaries, shows every employee's payslips and records none, while pay.manage, Look after salaries, shows and records them); take_away takes away one their kind gives, or that their place in Finance (pay.manage), Medical (health.manage), Transport (transport.manage) or Library (library.manage) gives, for them alone, but never admitting children (pupils.admit) from someone in the Office, whose place there gives it whatever is taken away: end their place in it instead; end ends one of theirs on its last day.",
       "ability is a code from the catalogue kinds_of_account gives, for a feature Rahat has built. where is school (the default), classes (with classes, by name) or section (with section, its label, this session). on is the first day for give and take_away and the last day for end, YYYY-MM-DD; null for today. None of these can be undone from the card. Never for the admin, or for someone who never signs in. It changes nothing until the admin presses Approve. Only for the school's admin.",
     ].join(" "),
     input: z.object({
@@ -484,7 +494,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
       if ("output" in p) return p;
       const k = r.kinds.find((x) => x.id === p.kindId) ?? null;
       if (k?.builtInKey === ADMIN_KEY) return not(NOT_FOR_ADMIN, "Not for the Admin");
-      if (!p.signsIn || k?.noSignIn) return not(`${p.name} ${NO_SIGN_IN}`, "No sign-in");
+      if (!p.signsIn || k?.noSignIn) return not(`${p.name} ${nothingToGive(k)}`, "No sign-in");
       if (!a.ability) return { output: { notFound: "Ask the admin which ability.", abilities: ABILITY_CODES.map((c) => `${c}: ${sentenceOf(c)}`) }, line: "Which ability?" };
       const code = a.ability;
       const [all, at, inDepartments] = await Promise.all([reads.abilities(ctx), places(), reads.departmentPlaces(ctx)]);

@@ -11,13 +11,17 @@
  * page tells them their time there has ended (#307). No school at all is a
  * parent, who goes to /parent: never /sign-in, which loops (see page.tsx).
  *
+ * A DRIVER OR A MARSHAL has one page at the school, Your bus, and goes there
+ * whatever address was remembered; page.tsx puts their schools with the rest.
+ *
  * THE RAHAT TEAM. Someone on no school's staff today who is on the Rahat team
  * goes to the team's own area, /team, and never to /parent: they are nobody's
  * parent here. The page asks the database only for a person with no school
  * to go to, which is why `onTeam` is false for everyone else.
  */
 
-import { destinationFor, schoolOfNext, teamDestination } from "@/lib/redirects";
+import { busDestination, destinationFor, schoolOfNext, teamDestination } from "@/lib/redirects";
+import { isBusKind } from "@/lib/school/bus-kinds";
 import type { MySchool } from "@/lib/supabase/access";
 
 export type Entry = { goTo: string } | { choose: MySchool[] };
@@ -29,15 +33,20 @@ export function entryFor(next: string | undefined, schools: readonly MySchool[],
     const named = schoolOfNext(next, current.map((s) => s.slug));
     const chosen = current.find((s) => s.slug === named);
     if (!chosen) return { choose: current };
-    return { goTo: destinationFor(next, chosen.slug, chosen.role === "admin") };
+    return { goTo: homeOr(next, chosen) };
   }
 
   const only = current[0];
-  if (only) return { goTo: destinationFor(next, only.slug, only.role === "admin") };
+  if (only) return { goTo: homeOr(next, only) };
   if (onTeam) return { goTo: teamDestination(next) };
   // A person who has left goes to the school's own address for its farewell,
   // never its set-up area, even if they were its admin.
   return { goTo: destinationFor(next, lastLeft(schools)?.slug ?? null) };
+}
+
+/** The remembered address where it is theirs, or their home at that school. */
+function homeOr(next: string | undefined, school: MySchool): string {
+  return isBusKind(school.role) ? busDestination(next, school.slug) : destinationFor(next, school.slug, school.role === "admin");
 }
 
 /** The school a person left most recently, or null when they have left none. */
