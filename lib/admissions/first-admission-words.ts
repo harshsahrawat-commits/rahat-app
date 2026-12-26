@@ -36,6 +36,9 @@ export const FIRST_ADMISSION_WORDS = {
   saving: "Saving…",
   cancel: "Cancel",
   done: "Saved. Certificates made from now on print the corrected day and Class.",
+  /** What stood before a correction: the day, said to be Rahat's when it filled it in, and the Class unless Rahat filled that in. */
+  wasValue: (day: string, className: string | null, dayFilledIn: boolean) =>
+    `${dayInWords(day) ?? day}${dayFilledIn ? " (filled in by Rahat)" : ""}${className ? `, ${className}` : ""}`,
   /** One correction, under the value: who, when, what stood before and why. */
   corrected: (by: string | null, on: string, was: string, why: string) =>
     `Corrected${by ? ` by ${by}` : ""} on ${dayInWords(on) ?? on}, from ${was}: ${why}`,
@@ -51,6 +54,7 @@ export const FIRST_ADMISSION_WORDS = {
     beforeBirth: "The first admission can't be before the child was born.",
     afterLeaving: "The first admission can't be after the child's last day at school.",
     afterFirstPlace: "The first admission can't be after the child's first day in a Section. Choose that day or earlier.",
+    afterFirstRecord: "The first admission can't be after the child's first day in a house, club or team, on a bus or with a library book. Choose that day or earlier.",
     classNeeded: "Choose one of the school's Classes.",
     overlaps: "That day falls inside another admission of this child.",
     same: "That is already the child's first admission.",
@@ -68,6 +72,7 @@ const REFUSALS: Record<string, keyof typeof FIRST_ADMISSION_WORDS.errors> = {
   admission_before_birth: "beforeBirth",
   admission_after_leaving: "afterLeaving",
   admission_after_first_place: "afterFirstPlace",
+  admission_after_first_record: "afterFirstRecord",
   admission_class_needed: "classNeeded",
   admission_overlaps: "overlaps",
   admission_same: "same",

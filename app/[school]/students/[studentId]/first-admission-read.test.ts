@@ -54,8 +54,24 @@ describe("Aarav's first admission on his page", () => {
     const supabase = db({
       "first_admission_corrections.select": {
         data: [
-          { was_admitted_on: "2019-04-04", was_class_level_id: "cl-1", why: "Register, page 12, read again", recorded_by: "st-gupta", recorded_at: "2026-12-27T20:00:00+00:00" },
-          { was_admitted_on: "2026-04-01", was_class_level_id: null, why: "Admission register, page 12", recorded_by: null, recorded_at: "2026-12-27T05:00:00+00:00" },
+          {
+            was_admitted_on: "2019-04-04",
+            was_class_level_id: "cl-1",
+            was_admitted_on_filled_in: false,
+            was_class_level_filled_in: false,
+            why: "Register, page 12, read again",
+            recorded_by: "st-gupta",
+            recorded_at: "2026-12-27T20:00:00+00:00",
+          },
+          {
+            was_admitted_on: "2026-04-01",
+            was_class_level_id: null,
+            was_admitted_on_filled_in: false,
+            was_class_level_filled_in: false,
+            why: "Admission register, page 12",
+            recorded_by: null,
+            recorded_at: "2026-12-27T05:00:00+00:00",
+          },
         ],
       },
       "staff.select": { data: [{ id: "st-gupta", full_name: "Meena Gupta" }] },
@@ -69,6 +85,51 @@ describe("Aarav's first admission on his page", () => {
     ]);
     expect(supabase.callsFor("first_admission_corrections").find((c) => c.method === "order")?.args).toEqual(["recorded_at", { ascending: false }]);
     expect(filters(supabase.callsFor("staff"))).toEqual([["eq", "school_id", SCHOOL], ["in", "id", ["st-gupta"]]]);
+  });
+
+  it("says what Rahat had filled in before Aarav's correction: the stand-in day 1 April 2026 is named as Rahat's, and Class VI, which the list never gave, is left out", async () => {
+    const supabase = db({
+      "first_admission_corrections.select": {
+        data: [
+          {
+            was_admitted_on: "2026-04-01",
+            was_class_level_id: "cl-6",
+            was_admitted_on_filled_in: true,
+            was_class_level_filled_in: true,
+            why: "Admission register, page 31",
+            recorded_by: "st-gupta",
+            recorded_at: "2026-12-27T05:00:00+00:00",
+          },
+          {
+            was_admitted_on: "2019-04-10",
+            was_class_level_id: "cl-6",
+            was_admitted_on_filled_in: false,
+            was_class_level_filled_in: true,
+            why: "Admission register, page 3",
+            recorded_by: "st-gupta",
+            recorded_at: "2026-12-26T05:00:00+00:00",
+          },
+          {
+            was_admitted_on: "2026-04-01",
+            was_class_level_id: "cl-1",
+            was_admitted_on_filled_in: true,
+            was_class_level_filled_in: false,
+            why: "Admission register, page 5",
+            recorded_by: "st-gupta",
+            recorded_at: "2026-12-25T05:00:00+00:00",
+          },
+        ],
+      },
+      "staff.select": { data: [{ id: "st-gupta", full_name: "Meena Gupta" }] },
+      "class_levels.select": classLevels,
+    });
+    expect(await readFirstAdmissionCorrections(supabase as never, { schoolId: SCHOOL, studentId: AARAV })).toEqual([
+      { line: "Corrected by Meena Gupta on 27 December 2026, from 1 April 2026 (filled in by Rahat): Admission register, page 31" },
+      { line: "Corrected by Meena Gupta on 26 December 2026, from 10 April 2019: Admission register, page 3" },
+      { line: "Corrected by Meena Gupta on 25 December 2026, from 1 April 2026 (filled in by Rahat), Class I: Admission register, page 5" },
+    ]);
+    // Only the Class that was the school's own is looked up.
+    expect(filters(supabase.callsFor("class_levels"))).toEqual([["eq", "school_id", SCHOOL], ["in", "id", ["cl-1"]]]);
   });
 
   it("reads no staff or Classes when there is no correction", async () => {
@@ -99,6 +160,22 @@ describe("what a correction leaves as it is", () => {
     const signings = supabase.callsFor("document_signings");
     expect(filters(signings)).toEqual([["eq", "school_id", SCHOOL], ["in", "issue_id", ["ch-1", "bf-1"]]]);
     expect(signings.filter((c) => c.method === "is").map((c) => c.args)).toEqual([["completed_at", null], ["withdrawn_at", null]]);
+  });
+
+  it("still names a printed transfer certificate whose replacement is only being signed, or was never finished", async () => {
+    const supabase = db({
+      "issued_documents.select": {
+        data: [
+          { id: "tc-1", title: "Transfer certificate", number: "CT/2026-27/0004", issued_on: "2026-09-20", pdf_file_id: "f1", replaces_id: null },
+          { id: "tc-2", title: "Transfer certificate", number: "CT/2026-27/0005", issued_on: "2026-12-20", pdf_file_id: null, replaces_id: "tc-1" },
+        ],
+      },
+      "document_signings.select": { data: [{ issue_id: "tc-2", sent_at: "2026-12-20T06:00:00+00:00" }] },
+    });
+    expect(await readCertificatesLeftAsIs(supabase as never, { schoolId: SCHOOL, studentId: AARAV })).toEqual({
+      printed: ["Transfer certificate, CT/2026-27/0004, 20 September 2026"],
+      signing: ["Transfer certificate, sent on 20 December 2026"],
+    });
   });
 
   it("asks about no signing when every certificate is printed, and none when there is none", async () => {

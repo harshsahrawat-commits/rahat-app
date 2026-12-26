@@ -21,7 +21,8 @@
 --      import sets them (lib/adapting/student-list.ts). An admission already
 --      loaded from a list before its school's first day in Rahat is marked
 --      both ways, so it prints as it did before this change. Only Rahat's own
---      functions set or clear a mark: never a person's own write.
+--      functions set or clear a mark, or change the Class an admission
+--      already names: never a person's own write.
 --   §2 first_admission_corrections: one line for each correction, with both
 --      the day and Class before it and after, the marks it cleared, who made
 --      it, when and why. Nothing is overwritten without its line.
@@ -31,12 +32,15 @@
 --   §4 correct_first_admission(): whoever admits the child corrects the day
 --      and the Class of their first admission from the school's admission
 --      register, and both marks are cleared. A day after today, before the
---      child was born, after the child's first place in a Section began or
---      after they left is refused.
+--      child was born, after they left, or after a day the school already has
+--      them on record (a place in a Section, a house, club or team, a bus, a
+--      library book) is refused, and so is a page read before someone else
+--      changed the day or the Class.
 -- Certificates already issued are not touched: they stay as they were
 -- printed, and the page names them before Save. A child's fee months and
 -- places do not move, because the new day comes no later than their first
--- place began (fee_months_of() needs a place in the month too).
+-- place, bus or library book began (fee_months_of() needs a place in the
+-- month too).
 --
 -- WHO READS AND WRITES. first_admission_corrections: the admin, the principal
 -- and whoever admits that child; written by correct_first_admission() alone,
@@ -46,9 +50,9 @@
 -- default, a new table, a new trigger and a new function, and the guard
 -- replaced under its own name. The trigger student_admissions_guard is left
 -- as it is, so the condition #1932 (20261226210000) gives it stays. The
--- deployed app reads neither mark and never writes one; it goes on holding
--- back old-list admissions by the school's first day until the new code
--- reads the marks.
+-- deployed app reads neither mark and never writes one, nor changes an
+-- admission's Class itself; it goes on holding back old-list admissions by
+-- the school's first day until the new code reads the marks.
 --
 -- The reverse is supabase/reverse/20261227140000_a_first_admission_can_be_corrected.sql.
 
@@ -66,6 +70,10 @@ comment on column public.student_admissions.class_level_filled_in is
 
 -- A person's own write never sets or clears a mark: only Rahat's loader and
 -- its own functions, which run as their owner, do (as admission_error_is_rahats()).
+-- Nor does it change the Class an admission already names, for a Class
+-- changed by hand would leave no line in first_admission_corrections and keep
+-- its mark, so certificates would go on leaving it out. An empty Class is
+-- still filled by the child's first place (enroll_student()).
 create function public.admission_filled_in_is_rahats()
 returns trigger
 language plpgsql
@@ -84,13 +92,16 @@ begin
   elsif (new.admitted_on_filled_in, new.class_level_filled_in) is distinct from (old.admitted_on_filled_in, old.class_level_filled_in) then
     raise exception 'only Rahat marks what it filled in on an admission (admission %)', old.id
       using errcode = 'check_violation', hint = 'admission_filled_in_is_rahats';
+  elsif old.class_level_id is not null and new.class_level_id is distinct from old.class_level_id then
+    raise exception 'an admission''s Class is corrected with correct_first_admission(), which writes it down (admission %)', old.id
+      using errcode = 'check_violation', hint = 'admission_class_is_corrected';
   end if;
   return new;
 end;
 $$;
 revoke execute on function public.admission_filled_in_is_rahats() from public, anon, authenticated, service_role;
 comment on function public.admission_filled_in_is_rahats() is
-  'Trigger only: a person''s own write never sets or clears what Rahat filled in on an admission; the loader and correct_first_admission() do (#1895).';
+  'Trigger only: a person''s own write never sets or clears what Rahat filled in on an admission, nor changes the Class it names; the loader and correct_first_admission() do (#1895).';
 create trigger student_admissions_filled_in_is_rahats
   before insert or update on public.student_admissions
   for each row execute function public.admission_filled_in_is_rahats();
@@ -240,7 +251,7 @@ revoke execute on function public.student_admissions_guard() from public, anon, 
 
 -- ─── §4 correcting a first admission ────────────────────────────────────────
 
-create function public.correct_first_admission(p_student uuid, p_was date, p_admitted_on date, p_class_level uuid, p_why text)
+create function public.correct_first_admission(p_student uuid, p_was date, p_was_class uuid, p_admitted_on date, p_class_level uuid, p_why text)
 returns jsonb
 language plpgsql
 security definer
@@ -252,6 +263,7 @@ declare
   v_adm public.student_admissions%rowtype;
   v_born date;
   v_first_place date;
+  v_first_record date;
 begin
   -- One answer for a child that is not there and one the person does not
   -- admit, so the refusal says nothing of either.
@@ -273,7 +285,9 @@ begin
     raise exception 'this child has no admission to correct (child %)', p_student
       using errcode = 'check_violation', hint = 'admission_not_found';
   end if;
-  if v_adm.admitted_on is distinct from p_was then
+  -- The page sends the day and the Class it showed, so a save made from a page
+  -- read before a colleague's correction of either is stopped, not laid over it.
+  if v_adm.admitted_on is distinct from p_was or v_adm.class_level_id is distinct from p_was_class then
     raise exception 'this child''s first admission was changed since (child %)', p_student
       using errcode = 'check_violation', hint = 'admission_changed';
   end if;
@@ -304,6 +318,21 @@ begin
   if v_first_place is not null and p_admitted_on > v_first_place then
     raise exception 'a first admission cannot be after the child''s first place in a Section began (child %)', p_student
       using errcode = 'check_violation', hint = 'admission_after_first_place';
+  end if;
+  -- So do a place in a house, club or team, a bus and a library book: each
+  -- began on a day inside an admission. The first admission is the child's
+  -- earliest, and a later one starts after it ended, so anything of the
+  -- child's that began before the new day would be left before any admission.
+  select min(d) into v_first_record from (
+    select min(m.valid_from) as d from public.student_group_members m where m.student_id = p_student and m.school_id = v_adm.school_id
+    union all
+    select min(b.valid_from) from public.bus_places b where b.student_id = p_student and b.school_id = v_adm.school_id
+    union all
+    select min(l.issued_on) from public.library_loans l where l.student_id = p_student and l.school_id = v_adm.school_id
+  ) r;
+  if v_first_record is not null and p_admitted_on > v_first_record then
+    raise exception 'a first admission cannot be after a day the school already has the child on record (child %)', p_student
+      using errcode = 'check_violation', hint = 'admission_after_first_record';
   end if;
   if p_class_level is null or not exists (
     select 1 from public.class_levels l where l.id = p_class_level and l.school_id = v_adm.school_id
@@ -347,7 +376,7 @@ begin
     'was_admitted_on', v_adm.admitted_on, 'was_class_level_id', v_adm.class_level_id);
 end;
 $$;
-revoke execute on function public.correct_first_admission(uuid, date, date, uuid, text) from public, anon;
-grant execute on function public.correct_first_admission(uuid, date, date, uuid, text) to authenticated;
-comment on function public.correct_first_admission(uuid, date, date, uuid, text) is
+revoke execute on function public.correct_first_admission(uuid, date, uuid, date, uuid, text) from public, anon;
+grant execute on function public.correct_first_admission(uuid, date, uuid, date, uuid, text) to authenticated;
+comment on function public.correct_first_admission(uuid, date, uuid, date, uuid, text) is
   'Corrects the day and the Class of a child''s first admission from the school''s admission register, for whoever admits that child: both are written down with what they replace and why, and what Rahat had filled in is cleared (#1895).';

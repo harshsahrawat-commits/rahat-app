@@ -18029,7 +18029,7 @@ export type Database = {
         }[]
       }
       correct_first_admission: {
-        Args: { p_admitted_on: string; p_class_level: string; p_student: string; p_was: string; p_why: string }
+        Args: { p_admitted_on: string; p_class_level: string; p_student: string; p_was: string; p_was_class: string | null; p_why: string }
         Returns: Json
       }
       correct_memory: {

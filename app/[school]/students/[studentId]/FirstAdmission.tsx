@@ -60,7 +60,7 @@ export default function FirstAdmission({
   const { pending, error, done, run, setError } = useSetupAction();
 
   const save = () =>
-    run(() => correctFirstAdmission(school, { studentId, was: admission!.admittedOn, admittedOn: day, classLevelId: classId, why }), {
+    run(() => correctFirstAdmission(school, { studentId, was: admission!.admittedOn, wasClassLevelId: admission!.classLevelId, admittedOn: day, classLevelId: classId, why }), {
       doneMessage: W.done,
       onDone: () => {
         setOpen(false);

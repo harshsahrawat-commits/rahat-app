@@ -7,7 +7,7 @@
 
 set lock_timeout = '10s';
 
-drop function public.correct_first_admission(uuid, date, date, uuid, text);
+drop function public.correct_first_admission(uuid, date, uuid, date, uuid, text);
 
 create or replace function public.student_admissions_guard()
 returns trigger

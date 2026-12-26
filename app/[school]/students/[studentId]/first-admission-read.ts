@@ -53,14 +53,15 @@ export async function readFirstAdmissionCorrections(supabase: ServerSupabase, r:
     readData(
       await supabase
         .from("first_admission_corrections")
-        .select("was_admitted_on, was_class_level_id, why, recorded_by, recorded_at")
+        .select("was_admitted_on, was_class_level_id, was_admitted_on_filled_in, was_class_level_filled_in, why, recorded_by, recorded_at")
         .eq("school_id", r.schoolId)
         .eq("student_id", r.studentId)
         .order("recorded_at", { ascending: false }),
     ) ?? [];
   if (rows.length === 0) return [];
   const people = [...new Set(rows.flatMap((x) => (x.recorded_by ? [x.recorded_by] : [])))];
-  const levels = [...new Set(rows.flatMap((x) => (x.was_class_level_id ? [x.was_class_level_id] : [])))];
+  // A Class Rahat had filled in was never the school's word, and certificates never printed it, so the line leaves it out.
+  const levels = [...new Set(rows.flatMap((x) => (x.was_class_level_id && !x.was_class_level_filled_in ? [x.was_class_level_id] : [])))];
   const [staff, classes] = await Promise.all([
     people.length > 0 ? supabase.from("staff").select("id, full_name").eq("school_id", r.schoolId).in("id", people).then(readData) : [],
     levels.length > 0 ? supabase.from("class_levels").select("id, name").eq("school_id", r.schoolId).in("id", levels).then(readData) : [],
@@ -71,7 +72,11 @@ export async function readFirstAdmissionCorrections(supabase: ServerSupabase, r:
     line: W.corrected(
       (x.recorded_by && nameOf.get(x.recorded_by)) || null,
       istDayOf(x.recorded_at),
-      W.value(x.was_admitted_on, (x.was_class_level_id && classOf.get(x.was_class_level_id)) || null),
+      W.wasValue(
+        x.was_admitted_on,
+        (!x.was_class_level_filled_in && x.was_class_level_id && classOf.get(x.was_class_level_id)) || null,
+        x.was_admitted_on_filled_in,
+      ),
       x.why,
     ),
   }));
@@ -79,7 +84,7 @@ export async function readFirstAdmissionCorrections(supabase: ServerSupabase, r:
 
 /**
  * The child's certificates a correction leaves as they are, those the person
- * may read: each printed and still standing (not replaced by a later one),
+ * may read: each printed and still standing (not replaced by a later printed one),
  * and each still being signed, which is issued as it was sent.
  */
 export async function readCertificatesLeftAsIs(supabase: ServerSupabase, r: { schoolId: string; studentId: string }): Promise<CertificateLeftAsIs> {
@@ -93,7 +98,8 @@ export async function readCertificatesLeftAsIs(supabase: ServerSupabase, r: { sc
         .eq("kind", "certificate")
         .order("issued_at"),
     ) ?? [];
-  const replaced = new Set(issues.map((i) => i.replaces_id));
+  // Only a printed certificate replaces another: one still being signed, or never finished, leaves the old one standing.
+  const replaced = new Set(issues.flatMap((i) => (i.pdf_file_id && i.replaces_id ? [i.replaces_id] : [])));
   const printed = issues.filter((i) => i.pdf_file_id && !replaced.has(i.id)).map((i) => W.certificate(i.title, i.number, i.issued_on));
   const unprinted = issues.filter((i) => !i.pdf_file_id);
   if (unprinted.length === 0) return { printed, signing: [] };
