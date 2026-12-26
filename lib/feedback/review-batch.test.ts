@@ -101,6 +101,22 @@ describe("no credit left at Anthropic", () => {
     await collectReview("msgbatch_1", "review-1", REVIEW, false);
     expect(takeClaudeRefusals()).toEqual({ credit: 1, setup: 0 });
   });
+
+  it("a review Anthropic no longer knows, say because the key now belongs to a new account, is not reported to the Rahat team as a refused key, while a refused key still is (#1812)", async () => {
+    const unknown = Object.assign(new MockAPIError("not_found_error"), { status: 404 });
+    takeClaudeRefusals();
+    batches.retrieve.mockRejectedValue(unknown);
+    expect(await collectReview("msgbatch_1", "review-1", REVIEW, false)).toEqual({ state: "failed", reason: "failed" });
+    expect(takeClaudeRefusals()).toEqual({ credit: 0, setup: 0 });
+    // The key itself refused on the same look still counts.
+    batches.retrieve.mockRejectedValue(Object.assign(new MockAPIError("invalid x-api-key"), { status: 401 }));
+    await collectReview("msgbatch_1", "review-1", REVIEW, false);
+    expect(takeClaudeRefusals()).toEqual({ credit: 0, setup: 1 });
+    // Sending names the model, so not found there is a model the key may not use.
+    batches.create.mockRejectedValue(unknown);
+    await startReview("review-1", REVIEW);
+    expect(takeClaudeRefusals()).toEqual({ credit: 0, setup: 1 });
+  });
 });
 
 describe("reading the model's answer from the batch", () => {
