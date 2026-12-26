@@ -17210,6 +17210,50 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             });
           });
 
+          it("Meera Nair confirmed Rohan's details for CBSE and later asks for his bonafide certificate: she is asked to check them again, and Board registration still says 'Confirmed by Meera Nair (mother)' (20261225060000)", async () => {
+            await inTx(async (as) => {
+              const { rohan } = await nineB();
+              await client.query("update guardians set full_name = 'Meera Nair' where id = $1", [s.gdnS1]);
+              await client.query(
+                "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)",
+                [S1, rohan, s.gdnS1, GPAR],
+              );
+              const kid = async () => {
+                await as(OFF);
+                return (await page())[0].children.find((c) => c.id === rohan)!;
+              };
+              const mark = async () => {
+                await as(GPAR);
+                return stateOf(rohan);
+              };
+              await as(null);
+              await client.query("update academic_sessions set starts_on = least(starts_on, current_date - 60) where id = $1", [s.sess1]);
+              await client.query(
+                "insert into family_confirm_asks (school_id, student_id, reason, form, asked_by_name, asked_at) values ($1, $2, 'CBSE registration', 'board_registration', 'Rahat', now() - interval '45 days')", [S1, rohan]);
+              const asks = async () => {
+                await as(GPAR);
+                await client.query("select ask_for_certificate($1, $2, 'Bonafide certificate', 'a scholarship', gen_random_uuid())", [S1, rohan]);
+              };
+              // Not confirmed for CBSE yet: a certificate asked for meanwhile does not hide since when.
+              await client.query("savepoint unconfirmed");
+              await asks();
+              expect(await mark()).toMatchObject({ reason: "Bonafide certificate", confirmed_at: null });
+              expect(await kid()).toMatchObject({ confirmed_at: null });
+              expect(Date.now() - new Date((await kid()).needed_since!).getTime()).toBeGreaterThan(44 * 86400000);
+              await client.query("rollback to savepoint unconfirmed");
+              await as(null);
+              await client.query(
+                `insert into family_confirmations (school_id, student_id, confirmed_by_name, confirmed_by_relation, confirmed_by_user, confirmed_at, asks_seen_until)
+                 values ($1, $2, 'Meera Nair', 'mother', $3, now() - interval '43 days', now() - interval '45 days')`, [S1, rohan, GPAR]);
+              await asks();
+              expect(await mark()).toMatchObject({ reason: "Bonafide certificate", confirmed_at: null });
+              expect(await kid()).toMatchObject({ confirmed_by_name: "Meera Nair", confirmed_by_relation: "mother" });
+              // The office's own ask still sets it aside.
+              await client.query("select ask_families_to_confirm($1::uuid[], 'Photograph day')", [[rohan]]);
+              expect(await kid()).toMatchObject({ confirmed_at: null, confirmed_by_name: null });
+            });
+          });
+
           it("Mr Verma, Class teacher of 9-B, cannot open it, and no parent or other school can; the admin can; and a school that is not CBSE has none", async () => {
             await inTx(async (as) => {
               const { section, rohan } = await nineB();
@@ -55168,6 +55212,452 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query("rollback");
         }
       }
+    });
+
+    describe("Rahat asks Zoya's family to check her details before a certificate (Harsh, 22 December 2026; 20261225060000)", () => {
+      const TODAYD = "(now() at time zone 'Asia/Kolkata')::date";
+      /** Inside inTx, after a member of staff's press: what waits for the end of it, as it does in the app. */
+      const pressEnds = async () => {
+        await client.query("set constraints all immediate");
+        await client.query("set constraints all deferred");
+      };
+      /** What Rahat asked Zoya's family for certificates so far, the oldest first. */
+      const asked = async (as: (uid: string | null) => Promise<void>, child: string = s.stuPriA) => {
+        await as(null);
+        return (await client.query<{ reason: string; form: string; asked_by: string | null; asked_by_name: string }>(
+          "select reason, form, asked_by, asked_by_name from family_confirm_asks where student_id = $1 order by asked_at", [child])).rows;
+      };
+      const reasons = async (as: (uid: string | null) => Promise<void>, child: string = s.stuPriA) => (await asked(as, child)).map((k) => k.reason);
+      /** What Mr Khan finds on Zoya's page: what the check is needed for, and who confirmed since. */
+      const state = async (as: (uid: string | null) => Promise<void>) => {
+        await as(GPAR);
+        const row = one(await client.query<{ reason: string | null; confirmed_by_name: string | null }>(
+          "select reason, confirmed_by_name from child_details_confirmation($1)", [s.stuPriA]));
+        return [row.reason, row.confirmed_by_name];
+      };
+      /** On the owner connection: the family confirmed Zoya's details so many days ago, in a session begun before that. */
+      const confirmed = async (as: (uid: string | null) => Promise<void>, daysAgo: number, time = "10:00") => {
+        await as(null);
+        await client.query("update academic_sessions set starts_on = least(starts_on, current_date - 60) where id = (select current_session_id from schools where id = $1)", [S1]);
+        await client.query(
+          `insert into family_confirmations (school_id, student_id, confirmed_by_name, confirmed_by_relation, confirmed_by_user, confirmed_at)
+           values ($1, $2, 'Imran Khan', 'father', $3, ((${TODAYD} - $4::int) + $5::time) at time zone 'Asia/Kolkata')`,
+          [S1, s.stuPriA, GPAR, daysAgo, time],
+        );
+      };
+      /** On the owner connection: a day goes by, for everything asked, confirmed, sent and issued so far. */
+      const aDayPasses = async (as: (uid: string | null) => Promise<void>) => {
+        await as(null);
+        await client.query("set local session_replication_role = replica");
+        for (const [table, columns] of [
+          ["family_confirm_asks", ["asked_at"]],
+          ["family_confirmations", ["confirmed_at", "asks_seen_until"]],
+          ["document_issue_requests", ["sent_at"]],
+          ["issued_documents", ["issued_at"]],
+        ] as const) {
+          await client.query(`update ${table} set ${columns.map((c) => `${c} = ${c} - interval '1 day'`).join(", ")} where school_id = $1`, [S1]);
+        }
+        await client.query("set local session_replication_role = origin");
+      };
+      const FROM_LAYOUT = "select create_document_from_layout($1, $2, $3, $4, $5::jsonb) as id";
+      /** Inside inTx, signed in as a member of staff: a certificate started from the school's own, with nobody's request. */
+      const start = async (layout: string, child: string | null = s.stuPriA) => {
+        const id = one(await client.query<{ id: string }>(FROM_LAYOUT, [S1, layout, child, "Character certificate, Zoya", JSON.stringify(PAGE)])).id;
+        await pressEnds();
+        return id;
+      };
+      const ownPage = async (title: string) =>
+        one(await client.query<{ id: string }>("select create_document($1, 'document', $2, $3::jsonb, null, false) as id", [S1, title, JSON.stringify(PAGE)])).id;
+      const send = (doc: string, kind: string, child: string | null, title: string) =>
+        client.query("select send_document_to_be_issued($1, $2, $3, $4, null)", [doc, kind, child, title]);
+
+      it("check 10: Mr Khan asks for Zoya's bonafide certificate and is asked at once to check her details, unless he confirmed them in the last 30 days; once he confirms, nothing is left", async () => {
+        for (const [daysAgo, time, answer] of [[31, "23:59", ["Bonafide certificate"]], [30, "00:00", []], [0, "00:00", []]] as const) {
+          await inTx(async (as) => {
+            await confirmed(as, daysAgo, time);
+            await as(GPAR);
+            await ask();
+            expect(await reasons(as), `confirmed ${daysAgo} days ago at ${time}`).toEqual(answer);
+          });
+        }
+        await inTx(async (as) => {
+          await as(GPAR);
+          await ask();
+          expect(await asked(as)).toEqual([{ reason: "Bonafide certificate", form: "certificate", asked_by: null, asked_by_name: "Rahat" }]);
+          expect(await state(as)).toEqual(["Bonafide certificate", null]);
+          await as(null);
+          const guardian = one(await client.query<{ g: string }>("select id as g from guardians where user_id = $1 and school_id = $2", [GPAR, S1])).g;
+          await as(GPAR);
+          await client.query("select family_confirm_details($1, $2, (select needed_since from child_details_confirmation($1)))", [s.stuPriA, guardian]);
+          expect((await state(as))[1]).not.toBeNull();
+          // The next certificate, the same week, asks nothing.
+          await ask({ certificate: "Character certificate" });
+          expect(await reasons(as)).toEqual(["Bonafide certificate"]);
+        });
+      });
+
+      it("A confirmation from a sign-in that is no longer Zoya's parent does not count: Mr Khan is asked all the same", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await client.query(
+            "insert into family_confirmations (school_id, student_id, confirmed_by_name, confirmed_by_relation, confirmed_by_user) values ($1, $2, 'Another parent', 'mother', $3)",
+            [S1, s.stuPriA, GPAR2],
+          );
+          await as(GPAR);
+          await ask();
+          expect(await reasons(as)).toEqual(["Bonafide certificate"]);
+        });
+      });
+
+      it("Mrs Gupta (office) starts Zoya's character certificate from the school's own, and her family is asked at once; the same from the admin and from the principal, who issues them", async () => {
+        for (const uid of [OFF, ADM, P1]) {
+          await inTx(async (as) => {
+            await as(ADM);
+            const character = await certificateInUse("Character certificate");
+            await as(uid);
+            await start(character);
+            expect(await asked(as), uid).toEqual([{ reason: "Character certificate", form: "certificate", asked_by: null, asked_by_name: "Rahat" }]);
+            expect(await state(as), uid).toEqual(["Character certificate", null]);
+          });
+        }
+        // Confirmed in the last 30 days, she is not.
+        await inTx(async (as) => {
+          await confirmed(as, 30, "00:00");
+          await as(ADM);
+          const character = await certificateInUse("Character certificate");
+          await as(OFF);
+          await start(character);
+          expect(await reasons(as)).toEqual([]);
+        });
+      });
+
+      it("Mrs Sharma (teacher) tries a certificate for Zoya in her own Workspace and the family hears nothing; it is asked once she sends it to be issued, and not again when she sends it a second time", async () => {
+        await inTx(async (as) => {
+          await as(ADM);
+          const sports = await certificateInUse("Sports certificate");
+          await as(TPRI);
+          const doc = await start(sports);
+          expect(await reasons(as)).toEqual([]);
+          for (const time of ["first", "second"]) {
+            await as(TPRI);
+            await send(doc, "certificate", s.stuPriA, "Sports certificate, Zoya");
+            expect(await reasons(as), `sent a ${time} time`).toEqual(["Sports certificate"]);
+            await as(P1);
+            const waiting = one(await client.query<{ id: string }>("select id from issue_requests_waiting($1) where document_id = $2", [S1, doc])).id;
+            await client.query("select send_back_issue_request($1, 'Please add the year.')", [waiting]);
+          }
+        });
+      });
+
+      it("A certificate a colleague wrote herself asks as 'Certificate', never with the title she gave it", async () => {
+        await inTx(async (as) => {
+          await as(OFF);
+          const doc = await ownPage("Zoya, for the embassy");
+          await send(doc, "certificate", s.stuPriA, "Zoya, for the embassy");
+          expect(await reasons(as)).toEqual(["Certificate"]);
+        });
+      });
+
+      it("A letter, a form, a document about no child and a transfer certificate ask nothing here", async () => {
+        await inTx(async (as) => {
+          await as(ADM);
+          const transfer = await certificateInUse("Transfer certificate");
+          const bonafide = await certificateInUse("Bonafide certificate");
+          const letter = await insId("select save_layout_draft($1, 'letter', 'Letter to a family', $2::jsonb, 'blank', null, '[]'::jsonb, null) as id", [
+            S1,
+            JSON.stringify({ type: "layout", content: [] }),
+          ]);
+          await client.query("select activate_layout($1)", [letter]);
+          await as(OFF);
+          const tc = await start(transfer);
+          await start(bonafide, null);
+          await send(await start(letter), "letter", s.stuPriA, "Letter to a family");
+          await send(tc, "certificate", s.stuPriA, "For Pune");
+          await send(await ownPage("Leaving"), "certificate", s.stuPriA, "School Leaving Certificate");
+          await send(await ownPage("Consent"), "form", s.stuPriA, "Consent form");
+          expect(await asked(as)).toEqual([]);
+        });
+      });
+
+      it("The certificate made for the family's own request asks nothing more: not when the office starts it, starts it again or sends it to be issued, even when Mr Khan's confirmation is by then older than 30 days", async () => {
+        await inTx(async (as) => {
+          await as(ADM);
+          const bonafide = await certificateInUse("Bonafide certificate");
+          await as(GPAR);
+          const request = await ask({ certificate: "Bonafide, for her passport" });
+          await as(OFF);
+          const first = await make(request, bonafide);
+          await pressEnds();
+          const second = await make(request, bonafide, first);
+          await pressEnds();
+          await client.query(SEND, [first, s.stuPriA]);
+          await client.query(SEND, [second, s.stuPriA]);
+          expect(second).not.toBe(first);
+          expect(await reasons(as)).toEqual(["Bonafide, for her passport"]);
+        });
+        await inTx(async (as) => {
+          await as(ADM);
+          const bonafide = await certificateInUse("Bonafide certificate");
+          await confirmed(as, 29);
+          await as(GPAR);
+          const request = await ask();
+          await as(null);
+          await client.query("update family_confirmations set confirmed_at = confirmed_at - interval '5 days' where student_id = $1", [s.stuPriA]);
+          await as(OFF);
+          const doc = await make(request, bonafide);
+          await pressEnds();
+          await client.query(SEND, [doc, s.stuPriA]);
+          expect(await reasons(as)).toEqual([]);
+        });
+      });
+
+      it("Once the certificate is taken back, declined, given on paper or issued, the check is no longer needed for it, and what Mr Khan confirmed before stands again; a certificate is issued whether he confirmed or not", async () => {
+        const PAGES = JSON.stringify(PAGE);
+        const ends: Record<string, (as: (uid: string | null) => Promise<void>, request: string) => Promise<void>> = {
+          "taken back": async (as, request) => {
+            await as(GPAR);
+            await client.query(BACK, [request]);
+          },
+          declined: async (as, request) => {
+            await as(OFF);
+            await client.query(ANSWER, [request, "declined", "Please bring her birth certificate."]);
+          },
+          given: async (as, request) => {
+            await as(OFF);
+            await client.query(ANSWER, [request, "given", null]);
+          },
+          issued: async (as, request) => {
+            await as(OFF);
+            const doc = one(await client.query<{ id: string }>(MAKE, [request, null, "Bonafide certificate, Zoya", PAGES, null])).id;
+            await pressEnds();
+            await client.query(SEND, [doc, s.stuPriA]);
+            await as(P1);
+            const issue = await issueFrom(doc);
+            expect(await state(as), "numbered, its PDF not filed yet").toEqual(["Bonafide certificate", null]);
+            await as(null);
+            await print(issue.id);
+          },
+        };
+        for (const [how, end] of Object.entries(ends)) {
+          await inTx(async (as) => {
+            await as(null);
+            await prefix();
+            await confirmed(as, 40);
+            await as(GPAR);
+            const request = await ask();
+            expect(await state(as)).toEqual(["Bonafide certificate", null]);
+            await end(as, request);
+            expect(await state(as), how).toEqual([null, "Imran Khan"]);
+          });
+        }
+      });
+
+      it("One the office started itself is needed until it is issued or deleted, and again if its maker brings it back", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await confirmed(as, 40);
+          await as(ADM);
+          const character = await certificateInUse("Character certificate");
+          await as(OFF);
+          const doc = await start(character);
+          expect(await state(as)).toEqual(["Character certificate", null]);
+          await as(OFF);
+          await client.query("select delete_document($1)", [doc]);
+          expect(await state(as), "deleted").toEqual([null, "Imran Khan"]);
+          await as(OFF);
+          await client.query("select restore_document($1)", [doc]);
+          expect(await state(as), "brought back").toEqual(["Character certificate", null]);
+          // Removed for good, its ask stays on record and is needed no more.
+          await as(null);
+          await client.query("savepoint kept");
+          await client.query("delete from workspace_documents where id = $1", [doc]);
+          expect(await state(as), "removed for good").toEqual([null, "Imran Khan"]);
+          expect(await reasons(as)).toEqual(["Character certificate"]);
+          await client.query("rollback to savepoint kept");
+          await as(OFF);
+          await client.query(SEND, [doc, s.stuPriA]);
+          await aDayPasses(as);
+          await as(P1);
+          const issue = await issueFrom(doc);
+          expect(await state(as), "numbered, its PDF not filed yet").toEqual(["Character certificate", null]);
+          await as(null);
+          await client.query("savepoint numbered");
+          await print(issue.id);
+          expect(await state(as), "issued, the working copy kept").toEqual([null, "Imran Khan"]);
+          await client.query("rollback to savepoint numbered");
+          // Mrs Gupta clears her working copy meanwhile: the certificate is still to come.
+          await as(OFF);
+          await client.query("select delete_document($1)", [doc]);
+          expect(await state(as), "on its way, the working copy deleted").toEqual(["Character certificate", null]);
+          await as(null);
+          await print(issue.id);
+          expect(await state(as), "issued").toEqual([null, "Imran Khan"]);
+        });
+      });
+
+      it("The same page sent for one child and then for another asks each child's family: Aarav's is asked, and Zoya's no longer for it, until it is sent for her again", async () => {
+        await inTx(async (as) => {
+          await confirmed(as, 40);
+          await as(TPRI);
+          const doc = await ownPage("Sports day certificate");
+          const sendFor = async (child: string) => {
+            await as(TPRI);
+            await send(doc, "certificate", child, "Sports day certificate");
+          };
+          const sendBack = async () => {
+            await as(P1);
+            const waiting = one(await client.query<{ id: string }>("select id from issue_requests_waiting($1) where document_id = $2", [S1, doc])).id;
+            await client.query("select send_back_issue_request($1, 'For the other child, please.')", [waiting]);
+            await aDayPasses(as);
+          };
+          await sendFor(s.stuPriA);
+          await sendBack();
+          expect(await state(as), "sent back, so still to come").toEqual(["Certificate", null]);
+          await sendFor(s.stuPriB);
+          expect(await reasons(as, s.stuPriB)).toEqual(["Certificate"]);
+          expect(await state(as), "now for another child").toEqual([null, "Imran Khan"]);
+          await sendBack();
+          await sendFor(s.stuPriA);
+          expect(await reasons(as)).toEqual(["Certificate", "Certificate"]);
+          expect(await state(as)).toEqual(["Certificate", null]);
+        });
+      });
+
+      it("A certificate sent again after it was issued, to put a detail right, asks the family again, unless it confirmed in the last 30 days", async () => {
+        for (const asksFirst of [true, false]) {
+          await inTx(async (as) => {
+            await as(null);
+            await prefix();
+            await confirmed(as, asksFirst ? 40 : 29);
+            await as(ADM);
+            const sports = await certificateInUse("Sports certificate");
+            await as(TPRI);
+            const doc = await start(sports);
+            const sendAndIssue = async () => {
+              await as(TPRI);
+              await send(doc, "certificate", s.stuPriA, "Sports certificate, Zoya");
+              await aDayPasses(as);
+              await as(P1);
+              const issue = await issueFrom(doc);
+              await as(null);
+              await print(issue.id);
+            };
+            await sendAndIssue();
+            expect(await reasons(as)).toEqual(asksFirst ? ["Sports certificate"] : []);
+            expect(await state(as), "issued").toEqual([null, "Imran Khan"]);
+            await aDayPasses(as);
+            await aDayPasses(as);
+            await as(TPRI);
+            await send(doc, "certificate", s.stuPriA, "Sports certificate, Zoya");
+            expect(await reasons(as), "sent again").toEqual(asksFirst ? ["Sports certificate", "Sports certificate"] : ["Sports certificate"]);
+            expect(await state(as), "sent again").toEqual(["Sports certificate", null]);
+          });
+        }
+      });
+
+      it("Mr Khan takes his request back while Zoya's certificate waits with the principal: the check stays until it is issued, as it may be, or sent back; and one the office sends after a request was closed is asked for as the school's own", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await confirmed(as, 40);
+          await as(ADM);
+          const bonafide = await certificateInUse("Bonafide certificate");
+          await as(GPAR);
+          const request = await ask();
+          await as(OFF);
+          const doc = await make(request, bonafide);
+          await pressEnds();
+          await client.query(SEND, [doc, s.stuPriA]);
+          await as(GPAR);
+          await client.query(BACK, [request]);
+          expect(await state(as), "taken back, still waiting to be issued").toEqual(["Bonafide certificate", null]);
+          await client.query("savepoint waiting");
+          await as(P1);
+          const issue = await issueFrom(doc);
+          await client.query("savepoint numbered");
+          await as(null);
+          await print(issue.id);
+          expect(await state(as), "issued").toEqual([null, "Imran Khan"]);
+          await client.query("rollback to savepoint numbered");
+          await as(P1);
+          await client.query("select send_for_signing($1, $2::jsonb, 'issuer_taps', true)", [issue.id, JSON.stringify([{ user_id: TPRI, role: "Class teacher" }])]);
+          expect(await state(as), "out for signing").toEqual(["Bonafide certificate", null]);
+          await client.query("rollback to savepoint waiting");
+          await as(P1);
+          const waiting = one(await client.query<{ id: string }>("select id from issue_requests_waiting($1) where document_id = $2", [S1, doc])).id;
+          await client.query("select send_back_issue_request($1, 'No longer needed?')", [waiting]);
+          expect(await state(as), "sent back").toEqual([null, "Imran Khan"]);
+          expect(await reasons(as)).toEqual(["Bonafide certificate"]);
+          await as(OFF);
+          await client.query(SEND, [doc, s.stuPriA]);
+          expect(await reasons(as), "sent after all").toEqual(["Bonafide certificate", "Bonafide certificate"]);
+          expect(await state(as)).toEqual(["Bonafide certificate", null]);
+        });
+      });
+
+      it("Two certificates at once show as one check: when the newer is given on paper, the older one still needs it", async () => {
+        await inTx(async (as) => {
+          await as(GPAR);
+          await ask();
+          const newer = await ask({ certificate: "Character certificate" });
+          expect(await state(as)).toEqual(["Character certificate", null]);
+          await as(OFF);
+          await client.query(ANSWER, [newer, "given", null]);
+          expect(await state(as)).toEqual(["Bonafide certificate", null]);
+        });
+      });
+
+      it("After Zoya's last day her family may still ask for a certificate, but can change nothing, so it is not asked to check; nor is anyone for a child entered in error", async () => {
+        await inTx(async (as) => {
+          await as(ADM);
+          const character = await certificateInUse("Character certificate");
+          await as(null);
+          await client.query("set local session_replication_role = replica");
+          await client.query(`update student_admissions set left_on = ${TODAYD} - 1, leaving_reason = 'Moving to Pune' where student_id = $1`, [s.stuPriA]);
+          await client.query("set local session_replication_role = origin");
+          await as(GPAR);
+          expect(await askHint()).toBe("no error");
+          await as(OFF);
+          await start(character);
+          expect(await asked(as)).toEqual([]);
+          // On her last day itself she is still at the school.
+          await as(null);
+          await client.query("set local session_replication_role = replica");
+          await client.query(`update student_admissions set left_on = ${TODAYD} where student_id = $1`, [s.stuPriA]);
+          await client.query("set local session_replication_role = origin");
+          await as(OFF);
+          await start(character);
+          expect(await reasons(as)).toEqual(["Character certificate"]);
+        });
+        await inTx(async (as) => {
+          await as(ADM);
+          const character = await certificateInUse("Character certificate");
+          await as(null);
+          await client.query("set local session_replication_role = replica");
+          await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+          await client.query("set local session_replication_role = origin");
+          await as(ADM);
+          await start(character);
+          expect(await asked(as)).toEqual([]);
+        });
+      });
+
+      it("Nobody signed in runs these functions, and nobody writes an ask", async () => {
+        await inTx(async (as) => {
+          for (const uid of [GPAR, TPRI, OFF, ADM]) {
+            await as(uid);
+            for (const sql of [
+              `select ask_family_before_certificate('${S1}', '${s.stuPriA}', 'Bonafide certificate', null, null)`,
+              `select certificate_belongs_to_request('${s.stuPriA}', gen_random_uuid())`,
+              `select * from family_confirm_state('${s.stuPriA}', 'certificate')`,
+              "insert into family_confirm_asks (school_id, student_id, form, asked_by_name) values (gen_random_uuid(), gen_random_uuid(), 'certificate', 'Rahat')",
+            ]) {
+              expect((await attempt(sql))?.code, `${uid} ${sql}`).toBe("42501");
+            }
+          }
+        });
+      });
     });
   });
 

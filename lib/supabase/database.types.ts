@@ -7148,9 +7148,11 @@ export type Database = {
           asked_at: string
           asked_by: string | null
           asked_by_name: string
+          document_id: string | null
           form: string | null
           id: string
           reason: string | null
+          request_id: string | null
           school_id: string
           student_id: string
         }
@@ -7158,9 +7160,11 @@ export type Database = {
           asked_at?: string
           asked_by?: string | null
           asked_by_name: string
+          document_id?: string | null
           form?: string | null
           id?: string
           reason?: string | null
+          request_id?: string | null
           school_id: string
           student_id: string
         }
@@ -7168,13 +7172,29 @@ export type Database = {
           asked_at?: string
           asked_by?: string | null
           asked_by_name?: string
+          document_id?: string | null
           form?: string | null
           id?: string
           reason?: string | null
+          request_id?: string | null
           school_id?: string
           student_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "family_confirm_asks_document_fkey"
+            columns: ["document_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "family_confirm_asks_request_fkey"
+            columns: ["request_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "certificate_requests"
+            referencedColumns: ["id", "school_id"]
+          },
           {
             foreignKeyName: "family_confirm_asks_school_id_fkey"
             columns: ["school_id"]
@@ -16617,6 +16637,17 @@ export type Database = {
         Args: { p_reason?: string; p_students: string[] }
         Returns: number
       }
+      // Called only by the triggers of 20261225060000; nobody may call it directly.
+      ask_family_before_certificate: {
+        Args: {
+          p_certificate: string
+          p_document: string
+          p_request: string
+          p_school: string
+          p_student: string
+        }
+        Returns: undefined
+      }
       ask_family_to_check: {
         Args: { p_field: string; p_note?: string; p_student: string }
           Returns: string
@@ -16866,6 +16897,13 @@ export type Database = {
       calendar_started: { Args: { p_session: string }; Returns: boolean }
       cancel_cover: { Args: { p_substitution: string }; Returns: undefined }
       cancel_leave: { Args: { p_leave: string }; Returns: undefined }
+      // Called only inside family_confirm_state() and ask_family_before_certificate() (no grant to anyone).
+      certificate_ask_counts: { Args: { p_ask: string }; Returns: boolean }
+      // Called only by the triggers of 20261225060000; nobody may call it directly.
+      certificate_belongs_to_request: {
+        Args: { p_document: string; p_student: string }
+        Returns: boolean
+      }
       // Called only by the certificate request functions; nobody may call it directly.
       certificate_request_copy: {
         Args: { p_family: boolean; p_issued: string }
@@ -17551,7 +17589,7 @@ export type Database = {
         Returns: boolean
       }
       family_confirm_state: {
-        Args: { p_student: string }
+        Args: { p_leave_out?: string; p_student: string }
         Returns: {
           confirmed_at: string | null
           confirmed_by_name: string | null
