@@ -219,25 +219,28 @@ describe("the ticks of Rahat's default kinds (#64)", () => {
     expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "staff_kind.updated", payload: { reach: "own", version: 3 } });
   });
 
+  it("refuses to keep fees, transport or the library on a kind that reaches only its own children, and says what to change", async () => {
+    for (const [code, sentence] of [
+      ["transport.manage", "Keep routes, vehicles and which children ride which service."],
+      ["fees.manage", "Keep fee schedules, charges and payments."],
+      ["library.manage", "Keep the library's books and loans."],
+    ]) {
+      const refusal = {
+        ok: false,
+        error: `"${sentence}" is for a kind that reaches every child. Choose "Every child in the school", or untick it.`,
+        field: "codes",
+      };
+      const supabase = setup({ "staff_kinds.select": { data: office } });
+      expect(await updateKind("sunrise", KIND, { ...draft, codes: ["pupils.details", code!], reach: "own" })).toEqual(refusal);
+      expect(await approveKind("sunrise", { proposalId: null, ...draft, codes: [code!], reach: "own" })).toEqual(refusal);
+      expect(supabase.calls).toHaveLength(0);
+    }
+  });
+
   it("refuses a reach that is neither, and writes nothing", async () => {
     const supabase = setup({ "staff_kinds.select": { data: office } });
     expect(await updateKind("sunrise", KIND, { ...draft, codes: [], reach: "everyone" })).toMatchObject({ ok: false, field: "codes" });
     expect(supabase.calls).toHaveLength(0);
-  });
-
-  it("say that Keep the library is for the whole school when it is ticked on a kind that reaches only its own children", async () => {
-    setup({
-      "staff_kinds.select": { data: office },
-      "staff_kinds.update": {
-        data: null,
-        error: { code: "23514", message: 'new row for relation "staff_kinds" violates check constraint "staff_kinds_library_whole_school"' },
-      },
-    });
-    expect(await updateKind("sunrise", KIND, { ...draft, codes: ["library.manage"], reach: "own" })).toEqual({
-      ok: false,
-      error: 'Fees and the library are for the whole school. Untick that, or choose "Every child in the school".',
-      field: "codes",
-    });
   });
 
   it("go back to Rahat's ticks and reach, keeping the school's name for them", async () => {

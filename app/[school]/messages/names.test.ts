@@ -37,6 +37,7 @@ function conversation(i: number): RequestSummary {
     expiresOn: "2026-11-30",
     closedAt: null,
     closedSide: null,
+    closedBy: null,
     declineReason: null,
     declineWords: null,
   };
@@ -65,6 +66,12 @@ describe("readNames", () => {
     expect(names.children.size).toBe(400);
     expect(names.children.get("child-399")).toBe("Name of child-399");
     expect(names.staff.size).toBe(400);
+  });
+
+  it("says whether the person is the school's admin, for whose turn a conversation is (#953)", async () => {
+    const admin = async (role: string) => (await readNames({ supabase: createMockSupabase({ user: { id: "u" } }), schoolId: SCHOOL, staffId: ME, role } as never, [], new Map())).admin;
+    expect(await admin("admin")).toBe(true);
+    expect(await admin("office")).toBe(false);
   });
 
   it("reads nothing for conversations that name nobody", async () => {

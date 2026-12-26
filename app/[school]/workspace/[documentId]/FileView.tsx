@@ -15,7 +15,10 @@
  * a Rahat sheet the same way (the sheet plan, pull request 7), and a
  * PowerPoint file a Rahat presentation (the slides plan, pull request 7);
  * when part of the file did not come across as it was, the page says what
- * before the sheet or the presentation opens.
+ * before the sheet or the presentation opens. A PDF becomes a Rahat document
+ * too (audit F-271): this browser reads it page by page (pdf-document.ts),
+ * says which page it is on, and can be stopped; pages that are scans are
+ * named before the document opens.
  *
  * A PDF and a picture come from a ten-minute link the person's own read
  * allows (workspaceFileLink); the rest is read by Rahat's server
@@ -24,16 +27,17 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { File } from "lucide-react";
-import { makeDeckFromUpload, makeDocumentFromUpload, makeSheetFromUpload, workspaceFileLink, type MadeDeck, type MadeSheet } from "@/app/actions/documents";
+import { makeDeckFromUpload, makeDocumentFromPdf, makeDocumentFromUpload, makeSheetFromUpload, workspaceFileLink, type MadeDeck, type MadeSheet } from "@/app/actions/documents";
 import RahatEditor from "@/components/documents/editor/RahatEditor";
 import Button from "@/components/ui/Button";
 import type { DocumentFont } from "@/lib/documents/fonts";
 import type { DocumentFile } from "@/lib/documents/reads";
-import { COLUMNS_SHOWN, POWERPOINT_UPLOAD_TYPE, ROWS_SHOWN, WORD_TYPE, browserShows, isSheetUpload, viewKindOf, type FilePreview, type SheetView } from "@/lib/documents/reading/kinds";
-import { FILE_WORDS as words, WORKSPACE_WORDS as w } from "@/lib/documents/words";
+import { COLUMNS_SHOWN, PDF_TYPE, POWERPOINT_UPLOAD_TYPE, ROWS_SHOWN, WORD_TYPE, browserShows, isSheetUpload, viewKindOf, type FilePreview, type SheetView } from "@/lib/documents/reading/kinds";
+import { COULDNT_REACH, FILE_WORDS as words, WORKSPACE_WORDS as w } from "@/lib/documents/words";
 import { fileWords } from "@/lib/documents/workspace-view";
+import type { PdfReport } from "@/lib/documents/reading/pdf";
 
 // PDF.js is large; only a PDF's page loads it, and only in the browser.
 const PdfView = dynamic(() => import("./PdfView"), { ssr: false, loading: () => <Note>{words.opening}</Note> });
@@ -67,8 +71,14 @@ export default function FileView({
   const [shown, setShown] = useState<Shown>({ state: "loading" });
   const [busy, setBusy] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  /** A sheet or presentation made from the file, when part of it did not come across as it was: what, before it opens. */
-  const [madeSheet, setMadeSheet] = useState<{ documentId: string; lines: string[]; deck: boolean } | null>(null);
+  /** What was made from the file, when part of it did not come across as it was: what, before it opens. */
+  const [madeSheet, setMadeSheet] = useState<{ documentId: string; lines: string[]; said: string; open: string } | null>(null);
+  /** How far this browser is in reading a PDF; `saving` once it is read and can no longer be stopped. */
+  const [reading, setReading] = useState<{ page: number; pages: number; saving: boolean } | null>(null);
+  const [wasStopped, setWasStopped] = useState(false);
+  const stopReading = useRef<AbortController | null>(null);
+  // Leaving the page stops the reading: nothing is made that the person did not wait for.
+  useEffect(() => () => stopReading.current?.abort(), []);
 
   useEffect(() => {
     if (deleted || kind === "old") return;
@@ -135,6 +145,54 @@ export default function FileView({
     onProblem(made.error);
   }, [school, documentId, router, onProblem]);
 
+  const makeFromPdf = useCallback(async () => {
+    // One reading at a time: Stop must end the one it stands beside.
+    if (stopReading.current) return;
+    const stop = new AbortController();
+    stopReading.current = stop;
+    setBusy("make");
+    setWasStopped(false);
+    onProblem(null);
+    setReading({ page: 0, pages: 0, saving: false });
+    const fail = (message: string) => {
+      setBusy(null);
+      setReading(null);
+      onProblem(message);
+    };
+    try {
+      // A link of its own: the one the pages are shown from may have ended while the person read.
+      const link = await workspaceFileLink(school, { fileId: file.id });
+      if (!link.ok) return fail(link.error);
+      const { readPdfHere } = await import("./pdf-document");
+      const read = await readPdfHere(link.value, { signal: stop.signal, onPage: (page, pages) => setReading({ page, pages, saving: false }) });
+      if (stop.signal.aborted || (!read.ok && read.problem === "stopped")) {
+        setBusy(null);
+        setReading(null);
+        setWasStopped(true);
+        return;
+      }
+      if (!read.ok) return fail(words.pdfProblems[read.problem as Exclude<typeof read.problem, "stopped">]);
+      setReading((now) => (now ? { ...now, saving: true } : now));
+      const made = await makeDocumentFromPdf(school, { documentId, body: read.body });
+      // The person has left this page: the document is in their Workspace, and nothing here moves them.
+      if (stop.signal.aborted) return;
+      if (!made.ok) return fail(made.error);
+      const lines = pdfLines(read.report);
+      if (lines.length === 0) {
+        router.push(`/${school}/workspace/${made.value.documentId}`);
+        return;
+      }
+      setBusy(null);
+      setReading(null);
+      setMadeSheet({ documentId: made.value.documentId, lines, said: words.documentMade, open: words.openDocument });
+    } catch {
+      // The link, the reader's own code or the saving did not get through: the PDF itself is not at fault.
+      if (!stop.signal.aborted) fail(COULDNT_REACH);
+    } finally {
+      stopReading.current = null;
+    }
+  }, [school, documentId, file.id, router, onProblem]);
+
   const makeSheet = useCallback(async () => {
     setBusy("make");
     onProblem(null);
@@ -150,7 +208,7 @@ export default function FileView({
       return;
     }
     setBusy(null);
-    setMadeSheet({ documentId: made.value.documentId, lines, deck: false });
+    setMadeSheet({ documentId: made.value.documentId, lines, said: words.sheetMade, open: words.openSheet });
   }, [school, documentId, router, onProblem]);
 
   const makeDeck = useCallback(async () => {
@@ -168,7 +226,7 @@ export default function FileView({
       return;
     }
     setBusy(null);
-    setMadeSheet({ documentId: made.value.documentId, lines, deck: true });
+    setMadeSheet({ documentId: made.value.documentId, lines, said: words.deckMade, open: words.openDeck });
   }, [school, documentId, router, onProblem]);
 
   return (
@@ -183,6 +241,11 @@ export default function FileView({
         <div className="flex flex-wrap items-center gap-2">
           {mine && !deleted && file.contentType === WORD_TYPE ? (
             <Button type="button" busy={busy === "make"} onClick={make} title={words.makeNote}>
+              {words.makeDocument}
+            </Button>
+          ) : null}
+          {mine && !deleted && !madeSheet && file.contentType === PDF_TYPE ? (
+            <Button type="button" busy={busy === "make"} disabled={reading !== null} onClick={makeFromPdf} title={words.makePdfNote}>
               {words.makeDocument}
             </Button>
           ) : null}
@@ -205,16 +268,32 @@ export default function FileView({
         </div>
       </div>
 
+      {reading ? (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-md bg-surface px-4 py-3 text-[15px] leading-[1.5] text-text">
+          <div className="flex min-w-0 flex-1 basis-96 flex-col gap-2">
+            <p>{reading.saving ? words.savingPdf : words.readingPage(reading.page, reading.pages)}</p>
+            <progress aria-label={words.readingLabel} className="h-2 w-full max-w-md appearance-none overflow-hidden rounded-full border-0 bg-border [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-border [&::-webkit-progress-value]:bg-primary" value={reading.saving ? 1 : reading.page} max={reading.saving ? 1 : Math.max(1, reading.pages)} />
+          </div>
+          {reading.saving ? null : (
+            <Button type="button" variant="secondary" onClick={() => stopReading.current?.abort()}>
+              {words.stop}
+            </Button>
+          )}
+        </div>
+      ) : wasStopped ? (
+        <p role="status" className="rounded-md bg-surface px-4 py-3 text-[15px] leading-[1.5] text-text">{words.stopped}</p>
+      ) : null}
+
       {madeSheet ? (
         <div role="status" className="flex flex-wrap items-center justify-between gap-4 rounded-md bg-surface px-4 py-3 text-[15px] leading-[1.5] text-text">
           <div className="flex min-w-0 flex-1 basis-96 flex-col gap-1">
-            <p className="font-medium">{madeSheet.deck ? words.deckMade : words.sheetMade}</p>
+            <p className="font-medium">{madeSheet.said}</p>
             {madeSheet.lines.map((line) => (
               <p key={line}>{line}</p>
             ))}
           </div>
           <a href={`/${school}/workspace/${madeSheet.documentId}`} className="font-medium text-primary underline-offset-4 hover:underline">
-            {madeSheet.deck ? words.openDeck : words.openSheet}
+            {madeSheet.open}
           </a>
         </div>
       ) : null}
@@ -233,7 +312,10 @@ export default function FileView({
         </div>
       ) : shown.state === "link" ? (
         kind === "pdf" ? (
-          <PdfView url={shown.url} name={file.name} />
+          <>
+            {mine && !madeSheet && !reading ? <Note>{words.makePdfNote}</Note> : null}
+            <PdfView url={shown.url} name={file.name} />
+          </>
         ) : (
           // A picture from the school's own private file store, through a ten-minute link.
           // eslint-disable-next-line @next/next/no-img-element
@@ -307,6 +389,22 @@ function Preview({ preview, name, font, mine }: { preview: FilePreview; name: st
       {preview.cut ? <p className="text-[15px] text-muted">{words.textCut}</p> : null}
     </div>
   );
+}
+
+/** What to know about a document made from a PDF before it opens; nothing when every page came across as words. */
+function pdfLines(report: PdfReport): string[] {
+  const kept = (pages: number[]) => pages.filter((p) => !report.pagesLeftOut.includes(p));
+  const [scans, scrambled] = [kept(report.scans), kept(report.scrambled)];
+  return [
+    scans.length > 0 ? words.scanPages(scans) : null,
+    scrambled.length > 0 ? words.scrambledPages(scrambled) : null,
+    report.scannerWords.length > 0 ? words.scannerPages(report.scannerWords) : null,
+    report.overPicture.length > 0 ? words.overPicturePages(report.overPicture) : null,
+    report.overPictureLost.length > 0 ? words.overPictureLostPages(report.overPictureLost) : null,
+    report.partly.length > 0 ? words.partlyPages(report.partly) : null,
+    report.pagesLeftOut.length > 0 ? words.pagesLeftOut(report.pagesLeftOut) : null,
+    report.picturesLeftOut > 0 ? words.pdfPicturesLeftOut(report.picturesLeftOut) : null,
+  ].filter((line): line is string => line !== null);
 }
 
 /** Spreadsheet column names: A to Z, then AA, AB… */

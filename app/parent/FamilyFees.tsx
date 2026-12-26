@@ -5,11 +5,12 @@ import QRCode from "qrcode";
 import Button from "@/components/ui/Button";
 import { ChoiceGroup, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import { upiPayLink } from "@/lib/fees/upi";
-import { daysBefore, MAX_PAY_LINES, owedByNow, owedFor, payLineCount, type ChildFees, type FamilyFeeMonth } from "@/lib/parent/fees";
+import { daysBefore, MAX_PAY_LINES, owedByNow, owedFor, payBreakdown, payLineCount, type ChildFees, type FamilyFeeMonth, type PayBreakdownRow } from "@/lib/parent/fees";
 import { dayWords, formatRupees, monthWords } from "@/lib/pay/payslip";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { PARENT_COPY } from "./copy";
 import { fetchChildren, fetchFees, fetchPayNote, sendPaid } from "./parent-api";
+import TaxCertificates from "./TaxCertificates";
 import { failedHeading, menuChildren, type ChildRow, type Loaded } from "./parent-view";
 
 /**
@@ -20,8 +21,9 @@ import { failedHeading, menuChildren, type ChildRow, type Loaded } from "./paren
  * the note filled in, or its bank account, and "I've paid" tells the school
  * the bank reference. The months then wait for Accounts to confirm, and the
  * receipt appears only once it does (check 6). A school with neither way on
- * shows no "Pay" at all (check 8). Every fact arrives through the parent
- * endpoints, like every other parent page.
+ * shows no "Pay" at all (check 8). Under each child, the yearly fee
+ * certificate for income tax (TaxCertificates.tsx). Every fact arrives through
+ * the parent endpoints, like every other parent page.
  */
 export default function FamilyFees() {
   const [children, setChildren] = useState<Loaded<ChildRow[]> | null>(null);
@@ -119,6 +121,8 @@ function ChildFeesSection({ child }: { child: ChildRow }) {
       <div>
         {heading}
         <p className="mt-3 text-text text-[18px]">{copy.office}</p>
+        {/* What was paid in an earlier session still has its certificate. */}
+        <TaxCertificates studentId={child.id} />
       </div>
     );
   }
@@ -178,6 +182,7 @@ function ChildFeesSection({ child }: { child: ChildRow }) {
       )}
 
       {fees.claims.length > 0 ? <Claims fees={fees} /> : null}
+      <TaxCertificates studentId={child.id} />
     </div>
   );
 }
@@ -191,6 +196,8 @@ const STATE_LOOK: Record<FamilyFeeMonth["state"], string> = {
 /** Each month as a row; opening it shows the month's heads, as on a fee receipt. */
 function Months({ months }: { months: FamilyFeeMonth[] }) {
   const copy = PARENT_COPY.fees;
+  // A month with a concession shows each head's charge and what the concession takes off, so its Due adds up.
+  const withConcession = (m: FamilyFeeMonth) => m.lines.some((l) => l.concession > 0);
   return (
     <ul className="mt-6 divide-y divide-border rounded-md border border-border bg-surface">
       {months.map((m) => (
@@ -213,6 +220,12 @@ function Months({ months }: { months: FamilyFeeMonth[] }) {
                 <thead>
                   <tr className="text-muted">
                     <th scope="col" className="py-2 pr-4 font-medium">{copy.head}</th>
+                    {withConcession(m) ? (
+                      <>
+                        <th scope="col" className="py-2 pr-4 text-right font-medium">{copy.charge}</th>
+                        <th scope="col" className="py-2 pr-4 text-right font-medium">{copy.concession}</th>
+                      </>
+                    ) : null}
                     <th scope="col" className="py-2 pr-4 text-right font-medium">{copy.due}</th>
                     <th scope="col" className="py-2 pr-4 text-right font-medium">{copy.paid}</th>
                     <th scope="col" className="py-2 pr-4 text-right font-medium">{copy.waiting}</th>
@@ -223,6 +236,12 @@ function Months({ months }: { months: FamilyFeeMonth[] }) {
                   {m.lines.map((l) => (
                     <tr key={l.headId}>
                       <th scope="row" className="py-2 pr-4 font-normal text-text">{l.head}</th>
+                      {withConcession(m) ? (
+                        <>
+                          <td className="py-2 pr-4 text-right tabular-nums text-text">{formatRupees(l.charge)}</td>
+                          <td className="py-2 pr-4 text-right tabular-nums text-text">{l.concession > 0 ? `− ${formatRupees(l.concession)}` : formatRupees(0)}</td>
+                        </>
+                      ) : null}
                       <td className="py-2 pr-4 text-right tabular-nums text-text">{formatRupees(l.due)}</td>
                       <td className="py-2 pr-4 text-right tabular-nums text-text">{formatRupees(l.paid)}</td>
                       <td className="py-2 pr-4 text-right tabular-nums text-text">{formatRupees(l.waiting)}</td>
@@ -236,6 +255,55 @@ function Months({ months }: { months: FamilyFeeMonth[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * What the ticked months come to, head by head, before the family pays: each
+ * head's charge, the concession, what already stands paid or waits, and what
+ * this payment pays, with the total (payBreakdown()).
+ */
+function Breakdown({ rows, total }: { rows: PayBreakdownRow[]; total: number }) {
+  const copy = PARENT_COPY.fees;
+  if (rows.length === 0) return null;
+  const anyConcession = rows.some((r) => r.concession > 0);
+  const anyPaid = rows.some((r) => r.paid > 0);
+  const cell = "py-2 pr-4 text-right tabular-nums text-text";
+  return (
+    <div className="mt-4 overflow-x-auto">
+      <table className="w-full min-w-[30rem] max-w-[720px] text-left text-[15px]">
+        <caption className="pb-1 text-left text-[15px] font-medium text-text">{copy.breakdown}</caption>
+        <thead>
+          <tr className="text-muted">
+            <th scope="col" className="py-2 pr-4 font-medium">{copy.head}</th>
+            <th scope="col" className="py-2 pr-4 text-right font-medium">{copy.charge}</th>
+            {anyConcession ? <th scope="col" className="py-2 pr-4 text-right font-medium">{copy.concession}</th> : null}
+            {anyPaid ? <th scope="col" className="py-2 pr-4 text-right font-medium">{copy.paid}</th> : null}
+            <th scope="col" className="py-2 text-right font-medium">{copy.toPay}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {rows.map((r) => (
+            <tr key={r.headId}>
+              <th scope="row" className="py-2 pr-4 font-normal text-text">{r.head}</th>
+              <td className={cell}>{formatRupees(r.charge)}</td>
+              {anyConcession ? <td className={cell}>{r.concession > 0 ? `− ${formatRupees(r.concession)}` : formatRupees(0)}</td> : null}
+              {anyPaid ? <td className={cell}>{r.paid > 0 ? `− ${formatRupees(r.paid)}` : formatRupees(0)}</td> : null}
+              <td className="py-2 text-right tabular-nums text-text">{formatRupees(r.toPay)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr className="border-t border-border">
+            <th scope="row" colSpan={2 + (anyConcession ? 1 : 0) + (anyPaid ? 1 : 0)} className="py-2 pr-4 text-left font-medium text-text">
+              {copy.totalLabel}
+            </th>
+            <td className="py-2 text-right font-medium tabular-nums text-text">{formatRupees(total)}</td>
+          </tr>
+        </tfoot>
+      </table>
+      {anyPaid ? <p className="mt-1 text-muted text-[14px]">{copy.breakdownHint}</p> : null}
+    </div>
   );
 }
 
@@ -269,6 +337,7 @@ function PayPanel({
   const [error, setError] = useState<string | null>(null);
 
   const total = owedFor(fees.months, chosen);
+  const breakdown = useMemo(() => payBreakdown(fees.months, chosen), [fees.months, chosen]);
   // One payment carries at most 60 heads-and-months (fees_claim_payment()),
   // so a family that ticks more is told before it pays, not after.
   const tooMany = payLineCount(fees.months, chosen) > MAX_PAY_LINES;
@@ -350,6 +419,7 @@ function PayPanel({
             </label>
           ))}
         </div>
+        <Breakdown rows={breakdown} total={total} />
         <p className="mt-2 font-medium text-text text-[18px]">{copy.total(formatRupees(total))}</p>
         {tooMany ? (
           <p role="alert" className="mt-2 text-[16px] text-error">

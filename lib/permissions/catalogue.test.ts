@@ -10,6 +10,7 @@ import {
   defaultKind,
   isPermissionCode,
   isWholeSchoolOnly,
+  needsEveryChild,
   permission,
   permissionSentence,
 } from "./catalogue";
@@ -82,6 +83,14 @@ const LIBRARY = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261223210000_library_books_and_who_has_them.sql"),
   "utf8",
 );
+// Transport (20261223090000): the school's buses. Drivers, conductors and bus
+// attendants leave the Transport kind for the one that never signs in,
+// until Driver and Marshal are user types of their own (the owner, 22 December
+// 2026), so both kinds are described anew.
+const TRANSPORT = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261223090000_buses_and_which_child_boards_where.sql"),
+  "utf8",
+);
 // One issue tick for each kind of document (20261221230000; audit F-123 and
 // F-062, Harsh's answer of 5 December 2026): the database learns six ticks,
 // and the Principal kind gains the five that are not relieving letters.
@@ -105,7 +114,13 @@ const HEALTH_SEE = readFileSync(
   "utf8",
 );
 const SWAPPED_TO_SEE = ["principal", "teacher", "counselor"];
-const ADDED_SINCE = ["notices.send", "remarks.write", "pay.manage", "circulars.receive", ...NEW_ISSUE_CODES, "health.see"];
+// A see-only salaries tick (20261223070000; audit F-017, should-have b22): the admin lets
+// someone read every payslip without recording pay. No kind holds it by default.
+const SEE_SALARIES = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261223070000_see_salaries_without_recording_them.sql"),
+  "utf8",
+);
+const ADDED_SINCE = ["notices.send", "remarks.write", "pay.manage", "circulars.receive", ...NEW_ISSUE_CODES, "health.see", "pay.see"];
 const ADDED_TO_PRINCIPAL = ["attendance.mark", "marks.enter"];
 const withoutAdded = (codes: readonly string[], key?: string) =>
   codes
@@ -193,7 +208,7 @@ describe("the permission catalogue", () => {
   it("says which ticks change nothing yet, because nothing is built for them", () => {
     const notBuilt = PERMISSION_CODES.filter((c) => permission(c)!.notBuilt);
     expect(notBuilt).toEqual([
-      "pupils.place",
+      // pupils.place left this list when "Move" on a child's record was built (docs/build-plan.md, 4.1).
       "documents.capture",
       "tasks.review",
       // fees.manage left this list when payments were built (docs/fees.md, part 4).
@@ -210,9 +225,15 @@ describe("the permission catalogue", () => {
     }
   });
 
-  it("gives or takes salaries, the board's circulars, relieving letters, fees and the library for the whole school only, as the database holds it", () => {
+  it("gives or takes salaries, seeing them, the board's circulars, relieving letters, fees, transport and the library for the whole school only, as the database holds it", () => {
     // Relieving letters joined on 21 December 2026 (20261221230000): a letter about a member of staff, not a child.
-    expect(PERMISSION_CODES.filter(isWholeSchoolOnly)).toEqual(["documents.issue_relieving", "pay.manage", "circulars.receive", "fees.manage", "library.manage"]);
+    // Transport joined on 22 December 2026 (20261223090000): keeping it reads every child's place on a bus.
+    // The Library joined the same day (20261223210000): its books are the school's.
+    // "See salaries" joined on 23 December 2026 (20261223070000; audit F-017): pay is about staff, not children.
+    expect(PERMISSION_CODES.filter(isWholeSchoolOnly)).toEqual([
+      "documents.issue_relieving", "pay.see", "pay.manage", "circulars.receive", "fees.manage", "transport.manage", "library.manage",
+    ]);
+    expect(SEE_SALARIES).toMatch(/add constraint staff_abilities_pay_see_whole_school check \(code <> 'pay\.see' or scope = 'school'\)/);
     expect(ISSUE_TICKS).toMatch(
       /add constraint staff_abilities_relieving_whole_school check \(code <> 'documents\.issue_relieving' or scope = 'school'\)/,
     );
@@ -224,6 +245,16 @@ describe("the permission catalogue", () => {
     );
     expect(FEES).toMatch(/add constraint staff_abilities_fees_whole_school check \(code <> 'fees\.manage' or scope = 'school'\)/);
     expect(LIBRARY).toMatch(/add constraint staff_abilities_library_whole_school check \(code <> 'library\.manage' or scope = 'school'\)/);
+    expect(TRANSPORT).toMatch(/add constraint staff_abilities_transport_whole_school check \(code <> 'transport\.manage' or scope = 'school'\)/);
+  });
+
+  it("keeps fees, transport and the library off a kind that reaches only its own children, as the database does", () => {
+    expect(PERMISSION_CODES.filter(needsEveryChild)).toEqual(["fees.manage", "transport.manage", "library.manage"]);
+    expect(needsEveryChild("no.such")).toBe(false);
+    for (const [sql, code] of [[FEES, "fees\\.manage"], [TRANSPORT, "transport\\.manage"], [LIBRARY, "library\\.manage"]] as const) {
+      expect(sql).toMatch(new RegExp(`check \\(reach = 'school' or not \\('${code}' = any\\(codes\\)\\)\\)`));
+    }
+    for (const k of DEFAULT_KINDS.filter((k) => k.reach === "own")) expect(k.codes.some(needsEveryChild), k.key).toBe(false);
   });
 });
 
@@ -331,14 +362,14 @@ describe("the default kinds", () => {
     expect(rows.length).toBe(DEFAULT_KINDS.length);
     // Rewordings since, oldest first, each from the words before it where the
     // school kept them.
-    const rewordings = [SALARIES, ADMIN_ADMITS, ADMIN_OTHER_WORK, PRINCIPAL_TEACHES, BOARD_CIRCULARS]
+    const rewordings = [SALARIES, ADMIN_ADMITS, ADMIN_OTHER_WORK, PRINCIPAL_TEACHES, BOARD_CIRCULARS, TRANSPORT]
       .flatMap((sql) => [
         ...sql.matchAll(
           /set description = '((?:[^']|'')*)'\s+where k\.built_in_key = '([a-z_]+)'\s+and k\.description = '((?:[^']|'')*)'/g,
         ),
       ])
       .map(([, to, key, from]) => ({ key: key!, from: from!.replace(/''/g, "'"), to: to!.replace(/''/g, "'") }));
-    expect(rewordings.map((r) => r.key)).toEqual(["accounts", "admin", "admin", "principal", "principal"]);
+    expect(rewordings.map((r) => r.key)).toEqual(["accounts", "admin", "admin", "principal", "principal", "transport", "support"]);
     for (const [, key, codesSql, reach, description] of rows) {
       const kind = defaultKind(key)!;
       expect(codesIn(codesSql!), key).toEqual(withoutAdded(kind.codes, key));

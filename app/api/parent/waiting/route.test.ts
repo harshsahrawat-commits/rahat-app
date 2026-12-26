@@ -300,6 +300,7 @@ describe("GET /api/parent/waiting", () => {
       written_by: "Priya Teacher",
       subject: null,
       body: "Settles quickly.",
+      written_at: "2026-10-20T05:30:00+00:00",
       shared_at: "2026-10-28T06:00:00+00:00",
       ...over,
     });
@@ -608,6 +609,122 @@ describe("GET /api/parent/waiting", () => {
     ]);
   });
 
+  it("Riya's mother finds 'Check Riya's details' in Waiting for you while they are Unconfirmed, with the school's ask to check the address; Arjun, who has left, is not asked (the families plan, P5; checks 6 and 7)", async () => {
+    const supabase = signedIn({
+      ...family,
+      "rpc.parent_children_display": {
+        data: [
+          { student_id: RIYA, school_id: SCHOOL_A, school_name: "Dev School", class_label: "4-A", at_school: true },
+          { student_id: ARJUN, school_id: SCHOOL_B, school_name: "Other School", class_label: "8-B", at_school: false },
+        ],
+      },
+      "rpc.child_details_confirmation": {
+        data: [{ needed_since: "2026-03-31T18:30:00Z", reason: null, confirmed_at: null, confirmed_by_name: null, confirmed_by_relation: null }],
+      },
+      "rpc.child_detail_checks": {
+        data: [{ id: "k1", field: "address", note: "The pin code looks wrong", asked_by_name: "Mrs Gupta", asked_at: "2026-10-27T05:00:00Z" }],
+      },
+    });
+    const body = await (await GET(req())).json();
+    const items = body.waiting.filter((w: { key: string }) => w.key.startsWith("child-details-check:"));
+    expect(items).toEqual([
+      expect.objectContaining({
+        key: `child-details-check:${RIYA}`,
+        what: "Check Riya's details",
+        detail: "To check: Address",
+        arrivedOn: "2026-10-27",
+        href: `/parent/children/${RIYA}#details`,
+        action: "Check",
+        studentId: RIYA,
+      }),
+    ]);
+    expect(supabase.callsFor("rpc.child_details_confirmation").map((c) => c.args[0])).toEqual([{ p_student: RIYA }]);
+    expect(supabase.callsFor("rpc.child_detail_checks").map((c) => c.args[0])).toEqual([{ p_student: RIYA }]);
+  });
+
+  it("tells Riya's mother her grandfather collected Riya early, with the ID the office checked, and a wrong entry in its place (docs/early-collection.md)", async () => {
+    const supabase = signedIn({
+      ...family,
+      "rpc.parent_child_attendance": registers({}),
+      "early_collections.select": {
+        data: [
+          {
+            id: "e1",
+            student_id: RIYA,
+            collected_at: `${TODAY}T06:12:00+00:00`,
+            collector_name: "Ramesh Sharma",
+            collector_relation: "Grandfather",
+            id_checked: "photo_id",
+            recorded_by_name: "Mrs Kapoor",
+            in_error_at: null,
+          },
+          {
+            id: "e0",
+            student_id: RIYA,
+            collected_at: "2026-10-27T05:00:00+00:00",
+            collector_name: "Meena Sharma",
+            collector_relation: null,
+            id_checked: "parent_card",
+            recorded_by_name: "Mrs Kapoor",
+            in_error_at: "2026-10-27T05:20:00+00:00",
+          },
+        ],
+      },
+    });
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("early_collections")).toContainEqual(expect.objectContaining({ method: "gte", args: ["collected_on", "2026-09-30"] }));
+    expect(body.information).toEqual([
+      expect.objectContaining({
+        key: "early-collection:e1",
+        what: "Ramesh Sharma (grandfather) collected Riya at 11:42 am",
+        detail: "Another photo ID checked at reception by Mrs Kapoor.",
+        href: `/parent/children/${RIYA}#early-collection`,
+        studentId: RIYA,
+        schoolId: SCHOOL_A,
+      }),
+      expect.objectContaining({
+        key: "early-collection:e0:wrong-entry",
+        what: "The school's record that Riya was collected at 10:30 am was a wrong entry",
+        detail: "The office marked it a wrong entry.",
+      }),
+    ]);
+    expect(body.waiting).toEqual([]);
+  });
+
+  it("a collection Riya's mother cleared stays cleared, and the office's wrong entry of it still reaches her (docs/early-collection.md)", async () => {
+    const row = {
+      id: "e1",
+      student_id: RIYA,
+      collected_at: `${TODAY}T06:12:00+00:00`,
+      collector_name: "Ramesh Sharma",
+      collector_relation: "Grandfather",
+      id_checked: "photo_id",
+      recorded_by_name: "Mrs Kapoor",
+      in_error_at: null as string | null,
+    };
+    /** cleared_items answers only for the keys the route asks about, as the database does. */
+    const clearedFirst = (chain: CallRecord[]) => {
+      const asked = (chain.find((c) => c.method === "in")?.args[1] ?? []) as string[];
+      return { data: asked.filter((k) => k === "early-collection:e1").map((item_key) => ({ item_key })) };
+    };
+    const asCleared = signedIn({ ...family, "rpc.parent_child_attendance": registers({}), "early_collections.select": { data: [row] }, "cleared_items.select": clearedFirst });
+    const before = await (await GET(req())).json();
+    expect(asCleared.callsFor("cleared_items")).toContainEqual(expect.objectContaining({ method: "in", args: ["item_key", expect.arrayContaining(["early-collection:e1"])] }));
+    expect(before.information).toEqual([]);
+
+    const marked = signedIn({
+      ...family,
+      "rpc.parent_child_attendance": registers({}),
+      "early_collections.select": { data: [{ ...row, in_error_at: `${TODAY}T06:20:00+00:00` }] },
+      "cleared_items.select": clearedFirst,
+    });
+    const after = await (await GET(req())).json();
+    expect(marked.callsFor("cleared_items").length).toBeGreaterThan(0);
+    expect(after.information).toEqual([
+      expect.objectContaining({ key: "early-collection:e1:wrong-entry", what: "The school's record that Riya was collected at 11:42 am was a wrong entry" }),
+    ]);
+  });
+
   it("is a 502, never empty lists, when any read fails", async () => {
     for (const broken of [
       "rpc.parent_children_display",
@@ -622,10 +739,15 @@ describe("GET /api/parent/waiting", () => {
       "rpc.parent_child_substitutions",
       "rpc.parent_child_documents",
       "fee_pay_claims.select",
+      "early_collections.select",
       "cleared_items.select",
+      "rpc.child_details_confirmation",
+      "rpc.child_detail_checks",
     ]) {
       signedIn({
         ...family,
+        // Riya is at the school, so her confirmation and open checks are read too.
+        "rpc.parent_children_display": { data: family["rpc.parent_children_display"].data.map((row) => ({ ...row, at_school: true })) },
         "rpc.parent_child_attendance": registers({ [RIYA]: [mark(TODAY, "absent")] }),
         [broken]: { error: { message: "boom" } },
       });

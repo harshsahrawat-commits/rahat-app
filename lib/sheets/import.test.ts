@@ -210,6 +210,11 @@ describe("sheetFromExcel: an uploaded Excel file as a Rahat sheet", () => {
 });
 
 describe("sheetFromCsv: an uploaded CSV file as a Rahat sheet", () => {
+  it("says a sheet is too large when the database would count it so, though its JSON alone is not (#1590)", () => {
+    const file = Array.from({ length: 1000 }, () => Array(50).fill("a".repeat(25)).join(",")).join("\n");
+    expect(sheetFromCsv(csv(file))).toEqual({ ok: false, problem: "too_large" });
+  });
+
   it("reads each field as if typed: numbers, Indian grouping, per cents and dates, and words as they are", () => {
     const made = sheetFromCsv(csv('Name,Marks,Fee,Share,Joined\r\nAarav,18,"1,25,000",85%,15/11/2026\r\n\'007,,,,\r\n'));
     if (!made.ok) throw new Error("not made");

@@ -45,18 +45,22 @@ export async function readStudentLayout(ask: string): Promise<LayoutReadResult> 
   try {
     // One retry at most, and each try cut off at two minutes, inside the case page's five minutes (its maxDuration).
     const client = new Anthropic({ timeout: 120_000, maxRetries: 1 });
-    const response = await client.messages.parse({
+    // create(), not parse(): a declined answer need not fit the shape, and parse()
+    // would throw on it before the stop reason could be read (#508).
+    const format = zodOutputFormat(LayoutSchema);
+    const response = await client.messages.create({
       model: DEFAULT_MODEL,
       // Room for the thinking and a list of sixty columns and forty Class words: an answer cut short does not parse.
       max_tokens: 12000,
       system: LAYOUT_PROMPT,
       messages: [{ role: "user", content: ask }],
-      output_config: { effort: LIST_LAYOUT_EFFORT, format: zodOutputFormat(LayoutSchema) },
+      output_config: { effort: LIST_LAYOUT_EFFORT, format },
     });
     const usage = { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens };
     if (response.stop_reason === "refusal") return { ok: false, reason: "refused", model: DEFAULT_MODEL, usage };
-    if (!response.parsed_output) return { ok: false, reason: "failed", model: DEFAULT_MODEL, usage };
-    return { ok: true, layout: response.parsed_output, model: DEFAULT_MODEL, usage };
+    const answer = response.content.find((block) => block.type === "text");
+    if (!answer) return { ok: false, reason: "failed", model: DEFAULT_MODEL, usage };
+    return { ok: true, layout: format.parse(answer.text), model: DEFAULT_MODEL, usage };
   } catch (e) {
     if (e instanceof Anthropic.APIError || e instanceof AnthropicError) {
       console.error("[student-layout] reading failed:", e.message);
