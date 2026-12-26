@@ -109623,19 +109623,19 @@
     },
     {
      "kind": "link",
-     "written": "/${school}/your-class/progress-card${sections.length > 1 ?",
-     "pattern": "/*/your-class/progress-card${sections.length > 1 ",
-     "at": "app/[school]/your-class/page.tsx:240",
+     "written": "/${school}/your-class/progress-card?section=${chosen.id}",
+     "pattern": "/*/your-class/progress-card",
+     "at": "app/[school]/your-class/page.tsx:241",
      "from": "screen",
      "targets": [
-      "/[school]/[...rest]"
+      "/[school]/your-class/progress-card"
      ]
     },
     {
      "kind": "link",
      "written": "/${school}/your-class/report-cards${sections.length > 1 ?",
      "pattern": "/*/your-class/report-cards${sections.length > 1 ",
-     "at": "app/[school]/your-class/page.tsx:252",
+     "at": "app/[school]/your-class/page.tsx:253",
      "from": "screen",
      "targets": [
       "/[school]/[...rest]"
@@ -109645,7 +109645,7 @@
      "kind": "link",
      "written": "/${school}/students/${c.studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/your-class/page.tsx:311",
+     "at": "app/[school]/your-class/page.tsx:312",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -110540,9 +110540,15 @@
    "links": [
     {
      "kind": "link",
+     "computed": "reopen",
+     "at": "app/[school]/your-class/progress-card/CardForm.tsx:162",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
      "written": "/${school}/admin/staff/class-teachers",
      "pattern": "/*/admin/staff/class-teachers",
-     "at": "app/[school]/your-class/progress-card/page.tsx:71",
+     "at": "app/[school]/your-class/progress-card/page.tsx:90",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/class-teachers"
@@ -110552,7 +110558,7 @@
      "kind": "link",
      "written": "/${school}/your-class/progress-card?section=${s.id}",
      "pattern": "/*/your-class/progress-card",
-     "at": "app/[school]/your-class/progress-card/page.tsx:94",
+     "at": "app/[school]/your-class/progress-card/page.tsx:113",
      "from": "screen",
      "targets": [
       "/[school]/your-class/progress-card"
@@ -110561,7 +110567,7 @@
     {
      "kind": "link",
      "computed": "yourClass",
-     "at": "app/[school]/your-class/progress-card/page.tsx:111",
+     "at": "app/[school]/your-class/progress-card/page.tsx:129",
      "from": "screen"
     },
     {
@@ -111047,22 +111053,22 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/your-class/progress-card/page.tsx:59",
+     "at": "app/[school]/your-class/progress-card/page.tsx:66",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/your-class/progress-card/page.tsx:125",
+     "at": "app/[school]/your-class/progress-card/page.tsx:144",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/your-class/progress-card/page.tsx:58",
+     "at": "app/[school]/your-class/progress-card/page.tsx:65",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/your-class/progress-card/page.tsx:68",
+     "at": "app/[school]/your-class/progress-card/page.tsx:87",
      "from": "screen"
     },
     {
@@ -111349,7 +111355,7 @@
    "actions": [
     {
      "action": "progress-card.saveProgressCard",
-     "at": "app/[school]/your-class/progress-card/CardForm.tsx:17",
+     "at": "app/[school]/your-class/progress-card/CardForm.tsx:21",
      "from": "screen"
     },
     {
