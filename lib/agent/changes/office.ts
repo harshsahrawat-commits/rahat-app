@@ -253,7 +253,7 @@ export const ACCEPT_WORDS = {
   undoNotPlacedNoEmail: "Undo, for 30 minutes afterwards, takes the admission back as entered in error.",
   corrected: {
     sent: "The Class teacher was emailed a short correction.",
-    no_class_teacher: "The Section has no Class teacher, so nobody was emailed a correction.",
+    no_class_teacher: "The Section has no Class teacher at work yet, so nobody was emailed a correction.",
     not_sent: "Couldn't email the Class teacher a correction. Tell them another way.",
   } satisfies Record<TeacherTold, string>,
 } as const;
@@ -319,7 +319,7 @@ export function acceptSummary(
     teacher === "not_sent"
       ? "; the Class teacher couldn't be emailed: tell them another way"
       : teacher === "no_class_teacher"
-        ? "; the Section has no Class teacher yet, so nobody was emailed about the child"
+        ? "; the Section has no Class teacher at work yet, so nobody was emailed about the child"
         : "";
   const line = `Admitted ${a.fullName} into ${into}, admission number ${a.admissionNo}${mail}${told}`;
   return line.length <= 300 ? line : `${line.slice(0, 299)}…`;

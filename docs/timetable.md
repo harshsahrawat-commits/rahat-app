@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Substitution in Charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Substitution in Charge, the cover settings, School set-up's timetable or its Excel upload, "Can't come" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-26 at 1e683542
+verified: 2026-12-26 at 58d871c1
 ---
 # The timetable and cover
 
@@ -415,8 +415,8 @@ own name) and in the list a new school starts with; the code
   substitute, a leaver's lessons nobody has taken over, and the re-check
   cards): the same as `sections_i_arrange()` gives by the job or as the
   principal, and for the admin only a Section nobody else who has joined
-  arranges: nobody `cover_arrangers_on()` names has joined (it still names one
-  who has not, until #1760), and no principal with a sign-in, at the school
+  arranges: nobody `cover_arrangers_on()` names has joined (it names only people
+  who have, 20261226060000, #1760), and no principal with a sign-in, at the school
   today and joined, stands in for it, as she does where no Substitution in
   Charge who has joined holds its Class, with a sign-in or without one. So a
   principal who has left, or whose first day is ahead, leaves the admin
@@ -913,7 +913,9 @@ on the Class teacher's or the admin's cover request (audit F-266, 5 Dec 2026, wi
 Dec 2026; [The owner's decisions](#the-owners-decisions)). The first lesson is
 the Section's earliest lesson of the weekday, in its dates and in a group not
 closed; its teacher is the substitute when a cover of it stands, and otherwise
-the lesson's own teacher unless she is away that day or that period. Period 2
+the lesson's own teacher unless she is away that day or that period. A teacher
+whose joining day is still ahead is passed over, unless that is the admin
+account, and the next lesson counts (#1760, 20261226060000). Period 2
 counts when Period 1 has no lesson for the Section (Mr Arun, 3-A); a later
 teacher gets nothing (Ms Iyer, Period 5). Her own marks keep it open to her;
 once anyone else marks a child, it is theirs. `registers_open_on(day, clock)`

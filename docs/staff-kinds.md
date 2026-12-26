@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-26 at 44288352
+verified: 2026-12-26 at 58d871c1
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -458,8 +458,11 @@ it, decides a colleague's leave only from their joining day (`leave_approvers()`
 from theirs, the principal arranging them until then (`sections_i_arrange()`,
 `sections_i_am_reminded_of()`), and the admin is reminded of a Class's substitutions that nobody
 who has joined arranges. The admin account counts from the day it is set up here too. Who is told
-of a leaver's lessons (`cover_arrangers_on()`) still counts a Substitution in Charge or a
-principal who has not joined, until #1760. A signing's sender whose joining day the school moves
+of a leaver's lessons (`cover_arrangers_on()`) counts them the same way (`20261226060000`, #1760).
+A question sent to one person is read and answered by them only from their joining day
+(`requests_i_see()`, `request_side_of_me()`); an open one stays with, or moves to, someone who
+has joined, else the office (`requests_upkeep()`); and the email about a new child goes only to a
+Class teacher who has joined (`lib/admissions/tell-class-teacher.ts`). A signing's sender whose joining day the school moves
 ahead counts until then like one who has left, in the relieving-letter checks
 (`staff_letter_being_written()`): their letter being signed stops no other letter about that
 person, and completing it is refused if another was issued first. A signing already waiting on
