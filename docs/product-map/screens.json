@@ -9575,7 +9575,7 @@
     },
     {
      "label": "Remove, then Remove",
-     "does": "After asking, signs the person out everywhere and removes them from the staff; refused for the last admin or while they teach a group or hold a responsibility",
+     "does": "After asking, signs the person out everywhere and removes them from the staff; refused for the school's last admin with a sign-in and no last day (so for the only other admin account while an admin's own last day is set, #1968) or while they teach a group or hold a responsibility",
      "calls": "app/actions/setup-staff.removeStaffMember",
      "at": "app/[school]/admin/staff/StaffManager.tsx:351"
     }
