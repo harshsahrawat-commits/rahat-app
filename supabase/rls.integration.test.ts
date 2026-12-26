@@ -100,6 +100,7 @@ import { coverCopy } from "../app/[school]/cover/copy";
 import { DEFAULT_TERMS } from "../lib/terms";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { housesOn } from "../lib/school/house-places";
+import { HOUSE_POINTS_MAX, HOUSE_POINTS_REASON_MAX, typedPoints } from "../lib/school/house-points";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { holdsNoNumber } from "../lib/admissions/child-ids";
 import { checkStaffNotice } from "../lib/leaving/notice";
@@ -72717,6 +72718,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           };
           for (const [what, params] of Object.entries(changed)) expect(await hintFrom(GIVE, params), what).toBe("house_points_saved");
           expect(await totals()).toEqual({ Udaigiri: 20, Nilgiri: 10 });
+          // What the refused save asks for, to empty the boxes of the houses that have their points: this school's alone.
+          const kept = async () =>
+            (await client.query<{ group_id: string }>("select group_id from house_points where request_key = $1 and taken_back_at is null", [key])).rows.map((r) => r.group_id).sort();
+          expect(await kept()).toEqual([w.udaigiri, w.nilgiri].sort());
           // Nilgiri closes; the same save still has its first answer.
           await client.query("update student_groups set closed_on = current_date where id = $1", [w.nilgiri]);
           expect(await save()).toBe(2);
@@ -72725,6 +72730,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // Taken back since, the 20 no longer counts, so the same save is not told that it was kept.
           await client.query(TAKE_BACK, [await lastEntry(w.udaigiri, 20)]);
           expect(await hintFrom(GIVE, await quiz([[w.udaigiri, 20], [w.nilgiri, 10]]))).toBe("house_points_saved");
+          expect(await kept()).toEqual([w.nilgiri]);
           expect(await totals()).toEqual({ Udaigiri: 25 });
         });
       });
@@ -72829,6 +72835,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await giveHint([[w.udaigiri, 1000]])).toBe("no error");
           expect(await giveHint([[w.udaigiri, -1000]])).toBe("no error");
           expect(await totals()).toEqual({ Udaigiri: 0, Nilgiri: 0 });
+        });
+      });
+
+      it("what the page takes for points, the database takes, and what the page refuses it refuses too: 1000 and -1000, not 1001, nor a line of 121 letters", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          for (const typed of ["1", "-1", "+20", String(HOUSE_POINTS_MAX), `-${HOUSE_POINTS_MAX}`]) {
+            const n = typedPoints(typed);
+            expect(typeof n, typed).toBe("number");
+            expect(await giveHint([[w.udaigiri, n as number]]), typed).toBe("no error");
+          }
+          for (const n of [HOUSE_POINTS_MAX + 1, -HOUSE_POINTS_MAX - 1]) {
+            expect(typedPoints(String(n)), String(n)).toBe("wrong");
+            expect(await giveHint([[w.udaigiri, n]]), String(n)).toBe("house_points_amount");
+          }
+          expect(await giveHint([[w.udaigiri, 5]], null, "x".repeat(HOUSE_POINTS_REASON_MAX))).toBe("no error");
+          expect(await giveHint([[w.udaigiri, 5]], null, "x".repeat(HOUSE_POINTS_REASON_MAX + 1))).toBe("house_points_reason");
         });
       });
 

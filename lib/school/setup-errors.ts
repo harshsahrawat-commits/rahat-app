@@ -136,6 +136,12 @@ export const TRIGGER_HINTS = [
   "admin_hand_on_moved",
   // Naming a captain, by someone no longer in charge (app/actions/clubs.ts).
   "student_group_not_yours",
+  // 20261224020000: house points, when the page was open while something changed.
+  "house_points_amount",
+  "house_points_day",
+  "house_points_reason",
+  "house_points_saved",
+  "house_points_gone",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

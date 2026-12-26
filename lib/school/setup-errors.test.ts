@@ -106,6 +106,10 @@ const ADMIN_HAND_ON_MIGRATION = readFileSync(
   "utf8",
 );
 const ADMIN_HAND_ON_HINTS = ["admin_account_stays", "admin_hand_on_moved"];
+
+// Giving the houses points, and taking a mistake back, meets these.
+const HOUSE_POINTS_MIGRATION = readFileSync(path.join(__dirname, "../../supabase/migrations", "20261224020000_house_points.sql"), "utf8");
+const HOUSE_POINTS_HINTS = ["house_points_amount", "house_points_day", "house_points_reason", "house_points_saved", "house_points_gone"];
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
 ).join("\n");
@@ -134,6 +138,7 @@ describe("setupErrorKind", () => {
     for (const hint of LEAVE_APPROVER_HINTS) expect(LEAVE_APPROVER_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of STUDENT_GROUP_HINTS) expect(STUDENT_GROUPS_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of ADMIN_HAND_ON_HINTS) expect(ADMIN_HAND_ON_MIGRATION).toContain(`hint = '${hint}'`);
+    for (const hint of HOUSE_POINTS_HINTS) expect(HOUSE_POINTS_MIGRATION).toContain(`hint = '${hint}'`);
     expect(
       new Set([
         ...raised,
@@ -146,6 +151,7 @@ describe("setupErrorKind", () => {
         ...LEAVE_APPROVER_HINTS,
         ...STUDENT_GROUP_HINTS,
         ...ADMIN_HAND_ON_HINTS,
+        ...HOUSE_POINTS_HINTS,
       ]),
     ).toEqual(new Set(TRIGGER_HINTS));
   });

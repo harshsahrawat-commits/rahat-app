@@ -20,7 +20,7 @@ vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin })
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
-import { addStudentGroup, changeStudentGroup, closeStudentGroup, reopenStudentGroup, saveHouses } from "./setup-clubs";
+import { addStudentGroup, changeStudentGroup, closeStudentGroup, giveHousePoints, reopenStudentGroup, saveHouses, takeBackHousePoints } from "./setup-clubs";
 
 const E = clubsCopy().errors;
 const SCHOOL = "school-1";
@@ -294,5 +294,93 @@ describe("giving a Section its houses", () => {
     const supabase = setup({ ...save, "student_group_members.select": { error: { message: "down" } } });
     expect(await saveHouses("sunrise", [{ student: AARAV, house: null }])).toEqual({ ok: false, error: COULDNT_REACH });
     expect(rpcOf(supabase)).toEqual([]);
+  });
+});
+
+describe("the houses' points", () => {
+  const NILGIRI = id(7);
+  const quiz = { points: [{ house: UDAIGIRI, points: 20 }, { house: NILGIRI, points: -5 }], key: id(8), reason: "Inter-house quiz", on: "2026-12-21" };
+  const answer = (error: object | null) => setup({ "rpc.give_house_points": { data: 2, error }, "rpc.take_back_house_points": { data: null, error } });
+
+  it("saves the quiz in one go: 20 for Udaigiri and 5 off Nilgiri, on the day it was held, and every page of the school is read afresh", async () => {
+    const supabase = answer(null);
+    expect(await giveHousePoints("sunrise", quiz)).toEqual({ ok: true });
+    expect(supabase.callsFor("rpc.give_house_points").map((c) => c.args)).toEqual([
+      [{ p_school: SCHOOL, p_points: quiz.points, p_key: id(8), p_reason: "Inter-house quiz", p_on: "2026-12-21" }],
+    ]);
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("asks for at least one house, a whole number, a house and a day before it asks the database", async () => {
+    const supabase = answer(null);
+    const P = clubsCopy().points;
+    expect(await giveHousePoints("sunrise", { ...quiz, points: [] })).toEqual({ ok: false, error: P.nothing });
+    expect(await giveHousePoints("sunrise", null as never)).toEqual({ ok: false, error: P.nothing });
+    expect(await giveHousePoints("sunrise", { ...quiz, points: [{ house: "udaigiri", points: 5 }] })).toEqual({ ok: false, error: E.gone });
+    for (const points of [5.5, NaN, "5"]) expect(await giveHousePoints("sunrise", { ...quiz, points: [{ house: UDAIGIRI, points: points as number }] })).toEqual({ ok: false, error: P.wrong });
+    expect(await giveHousePoints("sunrise", { ...quiz, on: "" })).toEqual({ ok: false, error: E.pointsDay, field: "from" });
+    expect(await giveHousePoints("sunrise", { ...quiz, key: "" })).toEqual({ ok: false, error: TRY_AGAIN });
+    expect(await takeBackHousePoints("sunrise", "not-an-entry")).toEqual({ ok: false, error: E.pointsGone });
+    expect(supabase.callsFor("rpc.give_house_points")).toHaveLength(0);
+    expect(supabase.callsFor("rpc.take_back_house_points")).toHaveLength(0);
+  });
+
+  it("takes back one entry", async () => {
+    const supabase = answer(null);
+    expect(await takeBackHousePoints("sunrise", id(9))).toEqual({ ok: true });
+    expect(supabase.callsFor("rpc.take_back_house_points").map((c) => c.args)).toEqual([[{ p_entry: id(9) }]]);
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("is the admin's alone, and asks the database nothing for anyone else", async () => {
+    const supabase = answer(null);
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await giveHousePoints("sunrise", quiz)).toEqual({ ok: false, error: NOT_ADMIN });
+    expect(await takeBackHousePoints("sunrise", id(9))).toEqual({ ok: false, error: NOT_ADMIN });
+    expect(supabase.callsFor("rpc.give_house_points")).toHaveLength(0);
+  });
+
+  describe("points changed after a save whose answer was lost", () => {
+    const changed = (kept: object) =>
+      setup({ "rpc.give_house_points": { data: null, error: { code: "23514", message: "no", hint: "house_points_saved" } }, "house_points.select": kept });
+
+    it("says the first save was kept and this one was not, names the house whose points are kept, so its box is emptied, and shows them in the list", async () => {
+      const supabase = changed({ data: [{ group_id: UDAIGIRI }] });
+      expect(await giveHousePoints("sunrise", quiz)).toEqual({ ok: false, error: E.pointsSaved, kept: [UDAIGIRI] });
+      expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+      // This school's, of this very save, and those that still count.
+      const asked = supabase.callsFor("house_points");
+      expect(asked.filter((c) => c.method === "eq").map((c) => c.args)).toEqual([["school_id", SCHOOL], ["request_key", id(8)]]);
+      expect(asked.filter((c) => c.method === "is").map((c) => c.args)).toEqual([["taken_back_at", null]]);
+    });
+
+    it("with everything the first save gave taken back since, says so and names no house, so the boxes stay as they are", async () => {
+      changed({ data: [] });
+      expect(await giveHousePoints("sunrise", quiz)).toEqual({ ok: false, error: E.pointsTakenBack, kept: [] });
+    });
+
+    it("when Rahat can't read what was kept, it says that it couldn't reach the school's records, and names nothing", async () => {
+      changed({ error: { message: "down" } });
+      expect(await giveHousePoints("sunrise", quiz)).toEqual({ ok: false, error: COULDNT_REACH });
+    });
+  });
+
+  it("says why the database refused: a closed house, a day out of reach, a line too long, points taken back already, and anything else as something to try again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const refused = (hint: string) => ({ code: "23514", message: "no", hint });
+    const said = async (error: object) => {
+      answer(error);
+      return giveHousePoints("sunrise", quiz);
+    };
+    expect(await said(refused("house_points_amount"))).toEqual({ ok: false, error: clubsCopy().points.wrong });
+    expect(await said(refused("house_points_day"))).toEqual({ ok: false, error: E.pointsDay, field: "from" });
+    expect(await said(refused("house_points_reason"))).toEqual({ ok: false, error: E.pointsReason, field: "description" });
+    expect(await said(refused("student_group_closed"))).toEqual({ ok: false, error: E.houseClosed });
+    expect(await said(refused("student_group_gone"))).toEqual({ ok: false, error: E.gone });
+    expect(await said({ code: "42501", message: "no", hint: "student_group_not_yours" })).toEqual({ ok: false, error: NOT_ADMIN });
+    expect(await said({ code: "XX000", message: "down" })).toEqual({ ok: false, error: TRY_AGAIN });
+    answer(refused("house_points_gone"));
+    expect(await takeBackHousePoints("sunrise", id(9))).toEqual({ ok: false, error: E.pointsGone });
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 });
