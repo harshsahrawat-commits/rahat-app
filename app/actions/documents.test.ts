@@ -1167,6 +1167,8 @@ describe("Make certificate, for a certificate a family asked for", () => {
     mockRecords.child.mockResolvedValueOnce(null);
     supabase = office();
     expect(await makeRequestedCertificate("sunrise", { requestId: REQUEST, layoutId: LAYOUT })).toMatchObject({ ok: false, error: words.format.noPlace });
+    // Read once, for the page above: this one never falls back on them and leaves her name empty.
+    expect(mockRecords.school).toHaveBeenCalledTimes(1);
     expect(made(supabase)).toEqual([]);
   });
 
