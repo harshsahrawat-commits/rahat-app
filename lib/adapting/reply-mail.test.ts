@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
+import { hasPlace, placedPhoto } from "@/lib/test-utils/placed-photo";
 import { attachmentFileId, bareAddress, plainWords, receiveReply, replyTokenIn, signatureIsValid, type ReplyDeps } from "./reply-mail";
 
 // A reply to an email of questions coming back into its case (A10), with the database and Resend stood in.
@@ -86,6 +87,16 @@ describe("receiveReply", () => {
     const fid = attachmentFileId("em_1", "a1");
     expect(d.store).toHaveBeenCalledWith(`s-1/case/c-1/${fid}.pdf`, PDF, "application/pdf");
     expect(d.rpc).toHaveBeenCalledWith("case_mail_file", expect.objectContaining({ p_source: "src-1", p_file_id: fid, p_part: 1, p_content_type: "application/pdf", p_name: "register.pdf" }));
+  });
+
+  it("keeps a photo emailed back without the place it was taken (#1916)", async () => {
+    const photo = await placedPhoto();
+    const d = deps({ attachments: [{ id: "a1", filename: "register.jpg", size: photo.length, content_type: "image/jpeg", download_url: "https://inbound-cdn.resend.com/x" }] });
+    d.download.mockResolvedValueOnce(photo);
+    expect(await receiveReply(event(), "reply.userahat.com", d)).toEqual({ kept: "saved", files: 1, filesLeft: 0 });
+    const kept = (d.store.mock.calls[0] as unknown as [string, Uint8Array])[1];
+    expect(await hasPlace(kept)).toBe(false);
+    expect(d.rpc).toHaveBeenCalledWith("case_mail_file", expect.objectContaining({ p_size: kept.length }));
   });
 
   it("numbers photos of one paper in the order the email holds them, not by Resend's ids, and the same on a second delivery", async () => {

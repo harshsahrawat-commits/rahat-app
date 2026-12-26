@@ -29,10 +29,14 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { DOCUMENTS_BUCKET } from "@/lib/admissions/documents";
+import { GUIDE_BUCKET } from "@/lib/school/welcome-guide-rules";
 import { ARRIVING, WORKSPACE_BUCKET } from "./rules";
 
 type Db = SupabaseClient<Database>;
 
+/** The buckets a browser or phone sends files to. */
+export const UPLOAD_BUCKETS = [WORKSPACE_BUCKET, DOCUMENTS_BUCKET, GUIDE_BUCKET];
 /** Deleted documents one call removes for good. */
 export const PURGE_PER_CALL = 500;
 /** Unused uploads one call claims and answers. */
@@ -110,21 +114,24 @@ export async function runDocumentsClock(db: Db, options: DocumentsClockOptions =
   }
   counts.waiting = uploads.length - counts.erased;
 
-  // 3. What came up and was never kept, the oldest first.
-  if (now() >= stopBy) return counts;
-  counts.calls += 1;
-  try {
-    const store = db.storage.from(WORKSPACE_BUCKET);
-    const came = await store.listV2({ prefix: `${ARRIVING}/`, limit: PATHS_PER_REMOVE, sortBy: { column: "created_at", order: "asc" } });
-    if (came.error) throw came.error;
-    const old = came.data.objects.filter((o) => Date.parse(o.created_at) < now() - ARRIVING_KEPT_MS).map((o) => o.name);
-    if (old.length === 0 || now() >= stopBy) return counts;
+  // 3. What came up and was never kept, the oldest first, bucket by bucket.
+  for (const bucket of UPLOAD_BUCKETS) {
+    if (now() >= stopBy) return counts;
     counts.calls += 1;
-    const removed = await store.remove(old);
-    if (removed.error) throw removed.error;
-    counts.neverKept = removed.data.length;
-  } catch (e) {
-    failed("taking out files that were never kept", e);
+    try {
+      const store = db.storage.from(bucket);
+      const came = await store.listV2({ prefix: `${ARRIVING}/`, limit: PATHS_PER_REMOVE, sortBy: { column: "created_at", order: "asc" } });
+      if (came.error) throw came.error;
+      const old = came.data.objects.filter((o) => Date.parse(o.created_at) < now() - ARRIVING_KEPT_MS).map((o) => o.name);
+      if (old.length === 0) continue;
+      if (now() >= stopBy) return counts;
+      counts.calls += 1;
+      const removed = await store.remove(old);
+      if (removed.error) throw removed.error;
+      counts.neverKept += removed.data.length;
+    } catch (e) {
+      failed("taking out files that were never kept", e);
+    }
   }
   return counts;
 }

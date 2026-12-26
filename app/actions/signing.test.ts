@@ -27,7 +27,7 @@ vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction 
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/supabase/admin", () => ({
-  createAdminClient: () => ({ storage: { from: () => ({ createSignedUploadUrl: mockUploadUrl, download: mockDownload }) } }),
+  createAdminClient: () => ({ storage: { from: () => ({ createSignedUploadUrl: mockUploadUrl, download: mockDownload, upload: async () => ({ error: null }), remove: async () => ({ error: null }) }) } }),
 }));
 
 import { completeSigningByTap, saveSignaturePhoto, signaturePhotoLink } from "./signing";
@@ -37,7 +37,11 @@ const SCHOOL = id(1);
 const USER = id(2);
 const FILE = id(3);
 const w = SIGNATURE_PHOTO_WORDS;
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+const PNG = new Uint8Array([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+  // The smallest picture the cleaning reads: one empty IDAT and the end.
+  0, 0, 0, 0, 0x49, 0x44, 0x41, 0x54, 0, 0, 0, 0, 0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+]);
 
 function setup(responses: MockResponses = {}) {
   const supabase = createMockSupabase({ user: { id: USER }, responses });
@@ -62,7 +66,7 @@ describe("signaturePhotoLink", () => {
     const link = await signaturePhotoLink("sunrise", { type: "image/png", size: 120_000 });
     expect(link).toMatchObject({ ok: true, token: "t0k" });
     if (!link.ok) throw new Error("no link");
-    expect(link.path).toBe(`${SCHOOL}/uploads/${USER}/${link.fileId}.png`);
+    expect(link.path).toBe(`arriving/${SCHOOL}/uploads/${USER}/${link.fileId}.png`);
     expect(mockUploadUrl).toHaveBeenCalledWith(link.path);
   });
 
@@ -79,7 +83,7 @@ describe("saveSignaturePhoto", () => {
   it("fingerprints the stored bytes, records the file and keeps it as the person, then refreshes My details", async () => {
     const supabase = setup({ "rpc.record_upload": { data: FILE, error: null }, "rpc.save_signature_image": { data: id(9), error: null } });
     expect(await saveSignaturePhoto("sunrise", { fileId: FILE.toUpperCase(), type: "image/png" })).toEqual({ ok: true });
-    expect(mockDownload).toHaveBeenCalledWith(`${SCHOOL}/uploads/${USER}/${FILE}.png`);
+    expect(mockDownload).toHaveBeenCalledWith(`arriving/${SCHOOL}/uploads/${USER}/${FILE}.png`);
     const rpcs = supabase.calls.filter((c) => c.method === "rpc").map((c) => [c.table, c.args[0]]);
     expect(rpcs[0]).toEqual([
       "rpc.record_upload",
@@ -100,7 +104,7 @@ describe("saveSignaturePhoto", () => {
 
   it("says so when the photo did not arrive, or the address is not one Rahat made", async () => {
     setup();
-    mockDownload.mockResolvedValueOnce({ data: null, error: { message: "not found" } });
+    mockDownload.mockResolvedValueOnce({ data: null, error: { message: "not found" } }).mockResolvedValueOnce({ data: null, error: { message: "not found" } });
     expect(await saveSignaturePhoto("sunrise", { fileId: FILE, type: "image/png" })).toEqual({ ok: false, error: w.errors.failed });
     expect(await saveSignaturePhoto("sunrise", { fileId: "../x", type: "image/png" })).toEqual({ ok: false, error: w.errors.failed });
     expect(mockRevalidatePath).not.toHaveBeenCalled();

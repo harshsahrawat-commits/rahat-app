@@ -277,7 +277,7 @@ describe("the year planner", () => {
   beforeEach(() => {
     signed.mockImplementation(async (path: string) => ({ data: { token: `token-for-${path}` }, error: null }));
     download.mockResolvedValue({ data: new Blob(["%PDF-1.4"]), error: null });
-    mockCreateAdminClient.mockReturnValue({ storage: { from: () => ({ createSignedUploadUrl: signed, download }) } });
+    mockCreateAdminClient.mockReturnValue({ storage: { from: () => ({ createSignedUploadUrl: signed, download, list: async () => ({ data: [], error: null }) }) } });
   });
 
   it("makes one link per page in the session's folder, after checking the files and the session", async () => {
@@ -285,8 +285,8 @@ describe("the year planner", () => {
     const result = await plannerUploadLinks("dev-school", { sessionId: SESSION, files: [{ type: "image/jpeg", size: 10 }, { type: "image/png", size: 10 }] });
     if (!result.ok) throw new Error(result.error);
     expect(result.links.map((l) => l.path)).toEqual([
-      `${SCHOOL}/calendars/${SESSION}/${result.fileId}-1.jpg`,
-      `${SCHOOL}/calendars/${SESSION}/${result.fileId}-2.png`,
+      `arriving/${SCHOOL}/calendars/${SESSION}/${result.fileId}-1.jpg`,
+      `arriving/${SCHOOL}/calendars/${SESSION}/${result.fileId}-2.png`,
     ]);
     expect(result.links[0]!.token).toBe(`token-for-${result.links[0]!.path}`);
   });

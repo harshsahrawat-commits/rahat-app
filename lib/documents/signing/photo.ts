@@ -21,8 +21,9 @@ export function isSignaturePhotoType(type: unknown): type is SignaturePhotoType 
 }
 
 /** What is wrong with a chosen photo, or null. */
-export function signaturePhotoProblem(type: unknown, size: unknown): "type" | "size" | null {
+export function signaturePhotoProblem(type: unknown, size: unknown): "type" | "size" | "empty" | null {
   if (!isSignaturePhotoType(type)) return "type";
+  if (size === 0) return "empty";
   if (typeof size !== "number" || !Number.isFinite(size) || size <= 0 || size > SIGNATURE_PHOTO_MAX_BYTES) return "size";
   return null;
 }

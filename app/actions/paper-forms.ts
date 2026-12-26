@@ -22,7 +22,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { recordUpload } from "@/lib/documents/operations";
-import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
+import { arrivingPath, WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { FAMILY_FILE_MAX_BYTES, FAMILY_FILE_TYPES, familyFileProblem, isFamilyFileType } from "@/lib/documents/signing/family-file-rules";
 import { familyUploadPath, looksLikeFamilyFile } from "@/lib/documents/signing/family-files";
 import { isPaperAnswer } from "@/lib/documents/signing/paper-forms";
@@ -30,6 +30,7 @@ import { DOCUMENTS_WORDS, PAPER_FORM_WORDS as w } from "@/lib/documents/words";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
+import { arrivedFile } from "@/lib/documents/arrived-file";
 
 type Failure = { ok: false; error: string };
 
@@ -66,9 +67,9 @@ export async function paperSlipLink(
   try {
     const fileId = randomUUID();
     const path = familyUploadPath(g.actor.schoolId, g.user.id, fileId, input.type as keyof typeof FAMILY_FILE_TYPES);
-    const signed = await createAdminClient().storage.from(WORKSPACE_BUCKET).createSignedUploadUrl(path);
+    const signed = await createAdminClient().storage.from(WORKSPACE_BUCKET).createSignedUploadUrl(arrivingPath(path));
     if (signed.error || !signed.data) throw signed.error ?? new Error("no upload link");
-    return { ok: true, fileId, path, token: signed.data.token };
+    return { ok: true, fileId, path: arrivingPath(path), token: signed.data.token };
   } catch (error) {
     console.error("[paper-forms] couldn't make an upload link:", error);
     return { ok: false, error: w.errors.failed };
@@ -102,22 +103,13 @@ export async function recordPaperForm(
   if (!g.ok) return g;
   const fileId = input.fileId.toLowerCase();
   const type = input.type;
-  let bytes: Uint8Array;
-  try {
-    const got = await createAdminClient().storage.from(WORKSPACE_BUCKET).download(familyUploadPath(g.actor.schoolId, g.user.id, fileId, type));
-    if (got.error || !got.data) throw got.error ?? new Error("nothing there");
-    bytes = new Uint8Array(await got.data.arrayBuffer());
-  } catch (error) {
-    console.error("[paper-forms] the slip did not arrive:", error);
-    return { ok: false, error: w.errors.failed };
-  }
-  if (bytes.length > FAMILY_FILE_MAX_BYTES) return { ok: false, error: w.errors.size };
-  if (!looksLikeFamilyFile(bytes, type)) return { ok: false, error: w.errors.notThat };
+  const arrived = await arrivedFile(familyUploadPath(g.actor.schoolId, g.user.id, fileId, type), type);
+  if (!arrived.ok) return { ok: false, error: w.errors[arrived.why] };
   const recorded = await recordUpload(g.actor.supabase, {
     schoolId: g.actor.schoolId,
     fileId,
     originalName: `signed-on-paper.${FAMILY_FILE_TYPES[type]}`,
-    sha256: createHash("sha256").update(bytes).digest("hex"),
+    sha256: createHash("sha256").update(arrived.bytes).digest("hex"),
   });
   if (!recorded.ok) return { ok: false, error: w.errors.failed };
   const kept = await g.actor.supabase.rpc("record_signed_on_paper", {

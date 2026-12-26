@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACCEPT, checkDocuments, documentPath, fileProblem, inFormOrder, kindsFor, MAX_BYTES } from "./documents";
+import { ACCEPT, checkDocuments, documentPath, fileProblem, inFormOrder, kindsFor, MAX_BYTES, notRecorded } from "./documents";
 
 describe("documents on the admission form", () => {
   it("asks a child starting school only for a photo and birth certificate", () => {
@@ -66,3 +66,13 @@ describe("documents on the admission form", () => {
   });
 });
 
+
+describe("the papers a family is told did not arrive", () => {
+  const links = [{ kind: "photo" as const, n: 1 }, { kind: "report_card" as const, n: 1 }, { kind: "report_card" as const, n: 2 }];
+
+  it("are every one Rahat did not record, such as a broken photo it left out, and all of them when it could not say", () => {
+    expect(notRecorded(links, [{ kind: "photo", n: 1 }, { kind: "report_card", n: 2 }])).toEqual([links[1]]);
+    expect(notRecorded(links, links)).toEqual([]);
+    expect(notRecorded(links, null)).toEqual(links);
+  });
+});

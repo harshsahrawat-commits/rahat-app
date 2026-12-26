@@ -16,7 +16,7 @@ const { mockSignedUpload, mockDownload, mockSignedUrl } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
-    storage: { from: () => ({ createSignedUploadUrl: mockSignedUpload, download: mockDownload, createSignedUrl: mockSignedUrl }) },
+    storage: { from: () => ({ createSignedUploadUrl: mockSignedUpload, download: mockDownload, createSignedUrl: mockSignedUrl, upload: async () => ({ error: null }), remove: async () => ({ error: null }) }) },
   }),
 }));
 
@@ -34,7 +34,11 @@ const children = (rows: { school_id: string; school_name: string }[]) => ({
   data: rows.map((r, i) => ({ ...r, student_id: id(100 + i), class_label: null })),
 });
 const db = (responses: MockResponses) => createMockSupabase({ user: { id: ME }, responses });
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+const PNG = new Uint8Array([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+  // The smallest picture the cleaning reads: one empty IDAT and the end.
+  0, 0, 0, 0, 0x49, 0x44, 0x41, 0x54, 0, 0, 0, 0, 0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+]);
 const blob = (bytes: Uint8Array) => ({ arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) });
 
 beforeEach(() => {
@@ -78,7 +82,7 @@ describe("familyPhotoLink", () => {
     const out = await familyPhotoLink(db({ "rpc.parent_children_display": children([{ school_id: SCHOOL, school_name: "Sunrise School" }]) }) as never, input, COULDNT);
     expect(out).toMatchObject({ ok: true });
     const { fileId, url } = out as { fileId: string; url: string };
-    expect(url).toBe(`https://store.test/${SCHOOL}/uploads/${ME}/${fileId}.png?token=tok`);
+    expect(url).toBe(`https://store.test/arriving/${SCHOOL}/uploads/${ME}/${fileId}.png?token=tok`);
   });
 
   it("refuses a PDF, a photo over 5 MB and a school that isn't the family's, making no link", async () => {
@@ -102,7 +106,7 @@ describe("saveFamilyPhoto", () => {
     mockDownload.mockResolvedValue({ data: blob(PNG), error: null });
     const supabase = db({ "rpc.record_family_upload": { data: FILE }, "rpc.save_signature_image": { data: id(70) } });
     expect(await saveFamilyPhoto(supabase as never, input, COULDNT)).toEqual({ ok: true });
-    expect(mockDownload).toHaveBeenCalledWith(`${SCHOOL}/uploads/${ME}/${FILE}.png`);
+    expect(mockDownload).toHaveBeenCalledWith(`arriving/${SCHOOL}/uploads/${ME}/${FILE}.png`);
     const recorded = supabase.callsFor("rpc.record_family_upload")[0]!.args[0] as Record<string, string>;
     expect(recorded).toMatchObject({ p_school_id: SCHOOL, p_file_id: FILE, p_original_name: "signature.png" });
     expect(recorded.p_sha256).toMatch(/^[0-9a-f]{64}$/);
