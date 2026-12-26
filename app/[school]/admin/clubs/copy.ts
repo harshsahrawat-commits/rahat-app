@@ -131,7 +131,7 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
     points: {
       /** The link beside Houses, and the page it opens. */
       title: "House points",
-      intro: "What each house earned this year. You and the principal see every house: whoever is in charge of a house, its children and their families see that house's total alone.",
+      intro: "What each house earned this year. You and the principal see every house: whoever is in charge of a house, and the families of its children, see that house's total alone.",
       totals: (session: string) => `Points in ${session}`,
       add: "Add points",
       hint: "Fill in only the houses that earned some. To take points off, write a minus first, like -5.",
@@ -259,7 +259,7 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
         children: (n: number) => (n === 1 ? "1 child" : `${n} children`),
         of: (n: number, places: number) => `${n} of ${places} places`,
         noPlace: "No place",
-        noPlaceHint: "Every club their families chose is full. Choose one that has room, or leave them in none.",
+        noPlaceHint: "These children have no place. Choose a club that has room, or leave them in none.",
         /** Where the school gives every place itself. */
         noPlaceYet: "Choose a club for each child, or leave them in none.",
         notAnswered: "Not answered",
@@ -276,6 +276,7 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
         keep: "No change",
         changed: (n: number) => (n === 1 ? "1 child changed by you" : `${n} children changed by you`),
         undo: "Undo",
+        undoQuestion: (n: number) => `Undo? ${n === 1 ? "The child you changed goes" : `All ${n} children you changed go`} back to how this list began.`,
         give: "Give places",
         question: (placed: number, none: number) =>
           `${placed === 1 ? "1 child gets a club" : `${placed} children get a club`}${none === 0 ? "" : none === 1 ? ", and 1 has no place" : `, and ${none} have no place`}. Their families read it in Rahat at once. Places are given only once; later changes are made on each club's own page.`,
@@ -297,7 +298,9 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
       childLeft: "One of these children has left the school. Reload the page.",
       pointsDay: "Choose a day of this session, up to today.",
       pointsReason: `Keep it to ${HOUSE_POINTS_REASON_MAX} characters.`,
-      pointsSaved: "Your last save was kept, as Points given shows, and this one was not. Save again to add these too.",
+      /** The boxes of the houses that got their points are emptied with it, so saving again gives them nothing twice. */
+      pointsSaved: "Your last save was kept, as Points given shows, so its boxes are empty again. This one was not kept. Save again with what is still missing.",
+      pointsTakenBack: "Your last save was kept and then taken back, as Points given shows. This one was not kept. Save again to give these points.",
       line: `Keep it to ${CLUB_LINE_MAX} characters.`,
       places: `A whole number from 1 to ${CLUB_PLACES_MAX}, or nothing for no limit.`,
       noClass: `Tick at least one ${t.Class}, or “Every ${t.Class}”.`,

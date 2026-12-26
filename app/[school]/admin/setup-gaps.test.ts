@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { earlierOf, endingAlone, holdsOn } from "./setup-gaps";
+import { describe, expect, it, vi } from "vitest";
+import { createMockSupabase, type MockResponseValue } from "@/lib/test-utils/supabase-mock";
+import { tableRows } from "@/lib/test-utils/table-rows";
+
+const { createClient } = vi.hoisted(() => ({ createClient: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => ({ createClient }));
+
+import { earlierOf, endingAlone, holdsOn, readSetupGaps } from "./setup-gaps";
 
 const TODAY = "2026-10-29";
 const SESSION_ENDS = "2027-03-31";
@@ -47,5 +53,46 @@ describe("a teacher leaving with nobody after", () => {
 
   it("leaves out one that has not started yet", () => {
     expect(endingAlone([{ ...kapoor, from: "2026-11-01", last: "2026-12-15" }], TODAY, SESSION_ENDS)).toEqual([]);
+  });
+});
+
+describe("the families' choice of clubs that waits for its places", () => {
+  const round = (id: string, more: object = {}) => ({ id, school_id: "school-1", last_day: "2026-10-28", stopped_at: null, placed_at: null, ...more });
+  /** What waits for the admin of school-1 on 29 October 2026, with these rounds in the database. */
+  const waits = async (rounds: MockResponseValue) => {
+    createClient.mockResolvedValue(
+      createMockSupabase({
+        responses: {
+          "schools.select": { data: { current_session_id: "y26" } },
+          "academic_sessions.select": { data: [{ id: "y26", name: "2026-27", starts_on: "2026-04-01", ends_on: SESSION_ENDS, archived_at: null }] },
+          "club_choice_rounds.select": rounds,
+        },
+      }),
+    );
+    return (await readSetupGaps("school-1", TODAY)).facts.clubPlaces;
+  };
+
+  it("waits from the day after the last day, and not on the last day itself, when families may still choose", async () => {
+    expect(await waits(tableRows([round("r1")]))).toEqual({ round: "r1", lastDay: "2026-10-28" });
+    expect(await waits(tableRows([round("r1", { last_day: TODAY })]))).toBeNull();
+    expect(await waits(tableRows([round("r1", { last_day: "2026-11-05" })]))).toBeNull();
+    expect(await waits(tableRows([]))).toBeNull();
+  });
+
+  it("waits no more once the places are given, or the admin has stopped asking", async () => {
+    expect(await waits(tableRows([round("r1", { placed_at: "2026-10-29T05:00:00Z" })]))).toBeNull();
+    expect(await waits(tableRows([round("r1", { stopped_at: "2026-10-27T05:00:00Z" })]))).toBeNull();
+    // Last year's places given and one stopped in June don't hide this year's.
+    const old = [round("r25", { last_day: "2025-04-20", placed_at: "2025-04-21T05:00:00Z" }), round("june", { last_day: "2026-06-10", stopped_at: "2026-06-02T05:00:00Z" })];
+    expect(await waits(tableRows([...old, round("r1")]))).toMatchObject({ round: "r1" });
+  });
+
+  it("another school's choice of clubs is that school's to give, also for someone who is the admin of both", async () => {
+    expect(await waits(tableRows([round("other", { school_id: "school-2" })]))).toBeNull();
+    expect(await waits(tableRows([round("other", { school_id: "school-2" }), round("r1")]))).toMatchObject({ round: "r1" });
+  });
+
+  it("a read that failed is an error, never nothing to do", async () => {
+    await expect(waits({ error: { message: "down" } })).rejects.toThrow();
   });
 });
