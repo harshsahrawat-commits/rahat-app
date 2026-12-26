@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 0ebb44ad
+verified: 2026-12-26 at 834094893
 ---
 
 # How Rahat understands a school
@@ -659,8 +659,9 @@ owner chose on 5 December 2026 (audit F-105).
   and Replace from a day before it ends it the day before the new one starts.
   An end on a later day is refused with the day it already ends. The one rule
   is `lib/school/still-running.ts`, used by School set-up, the Staff pages and
-  Rahat (#647). An ability given to one person is the exception: once its last
-  day is set the database keeps it (`ability_is_dated`).
+  Rahat (#647). An ability given to one person differs: a last day still ahead
+  moves earlier on their page, down to today, and never later
+  (`ability_is_dated`, #1977); the Rahat bar ends only one with no last day.
 - Only the admin assigns Class teachers. Every member of staff can see who they
   are.
 

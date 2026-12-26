@@ -18,6 +18,7 @@ vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin })
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
+import { todayInIndia } from "@/lib/attendance/register";
 import { endAbility, recordAbility } from "./setup-abilities";
 
 const SCHOOL = "school-1";
@@ -199,8 +200,20 @@ describe("endAbility", () => {
     expect(await endAbility("sunrise", ROW, "2099-02-15")).toEqual({ ok: false, error: "It already ends on 31 January 2099. To end it sooner, choose an earlier day.", field: "endsOn" });
   });
 
+  it("a Rahat card made while a permission had no last day does not move one set since", async () => {
+    const supabase = setup({ "staff_abilities.update": { data: [] }, "staff_abilities.select": { data: { valid_to: "2099-01-31" } } });
+    expect(await endAbility("sunrise", ROW, "2099-01-10", { onlyIfNoLastDay: true })).toEqual({ ok: false, error: "That ability has a last day now. Change it on their page under Staff." });
+    expect(callsOf(supabase, "staff_abilities", "is").map((c) => c.args)).toEqual([["valid_to", null]]);
+    expect(callsOf(supabase, "staff_abilities", "or")).toHaveLength(0);
+  });
+
+  it("does not ask for a later day of a permission already on its last one", async () => {
+    setup({ "staff_abilities.update": { error: { code: "23514", hint: "ability_is_dated", message: "dated" } }, "staff_abilities.select": { data: { valid_to: todayInIndia() } } });
+    expect(await endAbility("sunrise", ROW, "2020-01-01")).toEqual({ ok: false, error: "It already ends today.", field: "endsOn" });
+  });
+
   it("asks for today or a later day when the database refuses an earlier one for a permission with a last day ahead", async () => {
-    setup({ "staff_abilities.update": { error: { code: "23514", hint: "ability_is_dated", message: "dated" } } });
+    setup({ "staff_abilities.update": { error: { code: "23514", hint: "ability_is_dated", message: "dated" } }, "staff_abilities.select": { data: { valid_to: "2099-01-31" } } });
     expect(await endAbility("sunrise", ROW, "2020-01-01")).toEqual({ ok: false, error: "Choose today or a later day.", field: "endsOn" });
   });
 });

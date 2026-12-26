@@ -271,6 +271,7 @@ export function staffCopy(t: Terms) {
         ownBusOnly: "A driver or a marshal signs in to their own bus only, so there is nothing to give or take away.",
         alreadyEnded: "That ability has already ended. Reload the page.",
         endsToday: "It already ends today.",
+        hasLastDay: "That ability has a last day now. Change it on their page under Staff.",
         todayOrLater: "Choose today or a later day.",
         sectionYearOver: `That ${t.Section}'s year is over. Reload the page and choose one of this year's.`,
         invalid: "That ability, or where it applies, isn't one Rahat can record.",

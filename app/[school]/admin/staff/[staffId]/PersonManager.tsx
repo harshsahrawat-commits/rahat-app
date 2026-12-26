@@ -53,6 +53,8 @@ export type AbilityView = {
   where: string;
   from: string;
   to: string | null;
+  /** The earliest day "Ends on" offers, when later than its first. */
+  endFrom?: string;
   /** Said in place of its two days when it would only begin after its Section's year is over (#1741). */
   ended: string | null;
   /** Why it does nothing today, when their place in the Office outweighs it. */
@@ -755,7 +757,7 @@ function AbilitiesPart({
                 confirmLabel={copy.person.endIt}
                 pendingLabel={copy.person.ending}
                 cancelLabel={ADMIN_COPY.common.cancel}
-                min={a.to && todayInIndia() > a.from ? todayInIndia() : a.from}
+                min={a.endFrom ?? a.from}
                 onEnd={(on) => endAbility(school, a.id, on)}
                 onDone={(on) => onSaid(saidEnded(copy.person, on))}
               />

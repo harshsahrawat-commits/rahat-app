@@ -14,7 +14,8 @@
  * admin's own session, so the table's rules and its guard
  * (migration 20261003120000) decide too: never the admin, never someone who
  * cannot sign in, only this school's Classes and Sections, and once recorded
- * only the end date (once) changes.
+ * only the end date changes: set once, then only
+ * moved earlier while still ahead (#1977).
  */
 
 import { revalidatePath } from "next/cache";
@@ -174,7 +175,7 @@ export async function recordAbility(slug: string, input: AbilityInput): Promise<
   return { ok: true, id: data.id };
 }
 
-export async function endAbility(slug: string, abilityId: string, on: string): Promise<SetupResult> {
+export async function endAbility(slug: string, abilityId: string, on: string, only?: { onlyIfNoLastDay: true }): Promise<SetupResult> {
   if (!isUuid(abilityId)) return { ok: false, error: copy.errors.gone };
   const day = checkDay(on);
   if (!day.ok) return { ok: false, error: copy.errors.badDate, field: "endsOn" };
@@ -185,30 +186,30 @@ export async function endAbility(slug: string, abilityId: string, on: string): P
 
   // As for a job (#647): the end moves a last day earlier, never later. The
   // database refuses one already past, and a day before today on a dated one.
-  const { data, error } = await actor.supabase
-    .from("staff_abilities")
-    .update({ valid_to: day.day })
-    .eq("id", abilityId)
-    .eq("school_id", actor.schoolId)
-    .or(endsAfterFilter(day.day))
-    .select("id");
-  if (error) {
-    if (setupErrorKind(error) === "ability_is_dated" && day.day < todayInIndia()) {
-      return { ok: false, error: copy.abilities.errors.todayOrLater, field: "endsOn" };
-    }
-    return setupErrorKind(error) === "invalid"
-      ? { ok: false, error: copy.errors.endsBeforeStarts, field: "endsOn" }
-      : abilityRefusal(error, "ability end");
-  }
-  if (!data || data.length === 0) {
+  const change = actor.supabase.from("staff_abilities").update({ valid_to: day.day }).eq("id", abilityId).eq("school_id", actor.schoolId);
+  // A Rahat card was made for a permission with no last day: it never moves one set since.
+  const { data, error } = await (only?.onlyIfNoLastDay ? change.is("valid_to", null) : change.or(endsAfterFilter(day.day))).select("id");
+
+  /** Why the row as it now stands did not take the day. */
+  const refused = async (): Promise<Refusal> => {
     const now = await actor.supabase.from("staff_abilities").select("valid_to").eq("id", abilityId).eq("school_id", actor.schoolId).maybeSingle();
     if (now.error) return failed("ability read", now.error);
     const to = now.data?.valid_to ?? null;
     if (!to) return { ok: false, error: copy.errors.gone };
     const today = todayInIndia();
     if (to < today) return { ok: false, error: copy.abilities.errors.alreadyEnded };
-    return { ok: false, error: to === today ? copy.abilities.errors.endsToday : copy.errors.alreadyEnds(dayInWords(to) ?? to), field: "endsOn" };
+    if (only?.onlyIfNoLastDay) return { ok: false, error: copy.abilities.errors.hasLastDay };
+    if (to === today) return { ok: false, error: copy.abilities.errors.endsToday, field: "endsOn" };
+    if (day.day < today) return { ok: false, error: copy.abilities.errors.todayOrLater, field: "endsOn" };
+    return { ok: false, error: copy.errors.alreadyEnds(dayInWords(to) ?? to), field: "endsOn" };
+  };
+  if (error) {
+    if (setupErrorKind(error) === "ability_is_dated") return refused();
+    return setupErrorKind(error) === "invalid"
+      ? { ok: false, error: copy.errors.endsBeforeStarts, field: "endsOn" }
+      : abilityRefusal(error, "ability end");
   }
+  if (!data || data.length === 0) return refused();
 
   await recordEvent(actor.supabase, {
     schoolId: actor.schoolId,

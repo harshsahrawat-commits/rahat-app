@@ -18,7 +18,7 @@ export type LastDays = {
   year: string | null;
   /** It would only begin after its Section's year is over: it never opens anything, and its two days would read backwards. */
   endedWithYear: boolean;
-  /** Still running with no last day of the admin's own, so they can give it one: the database never changes a day once given. */
+  /** Still running with no last day of the admin's own. The Rahat bar ends only these; their page under Staff can also move a last day still ahead earlier (#1977). */
   canEnd: boolean;
 };
 
