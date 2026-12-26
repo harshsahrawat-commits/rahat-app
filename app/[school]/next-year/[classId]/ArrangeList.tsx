@@ -215,7 +215,14 @@ export default function ArrangeList({
                       {!c.marksOpen ? (
                         <span className="text-[15px] text-muted">{w.marksClosed}</span>
                       ) : c.average === null ? (
-                        <span className="text-[15px] text-muted">{c.testsClosed ? w.testsClosed : w.noMarks}</span>
+                        c.marksHere ? (
+                          // Absent or left blank in every test: the tests themselves still open.
+                          <Link href={marksHere} scroll={false} prefetch={false} aria-label={`${w.noMarks}, ${w.marksOf(c.name)}`} className={`text-[15px] text-muted ${LINK}`}>
+                            {w.noMarks}
+                          </Link>
+                        ) : (
+                          <span className="text-[15px] text-muted">{c.testsClosed ? w.testsClosed : w.noMarks}</span>
+                        )
                       ) : c.marksHere ? (
                         // Beside the list, which keeps its ticks and its place on the page.
                         <Link href={marksHere} scroll={false} prefetch={false} aria-label={`${w.average(c.average)}, ${w.marksOf(c.name)}`} className={`text-text ${LINK}`}>

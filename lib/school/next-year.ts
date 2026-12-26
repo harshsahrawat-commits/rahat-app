@@ -154,7 +154,7 @@ export type NextYearChild = {
   name: string;
   /** This year's Section, "3-A". */
   fromLabel: string;
-  /** Repeating: this year's Class is the list's own. */
+  /** Repeating: this year's Class is the list's own, and a person said the child stays in it. */
   repeating: boolean;
   outcome: "placed" | "leaves" | null;
   toSectionId: string | null;
@@ -163,7 +163,7 @@ export type NextYearChild = {
   setByName: string | null;
   average: number | null;
   marksOpen: boolean;
-  /** Open only because the child is coming up to the reader's list: their marks show beside the list, not on the child's page. */
+  /** The child has published tests that open whole only because they are coming up to the reader's list: they show beside the list, not on the child's page. */
   marksHere: boolean;
   /** Some of the child's published tests are not open to the reader (taken in another Class), so the average leaves them out. */
   testsClosed: boolean;

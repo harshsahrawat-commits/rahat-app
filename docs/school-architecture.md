@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 6209647d
+verified: 2026-12-26 at 58d871c1
 ---
 
 # How Rahat understands a school
@@ -696,6 +696,17 @@ owner chose on 5 December 2026 (audit F-105).
   what else stands on them after it, with who takes each (the re-check's "A
   person's last day", `docs/recheck.md`). School set-up offers only staff
   with no last day for a Section or a group.
+- **A joining day opens the school's children** (#1580). Someone the admin
+  adds ahead of their joining day can sign in and see their own details, the
+  school calendar, the timetable and the staff list, but no child, until that
+  day; what their kind and posts give them starts then too. Until then nobody
+  can ask them to sign, and a colleague's leave or a Class's substitutions go
+  to whoever would have them if they held nothing, most often the principal.
+  The admin account
+  reads every child from the day it is added (a child's fees, bus place and
+  library loans only from its joining day, #1925). The rule is in the database
+  (`my_staffing()`, `staff_has_joined()`), described in
+  [staff-kinds.md](staff-kinds.md), "The joining day opens the children".
 
 ### Other responsibilities
 
@@ -1003,7 +1014,7 @@ Class opens its list, which "Start" fills, never a visit. Each child shows this
 year's Section, the average of this year's published tests, next year's
 Section, and what placed them. The average opens the marks: on the child's own
 page for someone who sees them there, and beside the list, test by test, for
-whoever sees them only because the child is coming up to their list
+whoever sees all of them only because the child is coming up to their list
 (`incoming_published_marks_i_see()`). Move, Repeat and Leaving
 change every child ticked, and Save saves the list. Beside it, each new
 Section's children against its seats, and how many come from the top, middle
@@ -1685,6 +1696,11 @@ Section in its seats and next roll number.
   account of the school is in use with none (hint `admin_account_stays`,
   migration `20261223150000`): the Staff page says to hand it on instead,
   and, while Hand on is not shown, to make the next person an admin first.
+  An admin account with a last day does not count as the one that keeps the
+  school's admin: while Anita's account has a last day, the school's only
+  other admin account cannot be made a teacher's, lose its sign-in or be
+  removed, so the school is never left with none from her last day on
+  (#1968, migration `20261227110000`).
 - **Handing the account on** (migration `20261223150000`; Harsh, 16 December
   2026; `app/actions/admin-hand-on.ts`). Built, and not shown to schools until
   the next pull request switches it on with user journey 34 (`HAND_ON_OPEN`
@@ -2940,7 +2956,7 @@ another trigger), and dropped the three helpers.
 
 | Word in this document | Name in the code (built, or planned for its step) | Step |
 |---|---|---|
-| Admin | `staff.role = 'admin'`; `is_admin(s)` and `is_school_staff(s)`; `has_role()` re-poured so an admin passes every role check, with health information (`student_health_rw` re-created with `and not is_admin(school_id)`) kept out of the admin's reach until #64; `staff_admin_write` replaced by `staff_insert_admin`, `staff_update_privileged` and `staff_delete_admin`; the `staff_role_write_guard` trigger (only an admin of that school, or a connection with no JWT, adds or removes staff, changes a role, `user_id` or `school_id`, or edits an admin's row; the last admin with a login cannot be removed; it sorts after `staff_role_vocab_check`). In the app, `lib/roles.ts` (`roleSatisfies`) mirrors `has_role()`. Migration `20260922120000_admin_account.sql` | 2 |
+| Admin | `staff.role = 'admin'`; `is_admin(s)` and `is_school_staff(s)`; `has_role()` re-poured so an admin passes every role check, with health information (`student_health_rw` re-created with `and not is_admin(school_id)`) kept out of the admin's reach until #64; `staff_admin_write` replaced by `staff_insert_admin`, `staff_update_privileged` and `staff_delete_admin`; the `staff_role_write_guard` trigger (only an admin of that school, or a connection with no JWT, adds or removes staff, changes a role, `user_id` or `school_id`, or edits an admin's row; the last admin with a login and no last day cannot be removed, `20261227110000`; it sorts after `staff_role_vocab_check`). In the app, `lib/roles.ts` (`roleSatisfies`) mirrors `has_role()`. Migration `20260922120000_admin_account.sql` | 2 |
 | Academic session | `academic_sessions` (name, `starts_on`, `ends_on`, `archived_at`), and `schools.current_session_id` as a composite foreign key (no action on delete, so the current session cannot be deleted). Each session's dates replace `schools.academic_year_start_month`, which nothing reads | 3 |
 | Term | `session_terms` (name, `starts_on`, `ends_on`), inside its session | 3 |
 | Class | `class_levels` (`name`, `short_name`, `sort_order`, `standard_level smallint null` from −3 to 12: zero and below is pre-primary, null counts as primary), until 4 October 2026 with a `division` set by trigger from `derive_division(standard_level)` (retired, part 14) | 3 |

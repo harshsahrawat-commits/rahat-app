@@ -159,7 +159,7 @@ export default async function NextYearClassPage({
   // A mistyped address is "not found", not a failed read.
   if (!isUuid(classId)) notFound();
   const opens = opensNextYear(actor);
-  const { shown, from } = opens ? await readYears(actor, query.session) : { shown: null, from: null };
+  const { shown, from, currentId } = opens ? await readYears(actor, query.session) : { shown: null, from: null, currentId: null };
   const list = shown && from ? await readClassList(actor, shown, from, classId.toLowerCase()) : null;
   if (!shown || !list) {
     return (
@@ -171,6 +171,7 @@ export default async function NextYearClassPage({
     );
   }
 
+  const begun = shown.id === currentId;
   const unplaced = list.children.filter((c) => c.outcome === null).length;
   // One child's marks beside the list (?marks=), only for a child whose marks open here and not on their own page.
   const asked = list.children.find((c) => c.studentId === query.marks && c.marksHere);
@@ -185,7 +186,7 @@ export default async function NextYearClassPage({
           <p className={TEXT}>{COPY.notStarted(list.className, shown.name)}</p>
           {list.arranges ? (
             <>
-              <p className={`mt-2 text-muted text-[16px] leading-[1.55] ${PROSE}`}>{COPY.startHint}</p>
+              <p className={`mt-2 text-muted text-[16px] leading-[1.55] ${PROSE}`}>{COPY.startHint(begun)}</p>
               <StartList school={school} classId={list.classId} yearId={shown.id} words={{ start: COPY.start, starting: COPY.starting }} />
             </>
           ) : null}
@@ -195,12 +196,12 @@ export default async function NextYearClassPage({
           <p className="mt-3 max-w-[90ch] text-[16px] leading-[1.55] text-muted">
             {list.status === "saved" ? (
               <>
-                <span className="font-medium text-text">{COPY.savedBy(list.savedBy, list.savedOn ? dayInWords(list.savedOn) : null)}.</span> {COPY.savedLine}
+                <span className="font-medium text-text">{COPY.savedBy(list.savedBy, list.savedOn ? dayInWords(list.savedOn) : null)}.</span> {COPY.savedLine(begun)}
               </>
             ) : list.status === "done" ? (
               COPY.doneLine
             ) : (
-              COPY.openLine
+              COPY.openLine(begun)
             )}
           </p>
           {list.status === "saved" && unplaced > 0 ? <p className="mt-2 max-w-[90ch] text-[16px] font-medium leading-[1.55] text-primary-hover">{COPY.savedUnplaced(unplaced)}</p> : null}

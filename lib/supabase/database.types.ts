@@ -2227,6 +2227,7 @@ export type Database = {
           id: string
           position: number
           put_back: string | null
+          put_back_why: string | null
           row_key: NonNullable<Json>
           school_id: string
           summary: string
@@ -2242,6 +2243,7 @@ export type Database = {
           id?: string
           position: number
           put_back?: string | null
+          put_back_why?: string | null
           row_key: NonNullable<Json>
           school_id: string
           summary: string
@@ -2257,6 +2259,7 @@ export type Database = {
           id?: string
           position?: number
           put_back?: string | null
+          put_back_why?: string | null
           row_key?: NonNullable<Json>
           school_id?: string
           summary?: string
@@ -19887,6 +19890,10 @@ export type Database = {
         Args: { p_month: string; p_school: string }
         Returns: { days: number; staff_id: string }[]
       }
+      leave_session_year: {
+        Args: { p_day: string; p_school: string }
+        Returns: Record<string, unknown>
+      }
       leave_session_year_end: { Args: { p_school: string; p_starts: string }; Returns: string }
       leave_session_year_start: { Args: { p_day: string; p_school: string }; Returns: string }
       leave_year_allowance: {
@@ -22810,6 +22817,7 @@ export type Database = {
         }[]
       }
       staff_away_until: { Args: { p_day: string; p_staff: string; s: string }; Returns: string | null }
+      staff_has_joined: { Args: { s: string }; Returns: boolean }
       // Kept by hand as nullable: as parent_meetings, and only the organiser
       // is given whom they invited and who can't come.
       staff_i_approve_leave: { Args: Record<PropertyKey, never>; Returns: string[] }

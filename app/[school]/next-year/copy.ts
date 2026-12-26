@@ -22,9 +22,12 @@ export function nextYearCopy(t: Terms) {
     notForYouHint: `The admin gives someone Section allotment for a ${t.Class} in School set-up.`,
     noYear: `Next year isn't set up yet. The admin adds it, with its ${t.Sections}, in School set-up.`,
     noClasses: (year: string) => `No ${t.Class} you can see here has ${t.Sections} for ${year} yet. The admin adds them in School set-up.`,
+    /** The year has Sections, but the reader may open none of its lists (a principal in charge of only some Classes). */
+    notTheirs: (year: string) => `None of the lists for ${year} are yours to open. Whoever has Section allotment for a ${t.Class}, the principal of the whole school and the admin open them.`,
     notHere: (year: string) => `This ${t.Class} has no ${t.Sections} for ${year} yet, or someone else arranges it.`,
-    intro: (year: string) =>
-      `Which ${t.Section} each child sits in for ${year}. Rahat fills each ${t.Class}'s list first, then the person with Section allotment arranges and saves it. Children move on the first day of ${year}, and until then families and next year's Class teachers see nothing.`,
+    /** begun: the year is already the school's current one, so a list saved now is late (carry_out_next_year_lists() moves its children within the hour). */
+    intro: (year: string, begun: boolean) =>
+      `Which ${t.Section} each child sits in for ${year}. Rahat fills each ${t.Class}'s list first, then the person with Section allotment arranges and saves it. ${begun ? `${year} has begun, so the children of a list move within an hour of its saving.` : `Children move on the first day of ${year}, and until then families and next year's Class teachers see nothing.`}`,
     years: "School year",
 
     // Children on no list, for the principal and the admin.
@@ -44,11 +47,13 @@ export function nextYearCopy(t: Terms) {
 
     // One Class's list.
     notStarted: (name: string, year: string) => `The list for ${name} in ${year} hasn't been started.`,
-    startHint: `Rahat fills the list first, the way your school arranges its ${t.Sections}. Nothing changes for any child until the list is saved and the new year begins.`,
+    startHint: (begun: boolean) =>
+      `Rahat fills the list first, the way your school arranges its ${t.Sections}. Nothing changes for any child until the list is saved${begun ? "" : " and the new year begins"}.`,
     start: "Start",
     starting: "Starting…",
-    openLine: "Not saved yet. Only a saved list moves children on the first day.",
-    savedLine: "The children move on the first day of the new year. The list can still be changed until then.",
+    openLine: (begun: boolean) => (begun ? "Not saved yet. The children move once the list is saved." : "Not saved yet. Only a saved list moves children on the first day."),
+    savedLine: (begun: boolean) =>
+      begun ? "The new year has begun, so the children move within the hour. The list can still be changed until then." : "The children move on the first day of the new year. The list can still be changed until then.",
     savedUnplaced: (n: number) => `${kids(n)} joined this list after it was saved and ${isAre(n)} not yet placed. Place them here, or they stay without a ${t.Section} next year.`,
     doneLine: `The children are in their new ${t.Sections}. A child is moved from their own page from now on.`,
     empty: "No children are on this list now.",

@@ -38,7 +38,7 @@ import {
   type YearRow,
 } from "@/lib/school/next-year";
 import { markValue, type MarkValue } from "@/lib/marks/sheet";
-import { childrenInScope } from "@/lib/permissions/children-in-scope";
+import { childrenInScope, SCOPE_PAGE } from "@/lib/permissions/children-in-scope";
 import { isUuid } from "@/lib/school/sessions";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -59,8 +59,10 @@ export type Years = {
   /** The one shown, and the one its children come from. */
   shown: YearRow | null;
   from: YearRow | null;
-  /** Whether Home names the shown year's lists (namedOnHome). */
-  onHome: boolean;
+  /** The school's current year: a list of it saved now is late. */
+  currentId: string | null;
+  /** The choices Home names to whoever arranges them (namedOnHome). */
+  onHome: YearRow[];
 };
 
 /** Whether a child the reader sees still has a place in that year, with their leaving not recorded. */
@@ -68,11 +70,13 @@ async function childrenStillIn(actor: Reader, yearId: string): Promise<boolean> 
   const rows = readData(
     await actor.supabase
       .from("enrollments")
-      .select("id, student_admissions!inner(left_on)")
+      .select("id, student_admissions!inner(left_on), students!inner(archived_at)")
       .eq("school_id", actor.schoolId)
       .eq("session_id", yearId)
       .is("valid_to", null)
       .is("student_admissions.left_on", null)
+      // An archived child is on no list, so one never keeps a year open.
+      .is("students.archived_at", null)
       .limit(1),
   );
   return (rows ?? []).length > 0;
@@ -100,7 +104,13 @@ export async function readYears(actor: Reader, asked?: unknown): Promise<Years> 
   const choices = yearsToArrange(years, currentId, lists, behind);
   const wanted = Array.isArray(asked) ? asked[0] : asked;
   const shown = choices.find((y) => y.id === wanted) ?? choices[0] ?? null;
-  return { choices, shown, from: shown ? yearBefore(years, shown.id) : null, onHome: shown !== null && namedOnHome(shown, currentId, behind) };
+  return {
+    choices,
+    shown,
+    from: shown ? yearBefore(years, shown.id) : null,
+    currentId,
+    onHome: choices.filter((y) => namedOnHome(y, currentId, behind)),
+  };
 }
 
 /** How far a Class's list has come. */
@@ -185,6 +195,11 @@ export async function readClassStates(actor: Reader, yearId: string): Promise<Cl
     });
 }
 
+/** Whether that year has any Section at all, for someone who may open the list of none: "not yours" is never told as "not set up". */
+export async function hasSections(actor: Reader, yearId: string): Promise<boolean> {
+  return (readData(await actor.supabase.from("sections").select("id").eq("school_id", actor.schoolId).eq("session_id", yearId).limit(1)) ?? []).length > 0;
+}
+
 /** Children on no list yet: the Class they go into, by name, has no Section that year. */
 export type Waiting = { forClass: string; fromClass: string; children: number };
 
@@ -262,6 +277,29 @@ async function incomingMarks(actor: Reader, childIds: readonly string[], yearId:
     ),
   );
   return pieces.flat();
+}
+
+/**
+ * Of these children, those coming up to the reader's own list, whose
+ * published marks open to them here. Read a page at a time, as
+ * childrenInScope() reads its list: the answer has no order of its own, so
+ * once there was more than one page a child not seen in them counts as coming
+ * up when the marks function answers with a test of theirs.
+ */
+async function childrenComingUp(actor: Reader, ids: readonly string[], yearId: string): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const asked = new Set(ids);
+  const mine = new Set<string>();
+  let paged = false;
+  for (let from = 0; ; from += SCOPE_PAGE) {
+    const page = readData(await actor.supabase.rpc("incoming_children_i_see_published").range(from, from + SCOPE_PAGE - 1)) ?? [];
+    for (const id of page) if (asked.has(id)) mine.add(id);
+    if (page.length < SCOPE_PAGE || mine.size === asked.size) break;
+    paged = true;
+  }
+  const unseen = paged ? ids.filter((id) => !mine.has(id)) : [];
+  for (const m of await incomingMarks(actor, unseen, yearId)) mine.add(m.student_id);
+  return mine;
 }
 
 /** One published test of a child coming up: the mark, absent, or left blank. */
@@ -401,17 +439,18 @@ export async function readClassList(actor: Reader, year: YearRow, from: YearRow,
     childrenInScope(actor.supabase, "marks.see_published", ids, async (id) =>
       (readData(await actor.supabase.rpc("codes_for_child", { s: actor.schoolId, p_student: id })) ?? []).includes("marks.see_published"),
     ),
-    // Those coming up to the reader's own list, whose published marks open to them here alone.
-    ids.length === 0 ? [] : actor.supabase.rpc("incoming_children_i_see_published").then((r) => readData(r) ?? []),
+    // Those coming up to the reader's own list, every one of whose published tests opens to them here.
+    childrenComingUp(actor, ids, from.id),
   ]);
-  const hereOnly = new Set(comingUp.filter((id) => !reached.has(id)));
-  const open = new Set([...reached, ...hereOnly]);
-  const theOldWay = ids.filter((id) => !hereOnly.has(id));
+  const open = new Set([...reached, ...comingUp]);
   const [marksReached, marksHere, closed] = await Promise.all([
-    publishedMarks(actor, theOldWay, from.id),
-    incomingMarks(actor, ids.filter((id) => hereOnly.has(id)), from.id),
-    testsClosed(actor, theOldWay, from),
+    publishedMarks(actor, ids.filter((id) => !comingUp.has(id)), from.id),
+    incomingMarks(actor, ids.filter((id) => comingUp.has(id)), from.id),
+    testsClosed(actor, ids, from),
   ]);
+  // The child's own page would leave a test out for them, or not open at all.
+  const besideList = (id: string) => comingUp.has(id) && (!reached.has(id) || closed.has(id));
+  const tested = new Set(marksHere.map((m) => m.student_id));
   const marks = [
     ...marksReached,
     ...marksHere.flatMap((m) => (m.status !== "submitted" || m.obtained_marks === null ? [] : [{ studentId: m.student_id, obtained: Number(m.obtained_marks), max: Number(m.max_marks) }])),
@@ -420,14 +459,15 @@ export async function readClassList(actor: Reader, year: YearRow, from: YearRow,
   const average = averages(marks);
   const known = lines.map((l) => ({
     studentId: l.student_id,
-    repeating: l.this_year_class_level_id === classId,
+    // The last Class's own children start on its list too, so only a person's word makes one repeat.
+    repeating: l.this_year_class_level_id === classId && l.filled_by === "by_hand" && l.outcome !== "leaves",
     average: open.has(l.student_id) ? (average.get(l.student_id) ?? null) : null,
     marksOpen: open.has(l.student_id),
-    marksHere: hereOnly.has(l.student_id),
-    testsClosed: open.has(l.student_id) && closed.has(l.student_id),
+    marksHere: besideList(l.student_id) && tested.has(l.student_id),
+    testsClosed: open.has(l.student_id) && !comingUp.has(l.student_id) && closed.has(l.student_id),
   }));
   // A child with a test closed to the reader is in no third: the average would place them wrongly.
-  const bands = bandsOf(known.filter((c) => !c.repeating).map((c) => ({ ...c, marksOpen: c.marksOpen && !c.testsClosed })));
+  const bands = bandsOf(known.filter((_, i) => lines[i]!.this_year_class_level_id !== classId).map((c) => ({ ...c, marksOpen: c.marksOpen && !c.testsClosed })));
   const children = lines.map((l, i): NextYearChild => {
     const c = known[i]!;
     return {
@@ -464,12 +504,22 @@ export async function readClassList(actor: Reader, year: YearRow, from: YearRow,
 
 /**
  * Where a person who arranges a Class of next year finds the page from Home:
- * the year's name while there is a list for them to arrange, else null.
+ * the first year with a list for them to arrange, else null. Before a year
+ * begins, any Class of theirs; once it has, one whose places are not made.
  */
-export async function nextYearToArrange(actor: StaffActor): Promise<string | null> {
+export async function nextYearToArrange(actor: StaffActor): Promise<{ id: string; name: string } | null> {
   if (seesClasses(actor.role) || !can(actor, "pupils.place")) return null;
-  const { shown, onHome } = await readYears(actor);
-  if (!shown || !onHome) return null;
-  const seats = readData(await actor.supabase.rpc("next_year_seats", { p_session: shown.id })) ?? [];
-  return seats.length > 0 ? shown.name : null;
+  const { onHome, currentId } = await readYears(actor);
+  if (onHome.length === 0) return null;
+  const mine = await placesIn(actor);
+  for (const year of onHome) {
+    const seats = readData(await actor.supabase.rpc("next_year_seats", { p_session: year.id })) ?? [];
+    const classes = new Set(seats.filter((s) => mine.has(s.section_id)).map((s) => s.class_level_id));
+    if (year.id === currentId && classes.size > 0) {
+      const lists = readData(await actor.supabase.from("next_year_lists").select("class_level_id, status").eq("school_id", actor.schoolId).eq("session_id", year.id)) ?? [];
+      for (const l of lists) if (l.status === "done") classes.delete(l.class_level_id);
+    }
+    if (classes.size > 0) return { id: year.id, name: year.name };
+  }
+  return null;
 }

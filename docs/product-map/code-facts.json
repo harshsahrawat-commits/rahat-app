@@ -101093,7 +101093,18 @@
      "written": "/${school}/next-year/${classId}?session=${yearId}&marks=${c.studentId}",
      "via": "marksHere",
      "pattern": "/*/next-year/*",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:221",
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:220",
+     "from": "screen",
+     "targets": [
+      "/[school]/next-year/[classId]"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/next-year/${classId}?session=${yearId}&marks=${c.studentId}",
+     "via": "marksHere",
+     "pattern": "/*/next-year/*",
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:228",
      "from": "screen",
      "targets": [
       "/[school]/next-year/[classId]"
@@ -101104,7 +101115,7 @@
      "written": "/${school}/students/${c.studentId}#${CHILD_MARKS_ANCHOR}",
      "via": "marks",
      "pattern": "/*/students/*",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:225",
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:232",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -102094,7 +102105,7 @@
      "kind": "link",
      "written": "/${school}/next-year",
      "pattern": "/*/next-year",
-     "at": "app/[school]/next-year/page.tsx:65",
+     "at": "app/[school]/next-year/page.tsx:66",
      "from": "screen",
      "targets": [
       "/[school]/next-year"
@@ -102104,7 +102115,7 @@
      "kind": "link",
      "written": "/${school}/next-year/${c.id}?session=${shown.id}",
      "pattern": "/*/next-year/*",
-     "at": "app/[school]/next-year/page.tsx:85",
+     "at": "app/[school]/next-year/page.tsx:86",
      "from": "screen",
      "targets": [
       "/[school]/next-year/[classId]"
@@ -106171,7 +106182,7 @@
     },
     {
      "kind": "link",
-     "written": "/${school}/next-year",
+     "written": "/${school}/next-year?session=${arrangesNextYear.id}",
      "pattern": "/*/next-year",
      "at": "app/[school]/page.tsx:741",
      "from": "screen",

@@ -738,12 +738,12 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
             <p className="mt-4 text-text text-[18px] leading-[1.55]">
               {nextYear.home.before}
               <Link
-                href={`/${school}/next-year`}
+                href={`/${school}/next-year?session=${arrangesNextYear.id}`}
                 className="text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted"
               >
                 {nextYear.home.link}
               </Link>
-              {nextYear.home.after(arrangesNextYear)}
+              {nextYear.home.after(arrangesNextYear.name)}
             </p>
           ) : null}
           {admin ? (
