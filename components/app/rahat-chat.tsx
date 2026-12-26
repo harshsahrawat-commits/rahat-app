@@ -125,6 +125,11 @@ export function useRahatChat(endpoint: string, onChat?: (chatId: string | null) 
           window.location.assign(event.href);
           return true;
         }
+        // Rahat's own "Which Section?", with a button to each register (#1583).
+        if (event.type === "choice") {
+          update({ text: event.ask, links: event.links });
+          continue;
+        }
         if (event.type === "start") setChat(event.chatId);
         else if (event.type === "text") update((t) => ({ text: t.text + event.text, doing: null }));
         // What Rahat is doing while it reads: its own line for the lookup (doing.ts).

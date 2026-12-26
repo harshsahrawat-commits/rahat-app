@@ -111,6 +111,8 @@ describe("screenNeeds", () => {
     expect(screenNeeds("/notices")).toBe("writesNotices");
     expect(screenNeeds("/salaries")).toBe("looksAfterSalaries");
     expect(screenNeeds("/salaries/[month]/[staffId]")).toBe("looksAfterSalaries");
+    expect(screenNeeds("/transport")).toBe("keepsTransport");
+    expect(screenNeeds("/transport/buses/[busId]")).toBe("keepsTransport");
     expect(screenNeeds("/cover")).toBe("arrangesCover");
     // My pay is everyone's own.
     expect(screenNeeds("/pay")).toBeNull();
@@ -133,6 +135,7 @@ describe("reachesScreen", () => {
     writesNotices: false,
     looksAfterSalaries: false,
     keepsFees: false,
+    keepsTransport: false,
     arrangesCover: false,
     entersTimetable: false,
     followsBoard: false,
@@ -161,6 +164,7 @@ describe("who is offered Pin (audit F-035; Harsh, 5 December 2026: the office re
     writesNotices: true,
     looksAfterSalaries: false,
     keepsFees: false,
+    keepsTransport: false,
     arrangesCover: false,
     entersTimetable: false,
     followsBoard: false,
@@ -229,7 +233,8 @@ describe("the pages Quick links can name", () => {
     // staff member's page (the memory page plan, P2) is reached from People in the side menu, My details and
     // School set-up; Quick links has no way yet to name the person a pinned one is about, so it is not pinned.
     // One child's attendance is reached from an attendance line on that child's page and names the line (?line=),
-    // so, like the attendance letter, it is not pinned (Harsh, 16 December 2026).
+    // so, like the attendance letter, it is not pinned (Harsh, 16 December 2026). A bus's page is reached from
+    // Transport, which pins and lists every bus and route and opens the list of every change.
     expect(unpinnable).toEqual([
       "/",
       "/[...rest]",
@@ -251,6 +256,9 @@ describe("the pages Quick links can name", () => {
       "/staff/[staffId]",
       "/students/[studentId]/attendance",
       "/students/[studentId]/attendance-letter",
+      "/transport/buses/[busId]",
+      "/transport/changes",
+      "/transport/routes/[routeId]",
       "/workspace/[documentId]",
       "/your-time",
       "/your-time/messages/[requestId]",

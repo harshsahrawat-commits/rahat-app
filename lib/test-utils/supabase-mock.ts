@@ -44,6 +44,7 @@ type RpcCall = PromiseLike<{ data: unknown; error: unknown }> & {
   order: (column: string) => RpcCall;
   range: (from: number, to: number) => RpcCall;
   eq: (column: string, value: unknown) => RpcCall;
+  or: (filters: string) => RpcCall;
 };
 
 export type MockResult = { data?: unknown; error?: unknown; count?: number | null };
@@ -69,8 +70,9 @@ export type MockSupabase = {
   from: (table: string) => unknown;
   /** Postgres function call. Records under table key `rpc.<fn>` and resolves
    * from the response configured at the same key. No chaining — callers await
-   * it directly, or page it with `.order()` and `.range()` and filter its rows with
-   * `.eq()`, as the real client allows. */
+   * it directly, page it with `.order()` and `.range()`, filter its rows with
+   * `.eq()`, or narrow it with `.or()` (which the mock lets through unfiltered),
+   * as the real client allows. */
   rpc: (fn: string, args?: unknown) => RpcCall;
   /** Every recorded method call across all tables, in insertion order. */
   calls: CallRecord[];
@@ -202,6 +204,10 @@ export function createMockSupabase(
         order: () => builder,
         eq: (column: string, value: unknown) => {
           filters.push([column, value]);
+          return builder;
+        },
+        or: (filter: string) => {
+          calls.push({ table: key, method: "or", args: [filter] });
           return builder;
         },
         range: (from: number, to: number) => {

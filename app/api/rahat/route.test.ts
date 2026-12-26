@@ -113,6 +113,17 @@ describe("POST /api/rahat", () => {
     expect(mem.runs).toHaveLength(0);
   });
 
+  it("asks Sunita (teacher) \"Which Section?\" with a button to each of her attendance registers, with no model run (#1583)", async () => {
+    const links = [
+      { href: "/dev-school/sections/s-4a/attendance", title: "4-A register" },
+      { href: "/dev-school/sections/s-8b/attendance", title: "8-B register" },
+    ];
+    const pages: SocketDeps["pages"] = async () => ({ ask: "Which Section?", links });
+    const { model } = signedIn([{ text: "unused" }], { kind: "go", pages });
+    expect(await events(await POST(req({ school: "dev-school", words: "Rahat, open the register.", requestKey: KEY })))).toEqual([{ type: "choice", ask: "Which Section?", links }]);
+    expect(model.doStreamCalls).toHaveLength(0);
+  });
+
   it("refuses before anything runs: no question, too long, no request key, a chat that is not an id", async () => {
     signedIn([{ text: "unused" }]);
     const bad = [
