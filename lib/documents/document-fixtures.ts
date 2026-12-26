@@ -197,8 +197,9 @@ export const DOCUMENT_FIXTURES: DocumentFixture[] = [
     kind: "certificate",
     as: "word",
     expect: {
-      // The day struck off the rolls and the reason for leaving are the records the office keeps when it records the leaving (#749).
-      records: ["child.name", "child.mother", "child.father", "child.joined", "child.date_of_birth", "child.class", "attendance.school_days", "attendance.present", "card.date", "card.number", "child.admission_no", "child.left_on", "child.leaving_reason"],
+      // The day struck off the rolls and the reason for leaving are the records the office keeps when it records the leaving (#749);
+      // "Date of first admission in the school with Class" is the first admission's day and the Class it was into (#1873).
+      records: ["child.name", "child.mother", "child.father", "child.joined", "child.joined_class", "child.date_of_birth", "child.class", "attendance.school_days", "attendance.present", "card.date", "card.number", "child.admission_no", "child.left_on", "child.leaving_reason"],
       leftForAdmin: ["Nationality", "Scheduled Caste", "examination last taken", "failed", "promotion", "school dues", "fee concession", "NCC", "Games", "General conduct", "Date of application", "Any other remarks"],
       neverCopied: [],
       needs: { child: true, term: true },

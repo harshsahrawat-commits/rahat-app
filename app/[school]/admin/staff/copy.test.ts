@@ -174,11 +174,20 @@ describe("what the page pins", () => {
     );
     expect(copy.list.added("Asha Verma", "existing", true)).toMatch(/already had a Rahat sign-in/);
     expect(copy.list.added("Asha Verma", "none", false)).toBe("Added Asha Verma. This kind of account has no sign-in.");
+    // Ramesh (driver) is added before the school has his address (Harsh, 22 December 2026).
+    expect(copy.list.added("Ramesh Test", "later", false)).toBe("Added Ramesh Test. They can sign in once you add their email address, under Edit.");
     for (const signIn of ["created", "existing", "none"] as const) {
       for (const emailed of [true, false]) {
         expect(copy.list.added("Asha Verma", signIn, emailed)).toMatch(/sign-in/);
       }
     }
+  });
+
+  it("says what a save did to the sign-in of a driver or a marshal", () => {
+    expect(copy.list.busSignIn("created", true)).toBe("Their sign-in is ready, and we have emailed them how to sign in.");
+    expect(copy.list.busSignIn("created", false)).toBe("Their sign-in is ready; tell them to sign in with their email address.");
+    expect(copy.list.busSignIn("existing", true)).toBe("They already had a Rahat sign-in; it now opens their bus, and we have emailed them.");
+    expect(copy.list.busSignIn("taken", false)).toBe("They can no longer sign in to their bus.");
   });
 
   it("counts devices and people in the singular and the plural", () => {

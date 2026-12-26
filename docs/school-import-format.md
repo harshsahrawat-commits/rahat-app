@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-12-26 at 336cf02b
+verified: 2026-12-26 at 9f28bdc1
 ---
 
 # The school import format
@@ -349,7 +349,8 @@ F-246).
 - **`npm run school:signin -- <people file>`** gives the few people a test needs a sign-in, by the
   six-digit code the stack's Mailpit receives. The file names the school, the package's source
   and, for each person, an address, the package id of the member of staff, of the parent, or of
-  both (a teacher who is also a parent), and why they sign in. A parent's family is confirmed as
+  both (a teacher who is also a parent), and why they sign in. A driver or a marshal gets the
+  sign-in that opens their own bus alone (`docs/transport.md`). A parent's family is confirmed as
   if they had said "yes, this is my child". A person not loaded yet (a parent whose first child is
   admitted after the loading day) is listed and left out. Run again, it changes nothing.
   `scripts/nextgen/people.json` is NextGen's list: twelve staff and six families.

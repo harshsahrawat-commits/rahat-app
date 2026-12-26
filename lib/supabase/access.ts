@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
+import { isBusKind, type BusKind } from "@/lib/school/bus-kinds";
 import { codeStepDue, teamCodeTyped } from "./team-code-step";
 
 /**
@@ -103,6 +104,37 @@ export const mySchools = cache(async (): Promise<MySchool[]> => {
     leftOn: r.left_on,
     hasLeft: r.has_left,
   }));
+});
+
+/** A school the signed-in person is a driver or a marshal at, by a sign-in that opens their own bus alone. */
+export type MyBusSchool = MySchool & {
+  /** Rahat's key for their kind of account, which stands in for the role of an ordinary member of staff. */
+  role: BusKind;
+  /** Their own name on the school's staff record. */
+  fullName: string;
+};
+
+/**
+ * The schools the signed-in person is a driver or a marshal at (Harsh, 22
+ * December 2026; my_bus_schools(), migration 20261223130000). Their account
+ * is not in mySchools(): it opens their own bus and nothing else of the
+ * school, so no page asks for them by accident (docs/transport.md). A school
+ * they have left is in it too, for its farewell.
+ *
+ * [] when nobody is signed in, and for everyone else. A failed read THROWS
+ * (issue #33), like mySchools(). Cached per request, for the same reasons.
+ */
+export const myBusSchools = cache(async (): Promise<MyBusSchool[]> => {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return [];
+
+  const rows = readData(await supabase.rpc("my_bus_schools"));
+  return (rows ?? []).flatMap((r) =>
+    isBusKind(r.kind) ? [{ id: r.school_id, slug: r.slug, name: r.name, role: r.kind, fullName: r.full_name, leftOn: r.left_on, hasLeft: r.has_left }] : [],
+  );
 });
 
 /**

@@ -18,9 +18,14 @@ import { useCallback, useTransition } from "react";
 import { useRedrawNudge } from "@/app/[school]/admin/ui/useRedrawNudge";
 
 export function useRefreshPage(): () => void {
+  return useRefreshing()[1];
+}
+
+/** The same, with whether the page is being read again now. */
+export function useRefreshing(): [reading: boolean, refresh: () => void] {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   // The tap has already answered when the page is read again.
   useRedrawNudge(pending, true);
-  return useCallback(() => startTransition(() => router.refresh()), [router]);
+  return [pending, useCallback(() => startTransition(() => router.refresh()), [router])];
 }
