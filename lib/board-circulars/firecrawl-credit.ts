@@ -42,6 +42,9 @@ export type FirecrawlReading =
   | { kind: "read"; remaining: number; plan: number | null; periodEnds: string | null }
   | { kind: "unreadable"; reason: string };
 
+/** Firecrawl answered, but not with a number of credits. */
+const NO_BALANCE = "no balance";
+
 /** The account's credits left, or why they could not be read. */
 export async function readFirecrawlCredit(key: string, fetchFn: typeof fetch = fetch, timeoutMs = 10_000): Promise<FirecrawlReading> {
   try {
@@ -49,14 +52,16 @@ export async function readFirecrawlCredit(key: string, fetchFn: typeof fetch = f
     if (!res.ok) return { kind: "unreadable", reason: String(res.status) };
     const data = ((await res.json()) as { data?: Record<string, unknown> } | null)?.data;
     const remaining = data?.remainingCredits;
-    if (typeof remaining !== "number" || !Number.isFinite(remaining)) return { kind: "unreadable", reason: "no balance" };
+    if (typeof remaining !== "number" || !Number.isFinite(remaining)) return { kind: "unreadable", reason: NO_BALANCE };
     return {
       kind: "read",
       remaining,
       plan: typeof data?.planCredits === "number" ? data.planCredits : null,
       periodEnds: typeof data?.billingPeriodEnd === "string" ? data.billingPeriodEnd : null,
     };
-  } catch {
+  } catch (error) {
+    // An answer that is not JSON holds no balance either.
+    if (error instanceof SyntaxError) return { kind: "unreadable", reason: NO_BALANCE };
     // The error may name the request; only the fact of it is kept.
     return { kind: "unreadable", reason: "network" };
   }
@@ -95,8 +100,12 @@ export type FirecrawlCreditDeps = {
 /** The longest the run waits for the email: the parts after it still have work to do. */
 const SEND_MS = 15_000;
 
-/** Statuses that will repeat until someone acts. */
-const LASTING_REFUSALS = new Set(["401", "403", "404", "410"]);
+/**
+ * Whether the credit stays unreadable until someone acts: Firecrawl refused the
+ * request, or its answer no longer holds the number. A slow, busy or failing
+ * Firecrawl (408, 429, 5xx, no answer) passes by itself.
+ */
+const staysUnreadable = (reason: string) => reason === NO_BALANCE || (/^4\d\d$/.test(reason) && reason !== "408" && reason !== "429");
 
 const count = (n: number) => Math.floor(n).toLocaleString("en-US");
 
@@ -197,11 +206,12 @@ function warningFor(refused: FirecrawlRefusal | null, reading: FirecrawlReading)
     };
   }
   if (reading.kind === "unreadable") {
-    if (!LASTING_REFUSALS.has(reading.reason)) return null;
+    if (!staysUnreadable(reading.reason)) return null;
+    const why = reading.reason === NO_BALANCE ? "Firecrawl answered, but without the number of credits, so its answer may have changed" : `Firecrawl answered ${reading.reason}`;
     return {
       kind: "cannot_read",
       subject: "Rahat cannot read Firecrawl's credit",
-      text: `Rahat could not read how many Firecrawl credits are left (Firecrawl answered ${reading.reason}), so it cannot warn before the check of CBSE's page stops.`,
+      text: `Rahat could not read how many Firecrawl credits are left (${why}), so it cannot warn before the check of CBSE's page stops.`,
     };
   }
   if (!low) return null;

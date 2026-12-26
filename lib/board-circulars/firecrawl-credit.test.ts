@@ -99,6 +99,26 @@ describe("Warning Rahat's team about the credit for checking CBSE's page", () =>
     expect(passing.send).not.toHaveBeenCalled();
   });
 
+  it("When Firecrawl answers without saying how many credits are left, the team is told that day, and told Firecrawl's answer has changed", async () => {
+    const d = deps({ kind: "unreadable", reason: "no balance" });
+    const watch = await runFirecrawlCreditWatch(fakeDb().db, d.all);
+    expect(watch).toMatchObject({ unreadable: "no balance", emailed: "cannot_read" });
+    const email = d.send.mock.calls[0]![0];
+    expect(email.subject).toBe("Rahat cannot read Firecrawl's credit");
+    expect(email.text).toContain("Firecrawl answered, but without the number of credits");
+    expect(email.text).not.toContain("no balance");
+
+    const later = deps({ kind: "unreadable", reason: "no balance" }, { now: at(6) });
+    await runFirecrawlCreditWatch(fakeDb([watch]).db, later.all);
+    expect(later.send).not.toHaveBeenCalled();
+  });
+
+  it("Any refusal that will repeat is told, and a busy or failing Firecrawl is only tried again the next hour", async () => {
+    const emailedFor = async (reason: string) => (await runFirecrawlCreditWatch(fakeDb().db, deps({ kind: "unreadable", reason }).all)).emailed;
+    for (const reason of ["400", "401", "402", "403", "404", "410", "422"]) expect(await emailedFor(reason), reason).toBe("cannot_read");
+    for (const reason of ["408", "429", "500", "503", "network"]) expect(await emailedFor(reason), reason).toBeNull();
+  });
+
   it("An email that did not go is tried again the next hour, still saying the morning's check was refused", async () => {
     const d = deps(left(0), { refusal: NO_CREDIT });
     d.send.mockResolvedValueOnce({ ok: false, skipped: false, error: "network" });
@@ -207,6 +227,8 @@ describe("Reading Firecrawl's credit", () => {
   it("Says why it could not be read, and never throws", async () => {
     expect(await readFirecrawlCredit("k", answering(403, {}))).toEqual({ kind: "unreadable", reason: "403" });
     expect(await readFirecrawlCredit("k", answering(200, { success: true, data: {} }))).toEqual({ kind: "unreadable", reason: "no balance" });
+    const page = vi.fn(async () => new Response("<html>", { status: 200 })) as unknown as typeof fetch;
+    expect(await readFirecrawlCredit("k", page)).toEqual({ kind: "unreadable", reason: "no balance" });
     expect(await readFirecrawlCredit("k", vi.fn(async () => Promise.reject(new Error("down"))) as unknown as typeof fetch)).toEqual({ kind: "unreadable", reason: "network" });
   });
 

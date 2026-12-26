@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the five document buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac and the repository public by day)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-12-23 at 07e9da8
+verified: 2026-12-26 at 2db3329
 ---
 
 # Operations
@@ -858,7 +858,7 @@ Each kind goes at most once an India day, in fixed words and the ID of the Anthr
 - **The key was refused** (401): "CBSE's page could not be checked: Firecrawl refused Rahat's key".
 - **The request was refused** (403, which Firecrawl also gives for a site or a feature it does not allow): "CBSE's page could not be checked: Firecrawl refused the request".
 - **The check was refused for want of credit** (402): "CBSE's page could not be checked: Firecrawl refused for want of credit". The email gives Firecrawl's own count beside it and never calls the account empty while credits are left, because a limit on the key can refuse too.
-- **The credit cannot be read** and will not be until someone acts (401, 403, 404 or 410): "Rahat cannot read Firecrawl's credit".
+- **The credit cannot be read** and will not be until someone acts (Firecrawl refuses the request with any 4xx but 408 and 429, or answers without the number of credits): "Rahat cannot read Firecrawl's credit".
 - **Credit is low**, under a quarter of the plan's credits and never warned later than 100 credits: "Credit for checking CBSE's page is low".
 
 The run's summary keeps `firecrawlCredit`: `remaining`, `plan` and `periodEnds` as Firecrawl gives them, how CBSE's page or a circular's PDF was `refused`, with Firecrawl's own words for it (`said`, 200 letters at most, also in the email), why the credit was `unreadable`, and what was `emailed`. The clock's answer carries only `checked`, `remaining` and `emailed`. Firecrawl gives one total, so a month's credits and a one-time grant are told apart only on its Usage page. When only a circular's PDF was refused, the subject starts "A CBSE circular could not be fetched". The run saves this as soon as it is known, and an email that did not go, or a reading that failed in passing, is tried again the next hour.
