@@ -11,6 +11,9 @@
  * book typed in weeks after it was given is told too. The due day and how late
  * a book is are the database's (library_child_books()), never worked out here.
  *
+ * A line's key holds the day its return date was set, never the due day, which
+ * moves by itself when the school closes that day: a cleared line stays cleared.
+ *
  * Pure: no Supabase, no React.
  */
 
@@ -47,10 +50,10 @@ export function libraryItems(child: { id: string; fullName: string }, books: rea
     .map((b) => {
       const news =
         b.daysLate >= WEEK_LATE
-          ? { key: `week-late:${b.due}`, what: LIBRARY_ITEM_COPY.weekLate(child.fullName, b.title), day: addDays(b.due, WEEK_LATE) }
+          ? { key: `week-late:${b.dueSet}`, what: LIBRARY_ITEM_COPY.weekLate(child.fullName, b.title), day: addDays(b.due, WEEK_LATE) }
           : b.daysLate > 0
-            ? { key: `late:${b.due}`, what: LIBRARY_ITEM_COPY.late(child.fullName, b.title), day: addDays(b.due, 1) }
-            : { key: `given:${b.due}`, what: b.dueSet > b.typed ? LIBRARY_ITEM_COPY.newDate(child.fullName, b.title) : LIBRARY_ITEM_COPY.given(child.fullName, b.title), day: b.dueSet };
+            ? { key: `late:${b.dueSet}`, what: LIBRARY_ITEM_COPY.late(child.fullName, b.title), day: addDays(b.due, 1) }
+            : { key: `given:${b.dueSet}`, what: b.dueSet > b.typed ? LIBRARY_ITEM_COPY.newDate(child.fullName, b.title) : LIBRARY_ITEM_COPY.given(child.fullName, b.title), day: b.dueSet };
       return { ...news, detail: b.daysLate > 0 ? LIBRARY_ITEM_COPY.wasDue(b.due, b.lateFee, b.feeSoFar) : LIBRARY_ITEM_COPY.returnBy(b.due, b.lateFee, b.feeSoFar), day: news.day < b.typed ? b.typed : news.day, id: b.id };
     })
     .filter((n) => n.day >= first)

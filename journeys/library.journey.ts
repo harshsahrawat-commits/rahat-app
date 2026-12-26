@@ -71,6 +71,8 @@ test("27. A library book from the school's sheet to the child and back: Anita se
     await expect(pooja.getByRole("heading", { level: 1, name: "Aarav Test" })).toBeVisible();
     const lines = pooja.getByRole("region", { name: "For your information" }).getByRole("listitem").filter({ hasText: TITLE });
     await expect(lines.filter({ hasText: "Aarav Test borrowed" })).toContainText(`Return it by ${dueNow}. After that the late fee is ₹10 a day, at most ₹100.`);
+    // Typed in today, so told today, however long ago it was given.
+    await expect(lines.filter({ hasText: "is still out, a week late" })).toContainText(`It was due on ${dueOld}.`);
   });
 
   await step("Step 5: Anita renews the first book for longer, and Pooja's Home says the new return date", async () => {
@@ -102,7 +104,7 @@ test("27. A library book from the school's sheet to the child and back: Anita se
 
   // Tarun (teacher; Class teacher of 4-A).
   const tarun = await cast.as("tarun");
-  await step("Step 7: Tarun sees the same two books on Aarav's page", async () => {
+  await step("Step 7: Tarun sees the same two books on Aarav's page, and no money, which is between the family and the library", async () => {
     await tarun.goto(`${SCHOOL}/students`);
     const find = tarun.getByRole("search").filter({ has: tarun.getByRole("searchbox", { name: "Find child" }) });
     await find.getByRole("searchbox", { name: "Find child" }).fill("Aarav");
@@ -111,6 +113,7 @@ test("27. A library book from the school's sheet to the child and back: Anita se
     const onPage = tarun.getByRole("region", { name: "Library books" }).getByRole("listitem");
     await expect(onPage.filter({ hasText: now })).toContainText(dueNow);
     await expect(onPage.filter({ hasText: old })).toContainText(/\d+ days late/);
+    await expect(tarun.getByRole("region", { name: "Library books" })).not.toContainText(/₹|fee/i);
   });
 
   const back = async () => {
@@ -118,7 +121,7 @@ test("27. A library book from the school's sheet to the child and back: Anita se
     await expect(pooja.getByRole("region", { name: "Aarav Test" })).toBeVisible();
     await expect(pooja.getByText("One moment.")).toHaveCount(0);
   };
-  await step("Step 8: Anita takes one back and marks the other lost, and Pooja sees no book out but the lost one's MRP, ₹199, to pay", async () => {
+  await step("Step 8: Anita takes one back and marks the other lost, and Pooja sees no book out but the lost one's MRP, ₹199, to pay with the school fees", async () => {
     await anita.goto(`${SCHOOL}/library?find=${now}`);
     await anita.getByRole("region", { name: TITLE }).getByRole("button", { name: `Return ${TITLE} from Aarav Test` }).click();
     await expect(anita.getByRole("status").filter({ hasText: `${TITLE} is back.` })).toBeVisible();
@@ -135,6 +138,8 @@ test("27. A library book from the school's sheet to the child and back: Anita se
     await expect(pooja.getByRole("heading", { name: "To pay" })).toBeVisible();
     await expect(books.filter({ hasText: TITLE })).toContainText(/Lost on .*, to be paid at its MRP/);
     await expect(books.filter({ hasText: TITLE })).toContainText("₹199");
+    // The sample school keeps its fees in Rahat, so Fees collects it (docs/library.md, part 6).
+    await expect(books.filter({ hasText: TITLE })).toContainText("Pay it with the school fees.");
   });
 
   await step("Step 9: the lost book turns up, Anita marks it found, and Pooja has nothing to pay for it", async () => {
