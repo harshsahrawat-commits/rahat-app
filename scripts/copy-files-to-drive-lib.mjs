@@ -15,6 +15,8 @@ import { copyStandsForFile } from "./wipe-school-data-lib.mjs";
 /** The same five buckets the clock's copy keeps (lib/file-copy/buckets.ts); the test compares the lists. */
 export const BUCKETS = Object.freeze(["documents", "admission-documents", "school-guides", "workspace-files", "board-circulars"]);
 export const PARTIAL_SUFFIX = ".partial";
+/** Where files come up before Rahat has checked them (lib/documents/rules.ts; the test compares the two): never copied. */
+export const ARRIVING = "arriving";
 
 export class DriveRefusal extends Error {
   constructor(message) {
@@ -61,7 +63,7 @@ export function destinationFor(folder, bucket, key) {
 }
 
 /**
- * Every file in a bucket, walking folders because Storage lists one level at a time.
+ * Every file in a bucket but those that have only come up, walking folders because Storage lists one level at a time.
  * @param {{ storage: { from(bucket: string): { list(prefix: string, options: object): Promise<{ data: any[] | null, error: { message: string } | null }> } } }} supabase
  * @param {string} bucket
  * @param {string} prefix
@@ -75,6 +77,7 @@ export async function listBucket(supabase, bucket, prefix = "") {
     if (error || !data) throw new Error("a listing could not be read");
     for (const entry of data) {
       const full = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (full === ARRIVING) continue;
       if (entry.id === null || entry.id === undefined) found.push(...(await listBucket(supabase, bucket, full)));
       else found.push({ name: full, size: entry.metadata?.size });
     }
