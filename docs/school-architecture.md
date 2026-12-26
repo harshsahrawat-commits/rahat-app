@@ -841,8 +841,9 @@ in.
   house's** (the owner, 22 December 2026; `house_points`, migration
   `20261224020000`). The admin writes
   what the houses earned or lost at one event together, for today or an earlier
-  day of the year, with a line saying what for; a save sent twice counts once,
-  and points written by mistake are taken back, stay on record and no longer
+  day of the year, with a line saying what for; a save sent twice counts once
+  (one changed after a lost answer is refused, and the page empties the boxes of
+  the houses that have their points already), and points written by mistake are taken back, stay on record and no longer
   count. A total is that of the session the admin has made the current one, so
   it begins again with that change, not by itself on 1 April. The principal
   sees every house's total and changes none: what each was for, giving points

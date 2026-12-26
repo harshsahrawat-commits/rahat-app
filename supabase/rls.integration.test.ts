@@ -70536,6 +70536,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           };
           for (const [what, params] of Object.entries(changed)) expect(await hintFrom(GIVE, params), what).toBe("house_points_saved");
           expect(await totals()).toEqual({ Udaigiri: 20, Nilgiri: 10 });
+          // What the refused save asks for, to empty the boxes of the houses that have their points: this school's alone.
+          const kept = async () =>
+            (await client.query<{ group_id: string }>("select group_id from house_points where request_key = $1 and taken_back_at is null", [key])).rows.map((r) => r.group_id).sort();
+          expect(await kept()).toEqual([w.udaigiri, w.nilgiri].sort());
           // Nilgiri closes; the same save still has its first answer.
           await client.query("update student_groups set closed_on = current_date where id = $1", [w.nilgiri]);
           expect(await save()).toBe(2);
@@ -70544,6 +70548,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // Taken back since, the 20 no longer counts, so the same save is not told that it was kept.
           await client.query(TAKE_BACK, [await lastEntry(w.udaigiri, 20)]);
           expect(await hintFrom(GIVE, await quiz([[w.udaigiri, 20], [w.nilgiri, 10]]))).toBe("house_points_saved");
+          expect(await kept()).toEqual([w.nilgiri]);
           expect(await totals()).toEqual({ Udaigiri: 25 });
         });
       });
