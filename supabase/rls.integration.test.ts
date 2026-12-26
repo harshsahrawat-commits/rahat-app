@@ -35111,7 +35111,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
        * Aarav's TC (s.stuPriA, 3-A) waits for Mrs Sharma (TPRI), Class teacher of 3-A, then the office.
        * Her last day was the day before yesterday; Mr Rao (TSEC) is 3-A's Class teacher from the day after it.
        */
-      const setUp = async (as: (uid: string | null) => Promise<void>, o: { next?: boolean; role?: string; principal?: boolean } = {}) => {
+      const setUp = async (as: (uid: string | null) => Promise<void>, o: { next?: boolean; role?: string; principal?: boolean; letter?: boolean } = {}) => {
         await as(null);
         await prefix();
         const sharma = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [TPRI, S1])).id;
@@ -35124,7 +35124,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           [S1, sharma, s.secPriA],
         );
         await as(P1);
-        const issue = await startIssue();
+        // A letter names no child; Mrs Sharma's place on it then passes to the admin.
+        const issue = await startIssue(o.letter ? { kind: "letter", student: null, title: "Letter to the district" } : {});
         const signing = one(
           await client.query<{ id: string }>(SEND_SIGN, [
             issue.id,
@@ -35239,6 +35240,52 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await listed(P1, "signings_waiting_for_me")).toEqual([]);
           await joins(P1, 0);
           expect(await listed(P1, "signings_waiting_for_me")).toEqual(["complete"]);
+        });
+      }, testLimit(30000));
+
+      // A document that names no child is not a child's record: it stays in
+      // their lists and open to them before their joining day (#1580, part 71's
+      // second reading of #1937).
+      it("while the school moves the office clerk's and the issuer's joining days five days on, a letter that names no child stays in the issuer's news that Mrs Sharma's place passed, in the office clerk's turn to sign it and in the issuer's tap to complete it, and each of them can still open it", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, { letter: true });
+          const listed = async (uid: string, fn: "signings_waiting_for_me" | "signings_passed_for_me") => {
+            await as(uid);
+            const rows = (await client.query<{ w: string }>(`select waiting_for as w from ${fn}($1) where signing_id = $2`, [S1, w.signing])).rows.map((r) => r.w);
+            await as(null);
+            return rows;
+          };
+          const opens = async (uid: string) => {
+            await as(uid);
+            const r = one(await client.query<{ r: boolean }>("select signing_reaches_me($1) as r", [w.signing])).r;
+            await as(null);
+            return r;
+          };
+          const joins = (uid: string, days: number) =>
+            client.query(`update staff set joined_on = ${TODAYD} + $2::int where user_id = $1 and school_id = $3`, [uid, days, S1]);
+          await joins(P1, 5);
+          expect(await listed(P1, "signings_passed_for_me")).toEqual(["passed"]);
+          expect(await opens(P1)).toBe(true);
+          await joins(P1, 0);
+          // The admin signs in Mrs Sharma's place; then it is the office clerk's turn.
+          const second = one(await client.query<{ id: string }>("select id from document_signers where signing_id = $1 and position = 2", [w.signing])).id;
+          await asServer();
+          await client.query(RECORD, [await codeFor(ADM, w.first, null), "School admin", "I sign this letter.", null, null, await serverFile()]);
+          await as(null);
+          await joins(OFF, 5);
+          expect(await listed(OFF, "signings_waiting_for_me")).toEqual(["sign"]);
+          expect(await opens(OFF)).toBe(true);
+          await joins(OFF, 0);
+          // The office clerk signs; it then waits for the issuer's tap.
+          await asServer();
+          const allIn = one(
+            await client.query<{ all_in: boolean }>(RECORD, [await codeFor(OFF, second, null), "R. Mehta", "I have checked this letter.", null, null, await serverFile()]),
+          ).all_in;
+          expect(allIn).toBe(true);
+          await as(null);
+          await joins(P1, 5);
+          expect(await listed(P1, "signings_waiting_for_me")).toEqual(["complete"]);
+          expect(await opens(P1)).toBe(true);
         });
       }, testLimit(30000));
 
