@@ -89,7 +89,11 @@
  * family_changes_to_tell_me(); the families-own-details plan, Q1 a). And, for the admin and the principal, each
  * change someone else made to the school's UPI and bank details, what it was
  * and what it became (lib/fees/ways-changes.ts, read in
- * lib/fees/ways-changes-read.ts; docs/fees.md, part 5). Remarks add theirs
+ * lib/fees/ways-changes-read.ts; docs/fees.md, part 5). And, for
+ * whoever keeps transport, the principal and a child's Class teacher, each
+ * change to the bus, the stop or the time a child rides, one item for a day
+ * however many children it touched (lib/waiting/bus-change-item.ts, read in
+ * lib/transport/ride-news.ts; docs/transport.md, part 3). Remarks add theirs
  * in a later pull request.
  * The items the person cleared are left out.
  *
@@ -155,6 +159,8 @@ import { familyChangeItems } from "@/lib/waiting/family-change-item";
 import { waysChangeItem } from "@/lib/fees/ways-changes";
 import { readWaysChanges } from "@/lib/fees/ways-changes-read";
 import { isAdminRole } from "@/lib/roles";
+import { staffBusItems } from "@/lib/waiting/bus-change-item";
+import { busNews } from "@/lib/transport/ride-news";
 
 export type StaffInformation = {
   /** Where the "New" tags start: the end of the person's previous visit, or null before one has ended. */
@@ -174,7 +180,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const today = todayInIndia();
 
   const since = `${addDays(today, -(INFO_DAYS - 1))}T00:00:00+05:30`;
-  const [visit, children, coming, movedOut, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, payCorrections, covers, leave, handedOver, shortened, classLeaves, testLeaves, shortage, deadlinesClosed, circulars, leavers, familyChanges, collectedEarly, waysChanged] = await Promise.all([
+  const [visit, children, coming, movedOut, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, payCorrections, covers, leave, handedOver, shortened, classLeaves, testLeaves, shortage, deadlinesClosed, circulars, leavers, familyChanges, collectedEarly, waysChanged, buses] = await Promise.all([
     supabase.rpc("note_visit", { p_school_id: schoolId }),
     readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     schoolCalendars(schoolId).then((calendars) => readComingToMyClass(supabase, { schoolId, staffId: actor.staffId, today, calendars })),
@@ -222,6 +228,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     (isAdminRole(actor.role) ? Promise.resolve(true) : isThePrincipal(actor)).then((told) =>
       told ? readWaysChanges(actor, { since, notBy: actor.userId, limit: 50 }) : [],
     ),
+    busNews(actor, since),
   ]);
   const newSince = readData(visit) ?? null;
   // A teaching group closed under a meeting the person organises (C4): only their own meetings' groups are read.
@@ -267,6 +274,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     ...leavers.map((n) => noticeConfirmedInfoItem(slug, n)),
     ...familyChangeItems(slug, schoolId, familyChanges ?? []),
     ...waysChanged.flatMap((c) => waysChangeItem(slug, c) ?? []),
+    ...staffBusItems(slug, buses.changes, buses.names),
     // A note stays 30 days from the closure, as every item does, while the deadline is still to come.
     ...deadlinesClosed.filter((n) => Date.parse(n.closure.since) >= Date.parse(since)).map((n) => noticeNoteItem(slug, n)),
     // A note stays 30 days from the group's closing, while the meeting still has a day to come after it.

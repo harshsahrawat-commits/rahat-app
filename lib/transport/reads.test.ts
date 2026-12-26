@@ -9,7 +9,7 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
 const { mockStaffForPage } = vi.hoisted(() => ({ mockStaffForPage: vi.fn() }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForPage: mockStaffForPage }));
 
-import { keepsTransportAt, readBuses, readBusStaff, readChanges, readChildNames, readRoutes, readStops, transportForPage } from "./reads";
+import { keepsTransportAt, readBuses, readBusStaff, readChanges, readChildNames, readChildren, readChildRides, readInEmergency, readPlaces, readRoutes, readRoutesWithStops, transportForPage } from "./reads";
 
 const SCHOOL = "11111111-1111-1111-1111-111111111111";
 const OTHER = "22222222-2222-2222-2222-222222222222";
@@ -131,9 +131,18 @@ describe("the school's routes and their stops", () => {
     });
   });
 
+  /** The stops are read twice, once for how many each route has. */
+  const twice = (answer: { data: unknown[] }) => {
+    let asked = 0;
+    return () => (asked++ < 2 ? answer : { data: [] });
+  };
+  const everything = () => ({ "bus_routes.select": routes, "bus_route_buses.select": once(runs), "bus_stops.select": twice(stops), "bus_stop_times.select": once(times) });
+
   it("a stop says when the bus is there on the way to school and on the way home", async () => {
-    const [stop] = await readStops(actorWith({ "bus_stops.select": stops, "bus_stop_times.select": times }), ROUTE, TODAY);
-    expect([stop.name, stop.times.to_school.now.value, stop.times.to_home.now.value]).toEqual(["Sector 21 market", "07:05", "14:35"]);
+    const [route] = await readRoutesWithStops(actorWith(everything()), TODAY);
+    expect(route!.route.name).toBe("Rohini Sector 21");
+    const [stop] = route!.stops;
+    expect([stop!.name, stop!.times.to_school.now.value, stop!.times.to_home.now.value]).toEqual(["Sector 21 market", "07:05", "14:35"]);
   });
 
   it("routes, stops or times that could not be read are an error, never a school with none", async () => {
@@ -141,21 +150,113 @@ describe("the school's routes and their stops", () => {
     for (const table of ["bus_routes.select", "bus_route_buses.select", "bus_stops.select"]) {
       await expect(readRoutes(actorWith({ ...all(), [table]: down }), TODAY), table).rejects.toThrow();
     }
-    await expect(readStops(actorWith({ "bus_stops.select": down }), ROUTE, TODAY)).rejects.toThrow();
-    await expect(readStops(actorWith({ "bus_stops.select": stops, "bus_stop_times.select": down }), ROUTE, TODAY)).rejects.toThrow();
+    for (const table of ["bus_routes.select", "bus_route_buses.select", "bus_stops.select", "bus_stop_times.select"]) {
+      await expect(readRoutesWithStops(actorWith({ ...everything(), [table]: down }), TODAY), table).rejects.toThrow();
+    }
   });
 
   it("a route lists its own stops alone, and none that was removed", async () => {
-    const actor = actorWith({ "bus_stops.select": stops, "bus_stop_times.select": times });
-    await readStops(actor, ROUTE, TODAY);
-    const asked = actor.mock.callsFor("bus_stops").filter((c) => c.method !== "select").map((c) => [c.method, ...c.args]);
-    expect(asked).toEqual([["eq", "school_id", SCHOOL], ["eq", "route_id", ROUTE], ["is", "removed_at", null]]);
+    // Two reads of the stops: one counts them for the cards, one names them.
+    const two = { data: [{ id: "market", route_id: ROUTE, name: "Sector 21 market" }, { id: "gate", route_id: "pitampura", name: "Temple gate" }] };
+    const actor = actorWith({ ...everything(), "bus_stops.select": (chain) => ((chain.find((c) => c.method === "range")?.args[0] ?? 0) === 0 ? two : { data: [] }) });
+    const [route] = await readRoutesWithStops(actor, TODAY);
+    expect(route!.stops.map((s) => s.name)).toEqual(["Sector 21 market"]);
+    const asked = (method: string) => actor.mock.callsFor("bus_stops").filter((c) => c.method === method).map((c) => c.args);
+    expect(asked("is")).toHaveLength(asked("select").length);
+    for (const of of asked("is")) expect(of).toEqual(["removed_at", null]);
+    for (const of of asked("eq")) expect(of).toEqual(["school_id", SCHOOL]);
   });
 
   it("a removed route or stop is never asked for", async () => {
     const actor = actorWith({ "bus_routes.select": routes, "bus_route_buses.select": once(runs), "bus_stops.select": once(stops) });
     await readRoutes(actor, TODAY);
     for (const table of ["bus_routes", "bus_stops"]) expect(actor.mock.callsFor(table), table).toContainEqual({ table, method: "is", args: ["removed_at", null] });
+  });
+});
+
+describe("the children on the buses", () => {
+  const down = { error: { message: "down" } };
+  const row = (n: number) => ({ id: `place${n}`, student_id: `child${n}`, stop_id: "market", trip: "to_school", valid_from: "2026-07-01", valid_to: null });
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => `child${i}`);
+
+  it("the places of a route's children are read for its stops, today's and those to come", async () => {
+    let asked = 0;
+    const actor = actorWith({ "bus_places.select": () => (asked++ === 0 ? { data: [row(1)] } : { data: [] }) });
+    expect(await readPlaces(actor, { stops: ["market", "metro"] }, TODAY)).toEqual([{ studentId: "child1", stopId: "market", trip: "to_school", from: "2026-07-01", to: null }]);
+    const calls = actor.mock.callsFor("bus_places");
+    expect(calls).toContainEqual({ table: "bus_places", method: "in", args: ["stop_id", ["market", "metro"]] });
+    expect(calls).toContainEqual({ table: "bus_places", method: "or", args: [`valid_to.is.null,valid_to.gte.${TODAY}`] });
+    // No stops, so no children, and nothing to ask.
+    expect(await readPlaces(actorWith({ "bus_places.select": down }), { stops: [] }, TODAY)).toEqual([]);
+  });
+
+  it("many children are asked for fifty at a time, so the address never grows too long (#442)", async () => {
+    const actor = actorWith({ "bus_places.select": { data: [] } });
+    await readPlaces(actor, { children: ids(120) }, TODAY);
+    const asked = actor.mock.callsFor("bus_places").filter((c) => c.method === "in").map((c) => (c.args[1] as string[]).length);
+    expect(asked.sort((a, b) => b - a)).toEqual([50, 50, 20]);
+  });
+
+  it("a child who is not of this school is not in the answer, so the child's page is not found", async () => {
+    const actor = actorWith({ "students.select": { data: [] }, "enrollments.select": { data: [] } });
+    expect((await readChildren(actor, ["child1"], TODAY)).has("child1")).toBe(false);
+    expect(actor.mock.callsFor("students")).toContainEqual({ table: "students", method: "eq", args: ["school_id", SCHOOL] });
+  });
+
+  it("around the new school year a child is in the Section of the day: 6-B up to 31 March, 7-B from 1 April", async () => {
+    // The database answers the places that have begun; an open one lasts at most to its school year's last day (enrollments_guard()).
+    const stint = (id: string, name: string, level: string, from: string, ends: string) => ({
+      student_id: id, valid_from: from, valid_to: null,
+      sections: { name, class_levels: { name: `Class ${level}`, short_name: level }, academic_sessions: { ends_on: ends } },
+    });
+    const all = [
+      stint("aarav", "B", "7", "2027-04-01", "2028-03-31"),
+      stint("aarav", "B", "6", "2026-04-01", "2027-03-31"),
+      // Diya has no place for the new year yet.
+      stint("diya", "A", "4", "2026-04-01", "2027-03-31"),
+    ];
+    const on = async (day: string) => {
+      const actor = actorWith({
+        "students.select": { data: [{ id: "aarav", full_name: "Aarav Sharma" }, { id: "diya", full_name: "Diya Nair" }] },
+        "enrollments.select": { data: all.filter((p) => p.valid_from <= day) },
+      });
+      const children = await readChildren(actor, ["aarav", "diya"], day);
+      return [children.get("aarav")!.section, children.get("diya")!.section];
+    };
+    expect(await on("2027-03-31")).toEqual(["6-B", "4-A"]);
+    expect(await on("2027-04-01")).toEqual(["7-B", null]);
+    expect(await on("2027-04-05")).toEqual(["7-B", null]);
+  });
+
+  it("check 2: Aarav's page says what his family is told: no bus up to 3 January, and Bus 4 at 7:05 from the 4th", async () => {
+    const actor = actorWith({ "rpc.child_bus": { data: [{ trip: "to_school", bus: "Bus 4", stop: "Sector 21 market", at: "07:05:00", valid_from: "2027-01-04", valid_to: null }] } });
+    const rides = await readChildRides(actor, "child1", TODAY);
+    expect(rides.to_school).toEqual({
+      now: { from: TODAY, to: "2027-01-03", value: null },
+      next: [{ from: "2027-01-04", to: null, value: { bus: "Bus 4", stop: "Sector 21 market", at: "07:05" } }],
+    });
+    expect(rides.to_home).toEqual({ now: { from: TODAY, to: null, value: null }, next: [] });
+    expect(actor.mock.callsFor("rpc.child_bus")[0]!.args[0]).toEqual({ p_school: SCHOOL, p_student: "child1" });
+  });
+
+  it("the Bus list has each child's blood group and the family's main contact, and nothing else of the emergency box", async () => {
+    const boxes: Record<string, unknown[]> = {
+      aarav: [{ blood_group: "B+", conditions: "Asthma", allergies: "Peanuts", medicines: "Inhaler", contact_name: "Sunita Verma", contact_relation: "mother", contact_phone: "98100 00000", emergency_contacts: [] }],
+      diya: [{ blood_group: null, conditions: null, allergies: null, medicines: null, contact_name: null, contact_relation: null, contact_phone: null, emergency_contacts: [] }],
+    };
+    const actor = actorWith({ "rpc.child_emergency_card": ([call]) => ({ data: boxes[(call!.args[0] as { p_student: string }).p_student] }) });
+    const read = await readInEmergency(actor, ["aarav", "diya"]);
+    expect(read.get("aarav")).toEqual({ bloodGroup: "B+", contact: "Sunita Verma (mother)", phone: "98100 00000" });
+    expect(read.get("diya")).toEqual({ bloodGroup: null, contact: null, phone: null });
+  });
+
+  it("places, children or a child's bus that could not be read are an error, never a child on no bus", async () => {
+    await expect(readPlaces(actorWith({ "bus_places.select": down }), { children: ["child1"] }, TODAY)).rejects.toThrow();
+    await expect(readChildren(actorWith({ "students.select": down, "enrollments.select": { data: [] } }), ["child1"], TODAY)).rejects.toThrow();
+    await expect(readChildren(actorWith({ "students.select": { data: [] }, "enrollments.select": down }), ["child1"], TODAY)).rejects.toThrow();
+    await expect(readChildRides(actorWith({ "rpc.child_bus": down }), "child1", TODAY)).rejects.toThrow();
+    // A blank blood group on paper would read as "not given".
+    await expect(readInEmergency(actorWith({ "rpc.child_emergency_card": down }), ["child1"])).rejects.toThrow();
   });
 });
 
