@@ -54,6 +54,12 @@ describe("what a place in a department lets a person see, on the Departments pag
     expect(staff).toMatchObject([{ id: "dev", name: "Mr Dev", signsIn: true, takenAway: ["transport.manage"] }]);
   });
 
+  it("shows a driver as someone who signs in to their own bus only, so never to the department's work", async () => {
+    const { departments, staff } = await page({ "staff_kinds.select": { data: [{ id: "teacher", no_sign_in: true, built_in_key: "driver" }] } });
+    expect(departments[1]!.members[0]).toMatchObject({ signsIn: false, ownBus: true });
+    expect(staff[0]).toMatchObject({ signsIn: false, ownBus: true });
+  });
+
   it("shows its error when Rahat cannot read whether the school uses transport, never a department that looks to give nothing", async () => {
     await expect(page({ "rpc.transport_on": { data: null, error: { message: "down" } } })).rejects.toThrow();
   });

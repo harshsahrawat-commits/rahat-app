@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance, Medical or Transport carries with its per-person untick, the Office's work that everyone in it does, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "Not received" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-26 at 62c64c89
+verified: 2026-12-26 at 35c60623
 ---
 # Departments
 
@@ -223,8 +223,8 @@ Three things the count is careful about:
 
 - **Only someone who can sign in counts** (#901, the owner's answer "a" of
   21 November 2026; migration `20261121180000`). A member on a kind of
-  account with no sign-in (a driver) is in the department but keeps nobody's
-  work moving, so `department_first_empty_day()` leaves them out, as the
+  account with no sign-in, or with a sign-in to their own bus alone (a
+  driver), is in the department but keeps nobody's work moving, so `department_first_empty_day()` leaves them out, as the
   page's `staffsOn()` does. Someone not invited yet still counts: their kind
   signs in, and the admin can invite them. Moving someone to a kind with no
   sign-in, or making a kind one with no sign-in, is refused like a last day
@@ -922,7 +922,10 @@ for you"; [documents](documents.md)), and
 December" for each child whose first place at the school begins in the next
 seven days ("tomorrow" for the next day), opening the record, read page by
 page so the week before a session, when every promotion starts too, is read
-whole. Only what
+whole. An admin who is in the Office reads the same applications and
+certificates as the clerk beside them (#1867), and every certificate rather
+than eight, because "Waiting for you" asks the admin for that work only while
+nobody else in the Office can do it. Only what
 reached the office is counted: a parent's simple question is answered by
 Rahat from what the parent can already see and never becomes a message (the
 owner, 2 December 2026). Everything is read under the person's own sign-in.

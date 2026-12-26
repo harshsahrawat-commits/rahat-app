@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { mySchools, onTeamList, teamCodeStepDue } from "@/lib/supabase/access";
+import { myBusSchools, mySchools, onTeamList, teamCodeStepDue } from "@/lib/supabase/access";
 import { entryFor } from "./entry";
 import SchoolChooser from "./SchoolChooser";
 
@@ -18,6 +18,10 @@ import SchoolChooser from "./SchoolChooser";
 //
 // A user who is BOTH staff and parent lands on the staff dashboard. Accepted
 // for this slice — /parent stays reachable directly.
+//
+// A DRIVER OR A MARSHAL (Harsh, 22 December 2026) is staff too, by a sign-in
+// that opens their own bus alone, so myBusSchools() is asked beside
+// mySchools(): without it /app would take Ramesh (driver) for a parent.
 //
 // WHICH SCHOOL (#312, #307): entryFor() in ./entry.ts. One school, straight
 // there; several, the one a remembered address names or a choice; a school
@@ -47,7 +51,7 @@ export default async function AppEntry({
   const params = await searchParams;
   // A repeated ?next param arrives as an array — take the first string.
   const next = Array.isArray(params.next) ? params.next[0] : params.next;
-  const schools = await mySchools();
+  const schools = [...(await mySchools()), ...(await myBusSchools())];
   const onTeam = schools.every((s) => s.hasLeft) && ((await teamCodeStepDue()) || (await onTeamList()));
   const entry = entryFor(next, schools, onTeam);
   if ("choose" in entry) return <SchoolChooser schools={entry.choose} />;

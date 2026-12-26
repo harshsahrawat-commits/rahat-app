@@ -66,7 +66,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
   const [personRes, kindsRes, titlesRes, abilitiesRes, officeRes, sessions, responsibilityKinds] = await Promise.all([
     supabase
       .from("staff")
-      .select("id, full_name, email, user_id, kind_id, designation_id, joined_on, left_on")
+      .select("id, full_name, email, user_id, bus_user_id, kind_id, designation_id, joined_on, left_on")
       .eq("id", staffId)
       .eq("school_id", found.id)
       .maybeSingle(),
@@ -151,7 +151,8 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
   const view: StaffView = {
     id: person.id,
     name: person.full_name ?? person.email ?? "",
-    signIn: person.user_id !== null,
+    signIn: person.user_id !== null || person.bus_user_id !== null,
+    busEmail: person.bus_user_id !== null ? (person.email ?? "") : null,
     kindId: person.kind_id,
     kindName: kind?.name ?? null,
     designationId: person.designation_id,

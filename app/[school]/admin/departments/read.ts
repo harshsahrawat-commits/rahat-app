@@ -31,6 +31,7 @@ import {
   type OperationsPlace,
 } from "@/lib/school/departments";
 import type { createClient } from "@/lib/supabase/server";
+import { isBusKind } from "@/lib/school/bus-kinds";
 import { readData } from "@/lib/supabase/read-guard";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
@@ -51,6 +52,8 @@ export type DepartmentMemberView = {
   leftOn: string | null;
   /** On a kind of account that signs in. */
   signsIn: boolean;
+  /** A driver or a marshal: they sign in to their own bus only, so never to the department's work. */
+  ownBus?: true;
   /** The department's named jobs they hold, in use only. */
   jobs: { id: string; name: string }[];
   /** The place carries the department's access (D5): false once the admin unticked it for them. */
@@ -108,7 +111,7 @@ export type DepartmentView = {
  * decide the ones of those four they can be put in (keptOutByKind(),
  * otherOperationsPlace()).
  */
-export type StaffChoice = { id: string; name: string; signsIn: boolean; takenAway: DepartmentAccessCode[]; role: string | null; operations: OperationsPlace[] };
+export type StaffChoice = { id: string; name: string; signsIn: boolean; ownBus?: true; takenAway: DepartmentAccessCode[]; role: string | null; operations: OperationsPlace[] };
 
 /** A subject department: whoever teaches the subject today, and its heads (who may teach none of it); a subject may have more than one. */
 export type SubjectDepartmentView = { subjectId: string; subject: string; members: string[]; heads: string[] };
@@ -137,7 +140,7 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
     supabase.from("department_jobs").select("id, department_id, built_in_key, name, retired_at").eq("school_id", schoolId),
     supabase.from("department_member_jobs").select("member_id, job_id").eq("school_id", schoolId),
     supabase.from("staff").select("id, full_name, email, role, kind_id, joined_on, left_on").eq("school_id", schoolId),
-    supabase.from("staff_kinds").select("id, no_sign_in").eq("school_id", schoolId),
+    supabase.from("staff_kinds").select("id, no_sign_in, built_in_key").eq("school_id", schoolId),
     supabase.from("subjects").select("id, name").eq("school_id", schoolId),
     supabase.rpc("subject_department_staff", { s: schoolId }),
     // Abilities taken away for the whole school that a department would otherwise give, in force today: the
@@ -155,7 +158,9 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
     supabase.rpc("transport_on", { s: schoolId }),
   ]);
 
-  const noSignIn = new Set((readData(kindsRes) ?? []).filter((k) => k.no_sign_in).map((k) => k.id));
+  const kinds = readData(kindsRes) ?? [];
+  const noSignIn = new Set(kinds.filter((k) => k.no_sign_in).map((k) => k.id));
+  const onABus = new Set(kinds.filter((k) => isBusKind(k.built_in_key)).map((k) => k.id));
   const people = new Map(
     (readData(staffRes) ?? []).map((s) => [
       s.id,
@@ -165,6 +170,7 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
         joinedOn: s.joined_on,
         leftOn: s.left_on,
         signsIn: s.kind_id !== null && !noSignIn.has(s.kind_id),
+        ...(s.kind_id !== null && onABus.has(s.kind_id) ? { ownBus: true as const } : {}),
       },
     ]),
   );
@@ -217,6 +223,7 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
       joinedOn: person?.joinedOn ?? null,
       leftOn: person?.leftOn ?? null,
       signsIn: person?.signsIn ?? false,
+      ...(person?.ownBus ? { ownBus: true as const } : {}),
       jobs: (jobsOfMember.get(m.id) ?? []).sort(byName),
       carriesAccess: m.carries_access,
       accessTaken: access !== null && taken.has(`${m.staff_id}:${access}`),
@@ -263,7 +270,7 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
   }
   const staff = [...people.entries()]
     .filter(([, p]) => p.leftOn === null || p.leftOn >= today)
-    .map(([id, p]) => ({ id, name: p.name, signsIn: p.signsIn, takenAway: takenFrom.get(id) ?? [], role: p.role, operations: operationsOf.get(id) ?? [] }))
+    .map(([id, p]) => ({ id, name: p.name, signsIn: p.signsIn, ...(p.ownBus ? { ownBus: true as const } : {}), takenAway: takenFrom.get(id) ?? [], role: p.role, operations: operationsOf.get(id) ?? [] }))
     .sort(byName);
 
   const subjectName = new Map((readData(subjectsRes) ?? []).map((s) => [s.id, s.name] as const));

@@ -58,7 +58,7 @@ describe("Remind families (4), on a notice to parents (decision 11)", () => {
 
   it("is offered to the sender of a notice to parents with a deadline, counting the families not done that have a parent on Rahat", () => {
     expect(remindableCount(toFamilies())).toBe(4);
-    for (const audience of ["classes", "section", "group", "child"]) expect(remindableCount(toFamilies({ audience })), audience).toBe(4);
+    for (const audience of ["classes", "section", "group", "student_group", "child"]) expect(remindableCount(toFamilies({ audience })), audience).toBe(4);
     expect(toParents("section")).toBe(true);
     expect(toParents("staff")).toBe(false);
   });

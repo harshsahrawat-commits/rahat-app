@@ -182,7 +182,7 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
     if (m.isHead) facts.push("head");
     else if (m.head && m.head.from > today) facts.push(`head from ${day(m.head.from)}`);
     if (m.jobs.length > 0) facts.push(m.jobs.map((j) => j.name).join(", "));
-    if (!m.signsIn) facts.push("can't sign in, so doesn't see its work");
+    if (!m.signsIn) facts.push(`${m.ownBus ? "signs in to their own bus only" : "can't sign in"}, so doesn't see its work`);
     if (ctx.who.admin) {
       if (m.from > today) facts.push(`joins it ${day(m.from)}`);
       else facts.push(`since ${day(m.from)}`);
@@ -505,6 +505,7 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
           staffId: found.id,
           person: found.name,
           signsIn: found.signsIn,
+          ...(found.ownBus ? { ownBus: true } : {}),
           accessTaken: d.access !== null && found.takenAway.includes(d.access),
           from: when,
           today,
