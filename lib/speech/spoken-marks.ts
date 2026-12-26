@@ -46,7 +46,8 @@ export type SheetChild = { studentId: string; name: string; rollNo: string | nul
  */
 export type ChildMatch = { kind: "one"; studentId: string } | { kind: "several"; studentIds: string[] } | { kind: "none" };
 
-type MarkProblem = Extract<ParsedMark, { ok: false }>["why"];
+/** Why a mark is refused: what the sheet refuses when typed, or words that go on with the number and were not read ("twenty three quarters"). */
+type MarkProblem = Extract<ParsedMark, { ok: false }>["why"] | "not_whole";
 
 /** One thing the teacher said: a mark for a child, "undo", "roll order", or words Rahat could not place. */
 export type SpokenEntry =
@@ -55,7 +56,7 @@ export type SpokenEntry =
       /** The words as heard, for "Heard: aarav 42" beside the row. */
       heard: string;
       match: ChildMatch;
-      /** What `saveMark` takes: a number as text ("42", "42.5") or "absent". */
+      /** What `saveMark` takes: a number as text ("42", "42.5") or "absent"; the words said when `problem` is "not_whole". */
       mark: string;
       /** Why the mark would be refused if typed; null when it would be saved. */
       problem: MarkProblem | null;
@@ -325,6 +326,51 @@ export function numberAt(ws: string[], i: number, rollOrder = false): { value: n
   return { value, text, end: j };
 }
 
+// The words for a part of a mark. Only halves and quarters are read, as the sheet keeps two decimals.
+const PART = /^(?:half|halves|quarters?|thirds?|fourths?|fifths?|sixths?|sevenths?|eighths?|ninths?|tenths?)$/;
+
+/** The signs the speech service may write for them, as words. */
+const WRITTEN_PARTS: Record<string, string> = { "¼": "one quarter", "½": "one half", "¾": "three quarters" };
+
+/** Halves and quarters at position i: "half", "a half", "one quarter", "three quarters", "three fourths". */
+function partAt(ws: string[], i: number): { value: number; end: number } | null {
+  const a = ws[i] === "a" ? i + 1 : i;
+  const three = ws[a] === "three" || ws[a] === "3";
+  const at = three || ws[a] === "one" || ws[a] === "1" ? a + 1 : a;
+  if (/^(?:quarter|fourth)s?$/.test(ws[at] ?? "")) return { value: three ? 0.75 : 0.25, end: at + 1 };
+  return ws[at] === "half" && !three ? { value: 0.5, end: at + 1 } : null;
+}
+
+/** "3/4", "1/2" or "1/4" at position i, as `words` leaves it, on a test that is not out of 4 or 2: a part of a mark, not marks out of the test. */
+function writtenPartAt(ws: string[], i: number, maxMarks: number): boolean {
+  return /^(?:3 out of 4|1 out of [24])$/.test(ws.slice(i, i + 4).join(" ")) && Number(ws[i + 3]) !== maxMarks;
+}
+
+/**
+ * Where the words end that go on with a mark's number and were not read: "quarters" after "twenty three", "point"
+ * with no number after it, "thousand". Position i itself when the mark was read whole. `isName` says whether a word
+ * is a child's name, `goesOn` whether another number straight after it can be more of the same number.
+ */
+function unreadUntil(ws: string[], i: number, maxMarks: number, isName: (at: number) => boolean, goesOn: (value: number) => boolean): number {
+  let j = i;
+  for (;;) {
+    const and = ws[j] === "and" ? j + 1 : j;
+    const a = ws[and] === "a" ? and + 1 : and;
+    if (ws[a] === undefined || isName(a)) return j;
+    const n = numberAt(ws, a);
+    const after = n ? n.end : a;
+    if (PART.test(ws[after] ?? "")) j = after + 1;
+    else if (writtenPartAt(ws, a, maxMarks)) j = a + 4;
+    else if (/^(?:thousand|lakhs?)$/.test(ws[a])) j = a + 1;
+    else if (ws[j] === "point") j++;
+    else if (/^oh?$/.test(ws[j]) && lookup(UNITS, ws[j + 1]) !== undefined) {
+      // "one oh five": a nought said as a letter, with a figure after it.
+      while (/^oh?$/.test(ws[j] ?? "") || lookup(UNITS, ws[j]) !== undefined) j++;
+    } else if (n && goesOn(n.value)) j = n.end;
+    else return j;
+  }
+}
+
 /** "undo", "undo that", "scratch that", "delete that", "cancel that": how many words it takes, or 0. */
 export function undoAt(ws: string[], i: number): number {
   if (ws[i] === "undo") return ws[i + 1] === "that" ? 2 : 1;
@@ -354,6 +400,11 @@ function afterMark(ws: string[], i: number, wasFull: boolean): number {
     }
     if (wasFull && ws[j] === "full" && ws[j + 1] === "marks") {
       j += 2;
+      continue;
+    }
+    // "three quarters of a mark"
+    if (ws[j] === "of" && (ws[j + 1] === "a" || ws[j + 1] === "one") && ws[j + 2] === "mark") {
+      j += 3;
       continue;
     }
     const over = ws[j] === "out" && ws[j + 1] === "of" ? j + 2 : ws[j] === "upon" || ws[j] === "by" ? j + 1 : -1;
@@ -776,12 +827,53 @@ function markAt(ws: string[], i: number): boolean {
   return ws[i] === "absent" || ws[i] === "absentee" || (ws[i] === "full" && ws[i + 1] === "marks") || numberAt(ws, i) !== null;
 }
 
-/** A mark at position i: what `saveMark` takes, and where it ends. */
-function readMark(ws: string[], i: number, maxMarks: number, rollOrder: boolean): { mark: string; full: boolean; end: number } | null {
-  if (ws[i] === "absent" || ws[i] === "absentee") return { mark: "absent", full: false, end: i + 1 };
-  if (ws[i] === "full" && ws[i + 1] === "marks") return { mark: String(maxMarks), full: true, end: i + 2 };
+/**
+ * A mark at position i: what `saveMark` takes, and where it ends. A mark is read whole or not at all (#1863; the
+ * coordinator, 26 December 2026): when words that belong to the number were not read, `whole` is false and `mark` is
+ * the words, so the box stays empty and Rahat asks. `isName` says whether the word at a position is a child's name
+ * ("nil", with a Neel in the Section).
+ */
+function readMark(ws: string[], i: number, maxMarks: number, rollOrder: boolean, isName: (at: number) => boolean): { mark: string; whole: boolean; full: boolean; end: number } | null {
+  if (ws[i] === "absent" || ws[i] === "absentee") return { mark: "absent", whole: true, full: false, end: i + 1 };
+  if (ws[i] === "full" && ws[i + 1] === "marks") return { mark: String(maxMarks), whole: true, full: true, end: i + 2 };
   const n = numberAt(ws, i, rollOrder);
-  return n ? { mark: n.text, full: n.value === maxMarks, end: n.end } : null;
+  if (!n) return null;
+
+  let { text, end } = n;
+  let unread = end;
+  const alone = partAt(ws, i);
+  if (alone) {
+    // "Three quarters" by itself.
+    text = String(alone.value);
+    unread = end = alone.end;
+  } else if (/^\d+$/.test(text)) {
+    // A half or a quarter straight after a whole number is a part of that mark, also after "marks" or a comma where she
+    // only breathed. With an "and" it is read; without one, "twenty three quarters" can be two marks, and neither is written.
+    let k = end;
+    while (ws[k] === PAUSE || ws[k] === "marks" || ws[k] === "mark") k++;
+    const more = partAt(ws, ws[k] === "and" ? k + 1 : k);
+    if (more) unread = more.end;
+    if (more && ws[k] === "and") {
+      text = String(n.value + more.value);
+      end = more.end;
+    }
+  }
+  const goesOn = (value: number) => {
+    // Nothing goes on after a half or a quarter.
+    if (PART.test(ws[unread - 1]!)) return false;
+    // In roll order a second number is the next child's, unless the two can be one mark above a hundred.
+    if (rollOrder) return n.value >= 100 ? value < 100 && n.value + value <= maxMarks : n.value > 0 && (value >= 10 || value === 0) && n.value * 100 + value <= maxMarks;
+    // Without it: "one twenty five", "four two", "one hundred and five", and one more figure after "forty" or "42 point 2".
+    return n.value < 10 || n.value >= 100 || (value < 10 && (n.value % 10 === 0 || n.text.includes(".")));
+  };
+  unread = writtenPartAt(ws, i, maxMarks) ? i + 4 : unreadUntil(ws, unread, maxMarks, isName, goesOn);
+  if (unread === end) return { mark: text, whole: true, full: Number(text) === maxMarks, end };
+  return { mark: spoken(ws, i, unread), whole: false, full: false, end: unread };
+}
+
+/** The words from i up to end as she said them, without the pauses. */
+function spoken(ws: string[], i: number, end: number): string {
+  return ws.slice(i, end).filter((w) => w !== PAUSE).join(" ");
 }
 
 /**
@@ -790,10 +882,11 @@ function readMark(ws: string[], i: number, maxMarks: number, rollOrder: boolean)
  * `children` are the sheet's rows in its order.
  */
 export function readSpokenMarks(transcript: string, children: SheetChild[], maxMarks: number, dictation: Dictation = NEW_DICTATION): SpokenReading {
-  const ws = words(transcript);
+  const ws = words(transcript.replace(/[¼½¾]/g, (part) => ` and ${WRITTEN_PARTS[part]} `));
   // The words of the children's names, to tell a name from a number when a
   // word is both: Neel sounds like "nil".
   const nameWords = new Set(children.flatMap((c) => nameWordsOf(c.name)));
+  const isName = (at: number) => !/^\d/.test(ws[at]) && nameWords.has(nameKey(ws[at]));
   const entries: SpokenEntry[] = [];
   let d = dictation;
   // Whether the latest thing heard, here or in the stretch before, was a mark
@@ -843,7 +936,20 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
     d = { ...d, saved: d.saved.slice(0, -1), next: d.rollOrder ? (undone.nextBefore ?? d.next) : d.next, held: undone.heldBefore, redo: undone.studentId };
   };
 
-  let i = 0;
+  let i = skipPauses(ws, 0);
+  // "Harsh twenty" | "and three quarters": a half or a quarter that a pause cut off from its mark. That mark was then
+  // not read whole, so it is taken back and asked about. Not talk in the room ("half the class is absent").
+  const cut = d.lastWasMark ? partAt(ws, ws[i] === "and" ? i + 1 : i) : null;
+  if (cut && [undefined, PAUSE, "mark", "marks", "of"].includes(ws[cut.end]) && !/^of (?!(?:a|one) mark)/.test(ws.slice(cut.end, cut.end + 3).join(" "))) {
+    const said = spoken(ws, i, cut.end);
+    takeBack(said);
+    if (d.redo) {
+      entries.push({ kind: "mark", heard: said, match: { kind: "one", studentId: d.redo }, mark: said, problem: "not_whole" });
+      d = { ...d, open: true, openChild: d.redo, redo: null, held: d.rollOrder };
+      afterAMark = true;
+    } else unclear(said);
+    i = afterMark(ws, cut.end, false);
+  }
   while (i < ws.length) {
     if (ws[i] === PAUSE) {
       i++;
@@ -899,7 +1005,7 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
     }
 
     const pending = name.length > 0 || rollNo !== null;
-    if (!/^\d/.test(ws[i]) && nameWords.has(nameKey(ws[i]))) {
+    if (isName(i)) {
       // A word that is both a child's name and a number ("nil", with a Neel in
       // the Section) is read by what is around it: after a name or a roll
       // number, it is the name only when a mark follows ("Joshi Nil twelve");
@@ -918,36 +1024,37 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
         continue;
       }
       if (!pending && d.rollOrder && markNext) {
-        const m = readMark(ws, after.at, maxMarks, true)!;
-        unclear(ws.slice(i, m.end).filter((w) => w !== PAUSE).join(" "));
+        const m = readMark(ws, after.at, maxMarks, true, isName)!;
+        unclear(spoken(ws, i, m.end));
         reset();
         i = afterMark(ws, m.end, m.full);
         continue;
       }
     }
 
-    const m = readMark(ws, i, maxMarks, d.rollOrder);
+    const m = readMark(ws, i, maxMarks, d.rollOrder, isName);
     if (m) {
-      const said = [...heard, ...ws.slice(i, m.end)].join(" ");
+      const said = [...heard, spoken(ws, i, m.end)].join(" ");
       // Who the mark is for: the child named; else the child whose mark was
       // just taken back; else, in roll order, the child at the place, if known.
       const target = pending ? null : (d.redo ?? (d.rollOrder && !d.held ? d.next : null));
       if (!pending && (target === null || target === NOT_KNOWN)) {
         unclear(said);
       } else {
-        const parsed = m.mark === "absent" ? null : parseMark(m.mark, maxMarks);
+        const parsed = m.mark === "absent" || !m.whole ? null : parseMark(m.mark, maxMarks);
         const entry: SpokenEntry = {
           kind: "mark",
           heard: said,
           match: pending ? askIfSplit(matchChild({ words: name, rollNo }, children), rollSplit) : { kind: "one", studentId: target! },
           mark: m.mark,
-          problem: parsed && !parsed.ok ? parsed.why : null,
+          problem: !m.whole ? "not_whole" : parsed && !parsed.ok ? parsed.why : null,
           ...(!pending && d.redo === null ? { byRollOrder: true } : {}),
         };
         entries.push(entry);
         if (wouldSave(entry)) d = markSaved(d, children, entry.match.studentId);
         else d = { ...d, open: true, openChild: entry.match.kind === "one" ? entry.match.studentId : null, redo: null };
-        if (d.rollOrder && entry.match.kind !== "one") d = { ...d, held: true };
+        // Nor is the place known when the words not read may hold the next child's mark.
+        if (d.rollOrder && (entry.match.kind !== "one" || !m.whole)) d = { ...d, held: true };
         afterAMark = true;
       }
       reset();

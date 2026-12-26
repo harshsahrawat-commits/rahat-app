@@ -196,9 +196,13 @@ and level control) are in `lib/speech/microphone.json`, read by both Rahat and t
 `lib/speech/spoken-marks.ts` turns the words of a stretch of speech into marks for the rows of an open mark
 sheet, with no model: the child named (in any order of first name and surname, with spellings smoothed, a
 roll number allowed), the mark as the sheet would take it typed (`parseMark` in `lib/marks/sheet.ts`), "absent",
-"full marks", halves and quarters. It never guesses: two Aaravs, a name not on the sheet, or a near miss shared
-by two children is asked about, and a mark the sheet would refuse is shown as refused. A name the speech service
-spelt a little differently ("Lalremurata" for Lalremruata, "Savik" for Souvik) is taken only when exactly one
+"full marks", halves and quarters. **A mark is read whole or not at all** (#1863; the coordinator, 26 December 2026):
+"twenty and three quarters" is 20.75 and "three quarters" 0.75, but when words that belong to the number cannot be
+read ("twenty three quarters", which can be 23 or 20.75, "four two", "one hundred and five", "42 point"), or
+when a pause cuts "and a half" off from its mark, the box stays empty and Rahat says which words it did not catch
+(`readMark`). In roll order the next bare mark then waits for a name. It never guesses: two Aaravs, a name not on the
+sheet, or a near miss shared by two children is asked about, and a mark the sheet would refuse is shown as refused.
+A name the speech service spelt a little differently ("Lalremurata" for Lalremruata, "Savik" for Souvik) is taken only when exactly one
 child on the sheet fits (`couldBe`: a slip is a letter changed, added, dropped or swapped with its neighbour, and
 a vowel or an "h" counts half; a name of four letters or fewer may differ only by an "h" after a consonant, five or
 six letters by one slip, seven to nine by one and a half with at most one whole, longer ones by two); Aadhya and

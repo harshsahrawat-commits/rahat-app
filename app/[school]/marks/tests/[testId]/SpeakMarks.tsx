@@ -85,8 +85,9 @@ function markInput(mark: MarkValue): string {
   return mark.kind === "absent" ? "absent" : mark.kind === "marks" ? formatMarks(mark.value) : "";
 }
 
-function refusal(why: Extract<SpokenEntry, { kind: "mark" }>["problem"], outOf: string): string {
-  return why === "over_max" ? R.overMax(outOf) : why === "negative" ? R.negative : why === "too_precise" ? R.tooPrecise : R.notANumber;
+function refusal({ problem, mark }: Extract<SpokenEntry, { kind: "mark" }>, outOf: string): string {
+  if (problem === "not_whole") return S.notWhole(mark);
+  return problem === "over_max" ? R.overMax(outOf) : problem === "negative" ? R.negative : problem === "too_precise" ? R.tooPrecise : R.notANumber;
 }
 
 export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, maxMarks, save, onNext }: Props) {
@@ -171,7 +172,7 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
             if (!e.problem) askWho(line, e.heard, e.mark);
           } else if (e.problem) {
             // Refused whoever it was for, so not asked about first.
-            add({ tone: "problem", text: S.refused(e.match.kind === "one" ? nameOf(e.match.studentId) : e.heard, refusal(e.problem, outOf)) });
+            add({ tone: "problem", text: S.refused(e.match.kind === "one" ? nameOf(e.match.studentId) : e.heard, refusal(e, outOf)) });
           } else if (e.match.kind === "one") {
             saveSpoken(e.match.studentId, e.mark);
             add({ tone: "done", text: S.saved(nameOf(e.match.studentId), markText(e.mark)) });
