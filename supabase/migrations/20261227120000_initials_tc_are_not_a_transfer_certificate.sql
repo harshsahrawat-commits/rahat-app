@@ -4,10 +4,14 @@
 -- every certificate of his read as one: his package showed the wrong document
 -- and the UDISE+ reminder gave its number.
 --
--- Now one of the school's own goes by what the school calls it, and only a page
--- with no such name is read by its title, with the child's name taken out
--- first, as certificate_sent_asks_family() does (20261225060000, #1943).
+-- Now an issued certificate is the TC when the school's certificate it was
+-- made from is named as one, or its title says so once the child's name is
+-- taken out. So a TC made from a format the school calls something else, and
+-- titled "Transfer Certificate" at issue, still counts.
 -- transfer_is_tc_title(text) stays as it is: the other places give it a name.
+--
+-- A cover page already printed with the wrong certificate is not reprinted by
+-- this: production has held no school since the wipe of 30 September 2026.
 --
 -- Safe for the deployed app: the functions keep their arguments and columns.
 
@@ -15,18 +19,20 @@ set lock_timeout = '10s';
 
 create function public.transfer_issue_is_tc(p_title text, p_layout uuid, p_student uuid) returns boolean
 language sql stable set search_path = '' as $$
-  select public.transfer_is_tc_title(coalesce(
-    (select l.name from public.document_layouts l where l.id = p_layout and l.kind = 'certificate'),
-    regexp_replace(p_title, '\m' || (
-      select string_agg(w.word, '[^[:alnum:]]*' order by w.n)
-        from public.students s, regexp_split_to_table(s.full_name, '[^[:alnum:]]+') with ordinality w(word, n)
-       where s.id = p_student and w.word <> ''
-    ) || '\M', ' ', 'gi'),
-    p_title));
+  select coalesce(
+      (select public.transfer_is_tc_title(l.name) from public.document_layouts l where l.id = p_layout and l.kind = 'certificate'),
+      false)
+    or public.transfer_is_tc_title(coalesce(
+      regexp_replace(p_title, '\m' || (
+        select string_agg(w.word, '[^[:alnum:]]*' order by w.n)
+          from public.students s, regexp_split_to_table(s.full_name, '[^[:alnum:]]+') with ordinality w(word, n)
+         where s.id = p_student and w.word <> ''
+      ) || '\M', ' ', 'gi'),
+      p_title));
 $$;
 revoke execute on function public.transfer_issue_is_tc(text, uuid, uuid) from public, anon, authenticated, service_role;
 comment on function public.transfer_issue_is_tc(text, uuid, uuid) is
-  'Whether an issued certificate is a transfer certificate: by the name of the school''s certificate it was made from, or else by its title without the child''s name, so that initials such as T.C. are not read as one (#1970, 20261227120000).';
+  'Whether an issued certificate is a transfer certificate: the school''s certificate it was made from is named as one, or its title says so without the child''s name, so that initials such as T.C. are not read as one (#1970, 20261227120000).';
 
 create or replace function public.transfer_cover_parts(p_school uuid, p_student uuid)
 returns table (id uuid, kind text, title text, number text, issued_on date, shown_at timestamptz)

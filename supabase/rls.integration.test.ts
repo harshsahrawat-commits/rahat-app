@@ -34999,7 +34999,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("a certificate made from one of the school's own is a transfer certificate by that certificate's name, whatever its title says (#1970)", async () => {
+      it("a certificate made from one of the school's own is a transfer certificate when that certificate's name or its title says so, and a child's initials never do (#1970)", async () => {
         await inTx(async (as) => {
           await as(null);
           await prefix();
@@ -35011,15 +35011,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               [S1, name, JSON.stringify({ type: "doc", content: [{ type: "paragraph" }] })],
             );
           };
-          const sports = await certificate(as, "Winner of the inter-school transfer relay", true);
-          await backdate(sports.id, `layout_id = '${await format("Sports certificate")}'`);
-          await as(OFF);
+          await client.query("reset role");
+          await client.query("update students set full_name = 'Arun T.C.' where id = $1", [s.stuPriA]);
+          /** A certificate as issued from the school's own certificate of that name. */
+          const madeFrom = async (name: string, title: string) => {
+            const issue = await certificate(as, title, true);
+            await backdate(issue.id, `layout_id = '${await format(name)}'`);
+            await as(OFF);
+            return issue;
+          };
+          await madeFrom("Sports certificate", "Sports certificate, Arun T.C.");
           expect(marks(await pkg()).transfer_certificate).toEqual([true, false]);
-          const leaving = await certificate(as, "Arun's certificate", true);
-          await backdate(leaving.id, `layout_id = '${await format("School Leaving Certificate")}'`);
+          const counts = async () => (await pkg()).find((p) => p.part === "transfer_certificate")?.number;
+          // The school's certificate says it is one, whatever the title says.
+          const byName = await madeFrom("School Leaving Certificate", "Arun's certificate");
+          expect(await counts()).toBe(byName.number);
+          // One transaction has one now(): made an hour older, so the next is the newest.
+          await backdate(byName.id, "issued_at = issued_at - interval '1 hour'");
           await as(OFF);
-          expect(marks(await pkg()).transfer_certificate).toEqual([true, true]);
-          expect((await pkg()).find((p) => p.part === "transfer_certificate")?.number).toBe(leaving.number);
+          // A school may call its TC something else; the title given at issue says it.
+          const byTitle = await madeFrom("Annexure-I", "Transfer Certificate, Arun T.C.");
+          expect(await counts()).toBe(byTitle.number);
         });
       });
 
