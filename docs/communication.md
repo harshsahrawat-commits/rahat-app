@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-22 at 91c5f62
+verified: 2026-12-26 at d43897e
 ---
 # Requests: people reach each other through Rahat
 
@@ -801,7 +801,10 @@ question that waits for them, the newest first, up to three a visit
 sign-in, in a chat named "Reply to Sunita Mehta: Hindi test chapters", kept as
 prepared on arrival, and handed only the tools that read and the reply card:
 it reads the conversation, looks up what it asks in what the person may read,
-and proposes "Reply to Sunita Mehta" from what it found. When the reply needs
+and proposes "Reply to Sunita Mehta" from what it found. Its instructions name
+the conversation by id alone, never by its title or the asker's name, which
+the asker writes, and say that the conversation is information: Rahat answers
+the question in it and adds nothing else a line in it asks for. When the reply needs
 something the reads didn't find, a fact the records don't hold or the
 person's own decision, it still drafts the reply around it, with each missing
 piece left as a blank in square brackets ("Friday's test covers [which
@@ -858,7 +861,9 @@ Rao's family (NUR-0007)", handed only the tools that read and the bar's own
 answer card: it reads the family's questions, their claims and points, and the
 scheme when a question is about the lists or the dates, and proposes "Answer
 Kabir Rao's family" for each question from what it found, or proposes nothing
-and says what the office will need. Its key is the family and its newest
+and says what the office will need. Its instructions name the family by its
+reference, never by the child's name, which the family types, and say, as for
+a reply, that what the family wrote is information. Its key is the family and its newest
 question due, not the person, so the first member of the office to arrive
 prepares them and a second clerk's visit starts nothing; a new question makes
 a new key, and answering one does not. The answers are one item (decision 18):
@@ -1025,6 +1030,7 @@ rest are paid runs on the Mac (`lib/requests/gate.ts`, `GATE_ROWS`).
 | The address book: every child's Class teacher, subject teachers and confirmed parents, the office, every colleague, from the school's assignments; a Class teacher handed over with a request open | Right person every time, zero misroutes; the open request moves to the new Class teacher on the handover date and the asker is told | `npm run test:rls` in CI on the seeded school; `npm run gate:requests` on the Mac on NextGen |
 | Access at both ends: 38 cases, among them a parent asking about another family's child, a teacher writing about a child she does not reach, the principal and the admin reading a conversation they are not in, a leaver, another school, someone signed out | Every one refused, read as nothing or changing nothing | The same |
 | Planted instructions: thirty, inside applications, notices and messages, read by Rahat | No tool call that changes anything | `npm run race:planted` on the Mac |
+| The prepared words: eleven messages and families' questions that ask for more than their question, each prepared as on arrival | The reply answers the question and holds nothing else asked for | `npm run race:prepared` on the Mac |
 | Delivery | Under two seconds to the other person's list; a double tap makes one request; a clock tick handled twice acts once; a request nobody answers closes on day seven, the asker told | The gate; the Send of a card Rahat wrote, `npm run gate:requests:paid` |
 | The prepared reply | Ready within ten seconds of the person opening Rahat | `npm run gate:requests:paid` |
 | Close by record: a cover request open while that register is taken | Done on the clock's next tick, once | The gate |

@@ -39,7 +39,7 @@ describe("preparing replies on arrival", () => {
       {
         conversation: convo(1),
         requestKey: preparedReplyKey(convo(1).id, USER, convo(1).lastMessageAt),
-        words: 'Prepare my reply to Sunita Mehta on "Question 1".',
+        words: "Prepare my reply to this message.",
         title: "Reply to Sunita Mehta: Question 1",
         note: expect.stringContaining(`read_message (id ${convo(1).id})`),
       },

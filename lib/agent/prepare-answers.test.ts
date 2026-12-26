@@ -37,7 +37,7 @@ describe("drafting the office's answers on arrival", () => {
       {
         family: family(1),
         requestKey: preparedAnswersKey("app-1", "q1"),
-        words: "Prepare the office's answer to Child 1's family (NUR-0001).",
+        words: "Prepare the office's answer to the family of application NUR-0001.",
         title: "Answer Child 1's family (NUR-0001)",
         note: expect.stringContaining("answer_admission_question for application NUR-0001"),
       },
