@@ -1,6 +1,7 @@
 -- Reverse of 20261225160000_leave_years_follow_each_schools_own_session_dates.sql:
 -- the two functions as 20261209183000 left them (April to March outside any
--- session), and the helper gone.
+-- session), the helper gone, and the trigger on academic_sessions with it. A
+-- leave year rule or saved day already moved to a session's first day stays.
 
 create or replace function public.leave_session_year_start(p_school uuid, p_day date) returns date
 language sql stable security definer set search_path = '' as $$
@@ -25,3 +26,6 @@ $$;
 revoke execute on function public.leave_session_year_end(uuid, date) from public, anon, authenticated, service_role;
 
 drop function public.leave_session_year(uuid, date);
+
+drop trigger leave_year_change_follows_session on public.academic_sessions;
+drop function public.leave_year_change_follows_session();
