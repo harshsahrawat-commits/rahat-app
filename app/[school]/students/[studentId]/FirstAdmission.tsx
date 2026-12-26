@@ -28,6 +28,7 @@ import { PrimaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage, SelectField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
 import { useSetupAction } from "@/app/[school]/admin/ui/useSetupAction";
 import { correctFirstAdmission } from "@/app/actions/first-admission";
+import { latestFirstDay } from "@/lib/admissions/first-admission";
 import { FIRST_ADMISSION_WHY_MAX, FIRST_ADMISSION_WORDS as W } from "@/lib/admissions/first-admission-words";
 import { dayWithWeekday } from "@/lib/school/dates";
 import type { CertificateLeftAsIs, ClassChoice, FirstAdmissionCorrection, FirstAdmissionView } from "./first-admission-read";
@@ -66,7 +67,8 @@ export default function FirstAdmission({
   const [why, setWhy] = useState("");
   const { pending, error, done, run, setError } = useSetupAction();
   // A child admitted from a coming day keeps that day while only the Class is put right (the database allows it).
-  const latest = admission && admission.admittedOn > today ? admission.admittedOn : today;
+  const latest = admission ? latestFirstDay(admission.admittedOn, today) : today;
+  const comingDay = admission && admission.admittedOn > today ? admission.admittedOn : null;
 
   const start = () => {
     if (!admission) return;
@@ -140,6 +142,7 @@ export default function FirstAdmission({
               label={W.admittedOn}
               value={day}
               max={latest}
+              hint={comingDay ? W.comingDay(comingDay) : undefined}
               readOnly={pending}
               after={dayWithWeekday(day)}
               width={WIDTH.date}

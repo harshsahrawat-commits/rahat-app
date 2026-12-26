@@ -90,7 +90,7 @@ import { todayInIndia } from "../lib/attendance/register";
 import { MOVE_DAYS_AHEAD, moveDays } from "../lib/school/section-move";
 import { placesHaveHistory } from "../lib/admissions/entered-in-error";
 import { recordedLeaving, type AdmissionLeaving } from "../lib/admissions/leaving";
-import { dayToCheck, firstAdmission, joinedClassId, type AdmissionStart } from "../lib/admissions/first-admission";
+import { dayToCheck, firstAdmission, joinedClassId, latestFirstDay, type AdmissionStart } from "../lib/admissions/first-admission";
 import { markTemporary, weighAgainstWeek, type UploadLesson } from "../lib/timetable/upload";
 import { groupIsMine } from "../lib/timetable/holder";
 import { groupsTaughtOn, type TaughtRow } from "../lib/school/new-in-my-classes";
@@ -22566,18 +22566,29 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("Kabir, admitted from a day 90 days ahead, has only his Class put right and keeps that day, while moving him to another coming day is still refused", async () => {
+      it("the latest day Correct offers is the latest the database takes: today for Meera, admitted in 2019, and his coming day for Kabir, admitted from 90 days ahead, whose Class alone is put right; the day after each, and a day between today and Kabir's, is refused", async () => {
         await inTx(async (as) => {
           await as(null);
-          const ahead = one(await client.query<{ d: string; later: string }>(`select (${TODAY} + 90)::text as d, (${TODAY} + 91)::text as later`));
+          const d = one(
+            await client.query<{ today: string; tomorrow: string; ahead: string; later: string }>(
+              `select ${TODAY}::text as today, (${TODAY} + 1)::text as tomorrow, (${TODAY} + 90)::text as ahead, (${TODAY} + 91)::text as later`,
+            ),
+          );
           const classI = await insClassLevel(S1, "Class I", "1", 1);
+          const add = "insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, $3, $4)";
+          const meera = await insId("insert into students (school_id, full_name) values ($1, 'Meera, admitted in 2019 with no place yet') returning id", [S1]);
+          await client.query(add, [S1, meera, "2019-04-04", s.lvl3]);
           const kabir = await insId("insert into students (school_id, full_name) values ($1, 'Kabir, joining next term') returning id", [S1]);
-          await client.query("insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, $3, $4)", [S1, kabir, ahead.d, s.lvl3]);
+          await client.query(add, [S1, kabir, d.ahead, s.lvl3]);
+          expect([latestFirstDay("2019-04-04", d.today), latestFirstDay(d.ahead, d.today)]).toEqual([d.today, d.ahead]);
           await as(OFF);
-          expect((await correct(kabir, ahead.d, ahead.later, s.lvl3, "Register"))?.hint).toBe("admission_after_today");
-          expect(await correct(kabir, ahead.d, ahead.d, classI, "Admission register, page 3")).toBeNull();
+          expect((await correct(meera, "2019-04-04", d.tomorrow, s.lvl3, "Register"))?.hint).toBe("admission_after_today");
+          expect((await correct(kabir, d.ahead, d.later, s.lvl3, "Register"))?.hint).toBe("admission_after_today");
+          expect((await correct(kabir, d.ahead, d.tomorrow, s.lvl3, "Register"))?.hint).toBe("admission_after_today");
+          expect(await correct(meera, "2019-04-04", latestFirstDay("2019-04-04", d.today), classI, "Admission register, page 2")).toBeNull();
+          expect(await correct(kabir, d.ahead, latestFirstDay(d.ahead, d.today), classI, "Admission register, page 3")).toBeNull();
           const after = await admissionOf(kabir);
-          expect([after.admitted_on, after.class_level_id]).toEqual([ahead.d, classI]);
+          expect([after.admitted_on, after.class_level_id]).toEqual([d.ahead, classI]);
         });
       });
 

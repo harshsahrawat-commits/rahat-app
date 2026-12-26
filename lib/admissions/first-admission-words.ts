@@ -31,6 +31,8 @@ export const FIRST_ADMISSION_WORDS = {
   /** Always said: a certificate started in the Workspace was filled in when it was made, and Issue does not fill it in again. */
   drafts: "A certificate already started, and not yet issued, keeps the old day and Class: make it again after you save.",
   admittedOn: "Admitted on",
+  /** Beside the day when the child's first day is still to come: the one day after today the database lets stay. */
+  comingDay: (day: string) => `${dayInWords(day) ?? day} is still to come: keep it, or choose today or earlier.`,
   classJoined: "Class joined",
   pickClass: "Choose Class",
   why: "Why",
@@ -53,7 +55,7 @@ export const FIRST_ADMISSION_WORDS = {
     changed: "Someone changed this child's first admission since you opened it. Reload the page to see it, then try again.",
     needsReason: "Say why, in up to 200 characters.",
     dayNeeded: "Choose the day the child was admitted.",
-    afterToday: "The first admission can't be after today.",
+    afterToday: "A new first admission day can't be after today. Keep the day that stands, or choose today or earlier.",
     beforeBirth: "The first admission can't be before the child was born.",
     afterLeaving: "The first admission can't be after the child's last day at school.",
     afterFirstPlace: "The first admission can't be after the child's first day in a Section. Choose that day or earlier.",

@@ -43,6 +43,16 @@ export type AdmissionStart = {
 
 export type FirstAdmission = { admittedOn: string; classLevelId: string | null; dayFilledIn: boolean; classFilledIn: boolean };
 
+/**
+ * The latest day "Correct" offers for a first admission: today, or the day that stands when it is still to
+ * come. correct_first_admission() refuses a new day after today but lets a coming day stay while only the
+ * Class is put right (#2037's first reading); a day between today and that coming day is refused, which the
+ * box says beside the field. Compared with the database on a real Postgres in supabase/rls.integration.test.ts.
+ */
+export function latestFirstDay(standing: string, today: string): string {
+  return standing > today ? standing : today;
+}
+
 /** The earliest admission not entered in error, with the Class it was into and what Rahat filled in; null when there is none. */
 export function firstAdmission(rows: readonly AdmissionStart[]): FirstAdmission | null {
   let first: AdmissionStart | null = null;

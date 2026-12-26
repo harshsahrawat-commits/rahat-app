@@ -110,12 +110,15 @@ describe("The box under Aarav's first admission", () => {
     const p = page(admission({ admittedOn: "2027-04-01" }));
     await p.press(W.correct);
     expect([p.field("first-admission-day").value, p.field<HTMLInputElement>("first-admission-day").max]).toEqual(["2027-04-01", "2027-04-01"]);
+    // The picker can't leave out the days between today and his first day, which the database refuses, so the box says so.
+    expect(p.el.textContent).toContain(W.comingDay("2027-04-01"));
   });
 
   it("offers no day after today for a child admitted in the past", async () => {
     const p = page(admission());
     await p.press(W.correct);
     expect(p.field<HTMLInputElement>("first-admission-day").max).toBe(TODAY);
+    expect(p.el.textContent).not.toContain("is still to come");
   });
 
   it("says that a certificate already started, and not yet issued, keeps the old day and Class, even when none is printed or being signed", async () => {
