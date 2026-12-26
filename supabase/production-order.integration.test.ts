@@ -141,11 +141,11 @@ dbDescribe("a change with a lower number than one already live", () => {
   const live: Migration = { name: "20260103000000_settings.sql", sql: settings(["library"]) };
 
   /** What differs when `late`, numbered between the other two, goes live last. */
-  async function differsWhenLate(late: string, name: string, higher = live): Promise<string[]> {
+  async function differsWhenLate(late: string, name: string, higher = live, start = table): Promise<string[]> {
     const change = { name: "20260102000000_late.sql", sql: late };
     const [production, fresh] = await Promise.all([
-      built(`${name}_production`, [table, higher, change], false),
-      built(`${name}_fresh`, [table, change, higher], false),
+      built(`${name}_production`, [start, higher, change], false),
+      built(`${name}_fresh`, [start, change, higher], false),
     ]);
     return differences(production, fresh);
   }
@@ -185,6 +185,72 @@ dbDescribe("a change with a lower number than one already live", () => {
         "column public.schools.city",
         "relation public.schools",
         "rows of public.schools",
+      ]);
+    },
+    testLimit(60_000),
+  );
+
+  it(
+    "is refused whatever kind of thing both set: a policy, a trigger, an index, a constraint, a view, a list of values, the row level security switch, who may run a function, and every other kind",
+    async () => {
+      const start: Migration = {
+        name: table.name,
+        sql: `${table.sql}
+          create type public.stage as enum ('primary');
+          create domain public.short_text as text;
+          create sequence public.receipt_numbers;
+          create function public.may_read() returns boolean language sql as $$ select true $$;
+          create function public.touch() returns trigger language plpgsql as $$ begin return new; end; $$;
+          create function public.look() returns event_trigger language plpgsql as $$ begin end; $$;`,
+      };
+      /** Both changes set the same things, each its own way. */
+      const sets = (higher: boolean) => {
+        const either = (one: string, other: string) => (higher ? one : other);
+        return `
+          drop policy if exists "staff read" on public.schools;
+          create policy "staff read" on public.schools for select using (${either("true", "false")});
+          drop trigger if exists touched on public.schools;
+          create trigger touched before ${either("update", "insert")} on public.schools for each row execute function public.touch();
+          drop index if exists public.schools_by_name;
+          create index schools_by_name on public.schools (${either("name", "lower(name)")});
+          alter table public.schools drop constraint if exists short_name;
+          alter table public.schools add constraint short_name check (length(name) < ${either("80", "200")});
+          create or replace view public.school_names as select ${either("name", "upper(name) as name")} from public.schools;
+          alter type public.stage add value '${either("middle", "senior")}';
+          alter table public.schools ${either("enable", "disable")} row level security;
+          ${either("grant execute on function public.may_read() to", "revoke execute on function public.may_read() from")} authenticated;
+          ${either("grant select (name) on public.schools to", "revoke select (name) on public.schools from")} authenticated;
+          alter domain public.short_text set default '${either("a", "b")}';
+          alter sequence public.receipt_numbers increment by ${either("5", "10")};
+          ${either("grant create on schema public to", "revoke create on schema public from")} authenticated;
+          alter default privileges in schema public ${either("grant select on tables to", "revoke select on tables from")} authenticated;
+          create or replace rule kept as on delete to public.schools do ${either("instead", "also")} nothing;
+          drop publication if exists changes;
+          create publication changes for table public.schools with (publish = '${either("insert", "update")}');
+          drop event trigger if exists looked;
+          create event trigger looked on ${either("ddl_command_start", "ddl_command_end")} execute function public.look();
+          ${either("drop extension if exists tcn", "create extension if not exists tcn with schema public")};`;
+      };
+      const differing = await differsWhenLate(sets(false), "late_kinds", { name: live.name, sql: sets(true) }, start);
+      expect(differing.map((name) => name.replace(/^(default grants) \S+/, "$1"))).toEqual([
+        "column public.schools.name",
+        "constraint short_name on public.schools",
+        "default grants public r",
+        "event trigger looked",
+        "extension tcn",
+        "function public.may_read()",
+        "function public.triggered_change_notification()",
+        "index public.schools_by_name",
+        "policy staff read on public.schools",
+        "publication changes",
+        "relation public.school_names",
+        "relation public.schools",
+        "rule kept on public.schools",
+        "schema public",
+        "sequence public.receipt_numbers",
+        "trigger touched on public.schools",
+        "type public.short_text",
+        "type public.stage",
       ]);
     },
     testLimit(60_000),

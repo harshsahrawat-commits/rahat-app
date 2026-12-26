@@ -353,12 +353,16 @@ export function withoutComments(sql) {
 const plain = (/** @type {string} */ name) => name.replace(/"/g, "").replace(/\s*\.\s*/g, ".").toLowerCase();
 const qualified = (/** @type {string} */ name) => (plain(name).includes(".") ? plain(name) : `public.${plain(name)}`);
 
+/** How rewrittenIn names a timed job. */
+const TIMED_JOB = "timed job ";
+
 /**
  * What a migration makes, replaces or drops as a whole by name: functions,
- * views, policies, triggers and named constraints. Two changes that name the
- * same one do not simply add up: the later one's words replace the earlier
- * one's. Names are compared without their case, and a function without its
- * arguments, so a doubtful pair counts as the same.
+ * views, policies, triggers, named constraints and timed jobs (pg_cron's:
+ * setting a job of the same name again replaces its time and its command).
+ * Two changes that name the same one do not simply add up: the later one's
+ * words replace the earlier one's. Names are compared without their case, and
+ * a function without its arguments, so a doubtful pair counts as the same.
  *
  * @param {string} sql
  * @returns {string[]}
@@ -381,6 +385,9 @@ export function rewrittenIn(sql) {
   for (const [, table, rest] of text.matchAll(tables)) {
     for (const [, name] of rest.matchAll(constraints)) found.add(`constraint ${plain(name)} on ${qualified(table)}`);
   }
+  // A job is named where it is set or stopped, or looked up by its name first.
+  const jobs = /\bcron\s*\.\s*(?:schedule|schedule_in_database|unschedule)\s*\(\s*(?:job_name\s*(?:=>|:=)\s*)?'+([^']+)'|\bjobname\s*=\s*'+([^']+)'/gi;
+  for (const [, set, lookedUp] of text.matchAll(jobs)) found.add(`${TIMED_JOB}${(set ?? lookedUp).toLowerCase()}`);
   return [...found].sort();
 }
 
@@ -480,7 +487,8 @@ export function copiedFromOlder(sql, before) {
  * built, tested and reviewed on top of it. The same holds for the newest
  * migration on main that rewrites a thing, and no function may look copied
  * from an older version than the newest before it (copiedFromOlder); a change
- * that goes back on purpose goes live by itself, outside a group.
+ * that goes back on purpose goes live by itself, outside a group. A late
+ * change may not set a timed job that a higher number on main set.
  *
  * `blobs` are GitHub's fingerprints of files' contents at a commit, by path:
  * the carrier's at its head, each source's at its own head. `sql` holds the
@@ -569,6 +577,16 @@ export function checkGroup(facts) {
     for (const thing of rewrittenIn(sql)) {
       const earlier = last.get(thing);
       last.set(thing, migration);
+      // Every other thing a late number and a higher one both touch is caught
+      // by building both orders (supabase/production-order.ts). The test's
+      // Postgres has no pg_cron, so a timed job is not: here a late change
+      // may not touch one that a higher number on main set, however it was built.
+      if (thing.startsWith(TIMED_JOB) && earlier && earlier > migration) {
+        problems.push(
+          `${migration} sets or stops the ${thing}, which ${earlier} on main, a higher number, did last. Production would keep this one's version and a fresh database the other's; give the change a number above main's newest.`,
+        );
+        continue;
+      }
       if (!earlier || !source || source.blobs[migrationPath(earlier)]) continue;
       const where = migrations.includes(earlier) ? "rewrites just before it" : "on main rewrote last";
       problems.push(

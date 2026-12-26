@@ -8,7 +8,7 @@
 // on a real Postgres in supabase/production-order.integration.test.ts.
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -121,26 +121,36 @@ function carrier(names = FIVE) {
   };
 }
 
-/** GitHub as the job sees it: pull requests with their files' words at their head commit. */
-type StandIn = { pr: number; draft: boolean; body: string; files: Record<string, string>; adds: string[]; says?: string[] };
-
 /**
- * Runs the job's own script (`check` or `find`) against a stand-in GitHub, so
- * what it gathers is tested and not only what it decides. `slow` names files
- * whose words arrive last.
+ * GitHub as the job sees it: pull requests with their files' words at their
+ * head commit, and at earlier ones where a result names them.
  */
-async function runScript(command: "check" | "find", pr: number, open: StandIn[], slow = "nothing") {
+type StandIn = {
+  pr: number;
+  draft: boolean;
+  body: string;
+  files: Record<string, string>;
+  adds: string[];
+  says?: string[];
+  head?: string;
+  earlier?: Record<string, Record<string, string>>;
+};
+const headNow = (pull: StandIn) => pull.head ?? headOf(pull.pr);
+
+/** Answers as GitHub does about these pull requests, and keeps what the job writes on them in `says`. `slow` names files whose words arrive last. */
+async function standInGitHub(open: StandIn[], slow = "nothing") {
   const answers = (pull: StandIn) => ({
     number: pull.pr,
     state: "open",
     draft: pull.draft,
     body: pull.body,
-    head: { sha: headOf(pull.pr), repo: { full_name: REPO } },
+    head: { sha: headNow(pull), repo: { full_name: REPO } },
     base: { ref: "main" },
   });
   const server = createServer((request, response) => {
     const url = new URL(request.url ?? "", "http://github");
     const at = url.pathname.replace(`/repos/${REPO}`, "");
+    const ref = url.searchParams.get("ref") ?? "";
     const send = (value: unknown, status = 200) => {
       const answer = () => {
         response.writeHead(status, { "content-type": "application/json" });
@@ -149,51 +159,205 @@ async function runScript(command: "check" | "find", pr: number, open: StandIn[],
       if (at.includes(slow)) setTimeout(answer, 150);
       else answer();
     };
-    const pull = open.find((each) => at.includes(`/${each.pr}`) || at.includes(headOf(each.pr)) || url.searchParams.get("ref") === headOf(each.pr));
+    const pull = open.find((each) => at.includes(`/${each.pr}`) || at.includes(headNow(each)) || ref === headNow(each) || each.earlier?.[ref]);
     if (at === "") return send({ private: false, full_name: REPO });
     if (at === "/pulls") return send(open.map(answers));
     if (!pull) return send({}, 404);
+    if (request.method === "POST") {
+      let words = "";
+      request.on("data", (more) => (words += more));
+      request.on("end", () => {
+        (pull.says ??= []).push(JSON.parse(words).body);
+        send({}, 201);
+      });
+      return;
+    }
     if (at.endsWith("/files")) return send(adds(pull.adds));
-    if (at.endsWith("/comments")) return send([cleanReview(headOf(pull.pr)), ...(pull.says ?? []).map(botSays)]);
+    if (at.endsWith("/comments")) return send([cleanReview(headNow(pull)), ...(pull.says ?? []).map(botSays)]);
     if (at.startsWith("/compare/")) return send({ behind_by: 0 });
     if (at.endsWith("/check-runs")) return send({ check_runs: carrier().checkRuns });
     if (at.startsWith("/contents/")) {
-      const words = pull.files[at.slice("/contents/".length)];
+      const words = (pull.earlier?.[ref] ?? pull.files)[at.slice("/contents/".length)];
       if (words === undefined) return send({}, 404);
       return send({ type: "file", sha: `blob of ${words}`, encoding: "base64", content: Buffer.from(words).toString("base64") });
     }
     return send(answers(pull));
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, close: () => server.close() };
+}
+
+/** Runs a program to its end and keeps what it said. */
+function ended(program: string, args: string[], env: Record<string, string | undefined>, cwd?: string) {
+  return new Promise<{ code: number | null; said: string }>((done) => {
+    const run = spawn(program, args, { cwd, env: env as NodeJS.ProcessEnv, stdio: ["ignore", "pipe", "pipe"] });
+    let said = "";
+    run.stdout.on("data", (words) => (said += words));
+    run.stderr.on("data", (words) => (said += words));
+    run.on("close", (code) => done({ code, said }));
+  });
+}
+
+/** Runs the job's own script (`check` or `find`) against a stand-in GitHub, so what it gathers is tested and not only what it decides. */
+async function runScript(command: "check" | "find", pr: number, open: StandIn[], slow = "nothing") {
+  const github = await standInGitHub(open, slow);
   const folder = mkdtempSync(path.join(tmpdir(), "promote-script-"));
   const event = path.join(folder, "event.json");
+  const output = path.join(folder, "output");
   writeFileSync(event, "{}");
   try {
-    return await new Promise<{ code: number | null; said: string; outputs: string }>((done) => {
-      const run = spawn(process.execPath, [path.join(__dirname, "promote-migration.mjs"), command], {
-        env: {
-          PATH: process.env.PATH,
-          GITHUB_API_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    const { code, said } = await ended(process.execPath, [path.join(__dirname, "promote-migration.mjs"), command], {
+      PATH: process.env.PATH,
+      GITHUB_API_URL: github.url,
+      GITHUB_REPOSITORY: REPO,
+      GITHUB_REPOSITORY_OWNER: OWNER,
+      GITHUB_EVENT_NAME: "schedule",
+      GITHUB_EVENT_PATH: event,
+      GITHUB_OUTPUT: output,
+      INPUT_PR: String(pr),
+      INPUT_SHA: headOf(pr),
+      INPUT_DRY_RUN: "false",
+    });
+    return { code, said, outputs: existsSync(output) ? readFileSync(output, "utf8") : "" };
+  } finally {
+    github.close();
+  }
+}
+
+/** The steps of the workflow's push job, read from its own file: each one's name, id, condition, settings and commands. */
+const JOB_STEPS = WORKFLOW.slice(WORKFLOW.indexOf("\n  promote:"))
+  .split("\n      - name: ")
+  .slice(1)
+  .map((text) => {
+    const [name, ...lines] = text.split("\n");
+    const one = (key: string) => lines.find((line) => line.startsWith(`        ${key}: `))?.slice(key.length + 10);
+    const under = (key: string) => {
+      const from = lines.findIndex((line) => line.startsWith(`        ${key}:`)) + 1;
+      if (from === 0) return [];
+      const rest = lines.slice(from);
+      const to = rest.findIndex((line) => line.trim() !== "" && !line.startsWith(" ".repeat(10)));
+      return rest.slice(0, to < 0 ? rest.length : to).map((line) => line.slice(10));
+    };
+    const env = under("env").map((line) => /^(\w+): (.*)$/.exec(line)).filter((line) => line !== null);
+    return { name, id: one("id") ?? name, when: one("if") ?? "", env: env.map(([, key, value]) => [key, value]), run: one("run") === "|" ? under("run").join("\n") : (one("run") ?? "") };
+  });
+
+/**
+ * Stands in for the Supabase CLI 2.122.1, whose answers these are (the real
+ * one was tried against a throwaway Postgres on 26 December 2026): it takes a
+ * late number only with --include-all, applies in order, and stops at the
+ * first that fails. Production is a file: what is live and what will fail.
+ */
+const STAND_IN_CLI = `#!${process.execPath}
+const fs = require("node:fs"), path = require("node:path");
+const args = process.argv.slice(2), file = path.join(__dirname, "production.json");
+const production = JSON.parse(fs.readFileSync(file, "utf8"));
+const answer = (value, code = 0) => { console.log(JSON.stringify(value)); process.exit(code); };
+const stopped = (message) => answer({ _tag: "Error", error: { message } }, 1);
+if (process.env.PGPASSWORD !== "the password") stopped("password authentication failed");
+const folder = path.join(args[args.indexOf("--workdir") + 1], "supabase", "migrations");
+const files = fs.readdirSync(folder).sort(), number = (name) => name.slice(0, 14);
+if (args[0] === "migration") {
+  const all = [...new Set([...files.map(number), ...production.live])].sort();
+  answer({ migrations: all.map((each) => ({ local: files.some((name) => number(name) === each) ? each : "", remote: production.live.includes(each) ? each : "", time: "" })), message: "Migrations listed" });
+}
+const left = files.filter((name) => !production.live.includes(number(name)));
+const newest = [...production.live].sort().at(-1);
+if (left.some((name) => number(name) < newest) && !args.includes("--include-all")) stopped("Found local migration files to be inserted before the last migration on remote database.");
+const dryRun = args.includes("--dry-run");
+if (!dryRun) {
+  for (const name of left) {
+    if (name === production.fails) stopped("ERROR: relation already exists (SQLSTATE 42P07)");
+    production.live.push(number(name));
+    fs.writeFileSync(file, JSON.stringify(production));
+  }
+}
+answer({ upToDate: left.length === 0, dryRun, migrations: left, seeds: [], roles: [] });
+`;
+
+/**
+ * Runs the workflow's own steps one after another as GitHub does, for one of
+ * these pull requests: each step's condition, settings and commands come from
+ * the workflow file and its outputs go on to the next, so what the steps hand
+ * to each other is tested too. GitHub, the Supabase CLI, production and the
+ * app's health check are stand-ins; nothing leaves this machine.
+ */
+async function runJob(pr: number, open: StandIn[], production: { live: string[]; fails?: string }) {
+  const github = await standInGitHub(open);
+  const pull = open.find((each) => each.pr === pr) as StandIn;
+  const root = mkdtempSync(path.join(tmpdir(), "promote-job-"));
+  const bin = path.join(root, "temp", "supabase-cli", "node_modules", ".bin");
+  const migrations = path.join(root, "candidate", "supabase", "migrations");
+  for (const folder of [bin, migrations, path.join(root, "path")]) mkdirSync(folder, { recursive: true });
+  symlinkSync(path.join(__dirname, ".."), path.join(root, "trusted"));
+  writeFileSync(path.join(bin, "supabase"), STAND_IN_CLI, { mode: 0o755 });
+  writeFileSync(path.join(bin, "production.json"), JSON.stringify({ ...production, live: production.live.map((name) => name.slice(0, 14)) }));
+  writeFileSync(path.join(root, "path", "curl"), "#!/bin/sh\nprintf 200\n", { mode: 0o755 });
+  for (const [file, words] of Object.entries(pull.files)) {
+    if (file.startsWith("supabase/migrations/")) writeFileSync(path.join(migrations, path.basename(file)), words);
+  }
+  /** Every value the workflow may name; GitHub reads one that is not set as empty. */
+  const known: Record<string, string> = {
+    "needs.find.outputs.pr": String(pr),
+    "needs.find.outputs.sha": headNow(pull),
+    "needs.find.outputs.dry_run": "false",
+    "github.token": "a token",
+    "secrets.SUPABASE_DB_PASSWORD": "the password",
+    "job.status": "success",
+  };
+  const holds = (condition: string) =>
+    condition.split(" && ").every((part) => {
+      if (part === "always()") return true;
+      const [, name, sign, value] = /^([\w.]+) (==|!=) '([^']*)'$/.exec(part) ?? [];
+      if (!name) throw new Error(`This test cannot read the condition "${part}".`);
+      return ((known[name] ?? "") === value) === (sign === "==");
+    });
+  let said = "";
+  try {
+    for (const step of JOB_STEPS) {
+      // Checking out, setting up Node and installing the CLI are done above.
+      if (step.run === "" || step.name === "Install the Supabase CLI") continue;
+      const goes = (known["job.status"] === "success" || step.when.includes("always()")) && (step.when === "" || holds(step.when));
+      if (!goes) {
+        known[`steps.${step.id}.outcome`] = "skipped";
+        continue;
+      }
+      const output = path.join(root, `output of ${step.id}`);
+      writeFileSync(output, "");
+      const settings = step.env.map(([key, value]) => [key, value.replace(/\$\{\{ ([\w.]+) \}\}/g, (_, name: string) => known[name] ?? "")]);
+      const run = await ended(
+        "bash",
+        ["-e", "-c", step.run],
+        {
+          PATH: `${path.join(root, "path")}:${path.dirname(process.execPath)}:${process.env.PATH}`,
+          GITHUB_API_URL: github.url,
           GITHUB_REPOSITORY: REPO,
           GITHUB_REPOSITORY_OWNER: OWNER,
           GITHUB_EVENT_NAME: "schedule",
-          GITHUB_EVENT_PATH: event,
-          GITHUB_OUTPUT: path.join(folder, "output"),
-          INPUT_PR: String(pr),
-          INPUT_SHA: headOf(pr),
-          INPUT_DRY_RUN: "false",
-        } as unknown as NodeJS.ProcessEnv,
-      });
-      let said = "";
-      run.stdout.on("data", (words) => (said += words));
-      run.stderr.on("data", (words) => (said += words));
-      const output = path.join(folder, "output");
-      run.on("close", (code) => done({ code, said, outputs: existsSync(output) ? readFileSync(output, "utf8") : "" }));
-    });
+          GITHUB_SERVER_URL: "https://github.com",
+          GITHUB_RUN_ID: "1",
+          GITHUB_OUTPUT: output,
+          GITHUB_WORKSPACE: root,
+          RUNNER_TEMP: path.join(root, "temp"),
+          DATABASE_ADDRESS: "postgresql://stand-in",
+          ...Object.fromEntries(settings),
+        },
+        root,
+      );
+      said += run.said;
+      for (const line of readFileSync(output, "utf8").split("\n").filter(Boolean)) {
+        known[`steps.${step.id}.outputs.${line.slice(0, line.indexOf("="))}`] = line.slice(line.indexOf("=") + 1);
+      }
+      known[`steps.${step.id}.outcome`] = run.code === 0 ? "success" : "failure";
+      if (run.code !== 0) known["job.status"] = "failure";
+    }
   } finally {
-    server.close();
+    github.close();
   }
+  const live = (JSON.parse(readFileSync(path.join(bin, "production.json"), "utf8")).live as string[]).sort();
+  return { status: known["job.status"], said, wrote: pull.says?.at(-1) ?? "", live };
 }
+
 /** A migration with its reverse, as files at a commit. */
 const written = (name: string, sql: string, reverse = "select 1;") => ({ [migrationPath(name)]: sql, [reversePath(name)]: reverse });
 
@@ -254,6 +418,13 @@ describe("Group check 1: a carrier with five database changes goes live in one r
     expect(result.live).toEqual(FIVE.slice(0, 4));
     expect(result.failed).toBe(PROCEDURES);
     expect(result.problems).not.toEqual([]);
+  });
+
+  it("stops when the push reports other changes than the ones that were left, or was only a dry run", () => {
+    const known = { history: history(FIVE, FIVE), migrations: FIVE, left: FIVE };
+    for (const pushed of [pushOf(FIVE.slice(1)), dryRunOf(FIVE)]) {
+      expect(checkGroupPushed({ ...known, pushed }).problems).toEqual([`The push did not report exactly ${FIVE.join(", ")} applied.`]);
+    }
   });
 
   it("writes on the carrier that all five are live, and from which commit", () => {
@@ -356,6 +527,14 @@ describe("Group check 2: the job refuses a carrier when any one of its changes h
     const facts = carrier([LIBRARY]);
     facts.sources = [{ ...ownPullRequest(1900, [LIBRARY]) }];
     expect(refused(facts)).toEqual(["The pull request names itself; each change needs a pull request of its own."]);
+  });
+
+  it("refuses two changes with the same number, and one change that two of the named pull requests call their own", () => {
+    const sameNumber = carrier([LIBRARY, "20261223210000_library_loans.sql"]);
+    expect(refused(sameNumber)).toEqual(["Two migrations in the pull request have the same number."]);
+    const twice = carrier([MEDICAL, LIBRARY]);
+    twice.sources.push(ownPullRequest(1620, [LIBRARY]));
+    expect(refused(twice)).toEqual([`${LIBRARY} is the own migration of two of the pull requests this one carries.`]);
   });
 
   it("refuses a carrier that edits a finalized migration", () => {
@@ -589,6 +768,14 @@ describe("Group check 5: when two changes in a group rewrite the same thing, the
     expect(checkGroup(facts).problems).toEqual([]);
   });
 
+  it("does not call a change a copy of an old version when its words are as near to the newest one", () => {
+    const facts = carrier([LIBRARY]);
+    facts.onMain = { [DEPARTMENTS]: menu(["leave", "old"]), [FIT_MY_SCHOOL]: menu(["leave", "fit"]) };
+    facts.sources[0].blobs[migrationPath(FIT_MY_SCHOOL)] = "main's";
+    facts.sql[LIBRARY] = menu(["leave", "library"]);
+    expect(checkGroup(facts).problems).toEqual([]);
+  });
+
   it("refuses the Library's change written from a copy older than transport's in the same group, although it is built on top of it", () => {
     const facts = carrier([TRANSPORT, LIBRARY]);
     facts.onMain = { [FIT_MY_SCHOOL]: menu(["leave", "fit"]) };
@@ -673,14 +860,20 @@ describe("Group check 5: when two changes in a group rewrite the same thing, the
         create or replace view public.open_requests as select 1;
         create policy "staff read" on public.books for select using (true);
         alter policy "staff read" on public.shelves using (false);
+        create constraint trigger books_kept after delete on public.books for each row execute function public.keep();
+        drop trigger if exists books_counted on books;
+        alter table public.books add constraint title_length check (length(title) < 200);
         drop function if exists public.old_one(int);
       `),
     ).toEqual([
+      "constraint title_length on public.books",
       "function public.fees_due",
       "function public.no_schema",
       "function public.old_one",
       "policy staff read on public.books",
       "policy staff read on public.shelves",
+      "trigger books_counted on public.books",
+      "trigger books_kept on public.books",
       "view public.open_requests",
     ]);
   });
@@ -688,7 +881,7 @@ describe("Group check 5: when two changes in a group rewrite the same thing, the
   it("is not fooled by the marks of a comment inside another kind of text", () => {
     const rewrite = "create or replace function public.school_setting_is_valid() returns boolean language sql as $$ select true $$;";
     const found = ["function public.school_setting_is_valid"];
-    expect(rewrittenIn(`-- callable via /rest/v1/rpc/* by anon\n${rewrite}\nselect cron.schedule('nightly', '*/5 * * * *', 'select 1');`)).toEqual(found);
+    expect(rewrittenIn(`-- callable via /rest/v1/rpc/* by anon\n${rewrite}\nselect cron.schedule('nightly', '*/5 * * * *', 'select 1');`)).toEqual([...found, "timed job nightly"]);
     expect(rewrittenIn(`comment on table public.a is 'see /* here'; ${rewrite} comment on table public.b is 'and */ there';`)).toEqual(found);
     expect(rewrittenIn(`comment on table public.a is 'it''s -- not a comment'; ${rewrite}`)).toEqual(found);
     expect(rewrittenIn(`-- it's one apostrophe\n${rewrite}`)).toEqual(found);
@@ -717,6 +910,41 @@ describe("Group check 6: a change with a lower number than one already live goes
   it("does not wait for a lower number whose pull request is still open", () => {
     const lower = { pr: 1572, draft: false, files: adds(["20261223140000_family_days.sql"]), comments: [] };
     expect(waitsForAnother({ pr: 1900, files: carrier().files, carries: [1601, 1602] }, [lower])).toEqual([]);
+  });
+
+  describe("one of Rahat's timed jobs, which the comparison of the two orders cannot see because the test's Postgres has none", () => {
+    const MOVES_JOB = "20261224000000_moves_job.sql";
+    const setsJob = (name: string, minute: number) =>
+      `do $$ begin if exists (select 1 from pg_extension where extname = 'pg_cron') then perform cron.schedule('${name}', '${minute} * * * *', 'select public.carry_out_section_moves()'); end if; end; $$;`;
+    const look = (change: string, sql: string) => {
+      const facts = carrier([change]);
+      facts.onMain = { [MOVES_JOB]: setsJob("rahat-section-moves", 5) };
+      facts.sql[change] = sql;
+      facts.sources[0].blobs[migrationPath(MOVES_JOB)] = "main's";
+      return checkGroup(facts);
+    };
+
+    it("is refused when it sets the job of planned Section moves again, which a higher number on main has already moved to another time", () => {
+      expect(look(LIBRARY, setsJob("rahat-section-moves", 35)).problems).toEqual([
+        `${LIBRARY} sets or stops the timed job rahat-section-moves, which ${MOVES_JOB} on main, a higher number, did last. Production would keep this one's version and a fresh database the other's; give the change a number above main's newest.`,
+      ]);
+    });
+
+    it("is refused when it stops that job, however it names it", () => {
+      for (const stops of [
+        "select cron.unschedule('rahat-section-moves');",
+        "select cron.unschedule(job_name => 'rahat-section-moves');",
+        "perform cron.unschedule(j.jobid) from cron.job j where j.jobname = 'rahat-section-moves';",
+        "select cron.alter_job((select jobid from cron.job where jobname = 'rahat-section-moves'), active => false);",
+      ]) {
+        expect(look(LIBRARY, stops).problems, stops).toHaveLength(1);
+      }
+    });
+
+    it("goes in when it sets another job, or has the higher number itself", () => {
+      expect(look(LIBRARY, setsJob("rahat-library", 35))).toEqual({ migrations: [LIBRARY], problems: [] });
+      expect(look(PROCEDURES, setsJob("rahat-section-moves", 35))).toEqual({ migrations: [PROCEDURES], problems: [] });
+    });
   });
 
   it("finds production up to date afterwards", () => {
@@ -791,6 +1019,94 @@ describe("Group check 8: while the repository is private the job starts nothing,
     draft.pull.draft = true;
     expect(readyToStart(draft).ready).toBe(false);
   });
+});
+
+describe("The job's own steps, run one after another from the workflow file against a stand-in GitHub and a stand-in production", () => {
+  const LIVE_BEFORE = "20261224100000_already_live.sql";
+  const numbers = (names: string[]) => [LIVE_BEFORE, ...names].map((name) => name.slice(0, 14)).sort();
+  const table = (name: string) => `create table public.t_${name.slice(0, 14)}(id uuid);`;
+  const main = { [migrationPath(LIVE_BEFORE)]: table(LIVE_BEFORE) };
+
+  /** The five changes on main, each in its own pull request, and the carrier that holds them all. Three are numbered below what is live. */
+  function five(words: Record<string, string> = {}): StandIn[] {
+    const files = FIVE.map((name) => written(name, words[name] ?? table(name)));
+    return [
+      ...FIVE.map((name, index) => ({ pr: 1601 + index, draft: true, body: "One change.", files: { ...main, ...files[index] }, adds: [name] })),
+      {
+        pr: 1900,
+        draft: false,
+        body: `Carries database changes: ${FIVE.map((_, index) => `#${1601 + index}`).join(", ")}`,
+        files: Object.assign({}, main, ...files),
+        adds: FIVE,
+      },
+    ];
+  }
+
+  /** The same carrier with a new commit, after a first run that wrote its result on it. */
+  function carrierAgain(first: StandIn[], words: Record<string, string> = {}): StandIn[] {
+    const before = first.at(-1) as StandIn;
+    const next = five(words);
+    Object.assign(next.at(-1) as StandIn, { head: OLDER_CARRIER, says: before.says, earlier: { [headNow(before)]: before.files } });
+    return next;
+  }
+
+  it("takes all five live in one run, and names them on the carrier as live from its commit", async () => {
+    const run = await runJob(1900, five(), { live: [LIVE_BEFORE] });
+    expect(run.said).not.toContain("::error::");
+    expect(run.status).toBe("success");
+    expect(run.live).toEqual(numbers(FIVE));
+    expect(run.wrote).toMatch(/^Promote migration: `/);
+    expect(run.wrote).toContain("are live in production, together");
+    expect(run.wrote).toContain(`\nLive from ${headOf(1900)}: ${FIVE.map((name) => `\`${name}\``).join(", ")}\n`);
+  }, testLimit(20_000));
+
+  it("names the third when it fails, and takes only the other three live once the third is put right in the same carrier", async () => {
+    const first = five();
+    const stopped = await runJob(1900, first, { live: [LIVE_BEFORE], fails: BUS_STOPS });
+    expect(stopped.status).toBe("failure");
+    expect(stopped.live).toEqual(numbers([MEDICAL, LIBRARY]));
+    expect(stopped.wrote).toContain(`\`${BUS_STOPS}\` did not go in`);
+    expect(stopped.wrote).toContain(`\nLive from ${headOf(1900)}: \`${MEDICAL}\`, \`${LIBRARY}\`\n`);
+    expect(stopped.wrote).toContain(`Did not run: \`${PROGRESS_CARD}\`, \`${PROCEDURES}\``);
+
+    const rest = await runJob(1900, carrierAgain(first, { [BUS_STOPS]: "create table public.put_right(id uuid);" }), { live: [LIVE_BEFORE, MEDICAL, LIBRARY] });
+    expect(rest.said).toContain(`Live from this pull request already: ${MEDICAL}, ${LIBRARY}.`);
+    expect(rest.said).toContain(`The dry run lists exactly ${[BUS_STOPS, PROGRESS_CARD, PROCEDURES].join(", ")}.`);
+    expect(rest.said).not.toContain("::error::");
+    expect(rest.status).toBe("success");
+    expect(rest.live).toEqual(numbers(FIVE));
+    expect(rest.wrote).toContain(`\nLive from ${OLDER_CARRIER}: ${FIVE.map((name) => `\`${name}\``).join(", ")}\n`);
+  }, testLimit(20_000));
+
+  it("stops before touching production when a change was edited after it went live, since main would then hold other words than production", async () => {
+    const first = five();
+    await runJob(1900, first, { live: [LIVE_BEFORE], fails: BUS_STOPS });
+    const run = await runJob(1900, carrierAgain(first, { [MEDICAL]: "create table public.edited_since(id uuid);" }), { live: [LIVE_BEFORE, MEDICAL, LIBRARY] });
+    expect(run.said).toContain(`${MEDICAL} is already in production's history, but no earlier run of this pull request put it there as it stands here.`);
+    expect(run.said).not.toContain(`${LIBRARY} is already in production's history`);
+    expect(run.live).toEqual(numbers([MEDICAL, LIBRARY]));
+    expect(run.wrote).toMatch(/^Promote migration stopped before touching production/);
+  }, testLimit(20_000));
+
+  it("stops before touching production when a change went live from somewhere else", async () => {
+    const run = await runJob(1900, five(), { live: [LIVE_BEFORE, LIBRARY] });
+    expect(run.status).toBe("failure");
+    expect(run.said).toContain(`${LIBRARY} is already in production's history, but no earlier run of this pull request put it there as it stands here.`);
+    expect(run.live).toEqual(numbers([LIBRARY]));
+    expect(run.wrote).toMatch(/^Promote migration stopped before touching production/);
+  }, testLimit(20_000));
+
+  it("takes a single change live the one-at-a-time way, and still refuses it there with a number lower than one already live", async () => {
+    const alone = (name: string): StandIn[] => [{ pr: 1605, draft: false, body: "One change.", files: { ...main, ...written(name, table(name)) }, adds: [name] }];
+    const run = await runJob(1605, alone(PROCEDURES), { live: [LIVE_BEFORE] });
+    expect(run.live).toEqual(numbers([PROCEDURES]));
+    expect(run.wrote).toMatch(new RegExp(`^Promote migration: \`${PROCEDURES}\` is live in production from ${headOf(1605)}\\.`));
+    expect(run.wrote).not.toContain("Live from");
+    const late = await runJob(1605, alone(MEDICAL), { live: [LIVE_BEFORE] });
+    expect(late.status).toBe("failure");
+    expect(late.said).toContain("to be inserted before the last migration");
+    expect(late.live).toEqual(numbers([]));
+  }, testLimit(20_000));
 });
 
 describe("What the job writes when a group never reached production", () => {

@@ -6,7 +6,8 @@
 // rewrite of a function would win in production and lose on a fresh database.
 // So both orders are built and every object in them compared. The test is
 // supabase/production-order.integration.test.ts, in the required check
-// "RLS integration".
+// "RLS integration". It cannot see pg_cron's timed jobs, which the test's
+// Postgres does not have: checkGroup refuses a late change to one of those.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
