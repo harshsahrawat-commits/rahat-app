@@ -106,12 +106,12 @@ $$;
 
 -- ─── §2 reading one ────────────────────────────────────────────────────────
 
--- 20261222060000's requests_i_see(): a salary question sent to one person,
+-- 20261223150000's requests_i_see(): a salary question sent to one person,
 -- only while they read salary questions.
 create or replace function public.requests_i_see() returns setof uuid
 language sql stable security definer set search_path = '' as $$
   with me as (
-    select st.id, st.school_id from public.staff st
+    select st.id, st.school_id, st.held_since from public.staff st
     where st.user_id = (select auth.uid())
       and st.role in ('admin', 'principal', 'teacher', 'office', 'counselor', 'custom')
       and (st.left_on is null or st.left_on >= (now() at time zone 'Asia/Kolkata')::date)
@@ -135,12 +135,23 @@ language sql stable security definer set search_path = '' as $$
     select me.school_id from me where public.reads_salary_questions_today(me.school_id, me.id)
   )
   select r.id from public.requests r
-   where (r.asker_kind = 'staff' and (r.asker_staff_id, r.school_id) in (select me.id, me.school_id from me))
+   where (r.asker_kind = 'staff' and exists (
+           select 1 from me where me.id = r.asker_staff_id and me.school_id = r.school_id
+             and (me.held_since is null or r.sent_at >= me.held_since
+                  or (not r.about_pay
+                      and exists (select 1 from public.request_recipients x
+                                   where x.request_id = r.id and x.school_id = r.school_id and x.kind <> 'staff')))))
       or (r.asker_kind = 'family' and (r.asker_student_id, r.school_id) in (select kids.student_id, kids.school_id from kids))
   union
   select rr.request_id from public.request_recipients rr
    where rr.current
-     and ((rr.kind = 'staff' and (rr.staff_id, rr.school_id) in (select me.id, me.school_id from me)
+     and ((rr.kind = 'staff' and exists (
+            select 1 from me where me.id = rr.staff_id and me.school_id = rr.school_id
+              and (me.held_since is null or rr.reached_at >= me.held_since
+                   or exists (select 1 from public.requests q
+                               where q.id = rr.request_id and q.school_id = rr.school_id and q.asker_kind <> 'staff')
+                   or exists (select 1 from public.request_recipients x
+                               where x.request_id = rr.request_id and x.school_id = rr.school_id and x.kind <> 'staff')))
            and (rr.school_id in (select pay.school_id from pay)
                 or not exists (select 1 from public.requests rp where rp.id = rr.request_id and rp.about_pay)))
           or (rr.kind in ('office', 'department')
@@ -153,13 +164,17 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 
--- 20261222060000's request_side_of_me(): the same, for the reply, "I'll do
+-- 20261223150000's request_side_of_me(): the same, for the reply, "I'll do
 -- it", Decline, Done and Withdraw that ask it first.
 create or replace function public.request_side_of_me(p_request_id uuid) returns text
 language sql stable security definer set search_path = '' as $$
   select case
     when (r.asker_kind = 'staff' and r.asker_staff_id is not null
-          and r.asker_staff_id = public.my_staff_id(r.school_id) and public.is_school_staff(r.school_id))
+          and r.asker_staff_id = public.my_staff_id(r.school_id) and public.is_school_staff(r.school_id)
+          and (public.in_my_time(r.school_id, r.sent_at)
+               or (not r.about_pay
+                   and exists (select 1 from public.request_recipients x
+                                where x.request_id = r.id and x.school_id = r.school_id and x.kind <> 'staff'))))
       or (r.asker_kind = 'family' and public.is_guardian_of(r.school_id, r.asker_student_id))
       or r.id in (select public.leaver_office_requests()) then 'asker'
     when exists (
@@ -167,6 +182,9 @@ language sql stable security definer set search_path = '' as $$
        where rr.request_id = r.id and rr.school_id = r.school_id and rr.current
          and ((rr.kind = 'staff' and rr.staff_id is not null
                and rr.staff_id = public.my_staff_id(r.school_id) and public.is_school_staff(r.school_id)
+               and (public.in_my_time(r.school_id, rr.reached_at) or r.asker_kind <> 'staff'
+                    or exists (select 1 from public.request_recipients x
+                                where x.request_id = r.id and x.school_id = r.school_id and x.kind <> 'staff'))
                and (not r.about_pay or public.reads_salary_questions_today(r.school_id, rr.staff_id)))
               or (rr.kind in ('office', 'department')
                   and (rr.department_id, rr.school_id) in (select d.department_id, d.school_id from public.my_departments_today() d)
@@ -181,7 +199,7 @@ $$;
 
 -- ─── §3 the clock moves it ─────────────────────────────────────────────────
 
--- 20261222060000's requests_upkeep(): a salary question with one person who
+-- 20261224170000's requests_upkeep(): a salary question with one person who
 -- no longer looks after salaries, or who has left, moves on by the order a
 -- new one follows.
 create or replace function public.requests_upkeep() returns jsonb
@@ -375,7 +393,7 @@ begin
       v_holds := v_present and exists (
         select 1 from public.responsibility_assignments ra
          where ra.school_id = v_r.school_id and ra.staff_id = v_r.staff_id and ra.section_id = v_r.via_section_id
-           and ra.code in ('class_teacher', 'co_class_teacher')
+           and ra.code = 'class_teacher'
            and ra.valid_from <= v_today and (ra.valid_to is null or ra.valid_to >= v_today)
       );
       if not v_holds then
@@ -571,7 +589,7 @@ $$;
 
 -- ─── §4 the list before a last day says where it goes ──────────────────────
 
--- 20261221140000's staff_leaving_stands(): an open salary question with the
+-- 20261223190000's staff_leaving_stands(): an open salary question with the
 -- person leaving goes, on the list the admin reads before saving their last
 -- day, where the clock will send it.
 create or replace function public.staff_leaving_stands(p_school uuid, p_staff uuid, p_day date)
@@ -845,6 +863,43 @@ begin
      where ra.school_id = p_school and ra.staff_id = p_staff and ra.code = 'class_teacher'
        and ra.valid_from <= v_left and (ra.valid_to is null or ra.valid_to >= v_left)
      order by ra.section_id;
+
+    -- The houses, clubs and teams she is in charge of, each with whoever else
+    -- is in charge of it the day after. One closed by then needs nobody.
+    return query
+    select distinct 'student_group'::text, sg.id, null::date, null::date, null::text,
+           null::uuid, null::uuid, null::uuid, null::uuid,
+           coalesce((
+             select array_agg(distinct nx.staff_id order by nx.staff_id)
+               from public.responsibility_assignments nx
+               join public.staff st on st.id = nx.staff_id and st.school_id = nx.school_id
+              where nx.school_id = p_school and nx.student_group_id = sg.id and nx.staff_id <> p_staff
+                and nx.valid_from <= v_after and (nx.valid_to is null or nx.valid_to >= v_after)
+                and (st.joined_on is null or st.joined_on <= v_after)
+                and (st.left_on is null or st.left_on >= v_after)
+           ), '{}'::uuid[])
+      from (
+        select ra.student_group_id as id
+          from public.responsibility_assignments ra
+         where ra.school_id = p_school and ra.staff_id = p_staff
+           and ra.valid_from <= v_left and (ra.valid_to is null or ra.valid_to >= v_left)
+        union
+        -- A day typed later than the one saved gives back what the saved one
+        -- ended, or removed as it was to begin after it (staff_left_back()).
+        select coalesce(ra.student_group_id, (e.removed_row -> 'row' ->> 'student_group_id')::uuid)
+          from public.staff_leaving_ends e
+          left join public.responsibility_assignments ra
+            on ra.id = e.row_id and ra.school_id = e.school_id and ra.staff_id = e.staff_id
+         where e.school_id = p_school and e.staff_id = p_staff and e.open and e.kind = 'responsibility'
+           and p_day > v_saved and (e.ended_from is null or e.ended_from >= v_left)
+           and (ra.valid_to = e.ended_to
+                or (ra.id is null and (e.removed_row -> 'row' ->> 'valid_from')::date <= v_left))
+      ) hers
+      join public.student_groups sg on sg.id = hers.id and sg.school_id = p_school
+     where (sg.closed_on is null or sg.closed_on > v_after)
+       -- One closed since that day and opened again starts empty.
+       and (sg.last_closed_on is null or sg.last_closed_on <= v_left or sg.last_closed_on > v_after)
+     order by sg.id;
   end if;
 
   if v_user is not null then
