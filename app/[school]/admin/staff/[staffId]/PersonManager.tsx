@@ -21,6 +21,7 @@ import { recordAbility, endAbility, type AbilityScope } from "@/app/actions/setu
 import { assignResponsibility, endResponsibility } from "@/app/actions/setup-responsibilities";
 import { assignTeacher, endAssignment } from "@/app/actions/setup-teaching";
 import { isWholeSchoolOnly } from "@/lib/permissions/catalogue";
+import { isBusKind } from "@/lib/school/bus-kinds";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import type { StandItem } from "@/lib/school/leaving-stands";
 import { isBuiltInResponsibility } from "@/lib/school/responsibilities";
@@ -169,6 +170,7 @@ export default function PersonManager({
           abilities={abilities}
           choices={abilityChoices}
           open={abilitiesOpen}
+          ownBus={isBusKind(kinds.find((k) => k.id === person.kindId)?.builtInKey)}
           roles={roles}
           onSaid={setAnnounce}
         />
@@ -670,6 +672,7 @@ function AbilitiesPart({
   abilities,
   choices,
   open,
+  ownBus,
   roles,
   onSaid,
 }: {
@@ -679,6 +682,8 @@ function AbilitiesPart({
   abilities: AbilityView[];
   choices: { code: string; sentence: string }[];
   open: boolean;
+  /** A driver or a marshal: their sign-in opens their own bus and nothing here can add to it. */
+  ownBus: boolean;
   roles: RolesContext;
   onSaid: (message: string) => void;
 }) {
@@ -844,7 +849,7 @@ function AbilitiesPart({
           <FormMessage error={action.error} />
         </form>
       ) : (
-        <p className="mt-4 text-[15px] text-muted">{person.signIn ? words.errors.notForAdmin : words.errors.noSignIn}</p>
+        <p className="mt-4 text-[15px] text-muted">{ownBus ? words.errors.ownBusOnly : person.signIn ? words.errors.notForAdmin : words.errors.noSignIn}</p>
       )}
     </section>
   );

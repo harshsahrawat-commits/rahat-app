@@ -57,14 +57,23 @@ export function staffCopy(t: Terms) {
       empty: "No staff yet. Add the people who work at your school under Add person on the Staff page; each gets a kind of account that says what they can do in Rahat.",
       add: "Add staff",
       adding: "Adding…",
-      added: (name: string, signIn: "created" | "existing" | "none", emailed: boolean) =>
+      added: (name: string, signIn: "created" | "existing" | "none" | "later", emailed: boolean) =>
         signIn === "none"
           ? `Added ${name}. This kind of account has no sign-in.`
+          : signIn === "later"
+            ? `Added ${name}. They can sign in once you add their email address, under Edit.`
           : signIn === "existing"
             ? `Added ${name}. They already had a Rahat sign-in; it now works for your school${emailed ? ", and we have emailed them" : ""}.`
             : `Added ${name}. Their sign-in is ready${emailed ? ", and we have emailed them how to sign in" : "; tell them to sign in with their email address"}.`,
       noSignIn: "No sign-in",
       signInReady: "Sign-in ready",
+      /** What a save under Edit did to a driver's or a marshal's sign-in, after "Saved Ramesh Test." */
+      busSignIn: (how: "created" | "existing" | "taken", emailed: boolean) =>
+        how === "taken"
+          ? "They can no longer sign in to their bus."
+          : how === "existing"
+            ? `They already had a Rahat sign-in; it now opens their bus${emailed ? ", and we have emailed them" : ""}.`
+            : `Their sign-in is ready${emailed ? ", and we have emailed them how to sign in" : "; tell them to sign in with their email address"}.`,
       editAria: (name: string) => `Edit ${name}`,
       editHeading: (name: string) => `Change ${name}`,
       left: (on: string) => `Left ${on}`,
@@ -97,6 +106,10 @@ export function staffCopy(t: Terms) {
       name: "Full name",
       email: "Email address",
       emailHint: "Their sign-in. A six-digit code is emailed to it; there is no password.",
+      /** The same box for a driver or a marshal, whose address the school may not have yet. */
+      busEmailHint: "Their sign-in, which opens their own bus only. A six-digit code is emailed to it. You can add it later.",
+      /** And under Edit, once they have one. */
+      busEmailHeldHint: "Their sign-in, which opens their own bus only. Empty the box to take it away.",
       kind: "Account kind",
       kindHint: "What they can do in Rahat. Change the kinds, or add your own, below.",
       designation: "Post title",
@@ -254,6 +267,7 @@ export function staffCopy(t: Terms) {
         chooseSection: `Choose the ${t.Section}.`,
         notForAdmin: "The Admin's account does what the Admin kind gives; abilities are for other staff.",
         noSignIn: "This person never signs in, so there is nothing to give or take away.",
+        ownBusOnly: "A driver or a marshal signs in to their own bus only, so there is nothing to give or take away.",
         alreadyEnded: "That ability has already ended. Reload the page.",
         sectionYearOver: `That ${t.Section}'s year is over. Reload the page and choose one of this year's.`,
         invalid: "That ability, or where it applies, isn't one Rahat can record.",
@@ -297,6 +311,8 @@ export function staffCopy(t: Terms) {
         "Your school's kinds of account: what each is for, and what it can do in Rahat. Rahat starts every school with these. Change any kind's ticks and put Rahat's back with one button, rename them, retire them, or add your own. A person's own page can give them more, or take something away.",
       builtIn: "Rahat default",
       noSignIn: "No sign-in",
+      /** In its place on Driver and Marshal. */
+      ownBus: "Own bus only",
       retired: "Retired",
       holders: (n: number) => (n === 0 ? "Nobody on it" : n === 1 ? "1 person on it" : `${n} people on it`),
       version: (v: number) => `Version ${v}`,
@@ -305,6 +321,8 @@ export function staffCopy(t: Terms) {
       /** The legend over the tick boxes, when adding or changing a kind. */
       canDo: "Tick what this kind can do",
       nothing: "Nothing in Rahat: on the school's record only.",
+      /** In its place on Driver and Marshal (Harsh, 22 December 2026). */
+      ownBusLine: "See the bus they are on that day: its route, its stops and the children who ride it. Nothing else of the school opens for them.",
       noneTicked: "Nothing ticked: they find any child by name, and nothing more.",
       /**
        * The Admin kind's card, in place of ticks: the admin reads every record
@@ -498,6 +516,8 @@ export function staffCopy(t: Terms) {
       kindRequired: "Choose a kind of account.",
       kindRetired: "That kind of account has been retired. Choose another.",
       kindNoSignIn: "That kind of account cannot sign in, so it cannot be given to someone with a sign-in.",
+      kindOwnBusOnly:
+        "A driver or marshal signs in to their own bus only, so someone who already signs in to your school's pages cannot be changed to one.",
       alreadyStaff: "That email address is already on your school's staff.",
       // The address is the sign-in of an account that belongs to no school
       // (20261124010000). The words do not say whose it is.
