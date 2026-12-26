@@ -31,6 +31,7 @@ import { normalizeAdmissionNo } from "../lib/admission-no";
 import { bookedFor } from "../lib/leave/long-leave-plan";
 import { REAL_SETUP_KIND_READS } from "../lib/agent/tools/setup-kinds";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
+import { dueDayProblem, dueDays } from "../lib/homework/due-days";
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk } from "../lib/requests/cover";
 import { sideOf, staffMeFrom } from "../lib/requests/read";
@@ -78,6 +79,7 @@ import { substitutionItems, toChildSubstitutions } from "../lib/waiting/substitu
 import { todayInIndia } from "../lib/attendance/register";
 import { MOVE_DAYS_AHEAD, moveDays } from "../lib/school/section-move";
 import { placesHaveHistory } from "../lib/admissions/entered-in-error";
+import { recordedLeaving, type AdmissionLeaving } from "../lib/admissions/leaving";
 import { markTemporary, weighAgainstWeek, type UploadLesson } from "../lib/timetable/upload";
 import { groupIsMine } from "../lib/timetable/holder";
 import { groupsTaughtOn, type TaughtRow } from "../lib/school/new-in-my-classes";
@@ -20214,6 +20216,78 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       ).toEqual([atSchool(sevenA)]);
     });
 
+    it("a transfer certificate's day and reason of leaving agree with the database's recorded last day, child by child (#749)", async () => {
+      // Each child's admissions: [admitted on, last day, reason, entered in error].
+      type Admission = [string, string | null, string | null, boolean];
+      const children: Record<string, Admission[]> = {
+        "still at the school": [["2019-04-01", null, null, false]],
+        "left once": [["2019-04-01", "2026-09-20", "Family moving to Pune", false]],
+        "left, then admitted again": [
+          ["2019-04-01", "2024-03-31", "Moved to Delhi", false],
+          ["2025-04-01", null, null, false],
+        ],
+        "left twice": [
+          ["2019-04-01", "2024-03-31", "Moved to Delhi", false],
+          ["2025-04-01", "2026-09-20", "Family moving to Pune", false],
+        ],
+        "a leaving entered in error, at the school on the real admission": [
+          ["2019-04-01", null, null, false],
+          ["2026-09-01", "2026-09-02", "Entered in error", true],
+        ],
+        "only an admission entered in error": [["2026-09-01", "2026-09-02", "Entered in error", true]],
+        "left, and a later admission entered in error": [
+          ["2019-04-01", "2026-09-20", "Family moving to Pune", false],
+          ["2026-10-01", "2026-10-02", "Entered in error", true],
+        ],
+        "never admitted": [],
+      };
+      await inTx(async (as) => {
+        await as(null);
+        const ids: Record<string, string> = {};
+        for (const name of Object.keys(children)) {
+          ids[name] = await insId("insert into students (school_id, full_name) values ($1, $2) returning id", [S1, `Leaver ${name}`]);
+        }
+        // The rows as they stand, without the office's functions, so every shape can be made.
+        await client.query("set local session_replication_role = replica");
+        for (const [name, rows] of Object.entries(children)) {
+          for (const [admitted, left, reason, inError] of rows) {
+            await client.query(
+              `insert into student_admissions (school_id, student_id, admitted_on, left_on, leaving_reason, entered_in_error_at)
+               values ($1, $2, $3::date, $4::date, $5, case when $6::boolean then now() end)`,
+              [S1, ids[name], admitted, left, reason, inError],
+            );
+          }
+        }
+        await client.query("set local session_replication_role = origin");
+        const days: (string | null)[] = [];
+        for (const name of Object.keys(children)) {
+          const database = one(
+            await client.query<{ left_on: string | null; reason: string | null }>(
+              // The last day is child_recorded_last_day()'s; the reason the one recorded with it, as remark_child_siblings() picks it (20261208200000).
+              `select ld.d::text as left_on,
+                      (select a.leaving_reason from student_admissions a
+                        where a.school_id = $1 and a.student_id = $2 and a.left_on = ld.d and a.entered_in_error_at is null
+                        order by a.admitted_on desc limit 1) as reason
+                 from (select public.child_recorded_last_day($1, $2) as d) ld`,
+              [S1, ids[name]],
+            ),
+          );
+          const rows = (
+            await client.query<AdmissionLeaving>(
+              `select admitted_on::text, left_on::text, leaving_reason, entered_in_error_at::text
+                 from student_admissions where school_id = $1 and student_id = $2`,
+              [S1, ids[name]],
+            )
+          ).rows;
+          const screen = recordedLeaving(rows);
+          expect({ left_on: screen?.leftOn ?? null, reason: screen?.reason ?? null }, name).toEqual(database);
+          days.push(database.left_on);
+        }
+        // The children above reach both answers: Riya's day and reason, and none for a child at the school.
+        expect(days).toEqual([null, "2026-09-20", null, "2026-09-20", null, null, "2026-09-20", null]);
+      });
+    });
+
     it("nobody signed in reaches remarks or their functions", async () => {
       const someone = "00000000-0000-0000-0000-000000000000";
       for (const sql of [
@@ -23172,6 +23246,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "select id, name, conducted_on, max_marks, teaching_group_id, term_id, published_at, archived_at from assessments where school_id = $1",
         ],
         ["marks", "select assessment_id, status, obtained_marks from marks where school_id = $1 and student_id = $2"],
+        // The day and the reason of the child's leaving, for a transfer certificate (#749).
+        ["student_admissions", "select admitted_on, left_on, leaving_reason, entered_in_error_at from student_admissions where school_id = $1 and student_id = $2"],
       ];
       await inTx(async (as) => {
         await as(ADM);
@@ -42585,6 +42661,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("school_open_on() and class_open_on() answer as lib/calendar/days.ts does, for the school as a whole and for each Class", async () => {
+      // The year as seeded, so that 31 March, its last day, and the days after it are among those compared.
+      keepYear();
       await inTx(async () => {
         const FROM = "2026-04-01";
         const TO = "2027-04-30";
@@ -42656,6 +42734,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ).rows;
           expect(byClass.length).toBeGreaterThan(answers.length);
           expect(byClass.filter((r) => schoolDayIn(calendars, r.d, r.c).open !== r.open).map((r) => `${r.c} ${r.d}`), `${label}, by Class`).toEqual([]);
+          // 20261223110000: homework's due day, as the teacher's form works it out (lib/homework/due-days.ts).
+          const byGroup = (
+            await client.query<{ g: string; starts_on: string; c: string | null; d: string; open: boolean }>(
+              `select g.id::text as g, ses.starts_on::text, d::date::text as d, homework_due_day_open(g.id, d::date) as open,
+                      (select sec.class_level_id::text from teaching_group_sections gs join sections sec on sec.id = gs.section_id
+                        where gs.teaching_group_id = g.id limit 1) as c
+                 from teaching_groups g join academic_sessions ses on ses.id = g.session_id
+                      cross join generate_series($2::date, $3::date, interval '1 day') d
+                where g.id = any ($1::uuid[])`,
+              [[s.grpPriA, s.grpSec], FROM, TO],
+            )
+          ).rows;
+          expect(new Set(byGroup.map((r) => r.c)), label).toEqual(new Set([s.lvl3, s.lvl7]));
+          const forms = new Map([s.lvl3, s.lvl7].map((c) => [c, dueDays(calendars.find((y) => y.startsOn === byGroup[0]!.starts_on)!, c, "2026-03-31")] as const));
+          expect(byGroup.filter((r) => (dueDayProblem(forms.get(r.c!)!, r.d) === null) !== r.open).map((r) => `${r.c} ${r.d}`), `${label}, homework's due day`).toEqual([]);
           return answers;
         }
 
