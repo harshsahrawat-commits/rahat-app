@@ -38,6 +38,7 @@ export const MENU_PLACES: readonly string[] = [
   "/students",
   "/staff",
   "/marks",
+  "/homework",
   "/remarks",
   "/notices",
   "/messages",
@@ -184,6 +185,8 @@ export type QuickLinkReach = {
   /** The principal and the admin: Classes, every Class's live view (Harsh, 3 November 2026). */
   seesClasses: boolean;
   usesMarks: boolean;
+  /** Whoever sets a class homework today, its teacher or that day's substitute (groups_i_set_homework()): Homework (docs/homework.md). */
+  setsHomework: boolean;
   writesRemarks: boolean;
   writesNotices: boolean;
   /** Whoever looks after salaries (schools_i_pay()): Salaries, every employee's pay (the owner's 3a, 15 November 2026). */
@@ -210,6 +213,7 @@ export function screenNeeds(screen: string): keyof QuickLinkReach | null {
   if (under("/your-class")) return "isClassTeacher";
   if (under("/classes")) return "seesClasses";
   if (under("/marks")) return "usesMarks";
+  if (under("/homework")) return "setsHomework";
   if (under("/remarks")) return "writesRemarks";
   // A notice's own page opens for whoever it reached, writer or not; the
   // list and "Write a notice" are the Notices place's.
@@ -254,6 +258,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/students/admit": "Admit a child",
   "/staff": "People",
   "/marks": "Marks",
+  "/homework": "Homework",
   "/remarks": "Remarks",
   "/notices": "Notices",
   "/notices/new": "Write notice",

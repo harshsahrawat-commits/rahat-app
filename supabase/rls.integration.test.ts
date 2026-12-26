@@ -31,6 +31,7 @@ import { normalizeAdmissionNo } from "../lib/admission-no";
 import { bookedFor } from "../lib/leave/long-leave-plan";
 import { REAL_SETUP_KIND_READS } from "../lib/agent/tools/setup-kinds";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
+import { dueDayProblem, dueDays } from "../lib/homework/due-days";
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk } from "../lib/requests/cover";
 import { sideOf, staffMeFrom } from "../lib/requests/read";
@@ -41856,6 +41857,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("school_open_on() and class_open_on() answer as lib/calendar/days.ts does, for the school as a whole and for each Class", async () => {
+      // The year as seeded, so that 31 March, its last day, and the days after it are among those compared.
+      keepYear();
       await inTx(async () => {
         const FROM = "2026-04-01";
         const TO = "2027-04-30";
@@ -41927,6 +41930,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ).rows;
           expect(byClass.length).toBeGreaterThan(answers.length);
           expect(byClass.filter((r) => schoolDayIn(calendars, r.d, r.c).open !== r.open).map((r) => `${r.c} ${r.d}`), `${label}, by Class`).toEqual([]);
+          // 20261223110000: homework's due day, as the teacher's form works it out (lib/homework/due-days.ts).
+          const byGroup = (
+            await client.query<{ g: string; starts_on: string; c: string | null; d: string; open: boolean }>(
+              `select g.id::text as g, ses.starts_on::text, d::date::text as d, homework_due_day_open(g.id, d::date) as open,
+                      (select sec.class_level_id::text from teaching_group_sections gs join sections sec on sec.id = gs.section_id
+                        where gs.teaching_group_id = g.id limit 1) as c
+                 from teaching_groups g join academic_sessions ses on ses.id = g.session_id
+                      cross join generate_series($2::date, $3::date, interval '1 day') d
+                where g.id = any ($1::uuid[])`,
+              [[s.grpPriA, s.grpSec], FROM, TO],
+            )
+          ).rows;
+          expect(new Set(byGroup.map((r) => r.c)), label).toEqual(new Set([s.lvl3, s.lvl7]));
+          const forms = new Map([s.lvl3, s.lvl7].map((c) => [c, dueDays(calendars.find((y) => y.startsOn === byGroup[0]!.starts_on)!, c, "2026-03-31")] as const));
+          expect(byGroup.filter((r) => (dueDayProblem(forms.get(r.c!)!, r.d) === null) !== r.open).map((r) => `${r.c} ${r.d}`), `${label}, homework's due day`).toEqual([]);
           return answers;
         }
 
