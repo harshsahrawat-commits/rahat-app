@@ -300,7 +300,7 @@ test("29. A family asks the school for a certificate: Pooja asks for Aarav's bon
   await step("Finish: Pooja finds the certificate under Aarav's Documents, her request says it is issued, and Omkar's list no longer asks for it", async () => {
     await pooja.reload();
     await expect(pooja.getByRole("region", { name: "Documents" }).getByText(`${certificate}, Aarav Test`)).toBeVisible();
-    await expect(asks.getByText(/^Issued on .+ as DEV\/CT\/\S+\. It is under Documents\.$/)).toBeVisible();
+    await expect(asks.getByText(/^Issued as DEV\/CT\/\S+\. It is under Documents\.$/)).toBeVisible();
     await expect(asks.getByRole("button", { name: /^Take back/ })).toHaveCount(0);
     await omkar.goto(SCHOOL);
     await expect(omkar.getByRole("heading", { level: 1 })).toBeVisible();

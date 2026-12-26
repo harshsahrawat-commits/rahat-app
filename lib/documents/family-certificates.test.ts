@@ -59,11 +59,20 @@ describe("where a request has got to", () => {
   it("says in one sentence whether the office has it, is making it, or how it ended", () => {
     expect(requestStateWords(asked())).toBe("The school office has your request.");
     expect(requestStateWords(asked({ beingMade: true }))).toBe("The school is making it.");
-    expect(requestStateWords(answered({ outcome: "issued", issuedNumber: "DPS/CT/2026-27/0001" }))).toBe("Issued on 7 December 2026 as DPS/CT/2026-27/0001. It is under Documents.");
+    expect(requestStateWords(answered({ outcome: "issued", issuedNumber: "DPS/CT/2026-27/0001" }))).toBe("Issued as DPS/CT/2026-27/0001. It is under Documents.");
     expect(requestStateWords(answered({ outcome: "issued" }))).toBe("Issued on 7 December 2026. Ask the school office for your copy.");
     expect(requestStateWords(answered({ outcome: "given" }))).toBe("Given on paper on 7 December 2026.");
     expect(requestStateWords(answered({ outcome: "declined", reply: "x" }))).toBe("The school declined it on 7 December 2026.");
     expect(requestStateWords(asked({ takenBackAt: "2026-12-05T05:00:00Z" }))).toBe("Taken back on 5 December 2026.");
+  });
+});
+
+describe("a certificate the school corrected", () => {
+  // Part 60's review of #1829: the page gave the correction of 12 December the first one's date.
+  it("is named by its new number without a day, since the request closed when the first one was issued on 7 December", () => {
+    const words = requestStateWords(answered({ outcome: "issued", issuedNumber: "DPS/CT/2026-27/0002" }));
+    expect(words).toBe("Issued as DPS/CT/2026-27/0002. It is under Documents.");
+    expect(words).not.toContain("December");
   });
 });
 

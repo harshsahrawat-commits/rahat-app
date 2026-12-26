@@ -47,7 +47,8 @@ export const FAMILY_CERTIFICATE_WORDS = {
   state: {
     asked: "The school office has your request.",
     making: "The school is making it.",
-    issued: (number: string, day: string) => `Issued on ${day} as ${number}. It is under Documents.`,
+    /** No day: after a correction the number is the newest copy's, and only the first one's day is known here. Documents gives each its own. */
+    issued: (number: string) => `Issued as ${number}. It is under Documents.`,
     issuedUnseen: (day: string) => `Issued on ${day}. Ask the school office for your copy.`,
     given: (day: string) => `Given on paper on ${day}.`,
     declined: (day: string) => `The school declined it on ${day}.`,
@@ -69,6 +70,8 @@ export const FAMILY_CERTIFICATE_WORDS = {
   errors: {
     name: `Choose a certificate, or write its name in at most ${CERTIFICATE_NAME_MAX} characters.`,
     transfer: "For a transfer certificate, tell the school under Leaving the school that the child is leaving.",
+    /** For a child who has left, whose page no longer has Leaving the school. */
+    transferLeft: "The school office gives the transfer certificate. Ask them for it.",
     purpose: `Write what it is for, in at most ${CERTIFICATE_PURPOSE_MAX} characters.`,
     open: "The school already has your family's request for this certificate.",
     tooMany: (first: string) => `Ten requests for ${first} are already waiting. Take one back, or wait for the school to answer.`,
@@ -133,7 +136,7 @@ export function requestStateWords(r: FamilyCertificateRequest): string {
   const day = dayOf(r.closedAt);
   if (r.outcome === "given") return W.state.given(day);
   if (r.outcome === "declined") return W.state.declined(day);
-  return r.issuedNumber ? W.state.issued(r.issuedNumber, day) : W.state.issuedUnseen(day);
+  return r.issuedNumber ? W.state.issued(r.issuedNumber) : W.state.issuedUnseen(day);
 }
 
 /** Spaces tidied, as the database tidies them; null for nothing. */

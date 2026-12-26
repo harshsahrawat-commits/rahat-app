@@ -15,9 +15,10 @@
  * key, so a changed request is never answered with the first one.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { FormMessage, SelectField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
+import { looksLikeTransferCertificate } from "@/lib/admissions/leaving";
 import { istDayOf } from "@/lib/admissions/status-view";
 import {
   CERTIFICATE_NAME_MAX,
@@ -30,30 +31,17 @@ import {
 import { PROSE } from "@/lib/page-frame";
 import { dayInWords } from "@/lib/school/dates";
 import { PARENT_COPY } from "./copy";
-import { askForCertificate, fetchChildCertificates, takeBackCertificate, type ChildCertificates } from "./parent-api";
-import type { Loaded } from "./parent-view";
+import { askForCertificate, fetchChildCertificates, takeBackCertificate } from "./parent-api";
+import { useReadAgain } from "./use-read-again";
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 /** The choice that opens the box to write a name; never a certificate's name, which cannot be this long. */
 const ANOTHER = "another".padEnd(CERTIFICATE_NAME_MAX + 1, "-");
 
 export default function CertificatesSection({ studentId, childName, left }: { studentId: string; childName: string; left: boolean }) {
-  const [result, setResult] = useState<Loaded<ChildCertificates> | null>(null);
   const read = useCallback(() => fetchChildCertificates(studentId), [studentId]);
-  const reread = useCallback(() => {
-    void read().then((next) => {
-      if (next.ok) setResult(next);
-    });
-  }, [read]);
-  useEffect(() => {
-    let live = true;
-    void read().then((next) => {
-      if (live) setResult(next);
-    });
-    return () => {
-      live = false;
-    };
-  }, [read]);
+  const [result, readAgain] = useReadAgain(read);
+  const reread = () => void readAgain();
 
   return (
     <section id="certificates" aria-labelledby="certificates-heading" className="scroll-mt-6">
@@ -72,7 +60,7 @@ export default function CertificatesSection({ studentId, childName, left }: { st
             {W.intro(childName)}
             {left ? null : ` ${W.transfer}`}
           </p>
-          <AskForm studentId={studentId} certificates={result.value.certificates} onChanged={reread} />
+          <AskForm studentId={studentId} left={left} certificates={result.value.certificates} onChanged={reread} />
           {result.value.requests.length > 0 ? (
             <ul className="mt-6 divide-y divide-border border-y border-border">
               {result.value.requests.map((r) => (
@@ -137,7 +125,7 @@ function Asked({ studentId, request: r, onChanged }: { studentId: string; reques
   );
 }
 
-function AskForm({ studentId, certificates, onChanged }: { studentId: string; certificates: string[]; onChanged: () => void }) {
+function AskForm({ studentId, left, certificates, onChanged }: { studentId: string; left: boolean; certificates: string[]; onChanged: () => void }) {
   const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState("");
   const [name, setName] = useState("");
@@ -165,6 +153,11 @@ function AskForm({ studentId, certificates, onChanged }: { studentId: string; ce
   async function ask(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
+    // The server's own refusal names Leaving the school, which goes once a child has left.
+    if (left && looksLikeTransferCertificate(certificate)) {
+      setError({ text: W.errors.transferLeft, field: "certificate" });
+      return;
+    }
     setBusy(true);
     setError(null);
     key.current ??= crypto.randomUUID();
