@@ -105,6 +105,14 @@ grant usage on schema public to anon, authenticated, service_role;
 -- signed in or out, and by the server's key, until its migration revokes it
 -- (#1405, #1416; the same line in supabase/rls.integration.test.ts).
 alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+-- And what it leaves on every new table and counter (the same lines there).
+alter default privileges in schema public grant truncate, references, trigger on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant update on sequences to anon, authenticated, service_role;
+do $f$ begin
+  if current_setting('server_version_num')::int >= 170000 then
+    execute 'alter default privileges in schema public grant maintain on tables to anon, authenticated, service_role';
+  end if;
+end $f$;
 
 create schema if not exists storage;
 grant usage on schema storage to anon, authenticated, service_role;

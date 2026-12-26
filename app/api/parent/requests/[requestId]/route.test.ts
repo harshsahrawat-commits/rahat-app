@@ -17,8 +17,7 @@ const CHILD = "11111111-2222-4333-8444-555555555555";
 const REQUEST = "00000000-0000-4000-8000-0000000000cc";
 const KEY = "00000000-0000-4000-8000-0000000000aa";
 const FAMILY: MockResponses = {
-  "rpc.parent_children_display": { data: [{ student_id: CHILD }] },
-  "students.select": { data: [{ id: CHILD, school_id: SCHOOL }] },
+  "rpc.my_own_children": { data: [{ student_id: CHILD, school_id: SCHOOL, on_parent_side: true }] },
 };
 
 function signedIn(responses: MockResponses = {}, userId = `p-${Math.random()}`) {

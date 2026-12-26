@@ -12,6 +12,7 @@
 
 import { officeAdmitsWords, officeOutweighsWords, officeStartingSentence } from "@/lib/school/departments";
 import type { Terms } from "@/lib/terms";
+import { HAND_ON_OPEN } from "@/lib/staff-page/hand-on";
 import { FIELD_LIMITS } from "@/lib/text-input";
 
 export type StaffCopy = ReturnType<typeof staffCopy>;
@@ -254,7 +255,9 @@ export function staffCopy(t: Terms) {
       recorded: "Recorded.",
       line: (verb: string, what: string, where: string) => `${verb}: ${what}, ${where}`,
       inClasses: (classes: string) => `in ${classes}`,
-      inSection: (section: string) => `in ${section}`,
+      /** `year`: the session of a Section that isn't this one's, "in 3-A of 2026-27". */
+      inSection: (section: string, year?: string | null) => (year ? `in ${section} of ${year}` : `in ${section}`),
+      endedWith: (year: string) => `ended with ${year}`,
       schoolWide: "across the school",
       endAria: (what: string) => `End the ability ${what}`,
       errors: {
@@ -267,6 +270,7 @@ export function staffCopy(t: Terms) {
         noSignIn: "This person never signs in, so there is nothing to give or take away.",
         ownBusOnly: "A driver or a marshal signs in to their own bus only, so there is nothing to give or take away.",
         alreadyEnded: "That ability has already ended. Reload the page.",
+        sectionYearOver: `That ${t.Section}'s year is over. Reload the page and choose one of this year's.`,
         invalid: "That ability, or where it applies, isn't one Rahat can record.",
         /** Taking "admit children" from someone in the Office, where everyone does it (officeAdmitsWords). */
         inOffice: (office: string) => officeAdmitsWords("This person", office),
@@ -521,6 +525,17 @@ export function staffCopy(t: Terms) {
       emailNotForSchools: "That email address cannot be given a sign-in at a school. Use another address for this person.",
       lastAdmin: "Your school's last admin cannot be removed or changed to another kind.",
       leftBeforeJoined: "A person cannot leave before they joined.",
+      // The sign-in found for this address was handed on to someone else at
+      // another school a moment before the save (handed_on_sign_in_guard(),
+      // 20261223150000); saving again looks the address up afresh.
+      signInHandedOn: "The sign-in for this address was handed on to someone else a moment ago. Save again.",
+      // A school's admin account stays (audit F-039): the database refuses its
+      // last day while no other admin account is in use without one, and the
+      // principal or another admin hands it on instead. Until Hand on reaches
+      // schools (HAND_ON_OPEN), the way on is another admin account first.
+      adminAccountStays: HAND_ON_OPEN
+        ? "This admin account cannot be given a last day while it is the only one in use. When the person looking after it leaves, the principal hands it on to the next person from its page on People."
+        : "This admin account cannot be given a last day while it is the only one in use. Make the next person an admin first, then give this one its last day.",
       /**
        * A department that is switched on always has someone in it (the owner,
        * 20 November 2026), so the database refuses a last day or a removal that

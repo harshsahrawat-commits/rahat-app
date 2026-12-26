@@ -7255,6 +7255,162 @@ export type Database = {
           },
         ]
       }
+      family_consent_answers: {
+        Row: {
+          agreed: boolean
+          answered_at: string
+          guardian_id: string | null
+          id: string
+          language: string
+          parent_name: string
+          relation: string | null
+          revision: number
+          said_adult: boolean
+          school_id: string
+          shown: Json
+          student_id: string
+          user_id: string | null
+          version: number
+        }
+        Insert: {
+          agreed: boolean
+          answered_at?: string
+          guardian_id?: string | null
+          id?: string
+          language: string
+          parent_name: string
+          relation?: string | null
+          revision: number
+          said_adult: boolean
+          school_id: string
+          shown: Json
+          student_id: string
+          user_id?: string | null
+          version: number
+        }
+        Update: {
+          agreed?: boolean
+          answered_at?: string
+          guardian_id?: string | null
+          id?: string
+          language?: string
+          parent_name?: string
+          relation?: string | null
+          revision?: number
+          said_adult?: boolean
+          school_id?: string
+          shown?: Json
+          student_id?: string
+          user_id?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "family_consent_answers_guardian_id_school_id_fkey"
+            columns: ["guardian_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "family_consent_answers_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "family_consent_answers_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "family_consent_answers_version_language_revision_fkey"
+            columns: ["version", "language", "revision"]
+            isOneToOne: false
+            referencedRelation: "family_consent_words"
+            referencedColumns: ["version", "language", "revision"]
+          },
+        ]
+      }
+      family_consent_contacts: {
+        Row: {
+          email: string | null
+          phone: string | null
+          school_id: string
+          set_at: string
+          set_by_staff_id: string | null
+          staff_id: string
+        }
+        Insert: {
+          email?: string | null
+          phone?: string | null
+          school_id: string
+          set_at?: string
+          set_by_staff_id?: string | null
+          staff_id: string
+        }
+        Update: {
+          email?: string | null
+          phone?: string | null
+          school_id?: string
+          set_at?: string
+          set_by_staff_id?: string | null
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "family_consent_contacts_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: true
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "family_consent_contacts_set_by_staff_id_school_id_fkey"
+            columns: ["set_by_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "family_consent_contacts_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      family_consent_words: {
+        Row: {
+          created_at: string
+          language: string
+          revision: number
+          starts_on: string
+          version: number
+          words: Json
+        }
+        Insert: {
+          created_at?: string
+          language: string
+          revision: number
+          starts_on: string
+          version: number
+          words: Json
+        }
+        Update: {
+          created_at?: string
+          language?: string
+          revision?: number
+          starts_on?: string
+          version?: number
+          words?: Json
+        }
+        Relationships: []
+      }
       family_detail_checks: {
         Row: {
           asked_at: string
@@ -8450,6 +8606,116 @@ export type Database = {
             columns: ["homework_id", "school_id"]
             isOneToOne: false
             referencedRelation: "homework"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      homework_handed_in: {
+        Row: {
+          changed_at: string | null
+          handed_in_at: string
+          handed_in_by: string | null
+          homework_id: string
+          school_id: string
+          student_id: string
+        }
+        Insert: {
+          changed_at?: string | null
+          handed_in_at?: string
+          handed_in_by?: string | null
+          homework_id: string
+          school_id: string
+          student_id: string
+        }
+        Update: {
+          changed_at?: string | null
+          handed_in_at?: string
+          handed_in_by?: string | null
+          homework_id?: string
+          school_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_handed_in_homework_id_school_id_fkey"
+            columns: ["homework_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "homework"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "homework_handed_in_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      homework_handed_in_files: {
+        Row: {
+          added_at: string
+          content_type: string
+          file_id: string
+          homework_id: string
+          id: string
+          name: string
+          position: number
+          removed_at: string | null
+          school_id: string
+          student_id: string
+        }
+        Insert: {
+          added_at?: string
+          content_type: string
+          file_id: string
+          homework_id: string
+          id?: string
+          name: string
+          position: number
+          removed_at?: string | null
+          school_id: string
+          student_id: string
+        }
+        Update: {
+          added_at?: string
+          content_type?: string
+          file_id?: string
+          homework_id?: string
+          id?: string
+          name?: string
+          position?: number
+          removed_at?: string | null
+          school_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_handed_in_files_file_id_school_id_fkey"
+            columns: ["file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "homework_handed_in_files_homework_id_school_id_fkey"
+            columns: ["homework_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "homework"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "homework_handed_in_files_homework_id_student_id_fkey"
+            columns: ["homework_id", "student_id"]
+            isOneToOne: false
+            referencedRelation: "homework_handed_in"
+            referencedColumns: ["homework_id", "student_id"]
+          },
+          {
+            foreignKeyName: "homework_handed_in_files_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
             referencedColumns: ["id", "school_id"]
           },
         ]
@@ -10333,6 +10599,178 @@ export type Database = {
           },
         ]
       }
+      next_year_list_children: {
+        Row: {
+          admission_id: string
+          filled_by: string
+          from_class_level_id: string
+          id: string
+          list_id: string
+          outcome: string | null
+          school_id: string
+          session_id: string
+          set_at: string
+          set_by: string | null
+          student_id: string
+          to_section_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admission_id: string
+          filled_by: string
+          from_class_level_id: string
+          id?: string
+          list_id: string
+          outcome?: string | null
+          school_id: string
+          session_id: string
+          set_at?: string
+          set_by?: string | null
+          student_id: string
+          to_section_id?: string | null
+        }
+        Update: {
+          admission_id?: string
+          filled_by?: string
+          from_class_level_id?: string
+          id?: string
+          list_id?: string
+          outcome?: string | null
+          school_id?: string
+          session_id?: string
+          set_at?: string
+          set_by?: string | null
+          student_id?: string
+          to_section_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "next_year_list_children_admission_id_student_id_school_id_fkey"
+            columns: ["admission_id", "student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "student_admissions"
+            referencedColumns: ["id", "student_id", "school_id"]
+          },
+          {
+            foreignKeyName: "next_year_list_children_from_class_level_id_school_id_fkey"
+            columns: ["from_class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "next_year_list_children_list_id_session_id_school_id_fkey"
+            columns: ["list_id", "session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "next_year_lists"
+            referencedColumns: ["id", "session_id", "school_id"]
+          },
+          {
+            foreignKeyName: "next_year_list_children_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "next_year_list_children_set_by_school_id_fkey"
+            columns: ["set_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "next_year_list_children_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "next_year_list_children_to_section_id_session_id_school_id_fkey"
+            columns: ["to_section_id", "session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "session_id", "school_id"]
+          },
+        ]
+      }
+      next_year_lists: {
+        Row: {
+          class_level_id: string
+          filled_at: string | null
+          id: string
+          opened_at: string
+          opened_by: string | null
+          saved_at: string | null
+          saved_by: string | null
+          school_id: string
+          session_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          class_level_id: string
+          filled_at?: string | null
+          id?: string
+          opened_at?: string
+          opened_by?: string | null
+          saved_at?: string | null
+          saved_by?: string | null
+          school_id: string
+          session_id: string
+          status?: string
+        }
+        Update: {
+          class_level_id?: string
+          filled_at?: string | null
+          id?: string
+          opened_at?: string
+          opened_by?: string | null
+          saved_at?: string | null
+          saved_by?: string | null
+          school_id?: string
+          session_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "next_year_lists_class_level_id_school_id_fkey"
+            columns: ["class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "next_year_lists_opened_by_school_id_fkey"
+            columns: ["opened_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "next_year_lists_saved_by_school_id_fkey"
+            columns: ["saved_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "next_year_lists_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "next_year_lists_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       note_tellings: {
         Row: {
           answers: Json | null
@@ -11456,6 +11894,90 @@ export type Database = {
           },
         ]
       }
+      progress_cards: {
+        Row: {
+          areas: Json
+          changed_at: string | null
+          id: string
+          school_id: string
+          section_id: string
+          shared_at: string | null
+          shared_by: string | null
+          student_id: string
+          term_id: string
+          writer_name: string
+          writer_staff_id: string | null
+          writer_user_id: string | null
+          written_at: string
+        }
+        Insert: {
+          areas?: Json
+          changed_at?: string | null
+          id?: string
+          school_id: string
+          section_id: string
+          shared_at?: string | null
+          shared_by?: string | null
+          student_id: string
+          term_id: string
+          writer_name: string
+          writer_staff_id?: string | null
+          writer_user_id?: string | null
+          written_at?: string
+        }
+        Update: {
+          areas?: Json
+          changed_at?: string | null
+          id?: string
+          school_id?: string
+          section_id?: string
+          shared_at?: string | null
+          shared_by?: string | null
+          student_id?: string
+          term_id?: string
+          writer_name?: string
+          writer_staff_id?: string | null
+          writer_user_id?: string | null
+          written_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "progress_cards_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "progress_cards_section_id_school_id_fkey"
+            columns: ["section_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "progress_cards_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "progress_cards_term_id_school_id_fkey"
+            columns: ["term_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "session_terms"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "progress_cards_writer_staff_id_school_id_fkey"
+            columns: ["writer_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       rahat_away_switches: {
         Row: {
           changed_at: string
@@ -12309,6 +12831,45 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      rahat_update_thanks: {
+        Row: {
+          group_id: string
+          linked_at: string
+          linked_by: string | null
+          school_id: string
+          update_id: string
+        }
+        Insert: {
+          group_id: string
+          linked_at?: string
+          linked_by?: string | null
+          school_id: string
+          update_id: string
+        }
+        Update: {
+          group_id?: string
+          linked_at?: string
+          linked_by?: string | null
+          school_id?: string
+          update_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rahat_update_thanks_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "feedback_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rahat_update_thanks_update_id_school_id_fkey"
+            columns: ["update_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rahat_updates"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
       }
       rahat_updates: {
         Row: {
@@ -14180,6 +14741,7 @@ export type Database = {
           designation_id: string | null
           email: string | null
           full_name: string | null
+          held_since: string | null
           id: string
           joined_on: string | null
           kind_id: string | null
@@ -14198,6 +14760,7 @@ export type Database = {
           designation_id?: string | null
           email?: string | null
           full_name?: string | null
+          held_since?: string | null
           id?: string
           joined_on?: string | null
           kind_id?: string | null
@@ -14216,6 +14779,7 @@ export type Database = {
           designation_id?: string | null
           email?: string | null
           full_name?: string | null
+          held_since?: string | null
           id?: string
           joined_on?: string | null
           kind_id?: string | null
@@ -16681,6 +17245,34 @@ export type Database = {
         }
         Returns: string
       }
+      admin_hand_on_finished: { Args: { p_hand_over: number; p_step: string }; Returns: undefined }
+      admin_hand_on_offered: { Args: { p_school: string; p_staff: string }; Returns: boolean }
+      admin_hand_on_settle: { Args: { p_hand_over: number }; Returns: boolean }
+      admin_hand_on_sign_in: { Args: { p_email: string; p_user: string }; Returns: undefined }
+      // Kept by hand: the account's sign-in and the payload's words can be empty
+      // (an account no longer signed in, an address the account never had).
+      admin_hand_ons_to_finish: {
+        Args: { p_limit?: number; p_settled?: string }
+        Returns: {
+          by_name: string | null
+          copies: string[]
+          hand_over: number
+          next_email: string | null
+          next_name: string | null
+          previous_email: string | null
+          previous_name: string | null
+          school_id: string
+          school_name: string
+          staff_id: string
+          tell_before: boolean
+          tell_next: boolean
+          user_id: string | null
+        }[]
+      }
+      admin_hand_over_months: {
+        Args: { p_school: string }
+        Returns: { first_month: string; staff_id: string }[]
+      }
       admin_holds: { Args: { p_code: string }; Returns: boolean }
       // Kept by hand: capacity, free, seats_offered, standard_level and streams
       // can be empty (see admission_seats). Called only by Rahat's own functions.
@@ -16802,6 +17394,10 @@ export type Database = {
       answer_certificate_request: {
         Args: { p_outcome: string; p_reply?: string | null; p_request: string }
         Returns: undefined
+      }
+      answer_consent: {
+        Args: { p_adult: boolean | null; p_agree: boolean; p_language: string; p_revision: number; p_shown: Json; p_students: string[]; p_version: number; p_who: string }
+        Returns: string
       }
       answer_fit_question: { Args: { p_request: string; p_words: string }; Returns: undefined }
       answer_meeting: {
@@ -17348,6 +17944,20 @@ export type Database = {
           rule: string | null
         }[]
       }
+      child_consents: {
+        Args: { p_student: string }
+        Returns: {
+          agreed: boolean
+          answer_id: string
+          answered_at: string
+          language: string
+          parent_name: string
+          relation: string | null
+          revision: number
+          stands: boolean
+          version: number
+        }[]
+      }
       child_detail_checks: {
         Args: { p_student: string }
         Returns: {
@@ -17503,6 +18113,16 @@ export type Database = {
           storage_path: string
         }[]
       }
+      child_handed_in: {
+        Args: { stu: string }
+        Returns: {
+          // Kept by hand as nullable: work handed in once carries none.
+          changed_at: string | null
+          files: Json
+          handed_in_at: string
+          homework_id: string
+        }[]
+      }
       child_homework: {
         Args: { stu: string }
         Returns: {
@@ -17571,6 +18191,8 @@ export type Database = {
           title: string | null
         }[]
       }
+      children_closed_to_me: { Args: { p_code: string }; Returns: string[] }
+      children_closed_to_me_among: { Args: { p_children: string[]; p_code: string }; Returns: string[] }
       children_i_admit: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_admit_among: { Args: { p_students: string[] }; Returns: string[] }
       children_i_class_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
@@ -17578,6 +18200,10 @@ export type Database = {
       children_i_read_leave_of: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_in_scope: { Args: { p_code: string }; Returns: string[] }
       choose_clubs: { Args: { p_clubs: string[]; p_round: string; p_student: string }; Returns: undefined }
+      // Called only by the next-year list functions (no grant to anyone).
+      class_after: { Args: { p_class_level: string; p_year: string }; Returns: string }
+      // Called only by the next-year list functions (no grant to anyone).
+      class_before: { Args: { p_class_level: string; p_year: string }; Returns: string }
       // Kept by hand: a notice's text can be empty and the reminder not yet
       // sent; Postgres records no nullability for a RETURNS TABLE column.
       class_family_notices: {
@@ -17676,6 +18302,15 @@ export type Database = {
       }
       confirm_cover: { Args: { p_items: Json; p_school: string }; Returns: string[] }
       confirm_entry_twins: { Args: { p_application_ids: string[] }; Returns: string }
+      consent_words: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          language: string
+          revision: number
+          version: number
+          words: Json
+        }[]
+      }
       correct_memory: {
         Args: { p_about_on?: string; p_body: string; p_due_on?: string; p_entry: string; p_key: string }
         Returns: string
@@ -17737,6 +18372,15 @@ export type Database = {
       family_leaver_access_days: { Args: { s: string }; Returns: number }
       family_leaver_due: { Args: { p_user: string; s: string }; Returns: boolean }
       family_window_open: { Args: { s: string; stu: string }; Returns: boolean }
+      families_consent: {
+        Args: { p_school: string }
+        Returns: {
+          children: string[]
+          not_agreed: string[]
+          section_id: string | null
+          waiting: string[]
+        }[]
+      }
       families_not_confirmed: {
         Args: { p_school: string }
         Returns: {
@@ -17814,6 +18458,35 @@ export type Database = {
           needed_since: string | null
           reason: string | null
         }[]
+      }
+      // The consent functions' own (no grant to anyone; 20261225030000).
+      family_consent_contact: {
+        Args: { p_school: string }
+        Returns: Json
+      }
+      family_consent_school: {
+        Args: { p_student: string }
+        Returns: string | null
+      }
+      family_consent_speaks_for: {
+        Args: { p_guardian: string; p_student: string; p_user: string }
+        Returns: boolean
+      }
+      family_consent_standing: {
+        Args: { p_student: string }
+        Returns: {
+          agreed: boolean
+          answer_id: string
+          answered_at: string
+          parent_name: string
+          relation: string | null
+          user_id: string
+          version: number
+        }[]
+      }
+      family_consent_version: {
+        Args: Record<PropertyKey, never>
+        Returns: number | null
       }
       family_contact_email: {
         Args: { p_school: string; p_user: string }
@@ -18238,6 +18911,13 @@ export type Database = {
           student_id: string
         }[]
       }
+      fee_leavers: {
+        Args: { s: string }
+        Returns: {
+          last_day: string
+          student_id: string
+        }[]
+      }
       fee_months_of: {
         Args: { p_session: string; s: string; stu: string }
         Returns: {
@@ -18282,6 +18962,22 @@ export type Database = {
           id: string
           issued_on: string
           number: string
+        }[]
+      }
+      fees_earlier_sessions: {
+        Args: { s: string }
+        Returns: {
+          name: string
+          session_id: string
+          starts_on: string
+        }[]
+      }
+      fees_child_earlier_sessions: {
+        Args: { s: string; stu: string }
+        Returns: {
+          name: string
+          session_id: string
+          starts_on: string
         }[]
       }
       fees_child_session: {
@@ -18623,6 +19319,11 @@ export type Database = {
       }
       // Called only inside the habits functions (no grant to anyone).
       habits_window: { Args: { p_night: string; p_school: string; p_user: string }; Returns: string[] }
+      hand_in_homework: { Args: { p_files: string[]; p_homework: string; p_shown: string[]; p_student: string }; Returns: boolean }
+      hand_on_admin_account: {
+        Args: { p_email: string; p_name: string; p_school: string; p_staff: string }
+        Returns: Json
+      }
       hand_over_documents: {
         Args: { p_from_user: string; p_school_id: string; p_to_user: string }
         Returns: number
@@ -18724,6 +19425,16 @@ export type Database = {
           student_id: string
         }[]
       }
+      homework_class_handed_in: {
+        Args: { p_homework: string }
+        Returns: {
+          // Kept by hand as nullable: work handed in once carries none.
+          changed_at: string | null
+          files: Json
+          handed_in_at: string
+          student_id: string
+        }[]
+      }
       homework_due_day_open: { Args: { p_day: string; p_group: string }; Returns: boolean }
       homework_file: {
         Args: { p_file: string; p_student?: string }
@@ -18751,12 +19462,31 @@ export type Database = {
           teaching_group_id: string
         }[]
       }
+      homework_handed_in_file: {
+        Args: { p_file: string; p_student?: string }
+        Returns: {
+          content_type: string
+          original_name: string
+          storage_path: string
+        }[]
+      }
+      // Called only inside the three reads of handed-in work (no grant to anyone).
+      homework_handed_in_of: {
+        Args: { p_homework: string; p_student: string }
+        Returns: {
+          changed_at: string | null
+          files: Json
+          handed_in_at: string
+        }[]
+      }
       // Called only inside set_homework() and change_homework() (no grant to anyone).
       homework_has_children: { Args: { p_day: string; p_group: string }; Returns: boolean }
       // Called only inside mark_homework_not_done(), homework_class() and homework_for_child() (no grant to anyone).
       homework_is_childs: { Args: { p_due_on: string; p_group: string; p_school: string; p_student: string }; Returns: boolean }
       // Called only inside set_homework() and change_homework() (no grant to anyone).
       homework_keep_files: { Args: { p_files: string[]; p_homework: string; p_school: string }; Returns: boolean }
+      // Called only inside the homework functions (no grant to anyone).
+      homework_online: { Args: { p_school: string }; Returns: boolean }
       // Called only inside change_homework(), delete_homework() and mark_homework_not_done() (no grant to anyone).
       homework_to_change: {
         Args: { p_homework: string }
@@ -18783,6 +19513,7 @@ export type Database = {
         }
       }
       i_admit_child: { Args: { p_student: string }; Returns: boolean }
+      in_my_time: { Args: { p_at: string; s: string }; Returns: boolean }
       is_admin: { Args: { s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
@@ -19739,6 +20470,11 @@ export type Database = {
         }[]
       }
       my_own_codes: { Args: { s: string }; Returns: string[] }
+      my_own_pay_from: { Args: { s: string }; Returns: string | null }
+      my_rahat_update_thanks: {
+        Args: { p_school: string; p_side: string }
+        Returns: { id: string }[]
+      }
       my_rahat_updates: {
         Args: { p_school: string; p_side: string }
         Returns: {
@@ -19807,6 +20543,14 @@ export type Database = {
           told_by_name: string
         }[]
       }
+      my_own_children: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          on_parent_side: boolean
+          school_id: string
+          student_id: string
+        }[]
+      }
       // Called only inside the access rule's functions (no grant to anyone).
       my_staffing: {
         Args: Record<PropertyKey, never>
@@ -19823,6 +20567,102 @@ export type Database = {
         Args: { p_day: string; p_section: string; p_staff: string | null }
         Returns: undefined
       }
+      // Called only by the next-year list functions (no grant to anyone).
+      next_year_children_here: {
+        Args: { p_session: string }
+        Returns: {
+          admission_id: string
+          class_level_id: string
+          place_id: string
+          section_id: string
+          student_id: string
+        }[]
+      }
+      // Called only by the next-year list functions (no grant to anyone).
+      // Kept by hand: a child waiting has no Class to start on, and a child
+      // with no line that counts has no line.
+      next_year_children_lines: {
+        Args: { p_session: string }
+        Returns: {
+          admission_id: string
+          class_level_id: string
+          line_id: string | null
+          line_list_id: string | null
+          place_id: string
+          section_id: string
+          starts_on_class_level_id: string | null
+          student_id: string
+          waits_for_class_level_id: string | null
+        }[]
+      }
+      // For the admin and the principal: children waiting on no list because
+      // the Class they go into has no Section next year yet.
+      next_year_children_waiting: {
+        Args: { p_session: string }
+        Returns: {
+          student_id: string
+          this_year_class_level_id: string
+          this_year_section_id: string
+          waits_for_class_level_id: string
+        }[]
+      }
+      // Called only by the next-year list functions (no grant to anyone).
+      next_year_list_arranger: {
+        Args: { p_class_level: string; p_school: string; p_session: string }
+        Returns: boolean
+      }
+      // Kept by hand: a child with no line yet (not yet placed) has every line
+      // field empty, and a placed child's line can name nobody who set it.
+      next_year_list_lines: {
+        Args: { p_list: string }
+        Returns: {
+          filled_by: string | null
+          line_id: string | null
+          outcome: string | null
+          set_at: string | null
+          set_by: string | null
+          student_id: string
+          this_year_class_level_id: string
+          this_year_section_id: string
+          to_section_id: string | null
+        }[]
+      }
+      // Called only by the next-year list functions (no grant to anyone).
+      next_year_list_members: {
+        Args: { p_list: string }
+        Returns: {
+          admission_id: string
+          line_id: string
+          place_id: string
+          student_id: string
+          this_year_class_level_id: string
+          this_year_section_id: string
+        }[]
+      }
+      next_year_list_visible: {
+        Args: { p_class_level: string; p_school: string; p_session: string }
+        Returns: boolean
+      }
+      next_year_seats: {
+        Args: { p_session: string }
+        Returns: {
+          already_placed: number
+          capacity: number
+          class_level_id: string
+          on_lists: number
+          section_id: string
+        }[]
+      }
+      // Called only inside open_next_year_list() (no grant to anyone).
+      next_year_sections_way: { Args: { p_school: string }; Returns: string }
+      // Called only by the next-year list functions (no grant to anyone); empty
+      // when the children wait.
+      next_year_start_class: {
+        Args: { p_class_level: string; p_session: string }
+        Returns: string | null
+      }
+      // Called only by the next-year list functions (no grant to anyone).
+      next_year_year_before: { Args: { p_session: string }; Returns: string }
       normalize_admission_no: { Args: { raw: string }; Returns: string }
       not_a_promise: { Args: { p_entry: string }; Returns: string[] }
       // Kept by hand: section, grade and subject can be empty (an unnamed
@@ -19993,6 +20833,7 @@ export type Database = {
       // Kept by hand as nullable: a mark the Rahat team or the sample data
       // wrote has no marked_at (migration 20261029120000).
       office_takes_its_people: { Args: { p_staff: string; s: string }; Returns: undefined }
+      open_next_year_list: { Args: { p_class_level: string; p_session: string }; Returns: string }
       paper_form_families: {
         Args: { p_notices: string[] }
         Returns: { notice_id: string; signed_on: string | null; student_id: string }[]
@@ -20139,6 +20980,17 @@ export type Database = {
           post: string | null
         }[]
       }
+      parent_child_handed_in: {
+        Args: { stu: string }
+        Returns: {
+          can_hand_in: boolean
+          // Kept by hand as nullable, as is handed_in_at: most pieces were not handed in through Rahat.
+          changed_at: string | null
+          files: Json
+          handed_in_at: string | null
+          homework_id: string
+        }[]
+      }
       parent_child_homework: {
         Args: { stu: string }
         Returns: {
@@ -20222,6 +21074,29 @@ export type Database = {
       // below five marks, corrected_at empty unless this child's mark was
       // corrected after parents first saw the test, term_name empty for a
       // test in no term (a LEFT join).
+      parent_child_progress_cards: {
+        Args: { stu: string }
+        Returns: {
+          areas: Json
+          card_id: string
+          shared_at: string
+          term: string
+          term_starts_on: string
+          written_by: string
+        }[]
+      }
+      // Kept by hand: a place still running has no end, and a child may have no
+      // roll number; Postgres records no nullability for a RETURNS TABLE column.
+      parent_child_ptm_times: {
+        Args: { stu: string }
+        Returns: {
+          place_from: string
+          place_to: string | null
+          ptm_times: Json
+          roll_no: string | null
+          session_starts: string
+        }[]
+      }
       // Kept by hand: a remark about the child as a whole names no subject
       // (a LEFT join); Postgres records no nullability for a RETURNS TABLE
       // column.
@@ -20319,6 +21194,22 @@ export type Database = {
       // Kept by hand as nullable: a meeting held in person has no link, one
       // online no place, one held once no last day; an organiser still at the
       // school has no last day, and a meeting not cancelled no time for it.
+      parent_consents: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          agreed: boolean | null
+          answered_at: string | null
+          answered_by_name: string | null
+          answered_by_relation: string | null
+          contact: Json
+          needs_answer: boolean
+          people: Json
+          school_id: string
+          school_name: string
+          student_id: string
+          student_name: string
+        }[]
+      }
       parent_meetings: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -20461,6 +21352,10 @@ export type Database = {
         Args: { p_month: string; p_school: string }
         Returns: { on_staff: number; paid: number; recorded: number }[]
       }
+      pay_names_in_month: {
+        Args: { p_month: string; p_school: string }
+        Returns: { email: string; name: string; staff_id: string }[]
+      }
       pay_office_today: { Args: { s: string }; Returns: string[] }
       pay_on_staff: { Args: { p_month: string; p_school: string; p_staff: string }; Returns: boolean }
       pay_recorder: { Args: { p_key: string; p_month: string; p_school: string }; Returns: string }
@@ -20531,6 +21426,15 @@ export type Database = {
           student_id: string
         }[]
       }
+      progress_card_areas_ok: { Args: { a: Json }; Returns: boolean }
+      progress_card_children: { Args: { p_section: string; p_term: string }; Returns: string[] }
+      progress_card_classes: { Args: { s: string }; Returns: string[] }
+      progress_card_finished: { Args: { a: Json }; Returns: boolean }
+      progress_card_groups: { Args: { s: string }; Returns: string[] }
+      // Called only inside progress_card_sections() (no grant to anyone).
+      progress_card_last_year: { Args: { p_school: string }; Returns: string }
+      progress_card_sections: { Args: Record<PropertyKey, never>; Returns: string[] }
+      progress_cards_of_my_sections: { Args: Record<PropertyKey, never>; Returns: string[] }
       publish_entry_list: { Args: { p_list_id: string; p_seen: string }; Returns: undefined }
       published_tests_i_see_whole: { Args: Record<PropertyKey, never>; Returns: string[] }
       publish_entry_scheme: { Args: { p_scheme_id: string; p_seen: string }; Returns: undefined }
@@ -20636,6 +21540,10 @@ export type Database = {
       rahat_stop_skill: { Args: { p_skill: string }; Returns: undefined }
       rahat_stop_task: { Args: { p_task: string }; Returns: undefined }
       rahat_take_back_reminder: { Args: { p_id: string }; Returns: boolean }
+      rahat_update_thanks_whom: {
+        Args: { p_group: string; p_update: string }
+        Returns: { person: string; side: string }[]
+      }
       reads_salary_questions_today: { Args: { p_staff: string; s: string }; Returns: boolean }
       recheck_all: { Args: Record<PropertyKey, never>; Returns: Json }
       recheck_covers: { Args: { p_school: string }; Returns: Json }
@@ -21144,6 +22052,7 @@ export type Database = {
         }
         Returns: string
       }
+      save_next_year_list: { Args: { p_list: string }; Returns: undefined }
       save_signature_image: {
         Args: { p_file_id: string; p_school_id: string }
         Returns: string
@@ -21195,6 +22104,7 @@ export type Database = {
       sections_i_am_reminded_of: { Args: Record<PropertyKey, never>; Returns: string[] }
       sections_i_arrange: { Args: Record<PropertyKey, never>; Returns: string[] }
       sections_i_timetable: { Args: Record<PropertyKey, never>; Returns: string[] }
+      sections_closed_to_me: { Args: { p_code: string }; Returns: string[] }
       sections_in_scope: { Args: { p_code: string }; Returns: string[] }
       sections_in_scope_list: { Args: { p_code: string }; Returns: string[] }
       seed_default_departments: { Args: { s: string }; Returns: undefined }
@@ -21334,6 +22244,9 @@ export type Database = {
         }[]
       }
       separate_entry_twins: { Args: { p_twin_set: string }; Returns: undefined }
+      // Called only inside my_abilities() and staff_abilities_guard() (no grant to anyone); nullable by hand:
+      // null while the Section's year is not over (#1741).
+      section_year_over: { Args: { p_section: string }; Returns: string | null }
       set_admission_code: {
         Args: { p_code_hash: string; p_reference: string; p_replace: boolean; p_slug: string }
         Returns: Json
@@ -21375,6 +22288,10 @@ export type Database = {
         Returns: undefined
       }
       set_exam_marks_due: { Args: { p_day: string; p_marks_due: string | null }; Returns: string }
+      set_family_consent_contact: {
+        Args: { p_email: string | null; p_phone: string | null; p_school: string; p_staff: string }
+        Returns: undefined
+      }
       set_grade_bands: {
         Args: { p_bands: Json; p_school_id: string; p_stage: string }
         Returns: undefined
@@ -21399,6 +22316,10 @@ export type Database = {
       }
       set_leave_holidays: { Args: { p_counts: boolean; p_school: string }; Returns: string | null }
       set_leave_year: { Args: { p_month: number | null; p_school: string }; Returns: string | null }
+      set_next_year_place: {
+        Args: { p_list: string; p_outcome: string; p_student: string; p_to_section?: string }
+        Returns: undefined
+      }
       set_notice_level: {
         Args: {
           p_confidence: number
@@ -21437,6 +22358,10 @@ export type Database = {
         Returns: undefined
       }
       // Kept by hand, for the same reason as parent_notices.
+      share_progress_cards: {
+        Args: { p_section: string; p_term: string }
+        Returns: number
+      }
       share_section_remarks: { Args: { p_section: string }; Returns: number }
       share_with_families: {
         Args: { p_section: string; p_term?: string }
@@ -21881,6 +22806,20 @@ export type Database = {
       }
       student_group_sizes: { Args: { p_school: string }; Returns: { children: number; group_id: string }[] }
       student_groups_i_lead: { Args: Record<PropertyKey, never>; Returns: string[] }
+      team_thank_for_update: {
+        Args: { p_group: string; p_update: string }
+        Returns: undefined
+      }
+      team_update_feedback: {
+        Args: { p_update: string }
+        Returns: {
+          answer: string
+          group_id: string
+          linked: boolean
+          senders: number
+          title: string
+        }[]
+      }
       teaches_group: { Args: { g: string }; Returns: boolean }
       // Kept by hand: the words are optional.
       tell_child_leave: {
@@ -21937,6 +22876,7 @@ export type Database = {
         }[]
       }
       test_blanks: { Args: { p_test: string }; Returns: number }
+      test_children_closed_to_me: { Args: { p_test: string }; Returns: string[] }
       tests_i_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
       tests_published: { Args: Record<PropertyKey, never>; Returns: string[] }
       transfer_cover_data: { Args: { p_school: string; p_student: string }; Returns: Json }
@@ -22093,6 +23033,13 @@ export type Database = {
       write_handover_note_on: {
         Args: { p_body: string; p_part: string; p_ref: string; p_school: string; p_today: string; p_user: string }
         Returns: undefined
+      }
+      write_progress_card: {
+        Args: { p_areas: Json; p_seen: string | null; p_student: string; p_term: string }
+        Returns: {
+          card_id: string
+          saved_at: string
+        }[]
       }
       write_remark: {
         Args: { p_body: string; p_key: string; p_student: string; p_subject: string; s: string }

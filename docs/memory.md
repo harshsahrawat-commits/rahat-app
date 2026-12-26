@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-12-26 at 23e61ea
+verified: 2026-12-26 at 9f28bdc1
 ---
 # Memory: what Rahat remembers for each person
 
@@ -249,6 +249,12 @@ follow their last child's last day at the school, or the day their last
 counted link there ended, and never within seven days of a change to that
 number (`family_leaver_due()`, migrations `20261202210000`
 and `20261216140000`; `docs/leaving.md`, "What a family keeps").
+When a school's admin account is handed on to the next person, its diary
+goes at once instead, and Rahat's server removes the person before's copies
+from Supermemory by their ids, never the whole space, which the next holder's
+own diary now shares (`hand_on_admin_account()`, `app/actions/admin-hand-on.ts`,
+`lib/staff-page/hand-on-finish.ts`; `docs/leaving.md`, "When the admin account
+is handed on").
 The same run warns the Rahat team by email before Supermemory's credit runs
 out: once a day it reads the balance, and it emails on the day of a refusal
 for want of credit (`lib/memory/credit-watch.ts`; `docs/operations.md`,

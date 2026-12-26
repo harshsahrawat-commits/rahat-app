@@ -1,9 +1,10 @@
 // User journeys of people joining, moving within and leaving the school
-// (docs/user-journeys.md, journeys 7, 11, 26, 35 and 17): a new family applies
-// on the public admission form and the office admits the child, the admin adds
-// a new teacher who signs in, a new nurse writes a child's visit to the medical
-// room, the admin adds a Section and plans a child's move into it from
-// tomorrow, and a leaving teacher's handover notes reach the admin and wait for
+// (docs/user-journeys.md, journeys 7, 11, 26, 35, 47 and 17): a new family
+// applies on the public admission form and the office admits the child, the
+// admin adds a new teacher who signs in, a new nurse writes a child's visit to
+// the medical room, the admin adds a Section and plans a child's move into it
+// from tomorrow, families come to a parent-teacher meeting at their child's
+// time, and a leaving teacher's handover notes reach the admin and wait for
 // the new teacher who takes her work. What each expects comes from decisions
 // already recorded (docs/admissions.md, docs/staff-kinds.md,
 // docs/school-architecture.md, docs/leaving.md), never from what the code
@@ -18,8 +19,12 @@
 // Vihaan to 4-A as the only Section of Class IV. A new journey that adds people to the
 // school, or gives one a last day, goes here, and journey 17, which ends
 // Sunita's work, stays the last of all.
+// Journey 47 adds a parent-teacher meeting to the calendar, which the remarks
+// and report cards of journey 10 would otherwise see, so it runs here too,
+// before 17.
+import { dayInWords } from "../lib/school/dates";
 import { testLimit } from "../lib/test-time";
-import { PEOPLE, SCHOOL, expect, pdfWords, spoken, step, test, today, walks } from "./kit";
+import { PEOPLE, SCHOOL, expect, nextSchoolDay, pdfWords, spoken, step, test, today, walks } from "./kit";
 
 test("7. A new family applies and the office admits the child: Omkar opens admissions, the Guptas apply for Class IV, and Vihaan joins 4-A's attendance register", async ({ cast }) => {
   walks(
@@ -275,6 +280,78 @@ test("26. A child's visit to the medical room reaches his family: Ms Joseph, the
   });
 });
 
+// Each school sets when families come to a parent-teacher meeting by their
+// child's roll number, such as roll numbers 1 to 15 in the first hour (Harsh,
+// 5 December 2026, audit F-286). Every Section counts its own roll numbers.
+// The sample school's 4-A has Aarav (1), Diya (2) and Kabir (3), and Vihaan (4)
+// once journey 7 has admitted him; two roll numbers a slot keeps the slots small.
+test("47. Families come to the parent-teacher meeting at their child's time: Anita adds a PTM for Class IV and sets times by roll number, Tarun sees who comes when on Your Class, and Pooja sees Aarav's time on the School calendar", async ({ cast }) => {
+  walks("/[school]/admin/calendar", "/[school]/admin/settings", "/[school]/your-class", "/parent/calendar");
+  const day = nextSchoolDay();
+  const first = "9 am to 9:30 am (roll numbers 1 to 2)";
+  const second = "9:30 am to 10 am (roll numbers 3 to 4)";
+
+  // Anita (admin) puts the meeting on the school calendar, for Class IV only.
+  const anita = await cast.as("anita");
+  await step(`Step 1: Anita adds a PTM for Class IV on ${spoken(day)} in School set-up's Calendar`, async () => {
+    await anita.goto(`${SCHOOL}/admin/calendar`);
+    await expect(anita.getByRole("heading", { level: 1, name: "Calendar" })).toBeVisible();
+    // The sample school's session has no calendar until a run on a closed day starts one;
+    // "Every Saturday" is the week journeys/school-day.ts would add.
+    const start = anita.getByRole("button", { name: "Start calendar" });
+    if ((await start.count()) > 0) {
+      await anita.getByRole("radio", { name: "Every Saturday" }).check();
+      await start.click();
+    }
+    await anita.getByRole("button", { name: "Add day", exact: true }).click();
+    const add = anita.getByRole("region", { name: "Add day" });
+    await add.getByRole("radio", { name: /^PTM\b/ }).check();
+    await add.getByRole("textbox", { name: /^Name/ }).fill("PTM");
+    await add.getByLabel(/^First day/).fill(day);
+    await add.getByLabel(/^Last day/).fill(day);
+    await add.getByRole("radio", { name: "Some Classes" }).check();
+    await add.getByRole("checkbox", { name: "Class IV" }).check();
+    await add.getByRole("button", { name: "Add day", exact: true }).click();
+    await expect(add).toHaveCount(0);
+    // A day in the next seven days asks whether to tell staff and families; the journey does not.
+    const notNow = anita.getByRole("button", { name: "No, thanks" });
+    if ((await notNow.count()) > 0) await notNow.click();
+  });
+
+  await step("Step 2: on Settings, Anita sets the first slot at 9 am, 2 roll numbers a slot, 30 minutes each", async () => {
+    await anita.goto(`${SCHOOL}/admin/settings`);
+    const card = anita.getByRole("region", { name: "Parent-teacher meetings" });
+    await expect(card.getByText("No times by roll number: families aren't given a time.")).toBeVisible();
+    await card.getByLabel(/^First slot/).fill("09:00");
+    await card.getByRole("textbox", { name: /^Roll numbers/ }).fill("2");
+    await card.getByRole("textbox", { name: /^Slot length/ }).fill("30");
+    await card.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(card.getByText("Saved.")).toBeVisible();
+    // Slots of 30 minutes for 2 roll numbers from 9 am: the 29th slot, 11 pm to 11:30 pm, is the last before midnight.
+    await expect(card.getByText(`${first}, then ${second}, and so on. The times reach roll number 58 before midnight; a later roll number gets no time.`)).toBeVisible();
+  });
+
+  // Tarun (teacher; Class teacher of 4-A) sees which families come in each slot.
+  const tarun = await cast.as("tarun");
+  await step("Step 3: on Your Class, Tarun sees the meeting with Aarav and Diya at 9 am and Kabir at 9:30 am", async () => {
+    await tarun.goto(`${SCHOOL}/your-class`);
+    const meeting = tarun.getByRole("region", { name: "Parent-teacher meeting" });
+    await expect(meeting.getByText(`Next meeting: ${dayInWords(day)}`)).toBeVisible();
+    const slot1 = meeting.getByRole("listitem").filter({ hasText: first });
+    await expect(slot1.getByRole("link", { name: "Aarav Test", exact: true })).toBeVisible();
+    await expect(slot1.getByRole("link", { name: "Diya Test", exact: true })).toBeVisible();
+    await expect(meeting.getByRole("listitem").filter({ hasText: second }).getByRole("link", { name: "Kabir Test", exact: true })).toBeVisible();
+  });
+
+  // Pooja (parent; mother of Aarav in 4-A) reads Aarav's time, the same as Tarun's list.
+  const pooja = await cast.as("pooja");
+  await step("Finish: Pooja's School calendar shows the PTM with Aarav's time, 9 am to 9:30 am", async () => {
+    await pooja.goto("/parent/calendar?tab=school");
+    // The day shows under "Coming up" and again in its month, like every day on this page.
+    await expect(pooja.getByText(`Aarav Test: ${first}`).first()).toBeVisible();
+  });
+});
+
 /** The day after `day` ("2026-12-22" gives "2026-12-23"). */
 function dayAfter(day: string): string {
   const next = new Date(`${day}T00:00:00Z`);
@@ -310,7 +387,7 @@ test("35. A child's move to another Section is planned: Anita adds 4-B to Class 
     await expect(anita.getByText("4-B added.")).toBeVisible();
   });
 
-  await step("Step 3: on Diya's record, Anita presses Move, chooses 4-B, and keeps tomorrow, the first day the form offers, as Diya's first day there", async () => {
+  await step("Step 2: on Diya's record, Anita presses Move, chooses 4-B, and keeps tomorrow, the first day the form offers, as Diya's first day there", async () => {
     await anita.goto(`${SCHOOL}/students`);
     const find = anita.getByRole("search").filter({ has: anita.getByRole("searchbox", { name: "Find child" }) });
     await find.getByRole("searchbox", { name: "Find child" }).fill("Diya");
@@ -323,7 +400,7 @@ test("35. A child's move to another Section is planned: Anita adds 4-B to Class 
     await expect(move.getByLabel("First day")).toHaveValue(tomorrow);
   });
 
-  await step("Step 4: before Plan move, the form lists the groups Diya leaves in 4-A and joins in 4-B from tomorrow", async () => {
+  await step("Step 3: before Plan move, the form lists the groups Diya leaves in 4-A and joins in 4-B from tomorrow", async () => {
     // The office release's A4 (Harsh, 2 December 2026): "Rahat shows which of Rohan's groups end and which begin";
     // a whole Section's subjects follow the child to the new Section's (#1001, Harsh, 18 December 2026).
     const move = anita.getByRole("region", { name: "Move to another Section" });
@@ -333,7 +410,7 @@ test("35. A child's move to another Section is planned: Anita adds 4-B to Class 
     await expect(joins.getByRole("listitem")).toHaveText(subjects.map((s) => `${s}, 4-B`));
   });
 
-  await step("Step 5: Anita presses Plan move, and Diya's record says she moves to 4-B from tomorrow, with Call off beside it", async () => {
+  await step("Step 4: Anita presses Plan move, and Diya's record says she moves to 4-B from tomorrow, with Call off beside it", async () => {
     // A move for a later day is a plan that Rahat makes at the start of that day (the coordinator's design, 22 December 2026).
     const move = anita.getByRole("region", { name: "Move to another Section" });
     await move.getByRole("button", { name: "Plan move", exact: true }).click();
@@ -343,7 +420,7 @@ test("35. A child's move to another Section is planned: Anita adds 4-B to Class 
 
   // Tarun (teacher; Class teacher of 4-A), whose class Diya leaves.
   const tarun = await cast.as("tarun");
-  await step("Step 6: Tarun's home says nothing of the move yet, since a Class teacher hears of a planned move on its day", async () => {
+  await step("Step 5: Tarun's home says nothing of the move yet, since a Class teacher hears of a planned move on its day", async () => {
     // Class teachers are told on the move's day; the line on the child's record shows it until then (the coordinator, 22 December 2026).
     await tarun.goto(SCHOOL);
     await expect(tarun.getByRole("link", { name: "Take attendance: Your class: 4-A" })).toBeVisible();
@@ -400,7 +477,7 @@ test("17. A leaver's notes reach whoever takes her work: Anita gives the Teacher
     await expect(card.getByText("60 days' notice")).toBeVisible();
   });
 
-  await step("Step 3: Anita saves today as Sunita's last day, which Rahat says is less than the Teacher kind's 60 days' notice, and her page lists what stands on Sunita after it", async () => {
+  await step("Step 2: Anita saves today as Sunita's last day, which Rahat says is less than the Teacher kind's 60 days' notice, and her page lists what stands on Sunita after it", async () => {
     await anita.goto(`${SCHOOL}/admin/staff/people`);
     await anita.getByRole("link", { name: sunita, exact: true }).click();
     await expect(anita.getByRole("heading", { level: 1, name: sunita })).toBeVisible();
@@ -414,7 +491,7 @@ test("17. A leaver's notes reach whoever takes her work: Anita gives the Teacher
     await expect(anita.getByRole("region", { name: /^\w+ things? stands? on Sunita Teacher Test after / })).toBeVisible();
   });
 
-  await step("Step 4: under After Sunita leaves, Anita gives everything nobody has taken to Neha, from tomorrow", async () => {
+  await step("Step 3: under After Sunita leaves, Anita gives everything nobody has taken to Neha, from tomorrow", async () => {
     const plan = anita.getByRole("region", { name: `After ${sunita} leaves` });
     await plan.getByRole("combobox", { name: "New teacher" }).selectOption({ label: neha.name });
     await plan.getByRole("button", { name: "Give remaining" }).click();
@@ -441,7 +518,7 @@ test("17. A leaver's notes reach whoever takes her work: Anita gives the Teacher
 
   // Sunita, on her last day, finds what only she can finish on her home page.
   const leaver = await cast.as("sunita");
-  await step("Step 5: Sunita finds Handover notes under Before your last day and saves a note for Hindi, 4-A", async () => {
+  await step("Step 4: Sunita finds Handover notes under Before your last day and saves a note for Hindi, 4-A", async () => {
     const before = leaver.getByRole("region", { name: "Before your last day" });
     await expect(before.getByRole("heading", { level: 3, name: "Handover notes" })).toBeVisible();
     await expect(before.getByText("0 of 5 parts have a note.", { exact: false })).toBeVisible();
@@ -451,7 +528,7 @@ test("17. A leaver's notes reach whoever takes her work: Anita gives the Teacher
     await expect(part.getByRole("status")).toHaveText("Saved.");
   });
 
-  await step("Step 6: Anita opens Sunita's handover: Hindi, 4-A is taken by Neha from tomorrow, with Sunita's note", async () => {
+  await step("Step 5: Anita opens Sunita's handover: Hindi, 4-A is taken by Neha from tomorrow, with Sunita's note", async () => {
     await anita.reload();
     await anita.getByRole("link", { name: "Open handover" }).click();
     await expect(anita.getByRole("heading", { level: 1, name: `${sunita}'s handover` })).toBeVisible();
@@ -460,7 +537,7 @@ test("17. A leaver's notes reach whoever takes her work: Anita gives the Teacher
     await expect(card.getByText(note)).toBeVisible();
   });
 
-  await step("Step 7: Anita downloads the handover as a PDF, which holds Sunita's note for Hindi, 4-A", async () => {
+  await step("Step 6: Anita downloads the handover as a PDF, which holds Sunita's note for Hindi, 4-A", async () => {
     // The PDF is printed with Chromium on the server, which starts for the first print (up to 25 seconds, lib/documents/print/pdf.ts).
     const download = anita.waitForEvent("download", { timeout: testLimit(60_000) });
     await anita.getByRole("button", { name: "Download PDF" }).click();

@@ -31,6 +31,7 @@ const homework = (id: string, groupId: string, dueOn: string, schoolId = SUNRISE
   created_at: "2027-01-04T09:00:00Z",
   changed_at: null,
   setter: { full_name: "Mrs Rao" },
+  files: [],
 });
 
 const ROWS: Record<string, Record<string, unknown>[]> = {
