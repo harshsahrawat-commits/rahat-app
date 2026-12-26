@@ -28539,6 +28539,78 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a seat that was not free at one correction is asked for again at the next: still full, her bus to school is named again; free by then, she has it from the 11th to the new day", async () => {
+      await inTx(async (as) => {
+        const w = await world();
+        const eng = await english();
+        await rides(w.market, s.stuPriA, -30);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await as(null);
+        await rides(w.market, s.stuSec, 11, null, ["to_school"]);
+        await as(OFF);
+        expect(missing(await correct(s.stuPriB, 10, 20))).toEqual(["bus to_school full"]);
+        const withoutSeat = (n: number) => [...allEnd(n, eng).filter((l) => l !== `bus to_school Market: ..${n}`), "bus to_school Market: ..10"].sort();
+        for (const next of [25, 15]) {
+          await client.query("savepoint still_full");
+          await as(OFF);
+          expect(missing(await correct(s.stuPriB, 20, next)), String(next)).toEqual(["bus to_school full"]);
+          expect(await stands(as), String(next)).toEqual(withoutSeat(next));
+          await client.query("rollback to savepoint still_full");
+        }
+        // The other child gives up the seat.
+        await as(null);
+        await client.query("delete from bus_places where student_id = $1", [s.stuSec]);
+        for (const way of [[25], [15], [5, 25], [10, 25]]) {
+          await client.query("savepoint seat_free");
+          let from = 20;
+          for (const next of way) {
+            await as(OFF);
+            expect((await correct(s.stuPriB, from, next)).missing, way.join(" then ")).toEqual([]);
+            from = next;
+          }
+          expect(await stands(as), way.join(" then ")).toEqual(allEnd(from, eng).sort());
+          await client.query("rollback to savepoint seat_free");
+        }
+        // Mr Khan (transport in-charge) gave her a seat on Bus 7 from the 11th instead: she keeps it, up to the new day.
+        await as(null);
+        const metro = await stopOf("Bus 7", 1, "Metro");
+        await client.query("savepoint by_hand");
+        await rides(metro, s.stuPriB, 11, 20, ["to_school"]);
+        await as(OFF);
+        expect((await correct(s.stuPriB, 20, 25)).missing).toEqual([]);
+        expect((await stands(as)).filter((l) => l.startsWith("bus"))).toEqual(["bus to_home Market: ..25", "bus to_school Market: ..10", "bus to_school Metro: 11..25"]);
+        await client.query("rollback to savepoint by_hand");
+        // Or he took her off that bus from the 6th: his change stands, and nothing is asked for.
+        await as(null);
+        await client.query(`update bus_places set valid_to = ${TODAY} + 5 where student_id = $1 and trip = 'to_school'`, [s.stuPriB]);
+        await as(OFF);
+        expect((await correct(s.stuPriB, 20, 25)).missing).toEqual([]);
+        expect((await stands(as)).filter((l) => l.startsWith("bus"))).toEqual(["bus to_home Market: ..25", "bus to_school Market: ..5"]);
+      });
+    });
+
+    it("a bus that was to begin after the 10th and found no seat is asked for again at the next correction", async () => {
+      await inTx(async (as) => {
+        await world();
+        const metro = await stopOf("Bus 7", 1, "Metro");
+        await client.query(`update bus_places set valid_to = ${TODAY} + 14 where student_id = $1`, [s.stuPriB]);
+        await rides(metro, s.stuPriB, 15);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await as(null);
+        await rides(metro, s.stuPriA, 15);
+        await as(OFF);
+        expect(missing(await correct(s.stuPriB, 10, 20))).toEqual(["bus to_home full", "bus to_school full"]);
+        const buses = async () => (await stands(as)).filter((l) => l.startsWith("bus"));
+        expect(await buses()).toEqual(["bus to_home Market: ..14", "bus to_school Market: ..14"]);
+        await client.query("delete from bus_places where student_id = $1", [s.stuPriA]);
+        await as(OFF);
+        expect((await correct(s.stuPriB, 20, 25)).missing).toEqual([]);
+        expect(await buses()).toEqual(["bus to_home Market: ..14", "bus to_home Metro: 15..25", "bus to_school Market: ..14", "bus to_school Metro: 15..25"]);
+      });
+    });
+
     it("a stop, a bus or a group that is gone since is named, and never stops the correction", async () => {
       await inTx(async (as) => {
         const w = await world();
@@ -28788,6 +28860,60 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(uid);
           expect((await client.query(READ)).rowCount, uid).toBe(0);
         }
+      });
+    });
+
+    it("Meera is excused from English from the 12th to the 20th: her last day goes from the 5th to the 30th, and she is in English up to the 11th and again from the 21st, never in between", async () => {
+      await inTx(async (as) => {
+        await oneSubject();
+        const eng = await english();
+        const excused = await insId(
+          `insert into subject_enrollments (school_id, student_id, session_id, subject_id, source, status, valid_from)
+           values ($1, $2, $3, (select subject_id from teaching_groups where id = $4), 'chosen', 'exempt', ${TODAY} + 12) returning id`,
+          [S1, s.stuPriB, s.sess1, s.grpPriB],
+        );
+        await client.query("select sync_student_subjects($1, $2)", [s.stuPriB, s.sess1]);
+        await client.query(`update subject_enrollments set valid_to = ${TODAY} + 20 where id = $1`, [excused]);
+        await client.query("select sync_student_subjects($1, $2)", [s.stuPriB, s.sess1]);
+        expect(await stands(as)).toEqual(["Section B: ..open", `group ${eng}: ..11`, `group ${eng}: 21..open`]);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 5]);
+        expect(await stands(as)).toEqual(["Section B: ..5", `group ${eng}: ..5`]);
+        for (const way of [[30], [2, 30], [15, 30]]) {
+          await client.query("savepoint excused");
+          let from = 5;
+          for (const next of way) {
+            await as(OFF);
+            await correct(s.stuPriB, from, next);
+            from = next;
+          }
+          expect(await stands(as), way.join(" then ")).toEqual(["Section B: ..30", `group ${eng}: ..11`, `group ${eng}: 21..30`]);
+          await client.query("rollback to savepoint excused");
+        }
+      });
+    });
+
+    it("a day after the session is over: her groups are said to end with the session, never without an end", async () => {
+      await inTx(async (as) => {
+        // Meera has only the Chess group, which children are ticked into.
+        await oneSubject();
+        await client.query("delete from subject_enrollments where student_id = $1", [s.stuPriB]);
+        await client.query("delete from teaching_group_sections where section_id = $1", [s.secPriB]);
+        await tick(await tickedGroup("Chess"), s.stuPriB, -5);
+        const over = one(await client.query<{ n: number; day: string }>(`select ends_on - ${TODAY} as n, ends_on::text as day from academic_sessions where id = $1`, [s.sess1]));
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, over.n - 5]);
+        await as(OFF);
+        const later = await correct(s.stuPriB, over.n - 5, over.n + 5);
+        expect(later.changes.map((c) => [c.item, c.was, c.now])).toEqual([
+          ["place", await day(over.n - 5), await day(over.n + 5)],
+          ["group", await day(over.n - 5), over.day],
+        ]);
+        const back = await correct(s.stuPriB, over.n + 5, over.n - 5);
+        expect(back.changes.map((c) => [c.item, c.was, c.now])).toEqual([
+          ["place", await day(over.n + 5), await day(over.n - 5)],
+          ["group", over.day, await day(over.n - 5)],
+        ]);
       });
     });
 

@@ -20,7 +20,8 @@ const part = code("Leaving.tsx");
 describe("Correct beside a child's last day", () => {
   it("is offered to whoever admits this child, once the leaving is recorded, and not for an archived child or an admission entered in error", () => {
     expect(page).toMatch(/const mayCorrectLastDay = admitsChild && Boolean\(leaving\?\.leftOn\) && !takenBack && !student\.archived_at;/);
-    expect(page).toMatch(/correct=\{mayCorrectLastDay \? \{ alreadyDone: alreadyDone\(\{ rows: packageRows, udise, sends: packageSends \}\) \} : null\}/);
+    expect(page).toMatch(/correct=\{mayCorrectLastDay \? \{ alreadyDone: alreadyDone\(\{ rows: packageRows, udise, sends: packageSends, signings: certificatesBeingSigned \}\) \} : null\}/);
+    expect(page).toMatch(/const certificatesBeingSigned = mayCorrectLastDay \? await readCertificatesBeingSigned\(/);
     expect(part).toMatch(/\{correct \? <CorrectLastDay /);
     expect(part.match(/<CorrectLastDay /g)).toHaveLength(1);
   });

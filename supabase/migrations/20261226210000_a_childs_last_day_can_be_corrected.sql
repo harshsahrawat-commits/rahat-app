@@ -59,9 +59,11 @@ create table public.student_last_days (
   why text,
   recorded_by uuid,
   recorded_at timestamptz not null default now(),
-  -- What this day ended, as each row stood before it: the subject groups the
-  -- child was ticked into (group), houses, clubs and teams (student_group),
-  -- posts in them (post) and bus places (bus). Emptied once the day is
+  -- What this day ended, as each row stood before it: subject groups (group:
+  -- those the child was ticked into, and a whole Section's that had an end of
+  -- its own), houses, clubs and teams (student_group), posts in them (post)
+  -- and bus places (bus). After a correction that found no seat, also the day
+  -- that journey really stopped (bus_stopped). Emptied once the day is
   -- corrected, so the line that has it is the one in force.
   ended jsonb,
   constraint student_last_days_why_check
@@ -102,8 +104,10 @@ begin
   values (new.school_id, new.student_id, new.id, new.left_on, public.my_staff_id(new.school_id), jsonb_build_object(
     'group', (select coalesce(jsonb_agg(to_jsonb(se)), '[]') from public.subject_enrollments se
                where se.student_id = new.student_id and se.school_id = new.school_id
-                 and se.source = 'chosen' and se.status = 'active' and se.teaching_group_id is not null
-                 and coalesce(se.valid_to, 'infinity'::date) >= new.left_on),
+                 and se.status = 'active' and se.teaching_group_id is not null
+                 -- The whole Section's others were given their end by the leaving itself, just before this.
+                 and case when se.source = 'chosen' then coalesce(se.valid_to, 'infinity'::date) >= new.left_on
+                          else se.valid_to > new.left_on end),
     'student_group', (select coalesce(jsonb_agg(to_jsonb(m)), '[]') from public.student_group_members m
                where m.student_id = new.student_id and m.school_id = new.school_id
                  and coalesce(m.valid_to, 'infinity'::date) >= new.left_on),
@@ -366,32 +370,45 @@ $$;
 
 -- ─── §4 the correction ──────────────────────────────────────────────────────
 
+-- The day the last day stopped one journey: itself, or an earlier day when a
+-- correction since found no seat and left the bus ended there.
+create function public.bus_stopped_on(p_last date, p_ended jsonb, p_trip text) returns date
+language sql immutable set search_path = '' as $$
+  select coalesce((p_ended -> 'bus_stopped' ->> p_trip)::date, p_last);
+$$;
+revoke execute on function public.bus_stopped_on(date, jsonb, text) from public, anon, authenticated, service_role;
+
 -- The child's bus days as they would stand had the last day never been
--- written: a place still ending on it runs to its own end again (with no end
--- when it had none, or was given since), and one that was to begin later is
--- back, unless the child was taken off the bus since.
+-- written: a place still ending on the day it stopped runs to its own end
+-- again (with no end when it had none, or was given since), and one that was
+-- to begin later is back, unless the child was taken off the bus since.
 create function public.child_bus_without_last_day(p_student uuid, p_last date, p_ended jsonb)
 returns setof public.bus_places
 language sql stable security definer set search_path = '' as $$
   with was as (
-    select w.* from jsonb_populate_recordset(null::public.bus_places, p_ended -> 'bus') w
+    select w.*, public.bus_stopped_on(p_last, p_ended, w.trip) as stopped
+      from jsonb_populate_recordset(null::public.bus_places, p_ended -> 'bus') w
   ), held as (
-    select p.* from public.bus_places p where p.student_id = p_student
+    select p.*, public.bus_stopped_on(p_last, p_ended, p.trip) as stopped
+      from public.bus_places p where p.student_id = p_student
   ), ahead as (
     select w.* from was w
-     where w.valid_from > p_last
-       and (exists (select 1 from held h where h.trip = w.trip and h.valid_to = p_last)
-            or not exists (select 1 from was o where o.trip = w.trip and o.valid_from <= p_last))
+     where w.valid_from > w.stopped
+       and (exists (select 1 from held h where h.trip = w.trip and h.valid_to = h.stopped)
+            or not exists (select 1 from was o where o.trip = w.trip and o.valid_from <= o.stopped))
+       -- Placed again by hand since, on days this one would take: that stands.
+       and not exists (select 1 from held h where h.trip = w.trip and h.valid_from > h.stopped)
   )
   select h.id, h.school_id, h.student_id, h.stop_id, h.trip, h.valid_from,
-         case when h.valid_to = p_last
+         case when h.valid_to = h.stopped and not exists (select 1 from held o where o.trip = h.trip and o.valid_from > h.stopped)
               then least(w.valid_to, (select min(a.valid_from) - 1 from ahead a where a.trip = h.trip))
+              when h.valid_to = p_last then null
               else h.valid_to end,
          h.created_at, h.updated_at
     from held h
-    left join was w on w.trip = h.trip and w.stop_id = h.stop_id and w.valid_from <= p_last
+    left join was w on w.trip = h.trip and w.stop_id = h.stop_id and w.valid_from <= w.stopped
   union all
-  select a.* from ahead a;
+  select a.id, a.school_id, a.student_id, a.stop_id, a.trip, a.valid_from, a.valid_to, a.created_at, a.updated_at from ahead a;
 $$;
 revoke execute on function public.child_bus_without_last_day(uuid, date, jsonb) from public, anon, authenticated, service_role;
 
@@ -400,7 +417,8 @@ revoke execute on function public.child_bus_without_last_day(uuid, date, jsonb) 
 -- the last day about to be written in its place, or null when the child
 -- stays; the bus is given back up to it alone, so no seat is asked for on a
 -- day the child will not ride, and what cannot come back is named only when
--- it would have begun by then. Answers with those, [{item, ref, title, why}].
+-- it would have begun by then. Answers with those, [{item, ref, title, why}],
+-- a bus also with the day it stopped (on).
 create function public.child_leaving_taken_back(p_admission uuid, p_next date default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -418,6 +436,7 @@ declare
   v_name text;
   v_bus record;
   v_trip text;
+  v_stopped text[] := '{}';
   v_days record;
   v_was jsonb;
   v_becomes jsonb;
@@ -438,9 +457,20 @@ begin
     returning section_id, session_id
   )
   select array_agg(o.section_id), array_agg(distinct o.session_id) into v_sections, v_sessions from opened o;
-  -- The whole-Section subjects of those places. One that ended that day for a
-  -- reason of its own stays ended: its group had closed, or the child was
-  -- excused from the next day.
+  -- The groups the child was ticked into, and a whole Section's that had an
+  -- end of its own, never past the day one closed. One the child was ticked
+  -- into with no line in ended was given since, and only the last day ends it.
+  update public.subject_enrollments se
+     set valid_to = least((select w.valid_to from jsonb_populate_recordset(null::public.subject_enrollments, v_ended -> 'group') w where w.id = se.id), g.closed_on)
+    from public.teaching_groups g
+   where g.id = se.teaching_group_id and (g.closed_on is null or g.closed_on > v_last)
+     and se.student_id = v_student and se.school_id = v_school
+     and se.status = 'active' and se.valid_to = v_last
+     and (se.source = 'chosen'
+          or se.id in (select w.id from jsonb_populate_recordset(null::public.subject_enrollments, v_ended -> 'group') w));
+  -- The other whole-Section subjects of those places. One that ended that day
+  -- for a reason of its own stays ended: its group had closed, or the child
+  -- was excused from the next day.
   update public.subject_enrollments se set valid_to = null
    where se.student_id = v_student and se.school_id = v_school and se.source = 'section_default' and se.valid_to = v_last
      and exists (
@@ -453,14 +483,6 @@ begin
           and ((o.teaching_group_id = se.teaching_group_id and o.valid_to is null)
                or (o.teaching_group_id is null and o.session_id = se.session_id and o.subject_id = se.subject_id
                    and o.valid_from = v_last + 1)));
-  -- The groups the child was ticked into, never past the day one closed. One
-  -- with no line in ended was given since, and only the last day ends it.
-  update public.subject_enrollments se
-     set valid_to = least((select w.valid_to from jsonb_populate_recordset(null::public.subject_enrollments, v_ended -> 'group') w where w.id = se.id), g.closed_on)
-    from public.teaching_groups g
-   where g.id = se.teaching_group_id and (g.closed_on is null or g.closed_on > v_last)
-     and se.student_id = v_student and se.school_id = v_school
-     and se.source = 'chosen' and se.status = 'active' and se.valid_to = v_last;
   -- Houses, clubs and teams (places end the day before one closes), then posts.
   update public.student_group_members m
      set valid_to = least((select w.valid_to from jsonb_populate_recordset(null::public.student_group_members, v_ended -> 'student_group') w where w.id = m.id), sg.closed_on - 1)
@@ -531,46 +553,6 @@ begin
       perform public.sync_student_subjects(v_student, v_session);
     end loop;
 
-    -- The bus, one stop and stretch of days at a time, as Mr Khan (transport
-    -- in-charge) would place the child, and each journey by itself.
-    perform public.bus_one_at_a_time(v_school);
-    for v_bus in
-      select b.stop_id, st.route_id, st.removed_at, d.begins, d.ends, array_agg(b.trip order by b.trip) as trips
-        from public.child_bus_without_last_day(v_student, v_last, v_ended) b
-        join public.bus_stops st on st.id = b.stop_id
-       cross join lateral (select greatest(b.valid_from, v_last + 1) as begins, least(b.valid_to, p_next) as ends) d
-       where coalesce(d.ends, 'infinity'::date) >= d.begins
-       group by b.stop_id, st.route_id, st.removed_at, d.begins, d.ends
-       order by d.begins, b.stop_id
-    loop
-      v_was := '{}';
-      v_becomes := '{}';
-      foreach v_trip in array v_bus.trips loop
-        begin
-          -- Only the days still to come need a stop, a bus and a seat.
-          if coalesce(v_bus.ends, 'infinity'::date) >= v_today
-             and (v_bus.removed_at is not null
-                  or not public.bus_stops_there(v_bus.stop_id, v_trip, greatest(v_bus.begins, v_today), v_bus.ends)
-                  or not public.bus_runs_route(v_bus.route_id, greatest(v_bus.begins, v_today), v_bus.ends)) then
-            raise exception 'that bus does not stop there any more' using errcode = 'check_violation', hint = 'gone';
-          end if;
-          select d.was, d.becomes into v_days
-            from public.bus_days_set('bus_places', v_school, v_student, v_trip, v_bus.stop_id::text, v_bus.begins, v_bus.ends) d;
-          if coalesce(v_bus.ends, 'infinity'::date) >= v_today
-             and public.bus_route_overfull(v_bus.route_id, greatest(v_bus.begins, v_today)) then
-            raise exception 'no seat is free on that bus' using errcode = 'check_violation', hint = 'full';
-          end if;
-          v_was := v_was || jsonb_build_object(v_trip, v_days.was);
-          v_becomes := v_becomes || jsonb_build_object(v_trip, v_days.becomes);
-        exception when check_violation then
-          get stacked diagnostics v_hint = pg_exception_hint;
-          v_missing := v_missing || jsonb_build_object('item', 'bus', 'ref', v_student, 'title', v_trip, 'why', v_hint);
-        end;
-      end loop;
-      perform public.bus_change_logged(v_school, 'child_placed', v_was, v_becomes, v_bus.begins, v_bus.ends, 'Last day corrected',
-                p_route => v_bus.route_id, p_stop => v_bus.stop_id, p_student => v_student);
-    end loop;
-
     -- A move to another Section that the leaving called off is not planned again.
     select v_missing || coalesce(jsonb_agg(jsonb_build_object('item', 'move', 'ref', p.to_section_id, 'title', p.first_day, 'why', 'called_off')
                                            order by p.first_day), '[]')
@@ -580,6 +562,51 @@ begin
      where e.admission_id = p_admission and p.status = 'called_off' and p.reason = 'left'
        and p.first_day > v_last and (p_next is null or p.first_day <= p_next);
   end if;
+
+  -- The bus, one stop and stretch of days at a time, as Mr Khan (transport
+  -- in-charge) would place the child, and each journey by itself. Also when
+  -- the new day is the earlier one: a journey an earlier correction found no
+  -- seat for is asked for again. One refused stops there, with its later days.
+  perform public.bus_one_at_a_time(v_school);
+  for v_bus in
+    select b.stop_id, st.route_id, st.removed_at, d.begins, d.ends, array_agg(b.trip order by b.trip) as trips
+      from public.child_bus_without_last_day(v_student, v_last, v_ended) b
+      join public.bus_stops st on st.id = b.stop_id
+      left join public.bus_places h on h.id = b.id
+     cross join lateral (select greatest(b.valid_from, h.valid_to + 1) as begins, least(b.valid_to, p_next) as ends) d
+     where coalesce(d.ends, 'infinity'::date) >= d.begins and (h.id is null or h.valid_to is not null)
+     group by b.stop_id, st.route_id, st.removed_at, d.begins, d.ends
+     order by d.begins, b.stop_id
+  loop
+    v_was := '{}';
+    v_becomes := '{}';
+    foreach v_trip in array v_bus.trips loop
+      continue when v_trip = any(v_stopped);
+      begin
+        -- Only the days still to come need a stop, a bus and a seat.
+        if coalesce(v_bus.ends, 'infinity'::date) >= v_today
+           and (v_bus.removed_at is not null
+                or not public.bus_stops_there(v_bus.stop_id, v_trip, greatest(v_bus.begins, v_today), v_bus.ends)
+                or not public.bus_runs_route(v_bus.route_id, greatest(v_bus.begins, v_today), v_bus.ends)) then
+          raise exception 'that bus does not stop there any more' using errcode = 'check_violation', hint = 'gone';
+        end if;
+        select d.was, d.becomes into v_days
+          from public.bus_days_set('bus_places', v_school, v_student, v_trip, v_bus.stop_id::text, v_bus.begins, v_bus.ends) d;
+        if coalesce(v_bus.ends, 'infinity'::date) >= v_today
+           and public.bus_route_overfull(v_bus.route_id, greatest(v_bus.begins, v_today)) then
+          raise exception 'no seat is free on that bus' using errcode = 'check_violation', hint = 'full';
+        end if;
+        v_was := v_was || jsonb_build_object(v_trip, v_days.was);
+        v_becomes := v_becomes || jsonb_build_object(v_trip, v_days.becomes);
+      exception when check_violation then
+        get stacked diagnostics v_hint = pg_exception_hint;
+        v_stopped := v_stopped || v_trip;
+        v_missing := v_missing || jsonb_build_object('item', 'bus', 'ref', v_student, 'title', v_trip, 'why', v_hint, 'on', v_bus.begins - 1);
+      end;
+    end loop;
+    perform public.bus_change_logged(v_school, 'child_placed', v_was, v_becomes, v_bus.begins, v_bus.ends, 'Last day corrected',
+              p_route => v_bus.route_id, p_stop => v_bus.stop_id, p_student => v_student);
+  end loop;
 
   update public.student_last_days set ended = null where admission_id = p_admission and ended is not null;
   return v_missing;
@@ -600,8 +627,10 @@ language sql stable security definer set search_path = '' as $$
     from child c join public.enrollments e on e.admission_id = c.id and e.status <> 'entered_in_error'
    group by e.section_id
   union all
-  select 2, 'group', se.teaching_group_id, null, max(coalesce(se.valid_to, 'infinity'::date))
+  -- One with no end of its own ends with its session.
+  select 2, 'group', se.teaching_group_id, null, max(coalesce(se.valid_to, ses.ends_on))
     from child c join public.subject_enrollments se on se.student_id = c.student_id and se.school_id = c.school_id
+    join public.academic_sessions ses on ses.id = se.session_id and ses.school_id = se.school_id
    where se.status = 'active' and se.teaching_group_id is not null
    group by se.teaching_group_id
   union all
@@ -631,6 +660,7 @@ declare
   v_adm public.student_admissions%rowtype;
   v_before jsonb;
   v_bus jsonb;
+  v_stopped jsonb;
   v_missing jsonb;
 begin
   -- One answer for a child that is not there and one the person does not
@@ -664,7 +694,7 @@ begin
   end if;
 
   select jsonb_agg(to_jsonb(d)) into v_before from public.child_days_end(v_adm.id) d;
-  select coalesce(jsonb_agg(to_jsonb(b)) filter (where coalesce(b.valid_to, 'infinity'::date) >= p_on), '[]') into v_bus
+  select coalesce(jsonb_agg(to_jsonb(b)), '[]') into v_bus
     from public.child_bus_without_last_day(p_student, v_adm.left_on,
            (select l.ended from public.student_last_days l where l.admission_id = v_adm.id and l.ended is not null)) b;
 
@@ -672,10 +702,16 @@ begin
   perform public.withdraw_student(p_student, p_on, v_adm.leaving_reason);
 
   -- The line for the new day was written as the leaving was recorded again.
-  -- The bus came back only up to this day, so what it was before is kept from
-  -- above, for a later correction.
+  -- The bus came back only up to this day, or not at all, so what it was
+  -- before is kept from above, for a later correction, with the day each
+  -- journey that found no seat stopped.
+  select coalesce(jsonb_object_agg(m ->> 'title', m -> 'on'), '{}') into v_stopped
+    from jsonb_array_elements(v_missing) m where m ->> 'item' = 'bus';
   update public.student_last_days
-     set was_last_day = v_adm.left_on, why = v_why, ended = ended || jsonb_build_object('bus', v_bus)
+     set was_last_day = v_adm.left_on, why = v_why,
+         ended = ended || jsonb_build_object('bus_stopped', v_stopped, 'bus', (
+           select coalesce(jsonb_agg(b), '[]') from jsonb_array_elements(v_bus) b
+            where coalesce((b ->> 'valid_to')::date, 'infinity'::date) >= coalesce((v_stopped ->> (b ->> 'trip'))::date, p_on)))
    where admission_id = v_adm.id and ended is not null;
   update public.child_leaving_notices set settled_last_day = p_on
    where student_id = p_student and school_id = v_adm.school_id and settled_last_day = v_adm.left_on;

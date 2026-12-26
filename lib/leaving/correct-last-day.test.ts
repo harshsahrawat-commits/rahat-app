@@ -92,6 +92,7 @@ describe("what was already done with the old day", () => {
         rows: [row("transfer_certificate", "SS/C/12"), row("report_cards", null), row("progress_record", "SS/P/3"), row("character_certificate", null, false), row("cover_page", "SS/P/4", true, false)],
         udise: { on: "2027-01-13" },
         sends: [{ toEmail: "office@newschool.in", sentAt: "2027-01-13T20:00:00Z" }],
+        signings: [],
       }),
     ).toEqual({
       lines: [
@@ -101,17 +102,26 @@ describe("what was already done with the old day", () => {
         "Papers emailed to office@newschool.in on 14 January 2027",
       ],
       certificate: true,
+      signing: false,
+    });
+  });
+
+  it("names a transfer certificate still being signed: its words were fixed when it was sent, so it would be issued with the old day", () => {
+    expect(alreadyDone({ rows: [row("transfer_certificate", null, false)], udise: null, sends: [], signings: [{ title: "Transfer certificate", sentAt: "2027-01-11T20:00:00Z" }] })).toEqual({
+      lines: ["Transfer certificate, being signed since 12 January 2027"],
+      certificate: false,
+      signing: true,
     });
   });
 
   it("says a certificate can be printed again only when one was printed", () => {
-    expect(alreadyDone({ rows: [row("transfer_certificate", null, false), row("progress_record", "SS/P/3")], udise: { on: "2027-01-13" }, sends: [] }).certificate).toBe(false);
-    expect(alreadyDone({ rows: [row("character_certificate", "SS/C/13")], udise: null, sends: [] }).certificate).toBe(true);
+    expect(alreadyDone({ rows: [row("transfer_certificate", null, false), row("progress_record", "SS/P/3")], udise: { on: "2027-01-13" }, sends: [], signings: [] }).certificate).toBe(false);
+    expect(alreadyDone({ rows: [row("character_certificate", "SS/C/13")], udise: null, sends: [], signings: [] }).certificate).toBe(true);
   });
 
   it("is empty when nothing was printed, marked or sent", () => {
-    expect(alreadyDone({ rows: [row("transfer_certificate", null, false)], udise: "waiting", sends: [] })).toEqual({ lines: [], certificate: false });
-    expect(alreadyDone({ rows: [], udise: null, sends: [] })).toEqual({ lines: [], certificate: false });
+    expect(alreadyDone({ rows: [row("transfer_certificate", null, false)], udise: "waiting", sends: [], signings: [] })).toEqual({ lines: [], certificate: false, signing: false });
+    expect(alreadyDone({ rows: [], udise: null, sends: [], signings: [] })).toEqual({ lines: [], certificate: false, signing: false });
   });
 });
 

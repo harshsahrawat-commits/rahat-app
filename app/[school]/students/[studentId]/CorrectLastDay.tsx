@@ -145,6 +145,7 @@ export default function CorrectLastDay({
             ))}
           </ul>
           {alreadyDone.certificate ? <p className="text-[15px] leading-[1.5] text-muted">{w.printAgain}</p> : null}
+          {alreadyDone.signing ? <p className="text-[15px] leading-[1.5] text-muted">{w.signing}</p> : null}
         </div>
       ) : null}
       <TextField

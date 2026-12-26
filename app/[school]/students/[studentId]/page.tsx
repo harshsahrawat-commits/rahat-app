@@ -46,7 +46,7 @@ import { showsChildConversations } from "@/lib/requests/on-record";
 import { readNames } from "../../messages/names";
 import ChildConversations from "./ChildConversations";
 import Leaving from "./Leaving";
-import { readLastDayCorrections } from "./last-day-read";
+import { readCertificatesBeingSigned, readLastDayCorrections } from "./last-day-read";
 import { istDayOf } from "@/lib/admissions/status-view";
 import { readLeaving, transferCertificateFormats } from "@/lib/admissions/leaving";
 import { keepsFeesAt } from "@/lib/fees/reads";
@@ -518,6 +518,7 @@ export default async function StudentRecordPage({
   // "Correct" beside a recorded last day (#1871), for whoever records the leaving; the corrections already made show
   // to whoever may read the leaving (student_last_days_staff_read answers anyone else none).
   const mayCorrectLastDay = admitsChild && Boolean(leaving?.leftOn) && !takenBack && !student.archived_at;
+  const certificatesBeingSigned = mayCorrectLastDay ? await readCertificatesBeingSigned(supabase, { schoolId, studentId }) : [];
   const lastDayCorrections = leaving?.leftOn && !takenBack ? await readLastDayCorrections(supabase, { schoolId, studentId, leftOn: leaving.leftOn }) : [];
   // Leave: recording is for a child on the roll; the part shows to whoever records or has a leave to read.
   const leaves = childLeaves ?? [];
@@ -876,7 +877,7 @@ export default async function StudentRecordPage({
             noticeDays={settings.familyNoticeDays}
             familyDays={settings.familyLeaverAccessDays}
             corrections={lastDayCorrections}
-            correct={mayCorrectLastDay ? { alreadyDone: alreadyDone({ rows: packageRows, udise, sends: packageSends }) } : null}
+            correct={mayCorrectLastDay ? { alreadyDone: alreadyDone({ rows: packageRows, udise, sends: packageSends, signings: certificatesBeingSigned }) } : null}
             tc={mayMakeTc ? { formats: tcFormats, terms: tcTerms.terms, firstTerm: tcTerms.first } : null}
             today={today}
           />

@@ -16046,13 +16046,13 @@
      "label": "\u2190 Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:598"
+     "at": "app/[school]/students/[studentId]/page.tsx:599"
     },
     {
      "label": "Open (Fees)",
      "to": "/[school]/fees/children/[studentId]",
      "when": "For whoever keeps fees and the admin",
-     "at": "app/[school]/students/[studentId]/page.tsx:661"
+     "at": "app/[school]/students/[studentId]/page.tsx:662"
     },
     {
      "label": "Tests on 2 Nov, 16 Nov, 1 Dec",

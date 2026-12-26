@@ -288,6 +288,6 @@
     "20261226080000_a_save_from_an_older_tab_gets_its_answer.sql": "sha256:ad19dde3803a8a5452c452f5f6ceab5b36402508259fc9691d4f0e81681c26f4",
     "20261226100000_a_leave_approver_counts_every_class_handed_over.sql": "sha256:688d3d5beb1f970c019730375e1daf5a90c1ee46ec3871469b48b32c069a7af8",
     "20261226110000_own_familys_certificate_request_left_to_others.sql": "sha256:bb3b2262e8e688c1d90168753ed4e75b7b78d77066538da95e9f0af264bcea7e",
-    "20261226210000_a_childs_last_day_can_be_corrected.sql": "sha256:a1fe869eef53ee4e99155754894a30405d1c7e3e2c777002022ba369534e61bf"
+    "20261226210000_a_childs_last_day_can_be_corrected.sql": "sha256:069996f51a8916d20810a2e72934ca01462f2d042d86660e47150a9be28cbbf2"
   }
 }

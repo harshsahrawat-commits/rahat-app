@@ -13,6 +13,7 @@ drop function public.last_day_corrected(uuid, date, date, text);
 drop function public.child_days_end(uuid);
 drop function public.child_leaving_taken_back(uuid, date);
 drop function public.child_bus_without_last_day(uuid, date, jsonb);
+drop function public.bus_stopped_on(date, jsonb, text);
 
 create or replace function public.left_child_leaves_groups(p_school uuid, p_student uuid, p_on date)
 returns void

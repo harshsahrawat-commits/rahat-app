@@ -88,22 +88,32 @@ export function familySees(first: string, lastDay: string, familyDays: number, t
 /** The parts of the transfer package that print the last day. */
 const SAYS_LAST_DAY = ["transfer_certificate", "progress_record", "character_certificate", "cover_page"];
 
-/** What was already printed, marked in UDISE+ or emailed, and whether a certificate is among it. */
-export type AlreadyDone = { lines: string[]; certificate: boolean };
+/** What was already printed, sent for signing, marked in UDISE+ or emailed, and whether a printed certificate or one being signed is among it. */
+export type AlreadyDone = { lines: string[]; certificate: boolean; signing: boolean };
 
-/** What was printed, marked in UDISE+ or emailed while the old day stood; a correction changes none of it. */
+/**
+ * What was printed, sent for signing, marked in UDISE+ or emailed while the
+ * old day stood; a correction changes none of it. A certificate being signed
+ * is not printed yet, but its words were fixed when it was sent.
+ */
 export function alreadyDone(done: {
   rows: readonly PackageRow[];
   udise: "waiting" | { on: string } | null;
   sends: readonly { toEmail: string; sentAt: string }[];
+  signings: readonly { title: string; sentAt: string }[];
 }): AlreadyDone {
   const printed = SAYS_LAST_DAY.flatMap((part) => done.rows.filter((r) => r.part === part && r.applies && r.ready));
   const lines = [
     ...printed.map((r) => [TRANSFER_WORDS.names[r.part], r.number, r.issued_on ? `of ${day(r.issued_on)}` : null].filter(Boolean).join(" ")),
+    ...done.signings.map((s) => `${s.title}, being signed since ${day(istDayOf(s.sentAt))}`),
     ...(done.udise && done.udise !== "waiting" ? [TRANSFER_WORDS.udise.doneOn(done.udise.on)] : []),
     ...done.sends.map((s) => `Papers emailed to ${s.toEmail} on ${day(istDayOf(s.sentAt))}`),
   ];
-  return { lines, certificate: printed.some((r) => r.part === "transfer_certificate" || r.part === "character_certificate") };
+  return {
+    lines,
+    certificate: printed.some((r) => r.part === "transfer_certificate" || r.part === "character_certificate"),
+    signing: done.signings.length > 0,
+  };
 }
 
 /** One correction as the page keeps it. */

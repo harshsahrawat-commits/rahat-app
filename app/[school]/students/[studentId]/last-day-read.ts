@@ -50,6 +50,38 @@ export async function readLastDayChange(supabase: ServerSupabase, schoolId: stri
 }
 
 /**
+ * The child's certificates still being signed, those the person may read
+ * (signing_reaches_me()): each is issued as it was sent, whatever the last
+ * day becomes.
+ */
+export async function readCertificatesBeingSigned(supabase: ServerSupabase, r: { schoolId: string; studentId: string }): Promise<{ title: string; sentAt: string }[]> {
+  const issues =
+    readData(
+      await supabase
+        .from("issued_documents")
+        .select("id, title")
+        .eq("school_id", r.schoolId)
+        .eq("student_id", r.studentId)
+        .eq("kind", "certificate")
+        .is("pdf_file_id", null),
+    ) ?? [];
+  if (issues.length === 0) return [];
+  const open =
+    readData(
+      await supabase
+        .from("document_signings")
+        .select("issue_id, sent_at")
+        .eq("school_id", r.schoolId)
+        .in("issue_id", issues.map((i) => i.id))
+        .is("completed_at", null)
+        .is("withdrawn_at", null)
+        .order("sent_at"),
+    ) ?? [];
+  const title = new Map(issues.map((i) => [i.id, i.title] as const));
+  return open.map((g) => ({ title: title.get(g.issue_id) ?? "Certificate", sentAt: g.sent_at }));
+}
+
+/**
  * The corrections made to the last day that stands, newest first, for whoever
  * may read a leaver's days (student_last_days_staff_read); anyone else is
  * answered none.

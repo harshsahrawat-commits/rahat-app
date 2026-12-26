@@ -110,6 +110,7 @@ export const LEAVING_COPY = {
     intro: (child: string) => `${child}'s leaving stays recorded; only the last day moves. The old day stays on this page, with your name and why it changed.`,
     already: "Already done, and left as it is:",
     printAgain: "Whoever issues certificates prints one again with the right day by Correct it, under Documents.",
+    signing: "One being signed keeps the last day it was sent with. If that is the old day, whoever sent it withdraws it and sends a new one.",
     lastDay: "Last day",
     why: "Reason",
     whyHint: "Why the day changes, for example \"The family's letter says 20 January\".",
