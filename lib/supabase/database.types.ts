@@ -18490,6 +18490,8 @@ export type Database = {
         }
       }
       i_admit_child: { Args: { p_student: string }; Returns: boolean }
+      incoming_children_i_see_published: { Args: Record<PropertyKey, never>; Returns: string[] }
+      incoming_groups_i_see_published: { Args: Record<PropertyKey, never>; Returns: string[] }
       is_admin: { Args: { s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
@@ -19448,6 +19450,16 @@ export type Database = {
           admission_id: string
           class_level_id: string
           place_id: string
+          section_id: string
+          student_id: string
+        }[]
+      }
+      // Called only by incoming_children_i_see_published() (no grant to anyone).
+      next_year_incoming_children: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          class_level_id: string
+          school_id: string
           section_id: string
           student_id: string
         }[]
