@@ -283,7 +283,7 @@ describe("the accept card", () => {
     expect(await undo("no_class_teacher")).toEqual({
       ok: true,
       outcome: "undone",
-      words: "The Section has no Class teacher, so nobody was emailed a correction.",
+      words: "The Section has no Class teacher at work yet, so nobody was emailed a correction.",
     });
     // The email could not go: the card says so, where it used to say Rahat emails the Class teacher.
     expect(await undo("not_sent")).toEqual({ ok: true, outcome: "undone", words: "Couldn't email the Class teacher a correction. Tell them another way." });

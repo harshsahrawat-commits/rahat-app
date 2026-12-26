@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-27 at 35c60623
+verified: 2026-12-27 at 83409489
 ---
 # Requests: people reach each other through Rahat
 
@@ -179,7 +179,9 @@ the moment of the hand-over. Nothing is deleted, by either side (decision 14). W
   closes a cover request once that day's register is taken, expires the quiet
   ones (never late work, which moves up the line instead:
   section 3, "Late work moves up the line"), moves a request whose Class teacher or subject teacher changed or
-  left, moves a department's request on when the department is switched off,
+  left (to the new one from their joining day, #1760; to the office when the one who has it has
+  not joined yet and nobody else holds the job; a question to one person is read by them only
+  from their joining day), moves a department's request on when the department is switched off,
   and lets a department's request go back to the others when whoever was
   handling it is out of the department, or still away on the day it is
   needed by. When the admin saves a person's last day, their page lists the
