@@ -25,6 +25,7 @@ import Link from "next/link";
 import { useId, useMemo, useRef, useState } from "react";
 import { addStaffMember } from "@/app/actions/setup-staff";
 import { recordWhatTheyDo, type WhatTheyDo } from "@/app/actions/setup-staff-roles";
+import { isBusKind } from "@/lib/school/bus-kinds";
 import { dayWithWeekday } from "@/lib/school/dates";
 import { isUsualLevel } from "@/lib/school/presets";
 import type { SetupField } from "@/lib/school/setup-result";
@@ -96,6 +97,9 @@ export default function AddPersonForm({
 
   const kind = offered.find((k) => k.id === kindId) ?? null;
   const family = kind?.builtInKey === "teacher" ? "teacher" : kind?.builtInKey === "principal" ? "principal" : "other";
+  // A driver or a marshal signs in too, to their own bus, and may be added before the school has their address.
+  const onABus = isBusKind(kind?.builtInKey);
+  const asksEmail = !kind?.noSignIn || onABus;
   const kindTitles = titles.filter((t) => !t.archived && t.kindId === kindId);
   const untiedTitles = titles.filter((t) => !t.archived && t.kindId === null);
   const title = titles.find((t) => t.id === titleId) ?? null;
@@ -167,7 +171,7 @@ export default function AddPersonForm({
       async () => {
         const added = await addStaffMember(school, {
           name,
-          email: kind?.noSignIn ? "" : email,
+          email: asksEmail ? email : "",
           kindId,
           designationId: titleId || null,
           joinedOn: joinedOn || null,
@@ -297,14 +301,15 @@ export default function AddPersonForm({
             width={WIDTH.name}
             frameClassName="w-full sm:w-auto sm:min-w-[16rem]"
           />
-          {kind?.noSignIn ? null : (
+          {asksEmail ? (
             <TextField
               ref={refs.email}
               id={`${idBase}-email`}
               type="email"
               inputMode="email"
               label={copy.fields.email}
-              hint={copy.fields.emailHint}
+              optional={onABus ? copy.fields.optional : undefined}
+              hint={onABus ? copy.fields.busEmailHint : copy.fields.emailHint}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               readOnly={action.pending}
@@ -312,7 +317,7 @@ export default function AddPersonForm({
               error={errorFor("email")}
               width={WIDTH.wide}
             />
-          )}
+          ) : null}
           <TextField
             ref={refs.joinedOn}
             id={`${idBase}-joined`}

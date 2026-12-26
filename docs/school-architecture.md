@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 9f28bdc1
+verified: 2026-12-26 at 8659dfc4
 ---
 
 # How Rahat understands a school
@@ -2000,7 +2000,10 @@ The owner's decisions:
   set, changed or removed Rahat emails that address again, saying what changed
   and what to do if it wasn't them, and tells the earlier contact email that
   it stopped (`tellContactEmailChanged()`). My details shows
-  a parent the email they sign in with and no "Change email". Since migration
+  a parent the email they sign in with and no "Change email", because the
+  school's office changes it; a driver or a marshal who is also a parent has
+  "Change email" there until their last day (`docs/transport.md`, "Driver and
+  Marshal"). Since migration
   `20261222185000` a family confirms each child's details again every session
   and when the office asks (a trip, say), naming which parent confirms
   (`family_confirm_details()`); a session set up early clears nothing before
