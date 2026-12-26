@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-26 at 896665f
+verified: 2026-12-26 at 336cf02b
 ---
 # When someone leaves the school
 
@@ -37,7 +37,8 @@ What a row's "On a last day" means:
 - **erased**: it is removed some days after the last day.
 - **closes**: the person's own way in closes the day after the last day, or
   after the days the row names (a member of staff's own things for the
-  school's days, a family's 90 days); the row stays.
+  school's days, a family for the school's days, 90 unless it chose another
+  number); the row stays.
 - **open**: not settled yet. "Where" names the step of the leaving plan, or
   the issue, that settles it.
 
@@ -93,7 +94,10 @@ migration `20261130120000_notice_period.sql`:
   the school asks for is still saved, and the screens say so (the owner's
   question 4). Decided by Harsh on 5 Dec 2026 (audit F-153): each school's
   notice days are settled in its onboarding week, either one number for
-  every employee or different numbers for different staff. Not built yet:
+  every employee or different numbers for different staff. A fourth setting
+  came later, `family_leaver_access_days`: how many days after their child's
+  last day a family still reads him (0 to 365, 90 when unset; "What a family
+  keeps" below, migration `20261223140000`, #1187). Not built yet:
   today a school has one number for all its staff.
 - **Mrs Gupta's notice** (`staff_leaving_notices`). She gives notice of a
   last day from today on, never before she joined, with a few words if she
@@ -175,8 +179,14 @@ The screens (L5's second pull request; the words and sums in
   admission (one ended as entered in error leaves the notice open) brings no
   item, since there is nothing to record.
 - **School set-up, Settings** has "Notice period", the two boxes for staff
-  and families; an empty box is Rahat's 30 days. `leaver_access_days` gets
-  its box with L10b's screens.
+  and families; an empty box is Rahat's 30 days. Two more boxes came later:
+  "Staff access" for `leaver_access_days` (empty for Rahat's 2) and "Family
+  access" for `family_leaver_access_days` (empty for Rahat's 90, #1187).
+  The child's page tells whoever records a leaving how many days the family
+  then keeps (`LEAVING_COPY.intro`), and the transfer package's "Send to the
+  new school" says until which day the family has it in Documents, or that
+  their days are over (`familyReadsUntil()` in `lib/leaving/leaver-days.ts`,
+  compared with `parent_children_display()` on a real database).
 
 ## The plan for the notice period
 
@@ -291,7 +301,7 @@ Before the office records a child leaving, "Record leaving" lists what already d
 
 The day after a member of staff's last day, anything still pointing at them that nobody has taken on becomes one card in the admin's "Waiting for you": "Sunita Gupta left on 31 December 2026: 2 things still point at them", which opens their page in School set-up at "2 things still point at Sunita Gupta", one line for each with what the admin can do (L14 of [leaving-plan.md](leaving-plan.md), Part 6; migration `20261203120000`; `lib/leaving/day-after-card.ts`; `StillPointing.tsx` on the person's page). It is the same for anyone on the staff, a Finance accountant who heads Finance and holds its Payslips job as much as a teacher (Harsh, 3 December 2026).
 
-- **What counts** (`leaver_loose_ends_on()`): a class of theirs still running that no colleague was handed with Apply, which runs only with a substitute each time; a Class teacher post in a session still running, or a headship or a named job in a switched-on department, that nobody else has held since the day after the last day (once a colleague has, an empty post is on the card of whoever held it last, never back on an earlier leaver's); a substitution still to come that names them, when nobody is set to arrange another for that class; a document waiting for their signature that nobody signs in their place; and their working files when nobody is there to receive them. What passes on by itself does not count (notices, requests, leave to decide, signatures and files with someone to take them), and a meeting they organised is simply not held after the day. It is worked out from the records each time, so the card goes the moment the last thing is taken on; nothing is stored.
+- **What counts** (`leaver_loose_ends_on()`): a class of theirs still running that no colleague was handed with Apply, which runs only with a substitute each time; a Class teacher post in a session still running, a house, club or team still running, and not closed and opened again since, that they were in charge of (migration `20261223190000`), or a headship or a named job in a switched-on department, that nobody else has held since the day after the last day (once a colleague has, an empty post is on the card of whoever held it last, never back on an earlier leaver's); a substitution still to come that names them, when nobody is set to arrange another for that class; a document waiting for their signature that nobody signs in their place; and their working files when nobody is there to receive them. What passes on by itself does not count (notices, requests, leave to decide, signatures and files with someone to take them), and a meeting they organised is simply not held after the day. It is worked out from the records each time, so the card goes the moment the last thing is taken on; nothing is stored.
 - **Who has it and when** (`leaver_cards_on()`): the school's admin (once their own joining day has come) from the day after the last day, even when the school is closed that day. If it is still there after the school's late-work step (`late_work_step_days`, one school day unless the school changes it), counted from the first school day after the last day, the principal has it too (so a thing that first points at the leaver weeks later, such as a substitution whose arranger has since left, reaches the admin and the principal on the same day), as late work moves up the line (docs/communication.md, section 3); an in-charge of only some Classes never does, and the climb stops at the principal. Mrs Gupta's last day is Thursday 31 December: the admin's card arrives on Friday 1 January, and the principal's on Monday 4 January.
 - **The principal's card** is the same one card, with a count and never a list of what, and "Ask admin" in place of the leaver's page: New message to the school's admin, a question titled "After Sunita Gupta left", saying who left, when and how many things still point at them (`/messages/new?leaver=`, offered only while the card is the principal's).
 - **The leaver's page** lists the things only for the admin (`leaver_loose_ends()` refuses anyone else), from the day after the last day; before it, "The list before Save" shows what would stand on them.
@@ -317,14 +327,14 @@ Built: the database underneath (L8a of [leaving-plan.md](leaving-plan.md), Part 
 
 ## What a family keeps
 
-Built (L10 of [leaving-plan.md](leaving-plan.md), Part 8, check 7; migration `20261202200000`). Aarav's last day is Tuesday 15 December 2026. The 90 days are the same at every school for now (Harsh, 5 December 2026, audit F-065); whether a school may choose another number for families is asked at onboarding (#1187).
+Built (L10 of [leaving-plan.md](leaving-plan.md), Part 8, check 7; migration `20261202200000`). Aarav's last day is Tuesday 15 December 2026. Each school chooses how many days a family keeps, from 0 to 365, in School set-up › Settings › Notice period ("Family access"), and the onboarding week asks for it (Harsh, 2 December 2026; `family_leaver_access_days`, read by `family_leaver_access_days()`; migration `20261223140000`, #1187). A school that chooses nothing keeps 90, the number Harsh kept on 5 December 2026 (audit F-065), and the dates below are for 90. They are calendar days, counted whether the school is open or not. With 30, Aarav's parents read him until Thursday 14 January 2027 and their diary goes on Friday 22 January.
 
 - **His last day** is the one the office recorded: the `left_on` of his newest admission while he holds no open admission, never one entered in error (`child_recorded_last_day()`). A family's own notice of leaving does not count until the office records it, and a child admitted again is at the school.
-- **For 90 days after it**, until Monday 15 March 2027, his parents read his pages and documents: every parent read asks `family_window_open()`, through `is_guardian_of()`, `guardian_has_confirmed_link()` and `children_i_may_read()`, and in the functions that write the confirmed-link test out in full (`parent_children_display()`, `parent_meetings()`, `parent_notices()`, `parent_welcome_guides()`, `parent_pending_confirmations()`, `requests_i_see()`, `request_writer_name()`, `request_family_on_rahat()`, `signing_guardian_of()` and the family's own link rows). From Tuesday 16 March he is gone from their side of Rahat: a parent who never said yes to him is no longer asked to, and a notice sent about him counts his family as not on Rahat (`notice_people()`), as Remind does. The school keeps every record; no staff rule changed.
-- **From the day after his last day**, Wednesday 16 December, the family's Rahat bar, chats and diary at the school are off (`memory_side_open()` asks for a child still at the school, `child_still_at_school()`), and they write about him only to the office and the principal (`request_people()`). Anything already open, a notice, a meeting or a signature, can still be answered for the 90 days.
+- **For the school's days after it** (90: until Monday 15 March 2027), his parents read his pages and documents: every parent read asks `family_window_open()`, through `is_guardian_of()`, `guardian_has_confirmed_link()` and `children_i_may_read()`, and in the functions that write the confirmed-link test out in full (`parent_children_display()`, `parent_meetings()`, `parent_notices()`, `parent_welcome_guides()`, `parent_pending_confirmations()`, `requests_i_see()`, `request_writer_name()`, `request_family_on_rahat()`, `signing_guardian_of()` and the family's own link rows). From Tuesday 16 March he is gone from their side of Rahat: a parent who never said yes to him is no longer asked to, and a notice sent about him counts his family as not on Rahat (`notice_people()`), as Remind does. The school keeps every record; no staff rule changed.
+- **From the day after his last day**, Wednesday 16 December, the family's Rahat bar, chats and diary at the school are off (`memory_side_open()` asks for a child still at the school, `child_still_at_school()`), and they write about him only to the office and the principal (`request_people()`). Anything already open, a notice, a meeting or a signature, can still be answered for the school's days.
 - **A family with another child still at the school** keeps everything for that child, the Rahat bar included: Diya stays at the school.
 - **On the family's pages**, `parent_children_display()` gives each child's last day, the last day his family reads him (`reads_until`) and whether he is still at the school (`at_school`). His page says "Last day at the school: 15 Dec 2026" and until when the family reads it, leaves out the form to tell the school he is leaving, and keeps in "Leave" only the leaves still waiting for their reason, with "Give reason" and nothing else, so "Tell the school why Aarav is away" can still be cleared (`ChildDashboard.tsx`, `leavesAfterLastDay()` in `lib/children-leave/leave.ts`); the Rahat bar, Your chats with Rahat, My memory and Feedback and ideas show only while a child of theirs is still at a school (`rahatOn()`, `schoolForBar()`, `app/parent/parent-view.ts`), and My memory and Feedback and ideas list only such a school (`FamilyMemory.tsx`, `FamilyFeedback.tsx`).
-- **Seven days after the 90 days**, on Monday 22 March 2027, the family's diary at the school goes, with its Supermemory copy, and so do their chats, steps, cards, scheduled tasks and own skills there; the runs keep their numbers (`family_leaver_due()`: their last child's last day plus 97; `memory_family_leavers_due()`, `memory_remove_family_leaver()`, `rahat_records_upkeep()`, `lib/memory/clock.ts`; migration `20261202210000`, #453). From the day after the last day their waiting cards there are cancelled and their scheduled tasks stop. A family with a child still at the school, or one whose last day the office has not recorded, keeps everything; a link the parent never said yes to does not count. A parent with no counted link left at the school (he said no to the invitation, or the office removed his link or took his login off his parent record) has the day his last counted link ended counted as his last day, so the same happens 97 days after it, but never later than his children's own last day when they had already left (Aarav left on 16 November and the office removes the link on 16 December: the 97 days still count from 16 November); a link he had already said no to keeps the day of his no when it is later removed; linked again and saying yes before then, nothing goes (`family_links_ended`, migration `20261216140000`, #1182).
+- **Seven days after the school's days**, on Monday 22 March 2027 for 90, the family's diary at the school goes, with its Supermemory copy, and so do their chats, steps, cards, scheduled tasks and own skills there; the runs keep their numbers (`family_leaver_due()`: their last child's last day plus the school's days plus seven, 97 for 90; `memory_family_leavers_due()`, `memory_remove_family_leaver()`, `rahat_records_upkeep()`, `lib/memory/clock.ts`; migration `20261202210000`, #453). From the day after the last day their waiting cards there are cancelled and their scheduled tasks stop. A family with a child still at the school, or one whose last day the office has not recorded, keeps everything; a link the parent never said yes to does not count. A parent with no counted link left at the school (he said no to the invitation, or the office removed his link or took his login off his parent record) has the day his last counted link ended counted as his last day, so the same happens the school's days plus seven after it, but never later than his children's own last day when they had already left (Aarav left on 16 November and the office removes the link on 16 December: the 97 days still count from 16 November); a link he had already said no to keeps the day of his no when it is later removed; linked again and saying yes before then, nothing goes (`family_links_ended`, migration `20261216140000`, #1182). Nothing goes within seven days of a change to the school's number: when Sunrise School's admin types 3 in place of 30, Aarav's parents, whose son left 40 days ago, stop reading him at once, but their diary waits until the 3 has stood seven days, time to put 30 back (the setting's `updated_at`, which changes only with its value; an empty "Family access" box writes 90 over another number, so going back to 90 is dated too, and writes nothing at a school that never chose one or already has 90, so no change nobody made holds anyone's erasure; migration `20261223140000`). One school's number and its change touch only its own families: a school that chose nothing keeps 90 and 97 while another school changes its own.
 
 ## A member of staff's last days
 
@@ -411,6 +421,8 @@ whose access has closed.
 
 ## Every link a person can have
 
+A family's "90 days" in the rows below are the school's own number of days after their child's last day, 90 unless it chose another (`family_leaver_access_days`, migration `20261223140000`, #1187), and their "97 days" are that number plus seven.
+
 | Table | Column | Who | On a last day | What happens | Where |
 | --- | --- | --- | --- | --- | --- |
 | admission_age_rules | updated_by | staff | kept | A record of who did it, kept with their name. |  |
@@ -470,6 +482,7 @@ whose access has closed.
 | case_sources | removed_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | certificate_requests | student_id | child | kept | The certificates his family asked for are kept; the open ones stay in the office's list after his last day, and his family asks and reads for 90 days more. | `certificate_request_parent()` |
 | certificate_requests | asked_by_guardian_id | family | kept | A record of who did it, kept with their name. |  |
+| certificate_requests | asked_by_user_id | account | kept | The sign-in that sent the request, so its person never answers it as the office, their own parent sign-in taken away or not. | `certificate_request_left_to_others()` |
 | certificate_requests | taken_back_by_guardian_id | family | kept | A record of who did it. |  |
 | certificate_requests | made_by_staff_id | staff | kept | A record of who did it; another person in the office may start the certificate again. |  |
 | certificate_requests | closed_by_staff_id | staff | kept | A record of who did it. |  |

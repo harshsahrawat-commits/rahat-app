@@ -47,12 +47,12 @@ export default function GroupsSection({ studentId, childName }: { studentId: str
             <li key={g.id} className="min-w-0">
               <article aria-label={g.name} className="h-full rounded-md border border-border bg-bg px-5 py-4">
                 <p className="text-muted text-[15px]">{COPY.kinds[g.kind]}</p>
-                <h3 className="mt-0.5 font-heading font-semibold text-text text-[20px] leading-[1.3]">
+                <h3 className="mt-0.5 font-heading font-semibold text-text text-[20px] leading-[1.3] [overflow-wrap:anywhere]">
                   {g.colour ? <ColourSpot colour={g.colour} /> : null}
                   {g.name}
                 </h3>
                 {g.post ? <p className="mt-2 text-text text-[18px] leading-[1.5]">{COPY.post[g.post](childName)}</p> : null}
-                {g.note ? <p className="mt-2 text-text text-[18px] leading-[1.5]">{g.note}</p> : null}
+                {g.note ? <p className="mt-2 text-text text-[18px] leading-[1.5] [overflow-wrap:anywhere]">{g.note}</p> : null}
                 {g.inCharge.length > 0 ? <p className="mt-2 text-muted text-[15px]">{COPY.inCharge(andList(g.inCharge))}</p> : null}
               </article>
             </li>

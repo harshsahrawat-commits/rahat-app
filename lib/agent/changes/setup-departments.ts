@@ -4,7 +4,7 @@
  * switched on, or switched off with the department that takes its work
  * (for one already off, where its work goes); a person put in one from a
  * day, their place ended or removed; a head named or no longer head; the
- * access a place in Finance or Medical carries ticked or unticked; and the
+ * access a place in Finance, Medical or Transport carries ticked or unticked; and the
  * named jobs inside one: added, renamed, stopped, given and taken back.
  * Each is carried out by the Departments page's own action once the admin
  * presses Approve (./setup-departments-run.ts).
@@ -30,7 +30,7 @@
 import { z } from "zod";
 import { departmentsCopy } from "@/app/[school]/admin/departments/copy";
 import { formatDate } from "@/lib/dates";
-import { DEPARTMENT_JOB_MAX, DEPARTMENT_NAME_MAX, DEPARTMENT_PURPOSE_MAX } from "@/lib/school/departments";
+import { DEPARTMENT_ACCESS_CODES, DEPARTMENT_JOB_MAX, DEPARTMENT_NAME_MAX, DEPARTMENT_PURPOSE_MAX, type DepartmentAccessCode } from "@/lib/school/departments";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { andWords, wasDue } from "./setup-teaching";
 import type { ChangeSpec } from "./spec";
@@ -60,17 +60,19 @@ const Purpose = Name(DEPARTMENT_PURPOSE_MAX).nullable();
 const Job = Name(DEPARTMENT_JOB_MAX);
 const Person = Name(FIELD_LIMITS.fullName);
 /** The access a department carries for its members (D5), by its code. */
-const Access = z.enum(["pay.manage", "health.manage"]).nullable();
+const Access = z.enum(DEPARTMENT_ACCESS_CODES).nullable();
 
-/** What being in Finance or Medical lets a person do, in the middle of a sentence, as the Departments page says it. */
-const ACCESS_LETS: Record<"pay.manage" | "health.manage", string> = {
+/** What being in Finance, Medical or Transport lets a person do, in the middle of a sentence, as the Departments page says it. */
+const ACCESS_LETS: Record<DepartmentAccessCode, string> = {
   "pay.manage": "see and record every employee's salary",
   "health.manage": "see and record every child's health information",
+  "transport.manage": "look after the school's buses and see every child's stop",
 };
 /** The same access, named as a thing. */
-const ACCESS_THING: Record<"pay.manage" | "health.manage", string> = {
+const ACCESS_THING: Record<DepartmentAccessCode, string> = {
   "pay.manage": "salaries",
   "health.manage": "health information",
+  "transport.manage": "bus lists",
 };
 
 const cap = (line: string) => (line.length <= 300 ? line : `${line.slice(0, 299)}…`);
@@ -137,8 +139,10 @@ export const DepartmentSwitchOn = z.object({
   name: Department,
   /** The Office is never off, so this is false; kept for the words. */
   office: z.boolean(),
-  /** Finance's salaries, Medical's health information: what being in it lets a person do once on (D5). */
+  /** Finance's salaries, Medical's health information, Transport's buses: what being in it lets a person do once on (D5). */
   access: Access,
+  /** That access starts only once the school uses Rahat's transport. */
+  accessWaits: z.boolean().optional(),
   /** Finance: salary questions go to it once it is on. */
   finance: z.boolean(),
 });
@@ -151,7 +155,7 @@ export const switchDepartmentOnChange: ChangeSpec<DepartmentSwitchOn> = {
   lines: (d) => [
     `Switch ${d.name} on`,
     COPY.work.reads(d.name, d.office),
-    ...(d.access ? [`Being in ${d.name} also lets a person ${ACCESS_LETS[d.access]}, unless you untick it for them.`] : []),
+    ...(d.access ? [`${d.accessWaits ? `Once the school uses Rahat's transport, being in ${d.name} lets` : `Being in ${d.name} also lets`} a person ${ACCESS_LETS[d.access]}, unless you untick it for them.`] : []),
     ...(d.finance ? [`A salary question ("Not received" on a payslip) goes to ${d.name} while someone in it looks after salaries.`] : []),
     DEPARTMENT_LINES.switchBack(d.name, true),
   ],
@@ -196,6 +200,8 @@ export const MemberAdd = z.object({
   office: z.boolean(),
   isOn: z.boolean(),
   access: Access,
+  /** That access starts only once the school uses Rahat's transport. */
+  accessWaits: z.boolean().optional(),
   staffId: Id,
   person: Person,
   /** On a kind of account that signs in (#901). */
@@ -217,7 +223,7 @@ function joinLines(m: MemberAdd): string[] {
     m.office
       ? `In ${m.department}, they read the messages sent to the office, families' messages included.`
       : `In ${m.department}, they read the messages sent to ${m.department}.`,
-    ...(m.access ? [m.accessTaken ? COPY.add.accessTakenNote(m.person, m.department, m.access) : COPY.add.accessNote(m.person, m.department, m.access, m.isOn)] : []),
+    ...(m.access ? [m.accessTaken ? COPY.add.accessTakenNote(m.person, m.department, m.access) : COPY.add.accessNote(m.person, m.department, m.access, m.isOn, m.accessWaits === true)] : []),
   ];
 }
 
@@ -335,10 +341,19 @@ export const AccessSet = z.object({
   memberId: Id,
   department: Department,
   person: Person,
-  code: z.enum(["pay.manage", "health.manage"]),
+  code: z.enum(DEPARTMENT_ACCESS_CODES),
   carries: z.boolean(),
+  /** That access starts only once the school uses Rahat's transport. */
+  accessWaits: z.boolean().optional(),
 });
 export type AccessSet = z.infer<typeof AccessSet>;
+
+/** Whether the person sees what the department lets them see, now that their box is ticked or unticked: from today, or from the day the school uses Rahat's transport. */
+const seesThrough = (a: Pick<AccessSet, "person" | "department" | "code" | "carries" | "accessWaits">) => {
+  const it = `${ACCESS_THING[a.code]} through ${a.department}`;
+  if (a.accessWaits) return `${a.person} ${a.carries ? "will" : "won't"} see ${it} once the school uses Rahat's transport`;
+  return a.carries ? `${a.person} sees ${it} again` : `${a.person} no longer sees ${it}`;
+};
 
 export const departmentAccessChange: ChangeSpec<AccessSet> = {
   tool: DEPARTMENT_ACCESS_TOOL,
@@ -346,9 +361,9 @@ export const departmentAccessChange: ChangeSpec<AccessSet> = {
   schema: AccessSet,
   lines: (a) =>
     a.carries
-      ? [`${a.person} sees ${ACCESS_THING[a.code]} through ${a.department} again`, `Being in ${a.department} lets them ${ACCESS_LETS[a.code]}.`]
+      ? [seesThrough(a), `${a.accessWaits ? "From then, being" : "Being"} in ${a.department} lets them ${ACCESS_LETS[a.code]}.`]
       : [
-          `${a.person} no longer sees ${ACCESS_THING[a.code]} through ${a.department}`,
+          seesThrough(a),
           "They still get its work. What their kind of account allows, and what the Staff page gives them, stays as it is.",
         ],
   fields: [],
@@ -447,8 +462,7 @@ export const SETUP_DEPARTMENT_TITLES = {
   endMember: (person: string, department: string) => `End ${person}'s place in ${department}`,
   removeMember: (person: string, department: string) => `Remove ${person} from ${department}`,
   head: (person: string, department: string, make: boolean) => (make ? `Make ${person} head of ${department}` : `${person} is no longer head of ${department}`),
-  access: (person: string, department: string, code: "pay.manage" | "health.manage", carries: boolean) =>
-    carries ? `${person} sees ${ACCESS_THING[code]} through ${department} again` : `${person} no longer sees ${ACCESS_THING[code]} through ${department}`,
+  access: seesThrough,
   addJob: (job: string, department: string) => `Add ${job} to ${department}'s named jobs`,
   renameJob: (before: string, job: string) => `Rename ${before} to ${job}`,
   retireJob: (job: string) => `Stop using ${job}`,
@@ -465,7 +479,7 @@ export const SETUP_DEPARTMENT_SUMMARIES = {
   endMember: (m: MemberEnd) => cap(`Ended ${m.person}'s place in ${m.department} on ${formatDate(m.on)}`),
   removeMember: (m: MemberRemove) => cap(`Removed ${m.person} from ${m.department}`),
   head: (h: HeadSet) => cap(h.make ? `Made ${h.person} head of ${h.department} from ${formatDate(h.from)}` : `${h.person} is no longer head of ${h.department}`),
-  access: (a: AccessSet) => cap(a.carries ? `${a.person} sees ${ACCESS_THING[a.code]} through ${a.department} again` : `${a.person} no longer sees ${ACCESS_THING[a.code]} through ${a.department}`),
+  access: (a: AccessSet) => cap(seesThrough(a)),
   addJob: (j: JobAdd) => cap(`Added ${j.name} to ${j.department}'s named jobs`),
   renameJob: (j: JobRename) => cap(`Renamed ${j.before} in ${j.department} to ${j.name}`),
   retireJob: (j: JobRetire) => cap(`Stopped using ${j.name} in ${j.department}`),
