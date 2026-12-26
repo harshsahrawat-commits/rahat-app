@@ -2,7 +2,7 @@
 purpose: The Library as built, part by part. The school's books and copies, the school's own loan rules, who has which book until when, who sees it, the owner's decision, and what is not built yet
 read_when: Changing library_books, library_copies, library_rules or library_loans, giving, renewing or taking back a book, the library module, the tick library.manage, or what a last day does to a library book
 kind: living
-verified: 2026-12-26 at fd3d3d75
+verified: 2026-12-26 at 4428835
 ---
 # The Library
 
@@ -111,8 +111,12 @@ head, "Library late fee", in the month the book came back, when the session has
 a fee plan and the school uses Fees (never counted on the fee certificate for
 income tax, and Accounts has nothing to mark): the family pays it there with the rest,
 and `library_late_fee_paid()` refuses (`library_fee_in_fees`). At a school
-without Fees, or once that session is no longer the current one (Fees takes
-money only for the current one), the Library marks what is left of it paid. `library_waive_late_fee()` needs a
+without Fees, or once that session is no longer the current one, the Library marks what is left of it paid. Since
+last year's unpaid fees stay in reach after Make current ([fees](fees.md), part 10), Fees takes an earlier session's
+late fee too: Kabir's unpaid ₹50 of 2025-26 shows on his 2025-26 fees page with Record payment, while the Library
+still offers Paid for it. It is never taken twice, since Fees counts only what the Library has not taken
+(`fee_months_of()`) and the Library only what Fees has not (`library_late_fees_of()`), but both desks can ask the
+family for it; which one should take it needs a database change (issue #2050). `library_waive_late_fee()` needs a
 reason and refuses one that is settled, partly paid, or that the family says it
 has paid (`waiting`, until Accounts confirms). `library_child_late_fees()` is
 read by the same people as the child's books. A child who owes a late fee may

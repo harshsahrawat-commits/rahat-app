@@ -12,7 +12,8 @@
  * reads it again (lib/fees/payment-form.ts) and leaves every rule to the
  * database, through a SaveForm, which ignores a second press while the save
  * runs, so one cheque is never recorded twice, and then opens the page as a
- * full page load (#252).
+ * full page load (#252). On an earlier year's page (#1606) it carries that
+ * year, so the payment is for that year's months.
  */
 
 import { useMemo, useState } from "react";
@@ -38,11 +39,14 @@ export default function RecordPayment({
   studentId,
   months,
   today,
+  year = null,
 }: {
   action: (form: FormData) => Promise<string>;
   studentId: string;
   months: OwedMonth[];
   today: string;
+  /** The earlier year the page shows, or null for this year. */
+  year?: string | null;
 }) {
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [amounts, setAmounts] = useState<Map<string, string>>(
@@ -72,6 +76,7 @@ export default function RecordPayment({
   return (
     <SaveForm action={action} className="mt-4 flex flex-col gap-6">
       <input type="hidden" name="student" value={studentId} />
+      {year ? <input type="hidden" name="year" value={year} /> : null}
       <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {months.map((m) => {
           const keys = m.lines.map((l) => lineKey(m.month, l.headId));
