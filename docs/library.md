@@ -116,7 +116,7 @@ money only for the current one), the Library marks what is left of it paid. `lib
 reason and refuses one that is settled, partly paid, or that the family says it
 has paid (`waiting`, until Accounts confirms). `library_child_late_fees()` is
 read by the same people as the child's books. A child who owes a late fee may
-still borrow: Rahat shows it and refuses nothing.
+still borrow while no book is out; with one out, part 5.
 
 | On the screens | What it does |
 |---|---|
@@ -130,6 +130,22 @@ still borrow: Rahat shows it and refuses nothing.
 |---|---|
 | Loan rules (`app/[school]/library/rules/page.tsx`) | A row for Staff, one for Children in every Class, and one for each Class: Days, Books and Renewals. One Save keeps every row, and a mistake in any row saves none. A Class left empty follows the row for every Class. Rahat fills in none: with no row there is no limit, and the return date is set by hand. |
 | The lists before a last day | The office typing a child's last day, and the admin typing a member of staff's, see each library book the person still has, with its number and the day it will be due once that day is saved (`lib/library/leaving.ts`, asking `library_leaving_books()`). Like the rest of the list it warns and stops nothing ([leaving](leaving.md)). |
+
+## Part 5: a late fee and a book out (20261227070000)
+
+A child who has a book out and a late fee to pay gets no other book unless the
+librarian makes an exception (the owner, 26 December 2026). Aarav (Class 6-B)
+owes ₹7 for a book he brought back late and still has another: Give is refused
+with the reason, and the page that opens shows Allow beside that same book. Mrs
+Joshi (Librarian) presses it, and the book on his card says "Allowed by Mrs
+Joshi". Meera, who brought every book back and still owes, may borrow.
+
+| Piece | What it does |
+|---|---|
+| `library_late_fee_unpaid()` | A late fee still asked for, or one running now on a late book still out. One waived, paid, or that the family says it has paid (`waiting`) holds nothing up. Staff pay none, so none is asked of them. |
+| `library_issue()`, `library_give_by_title()`, `library_give_new_copy()` | Refuse such a child with a book out (`library_late_fee`) unless `p_allow` is true. The number of books the school allows comes first: Allow never goes past it. |
+| `library_loans.allowed_by` | Who allowed it; empty when nothing stood against the child, even if `p_allow` was sent. |
+| Library, a child's card | Says before Give that another book needs the librarian's word (`needsAllow()`, compared with the database in the tenant-isolation suite). Allow is a form of its own with nothing to type, so Enter after a scanned number never presses it. |
 
 ## Not built yet
 
