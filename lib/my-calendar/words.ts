@@ -59,6 +59,8 @@ export const MY_CALENDAR_WORDS = {
     due: (what: string) => `Due: ${what}`,
     urgent: (what: string) => `Urgent: ${what}`,
     closed: (what: string) => `${what}, closed`,
+    /** A child's own PTM: its time when it has one, and whose it is in a family of more than one ("10 am PTM, Aarav Sharma"). */
+    ptm: (clock: string | null, what: string, name: string | null) => `${clock ? `${clock} ` : ""}${what}${name ? `, ${name}` : ""}`,
     cancelled: (what: string) => `Cancelled: ${what}`,
     cover: (clock: string, what: string) => `${clock} Substitution: ${what}`,
     away: (clock: string, what: string) => `${clock} Away: ${what}`,

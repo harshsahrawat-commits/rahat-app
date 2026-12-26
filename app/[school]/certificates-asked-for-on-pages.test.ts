@@ -18,10 +18,10 @@ const code = (file: string) =>
     .replace(/(^|\s)\/\/[^\n]*/g, "$1");
 
 describe("A certificate a family asked for, where the office meets it", () => {
-  it("Waiting for you lists every request the office has still to act on, for whoever admits children by their own place", () => {
+  it("Waiting for you lists every request the office has still to act on, by the person's own codes", () => {
     const waiting = code("waiting.ts");
     expect(waiting).toMatch(
-      /own\.then\(\(codes\) => \(can\(\{ codes \}, "pupils\.admit"\) \? readCertificateRequests\(actor\) : \[\]\)\)\.then\(\(asked\) => asked\.flatMap\(\(r\) => certificateRequestItem\(slug, r\) \?\? \[\]\)\)/,
+      /own\.then\(\(codes\) => readCertificateRequestsWaiting\(actor, codes\)\)\.then\(\(asked\) => asked\.flatMap\(\(r\) => certificateRequestItem\(slug, r\) \?\? \[\]\)\)/,
     );
     // And the lists it is read among reach the page's items.
     expect(waiting).toMatch(/late, circulars, leavingNotices\] = await Promise\.all\(/);

@@ -74,12 +74,13 @@ export default async function AdminOverview({
       .eq("school_id", found.id)
       .is("archived_at", null),
     supabase.from("staff").select("id", { count: "exact", head: true }).eq("school_id", found.id),
-    // People on a kind with no sign-in: on the record, never in the app.
+    // People on a kind with no sign-in: on the record, never in the app. A driver or a marshal may sign in to their own bus.
     supabase
       .from("staff")
       .select("id", { count: "exact", head: true })
       .eq("school_id", found.id)
-      .is("user_id", null),
+      .is("user_id", null)
+      .is("bus_user_id", null),
     // The welcome guide (docs/admissions.md, step 10): its parts written, and the Classes with a book list.
     supabase.from("school_welcome_guides").select("timings, first_day, uniform, contacts").eq("school_id", found.id).maybeSingle(),
     supabase.from("class_book_lists").select("class_level_id").eq("school_id", found.id),

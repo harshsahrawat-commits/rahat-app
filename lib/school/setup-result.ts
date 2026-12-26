@@ -25,6 +25,8 @@ export type SetupField =
   | "leftOn"
   | "description"
   | "codes"
+  /** A kind of staff's own notice days (audit F-153). */
+  | "noticeDays"
   // Class teachers, responsibilities and teaching groups (step 4b)
   | "staff"
   // The notice period's family box (docs/leaving-plan.md, Part 1)
@@ -57,7 +59,10 @@ export type SetupField =
   | "prefix"
   // School set-up › Timetable (docs/timetable.md)
   | "times"
-  | "room";
+  | "room"
+  // Settings, parent-teacher meeting times by roll number (audit F-286); "from" is the first slot's box
+  | "perSlot"
+  | "minutes";
 
 export type SetupResult =
   | { ok: true; id?: string }

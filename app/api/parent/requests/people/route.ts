@@ -1,6 +1,6 @@
 import { createRateLimiter } from "@/lib/rate-limit";
 import { isId, REQUEST_WORDS } from "@/lib/requests/compose";
-import { parentJson as json, readFamily } from "@/lib/requests/family";
+import { childToWriteAbout, parentJson as json, readFamily } from "@/lib/requests/family";
 import { readRequestPeople } from "@/lib/requests/read";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 
@@ -39,7 +39,7 @@ export async function GET(req: Request) {
 
   const family = await readFamily(session.supabase);
   if (!family.ok) return failed(session.user.id, family.error);
-  const child = family.children.find((c) => c.id.toLowerCase() === childId.toLowerCase());
+  const child = childToWriteAbout(family.children, childId);
   if (!child) return json({ ok: false, error: NOT_YOURS }, 404);
 
   try {

@@ -372,6 +372,8 @@ describe("completing, tapping and withdrawing", () => {
     for (const [hint, said] of [
       ["signing_issue", e.replacedMeanwhile],
       ["signing_not_ready", e.notReady],
+      // Another relieving letter about the same person was issued meanwhile (audit F-062).
+      ["documents_letter_standing", e.letterStanding],
     ]) {
       adminAnswers.complete_signing = { data: null, error: { hint } };
       const { db } = fakeDb({ page: page({ completes: "issuer_taps" }) });

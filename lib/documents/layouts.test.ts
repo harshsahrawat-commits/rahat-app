@@ -163,6 +163,22 @@ describe("the school's documents New document offers", () => {
     expect(calls).toContainEqual(expect.objectContaining({ method: "in", args: ["kind", ["certificate", "letter", "circular", "form", "other"]] }));
   });
 
+  it("marks a school's transfer certificate that asks up to which month school dues are paid, and only that one", async () => {
+    const asks = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Month up to which the pupil has paid school dues: " }, { type: "field", attrs: { key: "child.name" } }] }] };
+    const client = db({
+      "document_layouts.select": {
+        data: [
+          { id: "t1", kind: "certificate", name: "Transfer certificate", body: asks },
+          { id: "b1", kind: "certificate", name: "Bonafide certificate", body: page("child.name") },
+        ],
+      },
+    });
+    expect(await readSchoolFormats(client as never, SCHOOL)).toEqual([
+      { id: "b1", kind: "certificate", name: "Bonafide certificate", needs: { child: true, term: false } },
+      { id: "t1", kind: "certificate", name: "Transfer certificate", needs: { child: true, term: false }, asksDues: true },
+    ]);
+  });
+
   it("throws when the read fails, rather than offering none", async () => {
     await expect(readSchoolFormats(db({ "document_layouts.select": { error: { message: "down" } } }) as never, SCHOOL)).rejects.toThrow();
   });

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/test-utils/supabase-mock";
+import { HAND_ON_OPEN } from "@/lib/staff-page/hand-on";
 
 /**
  * The Staff actions with Supabase, the admin gate, the admin client and the
@@ -49,6 +50,7 @@ const TEACHER_KIND = id(1);
 const SUPPORT_KIND = id(2);
 const TGT = id(3);
 const PERSON = id(4);
+const DRIVER_KIND = id(5);
 
 function setup(responses: MockResponses = {}) {
   // The post title the form sends (TGT) is a Teacher title unless a test says otherwise.
@@ -66,6 +68,7 @@ function callsOf(supabase: ReturnType<typeof setup>, table: string, method: stri
 
 const teacherKind = { data: { id: TEACHER_KIND, name: "Teacher", status: "active", no_sign_in: false } };
 const supportKind = { data: { id: SUPPORT_KIND, name: "Support", status: "active", no_sign_in: true } };
+const driverKind = { data: { id: DRIVER_KIND, name: "Driver", built_in_key: "driver", status: "active", no_sign_in: true } };
 const input = { name: "Ritu Sharma", email: "Ritu@Example.test", kindId: TEACHER_KIND, designationId: TGT, joinedOn: "2026-04-01" };
 
 beforeEach(() => {
@@ -220,6 +223,15 @@ describe("addStaffMember", () => {
     expect(await addStaffMember("sunrise", input)).toMatchObject({ ok: false, field: "kind" });
     setup({ "staff_kinds.select": teacherKind, "staff.insert": { error: { code: "42501", message: "only an admin may add staff" } } });
     expect(await addStaffMember("sunrise", input)).toEqual({ ok: false, error: NOT_ADMIN });
+  });
+
+  it("tells School Two's admin, under the address, that the sign-in found for it was handed on to someone else a moment ago, never that the person left before joining", async () => {
+    setup({ "staff_kinds.select": teacherKind, "staff.insert": { error: { code: "23514", hint: "admin_hand_on_moved" } } });
+    mockResolve.mockResolvedValue({ kind: "existing", userId: "user-1" });
+    const refused = await addStaffMember("sunrise", input);
+    expect(refused).toMatchObject({ ok: false, field: "email" });
+    expect(refused).toMatchObject({ error: expect.stringMatching(/handed on to someone else/) });
+    expect(refused).not.toMatchObject({ error: expect.stringMatching(/leave before they joined/) });
   });
 });
 
@@ -414,9 +426,150 @@ describe("updateStaffMember", () => {
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 
+  // The words follow whether Hand on reaches schools yet: until then they never point to a button the page does not show
+  // (HAND_ON_OPEN off until the leave balance counts from the hand-over, the coordinator, 22 December 2026).
+  it("refuses a last day on the only admin account in use and says what to do: make the next person an admin first while Hand on is off, or hand the account on once it is on (the database's rule, audit F-039, 20261223150000)", async () => {
+    setup({ "staff.update": { error: { code: "23514", hint: "admin_account_stays", message: "the school's last admin account stays" } } });
+    expect(await updateStaffMember("sunrise", PERSON, { ...edit, leftOn: "2026-12-31" })).toEqual({
+      ok: false,
+      error: HAND_ON_OPEN
+        ? "This admin account cannot be given a last day while it is the only one in use. When the person looking after it leaves, the principal hands it on to the next person from its page on People."
+        : "This admin account cannot be given a last day while it is the only one in use. Make the next person an admin first, then give this one its last day.",
+      field: "leftOn",
+    });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
   it("reports a row that is gone", async () => {
     setup({ "staff.update": { data: [] } });
     expect(await updateStaffMember("sunrise", PERSON, edit)).toEqual({ ok: false, error: "That is no longer there. Reload the page." });
+  });
+});
+
+describe("a driver's or marshal's sign-in to their own bus (Harsh, 22 December 2026)", () => {
+  const ramesh = { name: "Ramesh Kumar", email: "Ramesh@Example.test", kindId: DRIVER_KIND, designationId: null, joinedOn: null };
+  const edit = { name: "Ramesh Kumar", kindId: DRIVER_KIND, designationId: null, joinedOn: null, leftOn: null };
+  const saved = (row: { email: string | null; bus_user_id: string | null; user_id?: string | null }) => ({
+    "staff_kinds.select": driverKind,
+    "staff.select": { data: { user_id: null, ...row } },
+    "staff.update": { data: [{ id: PERSON, updated_at: "2026-12-22T10:00:00Z" }] },
+    "schools.select": { data: { name: "Sunrise School" } },
+  });
+
+  it("adds Ramesh (driver) with his email address: his sign-in is made, kept apart from the school's own sign-ins, and he is emailed how to use it", async () => {
+    const supabase = setup({ "staff_kinds.select": driverKind, "staff.insert": { data: { id: PERSON } }, "schools.select": { data: { name: "Sunrise School" } } });
+    mockResolve.mockResolvedValue({ kind: "created", userId: "user-9" });
+    expect(await addStaffMember("sunrise", ramesh)).toEqual({ ok: true, id: PERSON, signIn: "created", emailed: true });
+    expect(mockResolve).toHaveBeenCalledWith(mockAdmin, "ramesh@example.test");
+    expect(callsOf(supabase, "staff", "insert")[0]!.args[0]).toMatchObject({
+      user_id: null,
+      bus_user_id: "user-9",
+      email: "ramesh@example.test",
+      kind_id: DRIVER_KIND,
+    });
+    expect(mockWelcome).toHaveBeenCalledWith({ to: "ramesh@example.test", name: "Ramesh Kumar", school: "Sunrise School", existingAccount: false });
+  });
+
+  it("adds a driver without an email address too, on the school's record with no sign-in yet, and refuses one that is not an address", async () => {
+    const supabase = setup({ "staff_kinds.select": driverKind, "staff.insert": { data: { id: PERSON } } });
+    expect(await addStaffMember("sunrise", { ...ramesh, email: "" })).toEqual({ ok: true, id: PERSON, signIn: "later", emailed: false });
+    expect(callsOf(supabase, "staff", "insert")[0]!.args[0]).toMatchObject({ user_id: null, email: null });
+    expect(await addStaffMember("sunrise", { ...ramesh, email: "98110 12345" })).toMatchObject({ ok: false, field: "email" });
+    expect(mockResolve).not.toHaveBeenCalled();
+    expect(mockWelcome).not.toHaveBeenCalled();
+  });
+
+  it("undoes a sign-in it created for a driver when the row is refused, and says the address is already on the school's staff", async () => {
+    setup({ "staff_kinds.select": driverKind, "staff.insert": { error: { code: "23505" } } });
+    mockResolve.mockResolvedValue({ kind: "created", userId: "user-9" });
+    expect(await addStaffMember("sunrise", ramesh)).toMatchObject({ ok: false, field: "email", error: "That email address is already on your school's staff." });
+    expect(mockAdmin.auth.admin.deleteUser).toHaveBeenCalledWith("user-9");
+    expect(mockWelcome).not.toHaveBeenCalled();
+  });
+
+  it("gives a driver already on the staff a sign-in when the admin types his email address under Edit, and records it", async () => {
+    const supabase = setup(saved({ email: null, bus_user_id: null }));
+    mockResolve.mockResolvedValue({ kind: "existing", userId: "user-7" });
+    expect(await updateStaffMember("sunrise", PERSON, { ...edit, email: " Ramesh@Example.test " })).toEqual({
+      ok: true,
+      id: PERSON,
+      backWords: null,
+      signIn: "existing",
+      emailed: true,
+    });
+    expect(callsOf(supabase, "staff", "update")[0]!.args[0]).toMatchObject({ bus_user_id: "user-7", email: "ramesh@example.test" });
+    expect(callsOf(supabase, "staff", "update")[0]!.args[0]).not.toHaveProperty("user_id");
+    expect(mockWelcome).toHaveBeenCalledTimes(1);
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "staff.updated", payload: { sign_in: "existing" } });
+  });
+
+  it("moves the sign-in to another address, and takes it away when the address is emptied; the same address again changes nothing", async () => {
+    const moved = setup(saved({ email: "old@example.test", bus_user_id: "user-1" }));
+    mockResolve.mockResolvedValue({ kind: "created", userId: "user-2" });
+    expect(await updateStaffMember("sunrise", PERSON, { ...edit, email: "new@example.test" })).toMatchObject({ ok: true, signIn: "created" });
+    expect(callsOf(moved, "staff", "update")[0]!.args[0]).toMatchObject({ bus_user_id: "user-2", email: "new@example.test" });
+
+    mockResolve.mockClear();
+    mockWelcome.mockClear();
+    const taken = setup(saved({ email: "old@example.test", bus_user_id: "user-1" }));
+    expect(await updateStaffMember("sunrise", PERSON, { ...edit, email: "" })).toMatchObject({ ok: true, signIn: "taken" });
+    expect(callsOf(taken, "staff", "update")[0]!.args[0]).toMatchObject({ bus_user_id: null, email: null });
+
+    const same = setup(saved({ email: "old@example.test", bus_user_id: "user-1" }));
+    const again = await updateStaffMember("sunrise", PERSON, { ...edit, email: "Old@example.test" });
+    expect(again).toEqual({ ok: true, id: PERSON, backWords: null });
+    expect(callsOf(same, "staff", "update")[0]!.args[0]).not.toHaveProperty("bus_user_id");
+    expect(mockResolve).not.toHaveBeenCalled();
+    expect(mockWelcome).not.toHaveBeenCalled();
+  });
+
+  it("says a driver moved to Support can no longer sign in, and takes his address off; a gardener who never signed in is saved as before", async () => {
+    const support = { "staff_kinds.select": { data: { ...teacherKind.data, name: "Support", no_sign_in: true } } };
+    const toSupport = { ...edit, kindId: TEACHER_KIND };
+    const moved = setup({ ...saved({ email: "ramesh@example.test", bus_user_id: "user-1" }), ...support });
+    expect(await updateStaffMember("sunrise", PERSON, toSupport)).toEqual({ ok: true, id: PERSON, backWords: null, signIn: "taken" });
+    expect(callsOf(moved, "staff", "update")[0]!.args[0]).toMatchObject({ kind_id: TEACHER_KIND, bus_user_id: null, email: null });
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ payload: { sign_in: "taken" } });
+    const gardener = setup({ ...saved({ email: null, bus_user_id: null }), ...support });
+    expect(await updateStaffMember("sunrise", PERSON, toSupport)).toEqual({ ok: true, id: PERSON, backWords: null });
+    expect(callsOf(gardener, "staff", "update")[0]!.args[0]).not.toHaveProperty("bus_user_id");
+  });
+
+  it("undoes a sign-in it created under Edit when the change is refused, and asks for none when the address is not one", async () => {
+    setup({ ...saved({ email: null, bus_user_id: null }), "staff.update": { error: { code: "23514", hint: "rahat_team_account" } } });
+    mockResolve.mockResolvedValue({ kind: "created", userId: "user-9" });
+    expect(await updateStaffMember("sunrise", PERSON, { ...edit, email: "ramesh@example.test" })).toMatchObject({ ok: false, field: "email" });
+    expect(mockAdmin.auth.admin.deleteUser).toHaveBeenCalledWith("user-9");
+    mockResolve.mockClear();
+    setup(saved({ email: null, bus_user_id: null }));
+    expect(await updateStaffMember("sunrise", PERSON, { ...edit, email: "nope" })).toMatchObject({ ok: false, field: "email" });
+    expect(mockResolve).not.toHaveBeenCalled();
+  });
+
+  it("never touches a teacher's sign-in: an email address typed for any other kind of account is left out", async () => {
+    const supabase = setup({ ...saved({ email: "ritu@example.test", bus_user_id: null, user_id: "user-3" }), "staff_kinds.select": teacherKind });
+    expect(await updateStaffMember("sunrise", PERSON, { ...edit, kindId: TEACHER_KIND, email: "other@example.test" })).toEqual({ ok: true, id: PERSON, backWords: null });
+    expect(callsOf(supabase, "staff", "update")[0]!.args[0]).not.toHaveProperty("email");
+    expect(mockResolve).not.toHaveBeenCalled();
+  });
+
+  it("says why a teacher who signs in cannot be made a driver or a marshal", async () => {
+    setup({ ...saved({ email: "ritu@example.test", bus_user_id: null, user_id: "user-3" }), "staff.update": { error: { code: "23514", hint: "kind_no_sign_in" } } });
+    expect(await updateStaffMember("sunrise", PERSON, { ...edit, email: "ritu@example.test" })).toEqual({
+      ok: false,
+      field: "kind",
+      error: "A driver or marshal signs in to their own bus only, so someone who already signs in to your school's pages cannot be changed to one.",
+    });
+    expect(mockResolve).not.toHaveBeenCalled();
+  });
+
+  it("signs a driver out of every device, and ends his sessions before he is removed", async () => {
+    setup({ "staff.select": { data: { id: PERSON, user_id: null, bus_user_id: "user-9" } }, "staff.delete": { data: [{ id: PERSON }] } });
+    mockAdmin.rpc.mockResolvedValue({ data: 2, error: null });
+    expect(await signOutEverywhere("sunrise", PERSON)).toEqual({ ok: true, sessions: 2 });
+    expect(mockAdmin.rpc).toHaveBeenCalledWith("auth_end_sessions", { target: "user-9" });
+    expect(await removeStaffMember("sunrise", PERSON)).toEqual({ ok: true, id: PERSON });
+    expect(mockAdmin.rpc).toHaveBeenCalledTimes(2);
   });
 });
 

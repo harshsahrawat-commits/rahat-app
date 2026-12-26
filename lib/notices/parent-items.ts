@@ -9,9 +9,9 @@
  *     without them. With no deadline there is nothing to press on it: it is in
  *     the bell from the day it was sent, with a quiet Clear beside "Read
  *     notice", and stays in each parent's own list until that parent clears it
- *     (Harsh, 22 December 2026, in place of "I know"). Opening it stores
- *     nothing: Rahat records nothing about when a parent looks at things
- *     (audit F-076);
+ *     (Harsh, 22 December 2026, in place of "I know"), alone or with Clear
+ *     all (lib/waiting/clear-all.ts). Opening it stores nothing: Rahat records
+ *     nothing about when a parent looks at things (audit F-076);
  *   - a notice for information is in "For your information" for 30 days, or
  *     until they clear it.
  * The first press of Done counts for the family (migration 20261029180000,
@@ -287,7 +287,7 @@ export function parentNoticeWaiting(notices: readonly FamilyNotice[], today: str
         ...(startsBefore !== undefined ? { startsBefore } : {}),
         href: `/parent/notices/${n.id}`,
         ...(leavesByClear(n)
-          ? { action: INFO_COPY.clear, clears: true, alsoOpens: PARENT_NOTICE_COPY.action }
+          ? { action: INFO_COPY.clear, clears: true, clearsWithAll: true, alsoOpens: PARENT_NOTICE_COPY.action }
           : { action: n.asksReply ? PARENT_NOTICE_COPY.reply : PARENT_NOTICE_COPY.action }),
         ...whoseOf(n),
       };

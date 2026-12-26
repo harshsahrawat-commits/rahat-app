@@ -55,7 +55,8 @@ export type Permission = {
   /**
    * Held only by a kind that reaches every child, never by one that reaches
    * only the children in the person's care: the database refuses it there
-   * (staff_kinds_fees_whole_school, staff_kinds_transport_whole_school).
+   * (staff_kinds_fees_whole_school, staff_kinds_transport_whole_school,
+   * staff_kinds_library_whole_school).
    */
   everyChild?: true;
 };
@@ -105,9 +106,10 @@ export const PERMISSIONS = [
   },
   // Reach follows responsibility (docs/build-plan.md, decision 6): the whole
   // school for a kind that reaches every child, an in-charge's Classes, a
-  // Class teacher's Section, the teaching groups a teacher teaches, and one
-  // child's parents for anyone whose work reaches the child. Since migration
-  // 20261029180000; notices to staff need no tick (notice_audiences()).
+  // Class teacher's Section, the teaching groups a teacher teaches, the houses,
+  // clubs and teams a teacher is in charge of, and one child's parents for
+  // anyone whose work reaches the child. Since migration 20261029180000;
+  // notices to staff need no tick (notice_audiences()).
   // Written on "Write a notice" (app/[school]/notices/new).
   { code: "notices.send", sentence: "Send notices to parents.", byReach: true },
   // The paperwork pipeline these two belong to was parked on 2 October 2026
@@ -136,11 +138,12 @@ export const PERMISSIONS = [
   { code: "documents.issue_forms", sentence: "Issue forms, such as a consent form." },
   { code: "documents.issue_other", sentence: "Issue the school's other documents." },
   // A letter about a member of staff who leaves (the leaving plan, L11;
-  // docs/leaving.md, "The relieving letter"). Staff, not children, so it is
+  // docs/leaving.md, "The relieving letter"), made and issued by its holder
+  // (audit F-062, migration 20261223160000). Staff, not children, so it is
   // given or taken for the whole school only (staff_abilities_relieving_whole_school).
   {
     code: "documents.issue_relieving",
-    sentence: "Issue relieving letters to staff who leave.",
+    sentence: "Make and issue relieving letters to staff who leave.",
     wholeSchool: true,
   },
   // Seeing salaries without recording them (docs/pay.md; audit F-017, Harsh,
@@ -197,7 +200,16 @@ export const PERMISSIONS = [
     wholeSchool: true,
     everyChild: true,
   },
-  { code: "library.manage", sentence: "Keep the library's books and loans.", notBuilt: "Not in Rahat yet." },
+  // The Library (20261223210000, docs/library.md): the school's books and who
+  // has them. The school's, not a Section's, so given or taken for the whole
+  // school only (staff_kinds_library_whole_school too). It opens Library, where
+  // a book is given and taken back, once the school's library module is on.
+  {
+    code: "library.manage",
+    sentence: "Keep the library's books and loans.",
+    wholeSchool: true,
+    everyChild: true,
+  },
 ] as const satisfies readonly Permission[];
 
 export type PermissionCode = (typeof PERMISSIONS)[number]["code"];
@@ -394,7 +406,7 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
     key: "library_lab",
     role: "custom",
     name: "Library and laboratory",
-    description: "Librarian and laboratory staff: finds any child and, when built, keeps the library.",
+    description: "Librarian and laboratory staff: finds any child and keeps the library.",
     codes: ["library.manage"],
     reach: "school",
   },

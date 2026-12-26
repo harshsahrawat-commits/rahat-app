@@ -48,7 +48,7 @@ export async function readStaffSetUp(found: { id: string; slug: string }, terms:
       readAllStaff(supabase, found.id),
       supabase
         .from("staff_kinds")
-        .select("id, name, description, codes, reach, built_in_key, no_sign_in, status, version")
+        .select("id, name, description, codes, reach, built_in_key, no_sign_in, status, version, notice_days")
         .eq("school_id", found.id),
       supabase
         .from("staff_designations")
@@ -98,6 +98,7 @@ export async function readStaffSetUp(found: { id: string; slug: string }, terms:
     retired: k.status === "retired",
     version: k.version,
     holders: holders.get(k.id) ?? 0,
+    noticeDays: k.notice_days,
   }));
   // Titles under their kind, in the kinds' order; the page's own order within.
   const kindOrder = new Map(kinds.map((k, i) => [k.id, i] as const));
@@ -135,7 +136,8 @@ export async function readStaffSetUp(found: { id: string; slug: string }, terms:
   const staff = staffRows.map((s) => ({
     id: s.id,
     name: s.full_name ?? s.email ?? "",
-    signIn: s.user_id !== null,
+    signIn: s.user_id !== null || s.bus_user_id !== null,
+    busEmail: s.bus_user_id !== null ? (s.email ?? "") : null,
     kindId: s.kind_id,
     kindName: s.kind_id ? (kindName.get(s.kind_id) ?? null) : null,
     designationId: s.designation_id,

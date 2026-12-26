@@ -72,6 +72,8 @@ export const TRIGGER_HINTS = [
   "ability_class_unknown",
   "ability_moves",
   "ability_is_dated",
+  // 20261226190000: an ability for a Section of a year the school has moved on from (#1741).
+  "ability_session_over",
   "staff_email_not_sign_in",
   // 20261003230000: one Class teacher per Section at a time, and a post title
   // held only by someone on its kind (#64).
@@ -128,6 +130,12 @@ export const TRIGGER_HINTS = [
   // Giving a Section its houses, when a house or a child has gone meanwhile.
   "student_group_gone",
   "student_group_child_gone",
+  // 20261223150000: a school's last admin account is never given a last day
+  // on the Staff page; it is handed on to the next person instead (audit F-039).
+  "admin_account_stays",
+  // The same migration's handed_on_sign_in_guard(): the sign-in a save looked
+  // up by the person's address was handed on to someone else a moment before.
+  "admin_hand_on_moved",
   // Naming a captain, by someone no longer in charge (app/actions/clubs.ts).
   "student_group_not_yours",
 ] as const;

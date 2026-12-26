@@ -198,6 +198,60 @@ describe("updateKind and retireKind", () => {
   });
 });
 
+describe("each kind of staff can have its own notice days (Harsh, 5 December 2026, audit F-153)", () => {
+  const teachers = { id: KIND, built_in_key: "teacher", no_sign_in: false };
+
+  it("the admin gives the teachers' kind 60 days' notice, and it is saved and recorded with the kind", async () => {
+    const supabase = setup({
+      "staff_kinds.select": { data: teachers },
+      "staff_kinds.update": { data: [{ id: KIND, version: 4 }] },
+    });
+    expect(await updateKind("sunrise", KIND, { ...draft, codes: ["pupils.details"], noticeDays: " 60 " })).toEqual({ ok: true, id: KIND });
+    expect(callsOf(supabase, "staff_kinds", "update")[0]!.args[0]).toMatchObject({ notice_days: 60 });
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "staff_kind.updated", payload: { notice_days: 60 } });
+  });
+
+  it("an empty box puts the kind back on the school's notice", async () => {
+    const supabase = setup({
+      "staff_kinds.select": { data: teachers },
+      "staff_kinds.update": { data: [{ id: KIND, version: 4 }] },
+    });
+    expect(await updateKind("sunrise", KIND, { ...draft, codes: ["pupils.details"], noticeDays: "" })).toEqual({ ok: true, id: KIND });
+    expect(callsOf(supabase, "staff_kinds", "update")[0]!.args[0]).toMatchObject({ notice_days: null });
+  });
+
+  it("0 days is a number of its own, not the school's", async () => {
+    const supabase = setup({
+      "staff_kinds.select": { data: teachers },
+      "staff_kinds.update": { data: [{ id: KIND, version: 4 }] },
+    });
+    expect(await updateKind("sunrise", KIND, { ...draft, codes: ["pupils.details"], noticeDays: "0" })).toEqual({ ok: true, id: KIND });
+    expect(callsOf(supabase, "staff_kinds", "update")[0]!.args[0]).toMatchObject({ notice_days: 0 });
+  });
+
+  it("refuses 181 days, half a day or words, beside the box, and writes nothing", async () => {
+    for (const typed of ["181", "2.5", "two months", "-1"]) {
+      const supabase = setup({ "staff_kinds.select": { data: teachers } });
+      expect(await updateKind("sunrise", KIND, { ...draft, codes: ["pupils.details"], noticeDays: typed })).toEqual({
+        ok: false,
+        error: "A kind's notice is a whole number of days from 0 to 180. Leave it empty for the school's notice.",
+        field: "noticeDays",
+      });
+      expect(supabase.calls).toHaveLength(0);
+    }
+  });
+
+  it("a change made without the box, as the Rahat bar's, leaves the kind's notice days as they are", async () => {
+    const supabase = setup({
+      "staff_kinds.select": { data: teachers },
+      "staff_kinds.update": { data: [{ id: KIND, version: 4 }] },
+    });
+    expect(await updateKind("sunrise", KIND, { ...draft, codes: ["pupils.details"] })).toEqual({ ok: true, id: KIND });
+    expect(callsOf(supabase, "staff_kinds", "update")[0]!.args[0]).not.toHaveProperty("notice_days");
+    expect(mockRecordEvent.mock.calls[0]![1].payload).not.toHaveProperty("notice_days");
+  });
+});
+
 describe("the ticks of Rahat's default kinds (#64)", () => {
   const office = { id: KIND, built_in_key: "office", no_sign_in: false };
 
@@ -219,10 +273,11 @@ describe("the ticks of Rahat's default kinds (#64)", () => {
     expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "staff_kind.updated", payload: { reach: "own", version: 3 } });
   });
 
-  it("refuses to keep fees or transport on a kind that reaches only its own children, and says what to change", async () => {
+  it("refuses to keep fees, transport or the library on a kind that reaches only its own children, and says what to change", async () => {
     for (const [code, sentence] of [
       ["transport.manage", "Keep routes, vehicles and which children ride which service."],
       ["fees.manage", "Keep fee schedules, charges and payments."],
+      ["library.manage", "Keep the library's books and loans."],
     ]) {
       const refusal = {
         ok: false,

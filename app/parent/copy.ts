@@ -393,6 +393,12 @@ export const PARENT_COPY = {
     },
   },
 
+  /** A child's homework (HomeworkSection.tsx); the lines under each piece are lib/homework/by-day.ts. */
+  homework: {
+    heading: "Homework",
+    none: (first: string) => `Nothing is due. What ${first}'s teachers set shows here with the day it is due.`,
+  },
+
   /** A child's remarks (RemarksSection.tsx, remarks-view.ts). */
   remarks: {
     heading: "Remarks",
@@ -404,6 +410,18 @@ export const PARENT_COPY = {
     whole: (first: string) => `About ${first} as a whole`,
     /** Under each remark: "Written by Priya Sharma on 10 Dec 2026" (audit F-267: each remark with its date). */
     by: (name: string, day: string) => `Written by ${name} on ${day}`,
+  },
+
+  /** The house, clubs and teams a child is in (GroupsSection.tsx). */
+  groups: {
+    heading: "House, clubs and teams",
+    kinds: { house: "House", club: "Club", team: "Team" },
+    post: {
+      captain: (first: string) => `${first} is captain.`,
+      vice_captain: (first: string) => `${first} is vice-captain.`,
+    },
+    /** With the teachers' names, joined where it is drawn. */
+    inCharge: (names: string) => `In charge: ${names}`,
   },
 
   /** A child's documents (DocumentsSection.tsx, documents-view.ts; the documents' core, pull request 10, part c). */

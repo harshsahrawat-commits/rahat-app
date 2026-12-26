@@ -14,6 +14,7 @@ import {
   KIND_CODES,
   kindInUseChange,
   makeKindChange,
+  OFFICE_STILL_ADMITS_LINE,
   NOTHING_TICKED_LINE,
   REACH_WORDS,
   resetKindChange,
@@ -53,6 +54,8 @@ const CHANGE: KindChange = {
   noSignIn: false,
   holders: 2,
 };
+/** The Office kind with "admit children" unticked. */
+const NO_ADMIT: KindChange = { ...CHANGE, ticks: ticksFor(OFFICE_CODES.filter((c) => c !== "pupils.admit")) };
 const RESET: KindReset = {
   schoolId: SCHOOL,
   kindId: uid(32),
@@ -108,11 +111,13 @@ describe("School set-up's cards for kinds of account and abilities", () => {
     expect(ABILITY_CODES).toContain("fees.manage");
     // So is "Keep transport", built since the Transport pages (docs/transport.md part 2).
     expect(ABILITY_CODES).toContain("transport.manage");
-    expect(ABILITY_CODES).not.toContain("library.manage");
+    // And "Keep the library", built since the Library page (docs/library.md part 2).
+    expect(ABILITY_CODES).toContain("library.manage");
+    expect(ABILITY_CODES).not.toContain("documents.capture");
     expect(ABILITY_CODES).toContain("health.see");
     expect(makeKindChange.schema.safeParse({ ...MAKE, ticks: [...MAKE.ticks, { code: "setup.manage", on: true }] }).success).toBe(false);
     expect(giveAbilityChange.schema.safeParse({ ...GIVE, code: "staff.manage" }).success).toBe(false);
-    expect(giveAbilityChange.schema.safeParse({ ...GIVE, code: "library.manage" }).success).toBe(false);
+    expect(giveAbilityChange.schema.safeParse({ ...GIVE, code: "documents.capture" }).success).toBe(false);
     // Where it applies is whole: Classes for classes, a Section for section.
     expect(giveAbilityChange.schema.safeParse({ ...GIVE, scope: "classes" }).success).toBe(false);
     expect(giveAbilityChange.schema.safeParse({ ...GIVE, scope: "section" }).success).toBe(false);
@@ -150,6 +155,10 @@ describe("School set-up's cards for kinds of account and abilities", () => {
       REACH_WORDS.own,
       "The one person on it gets this at once.",
     ]);
+    // Unticking "admit children" takes nothing from anyone in the Office, so the card says so (Harsh, 26 December 2026), and only then.
+    expect(changeKindChange.lines(NO_ADMIT)).toContain(OFFICE_STILL_ADMITS_LINE);
+    expect(resetKindChange.lines({ ...RESET, before: { ...RESET.before, codes: ["pupils.admit"] }, codes: [] })).toContain(OFFICE_STILL_ADMITS_LINE);
+    expect(changeKindChange.lines(CHANGE)).not.toContain(OFFICE_STILL_ADMITS_LINE);
     expect(resetKindChange.lines(RESET)[0]).toBe("Teacher goes back to Rahat's default ticks");
     expect(resetKindChange.lines(RESET)).toContain(REACH_WORDS.own);
     expect(resetKindChange.lines(RESET)).toContain("Its name and description stay as the school wrote them.");

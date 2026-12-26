@@ -90,6 +90,43 @@ describe("what stands on a leaver, on her page once her last day is saved", () =
   });
 });
 
+describe("the house, club or team a leaver is in charge of, on their page", () => {
+  // Mrs Sharma is in charge of the Chess Club alone, and of the house Udaigiri with Mr Rao.
+  const row = (ref: string, takers: string[]) => ({
+    item: "student_group", ref, on_day: null, until_day: null, title: null, person_id: null, group_id: null, period_id: null, dept_id: null, takers,
+  });
+  const groups = { data: [{ id: "chess", kind: "club", name: "Chess Club" }, { id: "udaigiri", kind: "house", name: "Udaigiri" }], error: null };
+
+  it("names the Chess Club, with nobody after her, and Udaigiri, with Mr Rao", async () => {
+    const items = await readLeavingStands(
+      createMockSupabase({
+        responses: {
+          "rpc.staff_leaving_stands": { data: [row("chess", []), row("udaigiri", ["rao"])], error: null },
+          "staff.select": { data: STAFF, error: null },
+          "student_groups.select": groups,
+        },
+      }) as never,
+      SCHOOL,
+      "sharma",
+      "2099-01-01",
+    );
+    expect(items).toEqual([
+      { kind: "studentGroup", name: "Chess Club", of: "club", takers: [] },
+      { kind: "studentGroup", name: "Udaigiri", of: "house", takers: ["Vikram Rao"] },
+    ]);
+  });
+
+  it("from the day after her last day, names the Chess Club that nobody has taken on", async () => {
+    const loose = { item: "student_group", ref: "chess", on_day: null, title: null, group_id: null, period_id: null, dept_id: null };
+    const items = await readStillPointing(
+      createMockSupabase({ responses: { "rpc.leaver_loose_ends": { data: [loose], error: null }, "student_groups.select": groups } }) as never,
+      SCHOOL,
+      "sharma",
+    );
+    expect(items).toEqual([{ kind: "studentGroup", name: "Chess Club", of: "club" }]);
+  });
+});
+
 describe("the bus a last day leaves without its driver or marshal, on the same list", () => {
   const row = (bus: string, job: string, from: string, to: string | null = null, then: string | null = null) => ({ bus, job, valid_from: from, valid_to: to, then_staff_id: then });
   const stands = (jobs: { data: unknown; error: { message: string } | null }, others: unknown[] = []) =>

@@ -17,6 +17,12 @@
  * admin's corrections of a short-notice absence made after its month was
  * ticked paid (audit F-058).
  *
+ * After the admin account is handed on (audit F-039), its payslips from the
+ * months before stay the school's record of the person before, on the
+ * Salaries page, and never show as the next holder's own: every read here
+ * starts at the first month that is wholly theirs (myOwnPayFrom(),
+ * my_own_pay_from()).
+ *
  * A failed read throws, through readData(), so a page shows "couldn't load"
  * rather than an empty My pay.
  */
@@ -28,6 +34,22 @@ import { monthsInForce, type PayslipRow } from "./payslip";
 /** One page of rows; PostgREST answers at most 1,000 rows a request. */
 const PAGE = 1000;
 
+/** Before every month a payslip can name: the start for an account nobody handed on. */
+const EVERY_MONTH = "1900-01-01";
+
+/**
+ * The first month whose payslip is the signed-in person's own on this
+ * account: the first that begins on or after the day the admin account was
+ * handed on to them, or every month for an account nobody handed on
+ * (my_own_pay_from(), migration 20261223150000). A hand-over on 22 December
+ * starts the next holder's own pay at January: December's payslip names the
+ * days of the person before too, so it stays the school's record on Salaries.
+ */
+async function myOwnPayFrom(actor: Pick<StaffActor, "supabase" | "schoolId">): Promise<string> {
+  const from = readData(await actor.supabase.rpc("my_own_pay_from", { s: actor.schoolId }));
+  return from ?? EVERY_MONTH;
+}
+
 export type MonthRow = Pick<PayslipRow, "id" | "month" | "version" | "paid_on" | "net" | "adds_up">;
 
 /**
@@ -36,6 +58,7 @@ export type MonthRow = Pick<PayslipRow, "id" | "month" | "version" | "paid_on" |
  * corrections it had (at most 1,000 a month, payslips_version_check).
  */
 export async function readMyMonths(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">): Promise<MonthRow[]> {
+  const ownFrom = await myOwnPayFrom(actor);
   const rows: MonthRow[] = [];
   for (let from = 0; ; from += PAGE) {
     const page =
@@ -45,6 +68,7 @@ export async function readMyMonths(actor: Pick<StaffActor, "supabase" | "schoolI
           .select("id, month, version, paid_on, net, adds_up")
           .eq("school_id", actor.schoolId)
           .eq("staff_id", actor.staffId)
+          .gte("month", ownFrom)
           .order("month", { ascending: false })
           .order("version", { ascending: false })
           .range(from, from + PAGE - 1),
@@ -57,6 +81,8 @@ export async function readMyMonths(actor: Pick<StaffActor, "supabase" | "schoolI
 
 /** The person's payslip in force for one month (its first day), or null when that month has no record of theirs. */
 export async function readMyPayslip(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, month: string): Promise<PayslipRow | null> {
+  // A month before the person's own is the school's record of the person before, so it is not theirs.
+  if (month < (await myOwnPayFrom(actor))) return null;
   return readData(
     await actor.supabase
       .from("payslips")
@@ -82,6 +108,7 @@ export type PaidNewsRow = Pick<PayslipRow, "month" | "version" | "paid_on" | "cr
  * the limits only bound reads the home page makes on every visit.
  */
 export async function readMyPaidNews(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, since: string): Promise<PaidNewsRow[]> {
+  const ownFrom = await myOwnPayFrom(actor);
   const recent =
     readData(
       await actor.supabase
@@ -89,6 +116,7 @@ export async function readMyPaidNews(actor: Pick<StaffActor, "supabase" | "schoo
         .select("month")
         .eq("school_id", actor.schoolId)
         .eq("staff_id", actor.staffId)
+        .gte("month", ownFrom)
         .gte("created_at", since)
         .limit(PAGE),
     ) ?? [];

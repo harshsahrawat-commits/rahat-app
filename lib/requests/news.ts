@@ -25,7 +25,9 @@
  * quiet days or because the record answered it (the register was taken),
  * the recipient's Done, and every move to someone else (the asker is told
  * each time); for its recipient, the asker's Done and the asker taking it
- * back; a department's closing lines (the office's included) only for the
+ * back; for either side, Rahat closing it because the admin account was
+ * handed on, with Rahat's line naming who looks after it now (migration
+ * 20261223150000), never told as seven quiet days; a department's closing lines (the office's included) only for the
  * people in it today and whoever was handling it when it ended, not for the
  * admin reading every department's from outside (#950). A family's reason for an absence (R7, lib/requests/absence.ts) is
  * closed by the family as it is sent, so its recipient reads what they said,
@@ -57,6 +59,8 @@ export const REQUEST_NEWS_WORDS = {
   declined: (who: string, title: string) => `${who} declined: ${title}`,
   expired: (title: string) => `Nobody wrote for seven days: ${title}`,
   expiredDetail: "Rahat closed it",
+  /** Closed by the admin account's hand-over; its detail is Rahat's line, which names who looks after the account now. */
+  handedOn: (title: string) => `Admin account handed on: ${title}`,
   closedByRecord: (title: string) => `Rahat closed: ${title}`,
   closedByRecordDetail: "The register for that day was taken",
   doneBy: (who: string, title: string) => `${who} marked it done: ${title}`,
@@ -185,7 +189,10 @@ function infoItems(r: RequestSummary, opts: RequestNewsOptions): RequestInfoItem
   if (opts.userId != null && r.closedBy === opts.userId) return items;
   // A note the person's own family sent them by name as the child's Class teacher, a reason or a correction, is told
   // as any Class teacher is told it; its asker's lines reach them on their parent side, once (#934).
-  if (r.side === "asker" && !toOwnClassTeacher(r, opts)) {
+  // A hand-over closed it, on whichever side the person stands: it is news to both, and no seven quiet days passed.
+  if (r.state === "expired" && r.handedOnLine !== null) {
+    items.push({ ...base, key, what: words.handedOn(r.title), detail: r.handedOnLine, arrivedAt: closedAt, fromRahat: true });
+  } else if (r.side === "asker" && !toOwnClassTeacher(r, opts)) {
     if (r.state === "declined") {
       const reason = r.declineReason ? DECLINE_WORDS[r.declineReason] : null;
       const detail = r.declineWords ? (reason && r.declineReason !== "other" ? `${reason}: ${r.declineWords}` : r.declineWords) : reason;

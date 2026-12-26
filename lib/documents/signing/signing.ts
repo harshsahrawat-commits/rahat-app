@@ -386,6 +386,7 @@ export async function completeSigning(db: Db, input: { signingId: string; userId
     const completed = await admin.rpc("complete_signing", { p_signing: view.id, p_file: fileId });
     if (completed.error) {
       if (completed.error.hint === "signing_issue") return { ok: false, error: e.replacedMeanwhile };
+      if (completed.error.hint === "documents_letter_standing") return { ok: false, error: e.letterStanding };
       if (completed.error.hint === "signing_not_ready") return { ok: false, error: e.notReady };
       if (completed.error.hint === "signing_not_open") return { ok: false, error: e.notOpen };
       throw completed.error;
