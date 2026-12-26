@@ -3,10 +3,11 @@
  * clubs and teams"): who is in charge, its captains, and its children Class by
  * Class, each name opening the child's page. Every member of staff may read
  * it, as they may see who is in which Section; the admin and whoever is in
- * charge name the captains (Captains.tsx). Whoever may write a notice to its
- * families opens the form on it from here. The teacher in charge opens it from
- * "Your responsibilities" on her home page, the admin from the group's card in
- * School set-up.
+ * charge name the captains (Captains.tsx). A house's points this year are
+ * there for the admin, the principal and whoever is in charge of it alone.
+ * Whoever may write a notice to its families opens the form on it from here.
+ * The teacher in charge opens it from "Your responsibilities" on her home page,
+ * the admin from the group's card in School set-up.
  *
  * Plain links, because Next.js 15.5 stalls its Link on long pages (#252).
  */
@@ -18,6 +19,7 @@ import { isAdminRole } from "@/lib/roles";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { childPageFrom } from "@/lib/school/child-back";
 import { dayInWords } from "@/lib/school/dates";
+import { totalInWords } from "@/lib/school/house-points";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import ColourSpot from "../../admin/clubs/ColourSpot";
@@ -81,6 +83,16 @@ export default async function StudentGroupPage({ params }: Params) {
         <Parts parts={said(copy.kinds[group.kind], group.note, group.closedOn ? null : copy.count(group.today))} />
       </p>
       <p className="mt-1 text-[18px] leading-[1.55] text-text">{group.closedOn ? copy.closed(day(group.closedOn)) : copy.inCharge(group.inCharge)}</p>
+      {group.points === null ? null : (
+        <p className="mt-1 flex flex-wrap items-center gap-x-4 text-[18px] leading-[1.55] text-text">
+          {copy.points(totalInWords(group.points))}
+          {isAdminRole(actor.role) ? (
+            <a href={`/${school}/admin/clubs/points`} className={CHANGE}>
+              {clubsCopy(terms).points.title}
+            </a>
+          ) : null}
+        </p>
+      )}
       {mayWriteToGroup(audiences, group.id) ? (
         <p className="mt-2">
           <a href={`/${school}/notices/new?to=${group.id}`} className={CHANGE}>

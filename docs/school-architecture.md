@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 8659dfc4
+verified: 2026-12-26 at 35c60623
 ---
 
 # How Rahat understands a school
@@ -846,8 +846,9 @@ in.
   house's** (the owner, 22 December 2026; `house_points`, migration
   `20261224020000`). The admin writes
   what the houses earned or lost at one event together, for today or an earlier
-  day of the year, with a line saying what for; a save sent twice counts once,
-  and points written by mistake are taken back, stay on record and no longer
+  day of the year, with a line saying what for; a save sent twice counts once
+  (one changed after a lost answer is refused, and the page empties the boxes of
+  the houses that have their points already), and points written by mistake are taken back, stay on record and no longer
   count. A total is that of the session the admin has made the current one, so
   it begins again with that change, not by itself on 1 April. The principal
   sees every house's total and changes none: what each was for, giving points
@@ -855,7 +856,11 @@ in.
   Classes only is not the principal here. A House master or mistress sees the
   total of her own house, and a family that of the house its child is in;
   nobody else sees any, and the database refuses it (`house_points_totals()`,
-  `parent_child_house_points()`). Nothing ranks the houses or names a champion.
+  `parent_child_house_points()`). The admin gives them on School set-up › Clubs,
+  houses and teams › House points, where each house's total stands by name,
+  never by rank, above every entry; the principal reads a house's total on that
+  house's own page, as its House master does for hers, and a family on the
+  child's, as "Points this year". Nothing ranks the houses or names a champion.
 
 ## 8. Time and events
 

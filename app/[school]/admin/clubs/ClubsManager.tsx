@@ -9,7 +9,8 @@
  * being asked. "Children" opens the group's own page, with its children and
  * its captains (../../clubs/[studentGroupId]/page.tsx). Closed ones wait under their
  * own line, to open again. Beside Houses, "Give houses" opens the page that
- * gives a whole Section its houses (houses/page.tsx).
+ * gives a whole Section its houses (houses/page.tsx), and "House points" the
+ * one with every house's points (points/page.tsx).
  *
  * The database decides every rule (migration 20261223080000): two running
  * ones of a kind never share a name, closing takes today and ends every
@@ -147,9 +148,14 @@ function KindSection({
           </SecondaryButton>
         )}
         {kind === "house" && running.length > 0 ? (
-          <Link href={`/${school}/admin/clubs/houses`} className={LINK}>
-            {copy.houses.link}
-          </Link>
+          <>
+            <Link href={`/${school}/admin/clubs/houses`} className={LINK}>
+              {copy.houses.link}
+            </Link>
+            <Link href={`/${school}/admin/clubs/points`} className={LINK}>
+              {copy.points.title}
+            </Link>
+          </>
         ) : null}
         <FormMessage done={announce} />
       </div>
