@@ -71,6 +71,8 @@ import FamilyConfirmation from "./FamilyConfirmation";
 import { checkLabel, confirmationLine, toChecks, toConfirmation } from "@/lib/parent/confirmation";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
+import { readLeaverOwed } from "@/lib/fees/reads";
+import { leaverOwedDay } from "@/lib/fees/owed";
 import { readCardTerms } from "@/lib/documents/card-records";
 import { transferClockState, udiseWaitingFor, type PackageRow } from "@/lib/leaving/transfer-package";
 import { daysOver, familyReadsUntil } from "@/lib/leaving/leaver-days";
@@ -425,6 +427,9 @@ export default async function StudentRecordPage({
   const comingSection = comingPlace?.sections?.class_levels
     ? sectionLabel({ name: comingPlace.sections.class_levels.name, shortName: comingPlace.sections.class_levels.short_name }, comingPlace.sections.name)
     : null;
+  // What the family still owes up to the last day, recorded or told, for whoever keeps fees and sees the Leaving part (audit F-021, item d55).
+  const leaverDay = leaverOwedDay({ takenBack: Boolean(takenBack), leftOn: leaving?.leftOn ?? null, toldLastDay: familyNotice?.last_day ?? null });
+  const leaverOwed = leaverDay ? await readLeaverOwed(actor, studentId, leaverDay) : null;
   const mayMakeTc = Boolean(leaving?.leftOn) && !takenBack && (admitsChild || issued.kinds.includes("certificate"));
   // The certificates his family asked for (the office plan's A3), for the office and the admin.
   const certificateRequests = canChange ? await readCertificateRequests(actor, studentId) : [];
@@ -896,6 +901,7 @@ export default async function StudentRecordPage({
                 : null
             }
             noticeDays={settings.familyNoticeDays}
+            owed={leaverOwed}
             familyDays={settings.familyLeaverAccessDays}
             tc={mayMakeTc ? { formats: tcFormats, terms: tcTerms.terms, firstTerm: tcTerms.first } : null}
             today={today}
