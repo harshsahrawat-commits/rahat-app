@@ -31,7 +31,7 @@ describe("the preset post titles", () => {
     });
   });
 
-  it("belong to Rahat's ten default kinds, with unique keys and names that fit the column", () => {
+  it("belong to Rahat's twelve default kinds, with unique keys and names that fit the column", () => {
     for (const t of PRESET_POST_TITLES) {
       expect(DEFAULT_KIND_KEYS, t.key).toContain(t.kind);
       expect(t.name.length, t.key).toBeLessThanOrEqual(40);
@@ -41,11 +41,12 @@ describe("the preset post titles", () => {
     expect(PRESET_POST_TITLES.filter((t) => t.kind === "teacher").map((t) => t.name)).toEqual(["PGT", "TGT", "PRT", "NTT", "PET"]);
   });
 
-  it("put drivers, conductors and bus attendants on the kind that never signs in, and only the Transport in-charge on the Transport kind, until Driver and Marshal are user types of their own (Harsh, 22 December 2026)", () => {
+  it("put a driver on the Driver user type, conductors, bus attendants and marshals on Marshal, and only the Transport in-charge on Transport (Harsh, 22 December 2026)", () => {
     const titles = (kind: string) => PRESET_POST_TITLES.filter((t) => t.kind === kind).map((t) => t.name);
     expect(titles("transport")).toEqual(["Transport In-charge"]);
-    expect(titles("support")).toEqual(expect.arrayContaining(["Driver", "Conductor", "Bus Attendant"]));
-    expect(defaultKind("support")!.noSignIn).toBe(true);
+    expect(titles("driver")).toEqual(["Driver"]);
+    expect(titles("marshal")).toEqual(["Conductor", "Bus Attendant", "Marshal"]);
+    for (const kind of ["driver", "marshal", "support"]) expect(defaultKind(kind)!.noSignIn, kind).toBe(true);
   });
 
   it("suggest a title's usual Classes and never hold back any other", () => {
