@@ -13,10 +13,11 @@ language sql immutable set search_path = '' as $$
   select case p_key
     when 'finance' then 'pay.manage'
     when 'medical' then 'health.manage'
+    when 'transport' then 'transport.manage'
   end;
 $$;
 comment on function public.department_access_code(text) is
-  'The permission code a department of Rahat''s carries for its members, by its key: Finance pay.manage, Medical health.manage; null for every other. docs/departments.md.';
+  'The permission code a department of Rahat''s carries for its members, by its key: Finance pay.manage, Medical health.manage, Transport transport.manage; null for every other. docs/departments.md.';
 
 create or replace function public.department_gives(s uuid, p_staff uuid, p_code text) returns boolean
 language sql stable security definer set search_path = '' as $$

@@ -48,6 +48,7 @@ import { setupErrorKind } from "@/lib/school/setup-errors";
 import type { SetupResult } from "@/lib/school/setup-result";
 import { readSchoolSettings } from "@/lib/settings/read";
 import {
+  DEFAULT_SETTINGS,
   EARLY_COLLECTION,
   parseSettingInput,
   type ClassWord,
@@ -314,6 +315,7 @@ async function clearSetting(
     | "staff_notice_days"
     | "family_notice_days"
     | "leaver_access_days"
+    | "family_leaver_access_days"
     | "long_leave_plan_days"
     | "early_collection",
 ): Promise<SetupResult> {
@@ -507,15 +509,20 @@ export async function saveLongLeavePlanDays(slug: string, raw: string): Promise<
 }
 
 /**
- * School set-up › Settings, "Notice period" (docs/leaving-plan.md, Parts 1
- * and 9; the owner, 29 November 2026): how many days' notice a member of
- * staff gives, how many a family gives, and how many days after their last
- * day a member of staff keeps Your time at the school, saved together. Every box is checked
- * before anything is written; an empty box removes the row, so the school is
- * back on Rahat's 30 days. Neither refuses a last day: the screens only say
- * when one comes with less notice.
+ * School set-up › Settings, "Notice period" (docs/leaving-plan.md, Parts 1,
+ * 8 and 9; the owner, 29 November 2026; #1187): how many days' notice a
+ * member of staff gives, how many a family gives, how many days after their
+ * last day a member of staff keeps Your time at the school, and how many days
+ * after their child's last day a family still reads him, saved together.
+ * Every box is checked before anything is written; an empty box removes the
+ * row, so the school is back on Rahat's own number (30, 30, 2 and 90 days).
+ * Neither notice refuses a last day: the screens only say when one comes with
+ * less notice.
  */
-export async function saveNoticePeriod(slug: string, input: { staff: string; family: string; leaver?: string }): Promise<SetupResult> {
+export async function saveNoticePeriod(
+  slug: string,
+  input: { staff: string; family: string; leaver?: string; familyLeaver?: string },
+): Promise<SetupResult> {
   const words = copy.noticePeriod.errors;
   const staff = parseSettingInput("staff_notice_days", String(input?.staff ?? ""));
   if (!staff.ok) return { ok: false, error: staff.reason === "out_of_range" ? words.staffOutOfRange : words.notWholeNumber, field: "staff" };
@@ -525,14 +532,42 @@ export async function saveNoticePeriod(slug: string, input: { staff: string; fam
   const leaverSent = typeof input?.leaver === "string";
   const leaver = parseSettingInput("leaver_access_days", leaverSent ? input.leaver! : "");
   if (!leaver.ok) return { ok: false, error: leaver.reason === "out_of_range" ? words.leaverOutOfRange : words.notWholeNumber, field: "leaver" };
+  // Nor before the fourth (#1187): a family's days are then left as they are.
+  const familyLeaverSent = typeof input?.familyLeaver === "string";
+  const familyLeaver = parseSettingInput("family_leaver_access_days", familyLeaverSent ? input.familyLeaver! : "");
+  if (!familyLeaver.ok) {
+    return { ok: false, error: familyLeaver.reason === "out_of_range" ? words.familyLeaverOutOfRange : words.notWholeNumber, field: "familyLeaver" };
+  }
   const gate = await gateAdmin(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
 
+  // An empty "Family access" box writes Rahat's 90 rather than removing the
+  // row, but only over another number: the row's updated_at is the day the
+  // number changed, and a family's diary is never erased within seven days of
+  // a change (family_leaver_due(), migration 20261223140000), so going back to
+  // 90 must be dated too. A school that never chose a number, or already has
+  // 90, gets no row and no change in its history, so no erasure waits on a
+  // change nobody made (#1572 review).
+  let familyLeaverWrite = familyLeaverSent;
+  let familyLeaverValue: typeof familyLeaver = familyLeaver;
+  if (familyLeaverSent && familyLeaver.value === null) {
+    const { data: row, error } = await actor.supabase
+      .from("school_settings")
+      .select("value")
+      .eq("school_id", actor.schoolId)
+      .eq("key", "family_leaver_access_days")
+      .maybeSingle();
+    if (error) return failed("family_leaver_access_days read", error);
+    const standing = row ? Number(row.value) : null;
+    familyLeaverWrite = standing !== null && standing !== DEFAULT_SETTINGS.familyLeaverAccessDays;
+    familyLeaverValue = { ok: true as const, value: DEFAULT_SETTINGS.familyLeaverAccessDays };
+  }
   for (const [key, parsed] of [
     ["staff_notice_days", staff],
     ["family_notice_days", family],
     ...(leaverSent ? ([["leaver_access_days", leaver]] as const) : []),
+    ...(familyLeaverWrite ? ([["family_leaver_access_days", familyLeaverValue]] as const) : []),
   ] as const) {
     if (parsed.value === null) {
       const cleared = await clearSetting(actor, key);

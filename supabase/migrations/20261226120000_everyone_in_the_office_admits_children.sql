@@ -15,8 +15,8 @@
 --      leaving, certificate requests, the APAAR ID and PEN, early collection
 --      and asking families to check their child's details.
 --   2. It comes with being in the Office and from nothing else about the
---      person: neither the tick on their place (carries_access, which Finance
---      and Medical keep) nor a take-away on the Staff page stops it. To stop
+--      person: neither the tick on their place (carries_access, which
+--      Finance, Medical and Transport keep) nor a take-away on the Staff page stops it. To stop
 --      someone, the admin takes them out of the Office: department_gives()
 --      and my_abilities().
 --   3. The admin may admit children anyway, but is not asked to (#1025), also
@@ -27,8 +27,8 @@
 --
 -- WHAT STAYS. Someone outside the Office who admits children by their kind of
 -- account or because the admin gave it to them, for every child or for some
--- Classes, still does, and a take-away still counts for them. Finance and
--- Medical work as before.
+-- Classes, still does, and a take-away still counts for them. Finance,
+-- Medical and Transport work as before.
 --
 -- The deployed app reads department_access_code() nowhere and its Departments
 -- page shows no tick for the Office, so it is safe before the code that
@@ -43,11 +43,12 @@ create or replace function public.department_access_code(p_key text) returns tex
   select case p_key
     when 'finance' then 'pay.manage'
     when 'medical' then 'health.manage'
+    when 'transport' then 'transport.manage'
     when 'office' then 'pupils.admit'
   end;
 $$;
 comment on function public.department_access_code(text) is
-  'The permission a place in one of Rahat''s departments carries, by the department''s fixed key: Finance pay.manage, Medical health.manage, the Office pupils.admit; null for every other. lib/school/departments.ts (DEPARTMENT_ACCESS) keeps the same list.';
+  'The permission a place in one of Rahat''s departments carries, by the department''s fixed key: Finance pay.manage, Medical health.manage, Transport transport.manage, the Office pupils.admit; null for every other. lib/school/departments.ts (DEPARTMENT_ACCESS) keeps the same list.';
 
 create or replace function public.department_gives(s uuid, p_staff uuid, p_code text) returns boolean
   language sql stable security definer set search_path = '' as $$
@@ -59,7 +60,7 @@ create or replace function public.department_gives(s uuid, p_staff uuid, p_code 
     join public.staff st on st.id = m.staff_id and st.school_id = m.school_id
     cross join today
     where m.school_id = s and m.staff_id = p_staff
-      -- Everyone in the Office does its work: the tick is Finance's and Medical's.
+      -- Everyone in the Office does its work: the tick is Finance's, Medical's and Transport's.
       and (m.carries_access or d.built_in_key = 'office')
       and d.is_on
       and public.department_access_code(d.built_in_key) = p_code

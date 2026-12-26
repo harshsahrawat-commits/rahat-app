@@ -280,7 +280,7 @@ export const AbilityGive = z
     sectionId: Id.nullable(),
     section: Label.nullable(),
     from: Day,
-    /** For a take-away of what their place in Finance or Medical gives, not their kind: that department's name (#967). */
+    /** For a take-away of what their place in Finance, Medical or Transport gives, not their kind: that department's name (#967). */
     through: Name(DEPARTMENT_NAME_MAX).optional(),
     /**
      * A take-away of what a place in Medical gives, from someone whose kind of account or an ability of their own also
