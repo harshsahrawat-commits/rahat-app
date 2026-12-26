@@ -18197,46 +18197,51 @@ export type Database = {
           section_id: string | null
         }[]
       }
+      // section is null while a child has no Section.
       my_bus_children: {
         Args: { p_school: string }
         Returns: {
           bus_id: string
           child: string
-          section: string
+          section: string | null
           stop_id: string
           student_id: string
           trip: string
         }[]
       }
+      // stop and at are null for a child who leaves, was_stop for one who joins, until when
+      // nothing ends it, section while the child has none.
       my_bus_joining_leaving: {
         Args: { p_school: string }
         Returns: {
-          at: string
+          at: string | null
           bus_id: string
           child: string
           on_day: string
-          section: string
-          stop: string
+          section: string | null
+          stop: string | null
           student_id: string
           trip: string
-          until: string
-          was_stop: string
+          until: string | null
+          was_stop: string | null
           what: string
         }[]
       }
+      // left_on is null while no last day is recorded.
       my_bus_schools: {
         Args: Record<PropertyKey, never>
         Returns: {
           full_name: string
           has_left: boolean
           kind: string
-          left_on: string
+          left_on: string | null
           name: string
           school_id: string
           slug: string
           staff_id: string
         }[]
       }
+      // A time is null where the bus does not stop on that journey.
       my_bus_stops: {
         Args: { p_school: string }
         Returns: {
@@ -18245,10 +18250,12 @@ export type Database = {
           route_id: string
           stop: string
           stop_id: string
-          to_home: string
-          to_school: string
+          to_home: string | null
+          to_school: string | null
         }[]
       }
+      // number_plate is null while the school has not typed it, valid_to while a turn has no last
+      // day, with_name on a turn that is not today's or when nobody else is on the bus.
       my_bus_turns: {
         Args: { p_school: string }
         Returns: {
@@ -18256,10 +18263,10 @@ export type Database = {
           bus_id: string
           is_today: boolean
           job: string
-          number_plate: string
+          number_plate: string | null
           valid_from: string
-          valid_to: string
-          with_name: string
+          valid_to: string | null
+          with_name: string | null
         }[]
       }
       my_buses_today: {

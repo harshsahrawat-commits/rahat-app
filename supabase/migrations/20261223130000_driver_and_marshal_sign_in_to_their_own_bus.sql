@@ -388,7 +388,9 @@ comment on function public.my_bus_schools() is
 -- with under "My details". The Staff page and the next code go by staff.email,
 -- so it follows, as a teacher's does (staff_update_self). They reach no staff
 -- row themselves and name no address here: theirs is brought up to the one
--- they now sign in with.
+-- they now sign in with. From the day after their last day at a school its
+-- record of them stays as it was, and they are given no address of its admins,
+-- as a teacher who left is not.
 create function public.bus_sign_in_address_moved()
 returns table (full_name text, admin_email text)
 language sql security definer set search_path = '' as $$
@@ -397,6 +399,7 @@ language sql security definer set search_path = '' as $$
       from auth.users u
      where u.id = (select auth.uid()) and u.email is not null
        and st.bus_user_id = u.id and st.email is distinct from lower(u.email)
+       and (st.left_on is null or st.left_on >= (now() at time zone 'Asia/Kolkata')::date)
     returning st.school_id, st.full_name
   )
   select m.full_name, ad.email
@@ -406,7 +409,7 @@ $$;
 revoke execute on function public.bus_sign_in_address_moved() from public, anon, service_role;
 grant execute on function public.bus_sign_in_address_moved() to authenticated;
 comment on function public.bus_sign_in_address_moved() is
-  'Brings the email on a driver''s or marshal''s staff row to the address they now sign in with, and answers whom the app tells: the admins of the schools where it moved, nobody when nothing did.';
+  'Brings the email on a driver''s or marshal''s staff row to the address they now sign in with, and answers whom the app tells: the admins of the schools where it moved, nobody when nothing did. A school where their last day has passed is left as it is.';
 
 create function public.my_bus_turns(p_school uuid)
 returns table (bus_id uuid, bus text, number_plate text, job text, valid_from date, valid_to date, is_today boolean, with_name text)
