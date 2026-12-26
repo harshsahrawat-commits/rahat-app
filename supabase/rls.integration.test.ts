@@ -13810,7 +13810,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     it("the admin may do the office's work but is not asked to: my_own_codes leaves out what only the admin holds (#1025, #1051)", async () => {
       const ownOf = async (uid: string) =>
         one(await asUser(uid, (c) => c.query<{ c: string[] }>("select my_own_codes($1) as c", [S1]))).c;
-      expect(await ownOf(ADM)).toEqual(["setup.manage", "staff.manage"]);
+      // This admin is in the Office, as a school's first admin is from the start, and everyone in the Office is asked to
+      // admit children (Harsh, 26 December 2026, 20261226120000); an admin outside it is not, below.
+      expect(await ownOf(ADM)).toEqual(["setup.manage", "staff.manage", "pupils.admit"]);
       // For everyone else it is my_codes itself.
       for (const uid of [OFF, TPRI, HOD, ALLOT, ACC, MED, LEFT, P2]) {
         expect(await ownOf(uid), uid).toEqual(await codesOf(uid));
@@ -34413,9 +34415,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
            select $1, st.id, 'pupils.admit', $3, 'classes', $4::uuid[], '2026-04-01' from staff st where st.user_id = $2 and st.school_id = $1`,
           [S1, uid, given, levels],
         );
-      /** Mrs Rao (teacher), given "admit children" for these Classes alone, or Mrs Gupta (office), who had it taken away for them. */
+      /**
+       * On the owner connection: Mrs Gupta, on the Office kind of account, has no place in the Office department. In it
+       * she would admit every child whatever was taken away (Harsh, 26 December 2026, migration 20261226120000).
+       */
+      const guptaOutOfOffice = () =>
+        client.query("delete from department_members m using staff st where st.id = m.staff_id and st.user_id = $1 and m.school_id = $2", [OFF, S1]);
+      /** Mrs Rao (teacher), given "admit children" for these Classes alone, or Mrs Gupta (office account), who had it taken away for them. */
       const raoAdmits = (...levels: string[]) => admitFor(TSEC, true, levels);
-      const guptaLoses = (...levels: string[]) => admitFor(OFF, false, levels);
+      const guptaLoses = async (...levels: string[]) => {
+        await guptaOutOfOffice();
+        await admitFor(OFF, false, levels);
+      };
       const admits = async (student: string) => one(await client.query<{ ok: boolean }>("select i_admit_child($1) as ok", [student])).ok;
       const idRows = async (student: string) => (await client.query("select * from child_ids($1)", [student])).rowCount;
       const waiting = async () => (await client.query<{ student_id: string }>("select student_id from transfer_udise_waiting($1)", [S1])).rows.map((r) => r.student_id);
@@ -34467,7 +34478,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
       const people: { who: string; uid: string; give: () => Promise<unknown> }[] = [
         { who: "Mrs Rao (teacher), who admits children for Class VII alone,", uid: TSEC, give: () => raoAdmits(s.lvl7) },
-        { who: "Mrs Gupta (office), who had admitting taken away for Class III,", uid: OFF, give: () => guptaLoses(s.lvl3) },
+        { who: "Mrs Gupta (office account, not in the Office department), who had admitting taken away for Class III,", uid: OFF, give: () => guptaLoses(s.lvl3) },
       ];
       for (const { who, uid, give } of people) {
         it(`${who} cannot record Aarav of 3-A as having left, end his place or take his admission back, and nothing about him changes`, async () => {
@@ -34669,10 +34680,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("An office clerk in charge of Class VII alone admits a child with no Section only when they were admitted to Class VII", async () => {
+      it("A clerk on an office account, not in the Office department, in charge of Class VII alone admits a child with no Section only when they were admitted to Class VII", async () => {
         await inTx(async (as) => {
           await as(null);
           const [meera, tara] = [await unplaced(s.lvl3), await unplaced(s.lvl7)];
+          await guptaOutOfOffice();
           await client.query(
             `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from)
              select $1, st.id, 'in_charge', array[$3::uuid], '2026-04-01' from staff st where st.user_id = $2 and st.school_id = $1`,
@@ -34756,9 +34768,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("Mrs Gupta (office), who had \"admit children\" taken away for Section 7-A alone, no longer handles a child who left 7-A, and still handles one who left 7-B", async () => {
+      it("Mrs Gupta (office account, not in the Office department), who had \"admit children\" taken away for Section 7-A alone, no longer handles a child who left 7-A, and still handles one who left 7-B", async () => {
         await inTx(async (as) => {
           await as(null);
+          await guptaOutOfOffice();
           await admitForSection(OFF, false, s.secSec);
           const [ofA, ofB] = [await leaverOf(s.secSec), await leaverOf(await sevenB())];
           await as(OFF);
@@ -34832,7 +34845,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("A child who left 7-A in March 2026 is no longer handled by last year's Class teacher Mrs Iyer (whose kind admits only her own children) or by Mrs Rao (teacher), given \"admit children\" for last year's 7-A alone, both with no last day; the admin handles the child, and Mrs Gupta (office), who had it taken away for that Section, still does not", async () => {
+      it("A child who left 7-A in March 2026 is no longer handled by last year's Class teacher Mrs Iyer (whose kind admits only her own children) or by Mrs Rao (teacher), given \"admit children\" for last year's 7-A alone, both with no last day; the admin handles the child, and Mrs Gupta (office account, not in the Office department), who had it taken away for that Section, still does not", async () => {
         await inTx(async (as) => {
           await as(null);
           const old = await insId("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2025-26', '2025-04-01', '2026-03-31') returning id", [S1]);
@@ -34841,6 +34854,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await nothingElse(TPRI);
           await classTeacherOf(TPRI, oldA);
           await admitForSection(TSEC, true, oldA);
+          await guptaOutOfOffice();
           await admitForSection(OFF, false, oldA);
           const child = await unplaced(s.lvl7, "2025-06-01");
           await client.query(
@@ -43456,7 +43470,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     it("the office clerk in Medical sees and records every child's health information through it, until the admin unticks it", async () => {
       await inTx(async (as) => {
         const med = await dept("medical");
-        // The clerk's kind holds no health information, and the Office carries none.
+        // The clerk's kind holds no health information, and the Office brings none.
         await as(OFF);
         expect(await visibleIdsIn("student_health")).not.toContain(s.shPriA);
         expect(await codes()).not.toContain("health.manage");
@@ -43482,7 +43496,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("the Rahat bar reads a place in Finance, Medical or the Office as giving salaries or health information exactly when department_gives() does (#967)", async () => {
+    it("the Rahat bar reads a place in Finance, Medical or the Office as giving salaries, health information or admitting children exactly when department_gives() does (#967)", async () => {
       await inTx(async (as) => {
         await as(null);
         const fin = await dept("finance");
@@ -43492,7 +43506,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const tsec = await staffOf(TSEC);
         const today = await day(0);
         const dbGives = async (code: string) => one(await client.query<{ g: boolean }>("select department_gives($1, $2, $3) as g", [S1, tsec, code])).g;
-        type Case = { why: string; department: string; gives: "pay.manage" | "health.manage" | null; carries?: boolean; from?: number; to?: number; joined?: number; left?: number };
+        type Case = { why: string; department: string; gives: "pay.manage" | "health.manage" | "pupils.admit" | null; carries?: boolean; from?: number; to?: number; joined?: number; left?: number };
         const check = async (c: Case) => {
           await client.query("update staff set joined_on = null, left_on = null where id = $1", [tsec]);
           await client.query("delete from department_members where school_id = $1 and staff_id = $2", [S1, tsec]);
@@ -43505,17 +43519,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query("update staff set joined_on = $2, left_on = $3 where id = $1", [tsec, joinedOn, leftOn]);
           const isOn = one(await client.query<{ is_on: boolean }>("select is_on from departments where id = $1", [c.department])).is_on;
           const place: AccessPlace = { key: keyOf[c.department] ?? null, isOn, carriesAccess: c.carries ?? true, from, to, joinedOn, leftOn };
-          for (const code of ["pay.manage", "health.manage"]) {
+          for (const code of ["pay.manage", "health.manage", "pupils.admit"]) {
             expect(await dbGives(code), `${c.why}: the database, ${code}`).toBe(c.gives === code);
             expect(placeGives(place, code, today), `${c.why}: the bar, ${code}`).toBe(c.gives === code);
           }
         };
 
-        // Finance and Medical start switched off; the Office is always on and carries nothing.
+        // Finance and Medical start switched off; the Office is always on, and since Harsh's answer of 26 December 2026
+        // everyone in it admits children, with no tick to take that from one person.
         for (const c of [
           { why: "a place in Finance while it is switched off", department: fin, gives: null },
           { why: "a place in Medical while it is switched off", department: med, gives: null },
-          { why: "a place in the Office", department: office, gives: null },
+          { why: "a place in the Office", department: office, gives: "pupils.admit" },
+          { why: "a place in the Office whose tick is off", department: office, gives: "pupils.admit", carries: false },
+          { why: "a place in the Office from tomorrow", department: office, gives: null, from: 1 },
+          { why: "a place in the Office that ended yesterday", department: office, gives: null, from: -10, to: -1 },
+          { why: "a place in the Office of someone who left yesterday", department: office, gives: null, from: -10, left: -1 },
         ] satisfies Case[]) await check(c);
 
         // Tpri keeps both staffed, so they can be switched on.
@@ -43535,6 +43554,158 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           { why: "a place in Finance of someone who left yesterday", department: fin, gives: null, from: -10, left: -1 },
           { why: "a place in Finance of someone whose last day is today", department: fin, gives: "pay.manage", from: -10, left: 0 },
         ] satisfies Case[]) await check(c);
+      });
+    });
+  });
+
+  // Harsh, 26 December 2026: everyone in the Office handles admissions and a child's leaving. #1826: a family's leaving notice must always ask somebody.
+  describe("everyone in the Office admits children and records a child leaving (20261226120000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const IYER = "00000000-0ff1-0ff1-0ff1-000000000001"; // Ms Iyer (front desk), made inside a case
+    const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
+    const office = () => insId("select id from departments where school_id = $1 and built_in_key = 'office'", [S1]);
+    const day = async (n: number) => one(await client.query<{ d: string }>(`select (${TODAY} + $1::integer)::text as d`, [n])).d;
+    /** On the owner connection: a place in the Office, from today unless days are given. */
+    const inOffice = async (staff: string, from = 0, to: number | null = null) =>
+      insId(
+        `insert into department_members (school_id, department_id, staff_id, valid_from, valid_to)
+         values ($1, $2, $3, ${TODAY} + $4::integer, ${TODAY} + $5::integer) returning id`,
+        [S1, await office(), staff, from, to],
+      );
+    /** On the owner connection: everyone but this person leaves the Office. */
+    const onlyInOffice = async (staff: string) =>
+      client.query("delete from department_members where department_id = $1 and staff_id <> $2", [await office(), staff]);
+    /** On the owner connection: a kind of account that signs in and is given nothing, and one person on it. */
+    const frontDesk = async (name: string, uid: string | null) => {
+      const found = await client.query<{ id: string }>("select id from staff_kinds where school_id = $1 and name = 'Front desk'", [S1]);
+      const kind = found.rows[0]?.id ?? (await insId("insert into staff_kinds (school_id, name, codes, reach) values ($1, 'Front desk', '{}', 'school') returning id", [S1]));
+      if (uid) await client.query("insert into auth.users (id, email) values ($1, $2)", [uid, `${name}@example.test`]);
+      return insId("insert into staff (school_id, user_id, role, kind_id, full_name, email) values ($1, $2, 'custom', $3, $4, $5) returning id", [S1, uid, kind, name, `${name}@example.test`]);
+    };
+    const takeAway = async (staff: string, scope: "school" | "classes", levels: string[] | null) =>
+      client.query(
+        "insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from) values ($1, $2, 'pupils.admit', false, $3, $4::uuid[], '2026-04-01')",
+        [S1, staff, scope, levels],
+      );
+    const codes = async () => one(await client.query<{ c: string[] }>("select my_codes($1) as c", [S1])).c;
+    const asked = async () => one(await client.query<{ c: string[] }>("select my_own_codes($1) as c", [S1])).c.includes("pupils.admit");
+    const admitted = async () => (await client.query<{ id: string }>("select id from children_i_admit() as c(id) order by id")).rows.map((r) => r.id);
+    const inScope = async () => (await client.query<{ id: string }>("select id from children_in_scope('pupils.admit') as c(id) order by id")).rows.map((r) => r.id);
+    const everyChild = async () => (await client.query<{ id: string }>("select id from students where school_id = $1 order by id", [S1])).rows.map((r) => r.id);
+    const leave = async (student: string) => hintFrom("select withdraw_student($1, $2::date, 'Moving to Pune')", [student, await day(0)]);
+
+    it("Ms Iyer (front desk), whose kind of account cannot admit children, admits every child and records Aarav leaving once she is in the Office, and no longer once her place there has ended", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const iyer = await frontDesk("iyer", IYER);
+        const all = await everyChild();
+        await as(IYER);
+        expect(await codes()).not.toContain("pupils.admit");
+        expect(await leave(s.stuPriA)).not.toBe("no error");
+
+        await as(null);
+        const place = await inOffice(iyer, -5);
+        await as(IYER);
+        expect(await codes()).toContain("pupils.admit");
+        expect(await asked()).toBe(true);
+        expect(await admitted()).toEqual(all);
+
+        await as(null);
+        await client.query(`update department_members set valid_to = ${TODAY} - 1 where id = $1`, [place]);
+        await as(IYER);
+        expect(await codes()).not.toContain("pupils.admit");
+        expect(await admitted()).toEqual([]);
+
+        await as(null);
+        await client.query("update department_members set valid_to = null where id = $1", [place]);
+        await as(IYER);
+        expect(await leave(s.stuPriA)).toBe("no error");
+      });
+    });
+
+    it("Ms Iyer (front desk), in the Office, does the Office's other work too: a child's APAAR ID and PEN, families asked to check details, certificate requests and the collect list", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const iyer = await frontDesk("iyer", IYER);
+        const all = await everyChild();
+        const setPen = () => hintFrom("select set_child_id($1, $2, 'pen', '12345678901')", [S1, s.stuPriA]);
+        await as(IYER);
+        expect(await setPen()).toBe("child_id_not_allowed");
+        await as(null);
+        await inOffice(iyer);
+        await as(IYER);
+        expect(await setPen()).toBe("no error");
+        // The functions behind the other four ask for the children in this reach.
+        expect(await inScope()).toEqual(all);
+        expect((await client.query("select 1 from schools_i_hold('pupils.admit') as h(id) where id = $1", [S1])).rowCount).toBe(1);
+      });
+    });
+
+    it("Mrs Gupta (office) admits every child while she is in the Office, also where the Staff page had taken it away for the whole school or for Class III", async () => {
+      for (const [scope, levels] of [["school", null], ["classes", [s.lvl3]]] as const) {
+        await inTx(async (as) => {
+          await as(null);
+          const gupta = await staffOf(OFF);
+          await client.query("delete from department_members where staff_id = $1", [gupta]);
+          await takeAway(gupta, scope, levels === null ? null : [...levels]);
+          const all = await everyChild();
+          await as(OFF);
+          expect(await admitted(), scope).not.toContain(s.stuPriA);
+          await as(null);
+          await inOffice(gupta);
+          await as(OFF);
+          expect(await admitted(), scope).toEqual(all);
+          expect(await inScope(), scope).toEqual(all);
+          expect(await asked(), scope).toBe(true);
+          expect(await leave(s.stuPriA), scope).toBe("no error");
+        });
+      }
+    });
+
+    it("a take-away of other work still counts for someone in the Office", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const gupta = await staffOf(OFF);
+        await client.query("delete from department_members where staff_id = $1", [gupta]);
+        await inOffice(gupta);
+        await client.query("insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'notices.send', false, 'school', '2026-04-01')", [S1, gupta]);
+        await as(OFF);
+        expect(await codes()).not.toContain("notices.send");
+        expect(await codes()).toContain("pupils.admit");
+      });
+    });
+
+    it("Anita (admin) is asked about admissions and a child leaving while she is in the Office, and outside it only while nobody in the Office can sign in, so a family's leaving notice always asks somebody (#1826)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const anita = await staffOf(ADM);
+        const gupta = await staffOf(OFF);
+        await client.query("delete from department_members where staff_id = $1", [gupta]);
+        await onlyInOffice(anita);
+        await as(ADM);
+        expect(await asked()).toBe(true);
+
+        // Mrs Gupta (office) takes the Office over.
+        await as(null);
+        await inOffice(gupta);
+        await onlyInOffice(gupta);
+        await as(ADM);
+        expect(await asked()).toBe(false);
+        await as(OFF);
+        expect(await asked()).toBe(true);
+
+        // Mr Das (front desk) has not signed in yet, and is the only one left in it.
+        await as(null);
+        const das = await frontDesk("das", null);
+        await inOffice(das);
+        await onlyInOffice(das);
+        await as(ADM);
+        expect(await asked()).toBe(true);
+        // Nobody else is asked because of it.
+        for (const uid of [P1, TPRI, CNS, P2]) {
+          await as(uid);
+          expect(await asked(), uid).toBe(false);
+        }
       });
     });
   });
@@ -51773,9 +51944,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("someone in the office who no longer admits children for Class 3 reads, starts and answers no request of Zoya's; the admin still does", async () => {
+    it("a clerk on an office account, not in the Office department, who no longer admits children for Class 3 reads, starts and answers no request of Zoya's; the admin still does", async () => {
       await inTx(async (as) => {
         await as(null);
+        // In the Office she would admit every child whatever was taken away (Harsh, 26 December 2026, 20261226120000).
+        await client.query("delete from department_members m using staff st where st.id = m.staff_id and st.user_id = $1 and m.school_id = $2", [OFF, S1]);
         await admitsForClass(OFF, s.lvl3, false);
         await as(GPAR);
         const request = await ask();

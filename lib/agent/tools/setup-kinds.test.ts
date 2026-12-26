@@ -291,11 +291,37 @@ describe("taking away salaries or health information that Finance or Medical giv
     const read = async (r: SetupKindReads, who = "Tarun") => (await run(asAdmin(r), "kinds_of_account", { kind: null, person: who })).output as Record<string, unknown>;
     expect((await read(withPlaces([place(61, "finance", { department: "Accounts office" })]))).throughDepartments).toEqual(["Looks after salaries through Accounts office"]);
     expect((await read(withPlaces([place(62, "medical")]), "Sunita")).throughDepartments).toEqual(["Sees and records health information through Medical"]);
-    expect(await read(withPlaces([place(61, "finance", { carriesAccess: false }), place(61, "office")]))).not.toHaveProperty("throughDepartments");
+    expect(await read(withPlaces([place(61, "finance", { carriesAccess: false })]))).not.toHaveProperty("throughDepartments");
     const taken = withPlaces([place(61, "finance")], { abilities: vi.fn(async () => [...ABILITIES, ability(58, 61, "pay.manage", { given: false, from: "2026-10-01" })]) });
     expect((await read(taken)).throughDepartments).toEqual(["Finance would let them look after salaries, but that was taken away on their Staff page"]);
     // A take-away already in force is not offered again.
     expect((await takeAway(taken, {})).output).toMatchObject({ notProposed: expect.stringContaining("has that already") });
+  });
+
+  // Harsh, 26 December 2026: everyone in the Office handles admissions and a child leaving (migration 20261226120000).
+  it("tells the admin that Omkar admits children through the Office, also once that was taken away on his Staff page", async () => {
+    const read = async (r: SetupKindReads) => (await run(asAdmin(r), "kinds_of_account", { kind: null, person: "Omkar" })).output as Record<string, unknown>;
+    const ADMITS = "Admits children, records a child leaving and does the rest of the office's work through";
+    expect((await read(withPlaces([place(63, "office")]))).throughDepartments).toEqual([`${ADMITS} the Office`]);
+    const taken = { abilities: vi.fn(async () => [...ABILITIES, ability(58, 63, "pupils.admit", { given: false, from: "2026-10-01" })]) };
+    expect((await read(withPlaces([place(63, "office", { department: "Front desk" })], taken))).throughDepartments).toEqual([`${ADMITS} Front desk`]);
+  });
+
+  it("never offers to take admitting children from Omkar while he is in the Office, and says to end his place there; once his place has ended, or before it begins, it offers it", async () => {
+    const stop = (places: DepartmentPlace[], over: object = {}) => takeAway(withPlaces(places), { person: "Omkar", ability: "pupils.admit", ...over });
+    const refused = {
+      notProposed:
+        "Omkar Office Test is in the Office, and everyone in the Office admits children and records a child leaving. To stop them, end their place in the Office on the Departments page.",
+    };
+    const inOffice = await stop([place(63, "office")]);
+    expect(inOffice.card).toBeUndefined();
+    expect(inOffice.output).toEqual(refused);
+    expect((await stop([place(63, "office")], { where: "classes", classes: ["Class I"] })).output).toEqual(refused);
+    // His Office kind of account gives it too, so outside the Office it is taken away as before.
+    const offered = { proposal: { staffId: uid(63), code: "pupils.admit", given: false, scope: "school" } };
+    expect((await stop([place(63, "office", { to: "2026-11-04" })])).card).toMatchObject(offered);
+    expect((await stop([place(63, "office", { from: "2026-12-01" })])).card).toMatchObject(offered);
+    expect((await stop([place(62, "office")])).card).toMatchObject(offered);
   });
 
   it("tells the admin only of Tarun's own place in Finance that gives salaries today, and calls it taken away only by a take-away for the whole school that has begun", async () => {

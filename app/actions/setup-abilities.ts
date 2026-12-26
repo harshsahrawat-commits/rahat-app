@@ -23,6 +23,7 @@ import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { staffCopy } from "@/app/[school]/admin/staff/copy";
 import { recordEvent } from "@/lib/events";
 import { isWholeSchoolOnly, permission } from "@/lib/permissions/catalogue";
+import { departmentAccess, OFFICE_KEY, placeGives } from "@/lib/school/departments";
 import { isUuid } from "@/lib/school/sessions";
 import { setupErrorKind } from "@/lib/school/setup-errors";
 import type { SetupResult } from "@/lib/school/setup-result";
@@ -108,6 +109,34 @@ export async function recordAbility(slug: string, input: AbilityInput): Promise<
   const gate = await gateAdmin(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
+
+  // Everyone in the Office admits children, whatever is taken away here (Harsh, 26 December 2026; my_abilities(),
+  // migration 20261226120000), so a take-away that would do nothing is refused with what does stop them.
+  if (input.given !== true && departmentAccess(OFFICE_KEY) === code) {
+    const places = await actor.supabase
+      .from("department_members")
+      .select("valid_from, valid_to, carries_access, departments!inner(name, built_in_key, is_on), staff!inner(joined_on, left_on)")
+      .eq("school_id", actor.schoolId)
+      .eq("staff_id", input.staffId)
+      .eq("departments.built_in_key", OFFICE_KEY);
+    if (places.error) return failed("office place read", places.error);
+    const office = (places.data ?? []).find((m) =>
+      placeGives(
+        {
+          key: m.departments.built_in_key,
+          isOn: m.departments.is_on,
+          carriesAccess: m.carries_access,
+          from: m.valid_from,
+          to: m.valid_to,
+          joinedOn: m.staff.joined_on,
+          leftOn: m.staff.left_on,
+        },
+        code,
+        from.day,
+      ),
+    );
+    if (office) return { ok: false, error: copy.abilities.errors.inOffice(office.departments.name), field: "codes" };
+  }
 
   const { data, error } = await actor.supabase
     .from("staff_abilities")

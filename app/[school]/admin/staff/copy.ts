@@ -10,7 +10,7 @@
  * (docs/school-architecture.md, part 7).
  */
 
-import { officeStartingSentence } from "@/lib/school/departments";
+import { officeAdmitsWords, officeStartingSentence } from "@/lib/school/departments";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 
@@ -252,6 +252,8 @@ export function staffCopy(t: Terms) {
         noSignIn: "This person never signs in, so there is nothing to give or take away.",
         alreadyEnded: "That ability has already ended. Reload the page.",
         invalid: "That ability, or where it applies, isn't one Rahat can record.",
+        /** Taking "admit children" from someone in the Office, where everyone does it (officeAdmitsWords). */
+        inOffice: (office: string) => officeAdmitsWords("This person", office),
       },
     },
     designations: {

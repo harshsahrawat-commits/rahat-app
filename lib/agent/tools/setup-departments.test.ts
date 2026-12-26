@@ -47,7 +47,7 @@ const FEES = uid(51);
 const KAPOOR = place({ id: uid(101), staffId: uid(201), name: "Neha Kapoor", head: { from: "2026-04-01", to: null }, isHead: true, jobs: [{ id: PAYSLIPS, name: "Payslips" }] });
 const RAO = place({ id: uid(102), staffId: uid(202), name: "Tarun Rao", from: "2026-12-01" });
 const MEERA = place({ id: uid(103), staffId: uid(203), name: "Meera Desk" });
-const OFFICE = department({ id: uid(11), name: "Office", builtInKey: "office", purpose: "Admissions, certificates and families' questions", members: [MEERA] });
+const OFFICE = department({ id: uid(11), name: "Office", builtInKey: "office", access: "pupils.admit", purpose: "Admissions, certificates and families' questions", members: [MEERA] });
 const FINANCE = department({
   id: uid(12),
   name: "Finance",
@@ -209,6 +209,16 @@ describe("change_department_member", () => {
     expect((await tool("change_department_member").run(member({ person: "Kapoor" }), undefined)).output).toEqual({ notProposed: "Neha Kapoor is in Finance already." });
   });
 
+  it("puts Sunita in the Office with a card that says she admits children there, and tells everyone the Office's work is everyone's in it", async () => {
+    const done = await tool("change_department_member").run(member({ department: "Office", person: "Sunita" }), undefined);
+    expect(done.card).toMatchObject({ tool: "add_department_member", proposal: { departmentId: OFFICE.id, office: true, access: "pupils.admit", accessTaken: false } });
+    for (const admin of [true, false]) {
+      const read = await tool("school_departments", admin).run({ department: "Office", person: null }, undefined);
+      expect(JSON.stringify(read.output)).toContain("everyone in it, whatever their Staff page took away; to stop someone, end their place in it");
+      expect(JSON.stringify(read.output)).not.toContain("untick");
+    }
+  });
+
   it("refuses to end or remove the place that keeps a switched-on department staffed, as the database would", async () => {
     // Only Neha Kapoor is in Finance until Tarun Rao joins on 1 December.
     const gap = await tool("change_department_member").run(member({ do: "end", person: "Kapoor", on: "2026-11-25" }), undefined);
@@ -239,7 +249,10 @@ describe("change_department_member", () => {
     const tick = await tool("change_department_member", true, reads(taken)).run(member({ do: "tick_access", person: "Kapoor" }), undefined);
     expect(tick.card).toMatchObject({ proposal: { carries: true } });
     expect(tick.output).toMatchObject({ waiting: CARD_WAITING, note: expect.stringContaining("still wins") });
-    expect((await tool("change_department_member").run(member({ do: "untick_access", department: "Office", person: "Meera" }), undefined)).card).toBeUndefined();
+    // The Office has no tick: everyone in it admits children (Harsh, 26 December 2026).
+    const office = await tool("change_department_member").run(member({ do: "untick_access", department: "Office", person: "Meera" }), undefined);
+    expect(office.card).toBeUndefined();
+    expect(office.output).toEqual({ notProposed: "Everyone in the Office does its work, so there is nothing to untick. To stop someone, end their place in it." });
   });
 });
 

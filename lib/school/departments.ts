@@ -87,7 +87,9 @@ export const PRESET_DEPARTMENT_JOBS: readonly PresetDepartmentJob[] = [
 // ─── the access a department carries (D5) ───────────────────────────────────
 
 /** A permission code a department of Rahat's carries for its members. */
-export type DepartmentAccessCode = "pay.manage" | "health.manage";
+export type DepartmentAccessCode = "pay.manage" | "health.manage" | "pupils.admit";
+/** The access the admin can untick for one person: what Finance and Medical carry, never the Office's work. */
+export type TickedAccessCode = Exclude<DepartmentAccessCode, "pupils.admit">;
 
 /**
  * The access each of Rahat's own departments carries, by its key, so a
@@ -96,15 +98,18 @@ export type DepartmentAccessCode = "pay.manage" | "health.manage";
  * being in Medical lets them see and record every child's health
  * information, both for the whole school, while the department is switched
  * on and unless the admin unticks it for that person
- * (department_members.carries_access). Every other department, the Office
- * included, carries none beyond reading its messages. The database keeps
- * the same list (department_access_code() in
- * supabase/migrations/20261122070000_departments_carry_access.sql); a test
- * keeps the two equal.
+ * (department_members.carries_access). Everyone in the Office admits children
+ * and records a child leaving, with no tick to take that from one person
+ * (Harsh, 26 December 2026; accessHasTick()). Every other department carries
+ * none beyond reading its messages. The database keeps the same list
+ * (department_access_code() in
+ * supabase/migrations/20261226120000_everyone_in_the_office_admits_children.sql);
+ * a test keeps the two equal.
  */
 export const DEPARTMENT_ACCESS: Readonly<Record<string, DepartmentAccessCode>> = {
   finance: "pay.manage",
   medical: "health.manage",
+  office: "pupils.admit",
 };
 
 /** The access a department carries for its members, by its key; null for one that carries none. */
@@ -113,26 +118,45 @@ export function departmentAccess(key: string | null | undefined): DepartmentAcce
   return Object.hasOwn(DEPARTMENT_ACCESS, key) ? DEPARTMENT_ACCESS[key]! : null;
 }
 
+/**
+ * Whether the admin can take a department's access from one person in it, by
+ * the tick on their place or on the Staff page: in Finance and Medical, not in
+ * the Office, whose work comes with being in it. To stop someone there, the
+ * admin takes them out of the Office.
+ */
+export function accessHasTick(code: DepartmentAccessCode): code is TickedAccessCode {
+  return code !== "pupils.admit";
+}
+
+/**
+ * Why "admit children" is not taken away from someone in the Office, and what
+ * stops them instead: said by the Staff page and by the Rahat bar.
+ */
+export function officeAdmitsWords(person: string, office: string): string {
+  const words = officeInWords(office);
+  return `${person} is in ${words}, and everyone in ${words} admits children and records a child leaving. To stop them, end their place in ${words} on the Departments page.`;
+}
+
 /** A place in a department, with what decides whether it gives its access on a day. */
 export type AccessPlace = {
   /** departments.built_in_key: which access the department carries (departmentAccess()). */
   key: string | null;
   /** departments.is_on: a department that is off gives nothing. */
   isOn: boolean;
-  /** department_members.carries_access: unticked by the admin, the place gives nothing. */
+  /** department_members.carries_access: unticked by the admin, a place in Finance or Medical gives nothing; the Office's always gives. */
   carriesAccess: boolean;
 } & Omit<MembershipDays, "signsIn">;
 
 /**
  * Whether a place gives a code on a day, as the database's
- * department_gives() reads it for today (migration 20261122070000): a place
- * that carries its access, in a department that is switched on and carries
+ * department_gives() reads it for today (migration 20261226120000): a place
+ * that carries its access (a place in the Office always does), in a department that is switched on and carries
  * that code, inside the place's days, of someone who has joined the school
  * and not yet left. The Rahat bar asks it before it says there is nothing to
  * take away (#967); a test compares the two on a real database.
  */
 export function placeGives(place: AccessPlace, code: string, day: string): boolean {
-  return place.carriesAccess && place.isOn && departmentAccess(place.key) === code && countsOn(place, day);
+  return (place.carriesAccess || place.key === OFFICE_KEY) && place.isOn && departmentAccess(place.key) === code && countsOn(place, day);
 }
 
 /**

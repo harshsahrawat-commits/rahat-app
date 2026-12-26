@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-26 at 4e70fee1
+verified: 2026-12-26 at 896665f
 ---
 # When someone leaves the school
 
@@ -117,11 +117,13 @@ migration `20261130120000_notice_period.sql`:
   `student_admissions`). An admission ended as entered in error
   (`enter_admission_in_error()`) is not a leaving, so it leaves the notice
   open, for his admission once it is entered again. Whoever records a child
-  leaving (`pupils.admit`: the
-  office, and the admin) reads the notice of every child they admit
+  leaving (`pupils.admit`: everyone
+  in the Office department, whoever else holds the tick, and the admin) reads the notice of every child they admit
   (`children_i_admit()`, #1814: somebody given it for Class VII alone sees none
   of 3-A's), and the admin and the principal read every family's, though Waiting for you
-  lists a notice only for whoever admits the child; his parents read their own
+  lists a notice only for whoever admits the child by their own place, and for
+  the admin while nobody in the Office can act (#1826, migration
+  `20261226120000`); his parents read their own
   through `parent_child_leaving_notices()`.
 
 Every giving, taking back and settling is in the events ledger, and nothing

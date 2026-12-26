@@ -30,7 +30,7 @@
 import { z } from "zod";
 import { departmentsCopy } from "@/app/[school]/admin/departments/copy";
 import { formatDate } from "@/lib/dates";
-import { DEPARTMENT_JOB_MAX, DEPARTMENT_NAME_MAX, DEPARTMENT_PURPOSE_MAX } from "@/lib/school/departments";
+import { accessHasTick, DEPARTMENT_JOB_MAX, DEPARTMENT_NAME_MAX, DEPARTMENT_PURPOSE_MAX } from "@/lib/school/departments";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { andWords, wasDue } from "./setup-teaching";
 import type { ChangeSpec } from "./spec";
@@ -60,7 +60,9 @@ const Purpose = Name(DEPARTMENT_PURPOSE_MAX).nullable();
 const Job = Name(DEPARTMENT_JOB_MAX);
 const Person = Name(FIELD_LIMITS.fullName);
 /** The access a department carries for its members (D5), by its code. */
-const Access = z.enum(["pay.manage", "health.manage"]).nullable();
+const Access = z.enum(["pay.manage", "health.manage", "pupils.admit"]).nullable();
+/** The same for a department that is switched on or off, or a tick: never the Office's, which is always on and has none. */
+const Ticked = z.enum(["pay.manage", "health.manage"]);
 
 /** What being in Finance or Medical lets a person do, in the middle of a sentence, as the Departments page says it. */
 const ACCESS_LETS: Record<"pay.manage" | "health.manage", string> = {
@@ -138,7 +140,7 @@ export const DepartmentSwitchOn = z.object({
   /** The Office is never off, so this is false; kept for the words. */
   office: z.boolean(),
   /** Finance's salaries, Medical's health information: what being in it lets a person do once on (D5). */
-  access: Access,
+  access: Ticked.nullable(),
   /** Finance: salary questions go to it once it is on. */
   finance: z.boolean(),
 });
@@ -167,7 +169,7 @@ export const DepartmentSwitchOff = z
     toId: Id,
     /** The department that takes its work, in a sentence ("the Office", "Finance"). */
     to: Name(DEPARTMENT_NAME_MAX + 4),
-    access: Access,
+    access: Ticked.nullable(),
   })
   .refine((d) => d.toId !== d.departmentId, { message: "a department's work goes to another department" });
 export type DepartmentSwitchOff = z.infer<typeof DepartmentSwitchOff>;
@@ -217,7 +219,7 @@ function joinLines(m: MemberAdd): string[] {
     m.office
       ? `In ${m.department}, they read the messages sent to the office, families' messages included.`
       : `In ${m.department}, they read the messages sent to ${m.department}.`,
-    ...(m.access ? [m.accessTaken ? COPY.add.accessTakenNote(m.person, m.department, m.access) : COPY.add.accessNote(m.person, m.department, m.access, m.isOn)] : []),
+    ...(m.access ? [accessHasTick(m.access) && m.accessTaken ? COPY.add.accessTakenNote(m.person, m.department, m.access) : COPY.add.accessNote(m.person, m.department, m.access, m.isOn)] : []),
   ];
 }
 
@@ -335,7 +337,7 @@ export const AccessSet = z.object({
   memberId: Id,
   department: Department,
   person: Person,
-  code: z.enum(["pay.manage", "health.manage"]),
+  code: Ticked,
   carries: z.boolean(),
 });
 export type AccessSet = z.infer<typeof AccessSet>;

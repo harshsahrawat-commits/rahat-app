@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-23 at 07e9da86
+verified: 2026-12-26 at 896665f
 ---
 
 # How Rahat understands a school
@@ -1097,7 +1097,8 @@ every code:
 
 - **admitting children** (`pupils.admit`, #1025): the admin admits a child,
   gives parents their sign-ins, records a child leaving, records subject
-  choices and does the admissions work, as the office does;
+  choices and does the admissions work, as everyone in the Office does
+  (Harsh, 26 December 2026; [departments](departments.md#the-office));
 - **a child's record** (#1051, migration `20261124230000`): the child's
   details and family (`pupils.details`, `pupils.family`), their place in a
   Section (`pupils.place`), their health (`health.see`, to read it, since
@@ -1149,8 +1150,9 @@ no "Another Section", and Marks stays out of the admin's
 side menu. This is what the owner chose on 5 December 2026 (audit F-151): the
 admin's "Waiting for you" and "For your information" show her own jobs, gaps in
 the school's set-up and what she should know, and a department's work only
-when she is in it. Who receives requests to the office (the Office department, which
-every admin is in) is unchanged, and a salary question goes to whoever looks
+when she is in it, or, for admissions and a child leaving, while nobody in the
+Office can act (#1826, migration `20261226120000`). Who receives requests to the office (the Office department, which
+a school's first admin is in from the start) is unchanged, and a salary question goes to whoever looks
 after salaries by their kind, an ability or a place in Finance
 (`pay_office_today()`), and to the admin only when nobody does
 (`pay_contact()`).

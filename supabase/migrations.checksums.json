@@ -281,6 +281,7 @@
     "20261223095000_notice_to_a_house_club_or_team.sql": "sha256:00dacbc3848095a149994af005b5542f668638950b7b74a45783b2134dae0bcb",
     "20261223100000_families_ask_for_a_certificate.sql": "sha256:0b016615fcd71d4b2fc157649bb515c654faaaba2328ef5bb133b9e8495c8ea4",
     "20261223110000_homework.sql": "sha256:54d879d775fadbf62f7c952dbca2afecbdc0c8b23804051d93ea10c2c5d4292f",
-    "20261223115000_leaving_and_ids_only_for_children_you_admit.sql": "sha256:583277717dfc60cb598146705014df8fff5cb360485344ba010dc0c46c39d64b"
+    "20261223115000_leaving_and_ids_only_for_children_you_admit.sql": "sha256:583277717dfc60cb598146705014df8fff5cb360485344ba010dc0c46c39d64b",
+    "20261226120000_everyone_in_the_office_admits_children.sql": "sha256:8047ce15361ea3f200898e81653db16872518021193450f7c6983fefbbfd4e13"
   }
 }

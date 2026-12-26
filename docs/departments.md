@@ -1,8 +1,8 @@
 ---
-purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
+purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance or Medical carries with its per-person untick, the Office's work that everyone in it does, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "Not received" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-26 at 4e70fee
+verified: 2026-12-26 at 896665f
 ---
 # Departments
 
@@ -52,6 +52,28 @@ the Office by themselves. Those already in it stay. So an admin hands the
 Office over by hand: while the first admin is its only member, her last day
 is refused (`department_would_be_empty`, below) until she or another admin
 puts someone else in it, a second admin included.
+
+**Everyone in the Office does all of its work.** Harsh, 26 December 2026:
+"How about we let everyone in the office department handle admissions as well
+as when a child is leaving?" Being in the Office gives "admit children"
+(`pupils.admit`) for the whole school (migration
+`20261226120000_everyone_in_the_office_admits_children.sql`). So Ms Iyer
+(office), on a kind of account that ticks nothing, admits a child, records a
+child leaving, answers a family's leaving notice and does the rest of what
+that code opens, from her first day in the Office to her last. The Office has
+no per-person untick. "Admit children" taken away on the Staff page does
+nothing while the person is in the Office, so the Staff page and the Rahat
+bar refuse to take it away then and name what does stop her: end her place in
+the Office. Someone outside the Office who admits children by their kind of
+account, or by an ability of their own, still does.
+
+**The admin is asked when nobody in the Office can act** (#1826). "Waiting for
+you" puts the Office's work to those who hold it by their own place
+(`my_own_codes()`). While nobody in the Office has a sign-in and has joined
+(`request_office_today()`), it counts "admit children" as the admin's own
+too, so a family's leaving notice always reaches somebody. Someone in the
+Office who is on leave that day still counts as able to act. An admin who is
+in the Office is asked like anyone in it.
 
 Remove on the Departments page deletes the row, and the database writes the
 removal's `department.member_removed` line in the events ledger itself, in
@@ -278,7 +300,10 @@ Each switched-on department's card says what being in it lets a person read
 The admin reads them too.", and on the Office's card "Everyone in the Office
 reads the messages sent to the office, families' messages included."
 Finance's and Medical's cards add what being in them lets a person see, and
-each member's row there has the box that unticks it for them (D5, below).
+each member's row there has the box that unticks it for them (D5, below). The
+Office's card adds "Everyone in the Office can admit children, record a child
+leaving and do the rest of the office's work for every child. To stop someone,
+end their place in it.", and its rows have no box.
 
 ### The heads-up when one is down to one person
 
@@ -558,9 +583,10 @@ fee receipts but should not see salaries" (answer (a)).
   it (`department_access_code()`; `DEPARTMENT_ACCESS` in
   `lib/school/departments.ts`, kept equal by a test): Finance "Look after
   salaries" (`pay.manage`), Medical "See and record children's health
-  information" (`health.manage`), both for the whole school. Every other
-  department, the Office and the school's own included, carries nothing
-  beyond reading its messages.
+  information" (`health.manage`), and since 26 December 2026 the Office "Admit
+  children" (`pupils.admit`), each for the whole school. Every other
+  department, the school's own included, carries nothing beyond reading its
+  messages.
 - **When it counts.** A place that covers today, in a department that is
   switched on, of someone who has joined and not left
   (`department_gives()`). A place from tomorrow gives nothing yet, and a
@@ -579,9 +605,12 @@ fee receipts but should not see salaries" (answer (a)).
   its records. Only what the department gave goes: a kind of account keeps
   granting what it grants (an Accounts clerk unticked in Finance still looks
   after salaries), and an ability the admin gave on the Staff page stays.
+  The Office has no untick ([The Office](#the-office)).
 - **Taken away still wins.** An ability the admin took away for the whole
   school on the Staff page is read first, as before, so a member whose
   "Look after salaries" was taken away there does not get it from Finance.
+  The Office's work is the one exception: a take-away of "admit children"
+  counts for nothing while the person is in the Office.
 - **The Rahat bar knows it too (#967).** Asked to "take away Tarun's
   salaries" while Tarun's place in Finance gives them, the bar proposes the
   take-away card rather than saying his kind of account doesn't give that,
@@ -849,7 +878,8 @@ admin also reads each place's days, who joins later, whose access is
 unticked, and what switching an off department on needs. Everyone else is
 told, in a department's answer and in a person's, that being in Finance or
 Medical gives its access except to anyone the admin unticks it for, without
-the names, so the bar does not say whether a particular member has it.
+the names, so the bar does not say whether a particular member has it, and
+that everyone in the Office admits children.
 
 The admin sets departments up by card, each the page's own action
 (`app/actions/setup-departments.ts`) once Approve is pressed:
