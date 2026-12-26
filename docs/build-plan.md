@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the capability plans together, lists everythi
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow, departments, the re-check layer, adapting to a school or the NextGen loader, or asking what is built next
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-12-26 at 9f28bdc1
+verified: 2026-12-26 at 5922474
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -337,10 +337,10 @@ builds, with what changed on 25 October.
   the same rule when it is built ("Let my agent work while I'm gone" today).
 - Voice, its own step after the typed bar: the microphone allowed for Rahat's
   own pages (`next.config.ts`, done in voice V2c); "Speak marks" on the test sheet (voice V3,
-  shown only where Sarvam's key is set); speaking into the bar by its microphone or a hold of
-  the key (voice V4, likewise); "Speak the register" on a Section's register
-  (voice V5, likewise); "Speak" beside the remark box, a notice's words and
-  the note beside a mark (voice V5, likewise); Sarvam's Saaras v4 and its key, checked by
+  shown only where Sarvam's key is set and its own switch `SPEAK_MARKS` is on); speaking into the bar by its
+  microphone or a hold of the key (voice V4, shown only where Sarvam's key is set); "Speak the register" on a
+  Section's register (voice V5, shown only where the key is set and its own switch `SPEAK_ATTENDANCE` is on);
+  "Speak" beside the remark box, a notice's words and the note beside a mark (voice V5, where the key is set); Sarvam's Saaras v4 and its key, checked by
   the voice trial against the two bars (decision 4a, `docs/voice.md`), English
   first and Hindi later; each person's list of names sent with each recording,
   which also carries "Rahat"; the spoken request bank (voice V6,

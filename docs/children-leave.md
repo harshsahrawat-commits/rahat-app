@@ -2,7 +2,7 @@
 purpose: Children's leave as built. A parent tells the school ahead that their child will be away, or on the day itself, and nobody approves it. The records, who tells and takes back, who reads what, the readings taken, the screens, the register and the Rahat bar
 read_when: Changing student_leaves, tell_child_leave(), give_child_leave_reason(), withdraw_child_leave(), parent_child_leaves(), section_children_on_leave(), my_tests_children_on_leave() or child_leave_i_record(), who reads a child's leave, the parent's or the school's Leave screens, the Class teacher's or a test's teacher's leave news, what the register offers on a leave day, or a Rahat bar tool that reads a child's leave
 kind: living
-verified: 2026-12-21 at da03958
+verified: 2026-12-26 at 5922474
 ---
 # Children's leave
 
@@ -263,8 +263,8 @@ as it is pressed, #121), so the 7-day window and every other rule
 of the register hold. A parent is never alerted about Approved leave, so a
 leave saved this way sends no "Aarav was marked absent today".
 
-Where the server can hear, "Speak" names the children on leave
-under its hint ("On leave, as the school was told: Aarav and Riya. Say "Aarav
+Where the server can hear and Speak on the class attendance page is switched on (`SPEAK_ATTENDANCE`), "Speak"
+names the children on leave under its hint ("On leave, as the school was told: Aarav and Riya. Say "Aarav
 on leave" to save it."). "Aarav absent" is still saved as said; the list then
 says "The school was told Aarav is on leave. Say "Aarav on leave" to change
 the mark." ([Rahat's voice](voice.md), "The spoken register").

@@ -51,6 +51,30 @@ export function heardNamesEnabled(env: Env = process.env): boolean {
   return env.HEARD_NAMES?.trim().toLowerCase() === "on" && !!env.ANTHROPIC_API_KEY?.trim();
 }
 
+/**
+ * "Speak marks" on a test's marks sheet (docs/voice.md, section 3): each mark it
+ * hears is saved at once, though nothing reaches parents until Publish. OFF
+ * until the fresh voice test has passed and the owner says to turn it on;
+ * SPEAK_MARKS=on switches it on, and only on a server that can hear (Sarvam's
+ * key). It has a switch of its own, apart from Speak on the class attendance
+ * page, so either can be on without the other (the coordinator, 26 December
+ * 2026, for the fresh voice test).
+ */
+export function speakMarksEnabled(env: Env = process.env): boolean {
+  return env.SPEAK_MARKS?.trim().toLowerCase() === "on" && !!env.SARVAM_API_KEY?.trim();
+}
+
+/**
+ * "Speak" on the class attendance page (docs/voice.md, "Speak the register"):
+ * each status it hears is saved at once and the family sees it, so a wrong one
+ * is worse than a question back. OFF until its own lines in the fresh voice test
+ * have passed and the owner says to turn it on; SPEAK_ATTENDANCE=on switches it
+ * on, and only on a server that can hear (Sarvam's key).
+ */
+export function speakAttendanceEnabled(env: Env = process.env): boolean {
+  return env.SPEAK_ATTENDANCE?.trim().toLowerCase() === "on" && !!env.SARVAM_API_KEY?.trim();
+}
+
 // Cloudflare's published test site key that always passes (Turnstile docs,
 // "Testing"). supabase/config.toml pairs it with the matching test secret.
 export const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";

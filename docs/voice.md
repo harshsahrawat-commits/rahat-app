@@ -2,7 +2,7 @@
 purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the spoken register and "Speak the register", speaking into the bar and into a box, the question about a name Rahat could not place and its test, the spoken request bank, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, the spoken register or Speak the register, the bar's microphone, a box spoken into (a remark, a notice, a mark's note), who a misheard name is taken for, or the voice trial
 kind: living
-verified: 2026-12-26 at 27476cc
+verified: 2026-12-26 at 5922474
 ---
 # Rahat's voice
 
@@ -25,6 +25,7 @@ request bank's second paid run (its first fell short; section 2), and Hindi afte
 | 14 Nov 2026 | **Sarvam only**, with the ₹400 the owner put in his Sarvam account: no ElevenLabs, Google or Microsoft, and no four-service trial. The trial checks Sarvam against the two bars instead |
 | 14 Nov 2026 | **Speech goes to Sarvam a piece at a time, cut at the teacher's pauses, through Rahat's server** (the build thread's choice; the owner can overrule it). Sarvam has no short-lived pass for a browser, so its live connection would need the key in every visitor's browser; its one-request path takes the names list for certain, needs no new package and works the same on the Mac and on Vercel. A mark still appears about a second after she says it; what is lost is seeing words appear while she is mid-sentence |
 | 22 Dec 2026 | **A misheard name is worked out from who is speaking and what they can open** (the owner, by voice: "we use things such as contextual awareness. To see what that specific user, who it is, what they have access to, and then like figure out what they were trying to say", then "build this and test it"). The coordinator set the bounds: an offer for one tap, never a silent change; never on the class attendance page; switched off. Having heard the test's results the owner chose the model the same day ("let's go with Opus 5.5"), asked at low effort as tested; it stays switched off until the owner says to turn it on (section 6) |
+| 26 Dec 2026 | **Speak marks and Speak on the class attendance page each have a switch of their own, both off** (`SPEAK_MARKS`, `SPEAK_ATTENDANCE`), so the fresh voice test can turn on one without the other: the class attendance page saves each status at once and tells the family, so a wrong status there is worse than a question back (the coordinator, after the owner chose that the readers also read attendance lines). Sarvam's key alone still gives the bar and the boxes a microphone |
 
 ## 2. The speech door and Sarvam
 
@@ -248,12 +249,16 @@ parents until Publish. "What Rahat heard" lists, newest first and eight at most,
 and what each did: a mark saved, a mark refused, "Which child is ...?" with a button for each child it could be,
 a name not on the sheet (with an offer, where section 6 is switched on), a mark taken back (the child gets back whatever the row held before), "Going in roll
 order" and the next child. In roll order the row filled next is tinted and marked "Next". Rahat never answers aloud (answer
-2a). The button shows only on a server with Sarvam's key (`speechIsOn` in `lib/speech/sarvam.ts`), so the live
-site shows nothing until voice is switched on there.
+2a). The button shows only where Speak marks is switched on: `SPEAK_MARKS=on` on a server with Sarvam's key
+(`speakMarksEnabled` in `lib/feature-flags.ts`). It has a switch of its own, apart from Speak on the class attendance
+page, so the fresh voice test can turn on one and leave the other off (the coordinator, 26 December 2026); the
+microphone in a mark's note box needs only the key, as a remark's box does. Both switches are off everywhere until the
+fresh voice test has passed for that screen and the owner says to turn it on.
 
 ## 4. The voice trial
 
-Before voice is switched on for schools (Sarvam's key set on the live site), the trial checks Sarvam against the
+Before voice is switched on for schools (Sarvam's key set on the live site, and `SPEAK_MARKS` or `SPEAK_ATTENDANCE` for
+the screen that passed), the trial checks Sarvam against the
 two bars set on 30 October 2026: on
 the mark lists, **at least 95 in 100 marks land on the child named without Rahat asking**, and **never a mark on
 the wrong child**.
@@ -336,7 +341,9 @@ writes inside a name does not split it ("Sharma, Priya" is one child), and a nam
 waits for its status in the next (`leftover`).
 
 **Speak the register** (the voice plan's V5; `app/[school]/sections/[sectionId]/attendance/SpeakRegister.tsx`,
-`lib/speech/speak-register.ts`). Where the server can hear (`speechIsOn`), the register has "Speak"
+`lib/speech/speak-register.ts`). Where Speak on the class attendance page is switched on (`SPEAK_ATTENDANCE=on` on a
+server with Sarvam's key, `speakAttendanceEnabled` in `lib/feature-flags.ts`; off everywhere until its own lines in the
+fresh voice test have passed), the register has "Speak"
 above its rows. Each piece the teacher says is read over the rows with the reader above, a name left at the end of
 one piece is joined to the next (words left over that name no child and hold no roll number are dropped when the
 next piece names one; a name left hanging when she stops is not joined to what she says after pressing again), and

@@ -24,7 +24,7 @@
  * from what the teacher says (SpeakMarks.tsx). A spoken mark is saved exactly
  * as a typed one, shown at once and put back if refused; in roll order the
  * row it fills next is highlighted. It shows only where the server can hear
- * (Sarvam's key is set), so the live site shows nothing until voice is on.
+ * (Sarvam's key is set) and its own switch SPEAK_MARKS is on, both off live.
  *
  * KEEPING THE KEYBOARD'S PLACE (#121): a button that is saving ignores presses
  * (aria-disabled) instead of being disabled.
@@ -51,8 +51,10 @@ type Props = {
   slug: string;
   /** The school's id, which the speech route checks the teacher belongs to. */
   schoolId: string;
-  /** This server can hear (Sarvam's key is set): only then is "Speak marks" shown. */
+  /** This server can hear (Sarvam's key is set): only then has a mark's note box a microphone, as a remark's has. */
   voiceOn: boolean;
+  /** "Speak marks" is switched on (SPEAK_MARKS, which needs Sarvam's key too): only then is it shown. */
+  speakMarks: boolean;
   /** Whether a spoken name that fits no child is asked about (HEARD_NAMES). */
   asksNames: boolean;
   testId: string;
@@ -71,7 +73,7 @@ type Props = {
   rows: SheetRow[];
 };
 
-export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, maxMarks, state, mine, sharedBefore, everPublished, testName, afterDelete, rows: initial }: Props) {
+export default function TestSheet({ slug, schoolId, voiceOn, speakMarks, asksNames, testId, maxMarks, state, mine, sharedBefore, everPublished, testName, afterDelete, rows: initial }: Props) {
   const [rows, setRowsState] = useState(initial);
   // The rows as they stand this moment: spoken marks can arrive two at once, before React draws the first.
   const rowsNow = useRef(initial);
@@ -189,7 +191,7 @@ export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, 
       ) : null}
       {!editable && state !== "working" ? <p className="mt-4 text-muted text-[15px]">{mine ? COPY.test.frozen : COPY.test.readOnly}</p> : null}
 
-      {voiceOn && editable && rows.length > 0 ? (
+      {speakMarks && editable && rows.length > 0 ? (
         <SpeakMarks schoolId={schoolId} asksAbout={asksNames ? testId : null} rows={rows} currentRows={currentRows} maxMarks={maxMarks} save={saveSpoken} onNext={setNext} />
       ) : null}
 

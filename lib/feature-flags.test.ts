@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { heardNamesEnabled, phoneSignInEnabled, robotCheckSiteKey, signInOpen, TEAM_SIGN_IN, TURNSTILE_TEST_SITE_KEY } from "./feature-flags";
+import { heardNamesEnabled, phoneSignInEnabled, robotCheckSiteKey, signInOpen, speakAttendanceEnabled, speakMarksEnabled, TEAM_SIGN_IN, TURNSTILE_TEST_SITE_KEY } from "./feature-flags";
 
 describe("signInOpen", () => {
   const HOSTED = "https://buyjohsdepphcghazcdj.supabase.co";
@@ -42,6 +42,31 @@ describe("heardNamesEnabled", () => {
     for (const value of [undefined, "", "off", "true", "1"]) expect(heardNamesEnabled({ HEARD_NAMES: value, ANTHROPIC_API_KEY: "k" }), String(value)).toBe(false);
     expect(heardNamesEnabled({ HEARD_NAMES: "on" })).toBe(false);
     expect(heardNamesEnabled({ HEARD_NAMES: " On ", ANTHROPIC_API_KEY: "k" })).toBe(true);
+  });
+});
+
+describe("Speak marks and Speak on the class attendance page", () => {
+  // Each has its own switch, both off, so the fresh voice test can switch on one without the other (the coordinator,
+  // 26 December 2026): the class attendance page saves each status at once and tells the family.
+  it("Speak marks is off until SPEAK_MARKS says on, and stays off without Sarvam's key", () => {
+    for (const value of [undefined, "", "off", "true", "1", "yes"]) expect(speakMarksEnabled({ SPEAK_MARKS: value, SARVAM_API_KEY: "k" }), String(value)).toBe(false);
+    expect(speakMarksEnabled({ SPEAK_MARKS: "on" })).toBe(false);
+    expect(speakMarksEnabled({ SPEAK_MARKS: "on", SARVAM_API_KEY: "  " })).toBe(false);
+    expect(speakMarksEnabled({ SPEAK_MARKS: " On ", SARVAM_API_KEY: "k" })).toBe(true);
+  });
+
+  it("Speak on the class attendance page is off until SPEAK_ATTENDANCE says on, and stays off without Sarvam's key", () => {
+    for (const value of [undefined, "", "off", "true", "1", "yes"]) expect(speakAttendanceEnabled({ SPEAK_ATTENDANCE: value, SARVAM_API_KEY: "k" }), String(value)).toBe(false);
+    expect(speakAttendanceEnabled({ SPEAK_ATTENDANCE: "on" })).toBe(false);
+    expect(speakAttendanceEnabled({ SPEAK_ATTENDANCE: "on", SARVAM_API_KEY: "  " })).toBe(false);
+    expect(speakAttendanceEnabled({ SPEAK_ATTENDANCE: " On ", SARVAM_API_KEY: "k" })).toBe(true);
+  });
+
+  it("switching one on leaves the other off, and Sarvam's key alone switches on neither", () => {
+    expect(speakAttendanceEnabled({ SPEAK_MARKS: "on", SARVAM_API_KEY: "k" })).toBe(false);
+    expect(speakMarksEnabled({ SPEAK_ATTENDANCE: "on", SARVAM_API_KEY: "k" })).toBe(false);
+    expect(speakMarksEnabled({ SARVAM_API_KEY: "k" })).toBe(false);
+    expect(speakAttendanceEnabled({ SARVAM_API_KEY: "k" })).toBe(false);
   });
 });
 

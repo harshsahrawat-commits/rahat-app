@@ -37,6 +37,7 @@ const draw = (rows = ROWS) =>
         slug: "dev-school",
         schoolId: "school-1",
         voiceOn: true,
+        speakMarks: true,
         asksNames: true,
         testId: "test-7",
         maxMarks: 50,

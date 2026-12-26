@@ -15,7 +15,7 @@
  * focus to the top of the page; closing a note sends the focus back to the
  * button that opened it.
  *
- * SPEAKING IT (voice V5, SpeakRegister.tsx). Where the server can hear,
+ * SPEAKING IT (voice V5). Where the server can hear and SPEAK_ATTENDANCE is on,
  * "Speak the register" sits above the rows, and a spoken status is saved
  * through the same `save` a tap uses. One child's saves run one after
  * another, so "Riya absent, no, present" reaches the database in the order
@@ -84,7 +84,7 @@ type Props = {
   /** The signed-in teacher, shown as the marker of what they tap. */
   myName: string;
   rows: RegisterRow[];
-  /** The school's id, for the Speak control, where the server can hear (speechIsOn); null shows no Speak control. */
+  /** The school's id, for the Speak control, where Speak on this page is switched on (SPEAK_ATTENDANCE); null shows no Speak control. */
   voiceSchoolId: string | null;
 };
 
