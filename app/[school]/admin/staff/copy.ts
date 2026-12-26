@@ -174,7 +174,7 @@ export function staffCopy(t: Terms) {
           arrangement_in_charge: `They arrange substitutions for the teachers of these ${t.Classes}.`,
           leave_approver: `They approve the leave of the staff who work in these ${t.Classes}.`,
           timetable_in_charge: `They enter the timetable of these ${t.Classes}.`,
-          section_allotment: `They place the children of these ${t.Classes} in their ${t.Sections}.`,
+          section_allotment: `They place the children of these ${t.Classes} in their ${t.Sections}, and see the published marks of the children coming up to them for next year.`,
         })[code] ?? `The ${t.Classes} this responsibility is for.`,
       wholeSchool: "The whole school",
       someClasses: `Some ${t.Classes}`,
