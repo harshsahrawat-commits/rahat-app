@@ -194,11 +194,12 @@ Harsh, 22 December 2026). `leave_year_start()` and `leave_year_end()` take
 the rule in force on a day, and a year never runs past the day the next rule
 begins. Every member of staff reads the rules; only `set_leave_year()` writes
 them, for the admin alone (`leave_not_yours`), recording `leave_year.set`.
-A month still waiting follows a session recorded or re-dated afterwards to begin
-less than six months before its day: the change then holds from that session's
-first day, one short year, with the days already saved for the year that waited
-(the trigger `leave_year_change_follows_session`), so no leave year is a few
-days long with a full year's days.
+A month still waiting follows a session recorded or re-dated afterwards that
+leaves less than six months between the start of the sessions' own year and the
+waiting day: the change then holds from that year's first day, one short year,
+and the days saved stay with the leave year that holds the day that waited (the
+trigger `leave_year_change_follows_session`). A year that had already begun when
+the change was made is never moved, and renaming a session moves nothing.
 
 - **Before any leave is counted** (no leave, other than withdrawn,
   declined or cancelled, ending on or after the current year's start or the

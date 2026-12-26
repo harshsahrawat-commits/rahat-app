@@ -270,6 +270,6 @@
     "20261222230000_fee_certificate_for_income_tax.sql": "sha256:d119fc7a09dfc5a11d20abac81b33e4301249f45cf18c4a31d33c7825cbddf57",
     "20261223010000_fit_my_school.sql": "sha256:5b73ab94a3e9493373cc9ecb1d04a4df5ec0bd9d9c30b334233c5b16ef4956f0",
     "20261223020000_only_the_admin_sets_the_ways_to_pay.sql": "sha256:930553c6330c46540facf6aeadaa9d56ae46bdf780026be3dc660a71a5913a72",
-    "20261225160000_leave_years_follow_each_schools_own_session_dates.sql": "sha256:7167fe2bc9d9056cdf0f1b38fe8e0bea92b338f014bb65768668d23142664362"
+    "20261225160000_leave_years_follow_each_schools_own_session_dates.sql": "sha256:9aee40153ee4aa3b6307e5b003e33203488e1dcf958a4a946efe3ffa4f0ddfc2"
   }
 }

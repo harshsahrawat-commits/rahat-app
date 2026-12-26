@@ -39271,52 +39271,177 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // The school's one session is dated by days from today in India, its other sessions aside (the guards on
+    // moving a session are not what is tested), and Mrs Sharma's (teacher) year so far is counted.
+    const waitingChange = async (firstIn: number, lastIn: number) => {
+      const p = await people();
+      const today = await todayIs();
+      const first = addDays(today, firstIn);
+      await client.query("set local session_replication_role = replica");
+      await client.query("update academic_sessions set starts_on = $2, ends_on = $3 where school_id = $1 and id = $4", [S1, first, addDays(today, lastIn), s.sess1]);
+      await client.query("delete from academic_sessions where school_id = $1 and id <> $2", [S1, s.sess1]);
+      await client.query("delete from session_terms where school_id = $1", [S1]);
+      await client.query("set local session_replication_role = origin");
+      const casual = one(await client.query<{ id: string }>("select id from leave_types where school_id = $1 and built_in_key = 'casual'", [S1])).id;
+      const save = (year: string) =>
+        client.query("insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, taken_before, updated_by) values ($1, $2, $3, $4, 1, $5)", [S1, p.tpri, casual, year, p.adm]);
+      await save(first);
+      const sql = async (q: string, v: string) => one(await client.query<{ d: string }>(q, [v])).d;
+      return {
+        p,
+        today,
+        first,
+        save,
+        plus: (day: string, span: string) => sql(`select ($1::date + interval '${span}')::date::text as d`, day),
+        waiting: async () => one(await client.query<{ d: string }>("select max(from_day)::text as d from leave_year_rules where school_id = $1", [S1])).d,
+        record: async (from: string, to: string) =>
+          insId("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, $2, $3, $4) returning id", [S1, from, from, to]),
+        saved: async () => (await client.query<{ d: string }>("select year_starts_on::text as d from leave_staff_days where staff_id = $1 order by 1", [p.tpri])).rows.map((r) => r.d),
+      };
+    };
+    const month = (day: string) => Number(day.slice(5, 7));
+    const undone = async (body: () => Promise<void>) => {
+      await client.query("savepoint undone");
+      await body();
+      await client.query("rollback to savepoint undone");
+    };
+
     // The next session is recorded after the leave year's month is changed, a few days before the day the change waits for (#1940).
     it("a next session recorded shortly before the day a changed leave year waits for moves the change to its first day, so no leave year is a few days long with a full year's days", async () => {
       await inTx(async (as) => {
-        const p = await people();
-        const d = one(
-          await client.query<{ first: string; last: string; waits: string; next: string; half: string; after: string; month: number }>(
-            `with t as (select (now() at time zone 'Asia/Kolkata')::date - 200 as first),
-                  w as (select first, (first + interval '1 year')::date as waits from t)
-             select first::text, (first + 170)::text as last, waits::text, (waits - 9)::text as next,
-                    (waits - interval '6 months')::date::text as half, (waits + 300)::text as after,
-                    extract(month from waits + interval '7 months')::int as month from w`,
-          ),
-        );
-        // The school's one session is dated round today, its other records aside (the guards on moving a session are not what is tested).
-        await client.query("set local session_replication_role = replica");
-        await client.query("update academic_sessions set starts_on = $2, ends_on = $3 where school_id = $1 and id = $4", [S1, d.first, d.last, s.sess1]);
-        await client.query("delete from academic_sessions where school_id = $1 and id <> $2", [S1, s.sess1]);
-        await client.query("set local session_replication_role = origin");
-        const casual = one(await client.query<{ id: string }>("select id from leave_types where school_id = $1 and built_in_key = 'casual'", [S1])).id;
-        const save = (year: string) =>
-          client.query("insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, taken_before, updated_by) values ($1, $2, $3, $4, 1, $5)", [S1, p.tpri, casual, year, p.adm]);
-        // Leave is already counted this year, so the change waits for the next one.
-        await save(d.first);
+        const c = await waitingChange(-200, -30);
+        const waits = await c.plus(c.first, "1 year");
+        const next = addDays(waits, -9);
+        const half = await c.plus(waits, "-6 months");
+        const after = addDays(waits, 300);
         await as(ADM);
-        expect(await setYear(d.month)).toBe(d.waits);
+        expect(await setYear(month(await c.plus(waits, "7 months")))).toBe(waits);
         await as(null);
-        await save(d.waits);
-        const waiting = async () => one(await client.query<{ d: string }>("select from_day::text as d from leave_year_rules where school_id = $1", [S1])).d;
-        const record = async (from: string) =>
-          client.query("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, $2, $3::date, $4)", [S1, from, from, d.after]);
+        await c.save(waits);
         // Six months or more before that day, the session's own stretch is a leave year of its own.
-        await client.query("savepoint six");
-        await record(d.half);
-        expect(await waiting()).toBe(d.waits);
-        await client.query("rollback to savepoint six");
-        await record(d.next);
-        expect(await waiting()).toBe(d.next);
+        await undone(async () => {
+          await c.record(half, after);
+          expect(await c.waiting()).toBe(waits);
+        });
+        // A first day corrected to shortly before the day moves the change as a new session does.
+        await undone(async () => {
+          const id = await c.record(half, after);
+          await client.query("update academic_sessions set starts_on = $2 where id = $1", [id, next]);
+          expect(await c.waiting()).toBe(next);
+        });
+        // A change that waits behind another month's rule is not moved: the years before it are not the sessions'.
+        await undone(async () => {
+          await client.query("insert into leave_year_rules (school_id, from_day, starts_month, set_by) values ($1, $2, $3, $4)", [S1, c.first, month(c.first), c.p.adm]);
+          await c.record(next, after);
+          expect(await c.waiting()).toBe(waits);
+        });
+        // A change that has already begun stays where it is.
+        await undone(async () => {
+          await client.query("update leave_year_rules set from_day = $2, set_at = now() - interval '100 days' where school_id = $1", [S1, addDays(c.today, -5)]);
+          await c.record(addDays(c.today, -14), after);
+          expect(await c.waiting()).toBe(addDays(c.today, -5));
+        });
+        await c.record(next, after);
+        expect(await c.waiting()).toBe(next);
         await as(TPRI);
-        const short = (await keptOn(p.tpri, d.next)).find((r) => r.key === "casual");
-        expect(short?.starts).toBe(d.next);
+        const short = (await keptOn(c.p.tpri, next)).find((r) => r.key === "casual");
+        expect(short?.starts).toBe(next);
         expect(short?.allowed).toBeLessThan(12);
-        expect((await keptOn(p.tpri, d.waits)).find((r) => r.key === "casual")).toEqual(short);
+        expect((await keptOn(c.p.tpri, waits)).find((r) => r.key === "casual")).toEqual(short);
         await as(null);
         // The days saved for the year that waited go with it.
-        const saved = (await client.query<{ d: string }>("select year_starts_on::text as d from leave_staff_days where staff_id = $1 order by 1", [p.tpri])).rows.map((r) => r.d);
-        expect(saved).toEqual([d.first, d.next]);
+        expect(await c.saved()).toEqual([c.first, next]);
+      });
+    });
+
+    it("a change that waits a year further on still follows the session's own year, so no leave year of a few days is left before it", async () => {
+      await inTx(async (as) => {
+        const c = await waitingChange(-200, -30);
+        const later = await c.plus(c.first, "1 year");
+        await c.save(later);
+        const waits = await c.plus(c.first, "2 years");
+        await as(ADM);
+        expect(await setYear(month(await c.plus(waits, "7 months")))).toBe(waits);
+        await as(null);
+        // Six months of the session's own year before the day is a leave year of its own.
+        await undone(async () => {
+          const half = await c.plus(await c.plus(waits, "-6 months"), "-1 year");
+          await c.record(half, addDays(half, 300));
+          expect(await c.waiting()).toBe(waits);
+        });
+        const next = addDays(later, -9);
+        await c.record(next, addDays(next, 300));
+        expect(await c.waiting()).toBe(await c.plus(next, "1 year"));
+      });
+    });
+
+    it("days Mrs Sharma (teacher) has saved for the year that waited stay with the leave year that holds that day, not with a stretch of four days before it", async () => {
+      await inTx(async (as) => {
+        const c = await waitingChange(-200, -30);
+        const waits = await c.plus(c.first, "1 year");
+        const monthStart = `${waits.slice(0, 7)}-01`;
+        await as(ADM);
+        expect(await setYear(month(monthStart))).toBe(waits);
+        await as(null);
+        await c.save(waits);
+        const next = addDays(monthStart, -4);
+        await c.record(next, addDays(next, 300));
+        expect(await c.waiting()).toBe(next);
+        expect(await c.saved()).toEqual([c.first, monthStart]);
+      });
+    });
+
+    it("saving the session the school is in, renamed or re-dated, or adding one far ahead, never cuts the leave year already being counted", async () => {
+      await inTx(async (as) => {
+        // A part year: this session began two months ago and the next begins in three.
+        const c = await waitingChange(-60, 89);
+        const next = addDays(c.today, 90);
+        await c.record(next, addDays(next, 300));
+        await as(ADM);
+        expect(await setYear(month(await c.plus(next, "7 months")))).toBe(next);
+        await as(null);
+        await client.query("update academic_sessions set name = 'This year', starts_on = starts_on, ends_on = ends_on where id = $1", [s.sess1]);
+        expect(await c.waiting()).toBe(next);
+        await client.query("update academic_sessions set starts_on = starts_on - 1 where id = $1", [s.sess1]);
+        expect(await c.waiting()).toBe(next);
+        await c.record(addDays(next, 700), addDays(next, 900));
+        expect(await c.waiting()).toBe(next);
+      });
+    });
+
+    it("renaming a coming part-year session, or adding a session far ahead, leaves a change that waits for that year's end where it is", async () => {
+      await inTx(async (as) => {
+        const c = await waitingChange(-200, -30);
+        // The next session and the one after it, five months apart, both recorded before the month is changed.
+        const next = addDays(c.today, 90);
+        const after = await c.plus(next, "5 months");
+        const part = await c.record(next, addDays(next, 100));
+        await c.record(after, addDays(after, 300));
+        await c.save(next);
+        await as(ADM);
+        expect(await setYear(month(await c.plus(after, "7 months")))).toBe(after);
+        await as(null);
+        await client.query("update academic_sessions set name = 'Part year', starts_on = starts_on, ends_on = ends_on where id = $1", [part]);
+        expect(await c.waiting()).toBe(after);
+        await c.record(addDays(after, 700), addDays(after, 900));
+        expect(await c.waiting()).toBe(after);
+      });
+    });
+
+    it("an end date moved so that a few days are left before a waiting change moves the change too", async () => {
+      await inTx(async (as) => {
+        const c = await waitingChange(-200, -30);
+        const later = await c.plus(c.first, "1 year");
+        await c.save(later);
+        const waits = await c.plus(c.first, "2 years");
+        await as(ADM);
+        expect(await setYear(month(await c.plus(waits, "7 months")))).toBe(waits);
+        await as(null);
+        const next = addDays(later, -190);
+        const id = await c.record(next, addDays(next, 300));
+        expect(await c.waiting()).toBe(waits);
+        await client.query("update academic_sessions set ends_on = $2 where id = $1", [id, addDays(waits, -6)]);
+        expect(await c.waiting()).toBe(addDays(waits, -5));
       });
     });
 
