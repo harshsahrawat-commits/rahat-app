@@ -15432,9 +15432,11 @@ export type Database = {
           entered_via: string | null
           father_name: string | null
           full_name: string
+          gender: string | null
           id: string
           mother_name: string | null
           school_id: string
+          social_category: string | null
           source: string | null
           updated_at: string
           verified_at: string | null
@@ -15450,9 +15452,11 @@ export type Database = {
           entered_via?: string | null
           father_name?: string | null
           full_name: string
+          gender?: string | null
           id?: string
           mother_name?: string | null
           school_id: string
+          social_category?: string | null
           source?: string | null
           updated_at?: string
           verified_at?: string | null
@@ -15468,9 +15472,11 @@ export type Database = {
           entered_via?: string | null
           father_name?: string | null
           full_name?: string
+          gender?: string | null
           id?: string
           mother_name?: string | null
           school_id?: string
+          social_category?: string | null
           source?: string | null
           updated_at?: string
           verified_at?: string | null
@@ -17251,9 +17257,12 @@ export type Database = {
           address: string | null
           date_of_birth: string | null
           father_name: string | null
+          gender: string | null
           mother_name: string | null
           sees_details: boolean
           sees_family: boolean
+          sees_gender_and_category: boolean
+          social_category: string | null
           student_id: string
         }[]
       }

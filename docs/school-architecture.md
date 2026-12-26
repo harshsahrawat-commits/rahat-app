@@ -2042,6 +2042,18 @@ The owner's decisions:
   is taken back with nothing on its way, and what the family confirmed before
   stands again (`certificate_ask_counts()`). It never sets aside what the family confirmed
   for CBSE on Board registration (`family_confirm_state()`).
+  Since migration `20261225070000` a child's record also holds his gender
+  (`students.gender`: girl, boy or transgender, the admission form's words)
+  and his category (`students.social_category`: General, SC, ST, OBC or EWS, the list in
+  CBSE's notice of 7 December 2026; UDISE+ asks about EWS apart), which both
+  forms need. Both are empty until his family gives them, and
+  only his family changes them, through `family_change_detail()`. The family,
+  the admin and whoever holds `pupils.admit` for him read them, his Class
+  teacher and other staff do not, though they may read his date of birth: a
+  category is a person's caste, and only whoever fills the forms needs it.
+  `child_record()`, `child_detail_changes()` and `child_detail_checks()` keep
+  to that, and `board_registration()` gives both to the office. The screens
+  come with the app's next change.
   The Students page counts who has not confirmed in each Section that person
   admits children for, names them with "Names", and has one "Ask families" for
   all families, a Class or a Section (`app/[school]/students/confirmation.ts`).

@@ -17130,6 +17130,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           type Kid = {
             id: string; name: string; admission_no: string | null; sees_details: boolean; date_of_birth: string | null;
             sees_family: boolean; father_name: string | null; mother_name: string | null; apaar_id: string | null;
+            gender: string | null; social_category: string | null;
             form: { name: string; date_of_birth: string | null; apaar_id: string | null; apaar_declined: boolean } | null;
             asked: Record<string, string>; leaves_on: string | null; on_rahat: boolean; needed_since: string | null; confirmed_at: string | null; confirmed_by_name: string | null; confirmed_by_relation: string | null;
           };
@@ -17328,6 +17329,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             });
           });
 
+          it("Meera Nair picks Rohan's gender and category and Mrs Iyer reads both on Board registration; Tara's are empty until her family gives them, and an ask about either shows as asked (20261225070000)", async () => {
+            await inTx(async (as) => {
+              const { rohan, tara } = await nineB();
+              await client.query(
+                "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)",
+                [S1, rohan, s.gdnS1, GPAR],
+              );
+              const kid = async (id: string) => (await page())[0].children.find((c) => c.id === id)!;
+              await as(OFF);
+              expect(await kid(rohan)).toMatchObject({ gender: null, social_category: null, asked: {} });
+              await client.query("select ask_family_to_check($1, 'gender', null)", [rohan]);
+              await client.query("select ask_family_to_check($1, 'social_category', 'For CBSE')", [rohan]);
+              expect(Object.keys((await kid(rohan)).asked).sort()).toEqual(["gender", "social_category"]);
+              await as(GPAR);
+              await change(rohan, "gender", "boy", s.gdnS1);
+              await change(rohan, "social_category", "obc", s.gdnS1);
+              await as(OFF);
+              expect(await kid(rohan)).toMatchObject({ gender: "boy", social_category: "obc", asked: {} });
+              expect(await kid(tara)).toMatchObject({ gender: null, social_category: null });
+            });
+          });
+
           it("A child whose last day comes by the last day Rahat asks is on the page with that day, and is the one Rahat does not ask for CBSE; a day after it, or one that passed with nothing recorded, says nothing", async () => {
             await inTx(async (as) => {
               const { rohan, tara, dev } = await nineB();
@@ -17376,6 +17399,153 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               expect([row.asks_from, row.asks_until]).toEqual([`${year}-09-01`, `${year}-10-31`]);
               expect(row.children.map((c) => c.name)).toEqual(["Dev Rao"]);
             });
+          });
+        });
+      });
+
+      describe("a child's gender and category are the family's to give and change, as CBSE and UDISE+ ask for them; the office and the admin read them, other staff do not (20261225070000)", () => {
+        type Kept = { gender: string | null; social_category: string | null; sees_gender_and_category: boolean };
+        const keptOf = (student: string) => rowOf<Kept>("select gender, social_category, sees_gender_and_category from child_record($1)", [student]);
+        const checksOf = async (student: string) =>
+          (await client.query<{ field: string }>("select field from child_detail_checks($1)", [student])).rows.map((c) => c.field).sort();
+        /** Gives a member of staff exactly these of the three abilities that open a child's record, for the whole school. */
+        const holds = async (user: string, abilities: string[]) => {
+          for (const code of ["pupils.details", "pupils.family", "pupils.admit"]) {
+            await client.query("delete from staff_abilities where code = $2 and staff_id = (select id from staff where user_id = $1 and school_id = $3)", [user, code, S1]);
+            await client.query(
+              "insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, (select id from staff where user_id = $2 and school_id = $1), $3, $4, 'school', '2026-04-01')",
+              [S1, user, code, abilities.includes(code)],
+            );
+          }
+        };
+
+        it("Sunita Mehta (mother) picks Kabir's gender and category on the family's page; the office and the admin read both on his record with her name beside the change, and his sister's record stays empty", async () => {
+          await inTx(async (as) => {
+            const mother = await family();
+            await as(GPAR);
+            expect(await keptOf(s.stuPriA)).toEqual({ gender: null, social_category: null, sees_gender_and_category: true });
+            await change(s.stuPriA, "gender", "boy", mother);
+            await change(s.stuPriA, "social_category", "general", mother);
+            await change(s.stuPriA, "social_category", "obc", mother);
+            for (const uid of [GPAR, OFF, ADM]) {
+              await as(uid);
+              expect(await keptOf(s.stuPriA), uid).toEqual({ gender: "boy", social_category: "obc", sees_gender_and_category: true });
+              expect((await linesOf(s.stuPriA)).map((l) => [l.field, l.old_value, l.new_value, l.changed_by_name, l.changed_by_relation]), uid).toEqual([
+                ["social_category", "general", "obc", "Sunita Mehta", "mother"],
+                ["social_category", null, "general", "Sunita Mehta", "mother"],
+                ["gender", null, "boy", "Sunita Mehta", "mother"],
+              ]);
+              expect(await keptOf(s.stuPriB), uid).toMatchObject({ gender: null, social_category: null });
+            }
+          });
+        });
+
+        it("The same choice again records nothing, and Sunita can take Kabir's category away by leaving it blank", async () => {
+          await inTx(async (as) => {
+            const mother = await family();
+            await as(GPAR);
+            await change(s.stuPriA, "social_category", "sc", mother);
+            await change(s.stuPriA, "social_category", " sc ", mother);
+            expect(await linesOf(s.stuPriA)).toHaveLength(1);
+            await change(s.stuPriA, "social_category", "", mother);
+            expect((await keptOf(s.stuPriA)).social_category).toBeNull();
+            expect((await linesOf(s.stuPriA))[0]).toMatchObject({ field: "social_category", old_value: "sc", new_value: null });
+          });
+        });
+
+        it("Only Girl, Boy or Transgender, and General, SC, ST, OBC or EWS, can be saved, by the family or by anything else", async () => {
+          await inTx(async (as) => {
+            const mother = await family();
+            await as(GPAR);
+            for (const [field, wrong] of [["gender", "male"], ["gender", "sc"], ["social_category", "other"], ["social_category", "girl"]] as const) {
+              const refused = await attempt("select family_change_detail($1, $2, $3, $4, null)", [s.stuPriA, field, wrong, mother]);
+              expect([refused?.code, refused?.hint], `${field} ${wrong}`).toEqual(["22023", field]);
+            }
+            for (const right of ["girl", "boy", "transgender"]) await change(s.stuPriA, "gender", right, mother);
+            // CBSE's own list, "General/SC/ST/OBC/EWS" (its notice of 7 December 2026).
+            for (const right of ["general", "sc", "st", "obc", "ews"]) await change(s.stuPriA, "social_category", right, mother);
+            expect(await keptOf(s.stuPriA)).toMatchObject({ gender: "transgender", social_category: "ews" });
+            await as(null);
+            expect((await attempt("update students set gender = 'male' where id = $1", [s.stuPriA]))?.code).toBe("23514");
+            expect((await attempt("update students set social_category = 'other' where id = $1", [s.stuPriA]))?.code).toBe("23514");
+          });
+        });
+
+        it("The office and the admin cannot change Kabir's gender or category, nor write either on a new child's row, and nobody signed in reads either from the list of children", async () => {
+          await inTx(async (as) => {
+            const mother = await family();
+            for (const uid of [OFF, ADM, TPRI, GPAR]) {
+              await as(uid);
+              for (const [column, value] of [["gender", "girl"], ["social_category", "st"]] as const) {
+                expect((await attempt(`update students set ${column} = '${value}' where id = $1`, [s.stuPriA]))?.message, `${uid} ${column}`).toMatch(/permission denied for table students/i);
+                expect((await attempt(`select ${column} from students where id = $1`, [s.stuPriA]))?.message, `${uid} ${column}`).toMatch(/permission denied for table students/i);
+                if (uid !== GPAR) {
+                  expect((await attempt("select family_change_detail($1, $2, $3, $4, null)", [s.stuPriA, column, value, mother]))?.code, `${uid} ${column}`).toBe("42501");
+                  expect((await attempt(`insert into students (school_id, full_name, ${column}) values ($1, 'Asha Child', '${value}')`, [S1]))?.message, `${uid} ${column}`).toMatch(/permission denied for table students/i);
+                }
+              }
+              // Who admits children still adds a child's row with everything else on it.
+              if (uid === OFF || uid === ADM) {
+                expect(await attempt("insert into students (school_id, full_name, admission_no, date_of_birth, father_name, mother_name) values ($1, 'Asha Child', $2, '2014-01-01', 'Arun Child', 'Mira Child')", [S1, `NEW-${uid.slice(-4)}`])).toBeNull();
+              }
+            }
+          });
+        });
+
+        it("A teacher who reads Kabir's date of birth and his parents' names, but does not admit children, reads neither his gender nor his category, no line of their changes and no check of them; who admits children reads all of it", async () => {
+          await inTx(async (as) => {
+            const mother = await family();
+            await holds(TSEC, ["pupils.details", "pupils.family"]);
+            await as(GPAR);
+            await change(s.stuPriA, "gender", "boy", mother);
+            await change(s.stuPriA, "social_category", "sc", mother);
+            await change(s.stuPriA, "mother_name", "Sunita Mehta", mother);
+            await as(OFF);
+            for (const field of ["gender", "social_category", "date_of_birth"]) {
+              await client.query("select ask_family_to_check($1, $2, null)", [s.stuPriA, field]);
+            }
+            await as(TSEC);
+            expect(await rowOf("select sees_details, sees_family, sees_gender_and_category, gender, social_category from child_record($1)", [s.stuPriA])).toEqual({
+              sees_details: true, sees_family: true, sees_gender_and_category: false, gender: null, social_category: null,
+            });
+            expect((await linesOf(s.stuPriA)).map((l) => l.field)).toEqual(["mother_name"]);
+            expect(await checksOf(s.stuPriA)).toEqual(["date_of_birth"]);
+            await as(null);
+            await holds(TSEC, ["pupils.admit"]);
+            await as(TSEC);
+            expect(await rowOf("select sees_details, sees_family, sees_gender_and_category, gender, social_category from child_record($1)", [s.stuPriA])).toEqual({
+              sees_details: false, sees_family: false, sees_gender_and_category: true, gender: "boy", social_category: "sc",
+            });
+            expect((await linesOf(s.stuPriA)).map((l) => l.field)).toEqual(["social_category", "gender"]);
+            expect(await checksOf(s.stuPriA)).toEqual(["date_of_birth", "gender", "social_category"]);
+          });
+        });
+
+        it("Mrs Gupta (office) asks Kabir's family to check his category; it stays open until Sunita changes it or confirms his details", async () => {
+          await inTx(async (as) => {
+            const mother = await family();
+            await as(OFF);
+            await client.query("select ask_family_to_check($1, 'social_category', 'His certificate says OBC')", [s.stuPriA]);
+            await client.query("select ask_family_to_check($1, 'gender', null)", [s.stuPriA]);
+            await as(GPAR);
+            expect(await checksOf(s.stuPriA)).toEqual(["gender", "social_category"]);
+            await change(s.stuPriA, "social_category", "obc", mother);
+            expect(await checksOf(s.stuPriA)).toEqual(["gender"]);
+            await client.query("select family_confirm_details($1, $2, (select max(asked_at) from child_detail_checks($1)))", [s.stuPriA, mother]);
+            expect(await checksOf(s.stuPriA)).toEqual([]);
+          });
+        });
+
+        it("A family's change of gender or category puts no line on anyone's home page", async () => {
+          await inTx(async (as) => {
+            const mother = await family();
+            await as(GPAR);
+            await change(s.stuPriA, "gender", "boy", mother);
+            await change(s.stuPriA, "social_category", "st", mother);
+            for (const uid of [OFF, ADM, TPRI]) {
+              await as(uid);
+              expect((await client.query("select 1 from family_changes_to_tell_me(now() - interval '1 day')")).rowCount, uid).toBe(0);
+            }
           });
         });
       });

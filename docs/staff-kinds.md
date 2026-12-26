@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-26 at 27476cc0
+verified: 2026-12-26 at 62c64c89
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -290,7 +290,9 @@ child's confirmed parent), and the parents' and guardians' contacts through
 Since migration `20261222110000` `child_record` also gives the child's Aadhaar and the
 family's address with his date of birth (both personal details), `child_family_contacts` each parent's PAN
 and blood group and answers the child's confirmed parent too, and `child_detail_changes(child)`
-lists what the family changed, each line by the same rule as its detail. A
+lists what the family changed, each line by the same rule as its detail. Since migration
+`20261225070000` `child_record` also gives the child's gender and category (General, SC, ST,
+OBC or EWS), only to the family, the admin and whoever holds `pupils.admit` for him. A
 child's page shows personal details, family and health by those answers; the attendance
 register opens for whoever takes that Section's attendance.
 
