@@ -76,6 +76,11 @@
  * starts, or "online_too", on paper or as photos and PDFs a family hands in
  * through Rahat. Every family has the homework itself in Rahat either way.
  *
+ * The bus home (migration 20261224030000, the owner's plan of 22 December
+ * 2026; docs/transport.md, "The boarding record"): up to which Class a child
+ * gets off the bus only by being handed to a named person (0, only the Classes
+ * before Class 1, to 12; Class 5 by default).
+ *
  * Pure: no Supabase, no React, so the pages, the actions and the tests share it.
  */
 
@@ -112,6 +117,7 @@ export const SETTING_KEYS = [
   "ptm_times",
   "homework_hand_in",
   "next_year_sections_way",
+  "bus_handover_class",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -156,6 +162,9 @@ export const FAMILY_LEAVER_ACCESS_DAYS_RANGE = { min: 0, max: 365 } as const;
 
 /** A leave of this many days or more gets a plan for her classes (audit F-278). */
 export const LONG_LEAVE_PLAN_DAYS_RANGE = { min: 2, max: 90 } as const;
+
+/** Up to this Class a child gets off the bus only by being handed to a named person. */
+export const BUS_HANDOVER_CLASS_RANGE = { min: 0, max: 12 } as const;
 
 /**
  * Who may collect a child early (audit F-012 c, F-100 c): the parents only, or
@@ -234,6 +243,8 @@ export type SchoolSettings = {
   homeworkHandIn: HomeworkHandIn;
   /** How Rahat fills next year's Section lists. */
   nextYearSectionsWay: NextYearSectionsWay;
+  /** Up to this Class a child gets off the bus only by being handed to a named person. */
+  busHandoverClass: number;
 };
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
@@ -258,6 +269,7 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   ptmTimes: null,
   homeworkHandIn: "in_class",
   nextYearSectionsWay: "keep_together",
+  busHandoverClass: 5,
 };
 
 function isWholePercent(value: unknown): value is number {
@@ -300,7 +312,7 @@ function isWholeIn(range: { min: number; max: number }, value: unknown): value i
   return typeof value === "number" && Number.isInteger(value) && value >= range.min && value <= range.max;
 }
 
-/** The plain whole-number settings (the notice period and the days after leaving, a long leave's plan, private visits, the progress card's reach), each with its range. */
+/** The plain whole-number settings (the notice period and the days after leaving, a long leave's plan, private visits, the progress card's reach, the bus home), each with its range. */
 const NOTICE_RANGES = {
   staff_notice_days: STAFF_NOTICE_DAYS_RANGE,
   family_notice_days: FAMILY_NOTICE_DAYS_RANGE,
@@ -309,6 +321,7 @@ const NOTICE_RANGES = {
   long_leave_plan_days: LONG_LEAVE_PLAN_DAYS_RANGE,
   private_visits_from_age: PRIVATE_VISITS_FROM_AGE_RANGE,
   progress_card_up_to: PROGRESS_CARD_UP_TO_RANGE,
+  bus_handover_class: BUS_HANDOVER_CLASS_RANGE,
 } as const;
 type NoticeKey = keyof typeof NOTICE_RANGES;
 const isNoticeKey = (key: string): key is NoticeKey => Object.hasOwn(NOTICE_RANGES, key);
@@ -373,6 +386,7 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
     case "long_leave_plan_days":
     case "private_visits_from_age":
     case "progress_card_up_to":
+    case "bus_handover_class":
       return isWholeIn(NOTICE_RANGES[key], value);
     case "early_collection":
       return (EARLY_COLLECTION as readonly unknown[]).includes(value);
@@ -420,6 +434,7 @@ export function settingsFromRows(
     else if (key === "ptm_times") out.ptmTimes = value as PtmTimes;
     else if (key === "homework_hand_in") out.homeworkHandIn = value as HomeworkHandIn;
     else if (key === "next_year_sections_way") out.nextYearSectionsWay = value as NextYearSectionsWay;
+    else if (key === "bus_handover_class") out.busHandoverClass = value as number;
   }
   return out;
 }
@@ -451,7 +466,7 @@ export function parseSettingInput(key: SettingKey, raw: string): SettingInput {
     return { ok: true, value: n };
   }
   if (isNoticeKey(key)) {
-    // An empty box is Rahat's default (30, 30, 2, 90 or 15 days, no private visits, or UKG): the row is removed.
+    // An empty box is Rahat's default (30, 30, 2, 90 or 15 days, no private visits, UKG, or Class 5 off the bus): the row is removed.
     if (text === "") return { ok: true, value: null };
     if (!/^\d+$/.test(text)) return { ok: false, reason: "not_a_whole_number" };
     const n = Number(text);

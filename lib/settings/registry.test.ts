@@ -35,6 +35,7 @@ describe("the settings registry", () => {
       "ptm_times",
       "homework_hand_in",
       "next_year_sections_way",
+      "bus_handover_class",
     ]);
   });
 
@@ -43,7 +44,7 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, to a family told of every visit to the medical room, to a progress card, once switched on, from Nursery to UKG, to no parent-teacher meeting times until the admin sets them, to finished homework handed in on paper in class, and to keeping each Section together into next year", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, to a family told of every visit to the medical room, to a progress card, once switched on, from Nursery to UKG, to no parent-teacher meeting times until the admin sets them, to finished homework handed in on paper in class, to keeping each Section together into next year, and to a child up to Class 5 handed only to a named person off the bus", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
@@ -66,6 +67,7 @@ describe("the settings registry", () => {
       ptmTimes: null,
       homeworkHandIn: "in_class",
       nextYearSectionsWay: "keep_together",
+      busHandoverClass: 5,
     });
   });
 });
@@ -263,6 +265,14 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     for (const v of ["mix_evenly", "", null, 1]) expect(isValidSettingValue("next_year_sections_way", v), String(v)).toBe(false);
   });
 
+  it("accepts the last Class whose children are only handed to a named person off the bus from 0 to 12, and an empty box is Rahat's Class 5 again", () => {
+    for (const v of [0, 1, 5, 12]) expect(isValidSettingValue("bus_handover_class", v), String(v)).toBe(true);
+    for (const v of [-1, 13, 5.5, "5", null]) expect(isValidSettingValue("bus_handover_class", v), String(v)).toBe(false);
+    expect(parseSettingInput("bus_handover_class", "3")).toEqual({ ok: true, value: 3 });
+    expect(parseSettingInput("bus_handover_class", "")).toEqual({ ok: true, value: null });
+    expect(parseSettingInput("bus_handover_class", "13")).toEqual({ ok: false, reason: "out_of_range" });
+  });
+
   it("refuses a setting it does not know", () => {
     expect(isValidSettingValue("colour", "red")).toBe(false);
   });
@@ -297,6 +307,7 @@ describe("settingsFromRows", () => {
         { key: "ptm_times", value: { from: "09:00", per_slot: 15, minutes: 60 } },
         { key: "homework_hand_in", value: "online_too" },
         { key: "next_year_sections_way", value: "spread_by_results" },
+        { key: "bus_handover_class", value: 2 },
       ]),
     ).toEqual({
       termForClass: "Grade",
@@ -320,6 +331,7 @@ describe("settingsFromRows", () => {
       ptmTimes: { from: "09:00", per_slot: 15, minutes: 60 },
       homeworkHandIn: "online_too",
       nextYearSectionsWay: "spread_by_results",
+      busHandoverClass: 2,
     });
   });
 
