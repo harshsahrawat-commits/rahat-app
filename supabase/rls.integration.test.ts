@@ -97,6 +97,7 @@ import { DEFAULT_TERMS } from "../lib/terms";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { housesOn } from "../lib/school/house-places";
 import { HOUSE_POINTS_MAX, HOUSE_POINTS_REASON_MAX, typedPoints } from "../lib/school/house-points";
+import { howManyChoices, toFamilyClubRound } from "../lib/parent/club-choices";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
 import { beforeLastDay } from "../lib/leaving/before-last-day";
@@ -70863,6 +70864,29 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           for (let i = 0; i < 2; i += 1) await client.query(CHOOSE, [round, s.stuPriA, [c.robotics, c.music, c.aero]]);
           await as(null);
           expect((await client.query("select 1 from club_choice_answers where round_id = $1", [round])).rowCount).toBe(1);
+        });
+      });
+
+      it("with one, two, three and four clubs on offer a family's answer holds as many as the page asks for, and one fewer or one more is refused", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const all = [c.chess, c.robotics, c.music, c.aero];
+          const asked: number[] = [];
+          for (let offered = 1; offered <= all.length; offered++) {
+            await as(ADM);
+            const round = await ask(all.slice(0, offered), await day(3));
+            await as(GPAR);
+            const rows = (await client.query("select *, last_day::text as last_day from parent_club_choices($1)", [s.stuPriA])).rows as Parameters<typeof toFamilyClubRound>[0];
+            expect(rows).toHaveLength(offered);
+            const size = howManyChoices(toFamilyClubRound(rows)!);
+            asked.push(size);
+            if (size > 1) expect(await hintFrom(CHOOSE, [round, s.stuPriA, all.slice(0, size - 1)]), `${size - 1} of ${offered}`).toBe("club_choices_pick");
+            if (size < offered) expect(await hintFrom(CHOOSE, [round, s.stuPriA, all.slice(0, size + 1)]), `${size + 1} of ${offered}`).toBe("club_choices_pick");
+            expect(await hintFrom(CHOOSE, [round, s.stuPriA, all.slice(0, size)]), `${size} of ${offered}`).toBe("no error");
+            await as(ADM);
+            await client.query(STOP, [round]);
+          }
+          expect(asked).toEqual([1, 2, 3, 3]);
         });
       });
 

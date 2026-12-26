@@ -775,17 +775,17 @@ in.
   (`app/parent/ClubChoices.tsx`, through
   `/api/parent/children/[studentId]/club-choices`), which the child's own page
   leads to as well until the last day is over, so an answer can still change;
-  a chosen club that closes brings the item back. After the
-  last day the admin gives the places in one save (`place_club_children()`): a
-  child leaves the other clubs of that round he was in and joins the one he is
-  given, and one left out of the save keeps what he has. The family then reads
-  for 30 days which club he got and which choice it was, or that there was no
-  place. The database never
+  a chosen club that closes, or is not for the child's Class any more, brings
+  the item back. After the last day the admin gives the places in one save
+  (`place_club_children()`): a child leaves the other clubs of that round he
+  was in and joins the one he is given, and one left out of the save keeps what
+  he has. The family then reads for 30 days which club he got and which choice
+  it was, or that there was no place. The database never
   refuses a child because a club is full. What families chose is the admin's
   and the child's own family's to read, and nobody else's. Which clubs a child
   is offered is worked out in one place, `club_round_offers()`, and what his
   family chose last in another, `club_round_answers()`, as it gave it, so a
-  second choice is still the second when the first has closed.
+  second choice is still the second when the first is no longer on offer.
 - **A club more children want than it has places is shared by a fair draw,
   unless the school picks another way** (the owner, 22 December 2026: it "might
   be different for every school", with "an inbuilt feature of basically a fair

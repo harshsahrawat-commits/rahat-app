@@ -39,12 +39,13 @@ describe("the school asks a family to choose clubs", () => {
     expect(two!.detail).toBe("A first and a second choice");
   });
 
-  it("goes once the family has answered, no club this time included, and comes back when a chosen club closes", () => {
+  it("goes once the family has answered, no club this time included, and comes back when a chosen club is no longer on offer", () => {
     const said = { answered: true, chosen_at: "2026-12-22T06:00:00Z", chosen_by_name: "Pooja Test" };
     expect(clubChoiceWaiting(AARAV, toFamilyClubRound([club("Music", { ...said, choice: 1 })]), "2026-12-22")).toEqual([]);
     expect(clubChoiceWaiting(AARAV, toFamilyClubRound([club("Music", said)]), "2026-12-22")).toEqual([]);
     const [again] = clubChoiceWaiting(AARAV, toFamilyClubRound([club("Music", { ...said, answered: false }), club("Robotics", { ...said, answered: false, choice: 2 })]), "2026-12-22");
-    expect(again!.detail).toBe("A club you chose has closed. Choose again.");
+    // Closed, or not for the child's Class any more: the family is told the same, so the words hold for both.
+    expect(again!.detail).toBe("A club you chose is no longer on offer. Choose again.");
     expect(clubChoiceWaiting(AARAV, null, "2026-12-22")).toEqual([]);
   });
 });
@@ -62,10 +63,12 @@ describe("the club a child got", () => {
     expect(clubPlaceItems(AARAV, [place({ choice: null, note: null })], "2026-12-22")[0]!.detail).toBe("The school chose it");
   });
 
-  it("no place in any club the family chose is said plainly", () => {
+  it("no place in any club the family chose is said plainly, and leads to the child's page without promising clubs there", () => {
     expect(clubPlaceItems(AARAV, [place({ group_id: null, name: null, note: null, choice: null })], "2026-12-22")[0]).toMatchObject({
       what: "There was no place for Aarav Test in the clubs you chose",
       detail: null,
+      href: "/parent/children/aarav",
+      action: "Aarav's page",
     });
   });
 
