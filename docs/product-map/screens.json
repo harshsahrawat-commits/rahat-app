@@ -16256,7 +16256,7 @@
      "label": "Correct (then 'Save', in 'Leaving the school')",
      "does": "For whoever admits the child, once a last day is recorded: moves it to another day, with a reason. The child's place, admission, groups, house, clubs, posts and bus end on the new day; for a later day what the old one ended comes back up to it, and what can't come back (a bus seat taken since) is named before Save and after. The same checks as the first time refuse a day before a mark or a day in the attendance register. No printed certificate, UDISE+ mark or email already sent changes, and the old day stays on the page with who changed it and why",
      "calls": "app/actions/leaving.correctLastDay",
-     "at": "app/[school]/students/[studentId]/CorrectLastDay.tsx:88"
+     "at": "app/[school]/students/[studentId]/CorrectLastDay.tsx:91"
     },
     {
      "label": "Move (then 'Confirm move', in 'Move to another Section')",
@@ -16336,13 +16336,13 @@
      "label": "\u2190 Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:616"
+     "at": "app/[school]/students/[studentId]/page.tsx:619"
     },
     {
      "label": "Open (Fees)",
      "to": "/[school]/fees/children/[studentId]",
      "when": "For whoever keeps fees and the admin",
-     "at": "app/[school]/students/[studentId]/page.tsx:680"
+     "at": "app/[school]/students/[studentId]/page.tsx:683"
     },
     {
      "label": "\u2190 Udaigiri (in place of \u2190 Students)",

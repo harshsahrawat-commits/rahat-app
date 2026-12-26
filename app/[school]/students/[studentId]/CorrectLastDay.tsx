@@ -7,7 +7,8 @@
  * UDISE+ or emailed, which stays as it is, then, for the typed day, what moves
  * with it and what can't come back, as the database works it out without
  * saving (previewLastDay()). A day the school can't use is refused there with
- * the same words as on Save.
+ * the same words as on Save, and holds Save. A list that could not be read
+ * does not: "Try again" reads it once more.
  *
  * Whatever could not be given back never stops the correction, so it is named
  * once more after Save, until "Done".
@@ -24,7 +25,7 @@ import { dayWithWeekday } from "@/lib/school/dates";
 import { isIsoDay } from "@/lib/timetable/cover-day";
 import { TextButton } from "../../admin/ui/buttons";
 import { TextField, WIDTH } from "../../admin/ui/fields";
-import { LEAVING_COPY } from "./copy";
+import { LEAVING_COPY, listNotRead } from "./copy";
 
 const w = LEAVING_COPY.correct;
 const ALERT = "rounded-md bg-error px-4 py-3 text-[15px] text-on-error";
@@ -60,6 +61,8 @@ export default function CorrectLastDay({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview>(null);
+  // Counts the "Try again" presses after a list that could not be read.
+  const [tries, setTries] = useState(0);
   const [saved, setSaved] = useState<{ day: string; notBack: LastDayChange } | null>(null);
 
   const wanted = open && !saved && lastDay !== recorded && isIsoDay(lastDay) ? lastDay : null;
@@ -78,7 +81,7 @@ export default function CorrectLastDay({
       gone = true;
       clearTimeout(timer);
     };
-  }, [school, studentId, recorded, wanted]);
+  }, [school, studentId, recorded, wanted, tries]);
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -131,6 +134,7 @@ export default function CorrectLastDay({
     );
   }
   const shown = wanted && preview?.day === wanted ? preview : null;
+  const notRead = shown && "error" in shown ? listNotRead(shown.error) : null;
   return (
     <form noValidate onSubmit={(e) => void save(e)} className="mt-3 flex max-w-[44rem] flex-col gap-4 rounded-md border border-edge bg-bg p-4">
       <p className="text-[15px] leading-[1.5] text-muted">{w.intro(first)}</p>
@@ -167,6 +171,20 @@ export default function CorrectLastDay({
           <p role="status" className="text-[15px] text-muted">
             {w.reading}
           </p>
+        ) : notRead ? (
+          <div role="alert" className="flex flex-wrap items-center gap-3">
+            <p className="text-[15px] text-text">{notRead}</p>
+            <TextButton
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setPreview(null);
+                setTries((n) => n + 1);
+              }}
+            >
+              {w.retry}
+            </TextButton>
+          </div>
         ) : "error" in shown ? (
           <p role="alert" className="text-[15px] text-text">
             {shown.error}
@@ -198,7 +216,7 @@ export default function CorrectLastDay({
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" busy={busy} disabled={why.trim() === "" || lastDay === "" || lastDay === recorded || (shown !== null && "error" in shown)}>
+        <Button type="submit" busy={busy} disabled={why.trim() === "" || lastDay === "" || lastDay === recorded || (shown !== null && "error" in shown && !notRead)}>
           {busy ? w.saving : w.save}
         </Button>
         <TextButton type="button" disabled={busy} onClick={close}>

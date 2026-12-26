@@ -63,7 +63,8 @@ create table public.student_last_days (
   -- those the child was ticked into, and a whole Section's that had an end of
   -- its own), houses, clubs and teams (student_group), posts in them (post)
   -- and bus places (bus). After a correction that found no seat, also the day
-  -- that journey really stopped (bus_stopped). Emptied once the day is
+  -- that journey really stopped (bus_stopped), and the closed groups and clubs
+  -- the child was to join only after this day. Emptied once the day is
   -- corrected, so the line that has it is the one in force.
   ended jsonb,
   constraint student_last_days_why_check
@@ -232,6 +233,8 @@ begin
   end if;
 end;
 $$;
+comment on function public.left_child_leaves_groups(uuid, uuid, date) is
+  'Ends, on a child''s last day at the school, every subject group of that day''s session that runs past it: those the admin ticked them into, those of a whole Section (#1838), and one that was to end by itself later. One that began after the day is removed. Refused when a mark in the group would be stranded: a test held from its first day on (hint membership_would_strand_marks), or a test with no date that only this membership explains (hint membership_has_undated_marks, #1063). Called only by the admission''s trigger (#981).';
 
 create or replace function public.child_leaving_stands(p_school uuid, p_student uuid, p_day date)
 returns table (item text, ref uuid, on_day date, title text, group_id uuid)
@@ -417,8 +420,12 @@ revoke execute on function public.child_bus_without_last_day(uuid, date, jsonb) 
 -- the last day about to be written in its place, or null when the child
 -- stays; the bus is given back up to it alone, so no seat is asked for on a
 -- day the child will not ride, and what cannot come back is named only when
--- it would have begun by then. Answers with those, [{item, ref, title, why}],
--- a bus also with the day it stopped (on).
+-- it would have begun by then. Answers {missing, later}: missing, those named,
+-- [{item, ref, title, why}], a bus also with the day it stopped (on); later,
+-- the groups, houses, clubs and teams (with posts) that cannot come back and
+-- would begin only after p_next, as they stood (group, student_group, post).
+-- The new last day never sees them, so they are kept with it, and a later
+-- correction that reaches them names them.
 create function public.child_leaving_taken_back(p_admission uuid, p_next date default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -442,6 +449,10 @@ declare
   v_becomes jsonb;
   v_hint text;
   v_missing jsonb := '[]';
+  v_row jsonb;
+  v_later_groups jsonb := '[]';
+  v_later_members jsonb := '[]';
+  v_later_posts jsonb;
 begin
   select a.student_id, a.school_id, a.left_on into strict v_student, v_school, v_last
     from public.student_admissions a where a.id = p_admission and a.left_on is not null;
@@ -502,6 +513,7 @@ begin
      where w.valid_from > v_last and not exists (select 1 from public.subject_enrollments se where se.id = w.id)
      order by w.valid_from, w.id
   loop
+    v_row := to_jsonb(v_group);
     begin
       select g.closed_on into v_closed from public.teaching_groups g where g.id = v_group.teaching_group_id;
       v_group.valid_to := least(v_group.valid_to, v_closed);
@@ -514,6 +526,8 @@ begin
       if p_next is null or v_group.valid_from <= p_next then
         v_missing := v_missing || jsonb_build_object('item', 'group', 'ref', v_group.teaching_group_id, 'title', null,
                                                      'why', case when v_hint = 'group_closed' then 'closed' else 'changed' end);
+      else
+        v_later_groups := v_later_groups || v_row;
       end if;
     end;
   end loop;
@@ -522,11 +536,14 @@ begin
      where w.valid_from > v_last and not exists (select 1 from public.student_group_members m where m.id = w.id)
      order by w.valid_from, w.id
   loop
+    v_row := to_jsonb(v_member);
     select sg.closed_on - 1, sg.name into v_closed, v_name from public.student_groups sg where sg.id = v_member.group_id;
     v_member.valid_to := least(v_member.valid_to, v_closed);
     if v_member.valid_to < v_member.valid_from then
       if p_next is null or v_member.valid_from <= p_next then
         v_missing := v_missing || jsonb_build_object('item', 'student_group', 'ref', v_member.group_id, 'title', v_name, 'why', 'closed');
+      else
+        v_later_members := v_later_members || v_row;
       end if;
       continue;
     end if;
@@ -545,6 +562,9 @@ begin
     join public.student_group_members m on m.id = w.member_id and m.school_id = w.school_id
    where w.valid_from > v_last and w.valid_from <= coalesce(m.valid_to, 'infinity'::date)
   on conflict do nothing;
+  select coalesce(jsonb_agg(p), '[]') into v_later_posts
+    from jsonb_array_elements(v_ended -> 'post') p
+   where p ->> 'member_id' in (select m ->> 'id' from jsonb_array_elements(v_later_members) m);
 
   if p_next is null or p_next > v_last then
     -- The whole-Section subjects that were to begin later, and groups made
@@ -609,7 +629,8 @@ begin
   end loop;
 
   update public.student_last_days set ended = null where admission_id = p_admission and ended is not null;
-  return v_missing;
+  return jsonb_build_object('missing', v_missing,
+                            'later', jsonb_build_object('group', v_later_groups, 'student_group', v_later_members, 'post', v_later_posts));
 end;
 $$;
 revoke execute on function public.child_leaving_taken_back(uuid, date) from public, anon, authenticated, service_role;
@@ -661,6 +682,7 @@ declare
   v_before jsonb;
   v_bus jsonb;
   v_stopped jsonb;
+  v_back jsonb;
   v_missing jsonb;
 begin
   -- One answer for a child that is not there and one the person does not
@@ -698,18 +720,22 @@ begin
     from public.child_bus_without_last_day(p_student, v_adm.left_on,
            (select l.ended from public.student_last_days l where l.admission_id = v_adm.id and l.ended is not null)) b;
 
-  v_missing := public.child_leaving_taken_back(v_adm.id, p_on);
+  v_back := public.child_leaving_taken_back(v_adm.id, p_on);
+  v_missing := v_back -> 'missing';
   perform public.withdraw_student(p_student, p_on, v_adm.leaving_reason);
 
   -- The line for the new day was written as the leaving was recorded again.
   -- The bus came back only up to this day, or not at all, so what it was
   -- before is kept from above, for a later correction, with the day each
-  -- journey that found no seat stopped.
+  -- journey that found no seat stopped. So are the closed groups and clubs the
+  -- child was to join only after this day: nobody has been told of them yet.
   select coalesce(jsonb_object_agg(m ->> 'title', m -> 'on'), '{}') into v_stopped
     from jsonb_array_elements(v_missing) m where m ->> 'item' = 'bus';
   update public.student_last_days
      set was_last_day = v_adm.left_on, why = v_why,
-         ended = ended || jsonb_build_object('bus_stopped', v_stopped, 'bus', (
+         ended = ended || (
+           select jsonb_object_agg(l.key, (ended -> l.key) || l.value) from jsonb_each(v_back -> 'later') l
+         ) || jsonb_build_object('bus_stopped', v_stopped, 'bus', (
            select coalesce(jsonb_agg(b), '[]') from jsonb_array_elements(v_bus) b
             where coalesce((b ->> 'valid_to')::date, 'infinity'::date) >= coalesce((v_stopped ->> (b ->> 'trip'))::date, p_on)))
    where admission_id = v_adm.id and ended is not null;

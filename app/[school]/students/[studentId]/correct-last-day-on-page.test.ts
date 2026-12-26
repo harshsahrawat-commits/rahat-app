@@ -16,6 +16,7 @@ const code = (file: string) =>
     .replace(/\/\/[^\n]*/g, "");
 const page = code("page.tsx");
 const part = code("Leaving.tsx");
+const box = code("CorrectLastDay.tsx");
 
 describe("Correct beside a child's last day", () => {
   it("is offered to whoever admits this child, once the leaving is recorded, and not for an archived child or an admission entered in error", () => {
@@ -24,6 +25,18 @@ describe("Correct beside a child's last day", () => {
     expect(page).toMatch(/const certificates = mayCorrectLastDay \? await readCertificatesOfThisStay\(/);
     expect(part).toMatch(/\{correct \? <CorrectLastDay /);
     expect(part.match(/<CorrectLastDay /g)).toHaveLength(1);
+  });
+
+  it("names the UDISE+ mark in the box also while the recorded last day is still to come; the reminder card waits for the day", () => {
+    expect(page).toMatch(/const udiseDue = packageDay \? packageDay\.last_day <= today : false;/);
+    expect(page).toMatch(/if \(packageDay\?\.recorded\) \{\s*const waiting = udiseDue \? /);
+    expect(page).toMatch(/<TransferPackage [^>]*udise=\{udiseDue \? udise : null\}/);
+  });
+
+  it("a list that could not be read is read again by Try again, and only a day the school can't use holds Save", () => {
+    expect(box).toMatch(/const notRead = shown && "error" in shown \? listNotRead\(shown\.error\) : null;/);
+    expect(box).toMatch(/\[school, studentId, recorded, wanted, tries\]/);
+    expect(box).toMatch(/disabled=\{why\.trim\(\) === "" \|\| lastDay === "" \|\| lastDay === recorded \|\| \(shown !== null && "error" in shown && !notRead\)\}/);
   });
 
   it("shows each correction with the day only to whoever may read the leaving itself", () => {

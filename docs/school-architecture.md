@@ -448,11 +448,12 @@ the next class. The Rahat bar does the same by a card (`change_teaching_group`,
 `set_group_children`).
 
 A child who leaves the school leaves these groups on their last day (#981).
-When the office records the leaving, each open `chosen` membership of a group
-in that day's session ends on that day, as the child's place does, or is
-removed when it began after that day, so it never held
+When the office records the leaving, every membership of a subject group of
+that day's session that runs past the day ends on it, as the child's place
+does: a ticked one, a whole Section's (#1838), and one that was to end by
+itself later. One that began after that day is removed, so it never held
 (`left_child_leaves_groups()`, called by a trigger on the admission's last
-day, migration `20261124003000`). So the group's classes and notices stop
+day, migrations `20261124003000` and `20261226210000`). So the group's classes and notices stop
 reaching the family from the next day, and the admin can save the group's list
 without first unticking the child. A mark in the group on a test held after
 that day refuses the leaving, as it does for a whole Section's subject, and
@@ -525,7 +526,10 @@ get "not allowed" whatever the day, never a refusal that tells them the
 child has left. And the admin can still take such a
 child out of a group sooner: the end of a ticked membership that is today or
 still to come may be brought earlier, never later and never taken away, an
-exception to "ended once" for a ticked membership (`subject_enrollments_guard()`); an end already
+exception to "ended once" for a ticked membership (`subject_enrollments_guard()`).
+Only a corrected last day moves an end later: what the old day ended runs to
+the new one, or to its own end where that is sooner (`correct_last_day()`,
+migration `20261226210000`). An end already
 past stays as it is, and so does the end of an exemption or of a choice with
 no group, whatever its day. A group that closes before the child's last day
 takes them out on its closing day, as it does everyone else

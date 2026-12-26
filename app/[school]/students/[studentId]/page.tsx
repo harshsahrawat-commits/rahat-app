@@ -461,9 +461,12 @@ export default async function StudentRecordPage({
         over: daysOver(leaving.leftOn, settings.familyLeaverAccessDays, today),
       }
     : null;
+  // The reminder speaks only from the last day on. A mark is read whatever the day is: it stays when the day is
+  // corrected to one still to come, and "Correct" then names it (#1871).
+  const udiseDue = packageDay ? packageDay.last_day <= today : false;
   let udise: "waiting" | { on: string } | null = null;
-  if (packageDay?.recorded && packageDay.last_day <= today) {
-    const waiting = readData(await supabase.rpc("transfer_udise_waiting", { p_school: schoolId })) ?? [];
+  if (packageDay?.recorded) {
+    const waiting = udiseDue ? (readData(await supabase.rpc("transfer_udise_waiting", { p_school: schoolId })) ?? []) : [];
     if (udiseWaitingFor(waiting, studentId, packageDay.last_day)) udise = "waiting";
     else {
       // The mark of this leaving only: releases are kept per admission, and his newest admission is the one that ended.
@@ -912,7 +915,7 @@ export default async function StudentRecordPage({
         ) : null}
 
         {packageRows.length > 0 && familyKeeps ? (
-          <TransferPackage school={school} studentId={studentId} first={first} rows={packageRows} clock={clock} udise={udise} idsMissing={idsMissing} sends={packageSends} familyKeeps={familyKeeps} />
+          <TransferPackage school={school} studentId={studentId} first={first} rows={packageRows} clock={clock} udise={udiseDue ? udise : null} idsMissing={idsMissing} sends={packageSends} familyKeeps={familyKeeps} />
         ) : null}
 
         {mayTakeBack ? <EnteredInError school={school} studentId={studentId} first={first} place={section ?? comingSection} /> : null}

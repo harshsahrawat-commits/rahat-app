@@ -114274,7 +114274,7 @@
      "kind": "link",
      "written": "/${school}/fees/children/${studentId}",
      "pattern": "/*/fees/children/*",
-     "at": "app/[school]/students/[studentId]/page.tsx:680",
+     "at": "app/[school]/students/[studentId]/page.tsx:683",
      "from": "screen",
      "targets": [
       "/[school]/fees/children/[studentId]"
@@ -115223,12 +115223,12 @@
     },
     {
      "action": "leaving.correctLastDay",
-     "at": "app/[school]/students/[studentId]/CorrectLastDay.tsx:17",
+     "at": "app/[school]/students/[studentId]/CorrectLastDay.tsx:18",
      "from": "screen"
     },
     {
      "action": "leaving.previewLastDay",
-     "at": "app/[school]/students/[studentId]/CorrectLastDay.tsx:17",
+     "at": "app/[school]/students/[studentId]/CorrectLastDay.tsx:18",
      "from": "screen"
     },
     {

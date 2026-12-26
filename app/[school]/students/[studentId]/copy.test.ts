@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ERROR_DAYS } from "@/lib/admissions/entered-in-error";
-import { emergencyRows, ERROR_COPY, familyChangeLines, joinNames, LEAVING_COPY, relationWord, SIGN_IN_COPY } from "./copy";
+import { COULDNT_REACH } from "@/lib/documents/words";
+import { emergencyRows, ERROR_COPY, familyChangeLines, joinNames, LEAVING_COPY, listNotRead, relationWord, SIGN_IN_COPY } from "./copy";
 
 describe("the words of a child's parent sign-in", () => {
   it("names relations as people say them", () => {
@@ -104,6 +105,21 @@ describe("the words of a child's leaving (#1026)", () => {
 
   it("says left from the day after the last day", () => {
     expect(LEAVING_COPY.left("Aarav", "2026-11-29", "2026-11-30", "29 November 2026")).toBe("Aarav left the school on 29 November 2026.");
+  });
+});
+
+describe("what moves with a corrected last day, when it could not be read (#1871)", () => {
+  const w = LEAVING_COPY.errors;
+
+  it("the connection dropped while Rahat read what would change: the box offers to try again, and the typed day can still be saved", () => {
+    expect(listNotRead(COULDNT_REACH)).toBe(COULDNT_REACH);
+    expect(listNotRead(w.tryAgain)).toBe("Rahat couldn't read what would change just now.");
+    expect(listNotRead(w.signIn)).toBe(w.signIn);
+  });
+
+  it("a day the school can't use is not a list that could not be read: it holds Save", () => {
+    const refused = Object.entries(w).filter(([name]) => name !== "tryAgain" && name !== "signIn");
+    expect(refused.map(([name, words]) => [name, listNotRead(words)])).toEqual(refused.map(([name]) => [name, null]));
   });
 });
 

@@ -5,6 +5,7 @@
  * taking it away. Kept apart from the component so a test can read them.
  */
 
+import { COULDNT_REACH } from "@/lib/documents/words";
 import { changeLabel, updatedBy, valueShown } from "@/lib/parent/details";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
@@ -115,6 +116,8 @@ export const LEAVING_COPY = {
     why: "Reason",
     whyHint: "Why the day changes, for example \"The family's letter says 20 January\".",
     reading: "Reading what would change…",
+    notRead: "Rahat couldn't read what would change just now.",
+    retry: "Try again",
     heading: (day: string, child: string) => `If ${day} is ${child}'s last day:`,
     save: "Save",
     saving: "Saving…",
@@ -154,6 +157,16 @@ export const LEAVING_COPY = {
     tryAgain: "Rahat couldn't record it just now. Try again in a moment.",
   },
 };
+
+/**
+ * What to say when what would change with a corrected last day could not be
+ * read (#1871), or null when the day itself was refused: only a refused day
+ * holds Save.
+ */
+export function listNotRead(error: string): string | null {
+  if (error === LEAVING_COPY.errors.tryAgain) return LEAVING_COPY.correct.notRead;
+  return error === COULDNT_REACH || error === LEAVING_COPY.errors.signIn ? error : null;
+}
 
 /**
  * The words of "Move to another Section" on a child's record (docs/build-plan.md,

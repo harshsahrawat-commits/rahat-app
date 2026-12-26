@@ -30281,6 +30281,107 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Art and Robotics were to begin on the 12th and both closed since: her last day goes from the 10th to the 20th, or first to the 11th or the 5th, and the 20th names both as closed whichever way it is reached", async () => {
+      await inTx(async (as) => {
+        await world();
+        const robotics = await tickedGroup("Robotics");
+        await tick(robotics, s.stuPriB, 12);
+        const art = await makeGroup("club", "Art");
+        const artist = await joins(art, s.stuPriB, 12);
+        await client.query(`insert into student_group_posts (school_id, member_id, post, valid_from) values ($1, $2, 'captain', ${TODAY} + 12)`, [S1, artist]);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await as(null);
+        await client.query("savepoint open");
+        await client.query(`update teaching_groups set closed_on = ${TODAY} + 5 where id = $1`, [robotics.group]);
+        await client.query(`update student_groups set closed_on = ${TODAY} + 6 where id = $1`, [art]);
+        await client.query("savepoint closed");
+        for (const way of [[20], [11, 20], [5, 20], [5, 8, 11, 20]]) {
+          let from = 10;
+          for (const next of way) {
+            await as(OFF);
+            const shown = one(await client.query<{ r: Result }>(PREVIEW, [s.stuPriB, from, next])).r;
+            const r = await correct(s.stuPriB, from, next);
+            expect(shown, way.join(" then ")).toEqual(r);
+            // Before the 12th she was not to be in either yet, so nothing is said of them.
+            expect(missing(r), way.join(" then ")).toEqual(next < 12 ? [] : ["group closed", "student_group Art closed"]);
+            from = next;
+          }
+          expect((await stands(as)).filter((l) => /Robotics|Art/.test(l)), way.join(" then ")).toEqual([]);
+          await client.query("rollback to savepoint closed");
+        }
+        // Closed at the first correction and opened again before the second: she is in Art from the 12th, with her post in it.
+        await as(OFF);
+        await correct(s.stuPriB, 10, 5);
+        await as(null);
+        await client.query("update student_groups set closed_on = null where id = $1", [art]);
+        await as(OFF);
+        expect(missing(await correct(s.stuPriB, 5, 20))).toEqual(["group closed"]);
+        expect((await stands(as)).filter((l) => /Robotics|Art/.test(l))).toEqual(["captain of Art: 12..20", "in Art: 12..20"]);
+        // Neither closed: both are hers again from the 12th, by the two-step way too, with her post in Art.
+        await client.query("rollback to savepoint open");
+        await as(OFF);
+        await correct(s.stuPriB, 10, 5);
+        await as(OFF);
+        expect((await correct(s.stuPriB, 5, 20)).missing).toEqual([]);
+        expect((await stands(as)).filter((l) => /Robotics|Art/.test(l))).toEqual(["captain of Art: 12..20", "group Robotics: 12..20", "in Art: 12..20"]);
+      });
+    });
+
+    it("a place that was to end on the 10th by itself, her last day too, stays ended on the 10th when her last day moves to the 20th", async () => {
+      await inTx(async (as) => {
+        const w = await world();
+        const eng = await english();
+        await joins(await makeGroup("club", "Art"), s.stuPriB, -5, 10);
+        await tick(await tickedGroup("Robotics"), s.stuPriB, -5, 10);
+        await client.query(`update student_group_posts set valid_to = ${TODAY} + 10 where school_id = $1`, [S1]);
+        await client.query(`update bus_places set valid_to = ${TODAY} + 10 where student_id = $1 and stop_id = $2 and trip = 'to_home'`, [s.stuPriB, w.market]);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await as(OFF);
+        expect((await correct(s.stuPriB, 10, 20)).missing).toEqual([]);
+        expect(await stands(as)).toEqual(
+          [
+            ...allEnd(20, eng).filter((l) => !/captain|to_home/.test(l)),
+            "in Art: ..10",
+            "group Robotics: ..10",
+            "captain of Football: ..10",
+            "bus to_home Market: ..10",
+          ].sort(),
+        );
+      });
+    });
+
+    it("a group that closed between the old last day and the new one: her place in it ends with the group, never after it", async () => {
+      await inTx(async (as) => {
+        await world();
+        const robotics = await tickedGroup("Robotics");
+        await tick(robotics, s.stuPriB, -5);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, 10]);
+        await as(null);
+        await client.query(`update teaching_groups set closed_on = ${TODAY} + 15 where id = $1`, [robotics.group]);
+        await as(OFF);
+        expect((await correct(s.stuPriB, 10, 20)).missing).toEqual([]);
+        expect((await stands(as)).filter((l) => /Robotics/.test(l))).toEqual(["group Robotics: ..15"]);
+      });
+      await inTx(async (as) => {
+        await world();
+        const art = await makeGroup("club", "Art");
+        await joins(art, s.stuPriB, -20);
+        await asPlacer(as);
+        await client.query(LEAVE, [s.stuPriB, -6]);
+        await as(null);
+        await client.query(`update student_groups set closed_on = ${TODAY} where id = $1`, [art]);
+        await as(OFF);
+        expect((await correct(s.stuPriB, -6, 9)).missing).toEqual([]);
+        await as(null);
+        // A club's last day is the day before it closes.
+        const ends = await client.query<{ t: number }>(`select valid_to - ${TODAY} as t from student_group_members where student_id = $1 and group_id = $2`, [s.stuPriB, art]);
+        expect(ends.rows).toEqual([{ t: -1 }]);
+      });
+    });
+
     it("what someone changed after the last day was recorded stays as they left it: Football ended on the 4th stays ended, and Udaigiri, given in place of Nilgiri, runs on to the new day", async () => {
       await inTx(async (as) => {
         const w = await world();
@@ -30394,8 +30495,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom(CORRECT, [s.stuPriB, 10, 20, "x".repeat(201)])).toBe("last_day_needs_reason");
         expect(await hintFrom(CORRECT, [s.stuPriB, 10, 10, WHY])).toBe("last_day_same");
         expect(await hintFrom(CORRECT, [s.stuPriB, 9, 20, WHY])).toBe("last_day_changed");
-        // The day itself is still fixed for every other way of writing it.
-        expect(await hintFrom(`update student_admissions set left_on = ${TODAY} + 20 where student_id = $1`, [s.stuPriB])).toBe("admission_is_dated");
+        // The day itself is still fixed for every other way of writing it, also for someone who sets the word Rahat's own functions set.
+        for (const word of ["", "on"]) {
+          await client.query("select set_config('rahat.gives_back', $1, true)", [word]);
+          expect(await hintFrom(`update student_admissions set left_on = ${TODAY} + 20 where student_id = $1`, [s.stuPriB]), word).toBe("admission_is_dated");
+        }
+        await client.query("select set_config('rahat.gives_back', '', true)");
         expect(await hintFrom(CORRECT, [s.stuPriB, 10, 20, WHY])).toBe("no error");
         // Admitted again: the old last day is history.
         await as(null);
@@ -30405,7 +30510,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("whoever admits children of Class 7 alone cannot correct a Class 3 child's last day, and whoever admits Class 3 can", async () => {
+    it("whoever admits children of Class 7 alone can neither read nor correct a Class 3 child's last day, and whoever admits Class 3 can do both", async () => {
       await inTx(async (as) => {
         await asPlacer(as);
         await client.query(LEAVE, [s.stuPriB, 10]);
@@ -30419,12 +30524,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             [S1, TSEC, section],
           );
         };
+        const READ = "select last_day::text from student_last_days";
         await only(s.secSec);
         await as(TSEC);
+        expect((await client.query(READ)).rows).toEqual([]);
         expect(await hintFrom(CORRECT, [s.stuPriB, 10, 20, WHY])).toBe("leaving_not_allowed");
         await as(null);
         await only(s.secPriB);
         await as(TSEC);
+        expect((await client.query(READ)).rows).toEqual([{ last_day: await day(10) }]);
         expect(await hintFrom(CORRECT, [s.stuPriB, 10, 20, WHY])).toBe("no error");
       });
     });
@@ -30540,6 +30648,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await stands(as), way.join(" then ")).toEqual(["Section B: ..30", `group ${eng}: ..11`, `group ${eng}: 21..30`]);
           await client.query("rollback to savepoint excused");
         }
+        // By way of the 11th, the very day before she is excused: English had ended that day for a reason of its own.
+        await as(OFF);
+        await correct(s.stuPriB, 5, 11);
+        expect(await stands(as)).toEqual(["Section B: ..11", `group ${eng}: ..11`]);
+        await as(OFF);
+        await correct(s.stuPriB, 11, 30);
+        expect(await stands(as)).toEqual(["Section B: ..30", `group ${eng}: ..11`, `group ${eng}: 21..30`]);
       });
     });
 

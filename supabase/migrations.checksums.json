@@ -302,6 +302,6 @@
     "20261226120000_everyone_in_the_office_admits_children.sql": "sha256:e44fb3817a9bfa8fbae660628bf73f3e3992c4a3768b213c9e5e89f81bd9af52",
     "20261226130000_admin_hears_of_a_certificate_request_only_they_can_answer.sql": "sha256:0fd00e8029e52dae7325c58dc52f17ceb50273f966c2b7e0b8bcb515ac3a9632",
     "20261226150000_a_bus_keeps_a_persons_two_stays_apart.sql": "sha256:84e398e0df03674bab6ac2843f865994def845453d9d1d82f71fb4c3164401a3",
-    "20261226210000_a_childs_last_day_can_be_corrected.sql": "sha256:069996f51a8916d20810a2e72934ca01462f2d042d86660e47150a9be28cbbf2"
+    "20261226210000_a_childs_last_day_can_be_corrected.sql": "sha256:3c1761d38f08af471004c343a4de87add16c33f5908c7b4542c5acee6d09ac06"
   }
 }
