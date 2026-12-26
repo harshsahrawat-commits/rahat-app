@@ -211,8 +211,8 @@ describe("the recording server started for the fresh test", () => {
       expect(shown).toEqual(SECOND_SHEET.lines.filter((l) => l.part === "marks").map((l) => l.id));
       expect((await post("Meera")).status).toBe(200);
       expect(JSON.parse(readFileSync(join(folder, "meera-east", "speaker.json"), "utf8"))).toMatchObject({ sheet: "2" });
-      mkdirSync(join(folder, "anu-south"), { recursive: true });
-      writeFileSync(join(folder, "anu-south", "speaker.json"), JSON.stringify({ label: "Anu", region: "South", sheet: "1" }));
+      mkdirSync(join(folder, "zoya-south"), { recursive: true });
+      writeFileSync(join(folder, "zoya-south", "speaker.json"), JSON.stringify({ label: "Zoya", region: "South", sheet: "1" }));
       const ravi = await post("Ravi");
       expect(ravi.status).toBe(409);
       expect((await ravi.json()).error).toMatch(/read sheet 1/);
