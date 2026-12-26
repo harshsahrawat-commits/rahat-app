@@ -13620,6 +13620,7 @@ export type Database = {
       }
       staff: {
         Row: {
+          bus_user_id: string | null
           created_at: string
           designation_id: string | null
           email: string | null
@@ -13637,6 +13638,7 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          bus_user_id?: string | null
           created_at?: string
           designation_id?: string | null
           email?: string | null
@@ -13654,6 +13656,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          bus_user_id?: string | null
           created_at?: string
           designation_id?: string | null
           email?: string | null
@@ -16301,6 +16304,8 @@ export type Database = {
         Returns: undefined
       }
       // Called only inside the transport functions (no grant to anyone).
+      bus_child_section: { Args: { p_day: string; p_student: string }; Returns: string | null }
+      // Called only inside the transport functions (no grant to anyone).
       bus_crew_dated: {
         Args: { s: string }
         Returns: {
@@ -16434,6 +16439,13 @@ export type Database = {
       bus_runs_route: {
         Args: { p_from: string; p_route: string; p_until: string | null }
         Returns: boolean
+      }
+      bus_sign_in_address_moved: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          admin_email: string
+          full_name: string
+        }[]
       }
       // Called only inside the transport functions (no grant to anyone).
       bus_stops_there: {
@@ -18816,6 +18828,87 @@ export type Database = {
           section_id: string | null
         }[]
       }
+      // section is null while a child has no Section.
+      my_bus_children: {
+        Args: { p_school: string }
+        Returns: {
+          bus_id: string
+          child: string
+          section: string | null
+          stop_id: string
+          student_id: string
+          trip: string
+        }[]
+      }
+      // stop and at are null for a child who leaves, was_stop for one who joins, until when
+      // nothing ends it, section while the child has none.
+      my_bus_joining_leaving: {
+        Args: { p_school: string }
+        Returns: {
+          at: string | null
+          bus_id: string
+          child: string
+          on_day: string
+          section: string | null
+          stop: string | null
+          student_id: string
+          trip: string
+          until: string | null
+          was_stop: string | null
+          what: string
+        }[]
+      }
+      // left_on is null while no last day is recorded.
+      my_bus_schools: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          full_name: string
+          has_left: boolean
+          kind: string
+          left_on: string | null
+          name: string
+          school_id: string
+          slug: string
+          staff_id: string
+        }[]
+      }
+      // A time is null where the bus does not stop on that journey.
+      my_bus_stops: {
+        Args: { p_school: string }
+        Returns: {
+          bus_id: string
+          route: string
+          route_id: string
+          stop: string
+          stop_id: string
+          to_home: string | null
+          to_school: string | null
+        }[]
+      }
+      // number_plate is null while the school has not typed it, valid_to while a turn has no last
+      // day, with_name on a turn that is not today's or when nobody else is on the bus.
+      my_bus_turns: {
+        Args: { p_school: string }
+        Returns: {
+          bus: string
+          bus_id: string
+          is_today: boolean
+          job: string
+          number_plate: string | null
+          valid_from: string
+          valid_to: string | null
+          with_name: string | null
+        }[]
+      }
+      my_buses_today: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          bus_id: string
+          job: string
+          school_id: string
+          staff_id: string
+        }[]
+      }
       my_codes: { Args: { s: string }; Returns: string[] }
       my_departments_today: {
         Args: Record<PropertyKey, never>
@@ -20251,6 +20344,7 @@ export type Database = {
       }
       school_slug_is_allowed: { Args: { slug: string }; Returns: boolean }
       schools_i_read_leaving_children: { Args: Record<PropertyKey, never>; Returns: string[] }
+      schools_i_ride_for: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_whose_buses_i_see: { Args: Record<PropertyKey, never>; Returns: string[] }
       section_children_collected_early: {
         Args: { p_day: string; p_section: string }

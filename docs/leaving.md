@@ -743,6 +743,7 @@ A family's "90 days" in the rows below are the school's own number of days after
 | signing_codes | user_id | account | kept | A signing code lasts ten minutes; nobody can choose her as a signer after her last day. | `signing_staff_today()` |
 | speech_uses | user_id | account | kept | Numbers only (seconds and cost). |  |
 | staff | user_id | staff | closes | From the day after her last day she reads nothing of the school but her own things on "Your time at the school" for the school's days after it ("A member of staff's last days"), and then sees only a page saying her time there has ended. | migration `20261026120000` |
+| staff | bus_user_id | staff | closes | A driver's or marshal's sign-in. From the day after their last day it opens no bus, no stop and no child, as from the day after their last turn on a bus; it finds only the school's name and that last day (`my_bus_schools()`). | `my_buses_today()`, 20261223130000 |
 | staff_abilities | staff_id | staff | kept | Abilities the admin gave her stay with their dates; they open nothing, since she reads nothing of the school after her last day but her own things in her last days. |  |
 | staff_abilities | created_by | staff | kept | A record of who did it, kept with their name. |  |
 | staff_absences | staff_id | staff | kept | Her absences are kept. |  |
