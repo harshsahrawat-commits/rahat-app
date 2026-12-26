@@ -54,8 +54,9 @@ const MORE_THAN_YES = /\b(?:otherwise|else|unless|if)\b|:\s/iu;
  * team's form asks for ("If the bus comes after 8:30: note it"). A comma never
  * says where a question ends: it can as well stand inside a list ("If the
  * driver, marshal or a parent rings tell …") or in what to do. A step that
- * says more than one question and what to do on Yes is not split either, so a
- * question is never drawn wrong: it stays one box, in the school's words.
+ * says more than one question and what to do on Yes is not split either: it
+ * stays one box, in the school's words. No rule here can read every sentence,
+ * so the team looks at the drawing before the heads do.
  */
 function question(step: string): { asks: string; does: string } | null {
   const said = /^if\s+(.+)$/iu.exec(step.trim())?.[1];
