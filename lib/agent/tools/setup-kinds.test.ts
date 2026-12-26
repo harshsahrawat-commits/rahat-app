@@ -309,6 +309,11 @@ describe("taking away salaries or health information that Finance or Medical giv
     const line = (r: Record<string, unknown>) => (r.abilitiesNow as string[]).filter((x) => x.startsWith("Taken away: admit"));
     expect(line(await read(withPlaces([place(63, "office", { department: "Front desk" })], taken)))).toEqual([expect.stringMatching(/ \(from 1 Oct 2026; no effect while they are in Front desk\)$/)]);
     expect(line(await read(withPlaces([place(63, "office", { to: "2026-11-04" })], taken)))).toEqual([expect.stringMatching(/ \(from 1 Oct 2026\)$/)]);
+    // A take-away of other work does stop him, so nothing says it has no effect.
+    const other = { abilities: vi.fn(async () => [...ABILITIES, ability(58, 63, "pay.manage", { given: false, from: "2026-10-01" })]) };
+    const salaries = (await read(withPlaces([place(63, "office")], other))).abilitiesNow as string[];
+    expect(salaries).toContainEqual(expect.stringMatching(/^Taken away: .* \(from 1 Oct 2026\)$/));
+    expect(salaries.join()).not.toContain("no effect");
   });
 
   it("never offers to take admitting children from Omkar while he is in the Office, and says to end his place there; once his place has ended, or before it begins, it offers it", async () => {
@@ -328,6 +333,10 @@ describe("taking away salaries or health information that Finance or Medical giv
     expect((await stop([place(63, "office", { to: "2026-11-04" })])).card).toMatchObject(offered);
     expect((await stop([place(63, "office", { from: "2026-12-01" })])).card).toMatchObject(offered);
     expect((await stop([place(62, "office")])).card).toMatchObject(offered);
+    // Still in the Office on 5 November, and out of it from 1 January: it is offered from that day, not one sooner.
+    const untilDecember = [place(63, "office", { to: "2026-12-31" })];
+    expect((await stop(untilDecember, { on: "2027-01-01" })).card).toMatchObject(offered);
+    expect((await stop(untilDecember, { on: "2026-12-31" })).output).toEqual(refused);
   });
 
   it("tells the admin only of Tarun's own place in Finance that gives salaries today, and calls it taken away only by a take-away for the whole school that has begun", async () => {

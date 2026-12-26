@@ -22,7 +22,7 @@
 --   3. The admin may admit children anyway, but is not asked to (#1025), also
 --      when they sit in the Office, as a school's first admin does from the
 --      start: a clerk in it is. While nobody but an admin in the Office can act
---      today (its people have left it, or have not joined or signed in yet),
+--      today (its people have left it, have not joined yet, or have no sign-in),
 --      the admin is asked: my_own_codes(), which "Waiting for you" reads.
 --
 -- WHAT STAYS. Someone outside the Office who admits children by their kind of
