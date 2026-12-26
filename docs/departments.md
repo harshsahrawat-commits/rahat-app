@@ -77,8 +77,9 @@ it: whoever the admin gave "admit children" as an ability of their own (where
 it was given: for one Class, in that Class alone), the admin, and someone whose kind ticks it and who was never in the Office. Her
 Staff page and the Rahat bar say since when it stopped, and how to give it
 back, unless she has left the school or was given it for the whole school
-(`officeWorkEnded()`, `officeEndedWords()`); ending a place in the Office
-says it beforehand.
+(`officeWorkEnded()`, `officeEndedWords()`). While it is also taken away from
+her for the whole school, what she was given by name does nothing, so both say
+to end that first. Ending a place in the Office says it beforehand.
 
 **The admin is asked only when nobody else in the Office can act** (#1826).
 "Waiting for you" puts the Office's work to those who hold it by their own

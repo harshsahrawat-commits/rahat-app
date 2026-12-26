@@ -76,11 +76,14 @@ export const APPLY_DB_WORDS = {
   /** A person is in only one of the Office, Finance, HR and IT, a teacher in none and the admin in the Office alone (Harsh, 26 December 2026). */
   financeKind: (name: string, kind: "teacher" | "admin") =>
     `${name} is ${kind === "teacher" ? "a teacher, and a teacher" : "the admin, who"} is never in Finance. Name someone else in a new version of the plan.`,
-  /** `begins` is the first day of a place that has not begun, which can only be removed. */
-  financeOther: (name: string, department: string | null, key: string | null, begins: string | null = null) => {
+  /** `begins` is the first day of a place that has not begun, which can only be removed; `until` the last day of one that has it already, so there is nothing to end. */
+  financeOther: (name: string, department: string | null, key: string | null, begins: string | null = null, until: string | null = null) => {
     const where = key === OFFICE_KEY ? officeInWords(department) : (department ?? "another department");
     if (begins !== null) {
       return `${name} is to be in ${where} from ${dayInWords(begins)}, and nobody is in ${where} and Finance at the same time. Remove that place in School set-up, or name someone else in a new version of the plan.`;
+    }
+    if (until !== null) {
+      return `${name} has a place in ${where} up to ${dayInWords(until)}, and nobody is in ${where} and Finance at the same time. Apply the plan from the day after it, or name someone else in a new version of the plan.`;
     }
     return `${name} is in ${where}, and nobody is in ${where} and Finance at the same time. End that place in School set-up, or name someone else in a new version of the plan.`;
   },
@@ -335,7 +338,7 @@ export async function applyPlan(
           if (err.hint === "department_not_for_admin") throw new Refused(APPLY_DB_WORDS.financeKind(person.name, "admin"));
           if (err.hint !== "department_one_of_operations") throw e;
           const other = emptyDepartmentOf({ details: err.detail });
-          throw new Refused(APPLY_DB_WORDS.financeOther(person.name, other.department, other.key, other.from));
+          throw new Refused(APPLY_DB_WORDS.financeOther(person.name, other.department, other.key, other.from, other.to));
         }
         await record("department_members", row.id as string, `Put ${person.name} in Finance`, null, row);
       }

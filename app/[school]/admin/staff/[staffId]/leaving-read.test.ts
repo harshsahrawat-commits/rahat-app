@@ -384,6 +384,11 @@ describe("why an old place in a department stays ended after a last day is clear
     expect(await readBack("office", [old, place("past", "office", "2025-04-01", "2026-03-31")])).toEqual([said]);
   });
 
+  it("never blames a place in the Office that ended on the very day her place in Finance did, since hers would have come back only for the day after", async () => {
+    expect(await readBack("office", [old, place("past", "office", "2026-04-01", "2026-12-10")])).toEqual([said]);
+    expect(await readBack("office", [old, place("past", "office", "2026-04-01", "2026-12-11")])).toEqual([{ ...said, inOther: "the Office" }]);
+  });
+
   it("blames neither Medical, nor somebody else's place in the Office, nor one at another school", async () => {
     expect(await readBack("office", [old, place("medical", "medical", "2026-04-01", null)])).toEqual([said]);
   });

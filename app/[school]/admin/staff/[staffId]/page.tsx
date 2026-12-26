@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { permission, permissionSentence, PERMISSIONS } from "@/lib/permissions/catalogue";
 import { dayInWords } from "@/lib/school/dates";
-import { OFFICE_KEY, officeOutweighing, officeWorkEnded } from "@/lib/school/departments";
+import { OFFICE_KEY, officeEndedOnStaffPage, officeOutweighing } from "@/lib/school/departments";
 import { isUuid } from "@/lib/school/sessions";
 import { schoolBySlug } from "@/lib/supabase/access";
 import { createClient } from "@/lib/supabase/server";
@@ -179,12 +179,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
   };
   // Their kind gives "admit children", and stopped giving it to them when their place in the Office ended; nothing to
   // say of someone who has left, or once the admin has given it to them by name for the whole school.
-  const officeEnded = officeWorkEnded(
-    { kind: kind && { builtInKey: kind.built_in_key, codes: kind.codes }, left: person.left_on !== null && person.left_on < today },
-    (readData(abilitiesRes) ?? []).map((a) => ({ code: a.code, given: a.given, scope: a.scope, from: a.valid_from, to: a.valid_to })),
-    officePlaces.map((m) => ({ key: m.departments.built_in_key, from: m.valid_from, to: m.valid_to })),
-    today,
-  );
+  const officeEnded = officeEndedOnStaffPage(person, kind, readData(abilitiesRes) ?? [], officePlaces, today);
   const abilities: AbilityView[] = (readData(abilitiesRes) ?? []).map((a) => ({
     id: a.id,
     what: sentence(a.code),
@@ -239,7 +234,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
         abilities={abilities}
         abilityChoices={abilityChoices}
         abilitiesOpen={abilitiesOpen}
-        abilitiesNote={officeEnded ? copy.abilities.officeEnded(view.name, officePlaces[0]!.departments.name, dayInWords(officeEnded) ?? officeEnded) : null}
+        abilitiesNote={officeEnded ? copy.abilities.officeEnded(view.name, officeEnded.office, dayInWords(officeEnded.on) ?? officeEnded.on, officeEnded.byName) : null}
         stands={stands}
         files={files}
         workingFiles={workingFiles}

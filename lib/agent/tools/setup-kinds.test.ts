@@ -365,11 +365,19 @@ describe("taking away salaries or health information that Finance or Medical giv
     // Given by name, he still admits them.
     const byName = { abilities: vi.fn(async () => [...ABILITIES, ability(58, 63, "pupils.admit", { from: "2026-10-01" })]) };
     expect(await read(withPlaces(ended, byName))).not.toHaveProperty("noLongerAdmits");
-    // Given for Class I alone, from a later day, or taken away, he still admits nobody else today.
-    for (const over of [{ scope: "classes" as const, classIds: [uid(11)] }, { from: "2026-12-01" }, { given: false }]) {
+    // Given for Class I alone, or from a later day, he still admits nobody else today.
+    for (const over of [{ scope: "classes" as const, classIds: [uid(11)] }, { from: "2026-12-01" }]) {
       const notNow = { abilities: vi.fn(async () => [...ABILITIES, ability(58, 63, "pupils.admit", { from: "2026-10-01", ...over })]) };
       expect(await read(withPlaces(ended, notNow)), JSON.stringify(over)).toMatchObject({ noLongerAdmits: ENDED });
     }
+    // Given by name while an older take-away for the whole school stands, he admits nobody: the take-away ends first.
+    const older = ability(59, 63, "pupils.admit", { from: "2026-08-01", given: false });
+    const both = { abilities: vi.fn(async () => [...ABILITIES, older, ability(58, 63, "pupils.admit", { from: "2026-10-01" })]) };
+    const TAKEN =
+      "Omkar Office Test's place in the Office ended on 4 Nov 2026, so their kind of account no longer lets them admit children or record a child leaving. \"Admit children\" is also taken away from them for the whole school. If they still should, end that on their Staff page";
+    expect(await read(withPlaces(ended, both))).toMatchObject({ noLongerAdmits: `${TAKEN}, and what they were given by name lets them again, or put them back in the Office.` });
+    const takenOnly = { abilities: vi.fn(async () => [...ABILITIES, older]) };
+    expect(await read(withPlaces(ended, takenOnly))).toMatchObject({ noLongerAdmits: `${TAKEN} first and give them "admit children" for the whole school as an ability of their own, or put them back in the Office.` });
     // Once he has left the school there is nothing to give back.
     const gone = { people: vi.fn(async () => PEOPLE.map((p) => (p.id === uid(63) ? { ...p, left: true } : p))) };
     const left = await read(withPlaces(ended, gone));
@@ -384,6 +392,10 @@ describe("taking away salaries or health information that Finance or Medical giv
     const nothing = await takeAway(withPlaces(ended), { person: "Omkar", ability: "pupils.admit" });
     expect(nothing.card).toBeUndefined();
     expect(nothing.output).toEqual({ notProposed: `${ENDED} So there is nothing to take away.` });
+    // Asked to take it away while it is taken away already, it names that take-away as well.
+    expect((await takeAway(withPlaces(ended, takenOnly), { person: "Omkar", ability: "pupils.admit" })).output).toEqual({
+      notProposed: `${TAKEN} first and give them "admit children" for the whole school as an ability of their own, or put them back in the Office. So there is nothing to take away.`,
+    });
     // Only of admitting children: what else his Office kind gives is still his, and is taken away as before.
     expect((await takeAway(withPlaces(ended), { person: "Omkar", ability: "health.see" })).card).toMatchObject({ proposal: { staffId: uid(63), code: "health.see", given: false } });
     const other = await takeAway(withPlaces(ended), { person: "Omkar", ability: "pay.manage" });

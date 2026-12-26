@@ -11297,7 +11297,7 @@
      "label": "\u2190 Your staff",
      "to": "/[school]/admin/staff/people",
      "when": null,
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:215"
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:210"
     },
     {
      "label": "Open (a relieving letter being written)",
@@ -11334,13 +11334,13 @@
      "label": "Open handover",
      "to": "/[school]/handover/[staffId]",
      "when": "Once the person's last day is saved",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:257"
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:252"
     },
     {
      "label": "Staff page",
      "to": "/[school]/staff/[staffId]",
      "when": null,
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:263"
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:258"
     }
    ],
    "access": [

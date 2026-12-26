@@ -369,6 +369,14 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
     const other = await applyPlan(db, SLUG, TODAY);
     expect(other).toEqual({ ok: false, why: APPLY_DB_WORDS.financeOther("Kiran Das Mini", "Office", "office") });
     expect(other).toMatchObject({ why: "Kiran Das Mini is in the Office, and nobody is in the Office and Finance at the same time. End that place in School set-up, or name someone else in a new version of the plan." });
+    // Up to a last day set already, there is nothing to end: the plan is applied from the day after it.
+    const until = (await one("select ((now() at time zone 'Asia/Kolkata')::date + 20)::text as d", [])).d as string;
+    await officePlace(until);
+    expect(await applyPlan(db, SLUG, TODAY)).toEqual({
+      ok: false,
+      why: `Kiran Das Mini has a place in the Office up to ${dayInWords(until)}, and nobody is in the Office and Finance at the same time. Apply the plan from the day after it, or name someone else in a new version of the plan.`,
+    });
+    await officePlace(null);
     // A place there that has not begun can only be removed, since its last day can't be before its first.
     const from = (day: string) =>
       db.query(

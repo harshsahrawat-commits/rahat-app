@@ -104,9 +104,9 @@ export function keptOutByKind(role: string | null | undefined, key: string | nul
 /** Someone's place in an operations department, whether it has ended, runs today or begins later. */
 export type OperationsPlace = { departmentId: string; name: string; key: string; from: string; to: string | null };
 
-/** The other operations department someone is in on a day or after it, which keeps them out of this one from that day; null when none does. */
+/** The other operations department someone is in on a day or after it, which keeps them out of this one from that day; null when none does, or while no day is chosen (""), when nothing can be said yet. */
 export function otherOperationsPlace(places: readonly OperationsPlace[], department: { id: string; key: string | null }, from: string): OperationsPlace | null {
-  if (!isOperationsDepartment(department.key)) return null;
+  if (from === "" || !isOperationsDepartment(department.key)) return null;
   return places.find((p) => p.departmentId !== department.id && (p.to === null || p.to >= from)) ?? null;
 }
 
@@ -251,29 +251,76 @@ export function officeEndedOn(places: readonly OfficePlaceDays[], day: string): 
   return office.reduce<string | null>((last, p) => (p.to !== null && (last === null || p.to > last) ? p.to : last), null);
 }
 
+/** Whether "admit children" is given to someone by name for the whole school on a day, and whether it is taken away for the whole school, which wins over it. */
+export type OfficeWorkByName = { given: boolean; taken: boolean };
+
+/** An ability as officeWorkByName() reads it. */
+type AbilityDays = { code: string; given: boolean; scope: string; from: string; to: string | null };
+
+export function officeWorkByName(abilities: readonly AbilityDays[], day: string): OfficeWorkByName {
+  const now = abilities.filter((a) => a.code === departmentAccess(OFFICE_KEY) && a.scope === "school" && a.from <= day && (a.to === null || a.to >= day));
+  return { given: now.some((a) => a.given), taken: now.some((a) => !a.given) };
+}
+
 /**
  * The same day for one person, or null when there is nothing to say about
  * it: their kind never gave "admit children" or it is the admin's (who may
  * always), they have left the school, or the admin gave it to them by name
- * for the whole school, in force that day. Given for some Classes or one
- * Section only, they stopped admitting everyone else, so it is said. Their
- * Staff page and the Rahat bar both ask this.
+ * for the whole school, in force that day, with no take-away for the whole
+ * school beside it (which wins, as in the database's holds_ability()). Given
+ * for some Classes or one Section only, they stopped admitting everyone else,
+ * so it is said. Their Staff page and the Rahat bar both ask this.
  */
 export function officeWorkEnded(
   person: { kind: { builtInKey: string | null; codes: readonly string[] } | null; left: boolean },
-  abilities: readonly { code: string; given: boolean; scope: string; from: string; to: string | null }[],
+  abilities: readonly AbilityDays[],
   places: readonly OfficePlaceDays[],
   day: string,
 ): string | null {
   const admits = DEPARTMENT_ACCESS.office!;
   if (person.left || person.kind === null || person.kind.builtInKey === "admin" || !person.kind.codes.includes(admits)) return null;
-  if (abilities.some((a) => a.code === admits && a.given && a.scope === "school" && a.from <= day && (a.to === null || a.to >= day))) return null;
+  const byName = officeWorkByName(abilities, day);
+  if (byName.given && !byName.taken) return null;
   return officeEndedOn(places, day);
 }
 
-/** Said of someone whose kind of account stopped giving "admit children" when their place in the Office ended: on their Staff page and by the Rahat bar. `day` is that last day in words. */
-export function officeEndedWords(person: string, office: string, day: string): string {
-  return `${person}'s place in ${officeInWords(office)} ended on ${day}, so their kind of account no longer lets them admit children or record a child leaving. If they still should, give them "admit children" for the whole school as an ability of their own, or put them back in ${officeInWords(office)}.`;
+/**
+ * officeWorkEnded() from the rows someone's Staff page reads, with what its
+ * note says: the Office by the school's own name, the last day there, and
+ * what stands by name. `places` are their places in the Office. They have
+ * left from the day after their last day, not on it.
+ */
+export function officeEndedOnStaffPage(
+  person: { left_on: string | null },
+  kind: { built_in_key: string | null; codes: readonly string[] } | null,
+  abilities: readonly { code: string; given: boolean; scope: string; valid_from: string; valid_to: string | null }[],
+  places: readonly { valid_from: string; valid_to: string | null; departments: { name: string; built_in_key: string | null } }[],
+  day: string,
+): { office: string; on: string; byName: OfficeWorkByName } | null {
+  const theirs = abilities.map((a) => ({ code: a.code, given: a.given, scope: a.scope, from: a.valid_from, to: a.valid_to }));
+  const on = officeWorkEnded(
+    { kind: kind && { builtInKey: kind.built_in_key, codes: kind.codes }, left: person.left_on !== null && person.left_on < day },
+    theirs,
+    places.map((p) => ({ key: p.departments.built_in_key, from: p.valid_from, to: p.valid_to })),
+    day,
+  );
+  const office = places.find((p) => p.departments.built_in_key === OFFICE_KEY);
+  return on === null || !office ? null : { office: office.departments.name, on, byName: officeWorkByName(theirs, day) };
+}
+
+/**
+ * Said of someone whose kind of account stopped giving "admit children" when
+ * their place in the Office ended: on their Staff page and by the Rahat bar.
+ * `day` is that last day in words. A take-away for the whole school is ended
+ * first, since nothing given by name works beside one.
+ */
+export function officeEndedWords(person: string, office: string, day: string, byName: OfficeWorkByName): string {
+  const words = officeInWords(office);
+  const give = 'give them "admit children" for the whole school as an ability of their own';
+  const back = !byName.taken
+    ? `If they still should, ${give}`
+    : `"Admit children" is also taken away from them for the whole school. If they still should, end that on their Staff page${byName.given ? ", and what they were given by name lets them again" : ` first and ${give}`}`;
+  return `${person}'s place in ${words} ended on ${day}, so their kind of account no longer lets them admit children or record a child leaving. ${back}, or put them back in ${words}.`;
 }
 
 /** The same of a place that has not ended yet but has a last day: said by the Rahat bar of a day after it. */

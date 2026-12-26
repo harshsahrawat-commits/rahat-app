@@ -39,6 +39,7 @@ import {
   officeEndedWords,
   officeEndsWords,
   officeOutweighsWords,
+  officeWorkByName,
   officeWorkEnded,
   officeInWords,
   placeGives,
@@ -348,7 +349,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
             ),
             ...(earlier.length > 0 ? { abilitiesEarlier: earlier.slice(0, 30).map((x) => `${at.words(x)} (${formatDate(x.from)} to ${formatDate(x.to)})`) } : {}),
             ...(through.size > 0 ? { throughDepartments: [...through] } : {}),
-            ...(ended !== null ? { noLongerAdmits: officeEndedWords(p.name, endedIn, formatDate(ended)) } : {}),
+            ...(ended !== null ? { noLongerAdmits: officeEndedWords(p.name, endedIn, formatDate(ended), officeWorkByName(theirs, ctx.today)) } : {}),
             ...(k?.builtInKey === ADMIN_KEY ? { noAbilities: NOT_FOR_ADMIN } : !p.signsIn || k?.noSignIn ? { noAbilities: `${p.name} ${nothingToGive(k)}` } : {}),
             ...(p.left ? { left: "They have left the school." } : {}),
           },
@@ -650,7 +651,7 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
         const stops = own ? ownStops(own) : undefined;
         if (officeEnded !== null && !own) {
           const office = inDepartments.find((d) => d.staffId === p.id && d.key === OFFICE_KEY)!.department;
-          return not(`${officeEnded < ctx.today ? officeEndedWords(p.name, office, formatDate(officeEnded)) : officeEndsWords(p.name, office, formatDate(officeEnded))} So there is nothing to take away.`, "Nothing to take away");
+          return not(`${officeEnded < ctx.today ? officeEndedWords(p.name, office, formatDate(officeEnded), officeWorkByName(all.filter((x) => x.staffId === p.id), ctx.today)) : officeEndsWords(p.name, office, formatDate(officeEnded))} So there is nothing to take away.`, "Nothing to take away");
         }
         return not(
           `${k ? `${p.name}'s kind of account, ${k.name},` : "Their kind of account"} doesn't give that, so there is nothing to take away${stops?.end ? `: they were given it on its own, so end that instead (${at.words(own!)})` : stops?.lasts ? `: ${stops.lasts}` : ""}.`,

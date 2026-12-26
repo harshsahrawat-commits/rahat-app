@@ -46006,6 +46006,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ["given it from tomorrow", true, async () => { await inOffice(gupta, -5, -1); await given("school", 1); }],
           ["given it for one Class", true, async () => { await inOffice(gupta, -5, -1); await given("classes", 0); }],
           ["taken away after it", true, async () => { await inOffice(gupta, -5, -1); await given("school", 0, null, false); }],
+          ["given it by name while an older whole-school take-away stands", true, async () => { await inOffice(gupta, -9, -1); await given("school", -5, null, false); await given("school", 0); }],
+          ["given it by name after a take-away that ended yesterday", false, async () => { await inOffice(gupta, -9, -1); await given("school", -5, -1, false); await given("school", 0); }],
         ];
         for (const [name, stopped, arrange] of cases) {
           await client.query("delete from department_members where staff_id = $1", [gupta]);

@@ -10,7 +10,7 @@
  * (docs/school-architecture.md, part 7).
  */
 
-import { officeAdmitsWords, officeEndedWords, officeInWords, officeOutweighsWords, officeStartingSentence } from "@/lib/school/departments";
+import { officeAdmitsWords, officeEndedWords, officeInWords, officeOutweighsWords, officeStartingSentence, type OfficeWorkByName } from "@/lib/school/departments";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 
@@ -240,7 +240,7 @@ export function staffCopy(t: Terms) {
       /** Beside a take-away of "admit children" that their place in the Office outweighs. */
       outweighed: (office: string) => officeOutweighsWords(office),
       /** Under the introduction, when their kind stopped giving "admit children" with their place in the Office. */
-      officeEnded: (person: string, office: string, day: string) => officeEndedWords(person, office, day),
+      officeEnded: (person: string, office: string, day: string, byName: OfficeWorkByName) => officeEndedWords(person, office, day, byName),
       give: "Give ability",
       take: "Take away",
       ability: "Ability",
