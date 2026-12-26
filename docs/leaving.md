@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-26 at 96469978
+verified: 2026-12-26 at 9f28bdc1
 ---
 # When someone leaves the school
 
@@ -523,6 +523,13 @@ A family's "90 days" in the rows below are the school's own number of days after
 | child_patterns | student_id | child | kept | The pattern lines on his page stay as they were on his last day, since the nightly checks stop. |  |
 | class_book_lists | uploaded_by | staff | kept | A record of who did it, kept with their name. |  |
 | cleared_items | user_id | account | kept | What she cleared from her own lists; never changed, read only by her. |  |
+| club_choice_answers | chosen_by | account | kept | Who of his family chose his clubs, kept with their name as it read then. |  |
+| club_choice_answers | student_id | child | kept | The clubs his family chose for him, kept. After his last day he is offered none, his family is asked nothing more, and he is off the admin's list while the school still asks; the list of a choice that is over keeps him with what his family chose. | `club_round_offers()` (20261223230000) |
+| club_choice_places | student_id | child | kept | The club he was given at the end of a yearly choice, kept; his place in it ends on his last day, as `student_group_members` below. |  |
+| club_choice_rounds | asked_by | staff | kept | A record of who did it, kept with their name. |  |
+| club_choice_rounds | drawn_by | staff | kept | A record of who did it, kept with their name. |  |
+| club_choice_rounds | placed_by | staff | kept | A record of who did it, kept with their name. |  |
+| club_choice_rounds | stopped_by | staff | kept | A record of who did it, kept with their name. |  |
 | consents | student_id | child | kept | His family's consents are kept, never deleted. |  |
 | consents | captured_by | staff | kept | A record of who did it, kept with their name. |  |
 | department_members | staff_id | staff | ends | Her places in departments, their jobs and headship end on her last day; a last day that would leave a switched-on department empty is refused. A subject department that Rahat works out from who teaches (`subject_department_staff()`) has no places in it, so it never refuses a last day: Harsh said on 5 Dec 2026 (audit F-120) that the last teacher of a subject leaving is not a case to consider at all, so nothing new is built for it. | `staff_left_ends_departments()` |
@@ -539,7 +546,7 @@ A family's "90 days" in the rows below are the school's own number of days after
 | document_shares | user_id | staff | closes | A document shared with her: from the day after her last day she can no longer open it, as she reads nothing of the school but her own things in her last days. The row stays. | `document_access()` |
 | document_shares | shared_by | staff | kept | A record of who did it, kept with their name. |  |
 | document_signatures | user_id | account | kept | The certificate of a signature she gave, write-once. |  |
-| document_signers | user_id | account | moves | A place she still has to sign is signed, from the day after her last day, by her post's next holder: for a place titled Class teacher, the Class teacher then of the child's Section when she was its Class teacher; else the principal when she was the principal, else the admin. The row stays hers, so a last day moved later gives it back; the signature records who signed, and the issuer can read whom the place passed to (`signings_passed_for_me()`). The next holder reads the signing only while her place waits on an open signing, never what she already signed. | `signing_place_holder()`, `signing_reaches_me()` |
+| document_signers | user_id | account | moves | A place she still has to sign is signed, from the day after her last day, by her post's next holder: for a place titled Class teacher, the Class teacher then of the child's Section when she was its Class teacher; else the principal when she was the principal, else the admin. A next holder counts only from their own joining day; until then the admin signs (#1616). The row stays hers, so a last day moved later gives it back; the signature records who signed, and the issuer can read whom the place passed to (`signings_passed_for_me()`). The next holder reads the signing only while her place waits on an open signing, never what she already signed. | `signing_place_holder()`, `signing_reaches_me()` |
 | document_signings | sent_by | staff | kept | A record of who did it, kept with their name. |  |
 | document_signings | tapped_by | account | kept | A record of who did it, kept with their name. |  |
 | document_signings | withdrawn_by | staff | kept | A record of who did it, kept with their name. |  |
@@ -565,7 +572,7 @@ A family's "90 days" in the rows below are the school's own number of days after
 | entry_twins | confirmed_by | staff | kept | A record of who did it, kept with their name. |  |
 | events | actor_id | staff | kept | The ledger is append-only: every line keeps who acted. |  |
 | events | entity_id | several | kept | The ledger is append-only: a line about Aarav or Mrs Sharma keeps naming them. |  |
-| family_confirm_asks | student_id | child | kept | The school's asks to confirm his details again stay with his record; once he has left nobody asks again (`ask_families_to_confirm()`). | 20261222185000 |
+| family_confirm_asks | student_id | child | kept | The school's asks to confirm his details again, and Rahat's own before an official form (20261225040000), stay with his record; once he has left nobody asks again (`ask_families_to_confirm()`, `family_forms_due()`). | 20261222185000 |
 | family_confirm_asks | asked_by | account | kept | A record of who asked, kept with their name. | 20261222185000 |
 | family_confirmations | student_id | child | kept | When his family confirmed his details, kept with his record; once he has left his family confirms nothing more (`family_confirm_details()`). | 20261222185000 |
 | family_confirmations | confirmed_by_guardian_id | family | kept | A record of who confirmed, kept with their name. | 20261222185000 |
@@ -614,6 +621,8 @@ A family's "90 days" in the rows below are the school's own number of days after
 | homework | deleted_by | staff | kept | A record of who did it, kept with their name. |  |
 | homework_not_done | student_id | child | kept | That a piece was not done stays with it; his family reads it for as long as it reads his homework, the last 30 days before his last day. | `homework_for_child()` |
 | homework_not_done | marked_by | staff | kept | A record of who did it, kept with their name. |  |
+| house_points | given_by | staff | kept | A record of who did it, kept with their name. |  |
+| house_points | taken_back_by | staff | kept | A record of who did it, kept with their name. |  |
 | identity_claims | student_id | child | kept | Where each fact about him came from; kept, never rewritten. |  |
 | identity_claims | verified_by | staff | kept | A record of who did it, kept with their name. |  |
 | import_records | rahat_id | several | kept | Which Rahat record an imported child or member of staff became; kept, so a second import does not add them again. |  |
@@ -646,6 +655,10 @@ A family's "90 days" in the rows below are the school's own number of days after
 | library_loans | issued_by | account | kept | A record of who gave the book. |  |
 | library_loans | ended_by | account | kept | A record of who took the book back or marked it lost. |  |
 | marks | student_id | child | kept | His marks are kept. A test held after his last day with a mark for him refuses the leaving. | `withdraw_student()` |
+| medical_visits | student_id | child | kept | His visits to the medical room are kept with his record; none is written after his last day (`staff_may_add_medical_visit()`), and his family reads them for its 90 days. | 20261223200000 |
+| medical_visits | written_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261223200000 |
+| medical_visits | finished_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261223200000 |
+| medical_visits | in_error_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261223200000 |
 | meeting_cant_come | student_id | child | kept | A family's "I can't come", kept. |  |
 | meeting_cant_come | staff_id | staff | kept | Her "I can't come", kept. |  |
 | meeting_cant_come | answered_by | account | kept | A record of who did it, kept with their name. |  |
@@ -666,7 +679,7 @@ A family's "90 days" in the rows below are the school's own number of days after
 | notice_recipients | staff_id | staff | open | A notice still waiting for her answer stays open, and the sender's count shows her as not done. | L15, #1192 |
 | notice_recipients | done_by | account | kept | A record of who did it, kept with their name. |  |
 | notice_recipients | replied_by | account | kept | A record of who did it, kept with their name. |  |
-| notices | sender_staff_id | staff | moves | Her notices still collecting answers can be reminded, withdrawn and read (with what came with them and the files given in answer), from the day after her last day, by the next holder of what each was sent to (a Section's or a child's Class teacher, a teaching group's teacher, whoever is in charge of a house, a club or a team, a department's head) and by the admin, who find them among the notices they hold, never among the notices they sent; the rest stay as she left them. Worked out when read, so a last day moved later gives them back. | `notice_held_by_me()`, `notices_i_hold()`, `notices_held_for_me()` |
+| notices | sender_staff_id | staff | moves | Her notices still collecting answers can be reminded, withdrawn and read (with what came with them and the files given in answer), from the day after her last day, by the next holder of what each was sent to (a Section's or a child's Class teacher, a teaching group's teacher, whoever is in charge of a house, a club or a team, a department's head) and by the admin, who find them among the notices they hold, never among the notices they sent. A next holder counts only from their own joining day (#1616); the rest stay as she left them. Worked out when read, so a last day moved later gives them back. | `notice_held_by_me()`, `notices_i_hold()`, `notices_held_for_me()` |
 | notices | sender_user_id | staff | kept | Her sign-in on a notice she sent, kept as it was sent; what it still waits on is the row above. |  |
 | notices | withdrawn_by_user_id | staff | kept | Who withdrew a notice, with their name that day (`withdrawn_by_name`): the sender, or the colleague holding it after the sender left, whom its page, the notice as it reached staff and families, and the Rahat bar name (#1149). Kept as it was written. |  |
 | notices | closed_by_user_id | staff | kept | Who closed an overdue notice to families, with their name that day (`closed_by_name`): the sender, or after the sender's last day the admin, whom its page, the family's page and the Rahat bar name (should-have a46). Kept as it was written. |  |
@@ -740,6 +753,7 @@ A family's "90 days" in the rows below are the school's own number of days after
 | signing_codes | user_id | account | kept | A signing code lasts ten minutes; nobody can choose her as a signer after her last day. | `signing_staff_today()` |
 | speech_uses | user_id | account | kept | Numbers only (seconds and cost). |  |
 | staff | user_id | staff | closes | From the day after her last day she reads nothing of the school but her own things on "Your time at the school" for the school's days after it ("A member of staff's last days"), and then sees only a page saying her time there has ended. | migration `20261026120000` |
+| staff | bus_user_id | staff | closes | A driver's or marshal's sign-in. From the day after their last day it opens no bus, no stop and no child, as from the day after their last turn on a bus; it finds only the school's name and that last day (`my_bus_schools()`). | `my_buses_today()`, 20261223130000 |
 | staff_abilities | staff_id | staff | kept | Abilities the admin gave her stay with their dates; they open nothing, since she reads nothing of the school after her last day but her own things in her last days. |  |
 | staff_abilities | created_by | staff | kept | A record of who did it, kept with their name. |  |
 | staff_absences | staff_id | staff | kept | Her absences are kept. |  |

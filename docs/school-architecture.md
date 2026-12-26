@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 27476cc0
+verified: 2026-12-26 at 9f28bdc1
 ---
 
 # How Rahat understands a school
@@ -604,10 +604,11 @@ the person can do in Rahat. The kind is about access. It is not a designation
 and not a responsibility.
 
 Since step 4a (decided 29 September 2026), the kinds are the school's own
-list. Every school starts with Rahat's ten defaults: Admin, Principal,
+list. Every school starts with Rahat's twelve defaults: Admin, Principal,
 Teacher, Counsellor, Office, Accounts, Medical, Library and laboratory,
-Transport, and Support, no access (people on the school's record who never
-sign in). Each kind is a bundle of permissions from one catalogue that is the
+Transport, Driver and Marshal (who open their own bus alone,
+[transport](transport.md)), and Support, no access (people on the school's
+record who never sign in). Each kind is a bundle of permissions from one catalogue that is the
 same for every school. The admin can add a kind from a plain description and
 approve what Rahat proposes for it. Admin is the one kind Rahat requires, and
 it cannot be changed or retired. The research and the model are in
@@ -753,6 +754,50 @@ in.
   Section first, then the fewest in the school
   (`lib/school/house-places.ts`). It never moves a child who has a house, and
   nothing is kept until Save, which saves the whole Section or none of it.
+- **Families choose the clubs** (the owner, 22 December 2026; migration
+  `20261223230000`). For each club the admin writes what it is, what children
+  learn there, how many places it has and the Classes it is for, every Class
+  unless some are named (`save_club_details()`). Once a year, and again when a
+  new club opens, the admin asks every family until the end of a last day
+  (`ask_club_choices()`), about the clubs of that round that say both; one
+  round runs at a time. A family gives its child a first, a second and a third
+  choice among those on offer to his Class today, all of them when there are
+  fewer than three, or says no club this time, and may change it until the last
+  day is over: every answer is kept with who gave it, and the latest counts.
+  Once the school has given places before, a club that none of those rounds had
+  on offer reads as new; in its first round none does, and a round the admin
+  stopped makes nothing old. While a
+  round runs, its clubs' two lines may change and are never emptied. After the
+  last day the admin gives the places in one save (`place_club_children()`): a
+  child leaves the other clubs of that round he was in and joins the one he is
+  given, and one left out of the save keeps what he has. The database never
+  refuses a child because a club is full. What families chose is the admin's
+  and the child's own family's to read, and nobody else's. Which clubs a child
+  is offered is worked out in one place, `club_round_offers()`, and what his
+  family chose last in another, `club_round_answers()`, as it gave it, so a
+  second choice is still the second when the first has closed.
+- **A club more children want than it has places is shared by a fair draw,
+  unless the school picks another way** (the owner, 22 December 2026: it "might
+  be different for every school", with "an inbuilt feature of basically a fair
+  draw, so that everyone gets a fair chance"). The children whose families
+  chose are put in one order, and each in turn gets his highest choice that
+  still has a place. `club_round_turns()` says whose turn it is: a **draw** puts
+  them in one random order; **first come** goes by when the family chose, and a
+  changed mind goes behind those who chose before it (not when a club it chose
+  has closed, or is not for the child's Class any more, and it is asked again;
+  settled when the answer is saved, so what happens to a club later moves
+  nobody); or the **school** gives
+  every place itself and nobody has a turn. The admin picks the way when asking
+  the families, who read it before they choose, so it stays for that round.
+  With **taking turns**, off at first and for a draw alone, the last draw a
+  child was in is turned round: the one who was last goes first, and a child who
+  wasn't in it gets a random place. The admin makes the draw with one press
+  once the last day is over (`draw_club_round()`): until then there is no order
+  for anybody to look at, and from then on it is on record with who made it, no
+  family can be given another day, and pressing again changes nothing. Every
+  child who had a turn is in the list the admin saves, one without a place too,
+  and his turn is kept with it. Only stopping and asking every family anew gives
+  another order.
 - **The teacher in charge** holds a responsibility that names the group: a House
   master or mistress a house, a Club or activity in-charge a club or a team
   (`responsibility_assignments.student_group_id`). When a club and a team share a
@@ -788,6 +833,20 @@ in.
   opened again no longer points at her (`last_closed_on` keeps the day).
 - **Who sees them:** every member of staff of the school, as they see who is in
   which Section; a family its own child's groups, with who is in charge.
+- **A house has points, and only the admin and the principal see every
+  house's** (the owner, 22 December 2026; `house_points`, migration
+  `20261224020000`). The admin writes
+  what the houses earned or lost at one event together, for today or an earlier
+  day of the year, with a line saying what for; a save sent twice counts once,
+  and points written by mistake are taken back, stay on record and no longer
+  count. A total is that of the session the admin has made the current one, so
+  it begins again with that change, not by itself on 1 April. The principal
+  sees every house's total and changes none: what each was for, giving points
+  and taking them back stay the admin's. A vice principal or in-charge of some
+  Classes only is not the principal here. A House master or mistress sees the
+  total of her own house, and a family that of the house its child is in;
+  nobody else sees any, and the database refuses it (`house_points_totals()`,
+  `parent_child_house_points()`). Nothing ranks the houses or names a champion.
 
 ## 8. Time and events
 
@@ -844,16 +903,17 @@ after its onboarding week. Not built yet.
     with `register.named` and `register.unnamed` in the ledger). Only a
     teacher is named, someone on the Teacher or the Principal kind of
     account, never the office, accounts or the counsellor, and a name holds
-    only while the one named is still a teacher who has not left before
-    the day (decided by Harsh on 8 Dec 2026; migration 20261208190000,
-    #1264). A name that stopped counting is no name: the class attendance
+    only while the one named is still a teacher who has joined by the day
+    and has not left before it (decided by Harsh on 8 Dec 2026; migrations
+    20261208190000, #1264, and 20261226010000, #1616). A name that stopped counting is no name: the class attendance
     page leaves it out of "Named so far", and the admin may name someone
     else for that day; the teacher who pressed
     "Accept" on the Class teacher's or the admin's **cover request**
     (#718; "Ask colleague" offers teachers only, and an
     "Accept" opens the register only while the one who said it is a teacher
-    who has not left before the day, never the office, accounts or the
-    counsellor, decided by Harsh on 8 Dec 2026; migration 20261208190000);
+    who has joined by the day and has not left before it, never the
+    office, accounts or the counsellor, decided by Harsh on 8 Dec 2026;
+    migrations 20261208190000 and 20261226010000);
     and, while nobody else has marked a child there today and
     nobody else is named or took it on, the
     **first teacher to teach the Section that day**, from the start of her
@@ -1218,6 +1278,11 @@ empty box goes back to 36 and an answer already kept keeps the window it was
 kept with. Rahat gives a kept answer again only once a checker is switched on
 (`STANDING_CHECKER`), and the card says so while none is.
 
+**Private visits to the medical room** (`private_visits_from_age`, migration
+`20261223200000`; Harsh, 22 December 2026): from which age, 10 to 18, a child
+may keep a visit between them and the medical room. None is chosen at first,
+and the family is then told of every visit. No screen sets it yet.
+
 More settings are added as they are needed.
 
 **The school's details** sit at the top of Settings: its name, its board and
@@ -1237,7 +1302,7 @@ names, such as `parent` or `sign-in` (#32).
 - academic sessions and their terms;
 - Classes, and each session's Sections;
 - subjects, and the subjects taught in each Class;
-- kinds of staff account, starting from Rahat's ten defaults
+- kinds of staff account, starting from Rahat's twelve defaults
   ([part 7](#7-four-facts-about-a-teacher));
 - post titles (designations), each under the kind it belongs to: every school
   starts with Rahat's usual ones from CBSE schools (PGT, TGT, PRT, NTT, PET for
@@ -1952,6 +2017,20 @@ The owner's decisions:
   `pupils.admit` for that child
   (`app/[school]/students/[studentId]/FamilyConfirmation.tsx`). Both pages
   leave Confirmation out after the child's last day.
+  Since migration `20261225040000` the database also knows when a child's
+  details are about to go on an official form (the owner, 22 December 2026):
+  `ask_families_before_forms()`, for Rahat's hourly clock, asks his family in
+  Rahat's name, as an office ask does. For CBSE, Classes 9 to 12 of a CBSE
+  school from 1 September to 31 October, days kept only in
+  `board_form_window()`; for the transfer certificate, 30 days before the last
+  day, or as soon as the school learns of a nearer one. A family that
+  confirmed in the 30 days before that is left alone, and each form asks once
+  (`family_forms_due()`). A family that takes its leaving notice back, or moves
+  the last day far away, is no longer asked for the transfer certificate
+  (`family_confirm_state()`, #1639). `board_registration()` gives the office
+  and the admin those Classes' children, Section by Section, with what CBSE
+  needs and who has confirmed. The clock's call and the page come with the app's next
+  change; until then nobody is asked.
   The Students page counts who has not confirmed in each Section that person
   admits children for, names them with "Names", and has one "Ask families" for
   all families, a Class or a Section (`app/[school]/students/confirmation.ts`).
@@ -2046,6 +2125,29 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   note". The family changes the facts under "Health" on its own page; on the
   child's page "Health" shows the facts and the dated notes, with "Change"
   for the medical room and "Add note" for those the rule allows.
+  Each visit to the medical room (Harsh, 22 Dec 2026) is a row of
+  `medical_visits` since migration `20261223200000`: when the child came, why,
+  what was given, and back to class or sent home (no ending: still there).
+  Only the medical room writes one (`staff_may_add_medical_visit()`), for
+  today, while the child is at the school; nobody rewrites or deletes one, a
+  visit still open is finished once, and one written on the wrong child stays,
+  marked as a wrong entry. Pressing Save again after the connection dropped
+  never saves a second one (each form carries its own key). The staff read them as the health is read; the
+  family through `family_medical_visits()`. The family is told of
+  every visit. At a school that allows it, the nurse can keep one from the
+  family once the child has reached the age the school chose (Harsh, 22 Dec
+  2026): the admin sets the age, 10 to 18, as `private_visits_from_age` (no
+  row: never), and `medical_visit_may_be_private()` decides, on the birthday
+  itself, and never for a child with no date of birth in Rahat. A later change
+  of the age changes no visit already written. The family learns of a kept
+  visit only if the child was sent home, without the reason. The child's Class teacher hears of each visit in "For your
+  information" (`medical_visits_to_tell_me()`), without the reason where the
+  nurse kept it from the family; she still reads it on the child's page. A
+  kept visit is also kept from the child's own parent who works at the school,
+  whatever the state of the link and however long ago the child left
+  (`linked_to_child()`), except from the nurse who wrote it, who has to finish
+  it. It knows a parent by the sign-in on the child's guardian record: a parent
+  on the staff whose record carries no sign-in is not recognised. A visit changes nothing in the attendance register. No screen uses these yet.
   Decided by Harsh on 14 Dec 2026 (the memory page plan): every member of
   staff of the school sees an "In an emergency" box at the top of each child's
   page, with the child's blood group, conditions, allergies and the family's
@@ -2511,9 +2613,9 @@ another trigger), and dropped the three helpers.
 | Section | `sections` (`name` null for the unnamed one, `capacity`), unique by `(session_id, class_level_id, lower(coalesce(name, '')))`; the label comes from `lib/school/labels.ts` and `section_label()`, which share one rule and are tested against each other | 3 |
 | Subject | `subjects` (`name`, `short_name`, `archived_at`) | 3 |
 | Subject taught in a Class | `class_subjects`, with `taught_to` (`whole_section` or `by_choice`) and `choice_block` (the choice's name, required for `by_choice`), unique by session, Class and subject | 3 |
-| Setting, and the words for Class and Section | `school_settings` (one row per chosen setting: `term_for_class`, `term_for_section`, `pass_mark_percent`, `quiet_hours`, `parents_may_message`, `standing_answer_hours`, the cover settings `cover_max_a_day`, `cover_principal` and `cover_order` of `docs/timetable.md`, `late_work_step_days` of `docs/communication.md`, "Late work moves up the line", and the notice period's `staff_notice_days`, `family_notice_days`, `leaver_access_days` and `family_leaver_access_days` of `docs/leaving.md`; a long leave's `long_leave_plan_days` of `docs/leave.md`; no row means the default), checked by `school_setting_is_valid()`; the registry in `lib/settings/registry.ts`; the words in `lib/terms.ts`, used by all new Class and Section copy | 3 |
-| Designation (post title) | `staff_designations` (name, `sort_order`, `archived_at`; a designation in use cannot be deleted, it is archived; since `20261003120000` also `kind_id`, the kind it belongs to, `built_in_key`, the Rahat preset it came from, fixed once set, and `usual_level_from`/`usual_level_to`, the Class levels it usually teaches), `staff.designation_id` (composite key into the same school). Every school is seeded with the 42 presets of `lib/school/presets.ts` by `seed_default_staff_designations` from the schools trigger. Migrations `20260929120000_staff_kinds_and_designations.sql` and `20261003120000_staff_presets_and_abilities.sql` | 4a, #225 |
-| Kind of account | `staff_kinds` (name, description, `codes` from the permission catalogue, `built_in_key` for Rahat's ten defaults, `base_role`, `no_sign_in`, status draft/active/retired, `version`), `staff_kind_proposals` (what Rahat proposed and what the admin decided), `staff.kind_id`; `staff.role` is DERIVED from the kind by `staff_a_kind_derives_role` (a signed-in caller gives a kind, never a role word; the five built-in kinds keep their words, every other kind derives `custom`); `seed_default_staff_kinds()` runs from a trigger on `schools`; `staff.joined_on`, `staff.left_on`; `auth_account_id()` and `auth_end_sessions()`, service role only. `is_school_staff()` and `students_select_school_staff` admit `custom`; `staff_role_write_guard` re-poured so the kind, the designation and the joined and left dates are the admin's too; `vocab_admin_write` narrowed from the principal to the admin. The catalogue is `lib/permissions/catalogue.ts`; the check `can()` in `lib/permissions/check.ts`, used since the access rule (#64, #186), for example by the attendance register; `students_select_school_staff` became `students_select_staff` in the tidy-up ([staff-kinds.md](staff-kinds.md)) | 4a |
+| Setting, and the words for Class and Section | `school_settings` (one row per chosen setting: `term_for_class`, `term_for_section`, `pass_mark_percent`, `quiet_hours`, `parents_may_message`, `standing_answer_hours`, the cover settings `cover_max_a_day`, `cover_principal` and `cover_order` of `docs/timetable.md`, `late_work_step_days` of `docs/communication.md`, "Late work moves up the line", and the notice period's `staff_notice_days`, `family_notice_days`, `leaver_access_days` and `family_leaver_access_days` of `docs/leaving.md`; a long leave's `long_leave_plan_days` of `docs/leave.md`; the medical room's `private_visits_from_age`; no row means the default), checked by `school_setting_is_valid()`; the registry in `lib/settings/registry.ts`; the words in `lib/terms.ts`, used by all new Class and Section copy | 3 |
+| Designation (post title) | `staff_designations` (name, `sort_order`, `archived_at`; a designation in use cannot be deleted, it is archived; since `20261003120000` also `kind_id`, the kind it belongs to, `built_in_key`, the Rahat preset it came from, fixed once set, and `usual_level_from`/`usual_level_to`, the Class levels it usually teaches), `staff.designation_id` (composite key into the same school). Every school is seeded with the 43 presets of `lib/school/presets.ts` by `seed_default_staff_designations` from the schools trigger. Migrations `20260929120000_staff_kinds_and_designations.sql` and `20261003120000_staff_presets_and_abilities.sql` | 4a, #225 |
+| Kind of account | `staff_kinds` (name, description, `codes` from the permission catalogue, `built_in_key` for Rahat's twelve defaults, `base_role`, `no_sign_in`, status draft/active/retired, `version`), `staff_kind_proposals` (what Rahat proposed and what the admin decided), `staff.kind_id`; `staff.role` is DERIVED from the kind by `staff_a_kind_derives_role` (a signed-in caller gives a kind, never a role word; the five built-in kinds keep their words, every other kind derives `custom`); `seed_default_staff_kinds()` runs from a trigger on `schools`; `staff.joined_on`, `staff.left_on`; `auth_account_id()` and `auth_end_sessions()`, service role only. `is_school_staff()` and `students_select_school_staff` admit `custom`; `staff_role_write_guard` re-poured so the kind, the designation and the joined and left dates are the admin's too; `vocab_admin_write` narrowed from the principal to the admin. The catalogue is `lib/permissions/catalogue.ts`; the check `can()` in `lib/permissions/check.ts`, used since the access rule (#64, #186), for example by the attendance register; `students_select_school_staff` became `students_select_staff` in the tidy-up ([staff-kinds.md](staff-kinds.md)) | 4a |
 | Responsibility, including Class teacher | `responsibility_assignments` (`staff_id`, `code`, optional `section_id`, `class_level_id` and `subject_id`, `valid_from`, `valid_to`, `note`); the codes are the vocab domain `responsibility`: the global row `class_teacher`, which requires a Section (`class_teacher_needs_section`), and the school's own rows, added from the Staff screen. The global `co_class_teacher` row went in the access rule's tidy-up (#198), which also holds a Section to one Class teacher at a time (`class_teacher_taken`, the Section locked while it checks). One open row per person, code and Section; a row keeps its person, code and Section (`responsibility_moves`) and is ended, never deleted (no delete policy or grant). A person's last day, set or moved earlier, ends their rows and their teaching assignments that run past it (`staff_left_ends_assignments`, a trigger on `staff`, #323). Migrations `20260930120000_teaching_groups_and_responsibilities.sql`, `20261110120000_leavers_assignments_end.sql` | 4b |
 | Department (a team the admin sets up), its members, head and named jobs | `departments` (`name`, `purpose`, `is_on`, `work_goes_to`, Rahat's `built_in_key`), `department_members` (`staff_id`, `valid_from`, `valid_to`, `is_head`, and since `20261121120000` the head's own days `head_from` and `head_to`, inside the place), `department_jobs` and `department_member_jobs`; a subject's department is worked out by `subject_department_staff()`. A switched-on department never has nobody who can sign in (`department_would_be_empty`, `department_needs_member`; #901), the Office is never switched off (`office_stays_on`) and takes in the school's first admin as it switches on (`office_takes_its_people()`); nobody else joins it by themselves, the admin adds each clerk (audit F-167, `20261222050000`), and a removal leaves a `department.member_removed` line that only the database writes. Written by the admin, read by the school's staff. A request can reach a department (`request_recipients.department_id`, `job_id`, and `handed_at` when the head or the admin hands it to someone), read by everyone in it today and by the admin. A place's `carries_access` (true unless the admin unticks it) gives Finance's `pay.manage`, Medical's `health.manage` and, while the school uses Rahat's transport, Transport's `transport.manage` (`department_gives()`, read by `my_abilities()`); a salary question goes to Finance through `pay_finance_route()`; a staff notice reaches one through `notices.department_id`. `docs/departments.md`. Migrations `20261120220000_departments.sql`, `20261121120000_department_heads_dated.sql`, `20261121180000_work_reaches_departments.sql`, `20261121211000_hand_over_waits_for_its_person.sql`, `20261122040000_office_takes_new_clerks.sql` (its joining rule taken away by `20261222050000_nobody_joins_the_office_by_themselves.sql`), `20261122050000_acceptance_follows_handler.sql`, `20261122070000_departments_carry_access.sql`, `20261122080000_pay_goes_to_finance.sql`, `20261122090000_notice_to_a_department.sql`, `20261223120000_transport_in_the_menu.sql` | Groundwork D1 to D7, #929, #948 |
 | Teaching group | `teaching_groups` (`session_id`, `subject_id`, `kind` `whole_section` or `custom`, `class_subject_id` for a whole-section group, `name` for a custom one, `closed_on`) and `teaching_group_sections` (one row per Section the group draws from, sharing the group's session through `unique (id, session_id, school_id)`). A group keeps its session, subject, kind and school (`group_moves`); a custom group needs a name (`group_needs_name`); a group is closed, never deleted by a person (no delete grant or policy); the one exception is an empty Section's own whole-section groups, which go with the Section (`sections_remove_teaching`, below), and closing a group ends its teachers on that day (`teaching_groups_closed_ends_assignments`): a row with no last day, or a last day still ahead, is brought to the closing day, one that already ends sooner is left as it is (#652), and one that begins after the closing day is removed, since it never began (#1065). Migrations `20260930120000`, `20261108010000`, `20261216160000` | 4b |
@@ -2543,8 +2645,9 @@ Sketches only. Each is confirmed or corrected when it is built.
 | Timetable and periods | Built as `timetable_periods` (ordered by start time, no order column) and `lessons` (always a teaching group, never a bare Section); `docs/timetable.md` |
 | Substitution | Built as `staff_absences` and `substitutions`; `docs/timetable.md` |
 | Rooms and labs | Built as `rooms` (school, name; no kind yet), named on lessons; `docs/timetable.md` |
-| Houses, clubs and teams | Built as `student_groups` (school, kind, name, colour, note, `closed_on`), `student_group_members` and `student_group_posts`, both dated; staff duties through `responsibility_assignments.student_group_id` |
+| Houses, clubs and teams | Built as `student_groups` (school, kind, name, colour, note, `closed_on`), `student_group_members` and `student_group_posts`, both dated; staff duties through `responsibility_assignments.student_group_id`; a club's Classes in `student_group_classes`; the families' yearly choice in `club_choice_rounds`, `club_choice_round_clubs`, `club_choice_answers` and `club_choice_places` |
 | Wings, campuses and shifts | School lists referenced from `class_levels`, `sections` and staff; a separately recognised school is its own `schools` row |
+| A house's points | Built as `house_points` (house, day, points up or down, what for, who gave them, and when and by whom they were taken back) |
 | Board registration and exam roll numbers | `identity_claims` rows with a claim type for each board and exam |
 | Transfer certificates | Built from `student_admissions`, `enrollments`, `subject_enrollments` and `attendance`; the issued certificate is kept as a write-once document |
 | Promotion | A year-end screen that ends this session's places (`promoted` or `repeated`) and creates the next session's places, with each child's next Section chosen by the school |

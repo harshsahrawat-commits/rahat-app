@@ -161,7 +161,7 @@ async function readNaming(actor: StaffActor, sectionId: string, today: string, s
   const adminIds = new Set((readData(admins) ?? []).map((a) => a.id));
   const ids = [...new Set(kept.flatMap((n) => [n.staff_id, n.named_by]))];
   const namedPeople = ids.length > 0
-    ? (readData(await supabase.from("staff").select("id, full_name, role, left_on").eq("school_id", schoolId).in("id", ids)) ?? [])
+    ? (readData(await supabase.from("staff").select("id, full_name, role, joined_on, left_on").eq("school_id", schoolId).in("id", ids)) ?? [])
     : [];
   // Only names that still count are "named so far" (#1262).
   const namings: Naming[] = namesToList(kept, namedPeople, { adminStaffIds: adminIds, today });

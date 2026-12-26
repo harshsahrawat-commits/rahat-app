@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-22 at 91c5f62
+verified: 2026-12-26 at 9f28bdc1
 ---
 # Requests: people reach each other through Rahat
 
@@ -444,7 +444,9 @@ register then offers them today's day only, and says "You said you'd take
 4-A's attendance today, so this register is open to you until the end of the
 day." A declined, withdrawn or expired request gives nothing. On the
 conversation, "Attendance register" shows only when it would open: for someone
-who takes it anyway, or on its day once they took it on. A cover for a later
+who takes it anyway, or on its day once they took it on. A teacher who joins
+the school after that day, or leaves before it, is offered Reply and Decline
+only, and told why (#1616). A cover for a later
 day, taken on, says "4-A's register opens to you on …", and "Accept" opens
 the register at once only when it can. Rahat's bar agrees with the register
 (#735): someone covering 4-A today can ask it "Mark Riya absent in 4-A" and
@@ -674,7 +676,9 @@ Classes, as `schools_i_principal()` reads it (how much of the school a vice
 principal or an in-charge reaches is asked of each school in its onboarding
 week, and the Rahat team sets her Classes then: decided by Harsh on 5 Dec 2026,
 audit F-036). Never the person who has it,
-never the person who asked, and never anyone below whoever has it
+never the person who asked, never, for a family's question, a member of staff
+who is the child's own confirmed parent (`request_is_from_family_of()`, #1608:
+it goes to the next person in line), and never anyone below whoever has it
 (`late_work_rank()`: the principal, then an in-charge of the whole school,
 then one of only some Classes, then everyone else). So a wing's in-charge's
 late work goes to an in-charge of the whole school, not another wing's; a
@@ -993,7 +997,9 @@ telling any family at that school without the writer. The principal, or the
 admin, can also switch it off for the whole school, and back on, from the
 "Rahat to families" tile on Home (audit F-044, Harsh's answer (a) of 5
 December 2026; migration `20261222080000`); while it is off, every note waits
-for its writer's tap.
+for its writer's tap. The switch does not stop Rahat asking a family to check
+their child's details before an official form (migration `20261225040000`),
+which tells them nothing about the child.
 
 It was built in four pull requests (section 9) and is described as built in
 [memory](memory.md), section 8, beside the notes it reads: the seven yes-or-no
