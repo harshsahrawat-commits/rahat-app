@@ -1607,8 +1607,8 @@ pass US$10 waits for the owner's yes.
 
 ## 8. The pull requests, in order
 
-"Database" marks a pull request that carries a migration; one database change
-is in flight at a time. Every pull request that carries a migration (A1, A6,
+"Database" marks a pull request that carries a migration; one database push is
+in flight at a time, a single change or one group of up to five. Every pull request that carries a migration (A1, A6,
 A9, A12, A13, A16, A17, F1 and F2) is sensitive under [the review rules](code-review.md),
 and so is A10, whose public webhook decides which school's case an outside
 email enters. Each of these runs on a careful thread and gets the security
