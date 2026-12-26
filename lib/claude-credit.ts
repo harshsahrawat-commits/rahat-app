@@ -20,14 +20,14 @@
  *     (lib/memory/credit-watch.ts), so no new table is needed; when they cannot
  *     be read nothing is sent.
  *
- * Each email is the same fixed words every time, so it can hold no school's or
- * child's details and no key. Nothing here throws.
+ * Each email is fixed words and the ID of the Anthropic organization the key
+ * belongs to, so it can hold no school's or child's details and no key. Nothing here throws.
  */
 
 import Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import type { SendEmailInput, SendEmailResult } from "@/lib/email/resend";
+import { alreadySent, type SendEmailInput, type SendEmailResult } from "@/lib/email/resend";
 import { todayInIndia } from "@/lib/attendance/register";
 import { teamEmail } from "@/lib/memory/credit-watch";
 
@@ -78,6 +78,29 @@ export function takeClaudeRefusals(): ClaudeRefusals {
   return taken;
 }
 
+/** The Anthropic organizations that answered since they were last taken, in this server process. */
+let organizations = new Set<string>();
+
+/**
+ * fetch for the clock's Claude clients, noting which organization each answer
+ * names (the anthropic-organization-id header; Anthropic's API overview, read
+ * 26 December 2026). On 23 December 2026 the refused key belonged to another
+ * account than the one whose credit was looked at, and nothing said so.
+ */
+export const claudeFetch: typeof fetch = async (input, init) => {
+  const res = await fetch(input, init);
+  const id = res.headers.get("anthropic-organization-id");
+  if (id && /^[A-Za-z0-9-]{1,64}$/.test(id)) organizations.add(id);
+  return res;
+};
+
+/** The organizations noted so far, handed over once. */
+export function takeClaudeOrganizations(): string[] {
+  const taken = [...organizations];
+  organizations = new Set();
+  return taken;
+}
+
 export type ClaudeCreditWatch = {
   /** Calls Claude refused in this run, for want of credit and for the key or the account. */
   refused: ClaudeRefusals;
@@ -90,6 +113,8 @@ export type ClaudeCreditWatch = {
 
 export type ClaudeCreditDeps = {
   refused: ClaudeRefusals;
+  /** The organizations Claude's answers named in this run, so the email says whose credit to look at. */
+  organizations: string[];
   now: Date;
   env: Record<string, string | undefined>;
   send: (email: SendEmailInput) => Promise<SendEmailResult>;
@@ -118,6 +143,13 @@ const EMAILS: Record<WarnedTrouble, { subject: string; text: string }> = {
   },
 };
 
+/** Whose account to look at: another account's credit does not help this key. */
+function whichAccount(ids: string[]): string {
+  const where = "The Console shows an account's ID under Settings, Organization.";
+  if (ids.length === 0) return `First check that the account open in the Console is the one Rahat's key belongs to: another account does not count. ${where}`;
+  return `Rahat's key belongs to the Anthropic organization ${ids.join(" and ")}: look at that account, since another one does not count. ${where}`;
+}
+
 export async function runClaudeCreditWatch(db: Db, deps: ClaudeCreditDeps): Promise<ClaudeCreditWatch> {
   const watch: ClaudeCreditWatch = { refused: deps.refused, dayUnread: false, emailed: [], emailFailed: [] };
   const met = WARNED.filter((kind) => deps.refused[kind] > 0);
@@ -140,12 +172,14 @@ export async function runClaudeCreditWatch(db: Db, deps: ClaudeCreditDeps): Prom
   // The day's key: when an email went but this run could not record it, Resend
   // drops the next hour's instead of sending a second.
   const sent = await Promise.all(
-    due.map((kind) => Promise.race([deps.send({ to: teamEmail(deps.env), ...EMAILS[kind], idempotencyKey: `claude-${kind}/${today}` }), late])),
+    due.map((kind) => Promise.race([deps.send({ to: teamEmail(deps.env), subject: EMAILS[kind].subject, text: `${EMAILS[kind].text}\n\n${whichAccount(deps.organizations)}`, idempotencyKey: `claude-${kind}/${today}` }), late])),
   ).finally(() => clearTimeout(timer));
+  // The words name the account, so a repeat may differ: Resend's 409 says the day's email went.
+  const went = sent.map((result) => result.ok || alreadySent(result));
   sent.forEach((result, i) => {
-    if (!result.ok) console.error(`[clock] emailing the Claude ${due[i]} warning failed:`, result.skipped ? "no email key" : result.error);
+    if (!result.ok && !went[i]) console.error(`[clock] emailing the Claude ${due[i]} warning failed:`, result.skipped ? "no email key" : result.error);
   });
-  return { ...watch, emailed: due.filter((_, i) => sent[i]!.ok), emailFailed: due.filter((_, i) => !sent[i]!.ok) };
+  return { ...watch, emailed: due.filter((_, i) => went[i]), emailFailed: due.filter((_, i) => !went[i]) };
 }
 
 /** How the watch went. The refused calls themselves count in the parts that made them. */

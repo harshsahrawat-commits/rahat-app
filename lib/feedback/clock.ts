@@ -13,7 +13,9 @@
  *     (feedback_review_fortnight()), keep it as it will be sent, then send it.
  *
  * A review is kept before it is sent, so one the table refuses is never paid
- * for. It is sent three times at most; after that, or when the answer was
+ * for. It is sent three times at most, not counting an hour when Claude could
+ * not take it (no credit, a bad key, too many calls, Anthropic overloaded; #1816),
+ * for WAITS_DAYS days from the review's day; after that, or when the answer was
  * refused or cut short, it is recorded as failed with why, the Rahat team
  * sees it on its review screen, and the database offers the next review the
  * day after: after a refused, cut-short or unsaved answer, one of the older
@@ -46,6 +48,8 @@ type Db = SupabaseClient<Database>;
 
 /** Batches sent for one review at most, the first included. */
 export const MAX_SENDS = 3;
+/** The days a review waits for Claude with no send counted, so one review never holds the later ones back for good. */
+export const WAITS_DAYS = 14;
 /** A batch running longer than this is asked to stop; the Batches API ends one by itself at 24 hours. */
 export const STOP_BATCH_AFTER_MS = 25 * 60 * 60_000;
 /**
@@ -166,7 +170,7 @@ async function advance(db: Db, row: OpenReview, at: number): Promise<FeedbackClo
   return result("saved", { groups: typeof saved.data === "number" ? saved.data : 0 });
 }
 
-/** Sends the review as a batch, counting the send whether or not it went. */
+/** Sends the review as a batch, counting the send whether or not it went, unless Claude could not take it. */
 async function send(db: Db, row: OpenReview, review: FeedbackReview, at: number, reason: string | null): Promise<FeedbackClock> {
   const sent = await startReview(row.id, review);
   if (sent.ok) {
@@ -182,7 +186,13 @@ async function send(db: Db, row: OpenReview, review: FeedbackReview, at: number,
     }
     return result("sent", { reason, pieces: review.pieces.length });
   }
-  if (sent.reason === "failed" || sent.reason === "no_key") {
+  if (sent.reason === "waiting" && at - Date.parse(review.reviewOf) <= WAITS_DAYS * 24 * 60 * 60_000) {
+    // As below, but no send is counted, and the team's review screen says it waits.
+    const freed = await db.from("feedback_reviews").update({ batch_id: null, batch_sent_at: null, reason: "waiting" }).eq("id", row.id).eq("state", "sent");
+    if (freed.error) console.error("[feedback-clock] letting a batch go failed:", freed.error.code, freed.error.message);
+    return result("nothing", { reason: "waiting", errors: 1 });
+  }
+  if (sent.reason === "failed" || sent.reason === "no_key" || sent.reason === "waiting") {
     // The batch it replaces, if any, is let go: read again next hour, its cost would be counted twice.
     const counted = await db
       .from("feedback_reviews")
