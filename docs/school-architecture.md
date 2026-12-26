@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 83409489
+verified: 2026-12-26 at 44288352
 ---
 
 # How Rahat understands a school
@@ -448,11 +448,12 @@ the next class. The Rahat bar does the same by a card (`change_teaching_group`,
 `set_group_children`).
 
 A child who leaves the school leaves these groups on their last day (#981).
-When the office records the leaving, each open `chosen` membership of a group
-in that day's session ends on that day, as the child's place does, or is
-removed when it began after that day, so it never held
+When the office records the leaving, every membership of a subject group of
+that day's session that runs past the day ends on it, as the child's place
+does: a ticked one, a whole Section's (#1838), and one that was to end by
+itself later. One that began after that day is removed, so it never held
 (`left_child_leaves_groups()`, called by a trigger on the admission's last
-day, migration `20261124003000`). So the group's classes and notices stop
+day, migrations `20261124003000` and `20261226210000`). So the group's classes and notices stop
 reaching the family from the next day, and the admin can save the group's list
 without first unticking the child. A mark in the group on a test held after
 that day refuses the leaving, as it does for a whole Section's subject, and
@@ -525,9 +526,12 @@ get "not allowed" whatever the day, never a refusal that tells them the
 child has left. And the admin can still take such a
 child out of a group sooner: the end of a ticked membership that is today or
 still to come may be brought earlier, never later and never taken away, an
-exception to "ended once" for a ticked membership (`subject_enrollments_guard()`); an end already
-past stays as it is, and so does the end of an exemption or of a choice with
-no group, whatever its day. A group that closes before the child's last day
+exception to "ended once" for a ticked membership (`subject_enrollments_guard()`).
+Only a corrected last day moves an end later: what the old day ended runs to
+the new one, or to its own end where that is sooner (`correct_last_day()`,
+migration `20261226210000`), also one already past. The admin's own changes
+leave an end already past as it is, and the end of an exemption or of a choice
+with no group, whatever its day. A group that closes before the child's last day
 takes them out on its closing day, as it does everyone else
 (`teaching_groups_closed_ends_memberships()`), and so does a whole Section's
 own subject group (migration `20261124200000`, #1006): the end Rahat gave
@@ -762,47 +766,67 @@ in.
 - **Families choose the clubs** (the owner, 22 December 2026; migration
   `20261223230000`). For each club the admin writes what it is, what children
   learn there, how many places it has and the Classes it is for, every Class
-  unless some are named (`save_club_details()`). Once a year, and again when a
-  new club opens, the admin asks every family until the end of a last day
-  (`ask_club_choices()`), about the clubs of that round that say both; one
-  round runs at a time. A family gives its child a first, a second and a third
-  choice among those on offer to his Class today, all of them when there are
-  fewer than three, or says no club this time, and may change it until the last
-  day is over: every answer is kept with who gave it, and the latest counts.
-  Once the school has given places before, a club that none of those rounds had
-  on offer reads as new; in its first round none does, and a round the admin
-  stopped makes nothing old. While a
-  round runs, its clubs' two lines may change and are never emptied. After the
-  last day the admin gives the places in one save (`place_club_children()`): a
-  child leaves the other clubs of that round he was in and joins the one he is
-  given, and one left out of the save keeps what he has. The database never
-  refuses a child because a club is full. What families chose is the admin's
-  and the child's own family's to read, and nobody else's. Which clubs a child
-  is offered is worked out in one place, `club_round_offers()`, and what his
-  family chose last in another, `club_round_answers()`, as it gave it, so a
-  second choice is still the second when the first has closed.
+  unless some are named (`save_club_details()`, on School set-up › Clubs, houses
+  and teams › Club choices). Once a year, and again when a new club opens, the
+  admin asks every family until the end of a last day (`ask_club_choices()`, on
+  that page too), about the clubs of that round that say both; one round runs at
+  a time, and until its places are given the admin sees there how many families
+  have answered, how often each club is a first, a second and a third choice,
+  and whose families have not answered, may give another last day, and may stop
+  asking. A family gives its child a first, a second and a third choice among
+  those on offer to his Class today, all of them when there are fewer than
+  three, or says no club this time, and may change it until the last day is
+  over: every answer is kept with who gave it, and the latest counts. Once the
+  school has given places before, a club that none of those rounds had on offer
+  reads as new; in its first round none does, and a round the admin stopped
+  makes nothing old. While a round runs, its clubs' two lines may change and are
+  never emptied. The family is told inside Rahat: "Choose Aarav's clubs" waits
+  in "Waiting for you", and the bell counts it from the day the school asks
+  until the family answers (`lib/waiting/club-items.ts`). It opens the child's
+  clubs page (`app/parent/ClubChoices.tsx`, through
+  `/api/parent/children/[studentId]/club-choices`), which the child's own page
+  leads to as well until the last day is over, so an answer can still change; a
+  chosen club that closes, or is not for the child's Class any more, brings the
+  item back. After the last day "Give the clubs their places" waits for the
+  admin, and opens the page (Club choices › Give places) where the admin makes
+  the draw, reads who would get which club, changes what they like (kept in
+  that browser until the save, `kept.ts`) and gives the places in one save
+  (`place_club_children()`), which is refused for a list made before families
+  were given another day: a child leaves the other clubs of that round he was
+  in and joins the one he is given, and one left out of the save keeps what he
+  has. The family then reads for 30 days which club he got and which choice it
+  was, or that there was no place. The database never refuses a child because a
+  club is full. What families chose is the admin's and the child's own family's
+  to read, and nobody else's. Which clubs a child is offered is worked out in
+  one place, `club_round_offers()`, and what his family chose last in another,
+  `club_round_answers()`, as it gave it, so a second choice is still the second
+  when the first is no longer on offer.
 - **A club more children want than it has places is shared by a fair draw,
   unless the school picks another way** (the owner, 22 December 2026: it "might
   be different for every school", with "an inbuilt feature of basically a fair
-  draw, so that everyone gets a fair chance"). The children whose families
-  chose are put in one order, and each in turn gets his highest choice that
-  still has a place. `club_round_turns()` says whose turn it is: a **draw** puts
-  them in one random order; **first come** goes by when the family chose, and a
-  changed mind goes behind those who chose before it (not when a club it chose
-  has closed, or is not for the child's Class any more, and it is asked again;
+  draw, so that everyone gets a fair chance"). The children whose families chose
+  are put in one order, and each in turn gets his highest choice that still has
+  a place. `club_round_turns()` says whose turn it is: a **draw** puts them in
+  one random order; **first come** goes by when the family chose, and a changed
+  mind goes behind those who chose before it (not when a club it chose has
+  closed, or is not for the child's Class any more, and it is asked again;
   settled when the answer is saved, so what happens to a club later moves
-  nobody); or the **school** gives
-  every place itself and nobody has a turn. The admin picks the way when asking
-  the families, who read it before they choose, so it stays for that round.
-  With **taking turns**, off at first and for a draw alone, the last draw a
-  child was in is turned round: the one who was last goes first, and a child who
-  wasn't in it gets a random place. The admin makes the draw with one press
+  nobody); or the **school** gives every place itself and nobody has a turn. The
+  admin picks the way when asking the families, starting from the one the school
+  used last; the families read it before they choose, so it stays for that
+  round. With **taking turns**, off at first and for a draw alone, the last draw
+  a child was in is turned round: the one who was last goes first, and a child
+  who wasn't in it gets a random place. The admin makes the draw with one press
   once the last day is over (`draw_club_round()`): until then there is no order
   for anybody to look at, and from then on it is on record with who made it, no
   family can be given another day, and pressing again changes nothing. Every
   child who had a turn is in the list the admin saves, one without a place too,
   and his turn is kept with it. Only stopping and asking every family anew gives
-  another order.
+  another order. The list before the save follows the turns
+  (`lib/school/club-turns.ts`): children whose families never answered keep
+  their clubs and the places there, and a child none of whose choices had room
+  stays in a club he is in while it has a place left. Where the school decides,
+  every child starts without one.
 - **The teacher in charge** holds a responsibility that names the group: a House
   master or mistress a house, a Club or activity in-charge a club or a team
   (`responsibility_assignments.student_group_id`). When a club and a team share a
@@ -846,8 +870,9 @@ in.
   house's** (the owner, 22 December 2026; `house_points`, migration
   `20261224020000`). The admin writes
   what the houses earned or lost at one event together, for today or an earlier
-  day of the year, with a line saying what for; a save sent twice counts once,
-  and points written by mistake are taken back, stay on record and no longer
+  day of the year, with a line saying what for; a save sent twice counts once
+  (one changed after a lost answer is refused, and the page empties the boxes of
+  the houses that have their points already), and points written by mistake are taken back, stay on record and no longer
   count. A total is that of the session the admin has made the current one, so
   it begins again with that change, not by itself on 1 April. The principal
   sees every house's total and changes none: what each was for, giving points
@@ -855,7 +880,13 @@ in.
   Classes only is not the principal here. A House master or mistress sees the
   total of her own house, and a family that of the house its child is in;
   nobody else sees any, and the database refuses it (`house_points_totals()`,
-  `parent_child_house_points()`). Nothing ranks the houses or names a champion.
+  `parent_child_house_points()`). The admin gives them on School set-up › Clubs,
+  houses and teams › House points, where each house's total stands by name,
+  never by rank, above every entry; the principal and the admin find every
+  house's total by name on the "House points" tile of their home page
+  (`lib/school/house-points-tile.ts`), once a house has any, and each on its
+  house's own page, where a House master reads hers and a family on the child's,
+  as "Points this year". Nothing ranks the houses or names a champion.
 
 ## 8. Time and events
 
@@ -1442,9 +1473,13 @@ More settings are added as they are needed.
 its UDISE code. The name is the one parents see beside their child. The board
 is the school's own words, typed, with a few one-tap suggestions (CBSE, CISCE,
 State board, IB, Cambridge, NIOS); no list of boards is built in. The UDISE
-code is optional and, when given, is its 11 digits. Rahat records the board
-and the UDISE code but uses neither yet, and the screen says so. Only the
-admin changes the school's details (#131). The school's web address
+code is optional and, when given, is its 11 digits. The board, the UDISE code
+and the affiliation number are printed on the cover page of a leaving child's
+transfer package. At a CBSE school the board also lets Attendance rules
+suggest CBSE's rule, brings the board's circulars, opens Board registration
+to the office, and has Rahat ask the families of Classes 9 to 12 from
+1 September each year to check their child's details. Only the admin changes
+the school's details (#131). The school's web address
 (app.userahat.com/dev-school) is set when the Rahat team creates the school
 and never changes after, because every link and bookmark depends on it; it is
 lowercase letters, digits and hyphens, and never one of Rahat's own page
@@ -1834,7 +1869,9 @@ Children and their records:
   `family_leaver_access_days`, 20261223140000), and no longer after that
   (20261202200000; `docs/leaving.md`). The screens are
   5b; withdrawing is "Record leaving" on the child's record (documents'
-  signing, S3).
+  signing, S3), and a wrong last day is put right there with "Correct"
+  (`correct_last_day`, #1871; `docs/leaving.md`, "Correcting a child's last
+  day").
 - **A child is never deleted.** Adding a child becomes one database step, so
   Rahat never has to delete a child it added only half way. Then nobody signed
   in may delete a child: a child leaves the school by the dated withdrawal
@@ -2214,20 +2251,32 @@ The owner's decisions:
   `pupils.admit` for that child
   (`app/[school]/students/[studentId]/FamilyConfirmation.tsx`). Both pages
   leave Confirmation out after the child's last day.
-  Since migration `20261225040000` the database also knows when a child's
-  details are about to go on an official form (the owner, 22 December 2026):
-  `ask_families_before_forms()`, for Rahat's hourly clock, asks his family in
-  Rahat's name, as an office ask does. For CBSE, Classes 9 to 12 of a CBSE
+  Rahat also asks by itself when a child's details are about to go on an
+  official form (the owner, 22 December 2026; migration `20261225040000`):
+  each hour its clock runs `ask_families_before_forms()`
+  (`lib/parent/forms-clock.ts`), which asks his family in Rahat's name, as an
+  office ask does, and the item says what for ("Needed for: Transfer
+  certificate"). For CBSE, Classes 9 to 12 of a CBSE
   school from 1 September to 31 October, days kept only in
   `board_form_window()`; for the transfer certificate, 30 days before the last
   day, or as soon as the school learns of a nearer one. A family that
   confirmed in the 30 days before that is left alone, and each form asks once
   (`family_forms_due()`). A family that takes its leaving notice back, or moves
   the last day far away, is no longer asked for the transfer certificate
-  (`family_confirm_state()`, #1639). `board_registration()` gives the office
-  and the admin those Classes' children, Section by Section, with what CBSE
-  needs and who has confirmed. The clock's call and the page come with the app's next
-  change; until then nobody is asked.
+  (`family_confirm_state()`, #1639). An unconfirmed child still blocks nothing:
+  the office can register him and issue his certificate.
+  **Board registration** (`app/[school]/students/board-registration/`,
+  opened from the Students page of a CBSE school) is where the office and the
+  admin check Classes 9 to 12 before registering them: Section by Section,
+  each child's name, birth date, parents' names and APAAR ID, whether the
+  family has confirmed, and what is missing, differs from the admission form
+  or is not written as CBSE asks (initials, a title, "Late"). They add an
+  APAAR ID there; for a name or a birth date they can only ask the family. Only
+  whoever admits children, and the admin, may open it, for the children they
+  admit (`board_registration()`). From 1 November the page says when Rahat asks
+  next, for whoever is in those Classes then, and sets nobody apart as leaving:
+  this session's children are registered (`forThisSession()`). CBSE also asks
+  for gender and category, which Rahat does not keep, and the page says so.
   The Students page counts who has not confirmed in each Section that person
   admits children for, names them with "Names", and has one "Ask families" for
   all families, a Class or a Section (`app/[school]/students/confirmation.ts`).
@@ -2348,7 +2397,11 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   whatever the state of the link and however long ago the child left
   (`linked_to_child()`), except from the nurse who wrote it, who has to finish
   it. It knows a parent by the sign-in on the child's guardian record: a parent
-  on the staff whose record carries no sign-in is not recognised. A visit changes nothing in the attendance register. No screen uses these yet.
+  on the staff whose record carries no sign-in is not recognised. A visit
+  changes nothing in the attendance register. The family reads each visit as a
+  line under "For your information" and under "Medical room" on the child's
+  page of its app (`GET /api/parent/children/[studentId]/medical-visits`). The
+  school's own page is not built yet, so no visit is written.
   Decided by Harsh on 14 Dec 2026 (the memory page plan): every member of
   staff of the school sees an "In an emergency" box at the top of each child's
   page, with the child's blood group, conditions, allergies and the family's
@@ -2794,8 +2847,9 @@ clear and the ledger keeps. The rules are BEFORE triggers with stable HINTs
 who holds none of the five original kinds in the row's school, so the policy
 refuses them. Places, admissions and memberships are dated, never overwritten:
 once made, they can only be ended (and a roll number, the Class admitted into
-or a leaving reason corrected); the last day is inclusive (`valid_to`,
-`left_on`). Three helpers make the rules readable: `has_original_kind(s)` (the
+or a leaving reason corrected), but for a child's wrong last day, which only
+`correct_last_day` takes back and records again (20261226210000); the last day
+is inclusive (`valid_to`, `left_on`). Three helpers make the rules readable: `has_original_kind(s)` (the
 admin, principal, teacher, office or counsellor, the floor for every record
 until #64), `sees_every_child(s)` (the admin, principal, office and counsellor)
 and `may_change_child(s, stu)`. The access rule (`20261003180000`, #64) made
@@ -2827,7 +2881,7 @@ another trigger), and dropped the three helpers.
 | Subject membership | `subject_enrollments` (student, session, subject, optional teaching group, `source` `section_default` or `chosen`, `status` `active` or `exempt`, `valid_from`, `valid_to`); the end date says a subject was dropped. An exemption, or a choice not yet in a group, stands alone for its subject; grouped memberships (theory and a practical batch) may sit side by side. Since the access rule's tidy-up, read by the admin, `pupils.admit`, the group's teachers and those the details rule reaches; written with `pupils.admit` and by the child's Class teacher (`children_i_class_teach()`). The admin ticks the children of a group they made through `set_group_children(group, children)` (security definer, signed-in only, admin of the group's school only; it repeats the place, exemption and marks checks of `subject_enrollments_guard()`, which steps aside for a caller with neither `pupils.admit` nor the child's Class; hints `group_fills_itself`, `group_session_over`, `group_children_too_many`, `group_child_not_placed`, `group_child_exempt`, `group_child_has_marks`). Migration `20261109120000`, reverse `supabase/reverse/20261109120000_group_children.sql` | 5a, #64, My calendar 7 |
 | Attendance mark | `attendance`, rebuilt: `section_id`, `session_id`, `day`, `slot` (only `'day'` for now), `teaching_group_id` (empty, kept for period-wise attendance), `status`, `notes`; unique by child, day and slot. A mark requires the child's place in that Section on that day (`attendance_needs_place`, #87). `validate_status_vocab` accepts only Rahat's own rows, so attendance takes only the four global marks (#88). Since step 5b: `marked_by` and `marked_at`, filled by `attendance_guard` from the signed-in person who set the status (never from the request; a note alone keeps them); the same guard refuses a signed-in change to a day older than the six before today (`attendance_locked`) or still to come (`attendance_future`), and lets Rahat's own housekeeping through on any day. Read and recorded by the access rule since #64 (`attendance.see`, `attendance.mark`; [staff-kinds.md](staff-kinds.md#6-enforcement)); before it, read by the five original kinds and recorded only by the Teacher kind. Migration `20261001150000` | 5a and 5b |
 | Test | `assessments`, rebuilt: `teaching_group_id`, `session_id` (the group's), `term_id` (a term of that session), `name`, `component` (the vocab domain `assessment_component`: theory, practical, internal assessment, project and oral, and a school's own rows), `grading` (only `marks` until grade scales), `max_marks`, `conducted_on` (inside the session, never empty since migration `20261222190000`, audit F-164), `archived_at`. Read and written by the access rule since #64 (before it, read by the five original kinds and added and changed by a teacher of the group or staff who saw every child); no delete grant; `marks` references it `on delete restrict` (#73). A mark requires the child's active membership of the test's group on the day it was held (`mark_needs_membership`, #87), and is never above the maximum | 5a |
-| Placing and moving children | `admit_and_place_student` (a new child, their admission and, given a Section, their place, in one transaction), `admit_student` (a child already on the list, coming back), `place_student`, `move_student` (the old place ends the day before, `section_changed`), `end_enrollment` (`promoted`, `repeated`, `completed`, or `withdrawn` from the Section while the admission stays open) and `withdraw_student` (the place and the admission end with the last day and the reason). Security invoker, so the table rules decide; each writes a ledger line. `move_preview` (security definer, for whoever holds `pupils.place` for both Sections) makes a move and puts it back, answering the groups that end, those that begin with the day each begins, and the subjects left with no group, counting places from the first day on, those that start later included (migration `20261222215000`). `enter_admission_in_error` (security definer, for whoever holds `pupils.admit`) takes a fresh admission back as a mistake: the place never stood, the record is archived and gives its admission number back (#575) | 5a |
+| Placing and moving children | `admit_and_place_student` (a new child, their admission and, given a Section, their place, in one transaction), `admit_student` (a child already on the list, coming back), `place_student`, `move_student` (the old place ends the day before, `section_changed`), `end_enrollment` (`promoted`, `repeated`, `completed`, or `withdrawn` from the Section while the admission stays open) and `withdraw_student` (the place and the admission end with the last day and the reason); `correct_last_day` (security definer, for whoever admits that child) moves a recorded last day, and `preview_last_day` answers what it would change and saves nothing (migration `20261226210000`). The others are security invoker, so the table rules decide; each writes a ledger line. `move_preview` (security definer, for whoever holds `pupils.place` for both Sections) makes a move and puts it back, answering the groups that end, those that begin with the day each begins, and the subjects left with no group, counting places from the first day on, those that start later included (migration `20261222215000`). `enter_admission_in_error` (security definer, for whoever holds `pupils.admit`) takes a fresh admission back as a mistake: the place never stood, the record is archived and gives its admission number back (#575) | 5a |
 | Re-poured with the same signatures | `in_division()` (from today's teaching assignments on open groups and Class-teacher and co-class-teacher responsibilities, for the five original kinds only; dropped in the access rule's tidy-up), `teaches_group()` (date-aware), and the parent functions `parent_children_display()`, `parent_pending_confirmations()` (both label a child by the open place in the school's current session, so each child appears once, #66) and `parent_child_attendance(stu)` (one row per day: `class_label` is the Section's label, `section` its name, `subject` empty, `grade` the Class's level, `academic_year` the session's name) | 5a |
 | A Section's roster | the `class_roster` view, rebuilt: the open places of each Section (`section_id`, `session_id`, `enrollment_id`, `roll_no`, `valid_from`) with the child's name, admission number and record details; security invoker. Since the access rule's tidy-up it carries no date of birth or parents' names, which `child_record` gives by the rule | 5a, #64 |
 | The child's identifiers | `identity_claims`, with `claim_type` checked against `admission_no`, `pen`, `apaar`, `board_registration` (#86). A claim stands until `valid_to` closes it: one number of a kind belongs to one child of a school among the standing claims (`identity_claims_standing_value_key`), and a child has at most one standing APAAR ID and one PEN (`identity_claims_one_standing_id_key`). After admission the office (`pupils.admit`) and the admin type a child's APAAR ID and PEN on the child's record, correct a wrong one and take one typed on the wrong child off (`set_child_id()`: a correction or an empty box closes the old claim and keeps it; a record taken back as entered in error gives its number back); the admin, `pupils.admit` and the child's confirmed family read them (`child_ids()`), teachers do not, and the family's page shows them with no way to change them. The transfer cover page prints the standing ones, and is printed again when one changes after it (`transfer_cover_wanted()`). Migration `20261222170000` | 5a, families P6 |
