@@ -80075,6 +80075,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await inFees(session)).toMatchObject([{ head: "Library late fee", month, due: "4.00", paid: "0" }]);
         const [line] = await lostInFees(session);
         expect(line).toMatchObject({ head: "Lost library book", month, due: "150.00", paid: "0" });
+        // A book another child loses is on that child's fees alone.
+        await as(LIBN);
+        await issue("3003", { child: s.stuPriB });
+        await client.query(LOST, [await copy("3003"), 60]);
+        await as(FEEACC2);
+        expect(await lostInFees(session)).toMatchObject([{ due: "150.00" }]);
+        expect(await lostInFees(session, s.stuPriB)).toMatchObject([{ due: "60.00" }]);
         await as(FEEACC2);
         expect(await hintFrom(PAY, payIt(session, line!, 151))).toBe("fees_pay_too_much");
         await client.query(PAY, payIt(session, line!, 150));
@@ -80171,6 +80178,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Waived for another reason, then found: that reason stays.
         await client.query(FOUND, [await copy("3002")]);
         expect(await lostFee("3002")).toMatchObject({ waived_reason: "Brought a new copy" });
+        // Lost once more, by another child, and found: that charge goes, whatever became of the first.
+        await issue("3002", { child: s.stuPriB });
+        await client.query(LOST, [await copy("3002"), null]);
+        expect(await owed(s.stuPriB)).toEqual([["3002", "lost", null, "90.00", "90.00", "owed"]]);
+        await client.query(FOUND, [await copy("3002")]);
+        expect(await owed(s.stuPriB)).toEqual([["3002", "lost", null, "90.00", "0", "waived"]]);
         await as(null);
         const { session } = await feesWithPlan();
         await as(FEEACC2);
@@ -80202,7 +80215,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await lostLibrary(as);
         await issue("3001", { child: s.stuPriA });
         await client.query(LOST, [await copy("3001"), 150]);
-        const { fee_id } = await lostFee("3001");
+        const { fee_id, in_fees } = await lostFee("3001");
+        // In Fees by its own head: this child has no late fee at all.
+        expect(in_fees).toBe(true);
         const other = await copy("3002");
         for (const uid of [GPAR, LIBN, ADM, P1, TPRI]) {
           await as(uid);
@@ -80228,7 +80243,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("the school's sheet gives each book's MRP: the highest of its copies', kept for the book; one that is no amount in rupees adds nothing", async () => {
+    it("the school's sheet gives each book's MRP: the highest of its copies', kept for the book, and given to a title that had none; one that is no amount in rupees adds nothing", async () => {
       await inTx(async (as) => {
         await lostLibrary(as);
         const ADD = "select * from library_add_books($1, $2::jsonb)";
@@ -80236,11 +80251,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query(ADD, [S1, JSON.stringify([row("9001", "Malgudi Days", "175"), row("9002", "Malgudi Days", 199.5), row("9003", "Malgudi Days"), row("9004", "Swami and Friends")])]);
         expect(await mrpOf("9003")).toBe("199.50");
         expect(await mrpOf("9004")).toBeNull();
+        // The same sheet given again with prices: a title that has none takes it, one that has keeps its own, and a number that is another title's gives it nothing.
+        await client.query(ADD, [S1, JSON.stringify([row("9001", "Malgudi Days", "300"), row("9004", "swami and friends", "120"), row("3001", "Chandrakanta", "90")])]);
+        expect([await mrpOf("9001"), await mrpOf("9004"), await mrpOf("3001")]).toEqual(["199.50", "120.00", null]);
         for (const wrong of ["0", "₹175", "1,200", "-5", "10.005", "100000.01", "1000000"]) {
           expect(await hintFrom(ADD, [S1, JSON.stringify([row("9005", "Chandrakanta", wrong)])]), wrong).toBe("library_sheet");
         }
         expect((await client.query("select 1 from library_copies where accession_no = '9005'")).rowCount).toBe(0);
         for (const mrp of [0, 100000.01]) expect((await attempt("update library_books set mrp = $1 where title = 'Malgudi Days'", [mrp]))?.code, String(mrp)).toBe("23514");
+      });
+    });
+
+    it("lost book: lost after the session has ended, its MRP joins that session's fees in its last month", async () => {
+      await inTx(async (as) => {
+        const { session } = await feesWithPlan();
+        await lostLibrary(as);
+        await issue("3001", { child: s.stuPriA });
+        await as(null);
+        const last = one(await client.query<{ d: string }>(`update academic_sessions set ends_on = (date_trunc('month', ${TODAY}) - interval '1 day')::date where id = $1 returning ends_on::text as d`, [session])).d;
+        await as(LIBN);
+        await client.query(LOST, [await copy("3001"), 150]);
+        await as(null);
+        expect(one(await client.query("select session_id, month::text from library_lost_charges"))).toEqual({ session_id: session, month: `${last.slice(0, 7)}-01` });
       });
     });
 
@@ -80264,6 +80296,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(await free(), press).toBe(false);
           });
         }
+        // So does finding a lost book, which takes its MRP away.
+        await inTx(async (as) => {
+          await lostLibrary(as);
+          await issue("3001", { child: s.stuPriA });
+          await client.query(LOST, [await copy("3001"), 150]);
+          expect(await free()).toBe(true);
+          await client.query(FOUND, [await copy("3001")]);
+          expect(await free()).toBe(false);
+        });
         // The payment itself takes the same one.
         await inTx(async (as) => {
           await everyDayOpen();

@@ -112,7 +112,7 @@ begin
   -- is which is not Rahat's to guess, so the sheet's are added and the
   -- Library puts it right on Books.
   for v_same in
-    select c.id as copy_id, b.id as book_id, f.accession_no, f.reference, f.author, f.publisher, f.isbn, f.subject, f.shelf, f.mrp,
+    select c.id as copy_id, b.id as book_id, f.accession_no, f.reference, f.author, f.publisher, f.isbn, f.subject, f.shelf,
            -- Unless the same title is there with that author and ISBN already.
            not exists (
              select 1 from public.library_books o
@@ -145,7 +145,7 @@ begin
   loop
     update public.library_copies set accession_no = v_same.accession_no, reference_only = reference_only or v_same.reference where id = v_same.copy_id;
     update public.library_books b
-       set publisher = coalesce(b.publisher, v_same.publisher), subject = coalesce(b.subject, v_same.subject), shelf = coalesce(b.shelf, v_same.shelf), mrp = coalesce(b.mrp, v_same.mrp),
+       set publisher = coalesce(b.publisher, v_same.publisher), subject = coalesce(b.subject, v_same.subject), shelf = coalesce(b.shelf, v_same.shelf),
            author = case when v_same.takes_words then coalesce(b.author, v_same.author) else b.author end,
            isbn = case when v_same.takes_words then coalesce(b.isbn, v_same.isbn) else b.isbn end
      where b.id = v_same.book_id;
@@ -190,6 +190,17 @@ begin
   select (select count(*) from new_books)::integer,
          (select count(*) from new_copies)::integer,
          v_rows - (select count(*) from new_copies)::integer;
+
+  -- A title the library had already, with no MRP yet, takes the sheet's, so a
+  -- list first given without prices can be given again with them.
+  update public.library_books b
+     set mrp = g.mrp
+    from (select c.book_id, lower(r.title) as title, max(r.mrp) as mrp
+            from public.library_sheet_rows(p_rows) r
+            join public.library_copies c on c.school_id = p_school and lower(c.accession_no) = lower(r.accession_no)
+           where r.mrp is not null
+           group by c.book_id, lower(r.title)) g
+   where b.id = g.book_id and b.school_id = p_school and b.mrp is null and lower(b.title) = g.title;
 end;
 $$;
 

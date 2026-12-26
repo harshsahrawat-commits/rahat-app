@@ -165,7 +165,7 @@ each on its own line.
 
 | Piece | What it does |
 |---|---|
-| `library_books.mrp` | The price printed on the book, in rupees, or empty until someone gives it: on the Books page, in the school's sheet (`library_add_books()` keeps the highest of a title's lines), or by the librarian as she marks a copy lost. |
+| `library_books.mrp` | The price printed on the book, in rupees, or empty until someone gives it: on the Books page, in the school's sheet (`library_add_books()` keeps the highest of a title's lines, and gives it to a title that had none), or by the librarian as she marks a copy lost. |
 | `library_mark_copy(p_copy, p_standing, p_mrp)` | Lost, for a child's loan, charges `p_mrp`, or the book's own MRP when none is given. 0, or none anywhere, charges nothing. A typed MRP is kept on a book that had none. |
 | `library_lost_charges` | One line a lost loan: the amount, whether it was waived (who, when, why), what the Library itself took of it (`taken`), and `found_at`, when the book was found afterwards. |
 | Rahat's own fee head "Lost library book" | Beside "Library late fee", in the month the book was lost: paid, waived and refused by the same functions and the same rules (part 3). `library_charges_of()` holds the two together, and `library_child_late_fees()` says which a line is (`kind`). |
