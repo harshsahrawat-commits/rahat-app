@@ -30,9 +30,9 @@ export function groupCopy(t: Terms = DEFAULT_TERMS) {
       choose: "Choose a child",
       chooseFirst: "Choose a child first.",
       rollNo: (roll: string) => `Roll no. ${roll}`,
-      /** Beside a child who holds the other post: they are never both. */
-      instead: (child: string, now: string, post: string) => `${child} is ${now} now, and will be ${post} instead.`,
-      added: (child: string, post: string, group: string) => `${child} is now ${post} of ${group}.`,
+      /** Beside a child who holds the other post: they are never both. `from` is the day a child joins, while it is still to come: their post begins then. */
+      instead: (child: string, held: string, post: string, from: string | null) => `${child} is ${held} ${from ? `from ${from}` : "now"}, and will be ${post} instead.`,
+      added: (child: string, post: string, group: string, from: string | null) => (from ? `${child} is ${post} of ${group} from ${from}.` : `${child} is now ${post} of ${group}.`),
       removeAria: (child: string, post: string) => `Remove ${child} as ${post}`,
       removeWhat: (child: string, post: string, group: string) => `${child} as ${post} of ${group}`,
       removeNote: (child: string, group: string) => `${child} stays in ${group}.`,

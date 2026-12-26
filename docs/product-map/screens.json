@@ -15476,15 +15476,15 @@
    "actions": [
     {
      "label": "Add, then Save (Captain or Vice-captain)",
-     "does": "Gives a child of the group the post from today; a vice-captain made captain is captain alone, and a line under the list says so before Save ('Meera Iyer is vice-captain now, and will be captain instead.'). There may be several of each. The list names each child with their roll number, Section by Section. For the admin and whoever is in charge",
+     "does": "Gives a child of the group the post from today, or from the day they join when that is still to come (their line then says 'from 4 January 2027'); a vice-captain made captain is captain alone, and a line under the list says so before Save ('Meera Iyer is vice-captain now, and will be captain instead.'). There may be several of each. The list names each child with their roll number, Section by Section. For the admin and whoever is in charge",
      "calls": "app/actions/clubs.setStudentGroupPost",
-     "at": "app/[school]/clubs/[studentGroupId]/Captains.tsx:175"
+     "at": "app/[school]/clubs/[studentGroupId]/Captains.tsx:183"
     },
     {
      "label": "Remove, then Remove",
      "does": "After the box 'You are about to remove Meera Iyer as captain of Udaigiri.', 'Meera Iyer stays in Udaigiri.', takes the post away. For the admin and whoever is in charge",
      "calls": "app/actions/clubs.setStudentGroupPost",
-     "at": "app/[school]/clubs/[studentGroupId]/Captains.tsx:139"
+     "at": "app/[school]/clubs/[studentGroupId]/Captains.tsx:147"
     }
    ],
    "leadsTo": [

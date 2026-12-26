@@ -6,6 +6,8 @@
  * add one from the group's children and, after being asked, take the post
  * away. A school may have several of each (a boy and a girl, say). A child
  * holds one post at a time, so a vice-captain made captain is captain alone.
+ * The post of a child who joins on a later day begins that day, and the page
+ * says so wherever it names them.
  *
  * The database decides again who may (set_student_group_post()).
  */
@@ -13,6 +15,8 @@
 import { useId, useRef, useState } from "react";
 import { setStudentGroupPost } from "@/app/actions/clubs";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
+import { focusAfterDelete } from "@/components/app/focus-after-delete";
+import { dayInWords } from "@/lib/school/dates";
 import { STUDENT_GROUP_POSTS, type StudentGroupPost } from "@/lib/school/student-groups";
 import type { Terms } from "@/lib/terms";
 import { ADMIN_COPY } from "../../admin/copy";
@@ -24,6 +28,9 @@ import { groupCopy, type GroupCopy } from "../copy";
 import type { GroupChild } from "./read";
 
 const COMMON = ADMIN_COPY.common;
+
+/** The day a child joins, in words, while it is still to come; null once they are in the group. */
+const joins = (c: GroupChild) => (c.from ? (dayInWords(c.from) ?? c.from) : null);
 
 type Shared = { school: string; copy: GroupCopy; group: string; mayChange: boolean; onDone: (message: string) => void };
 
@@ -52,7 +59,7 @@ export default function Captains({
     mayChange,
     onDone: (message) => {
       setAnnounce(message);
-      heading.current?.focus();
+      focusAfterDelete(heading.current);
     },
   };
 
@@ -122,10 +129,11 @@ function PostCard({ post, students, ...shared }: Shared & { post: StudentGroupPo
 function Holder({ school, copy, group, mayChange, onDone, post, child: c }: Shared & { post: StudentGroupPost; child: GroupChild }) {
   const words = copy.captains;
   const action = useSetupAction();
+  const from = joins(c);
   return (
     <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-4">
       <p className="text-[18px] text-text">
-        <Parts parts={[c.name, c.section, c.rollNo ? words.rollNo(c.rollNo) : null].filter((p): p is string => p !== null)} />
+        <Parts parts={[c.name, c.section, c.rollNo ? words.rollNo(c.rollNo) : null, from ? copy.children.from(from) : null].filter((p): p is string => p !== null)} />
       </p>
       {mayChange ? (
         <ConfirmDelete
@@ -175,7 +183,7 @@ function AddForm({
         action.run(() => setStudentGroupPost(school, chosen.memberId, post), {
           onDone: () => {
             onClose();
-            onDone(words.added(chosen.name, words.inWords[post], group));
+            onDone(words.added(chosen.name, words.inWords[post], group, joins(chosen)));
           },
         });
       }}
@@ -192,7 +200,7 @@ function AddForm({
           if (!action.pending) setMemberId(e.target.value);
         }}
         autoFocus
-        hint={chosen?.post ? words.instead(chosen.name, words.inWords[chosen.post], words.inWords[post]) : undefined}
+        hint={chosen?.post ? words.instead(chosen.name, words.inWords[chosen.post], words.inWords[post], joins(chosen)) : undefined}
         error={action.error}
       >
         <option value="" disabled>
@@ -202,11 +210,14 @@ function AddForm({
           <optgroup key={section ?? "none"} label={section ?? copy.children.noSection}>
             {students
               .filter((c) => c.section === section)
-              .map((c) => (
-                <option key={c.memberId} value={c.memberId}>
-                  {[c.name, c.rollNo ? words.rollNo(c.rollNo) : null, c.post ? words.posts[c.post] : null].filter(Boolean).join(", ")}
-                </option>
-              ))}
+              .map((c) => {
+                const from = joins(c);
+                return (
+                  <option key={c.memberId} value={c.memberId}>
+                    {[c.name, c.rollNo ? words.rollNo(c.rollNo) : null, c.post ? words.posts[c.post] : null, from ? copy.children.from(from) : null].filter(Boolean).join(", ")}
+                  </option>
+                );
+              })}
           </optgroup>
         ))}
       </SelectField>

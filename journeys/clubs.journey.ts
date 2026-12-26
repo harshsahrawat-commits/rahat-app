@@ -137,6 +137,7 @@ test("25. A school's houses, clubs and teams: Anita makes the house Udaigiri and
     await post(sunita, "Captain").getByRole("button", { name: "Save" }).click();
     await expect(sunita.getByText("Meera Test is now captain of Udaigiri.")).toBeVisible();
     await expect(post(sunita, "Captain")).toContainText("Meera Test");
+    await expect(post(sunita, "Vice-captain")).toContainText("Nobody yet");
     // Nobody holds both: Rahat says so before it is saved.
     await post(sunita, "Vice-captain").getByRole("button", { name: "Add a vice-captain" }).click();
     await chooseMeera("Vice-captain");
@@ -159,6 +160,9 @@ test("25. A school's houses, clubs and teams: Anita makes the house Udaigiri and
     await box.getByRole("button", { name: "Remove", exact: true }).click();
     await expect(sunita.getByText("Meera Test is no longer captain of Udaigiri.")).toBeVisible();
     await expect(post(sunita, "Captain")).toContainText("Nobody yet");
+    await expect(post(sunita, "Vice-captain")).toContainText("Nobody yet");
+    // The keyboard stays at Captains, now that the box has closed.
+    await expect(sunita.getByRole("heading", { name: "Captains" })).toBeFocused();
     await expect(sunita.getByRole("link", { name: "Meera Test" })).toBeVisible();
   });
 });

@@ -61,6 +61,30 @@ describe("the page of the Chess Club", () => {
     ]);
   });
 
+  it("says no day beside Diya on the day she joins: she is in the club from that morning", async () => {
+    const joinsToday = { "rpc.student_group_children": paged([child("diya", "Diya", "4a", { valid_from: TODAY })]) };
+    expect((await read(joinsToday).page)!.classes[0]!.children.map((c) => [c.name, c.from])).toEqual([["Diya", null]]);
+  });
+
+  it("reads a house of 1,001 children to the last one, page after page in one order, so that no child is repeated or skipped between two pages", async () => {
+    const all = Array.from({ length: 1001 }, (_, i) => child(String(i), `Child ${i}`, "8a"));
+    const supabase = createMockSupabase({ responses: { ...full, "rpc.student_group_children": { data: all } } });
+    const orders: string[] = [];
+    const rpc = supabase.rpc;
+    supabase.rpc = (fn, args) => {
+      const call = rpc(fn, args);
+      const order = call.order;
+      if (fn === "student_group_children") call.order = (column) => (orders.push(column), order(column));
+      return call;
+    };
+    const page = (await readGroupPage({ supabase, schoolId: SCHOOL, role: "teacher" } as never, "chess", TODAY))!;
+    expect(new Set(page.classes.flatMap((c) => c.children).map((c) => c.memberId)).size).toBe(1001);
+    // Each time it asks the database for a page, it names the same order.
+    const asked = supabase.callsFor("rpc.student_group_children").length;
+    expect(asked).toBeGreaterThan(1);
+    expect(orders).toEqual(Array(asked).fill("member_id"));
+  });
+
   it("carries each child's roll number, which tells two children called Aarav in 8-B apart", async () => {
     const two = { "rpc.student_group_children": paged([child("a1", "Aarav", "8b", { roll_no: "3" }), child("a2", "Aarav", "8b", { roll_no: "4" })]) };
     expect((await read(two).page)!.classes[0]!.children.map((c) => [c.memberId, c.rollNo])).toEqual([["m-a1", "3"], ["m-a2", "4"]]);

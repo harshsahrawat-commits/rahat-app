@@ -63477,7 +63477,7 @@
    "actions": [
     {
      "action": "clubs.setStudentGroupPost",
-     "at": "app/[school]/clubs/[studentGroupId]/Captains.tsx:14",
+     "at": "app/[school]/clubs/[studentGroupId]/Captains.tsx:16",
      "from": "screen"
     },
     {
