@@ -151,6 +151,23 @@ describe("the real reads, writes and run of a person's due tasks", () => {
     expect(asked[0]).toMatchObject({ scheduled: { taskId: TASK.id, skillId: SKILL } });
   });
 
+  it("asks Rahat's server whether a school skill the person can't read is only waiting for its rule in School rules", async () => {
+    const SKILL = "eeeeeeee-0000-4000-8000-000000000001";
+    const person = createMockSupabase({ user: { id: ASKER.userId }, responses: {} });
+    const service = createMockSupabase({ user: null, responses: { "rahat_skills.select": { data: [{ id: SKILL }], error: null } } });
+    expect(await wire(person, service).skillWaits(SKILL)).toBe(true);
+    expect(person.calls).toEqual([]);
+    expect(service.callsFor("rahat_skills").map((c) => [c.method, ...c.args])).toEqual([
+      ["select", "id"],
+      ["eq", "school_id", ASKER.schoolId],
+      ["eq", "scope", "school"],
+      ["eq", "status", "active"],
+      ["not", "rulebook_id", "is", null],
+      ["in", "id", [SKILL]],
+    ]);
+    expect(await wire(person, createMockSupabase({ user: null, responses: { "rahat_skills.select": { data: [], error: null } } })).skillWaits(SKILL)).toBe(false);
+  });
+
   it("keeps when the task ran last, and the run", async () => {
     const service = createMockSupabase({ user: null, responses: { "rahat_scheduled_tasks.update": { error: null } } });
     const at = new Date("2026-11-06T10:31:00.000Z");

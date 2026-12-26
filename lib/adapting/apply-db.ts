@@ -32,7 +32,8 @@
  * (./apply-calendar-db.ts); its timetable, with who teaches what
  * (./apply-timetable-db.ts); the settings the plan names in words, by the
  * exact change Claude Code wrote for each (./apply-settings.ts); the school's
- * rulebook; and Finance switched on with the people the owner named in it
+ * rulebook, and each line of it that is a procedure with steps as a school
+ * skill too, read by whoever the line is for; and Finance switched on with the people the owner named in it
  * (decision 19), each matched by name to exactly one member of the school's
  * staff. A put back leaves the staff and children in Rahat, marked as loaded
  * by the plan (the owner, 28 November 2026). The other readings are named as
@@ -44,6 +45,7 @@
 import type { PlanCase } from "@/app/team/[school]/plan/plan-view";
 import { batchForCase, countAfter, stillByHand, type Application, type Batch, type CountInput, type Counted, type ListTallies, type PlanVersion } from "./apply";
 import { loadCalendars, putBackCalendar } from "./apply-calendar-db";
+import { sameSkillName } from "@/lib/agent/skills";
 import { LIST_WORDS } from "./apply-lists";
 import { loadLists, type FetchFile } from "./apply-lists-db";
 import { SETTINGS_WORDS, settingsToApply } from "./apply-settings";
@@ -56,7 +58,7 @@ export type Sql = { query: (text: string, values?: unknown[]) => Promise<{ rows:
 /** Where the change line of a list the plan loaded points: the loader's own record of what came in, by the list's source. */
 const LISTS_TABLE = "import_records";
 /** The school tables a batch writes row by row, and so the only ones a put back touches; never the ledger, a document or a file. */
-export const APPLIED_TABLES = ["calendar_weeks", "calendar_days", "school_rulebook", "school_settings", "department_members", "departments"] as const;
+export const APPLIED_TABLES = ["calendar_weeks", "calendar_days", "school_rulebook", "rahat_skills", "school_settings", "department_members", "departments"] as const;
 export type AppliedTable = (typeof APPLIED_TABLES)[number];
 
 /** A summary line is at most this long (case_applied_changes_summary_check). */
@@ -76,6 +78,11 @@ export const APPLY_DB_WORDS = {
   holdsJob: "the person holds one of the department's jobs since",
   takesWork: (names: string) => `${names} now sends its work there`,
   wouldBeEmpty: "the department would have nobody in it",
+  skillClash: (name: string) =>
+    `The school already has a skill called "${name}", in use or waiting for the admin. Give the procedure another name in a new version of the plan, or stop that skill first.`,
+  skillStays: (name: string) => `The school's skill "${name}" stays as the school has it.`,
+  skillStopped: (name: string) => `The school stopped the skill "${name}" after an earlier applying, so it is not added again.`,
+  skillInUse: "the school changed the skill made from it since and still uses it",
   nothingApplied: "No plan of this school stands applied, so there is nothing to put back.",
 } as const;
 
@@ -164,6 +171,36 @@ export async function sameAsApplied(db: Sql, now: Record<string, unknown>, after
   return (await db.query(sql, [JSON.stringify(now), JSON.stringify(after)])).rows[0]!.same as boolean;
 }
 
+type RulebookLine = Batch["rulebook"][number];
+
+/** What makes a line of the plan its own line of the rulebook: where it belongs, its words, and who it is for. */
+const lineKey = (l: Pick<RulebookLine, "place" | "words" | "forKind" | "forCode">) => JSON.stringify([l.place, l.words, l.forKind, l.forCode]);
+
+/**
+ * The rulebook line each of the plan's lines already stands as, from an
+ * earlier applying, by lineKey(). One rule can be said for two kinds of
+ * people, so a line first looks for the one of its words that is for the same
+ * people; only then does it take one of its words nobody else in the plan is,
+ * because the admin may have changed who that one is for.
+ */
+async function standingLines(db: Sql, schoolId: string, lines: readonly RulebookLine[]): Promise<Map<string, string>> {
+  const rows = (
+    await db.query("select id, place, applied_words, for_kind, for_code from public.school_rulebook where school_id = $1 and removed_at is null order by added_at", [schoolId])
+  ).rows as { id: string; place: string; applied_words: string; for_kind: string | null; for_code: string | null }[];
+  const found = new Map<string, string>();
+  const taken = new Set<string>();
+  const take = (line: RulebookLine, fits: (r: (typeof rows)[number]) => boolean) => {
+    if (found.has(lineKey(line))) return;
+    const row = rows.find((r) => !taken.has(r.id) && r.place === line.place && r.applied_words === line.words && fits(r));
+    if (!row) return;
+    taken.add(row.id);
+    found.set(lineKey(line), row.id);
+  };
+  for (const line of lines) take(line, (r) => r.for_kind === line.forKind && r.for_code === line.forCode);
+  for (const line of lines) take(line, () => true);
+  return found;
+}
+
 async function rowOf(db: Sql, table: AppliedTable, id: string): Promise<Record<string, unknown> | null> {
   const got = await db.query(`select to_jsonb(t.*) as row from public.${table} t where t.id = $1`, [id]);
   return (got.rows[0]?.row as Record<string, unknown>) ?? null;
@@ -245,14 +282,64 @@ export async function applyPlan(
         staffIds.push({ id: found[0]!.id as string, name: found[0]!.full_name as string });
       }
 
+      // A line that is a procedure is a school skill too, tied to the line, so whoever the line is for can use it
+      // (rahat_skills_read, 20261224110000). One the school changed or stopped after an earlier applying is its own
+      // now. One in use whose line the admin took out since can be used by nobody, so it goes by the new line, with the
+      // school's steps. Any other skill of that name stops the plan, because two of one name could not be told apart.
+      const skillFrom = async (line: Batch["rulebook"][number], rulebookId: string) => {
+        if (!line.procedure) return;
+        const { name, steps } = line.procedure;
+        const inUse = (
+          await db.query(
+            `select k.id, k.name, k.rulebook_id, r.removed_at is not null as line_out, to_jsonb(k.*) as row
+               from public.rahat_skills k left join public.school_rulebook r on r.id = k.rulebook_id
+              where k.school_id = $1 and k.scope = 'school' and k.status in ('active', 'waiting')`,
+            [schoolId],
+          )
+        ).rows;
+        const own = inUse.find((k) => k.rulebook_id === rulebookId);
+        if (own) {
+          notes.push(APPLY_DB_WORDS.skillStays(own.name as string));
+          return;
+        }
+        const named = inUse.filter((k) => sameSkillName(k.name as string, name));
+        const loose = named.length === 1 && named[0]!.line_out === true ? named[0]! : null;
+        if (loose) {
+          const row = (await db.query("update public.rahat_skills set rulebook_id = $2 where id = $1 returning to_jsonb(rahat_skills.*) as row", [loose.id, rulebookId])).rows[0]!.row;
+          await record("rahat_skills", loose.id as string, `Tied the school skill to its rule again: ${loose.name}`, loose.row, row);
+          notes.push(APPLY_DB_WORDS.skillStays(loose.name as string));
+          return;
+        }
+        if (named.length > 0) throw new Refused(APPLY_DB_WORDS.skillClash(name));
+        const stopped = await db.query(
+          `select k.name from public.case_applied_changes c join public.rahat_skills k on k.id = (c.row_key ->> 'id')::uuid
+            where c.case_id = $1 and c.table_name = 'rahat_skills' and c.put_back = 'changed_since' and k.status = 'stopped'`,
+          [caseId],
+        );
+        if (stopped.rows.some((k) => sameSkillName(k.name as string, name))) {
+          notes.push(APPLY_DB_WORDS.skillStopped(name));
+          return;
+        }
+        const row = (
+          await db.query(
+            `insert into public.rahat_skills (school_id, scope, name, origin, status, decided_at, rulebook_id)
+             values ($1, 'school', $2, 'onboarding', 'active', now(), $3) returning to_jsonb(rahat_skills.*) as row`,
+            [schoolId, name, rulebookId],
+          )
+        ).rows[0]!.row as Record<string, unknown>;
+        await db.query("insert into public.rahat_skill_versions (school_id, skill_id, n, steps) values ($1, $2, 1, $3)", [schoolId, row.id, steps.join("\n")]);
+        await record("rahat_skills", row.id as string, `Added the school skill: ${name}`, null, row);
+      };
+
       // The rulebook: one line a row, with where it belongs, who it is for and no word of who backs it. A line already
       // standing from an earlier time, as applied, stays as the school has it: the admin may have corrected it.
+      const standing = await standingLines(db, schoolId, batch.rulebook);
       for (const line of batch.rulebook) {
-        const standing = await db.query(
-          "select 1 from public.school_rulebook where school_id = $1 and place = $2 and applied_words = $3 and removed_at is null",
-          [schoolId, line.place, line.words],
-        );
-        if (standing.rows.length > 0) continue;
+        const stands = standing.get(lineKey(line));
+        if (stands) {
+          await skillFrom(line, stands);
+          continue;
+        }
         // Who the line is for comes with it: everyone, one kind of staff account, or a responsibility's holders (audit F-045).
         // added_at is the clock, not the transaction's one moment, so each line is later than the one before and
         // School rules shows a heading's lines in the plan's order (lib/rulebook/read.ts sorts by added_at).
@@ -262,7 +349,9 @@ export async function applyPlan(
             [schoolId, line.place, line.words, line.forKind, line.forCode],
           )
         ).rows[0]!.row as Record<string, unknown>;
+        standing.set(lineKey(line), row.id as string);
         await record("school_rulebook", row.id as string, `Added to the rulebook: ${line.words}`, null, row);
+        await skillFrom(line, row.id as string);
       }
 
       // The settings, each as exactly written for the plan's own line; one that holds the value already is left as it is,
@@ -431,7 +520,19 @@ async function putBackOne(
     else await db.query("update public.school_settings set value = $2 where id = $1", [id, JSON.stringify(before.value)]);
     return null;
   }
+  if (table === "rahat_skills") {
+    // One tied to its rule again goes back to the line it had; one the batch added is stopped, never deleted: what
+    // someone did with it stays on record.
+    if (before !== null) {
+      await db.query("update public.rahat_skills set rulebook_id = $2 where id = $1", [id, before.rulebook_id]);
+      return null;
+    }
+    await db.query("update public.rahat_skills set status = 'stopped', stopped_at = now() where id = $1", [id]);
+    return null;
+  }
   if (table === "school_rulebook") {
+    // A skill of the school's own by now goes by this line: without it nobody could use the skill.
+    if ((await db.query("select 1 from public.rahat_skills where rulebook_id = $1 and status = 'active'", [id])).rows.length > 0) return APPLY_DB_WORDS.skillInUse;
     // Taken out, never deleted.
     await db.query("update public.school_rulebook set removed_at = now() where id = $1", [id]);
     return null;

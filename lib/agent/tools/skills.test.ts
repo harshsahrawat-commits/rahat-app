@@ -24,6 +24,7 @@ const found = (name: string, over: Partial<FoundSkill> = {}): FoundSkill => ({
   origin: "asked",
   proposedByMe: true,
   proposedBy: "user-sharma",
+  ruleOut: false,
   ...over,
 });
 
@@ -143,6 +144,11 @@ describe("my_skills", () => {
       ],
     });
     expect(done.line).toBe("2 skills");
+  });
+
+  it("tells the admin that nobody uses a skill while its rule is taken out of School rules", async () => {
+    const done = await tool("my_skills", reads([found("PTM slips", { scope: "school", ruleOut: true })]), ADMIN).run({}, undefined);
+    expect(done.output).toMatchObject({ skills: [{ name: "PTM slips", whose: "the school's", status: "not in use for now: its rule is taken out of School rules" }] });
   });
 
   it("says the person has none yet, and how to keep one", async () => {
