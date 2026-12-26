@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { CLOSED_READ_IDS, familiesIMayWriteTo, readAudienceKinds, readHeldNotices, readNotice, readSentNotices } from "./read";
+import { CLOSED_READ_IDS, familiesIMayWriteTo, readAudienceKinds, readHeldNotices, readNotice, readNoticesPage, readSentNotices } from "./read";
 
 /**
  * readHeldNotices() with Supabase mocked: the notices still collecting answers
@@ -49,6 +49,31 @@ describe("the notices you took over from colleagues who left", () => {
   it("a failed read of the notices he took over is an error, not an empty list", async () => {
     const { me } = actor({ "rpc.notices_held_for_me": { error: { message: "permission denied", code: "42501" } } });
     await expect(readHeldNotices(me)).rejects.toThrow();
+  });
+});
+
+describe("the Notices page of someone who may write to nobody any more (#1682)", () => {
+  const { sender_name: _sender, ...sentTripMoney } = tripMoney;
+  const group = { audience: "group", target_id: "g-1", label: "English, 3-A", sort_order: 3 };
+  const page = (audiences: unknown[], sent: unknown[], held: unknown[]) =>
+    readNoticesPage(actor({ "rpc.notice_audiences": { data: audiences }, "rpc.sent_notices": { data: sent }, "rpc.notices_held_for_me": { data: held } }).me);
+
+  it("Mrs Sharma, whose families were taken away after she sent Trip money, still has the page with it, and is not offered to write a new one", async () => {
+    expect(await page([], [sentTripMoney], [])).toEqual({ mayWrite: false, sent: [expect.objectContaining({ id: "n1", title: "Trip money", done: 30 })], held: [] });
+  });
+
+  it("Mr Rao, who may write to nobody but holds Mrs Sharma's Trip money notice since she left, has the page with it", async () => {
+    expect(await page([], [], [tripMoney])).toEqual({ mayWrite: false, sent: [], held: [expect.objectContaining({ id: "n1", senderName: "Meena Sharma" })] });
+  });
+
+  it("someone who may write to nobody, sent nothing in the last year and holds nothing has no page, and someone who may write has it from the first day", async () => {
+    expect(await page([], [], [])).toBeNull();
+    expect(await page([group], [], [])).toEqual({ mayWrite: true, sent: [], held: [] });
+  });
+
+  it("a failed read of what she sent is an error, not a page that isn't hers", async () => {
+    const { me } = actor({ "rpc.notice_audiences": { data: [] }, "rpc.sent_notices": { error: { message: "timeout", code: "57014" } }, "rpc.notices_held_for_me": { data: [] } });
+    await expect(readNoticesPage(me)).rejects.toThrow();
   });
 });
 

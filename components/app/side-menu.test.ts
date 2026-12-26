@@ -182,7 +182,7 @@ describe("what the staff menu holds", () => {
     expect(menu).toMatch(/\{classes \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/classes`\}[^>]*label=\{classes\}/);
     expect(menu).toMatch(/\{usesMarks \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/marks`\}/);
     expect(menu).toMatch(/\{writesRemarks \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/remarks`\}/);
-    expect(menu).toMatch(/\{writesNotices \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/notices`\}/);
+    expect(menu).toMatch(/\{opensNotices \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/notices`\}/);
     expect(menu).toMatch(/\{runsAdmissions \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/admissions`\}/);
     expect(menu).toMatch(/\{isAdmin \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/admin`\}/);
     expect(menu).toMatch(/\{looksAfterSalaries \? \(\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/salaries`\}/);

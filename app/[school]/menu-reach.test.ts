@@ -46,6 +46,7 @@ describe("the side menu's places", () => {
       setsHomework: false,
       writesRemarks: true,
       writesNotices: false,
+      opensNotices: false,
       looksAfterSalaries: false,
       keepsFees: false,
       keepsTransport: false,
@@ -68,14 +69,31 @@ describe("the side menu's places", () => {
       },
       { role: "principal" },
     );
-    expect(await reach).toMatchObject({ seesClasses: true, usesMarks: false, writesNotices: true, runsAdmissions: true, isAdmin: false });
+    expect(await reach).toMatchObject({ seesClasses: true, usesMarks: false, writesNotices: true, opensNotices: true, runsAdmissions: true, isAdmin: false });
   });
 
   it("gives no Notices row to a games teacher whose only audience is one the Notices page does not know yet, so the row never opens a page that isn't theirs", async () => {
     const offered = (audience: string) =>
       read({ "rpc.notice_audiences": { data: [{ audience, target_id: "a-1", label: "Football", sort_order: 0 }], error: null } }, { role: "teacher", codes: ["notices.send"] }).reach;
-    expect(await offered("an_audience_not_built_yet")).toMatchObject({ writesNotices: false });
-    expect(await offered("group")).toMatchObject({ writesNotices: true });
+    expect(await offered("an_audience_not_built_yet")).toMatchObject({ writesNotices: false, opensNotices: false });
+    expect(await offered("group")).toMatchObject({ writesNotices: true, opensNotices: true });
+  });
+
+  it("keeps Notices for Mrs Sharma, who may write to nobody any more, while she sent a notice in the last year or holds one from a colleague who left, but never offers her to write one (#1682)", async () => {
+    const mrsSharma = (more: Record<string, unknown>) => read({ "rpc.notice_audiences": NONE, ...more }, { role: "teacher", codes: [] });
+    const tripMoney = { data: [{ notice_id: "n-1" }], error: null };
+    const sent = mrsSharma({ "rpc.sent_notices": tripMoney });
+    expect(await sent.reach).toMatchObject({ writesNotices: false, opensNotices: true });
+    expect(sent.db.callsFor("rpc.sent_notices")[0]!.args).toEqual([{ s: "school-dev" }]);
+    expect(await mrsSharma({ "rpc.notices_held_for_me": tripMoney }).reach).toMatchObject({ writesNotices: false, opensNotices: true });
+    expect(await mrsSharma({ "rpc.sent_notices": NONE, "rpc.notices_held_for_me": NONE }).reach).toMatchObject({ writesNotices: false, opensNotices: false });
+    // One of the two reads failed: the other still counts.
+    expect(await mrsSharma({ "rpc.sent_notices": FAILED, "rpc.notices_held_for_me": tripMoney }).reach).toMatchObject({ opensNotices: true });
+    // Whoever may write one has the row anyway, so neither list is read for them.
+    const writer = read({ "rpc.notice_audiences": { data: [{ audience: "group", target_id: "g-1", label: "English, 3-A", sort_order: 3 }], error: null } }, { role: "teacher", codes: ["notices.send"] });
+    expect(await writer.reach).toMatchObject({ writesNotices: true, opensNotices: true });
+    expect(writer.db.callsFor("rpc.sent_notices")).toEqual([]);
+    expect(writer.db.callsFor("rpc.notices_held_for_me")).toEqual([]);
   });
 
   it("gives the admin School set-up and Admissions by role, without reading their codes", async () => {
@@ -215,6 +233,7 @@ describe("the side menu's places", () => {
       setsHomework: false,
       writesRemarks: false,
       writesNotices: false,
+      opensNotices: false,
       looksAfterSalaries: false,
       keepsFees: false,
       keepsTransport: false,
