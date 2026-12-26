@@ -43,6 +43,10 @@ export type SetupField =
   | "subject"
   // The house, club or team a teacher is in charge of (20261223080000)
   | "studentGroup"
+  // What a club is, before families choose (20261223230000)
+  | "about"
+  | "learns"
+  | "places"
   | "from"
   | "endsOn"
   | "label"
