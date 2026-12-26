@@ -70052,7 +70052,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 8: a teacher who may admit children of Class VII sees no book of a child in Class III, one who may for Class III does, and an office clerk loses the Class taken away and no other", async () => {
+    it("check 8: a teacher who may admit children of Class VII sees no book of a child in Class III, one who may for Class III does, and a clerk on an office account, not in the Office department, loses the Class taken away and no other", async () => {
       await inTx(async (as) => {
         await library(as);
         await issue("1041", { child: s.stuPriA });
@@ -70071,6 +70071,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom(LEFT, [S1, s.stuPriA])).toBe("leaving_not_allowed");
         await admits(P1, true, s.lvl3);
         expect((await client.query(LEFT, [S1, s.stuPriA])).rows).toEqual(umbrella);
+        // Everyone in the Office admits every child, whatever was taken away (Harsh, 26 December 2026,
+        // 20261226120000), so Mrs Gupta is on the Office kind of account and has no place in the department.
+        await as(null);
+        await client.query("delete from department_members m using staff st where st.id = m.staff_id and st.user_id = $1 and m.school_id = $2", [OFF, S1]);
         await admits(OFF, false, s.lvl7);
         expect((await client.query(LEFT, [S1, s.stuPriA])).rows).toEqual(umbrella);
         await as(null);
@@ -70082,11 +70086,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 8: a child taken out of Class III, and in no Section today, keeps the same readers: the office clerk who lost Class III sees no book of theirs, the teacher given Class III does", async () => {
+    it("check 8: a child taken out of Class III, and in no Section today, keeps the same readers: a clerk on an office account, not in the Office department, who lost Class III sees no book of theirs, the teacher given Class III does", async () => {
       await inTx(async (as) => {
         await library(as);
         await issue("1041", { child: s.stuPriA });
         await as(null);
+        // Everyone in the Office admits every child, whatever was taken away (Harsh, 26 December 2026,
+        // 20261226120000), so Mrs Gupta is on the Office kind of account and has no place in the department.
+        await client.query("delete from department_members m using staff st where st.id = m.staff_id and st.user_id = $1 and m.school_id = $2", [OFF, S1]);
         await client.query("update enrollments set valid_to = $2, status = 'withdrawn' where student_id = $1 and valid_to is null", [s.stuPriA, await dayOf(-3)]);
         for (const [user, given] of [[OFF, false], [P1, true]] as const) {
           await client.query(
