@@ -3907,6 +3907,520 @@
    "asBuilt": "Nothing on production, which holds no school."
   },
   {
+   "route": "/[school]/transport",
+   "name": "Transport",
+   "area": "Staff",
+   "purpose": "Mr Khan (Transport in-charge) sees every bus of the school with its seats, who drives it today and who its marshal is, and every route with the bus that runs it, and adds a bus or a route (docs/transport.md, part 2). A bus with nobody on a job today, and a route with no bus today, say so in red.",
+   "shows": [
+    "'\u2190 Home', the heading 'Transport' and what the page is for",
+    "'Changes', the list of every change",
+    "A card for each bus, Bus 4 before Bus 10: its number plate and seats, 'Driver' and 'Marshal' with who has each today and up to which day when that ends ('No driver today', 'No marshal today' in red), and who has it next, from which day and until which; with none, 'No buses yet. Add the first one below.'",
+    "The boxes 'Bus', 'Number plate' and 'Seats' for a new bus",
+    "'Routes': a card for each route with the bus that runs it today ('No bus today' in red), the bus planned after it with its days, and how many stops it has; with none, 'No routes yet.'",
+    "The boxes for a new route: 'Route', 'Bus', 'From', 'Until' (empty when it is for good) and 'Reason'; before the first bus, 'Add a bus first, then the route it runs.'",
+    "After a save 'Saved.', or the refusal in words, such as 'That name is already used. Choose another.', at the part of the page it was made in"
+   ],
+   "actions": [
+    {
+     "label": "Add bus",
+     "does": "Adds the bus and opens its page",
+     "calls": "addBus",
+     "at": "app/[school]/transport/page.tsx:65"
+    },
+    {
+     "label": "Add route",
+     "does": "Adds the route with the bus that runs it from that day, and opens its page for the stops",
+     "calls": "addRoute",
+     "at": "app/[school]/transport/page.tsx:93"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "\u2190 Home",
+     "to": "/[school]",
+     "when": null,
+     "at": "app/[school]/transport/page.tsx:39"
+    },
+    {
+     "label": "Changes",
+     "to": "/[school]/transport/changes",
+     "when": null,
+     "at": "app/[school]/transport/page.tsx:46"
+    },
+    {
+     "label": "a bus",
+     "to": "/[school]/transport/buses/[busId]",
+     "when": null,
+     "at": "app/[school]/transport/page.tsx:75"
+    },
+    {
+     "label": "a route",
+     "to": "/[school]/transport/routes/[routeId]",
+     "when": null,
+     "at": "app/[school]/transport/Cards.tsx:18"
+    },
+    {
+     "label": "Opens the new bus's own page",
+     "to": "/[school]/transport/buses/[busId]",
+     "when": "after Add bus",
+     "at": "components/app/SaveForm.tsx:35"
+    },
+    {
+     "label": "Opens the new route's own page",
+     "to": "/[school]/transport/routes/[routeId]",
+     "when": "after Add route",
+     "at": "components/app/SaveForm.tsx:35"
+    },
+    {
+     "label": "Opens this page again, with the refusal in words",
+     "to": "/[school]/transport",
+     "when": "after a refused Add bus or Add route",
+     "at": "components/app/SaveForm.tsx:35"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:204",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Keep routes, vehicles and which children ride which service.' at this school today, the Transport kind by default, and the admin, while the school uses Rahat's transport. The page asks the database's own schools_i_keep_transport() before it reads anything.",
+     "at": "app/[school]/transport/page.tsx:30",
+     "text": "const actor = await transportForPage(school);"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, unless the school gave them that tick, and everyone while the school does not use Rahat's transport: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/transport/page.tsx:31",
+     "text": "if (!actor) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "The same for whoever keeps fees and the admin.",
+   "asBuilt": ""
+  },
+  {
+   "route": "/[school]/transport/buses/[busId]",
+   "name": "One bus",
+   "area": "Staff",
+   "purpose": "Mr Khan (Transport in-charge) changes a bus's name, number plate and seats, and names its driver and marshal, for good or for some days: Suresh (driver) drives Bus 4 from 11 to 15 January while Ramesh (driver) is away, and Ramesh has it again on the 16th by itself (docs/transport.md, part 2).",
+   "shows": [
+    "'\u2190 Transport', the bus's name, its number plate and seats",
+    "'Changes', the list of every change to this bus",
+    "'Change': the boxes 'Bus', 'Number plate' and 'Seats', and 'Remove'",
+    "'Driver and marshal': a card for each job with who has it today and since when or up to which day, who has it next, and the boxes to change it: the person ('Bus staff' first, then 'Other staff', each with their post title and the bus they are on, or 'Nobody'), 'From', 'Until' (empty when it is for good) and 'Reason'",
+    "'Routes': the routes it runs, today or from a coming day, each with every stretch of days it does ('Up to 10 January 2027 \u00b7 Bus 4 from 16 January 2027'); with none, 'This bus runs no route. Add one on the Transport page.'",
+    "After a save 'Saved.', or the refusal in words, such as 'They have a job on another bus, or the other job on this one, on those days. Take them off it first.'"
+   ],
+   "actions": [
+    {
+     "label": "Save (Change)",
+     "does": "Saves the bus's name, number plate and seats; fewer seats than the children who ride it is refused",
+     "calls": "changeBus",
+     "at": "app/[school]/transport/buses/[busId]/page.tsx:62"
+    },
+    {
+     "label": "Remove",
+     "does": "Asks first, 'You are about to delete Bus 4. Do you still want to delete it?', then takes the bus out of use; its past stays. Refused while a route is run by it",
+     "calls": "removeBus",
+     "at": "components/app/ConfirmDeleteSave.tsx:42"
+    },
+    {
+     "label": "Save (Driver, Marshal)",
+     "does": "Gives the job to that person, or to nobody, from a day, until a day or for good; the change and its reason go in the log",
+     "calls": "setBusCrew",
+     "at": "app/[school]/transport/buses/[busId]/page.tsx:163"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "\u2190 Transport",
+     "to": "/[school]/transport",
+     "when": null,
+     "at": "app/[school]/transport/buses/[busId]/page.tsx:46"
+    },
+    {
+     "label": "Changes",
+     "to": "/[school]/transport/changes",
+     "when": null,
+     "at": "app/[school]/transport/buses/[busId]/page.tsx:80"
+    },
+    {
+     "label": "a route",
+     "to": "/[school]/transport/routes/[routeId]",
+     "when": null,
+     "at": "app/[school]/transport/buses/[busId]/page.tsx:105"
+    },
+    {
+     "label": "Remove",
+     "to": "/[school]/transport",
+     "when": "after a bus is removed",
+     "at": "components/app/ConfirmDeleteSave.tsx:42"
+    },
+    {
+     "label": "Opens this page again, with 'Saved.' or the refusal in words",
+     "to": "/[school]/transport/buses/[busId]",
+     "when": "after a Save",
+     "at": "components/app/SaveForm.tsx:35"
+    },
+    {
+     "label": "Opens the Transport page, with 'That bus was removed meanwhile, so nothing was saved.'",
+     "to": "/[school]/transport",
+     "when": "after a save on a bus that a colleague has just removed",
+     "at": "components/app/SaveForm.tsx:35"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:204",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Keep routes, vehicles and which children ride which service.' at this school today, the Transport kind by default, and the admin, while the school uses Rahat's transport. The page asks the database's own schools_i_keep_transport() before it reads anything. A bus of another school, or one that was removed, is not found.",
+     "at": "app/[school]/transport/buses/[busId]/page.tsx:33",
+     "text": "const actor = await transportForPage(school);"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, unless the school gave them that tick, and everyone while the school does not use Rahat's transport: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/transport/buses/[busId]/page.tsx:34",
+     "text": "if (!actor || !isUuid(busId)) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "The same for whoever keeps fees and the admin.",
+   "asBuilt": ""
+  },
+  {
+   "route": "/[school]/transport/routes/[routeId]",
+   "name": "One route",
+   "area": "Staff",
+   "purpose": "Mr Khan (Transport in-charge) says which bus runs a route, and adds its stops with the time children are picked up and dropped at each, for good or for some days: Bus 9 runs Rohini Sector 21 from 11 to 15 January while Bus 4 is in the workshop, and Bus 4 runs it again on the 16th by itself (docs/transport.md, part 2). The families a change reaches are told by the database.",
+   "shows": [
+    "'\u2190 Transport' and the route's name",
+    "'Changes', the list of every change to this route",
+    "'Change' beside the name: the box 'Route', and 'Remove'",
+    "'Bus': the bus that runs it today ('No bus today' in red) and up to which day, each planned change with its days, and 'Change bus' with the bus or 'No bus', 'From', 'Until' (empty when it is for good) and 'Reason', which the families it reaches read",
+    "'Stops': a row for each stop in the order the bus reaches it on the way to school, with its 'Pick-up' and 'Drop' times today ('Not used' when the bus does not stop there one way) and each planned change with its days; with none, 'No stops yet. Add the first one below.'",
+    "'Change' on a stop: its two times with the days and the reason, 'Keep' under a time with something planned, its name, and 'Remove'. An empty time means that the bus does not stop there on that way",
+    "The boxes for a new stop: 'Stop', 'Pick-up', 'Drop', 'From', 'Until' and 'Reason'",
+    "After a save 'Saved.', or the refusal in words, such as 'Children use this stop, now or from a coming day. Move them to another stop first.', at the part of the page it was made in"
+   ],
+   "actions": [
+    {
+     "label": "Save (Change)",
+     "does": "Saves the route's name",
+     "calls": "changeRoute",
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:54"
+    },
+    {
+     "label": "Remove (route)",
+     "does": "Asks first, 'You are about to delete Rohini Sector 21. Do you still want to delete it?', then takes the route out of use with its stops; its past stays. Refused while a child is on one of its stops, who has to move to another route first",
+     "calls": "removeRoute",
+     "at": "components/app/ConfirmDeleteSave.tsx:42"
+    },
+    {
+     "label": "Save (Change bus)",
+     "does": "Gives the route to that bus, or to none, from a day, until a day or for good; refused when the bus has fewer seats than the children who ride it, or when none would run it while children ride it",
+     "calls": "setRouteBus",
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:102"
+    },
+    {
+     "label": "Add stop",
+     "does": "Adds a stop with its pick-up time, its drop time, or both",
+     "calls": "addStop",
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:138"
+    },
+    {
+     "label": "Save (a stop's times)",
+     "does": "Changes the times that were touched, from a day, until a day or for good; a time with 'Keep' ticked holds as it stands on those days, so a planned change is taken back, or a time that has not begun starts earlier or runs for longer (emptied for its first days, it starts later); both may be emptied. Refused when a child would be left at a stop with no time",
+     "calls": "setStopTimes",
+     "at": "app/[school]/transport/routes/[routeId]/StopRows.tsx:50"
+    },
+    {
+     "label": "Save (a stop's name)",
+     "does": "Saves the stop's name",
+     "calls": "changeStop",
+     "at": "app/[school]/transport/routes/[routeId]/StopRows.tsx:56"
+    },
+    {
+     "label": "Remove (stop)",
+     "does": "Asks first, then takes the stop out of use; its past stays. Refused while a child is on it",
+     "calls": "removeStop",
+     "at": "components/app/ConfirmDeleteSave.tsx:42"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "\u2190 Transport",
+     "to": "/[school]/transport",
+     "when": null,
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:43"
+    },
+    {
+     "label": "Changes",
+     "to": "/[school]/transport/changes",
+     "when": null,
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:71"
+    },
+    {
+     "label": "the bus",
+     "to": "/[school]/transport/buses/[busId]",
+     "when": null,
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:81"
+    },
+    {
+     "label": "Remove (route)",
+     "to": "/[school]/transport",
+     "when": "after the route is removed",
+     "at": "components/app/ConfirmDeleteSave.tsx:42"
+    },
+    {
+     "label": "Opens this page again, with 'Saved.' or the refusal in words",
+     "to": "/[school]/transport/routes/[routeId]",
+     "when": "after a stop is removed",
+     "at": "components/app/ConfirmDeleteSave.tsx:42"
+    },
+    {
+     "label": "Opens this page again, with 'Saved.' or the refusal in words",
+     "to": "/[school]/transport/routes/[routeId]",
+     "when": "after a Save or Add stop",
+     "at": "components/app/SaveForm.tsx:35"
+    },
+    {
+     "label": "Opens the Transport page, with 'That route was removed meanwhile, so nothing was saved.'",
+     "to": "/[school]/transport",
+     "when": "after a save on a route that a colleague has just removed",
+     "at": "components/app/SaveForm.tsx:35"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:204",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Keep routes, vehicles and which children ride which service.' at this school today, the Transport kind by default, and the admin, while the school uses Rahat's transport. The page asks the database's own schools_i_keep_transport() before it reads anything. A route of another school, or one that was removed, is not found.",
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:30",
+     "text": "const actor = await transportForPage(school);"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, unless the school gave them that tick, and everyone while the school does not use Rahat's transport: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/transport/routes/[routeId]/page.tsx:31",
+     "text": "if (!actor || !isUuid(routeId)) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "The same for whoever keeps fees and the admin.",
+   "asBuilt": ""
+  },
+  {
+   "route": "/[school]/transport/changes",
+   "name": "Changes",
+   "area": "Staff",
+   "purpose": "Mr Khan (Transport in-charge) reads every change to the school's buses, their drivers and marshals, the routes, the stops and the children's places, newest first: who made it, when, why, for which days, what it was and what it became (docs/transport.md, part 2). The owner asked that each change to a route is in the log, for some days or for good. Only the database writes a line, and nobody can alter one.",
+   "shows": [
+    "'\u2190 Transport', or the bus's or route's name when it shows only that one's changes",
+    "The heading 'Changes' and what it holds; for one bus or route, 'All changes'",
+    "A table with 'Change', 'Days', 'Before' and 'After': what one person saved in one step stands together under their name, the day and time, and the reason, such as 'Bus for the route, Rohini Sector 21, 11 January 2027 to 15 January 2027, Bus 4, Bus 9'",
+    "Fifty lines a page, with 'Older' and 'Newer'; with none, 'Nothing was changed yet.'"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "\u2190 Transport",
+     "to": "/[school]/transport",
+     "when": null,
+     "at": "app/[school]/transport/changes/page.tsx:54"
+    },
+    {
+     "label": "\u2190 the bus",
+     "to": "/[school]/transport/buses/[busId]",
+     "when": "when it shows one bus's changes",
+     "at": "app/[school]/transport/changes/page.tsx:54"
+    },
+    {
+     "label": "\u2190 the route",
+     "to": "/[school]/transport/routes/[routeId]",
+     "when": "when it shows one route's changes",
+     "at": "app/[school]/transport/changes/page.tsx:54"
+    },
+    {
+     "label": "All changes",
+     "to": "/[school]/transport/changes",
+     "when": "when it shows one bus or route",
+     "at": "app/[school]/transport/changes/page.tsx:62"
+    },
+    {
+     "label": "Newer, Older",
+     "to": "/[school]/transport/changes",
+     "when": "when there are more than fifty",
+     "at": "app/[school]/transport/changes/page.tsx:97"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:204",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Keep routes, vehicles and which children ride which service.' at this school today, the Transport kind by default, and the admin, while the school uses Rahat's transport. The page asks the database's own schools_i_keep_transport() before it reads anything.",
+     "at": "app/[school]/transport/changes/page.tsx:31",
+     "text": "const actor = await transportForPage(school);"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, unless the school gave them that tick, and everyone while the school does not use Rahat's transport: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/transport/changes/page.tsx:32",
+     "text": "if (!actor) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:174",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "The same for whoever keeps fees and the admin.",
+   "asBuilt": ""
+  },
+  {
    "route": "/[school]/circulars",
    "name": "Board circulars",
    "area": "Staff",
@@ -4920,12 +5434,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -4934,6 +5442,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -5101,12 +5615,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -5115,6 +5623,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -5363,12 +5877,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -5377,6 +5885,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -5593,12 +6107,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -5607,6 +6115,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -5841,12 +6355,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -5855,6 +6363,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -6061,12 +6575,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -6075,6 +6583,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -6373,12 +6887,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -6387,6 +6895,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -6610,12 +7124,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -6624,6 +7132,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -6866,12 +7380,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -6880,6 +7388,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -7130,12 +7644,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -7144,6 +7652,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -7400,12 +7914,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -7414,6 +7922,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -7622,12 +8136,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -7636,6 +8144,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -7821,12 +8335,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -7835,6 +8343,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -8008,12 +8522,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -8022,6 +8530,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -8201,12 +8715,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -8215,6 +8723,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -8407,12 +8921,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -8421,6 +8929,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -8612,12 +9126,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -8626,6 +9134,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -8812,12 +9326,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -8826,6 +9334,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -9018,12 +9532,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -9032,6 +9540,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -9289,12 +9803,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -9303,6 +9811,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -9743,12 +10257,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -9757,6 +10265,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -9983,12 +10497,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -9997,6 +10505,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -10241,12 +10755,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -10255,6 +10763,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -10515,12 +11029,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -10529,6 +11037,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -10730,12 +11244,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -10744,6 +11252,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -10927,12 +11441,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -10941,6 +11449,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -11408,12 +11922,6 @@
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
     {
-     "label": "Leave (side menu)",
-     "to": "/[school]/admin/leave",
-     "when": null,
-     "at": "app/[school]/admin/AdminRail.tsx:49"
-    },
-    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -11422,6 +11930,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:49"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:49"
     },
@@ -14156,7 +14670,7 @@
     "'A child's other details are for the staff who teach or look after them.' when a part is not shown",
     "'Remarks' with 'Write remark' for whoever writes remarks about the child: 'Not shared yet' ('For the next parent-teacher meeting. Only the writer and the Class teacher see these until they're shared.'), each remark with its writer, subject and the day it was written ('Ritu Verma \u00b7 About the child as a whole \u00b7 10 Dec 2026' first) and 'Change' on the person's own, which opens that one; then each meeting's shared remarks under 'Shared after the meeting, 15 Nov 2026'. Left out when there is nothing to read or write",
     "'Leaving the school', for whoever admits children while the child is admitted: 'When Anika leaves, record the last day and why. Anika's place ends that day; nothing is deleted, and the family still sees Anika on Rahat.' with 'Record leaving'; asked in place: 'Last day' (a date box, today to two months ahead, with its weekday), 'Reason' ('As the transfer certificate should say it, for example \"Family moving to Pune\".') and 'This ends Anika's place and admission on that day. It can't be undone from this page.'; refusals in a red line such as 'That day is before the child's place or admission began. Choose a later day.' Once recorded, for everyone who may read the child's admission: 'Anika leaves the school on 29 November 2026.' up to and including the last day, and 'Anika left the school on 29 November 2026.' from the day after, and 'Reason: Family moving to Pune'; then, for the office and whoever may issue for the child, 'Transfer certificate': 'Rahat fills in the school's transfer certificate from Anika's record, as a new document in your Workspace. Check it there; the principal then sends it for signing, and the Class teacher, the person who checked it and the principal sign it in Rahat.', 'Certificate' when there are several (transfer certificates first), 'Attendance for' a term when the certificate names one, and 'Make certificate'; or 'The school hasn't shown Rahat its transfer certificate yet. The admin adds it under School set-up, Documents; then it can be made here.'",
-    "'Move to another Section', for whoever places children in the child's Section and in another Section of the same Class this session (the Class's Section allotment teacher, or the admin; never the office by default) while the child is admitted: 'Move'; asked in place: 'Choose the Section. Anika joins it from today; attendance, marks and notes from Anika's days in 4-A stay where they are. Move Anika before attendance is taken today.', 'Section' (each other Section of the Class with its children, '4-B \u00b7 31 of 40', and '4-B has the most free seats.' when there are several), a note when the Section is full ('4-B has 40 children and room for 40. Moving this child makes it 41. You can still go ahead.'), 'First day', from today up to 60 days ahead and starting on tomorrow (said and not asked when only one day can be chosen; none for a child whose place began today and no later day is left), 'Roll number' ('Optional'; 'Rahat suggests the next roll number in 4-B.'). Once a Section and a day are chosen, 'Checking which groups change…', then 'From <day>, Anika leaves these groups:' and 'From <day>, Anika joins these groups:' with each group listed (a group joined only later says ', from <day>'), or 'Anika's groups stay as they are.', 'Sanskrit stays among Anika's subjects with no group in 4-B yet. The office can give Anika one.' where a subject is left without a group, or in a red line the reason the move can't happen that day. For today: 'Anika then joins 4-B and its groups from today. 4-A's Class teacher, 4-B's Class teacher and the family are told. A move can't be taken back from this page.' and 'Confirm move'. For a later day: 'Anika stays in 4-A until then. Rahat moves Anika to 4-B and its groups at the start of <day>, and 4-A's Class teacher, 4-B's Class teacher and the family are told. Until then the move can be called off here.' and 'Plan move'. Both with 'Cancel'; refusals in a red line such as 'Only whoever places children in these Sections moves a child: the teacher the admin gave the Section allotment job for this Class, or the admin.', 'Attendance is already marked for this child in the old Section today. Move the child tomorrow morning, before attendance is taken.' or 'That day is today now. Open the record again and choose the day once more.' While a planned move waits, the form is replaced, for whoever could plan it, by 'Moves to 4-B from <day>.', the reason if Rahat could not make it yet, and 'Call off', which asks 'Call off Anika's move to 4-B on <day>? Anika stays in 4-A.' with 'Call off' and 'Keep move'. For everyone who reads the record, a line under the Class and Section: 'Moves to 4-B from 7 Dec 2026', with any reason a planned move waits, or for 30 days 'The move to 4-B planned for <day> was called off' and why, until another plan or a later move",
+    "'Move to another Section', for whoever places children in the child's Section and in another Section of the same Class this session (the Class's Section allotment teacher, or the admin; never the office by default) while the child is admitted: 'Move'; asked in place: 'Choose the Section. Anika joins it from today; attendance, marks and notes from Anika's days in 4-A stay where they are. Move Anika before attendance is taken today.', 'Section' (each other Section of the Class with its children, '4-B \u00b7 31 of 40', and '4-B has the most free seats.' when there are several), a note when the Section is full ('4-B has 40 children and room for 40. Moving this child makes it 41. You can still go ahead.'), 'First day', from today up to 60 days ahead and starting on tomorrow (said and not asked when only one day can be chosen; none for a child whose place began today and no later day is left), 'Roll number' ('Optional'; 'Rahat suggests the next roll number in 4-B.'). Once a Section and a day are chosen, 'Checking which groups change\u2026', then 'From <day>, Anika leaves these groups:' and 'From <day>, Anika joins these groups:' with each group listed (a group joined only later says ', from <day>'), or 'Anika's groups stay as they are.', 'Sanskrit stays among Anika's subjects with no group in 4-B yet. The office can give Anika one.' where a subject is left without a group, or in a red line the reason the move can't happen that day. For today: 'Anika then joins 4-B and its groups from today. 4-A's Class teacher, 4-B's Class teacher and the family are told. A move can't be taken back from this page.' and 'Confirm move'. For a later day: 'Anika stays in 4-A until then. Rahat moves Anika to 4-B and its groups at the start of <day>, and 4-A's Class teacher, 4-B's Class teacher and the family are told. Until then the move can be called off here.' and 'Plan move'. Both with 'Cancel'; refusals in a red line such as 'Only whoever places children in these Sections moves a child: the teacher the admin gave the Section allotment job for this Class, or the admin.', 'Attendance is already marked for this child in the old Section today. Move the child tomorrow morning, before attendance is taken.' or 'That day is today now. Open the record again and choose the day once more.' While a planned move waits, the form is replaced, for whoever could plan it, by 'Moves to 4-B from <day>.', the reason if Rahat could not make it yet, and 'Call off', which asks 'Call off Anika's move to 4-B on <day>? Anika stays in 4-A.' with 'Call off' and 'Keep move'. For everyone who reads the record, a line under the Class and Section: 'Moves to 4-B from 7 Dec 2026', with any reason a planned move waits, or for 30 days 'The move to 4-B planned for <day> was called off' and why, until another plan or a later move",
     "'Documents', for staff who may see the child's details and for the admin (and, to whoever issued one, their own): 'What the school issued for Aarav, the newest first. A corrected document keeps its earlier copy below it.', then each document's title, 'DPS/CT/2026-27/0001 \u00b7 Issued 3 November 2026 by Anita Rao' (or 'by you'), 'Corrects DPS/CT/2026-27/0001.' on a correction, the copy it replaced right below it, set in, greyed, with a 'Replaced' tag and 'Replaced by DPS/CT/2026-27/0002.', on a fee certificate for income tax that counted a payment since returned, greyed, a 'No longer valid' tag and 'A payment it counted was returned or cancelled.', 'Shown to the family on Rahat.' or 'Not shown to the family.', 'Download PDF', and, for whoever may issue for the child, 'Correct it' on a copy not replaced yet; 'Nothing issued for Aarav yet. Documents are issued from the Workspace.' when there is none. A refusal of Show family in a red line under the part",
     "'\u2014' for a blank detail",
     "'This page doesn't exist.' beside the side menu when the child is not in the person's school, or the address is not a child's at all",
