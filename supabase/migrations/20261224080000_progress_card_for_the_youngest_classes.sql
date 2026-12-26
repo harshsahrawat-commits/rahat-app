@@ -51,7 +51,7 @@
 --      placed in it on a day of the term up to today.
 --      progress_card_sections(): the Sections whose cards a person keeps,
 --      those she is Class teacher of today while their year lasts, and last
---      year's as above (progress_card_last_year()).
+--      year's as above, once that year has ended (progress_card_last_year()).
 --      write_progress_card() for whoever keeps a Section the child sat in
 --      during the term, in a covered Class, for a term that has begun, from
 --      a page that read the card as it now stands (progress_card_stale
@@ -361,23 +361,31 @@ comment on function public.progress_card_finished(jsonb) is
 -- The school year whose cards stay open after it, the same year #1649's
 -- report_card_last_year() names for report cards: the one just before the
 -- current session, or the current session itself once it has ended and
--- nobody has started the next. Only that year: a card of an earlier year is
--- closed to everyone.
+-- nobody has started the next. Only that year, and only once it has ended
+-- and while it is not archived: a card of an earlier year is closed to
+-- everyone, and so is the present year's while it lasts, even when the next
+-- year has been made current early (#1798 review).
 create or replace function public.progress_card_last_year(p_school uuid) returns uuid
 language sql stable security definer set search_path = '' as $$
   select ses.id
     from public.schools sch
-    join public.academic_sessions cur on cur.id = sch.current_session_id
-    join public.academic_sessions ses on ses.school_id = sch.id and ses.archived_at is null
-     and (ses.ends_on < cur.starts_on
-          or (ses.id = cur.id and cur.ends_on < (now() at time zone 'Asia/Kolkata')::date))
+    join public.academic_sessions cur on cur.id = sch.current_session_id and cur.school_id = sch.id
+    join lateral (
+      select s.id, s.ends_on, s.archived_at
+        from public.academic_sessions s
+       where s.school_id = sch.id
+         and case when cur.ends_on < (now() at time zone 'Asia/Kolkata')::date then s.id = cur.id
+                  else s.ends_on < cur.starts_on end
+       order by s.ends_on desc, s.id
+       limit 1
+    ) ses on true
    where sch.id = p_school
-   order by ses.ends_on desc, ses.id
-   limit 1;
+     and ses.archived_at is null
+     and ses.ends_on < (now() at time zone 'Asia/Kolkata')::date;
 $$;
 revoke execute on function public.progress_card_last_year(uuid) from public, anon, authenticated, service_role;
 comment on function public.progress_card_last_year(uuid) is
-  'Internal: the school year whose progress cards stay open after it (audit F-162; the coordinator, 23 December 2026, as #1649 keeps last year''s report cards open): the one just before the current session, or the current session once it has ended.';
+  'Internal: the school year whose progress cards stay open after it (audit F-162; the coordinator, 23 December 2026, as #1649 keeps last year''s report cards open): the one just before the current session, or the current session once it has ended; none while that year has not ended or once it is archived.';
 
 -- The Sections whose cards the signed-in person keeps: she writes their
 -- children's cards, shares them and reads them open. Each Section she is
@@ -495,7 +503,7 @@ begin
   end if;
   if v_saved is distinct from p_seen then
     raise exception 'this progress card was saved again after the page read it'
-      using errcode = 'serialization_failure', hint = 'progress_card_stale';
+      using errcode = 'check_violation', hint = 'progress_card_stale';
   end if;
   if v_id is null then
     insert into public.progress_cards
@@ -507,7 +515,7 @@ begin
     -- Another first save got there while this one waited for it.
     if v_id is null then
       raise exception 'this progress card was saved again after the page read it'
-        using errcode = 'serialization_failure', hint = 'progress_card_stale';
+        using errcode = 'check_violation', hint = 'progress_card_stale';
     end if;
   else
     -- The time of the save itself, not of its transaction, so two saves
@@ -609,8 +617,10 @@ language sql stable security definer set search_path = '' as $$
     from public.progress_card_sections() as m(section_id)
     join public.sections sec on sec.id = m.section_id
     join public.session_terms t on t.session_id = sec.session_id and t.school_id = sec.school_id
-    join public.progress_cards c on c.term_id = t.id and c.school_id = sec.school_id
-   where c.student_id in (select public.progress_card_children(sec.id, c.term_id));
+    -- From the children, not from every card of the term: the admin keeps
+    -- every Section of last year, and a card-by-card test took seconds.
+    cross join lateral public.progress_card_children(sec.id, t.id) as k(student_id)
+    join public.progress_cards c on c.term_id = t.id and c.school_id = sec.school_id and c.student_id = k.student_id;
 $$;
 revoke execute on function public.progress_cards_of_my_sections() from public, anon;
 grant execute on function public.progress_cards_of_my_sections() to authenticated;

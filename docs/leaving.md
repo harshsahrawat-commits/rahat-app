@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-23 at a7c7664
+verified: 2026-12-26 at 4e70fee
 ---
 # When someone leaves the school
 
@@ -466,6 +466,11 @@ whose access has closed.
 | case_readings | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | case_sources | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | case_sources | removed_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| certificate_requests | student_id | child | kept | The certificates his family asked for are kept; the open ones stay in the office's list after his last day, and his family asks and reads for 90 days more. | `certificate_request_parent()` |
+| certificate_requests | asked_by_guardian_id | family | kept | A record of who did it, kept with their name. |  |
+| certificate_requests | taken_back_by_guardian_id | family | kept | A record of who did it. |  |
+| certificate_requests | made_by_staff_id | staff | kept | A record of who did it; another person in the office may start the certificate again. |  |
+| certificate_requests | closed_by_staff_id | staff | kept | A record of who did it. |  |
 | child_leaving_notices | student_id | child | kept | His family's notice that he is leaving is kept, with the day they named and the day the office recorded. | `child_leaving_notice_settles()` |
 | child_leaving_notices | told_by_guardian_id | family | kept | A record of who did it, kept with their name. |  |
 | child_leaving_notices | taken_back_by_guardian_id | family | kept | A record of who did it. |  |
@@ -611,7 +616,7 @@ whose access has closed.
 | notice_recipients | staff_id | staff | open | A notice still waiting for her answer stays open, and the sender's count shows her as not done. | L15, #1192 |
 | notice_recipients | done_by | account | kept | A record of who did it, kept with their name. |  |
 | notice_recipients | replied_by | account | kept | A record of who did it, kept with their name. |  |
-| notices | sender_staff_id | staff | moves | Her notices still collecting answers can be reminded, withdrawn and read (with what came with them and the files given in answer), from the day after her last day, by the next holder of what each was sent to (a Section's or a child's Class teacher, a teaching group's teacher, a department's head) and by the admin, who find them among the notices they hold, never among the notices they sent; the rest stay as she left them. Worked out when read, so a last day moved later gives them back. | `notice_held_by_me()`, `notices_i_hold()`, `notices_held_for_me()` |
+| notices | sender_staff_id | staff | moves | Her notices still collecting answers can be reminded, withdrawn and read (with what came with them and the files given in answer), from the day after her last day, by the next holder of what each was sent to (a Section's or a child's Class teacher, a teaching group's teacher, whoever is in charge of a house, a club or a team, a department's head) and by the admin, who find them among the notices they hold, never among the notices they sent; the rest stay as she left them. Worked out when read, so a last day moved later gives them back. | `notice_held_by_me()`, `notices_i_hold()`, `notices_held_for_me()` |
 | notices | sender_user_id | staff | kept | Her sign-in on a notice she sent, kept as it was sent; what it still waits on is the row above. |  |
 | notices | withdrawn_by_user_id | staff | kept | Who withdrew a notice, with their name that day (`withdrawn_by_name`): the sender, or the colleague holding it after the sender left, whom its page, the notice as it reached staff and families, and the Rahat bar name (#1149). Kept as it was written. |  |
 | notices | closed_by_user_id | staff | kept | Who closed an overdue notice to families, with their name that day (`closed_by_name`): the sender, or after the sender's last day the admin, whom its page, the family's page and the Rahat bar name (should-have a46). Kept as it was written. |  |

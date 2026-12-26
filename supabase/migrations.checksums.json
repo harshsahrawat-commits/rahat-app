@@ -278,6 +278,8 @@
     "20261223070000_see_salaries_without_recording_them.sql": "sha256:15ce165448c234bdd3299cf911b2f5f26becc2fc7a5f23c35f2fcc83d4ff0b75",
     "20261223080000_clubs_houses_and_teams.sql": "sha256:0fcb43c6fb317a4ef0cc29571bfcefdee82a40768be0f52f6ed5852eb4546d3e",
     "20261223090000_buses_and_which_child_boards_where.sql": "sha256:f2d23373be9fbd4cb00283d2c410476280289612fb1e0da6edc913683acb6515",
-    "20261224080000_progress_card_for_the_youngest_classes.sql": "sha256:19aeaa0b327a1c1fcfe7aae7478e864cd07bd9bd36c86b974a2773816df9a013"
+    "20261223095000_notice_to_a_house_club_or_team.sql": "sha256:00dacbc3848095a149994af005b5542f668638950b7b74a45783b2134dae0bcb",
+    "20261223100000_families_ask_for_a_certificate.sql": "sha256:0b016615fcd71d4b2fc157649bb515c654faaaba2328ef5bb133b9e8495c8ea4",
+    "20261224080000_progress_card_for_the_youngest_classes.sql": "sha256:7e10aebd90871a562e5029304884b2cfed4e176a9bb78b85b80ab1fe440a8e8e"
   }
 }
