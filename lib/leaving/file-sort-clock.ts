@@ -17,10 +17,12 @@
  * A file Claude could not be asked about (no credit, a bad key, too many calls,
  * Anthropic down) is kept as nothing, so none of its three tries is used and it
  * is listed again next hour (#1816); no credit and a bad key also end the
- * hour's sorting, since the next file would meet the same. One Anthropic failed
- * on while it answered another file that hour does use a try, so a file that
- * always fails there is not sent every hour.
- * Counts only, never a name or a file's words. Nothing here throws.
+ * hour's sorting, since the next file would meet the same. A file Anthropic
+ * itself keeps failing on may be the file's own fault, so after DOWN_HOURS
+ * such hours each further one uses a try, and it is not sent every hour until
+ * her last day. Those hours are read from the clock's own records (clock_runs),
+ * which keep such files by id and version, so no new table is needed.
+ * Counts and ids only, never a name or a file's words. Nothing here throws.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -32,6 +34,12 @@ type Db = SupabaseClient<Database>;
 
 /** Files one hour sorts at most. */
 export const FILES_PER_HOUR = 30;
+
+/** The hours Claude's service may fail on one version of a file before each further one uses a try. */
+export const DOWN_HOURS = 24;
+
+/** How far back those hours are looked for. */
+const DOWN_LOOK_BACK_MS = 7 * 24 * 60 * 60_000;
 
 /** The longest passage the database keeps (leaver_file_pieces_passage_check). */
 export const PASSAGE_MAX = 4000;
@@ -66,6 +74,8 @@ export type FileSortClock = {
   callsFailed: number;
   /** Files left for the next hour because the hour's time ran out, or Claude was refusing every call. */
   waiting: number;
+  /** Files Claude's service failed on (down), as "document id:version"; later hours count these. */
+  down: string[];
   inputTokens: number;
   outputTokens: number;
 };
@@ -109,8 +119,28 @@ async function inputOf(f: FileToSort, deps: FileSortDeps): Promise<SortInput | n
   return null;
 }
 
+const versionOf = (f: FileToSort) => `${f.document_id}:${f.version_no}`;
+
+/** In how many of the clock's earlier runs Claude's service failed on each file version; none when they cannot be read, so no try is used on a guess. */
+async function downHours(db: Db): Promise<Map<string, number>> {
+  const hours = new Map<string, number>();
+  const runs = await db
+    .from("clock_runs")
+    .select("down:summary->fileSort->down")
+    .gte("started_at", new Date(Date.now() - DOWN_LOOK_BACK_MS).toISOString());
+  if (runs.error) {
+    console.error("[clock] reading the hours Claude failed on leavers' files failed:", runs.error.code, runs.error.message);
+    return hours;
+  }
+  for (const { down } of runs.data ?? []) {
+    if (!Array.isArray(down)) continue;
+    for (const id of down) if (typeof id === "string") hours.set(id, (hours.get(id) ?? 0) + 1);
+  }
+  return hours;
+}
+
 export async function runFileSortClock(db: Db, deps: FileSortDeps): Promise<FileSortClock> {
-  const r: FileSortClock = { listFailed: false, sorted: 0, notSure: 0, failed: 0, callsFailed: 0, waiting: 0, inputTokens: 0, outputTokens: 0 };
+  const r: FileSortClock = { listFailed: false, sorted: 0, notSure: 0, failed: 0, callsFailed: 0, waiting: 0, down: [], inputTokens: 0, outputTokens: 0 };
   const list = await db.rpc("leaver_files_to_sort", { p_limit: FILES_PER_HOUR });
   if (list.error) {
     console.error("[clock] listing leavers' files to sort failed:", list.error.code, list.error.message);
@@ -129,7 +159,6 @@ export async function runFileSortClock(db: Db, deps: FileSortDeps): Promise<File
       p_unsure: a.partKey === null ? (a.unsure ?? "model") : null,
       p_pieces: a.pieces.map((p) => ({ partKey: p.partKey, passage: p.passage, reason: p.reason })),
     });
-  let answered = false;
   const down: FileToSort[] = [];
   for (const [i, f] of files.entries()) {
     if (Date.now() >= deps.stopBy) {
@@ -144,7 +173,6 @@ export async function runFileSortClock(db: Db, deps: FileSortDeps): Promise<File
     } catch {
       answer = FAILED;
     }
-    answered ||= answer.usage !== undefined;
     r.inputTokens += answer.usage?.inputTokens ?? 0;
     r.outputTokens += answer.usage?.outputTokens ?? 0;
     if (answer.trouble) {
@@ -173,7 +201,10 @@ export async function runFileSortClock(db: Db, deps: FileSortDeps): Promise<File
     else if (answer.partKey === null) r.notSure += 1;
     else r.sorted += 1;
   }
-  for (const f of answered ? down : []) {
+  r.down = down.map(versionOf);
+  const before = down.length > 0 ? await downHours(db) : new Map<string, number>();
+  for (const f of down) {
+    if ((before.get(versionOf(f)) ?? 0) < DOWN_HOURS) continue;
     const saved = await keep(f, FAILED);
     if (saved.error) console.error("[clock] counting a file's failed try failed:", saved.error.code, saved.error.message);
   }

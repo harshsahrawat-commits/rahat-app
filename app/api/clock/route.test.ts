@@ -188,7 +188,9 @@ const CLAUDE_CREDIT_IDLE = { refused: { credit: 0, setup: 0 }, dayUnread: false,
 const RECHECK = { failed: false, counts: { schools: 1, raised: 0, withdrawn: 2, lapsed: 0, offered_back: 0 } };
 const LEAVERS = { failed: false, passed: 1, moved: 0 };
 const FILE_SORT = { listFailed: false, sorted: 2, notSure: 1, failed: 0, callsFailed: 0, waiting: 0, inputTokens: 3000, outputTokens: 200 };
-const NO_FILES = { ...FILE_SORT, sorted: 0, notSure: 0 };
+/** As the run's record keeps it: with the files Claude's service failed on, which the answer leaves out. */
+const FILE_SORT_KEPT = { ...FILE_SORT, down: ["d0000000-0000-4000-8000-000000000001:2"] };
+const NO_FILES = { ...FILE_SORT, sorted: 0, notSure: 0, down: [] as string[] };
 const TRANSFER = { issued: 2, failed: 0 };
 
 const CREDIT_IDLE = { checked: false, balance: null, unreadable: null, dayUnread: false, emailed: [], emailFailed: false };
@@ -239,7 +241,7 @@ beforeEach(() => {
   vi.mocked(runBoardClock).mockReset().mockResolvedValue({ ...BOARD });
   vi.mocked(runReaderClock).mockReset().mockResolvedValue({ ...BOARD_READING_KEPT });
   vi.mocked(runFeedbackClock).mockReset().mockResolvedValue({ ...FEEDBACK });
-  vi.mocked(runFileSortClock).mockReset().mockResolvedValue({ ...FILE_SORT });
+  vi.mocked(runFileSortClock).mockReset().mockResolvedValue({ ...FILE_SORT_KEPT });
   vi.mocked(runFileCopyClock).mockReset().mockResolvedValue({ ...FILE_COPY_OFF });
   vi.stubEnv("RAHAT_CLOCK_SECRET", SECRET);
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -293,7 +295,7 @@ describe("POST /api/clock", () => {
     // The Workspace's calls start only before the same moment.
     expect(vi.mocked(runDocumentsClock).mock.calls[0]![1]!.stopBy).toBe(stopBy);
     expect(runs.update).toHaveBeenCalledWith(
-      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, credit: CREDIT_IDLE, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, planners: PLANNERS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING_KEPT, feedback: FEEDBACK, fileSort: FILE_SORT, fileCopy: FILE_COPY_OFF, claudeCredit: CLAUDE_CREDIT_IDLE, claudeOrganizations: [], firecrawlCredit: FIRECRAWL_CREDIT_IDLE }, finished_at: expect.any(String) }),
+      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, credit: CREDIT_IDLE, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, planners: PLANNERS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING_KEPT, feedback: FEEDBACK, fileSort: FILE_SORT_KEPT, fileCopy: FILE_COPY_OFF, claudeCredit: CLAUDE_CREDIT_IDLE, claudeOrganizations: [], firecrawlCredit: FIRECRAWL_CREDIT_IDLE }, finished_at: expect.any(String) }),
     );
     expect(runs.eq).toHaveBeenCalledWith("id", RUN_ID);
     // The run's start is recorded before the work begins.
@@ -389,7 +391,7 @@ describe("POST /api/clock", () => {
   it("tells the team when Claude refused a call for want of credit in any of the clock's parts, after the last of them, and before the function is stopped", async () => {
     const noCredit = () => noteClaudeFailure(APIError.generate(402, { type: "error", error: { type: "billing_error", message: "no credit" } }, undefined, new Headers()));
     // A refusal the last part met counts too.
-    vi.mocked(runFileSortClock).mockImplementationOnce(async () => (noCredit(), { ...FILE_SORT }));
+    vi.mocked(runFileSortClock).mockImplementationOnce(async () => (noCredit(), { ...FILE_SORT_KEPT }));
     vi.mocked(runReaderClock).mockImplementationOnce(async () => (noCredit(), { ...BOARD_READING_KEPT, failed: 1, trouble: "credit" }));
     const runs = wireRuns();
     const before = Date.now();
@@ -663,7 +665,7 @@ describe("POST /api/clock", () => {
 
   it("calls a run partial when the sort's answers could not be kept or its list could not be read", async () => {
     wireRuns();
-    vi.mocked(runFileSortClock).mockResolvedValueOnce({ ...FILE_SORT, failed: 1 });
+    vi.mocked(runFileSortClock).mockResolvedValueOnce({ ...FILE_SORT_KEPT, failed: 1 });
     expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial", fileSort: { failed: 1 } });
 
     vi.mocked(runFileSortClock).mockResolvedValueOnce({ ...NO_FILES, listFailed: true });

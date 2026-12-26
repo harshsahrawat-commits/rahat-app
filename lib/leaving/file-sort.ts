@@ -26,7 +26,7 @@
  * here throws.
  */
 
-import Anthropic, { AnthropicError } from "@anthropic-ai/sdk";
+import Anthropic, { AnthropicError, APIConnectionTimeoutError } from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import sharp from "sharp";
 import { z } from "zod";
@@ -213,11 +213,13 @@ export async function sortWorkingFile(leaverName: string, parts: readonly SortPa
     if (!answer) return { ...unsure("failed"), usage };
     return { ...checkSort(file, parts, format.parse(answer.text)), usage };
   } catch (e) {
-    const trouble = noteClaudeFailure(e);
+    const met = noteClaudeFailure(e);
+    const status = e instanceof Anthropic.APIError ? e.status : undefined;
     console.error("[file-sort] sorting failed:", e instanceof Anthropic.APIError || e instanceof AnthropicError ? e.message : "unknown error");
-    // No answer in time (the client's limit, a 504, a dropped connection) may
-    // be a long file, and is paid for, so it counts as a try of this file.
-    if (trouble === null || (trouble === "down" && e instanceof Anthropic.APIError && (e.status === undefined || e.status === 504))) return unsure("failed");
-    return { ...unsure("failed"), trouble };
+    // No answer in time (the client's limit, a 504) may be a long file, and is
+    // paid for, so it counts as a try of this file. Any other lost connection does not.
+    if (met === null || e instanceof APIConnectionTimeoutError || status === 504) return unsure("failed");
+    // An overloaded Anthropic (529) says nothing about the file, like too many calls.
+    return { ...unsure("failed"), trouble: status === 529 ? "busy" : met };
   }
 }

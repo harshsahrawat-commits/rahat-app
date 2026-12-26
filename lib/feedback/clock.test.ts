@@ -202,10 +202,15 @@ describe("a review whose batch could not be sent", () => {
 
   it("counts the sends again once the review is more than fourteen days old, so one review never holds the later ones back for good", async () => {
     vi.mocked(startReview).mockResolvedValue({ ok: false, reason: "waiting" });
-    const old = new Date(NOW - 15 * 24 * 60 * 60_000).toISOString().slice(0, 10);
-    const { db, writes } = fakeDb({ open: inFlight({ review: { ...REVIEW, reviewOf: old }, batch_id: null, batch_sent_at: null, sends: MAX_SENDS - 1 }) });
-    expect(await run(db)).toMatchObject({ did: "failed", reason: "not_sent" });
-    expect(writes.updates[0]).toEqual({ sends: MAX_SENDS, batch_id: null, batch_sent_at: null });
+    // The review of 1 December: an hour short of fourteen days it still waits, an hour past them the send counts.
+    const open = inFlight({ review: { ...REVIEW, reviewOf: "2026-12-01" }, batch_id: null, batch_sent_at: null, sends: MAX_SENDS - 1 });
+    const at = (iso: string) => ({ now: () => Date.parse(iso), stopBy: Date.parse(iso) + 60_000 });
+    const waits = fakeDb({ open });
+    expect(await runFeedbackClock(waits.db, at("2026-12-14T23:00:00Z"))).toMatchObject({ did: "nothing", reason: "waiting" });
+    expect(waits.writes.updates).toEqual([{ batch_id: null, batch_sent_at: null, reason: "waiting" }]);
+    const past = fakeDb({ open });
+    expect(await runFeedbackClock(past.db, at("2026-12-15T01:00:00Z"))).toMatchObject({ did: "failed", reason: "not_sent" });
+    expect(past.writes.updates[0]).toEqual({ sends: MAX_SENDS, batch_id: null, batch_sent_at: null });
   });
 
   it("fails at once when sending again could change nothing", async () => {

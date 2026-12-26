@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import type { FileSort } from "./file-sort";
-import { downloadFrom, FILES_PER_HOUR, fileSortOutcome, PASSAGE_MAX, partsOf, runFileSortClock, type FileSortDeps, type FileToSort } from "./file-sort-clock";
+import { DOWN_HOURS, downloadFrom, FILES_PER_HOUR, fileSortOutcome, PASSAGE_MAX, partsOf, runFileSortClock, type FileSortDeps, type FileToSort } from "./file-sort-clock";
 
 // Rahat sorts a leaver's working files on its clock (L17a; migration
 // 20261213110000). Which files are listed, and whether an answer is kept, is
@@ -41,11 +41,32 @@ const file = (over: Partial<FileToSort> = {}): FileToSort => ({
 
 type Answer = { data: unknown; error: { code: string; message: string } | null };
 
-/** A stand-in database: the list, then each save's answer. */
-function dbWith(list: Answer, save: (args: Record<string, unknown>) => Answer = () => ({ data: true, error: null })) {
+/** One of the clock's earlier runs, as clock_runs keeps it. */
+type Run = { started_at: string; summary: Record<string, unknown> };
+const HOUR = 60 * 60_000;
+const ranAt = (hoursAgo: number, down: string[]): Run => ({ started_at: new Date(Date.now() - hoursAgo * HOUR).toISOString(), summary: { fileSort: { down } } });
+
+/** clock_runs as the database answers it: only the place in the record that was asked for, and only the runs from the moment asked for. */
+const clockRuns = (runs: () => readonly Run[]) => ({
+  select: (what: string) => {
+    const [name, path] = what.split(":") as [string, string];
+    return {
+      gte: async (column: string, from: string) => ({
+        data: runs()
+          .filter((run) => Date.parse(String((run as Record<string, unknown>)[column])) >= Date.parse(from))
+          .map((run) => ({ [name]: path.split("->").reduce<unknown>((at, key) => (at as Record<string, unknown> | undefined)?.[key], run) ?? null })),
+        error: null,
+      }),
+    };
+  },
+});
+
+/** A stand-in database: the list, then each save's answer, and what the clock's earlier runs kept. */
+function dbWith(list: Answer, save: (args: Record<string, unknown>) => Answer = () => ({ data: true, error: null }), earlier: Run[] = []) {
   const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => (name === "leaver_files_to_sort" ? list : save(args)));
   const saves = () => rpc.mock.calls.filter(([name]) => name === "save_file_sort").map(([, args]) => args);
-  return { db: { rpc } as unknown as SupabaseClient<Database>, rpc, saves };
+  const from = vi.fn((table: string) => (table === "clock_runs" ? clockRuns(() => earlier) : undefined));
+  return { db: { rpc, from } as unknown as SupabaseClient<Database>, rpc, saves };
 }
 
 const SORTED: FileSort = {
@@ -87,7 +108,7 @@ describe("Rahat sorting a leaver's working files on its clock", () => {
         p_pieces: [{ partKey: "class_teacher:s1", passage: "Riya's inhaler is in the office.", reason: "A note on a child of 6-B." }],
       },
     ]);
-    expect(r).toEqual({ listFailed: false, sorted: 1, notSure: 0, failed: 0, callsFailed: 0, waiting: 0, inputTokens: 1200, outputTokens: 90 });
+    expect(r).toEqual({ listFailed: false, sorted: 1, notSure: 0, failed: 0, callsFailed: 0, waiting: 0, down: [], inputTokens: 1200, outputTokens: 90 });
     expect(fileSortOutcome(r)).toBe("ok");
   });
 
@@ -154,26 +175,82 @@ describe("Rahat sorting a leaver's working files on its clock", () => {
 
   const missed = (trouble: FileSort["trouble"]): FileSort => ({ partKey: null, reason: "", pieces: [], unsure: "failed", trouble });
 
-  it("goes on to the next file when Claude was busy or down for one, and counts none as tried when Claude answered nobody that hour", async () => {
+  it("goes on to the next file when Claude was busy or down for one, and counts none as tried", async () => {
     for (const trouble of ["busy", "down"] as const) {
       const { db, saves } = dbWith({ data: [file(), file({ document_id: "doc-2" })], error: null });
       const sort = vi.fn(async () => missed(trouble));
       const r = await runFileSortClock(db, deps({ sort }));
       expect(sort).toHaveBeenCalledTimes(2);
       expect(saves()).toEqual([]);
-      expect(r).toMatchObject({ callsFailed: 2, waiting: 0 });
+      expect(r).toMatchObject({ callsFailed: 2, waiting: 0, down: trouble === "down" ? ["doc-1:2", "doc-2:2"] : [] });
     }
   });
 
-  it("counts a try of a file Claude's service failed on while it answered another that hour, so a file that always fails is not sent every hour", async () => {
-    const { db, saves } = dbWith({ data: [file(), file({ document_id: "doc-2" })], error: null });
-    const r = await runFileSortClock(db, deps({ sort: vi.fn().mockResolvedValueOnce(missed("down")).mockResolvedValueOnce(SORTED) }));
-    expect(saves().map((s) => [s.p_document, s.p_unsure])).toEqual([["doc-2", null], ["doc-1", "failed"]]);
-    expect(r).toMatchObject({ sorted: 1, callsFailed: 1 });
-    // Too many calls says nothing about the file.
-    const busy = dbWith({ data: [file(), file({ document_id: "doc-2" })], error: null });
-    await runFileSortClock(busy.db, deps({ sort: vi.fn().mockResolvedValueOnce(missed("busy")).mockResolvedValueOnce(SORTED) }));
-    expect(busy.saves().map((s) => s.p_document)).toEqual(["doc-2"]);
+  /** Mrs Gupta's exam paper on a stand-in database that keeps its tries and each hour's record, as the real one does. */
+  function hours(readable = true) {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const past: Run[] = [];
+    let tries = 0;
+    const refused = { select: () => ({ gte: async () => ({ data: null, error: { code: "42501", message: "permission denied" } }) }) };
+    const rpc = vi.fn(async (name: string) => (name === "leaver_files_to_sort" ? { data: tries < 3 ? [file()] : [], error: null } : { data: (tries += 1) > 0, error: null }));
+    const db = { rpc, from: () => (readable ? clockRuns(() => past) : refused) } as unknown as SupabaseClient<Database>;
+    const hour = async (sort: FileSortDeps["sort"]) => {
+      const started_at = new Date().toISOString();
+      const r = await runFileSortClock(db, deps({ sort }));
+      past.push({ started_at, summary: { fileSort: r } });
+      vi.setSystemTime(Date.now() + HOUR);
+    };
+    return { hour, tries: () => tries };
+  }
+
+  it("A file left alone that Claude's service fails on every hour is tried again for a day, then uses its three tries and is no longer sent", async () => {
+    const { hour, tries } = hours();
+    const sort = vi.fn(async () => missed("down"));
+    for (let h = 0; h < DOWN_HOURS; h += 1) await hour(sort);
+    expect(sort).toHaveBeenCalledTimes(24);
+    expect(tries()).toBe(0);
+    for (let h = 0; h < 10; h += 1) await hour(sort);
+    expect(tries()).toBe(3);
+    expect(sort).toHaveBeenCalledTimes(27);
+  });
+
+  it("Every file past its day of failures uses a try in the same hour, one changed since starts again, and none does when the earlier hours cannot be read", async () => {
+    const other = file({ document_id: "doc-2" });
+    const day = Array.from({ length: DOWN_HOURS }, (_, h) => ranAt(h + 1, ["doc-1:2", "doc-2:2", "doc-3:1"]));
+    const { db, saves } = dbWith({ data: [file(), other, file({ document_id: "doc-3" })], error: null }, undefined, day);
+    const r = await runFileSortClock(db, deps({ sort: vi.fn(async () => missed("down")) }));
+    expect(saves().map((s) => [s.p_document, s.p_unsure])).toEqual([["doc-1", "failed"], ["doc-2", "failed"]]);
+    expect(r).toMatchObject({ callsFailed: 3, down: ["doc-1:2", "doc-2:2", "doc-3:2"] });
+
+    const unread = hours(false);
+    for (let h = 0; h < DOWN_HOURS + 5; h += 1) await unread.hour(async () => missed("down"));
+    expect(unread.tries()).toBe(0);
+  });
+
+  it("Counts the hours of the last seven days, spread out or not, and one of eight days ago no longer", async () => {
+    const usesATry = async (oldest: number) => {
+      const spread = Array.from({ length: DOWN_HOURS - 1 }, (_, h) => ranAt(1 + h * 7, ["doc-1:2"]));
+      const { db, saves } = dbWith({ data: [file()], error: null }, undefined, [...spread, ranAt(oldest, ["doc-1:2"])]);
+      await runFileSortClock(db, deps({ sort: vi.fn(async () => missed("down")) }));
+      return saves().length === 1;
+    };
+    expect(await usesATry(7 * 24 - 1)).toBe(true);
+    expect(await usesATry(8 * 24)).toBe(false);
+  });
+
+  it("An overloaded Anthropic never uses a try of her exam paper, however many hours it lasts", async () => {
+    const { hour, tries } = hours();
+    for (let h = 0; h < DOWN_HOURS; h += 1) await hour(async () => missed("busy"));
+    for (let h = 0; h < 5; h += 1) await hour(async () => missed("down"));
+    expect(tries()).toBe(0);
+  });
+
+  it("In three hours when Anthropic fails some of Mrs Gupta's files and sorts others, her exam paper uses none of its tries", async () => {
+    for (const trouble of ["busy", "down"] as const) {
+      const { db, saves } = dbWith({ data: [file({ document_id: "exam-paper" }), file({ document_id: "doc-2" })], error: null });
+      for (let h = 0; h < 3; h += 1) await runFileSortClock(db, deps({ sort: vi.fn().mockResolvedValueOnce(missed(trouble)).mockResolvedValueOnce(SORTED) }));
+      expect(saves().map((s) => s.p_document)).toEqual(["doc-2", "doc-2", "doc-2"]);
+    }
   });
 
   it("calls an hour partial when some of Claude's calls failed and others were kept", async () => {

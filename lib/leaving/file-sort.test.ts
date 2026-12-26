@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * `npm run files:sort` (./file-sort.live.test.ts).
  */
 
-const { mockCreate, MockAPIError } = vi.hoisted(() => {
+const { mockCreate, MockAPIError, MockTimeoutError } = vi.hoisted(() => {
   class MockAPIError extends Error {
     constructor(
       message: string,
@@ -19,14 +19,15 @@ const { mockCreate, MockAPIError } = vi.hoisted(() => {
       super(message);
     }
   }
-  return { mockCreate: vi.fn(), MockAPIError };
+  class MockTimeoutError extends MockAPIError {}
+  return { mockCreate: vi.fn(), MockAPIError, MockTimeoutError };
 });
 vi.mock("@anthropic-ai/sdk", () => {
   class Anthropic {
     static APIError = MockAPIError;
     messages = { create: mockCreate };
   }
-  return { default: Anthropic, AnthropicError: MockAPIError };
+  return { default: Anthropic, AnthropicError: MockAPIError, APIConnectionTimeoutError: MockTimeoutError };
 });
 
 import { FILE_SORT_EFFORT, FILE_SORT_MODEL } from "@/lib/ai-models";
@@ -241,11 +242,19 @@ describe("check 16: a file Rahat is not sure of is marked not sure, so it goes a
   it("says when Claude could not be asked, and leaves a call with no answer in time as the file's own failure, since a long file does that too", async () => {
     mockCreate.mockRejectedValueOnce(new MockAPIError("Your credit balance is too low to access the Anthropic API.", 400));
     expect(await sortWorkingFile(LEAVER, PARTS, WORKSHEETS)).toMatchObject({ unsure: "failed", trouble: "credit" });
-    mockCreate.mockRejectedValueOnce(new MockAPIError("Overloaded", 529));
-    expect(await sortWorkingFile(LEAVER, PARTS, WORKSHEETS)).toMatchObject({ unsure: "failed", trouble: "down" });
+    // An overloaded Anthropic says no more about the file than too many calls do.
+    for (const status of [429, 529]) {
+      mockCreate.mockRejectedValueOnce(new MockAPIError("Overloaded", status));
+      expect(await sortWorkingFile(LEAVER, PARTS, WORKSHEETS)).toMatchObject({ unsure: "failed", trouble: "busy" });
+    }
+    // A fault of Anthropic's own, or a connection never made, in which the file was not sent.
+    for (const down of [new MockAPIError("Internal server error", 500), new MockAPIError("Bad gateway", 502), new MockAPIError("Connection error.")]) {
+      mockCreate.mockRejectedValueOnce(down);
+      expect(await sortWorkingFile(LEAVER, PARTS, WORKSHEETS)).toMatchObject({ unsure: "failed", trouble: "down" });
+    }
     mockCreate.mockRejectedValueOnce(new MockAPIError("The PDF specified was not valid.", 400));
     expect(await sortWorkingFile(LEAVER, PARTS, WORKSHEETS)).not.toHaveProperty("trouble");
-    for (const slow of [new MockAPIError("timeout_error", 504), new MockAPIError("Request timed out.")]) {
+    for (const slow of [new MockAPIError("timeout_error", 504), new MockTimeoutError("Request timed out.")]) {
       mockCreate.mockRejectedValueOnce(slow);
       expect(await sortWorkingFile(LEAVER, PARTS, WORKSHEETS)).not.toHaveProperty("trouble");
     }
