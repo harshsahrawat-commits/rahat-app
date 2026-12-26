@@ -10,7 +10,8 @@
  * about keeps away, each with the reason (docs/children-leave.md), the
  * children, each opening their page, how far the remarks for the next
  * parent-teacher meeting have got, with the way into the Class's remarks and
- * Share (step 1's remarks flow), and the Section's results: every subject's
+ * Share (step 1's remarks flow), the homework each subject's teacher set for
+ * the Section (the owner, 22 December 2026), and the Section's results: every subject's
  * published tests, child by child (the Class teacher sees them by the 3
  * October rule; #64), and the way into the Section's report cards (the
  * documents' core, pull request 11; ./report-cards). Notices waiting on the
@@ -40,6 +41,9 @@ import { readData } from "@/lib/supabase/read-guard";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import SectionResultsView from "../marks/SectionResultsView";
 import { readSectionResults } from "../marks/results";
+import HomeworkList from "@/components/homework/HomeworkList";
+import { HOMEWORK_COPY } from "../homework/copy";
+import { readSectionHomework } from "../homework/read";
 import { REMARKS_COPY } from "../remarks/copy";
 import { readSectionRemarkCounts, writesRemarks } from "../remarks/read";
 import { YOUR_CLASS_COPY as COPY } from "./copy";
@@ -116,7 +120,7 @@ export default async function YourClassPage({
 
   const { supabase, schoolId } = actor;
   const today = todayInIndia();
-  const [placesRes, marksRes, results, familyNotices, leaves, ruleStandings, keeps] = await Promise.all([
+  const [placesRes, marksRes, results, homework, familyNotices, leaves, ruleStandings, keeps] = await Promise.all([
     supabase
       .from("enrollments")
       .select("student_id, roll_no, students(full_name)")
@@ -126,6 +130,7 @@ export default async function YourClassPage({
       .or(`valid_to.is.null,valid_to.gte.${today}`),
     supabase.from("attendance").select("student_id, status").eq("school_id", schoolId).eq("section_id", chosen.id).eq("day", today),
     readSectionResults(actor, chosen.id),
+    readSectionHomework(actor, chosen.id, today),
     // With the waiting families whose form signed on paper the Class teacher may record (should-have a80).
     readClassFamilyNoticesWithSlips(actor, chosen.id),
     // The leaves that keep a child of the person's classes away today (docs/children-leave.md).
@@ -208,6 +213,12 @@ export default async function YourClassPage({
       </div>
 
       {rules.length > 0 ? <AttendanceRules school={school} label={chosen.label} rules={rules} /> : null}
+
+      <section aria-label={HOMEWORK_COPY.yourClass.heading} className="mt-12">
+        <h2 className={H2}>{HOMEWORK_COPY.yourClass.heading}</h2>
+        <p className={`mt-1 text-muted text-[15px] ${PROSE}`}>{HOMEWORK_COPY.yourClass.hint}</p>
+        <HomeworkList items={homework} today={today} none={HOMEWORK_COPY.yourClass.none} wide />
+      </section>
 
       <FamilyNotices school={school} label={chosen.label} notices={familyNotices.notices} paper={familyNotices.paper} today={today} />
 
