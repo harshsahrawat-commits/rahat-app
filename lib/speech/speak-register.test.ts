@@ -87,6 +87,20 @@ describe("the register heard piece by piece", () => {
     expect(pieces("quiet please", "Harsh late, Sakshi absent").calls).toEqual([[], ["late", "sakshi: absent"]]);
   });
 
+  it("takes a 'present' said in the piece after a late line as that child's, so nothing is saved for them and it still counts as words for the register (the review of #2000)", () => {
+    const read = pieces("Harsh late", "present", "Sakshi absent");
+    expect(read.calls).toEqual([["late"], [], ["sakshi: absent"]]);
+    expect(read.used).toEqual([true, true, true]);
+  });
+
+  it("names only the child said late, never the talk left over from the piece before (the review of #2000)", () => {
+    const quiet = hearOnRegister(NEW_REGISTER_VOICE, "quiet please", REGISTER);
+    expect(hearOnRegister(quiet.voice, "Harsh late", REGISTER).calls).toEqual([{ kind: "late", heard: "harsh late" }]);
+    expect(hearOnRegister(quiet.voice, "Harsh came late, Sakshi absent", REGISTER).calls.map(short)).toEqual(["late", "sakshi: absent"]);
+    // A "late" said before any name, after talk, keeps the talk dropped rather than ask about the next child.
+    expect(hearOnRegister(quiet.voice, "late. Sakshi absent", REGISTER).calls.map(short)).toEqual(["sakshi: absent"]);
+  });
+
   it("forgets a status the register did not save, so 'undo' does not take it back", () => {
     const { voice } = pieces("Harsh present, Riya and Sakshi absent");
     expect(voice.dictation.saved).toEqual([["harsh"], ["riya", "sakshi"]]);

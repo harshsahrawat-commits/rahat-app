@@ -46,19 +46,23 @@ export type HeardOnRegister = {
 export function hearOnRegister(voice: RegisterVoice, words: string, children: readonly RegisterChild[]): HeardOnRegister {
   let reading = readSpokenRegister(voice.leftover ? `${voice.leftover} ${words}` : words, children, voice.dictation);
   const first = reading.calls[0];
-  if (voice.leftover && first?.kind !== "late" && onlyTalk(voice.leftover, children)) {
+  if (voice.leftover && onlyTalk(voice.leftover, children)) {
     // Only when the piece itself names a child who fits: "Harsh" | "Kaur
     // absent" must not become Riya Kaur's absence, and "17" | "Riya absent"
     // keeps the roll number. Nor a bare status read on its own, which would
     // be the corrected child's. A child said late at the piece's start
-    // ("quiet please" | "Harsh late") is read on its own too, since joined
-    // to the talk it names nobody and would go unsaid.
+    // ("quiet please" | "Harsh late") is read on its own too, so the late
+    // line names the child and not the talk; a "late" said before any name
+    // is not, since joined to the talk it is talk too ("quiet please" |
+    // "late").
     const alone = readSpokenRegister(words, children, voice.dictation);
     const own = alone.calls[0];
     const named = own?.kind === "status" && own.match.kind !== "none" && !own.byCorrection;
-    if ((namesNoChild(first) && named) || own?.kind === "late") reading = alone;
+    if ((namesNoChild(first) && named) || (own?.kind === "late" && !own.heading)) reading = alone;
   }
-  const used = reading.calls.some((c) => c.kind === "undo" || c.kind === "everyone" || c.kind === "order" || c.kind === "late" || (c.kind === "status" && c.match.kind !== "none"));
+  const used =
+    reading.presentForLate ||
+    reading.calls.some((c) => c.kind === "undo" || c.kind === "everyone" || c.kind === "order" || c.kind === "late" || (c.kind === "status" && c.match.kind !== "none"));
   return { voice: { dictation: reading.dictation, leftover: reading.leftover }, calls: reading.calls, used };
 }
 

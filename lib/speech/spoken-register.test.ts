@@ -164,6 +164,81 @@ describe("attendance spoken over a register", () => {
     expect(readSpokenRegister("undo", REGISTER, late.dictation).calls.map(short)).toEqual(["undo nothing and the question"]);
   });
 
+  it("never saves a status for children named after a 'Late:' said before any name: they are asked about, as after a status said first (the review of #2000)", () => {
+    expect(said("Late: Harsh. Absent: Riya")).toEqual(["late: late", "order"]);
+    expect(said("Absent: Riya. Late: Harsh. Absent: Diya")).toEqual(["unclear", "late: riya late", "order"]);
+    expect(said("Late: Harsh and Sakshi. Present: Diya")).toEqual(["late: late", "order"]);
+    // Taken back at once, it ends reading status first, as a status said first does.
+    const late = readSpokenRegister("Late:", REGISTER);
+    expect(late.dictation.statusFirst).not.toBeNull();
+    const undone = readSpokenRegister("undo", REGISTER, late.dictation);
+    expect(undone.calls.map(short)).toEqual(["undo nothing and the question"]);
+    expect(undone.dictation.statusFirst).toBeNull();
+    // How late, said after a child's status, is about that child: the status stands and the next child is read.
+    expect(said("Harsh present, came late, Riya absent")).toEqual(["harsh: present", "riya: absent"]);
+    expect(said("Harsh present, late by ten minutes. Riya absent")).toEqual(["harsh: present", "riya: absent"]);
+  });
+
+  it("gives the late line for the child whose status was just taken back, and never saves that status for them again (the review of #2000)", () => {
+    expect(said("Riya absent, no, late. Absent: Harsh")).toEqual(["riya: absent", "undo riya", "late: riya kaur late", "unclear"]);
+    expect(said("Riya absent, no, late. Harsh absent")).toEqual(["riya: absent", "undo riya", "late: riya kaur late", "harsh: absent"]);
+    // Across a pause in the speech too.
+    const taken = readSpokenRegister("Riya absent, no", REGISTER);
+    const late = readSpokenRegister("late", REGISTER, taken.dictation);
+    expect(late.calls.map(short)).toEqual(["late: riya kaur late"]);
+    expect(readSpokenRegister("present", REGISTER, late.dictation).calls.map(short)).toEqual([]);
+  });
+
+  it("takes a 'present' said straight after a late line as that child's, so nothing is saved for them and the children after it are read as usual (the review of #2000)", () => {
+    expect(said("Harsh late, present. Sakshi absent, Riya present")).toEqual(["late: harsh late", "sakshi: absent", "riya: present"]);
+    expect(said("Harsh is not late, present. Sakshi absent")).toEqual(["late: harsh not late", "sakshi: absent"]);
+    const late = readSpokenRegister("Harsh late", REGISTER);
+    expect(readSpokenRegister("present. Sakshi absent", REGISTER, late.dictation).calls.map(short)).toEqual(["sakshi: absent"]);
+    // Any other status straight after a late line may start the names after it, so it is read as a status said first.
+    expect(said("Harsh late. Absent: Sakshi and Riya. Present: Diya")).toEqual(["late: harsh late", "unclear", "order"]);
+  });
+
+  it("leaves out how late a child is however it is said, and keeps a roll number said before it (the review of #2000)", () => {
+    expect(said("Harsh late ten minutes, Sakshi absent")).toEqual(["late: harsh late ten minutes", "sakshi: absent"]);
+    expect(said("Harsh late for 10 minutes, Sakshi absent")).toEqual(["late: harsh late for 10 minutes", "sakshi: absent"]);
+    expect(said("Harsh late by 5, Riya absent")).toEqual(["late: harsh late by 5", "riya: absent"]);
+    expect(said("Harsh late by 5 Riya absent")).toEqual(["late: harsh late by 5", "riya: absent"]);
+    expect(said("12 half an hour late, 8 absent")).toEqual(["late: 12 half an hour late", "harsh: absent"]);
+    expect(said("12 10 minutes late, 8 absent")).toEqual(["late: 12 10 minutes late", "harsh: absent"]);
+  });
+
+  it("shows the late line whenever the words before 'late' could name a child, and drops them as talk only when every one is an everyday word (the review of #2000)", () => {
+    expect(said("Harsh is running late. Sakshi absent")).toEqual(["late: harsh running late", "sakshi: absent"]);
+    expect(said("Harsh will be late. Sakshi absent")).toEqual(["late: harsh will be late", "sakshi: absent"]);
+    expect(said("Harsh reached late. Sakshi absent")).toEqual(["late: harsh reached late", "sakshi: absent"]);
+    expect(said("Harsh a bit late. Sakshi absent")).toEqual(["late: harsh a bit late", "sakshi: absent"]);
+    expect(said("Absent: Riya, Harsh late, Diya. Present: Sakshi")).toEqual(["unclear", "late: riya harsh late", "order"]);
+    // A name the page misheard, or one not on the register, as for a status: "Rohan absent" says no child has that name.
+    expect(said("Rohan late. Sakshi absent")).toEqual(["late: rohan late", "sakshi: absent"]);
+    expect(said("99 late. Sakshi absent")).toEqual(["late: 99 late", "sakshi: absent"]);
+    // Talk in the room.
+    expect(said("The bus is running late. Sakshi present")).toEqual(["sakshi: present"]);
+    expect(said("It is getting late, Riya absent")).toEqual(["riya: absent"]);
+    expect(said("Sorry I'm late. Riya absent")).toEqual(["riya: absent"]);
+  });
+
+  it("names every child said late together in the one late line (the review of #2000)", () => {
+    expect(said("Harsh and Riya late, Diya absent")).toEqual(["late: harsh and riya late", "diya: absent"]);
+  });
+
+  it("lets a 'no' after talk in the room take nothing back (the review of #2000)", () => {
+    expect(said("Riya absent. The bus is running late. No, Sakshi absent")).toEqual(["riya: absent", "sakshi: absent"]);
+  });
+
+  it("never reads a word of a child's name as part of how late (the review of #2000)", () => {
+    // "Has" is how the speech service may write Kabir Haas's surname, and also a word said before "late".
+    const register = [...REGISTER, { studentId: "haas", name: "Kabir Haas", rollNo: "30" }];
+    expect(readSpokenRegister("Has late, Riya absent", register).calls.map(short)).toEqual(["late: has late", "riya: absent"]);
+    // A surname that is the word itself.
+    const withLate = [...REGISTER, { studentId: "sunil", name: "Sunil Late", rollNo: "31" }];
+    expect(readSpokenRegister("Sunil Late absent, Riya present", withLate).calls.map(short)).toEqual(["sunil: absent", "riya: present"]);
+  });
+
   it("marks each child named together, and asks about any it cannot place", () => {
     expect(said("Harsh and Sakshi absent")).toEqual(["harsh: absent", "sakshi: absent"]);
     expect(said("Harsh and Aarav absent")).toEqual(["harsh: absent", "which of aarav-s/aarav-g: absent"]);

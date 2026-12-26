@@ -37,7 +37,10 @@
  * that child, since Rahat has no late mark (docs/school-architecture.md, "A
  * school's own attendance marks"): it is reported for the screen to say so,
  * and the child after it is read as usual (the coordinator, 26 December
- * 2026).
+ * 2026). A "present" straight after it ("Harsh late, present") is that
+ * child's and saves nothing; a "late" with no name before it ("Late: Harsh
+ * and Riya") is read as a status said first, so the names after it are asked
+ * about and never marked (the review of #2000).
  *
  * The statuses are the register's four: present, absent, approved leave ("on
  * leave", "leave") and medical leave ("medical leave", "sick leave", "sick").
@@ -48,6 +51,8 @@
  */
 
 import type { AttendanceStatus } from "@/lib/attendance/register";
+import { COMMON_WORDS, MORE_COMMON_WORDS } from "./common-words";
+import { everydayWord } from "./everyday-words";
 import { matchChild, nameKey, nameWordsOf, numberAt, PAUSE, undoAt, words, type ChildMatch } from "./spoken-marks";
 
 /** A row of the register, in its order (by roll number). */
@@ -85,10 +90,13 @@ export type SpokenCall =
   | { kind: "unclear"; heard: string }
   /**
    * A child said late ("Harsh late"): Rahat has no late mark, so nothing is
-   * saved and the screen says so. Only when the words before "late" name a
-   * child; `heard` is those words and the late ones.
+   * saved and the screen says so. `heard` is the words before "late" that may
+   * name a child, or the name of the child whose status was just taken back
+   * ("Riya absent, no, late"), and the late ones. `heading` when no name came
+   * before it ("Late: Harsh and Riya"): the names after it may be late or have
+   * the next status, so they are asked about as after a status said first.
    */
-  | { kind: "late"; heard: string }
+  | { kind: "late"; heard: string; heading?: true }
   /**
    * Children named after a status said before any name ("Absent: Riya and
    * Harsh. Present: ..."), then a different status: they may be either's, so
@@ -135,10 +143,17 @@ export type RegisterDictation = {
    * heard), since the words alone never show that the teacher has gone back
    * to the name first.
    */
-  statusFirst: { status: AttendanceStatus; asked: string[]; justStarted: boolean } | null;
+  statusFirst: { status: AttendanceStatus | "late"; asked: string[]; justStarted: boolean } | null;
+  /**
+   * True when the latest thing heard is a late line about a child ("Harsh
+   * late"): a "present" straight after it is that child's ("Harsh late,
+   * present"), so nothing is saved for it and reading status first does not
+   * start.
+   */
+  afterLate: boolean;
 };
 
-export const NEW_REGISTER_DICTATION: RegisterDictation = { saved: [], open: false, lastSaved: false, lastWasCall: false, redo: null, statusFirst: null };
+export const NEW_REGISTER_DICTATION: RegisterDictation = { saved: [], open: false, lastSaved: false, lastWasCall: false, redo: null, statusFirst: null, afterLate: false };
 
 export type SpokenRegisterReading = {
   calls: SpokenCall[];
@@ -149,6 +164,8 @@ export type SpokenRegisterReading = {
    */
   leftover: string;
   dictation: RegisterDictation;
+  /** True when a "present" was taken as the child's of the late line just before it ("Harsh late, present"): words for the register that save nothing. */
+  presentForLate: boolean;
 };
 
 /**
@@ -194,14 +211,19 @@ const NUMBER_WORDS = new Set(["number", "numbers"]);
 const LATE_LEADS = new Set(["came", "come", "comes", "coming", "arrived", "has", "had"]);
 const LATE_TIME_WORDS = new Set(["minute", "minutes", "min", "mins", "hour", "hours"]);
 
-/** How many words "ten minutes" or "half an hour" at position i takes, or 0: how late, never a roll number. */
+/**
+ * How many words "ten minutes" or "half an hour" at position i takes, or 0:
+ * how late. A number counts only straight before its word of time, so the
+ * roll number in "12 half an hour late" or "12 10 minutes late" stays the
+ * child's.
+ */
 function minutesAt(ws: string[], i: number): number {
   let j = i;
   while (j < ws.length && j <= i + 4) {
     if (LATE_TIME_WORDS.has(ws[j])) return j > i ? j + 1 - i : 0;
     const n = numberAt(ws, j);
-    if (n) j = n.end;
-    else if (DURATION_WORDS.has(ws[j])) j++;
+    if (n) return LATE_TIME_WORDS.has(ws[n.end]) ? n.end + 1 - i : 0;
+    if (DURATION_WORDS.has(ws[j])) j++;
     else return 0;
   }
   return 0;
@@ -210,8 +232,9 @@ function minutesAt(ws: string[], i: number): number {
 /**
  * How many words a "late" at position i takes, with how late before or after
  * it ("came late" is 2, "ten minutes late" 3, "late by ten minutes" 4, "late
- * again" 2), or 0. A pause inside it is part of it; a word of a child's name
- * never is, nor a bare number ("12 late" is roll 12).
+ * ten minutes" 3, "late for 10 minutes" 4, "late by 5" 3, "late again" 2), or
+ * 0. A pause inside it is part of it; a word of a child's name never is, nor
+ * a bare number before it ("12 late" is roll 12).
  */
 function lateAt(ws: string[], i: number, nameWords: ReadonlySet<string>): number {
   let j = i;
@@ -226,11 +249,31 @@ function lateAt(ws: string[], i: number, nameWords: ReadonlySet<string>): number
   if (ws[j] !== "late") return 0;
   let end = j + 1;
   if (ws[end] === "again") end++;
-  else if (ws[end] === "by") {
-    const m = minutesAt(ws, end + 1);
-    if (m > 0) end += 1 + m;
+  else {
+    const at = ws[end] === "by" || ws[end] === "for" ? end + 1 : end;
+    const m = minutesAt(ws, at);
+    if (m > 0) end = at + m;
+    else if (ws[end] === "by" && numberAt(ws, end + 1)) end = numberAt(ws, end + 1)!.end;
   }
   return ws.slice(i, end).some((w) => nameWords.has(nameKey(w))) ? 0 : end - i;
+}
+
+/**
+ * Words said in the room about being late that the lists of everyday words
+ * leave out ("the van is stuck", "I'm a bit late"). None is a name.
+ */
+const LATE_TALK = new Set(["im", "ive", "were", "bit", "van", "rain", "raining", "jam", "stuck", "auto", "rickshaw", "cab", "car", "train", "metro", "heavy", "lot", "slightly"]);
+
+/**
+ * Whether the words before a "late" that name no child are talk in the room
+ * ("the bus is running late"): no roll number, no word of a child's name, and
+ * every word an everyday one. Anything else may be a child the page misheard
+ * ("Rohan late") or named with more words ("Harsh is running late"), so it
+ * gets the late line rather than vanish.
+ */
+function talkBeforeLate(parts: Part[], nameWords: ReadonlySet<string>): boolean {
+  const everyday = (w: string) => COMMON_WORDS.has(w) || MORE_COMMON_WORDS.has(w) || everydayWord(w) || LATE_TALK.has(w) || EVERYONE.has(w);
+  return parts.every((p) => p.rollNo === null && p.name.every((w) => !nameWords.has(nameKey(w)) && everyday(w)));
 }
 
 /** Words that, said alone before a status, mean a whole class or what is left of it: never marked at once. */
@@ -282,6 +325,7 @@ export function readSpokenRegister(transcript: string, children: readonly Regist
   const nameWords = new Set(kids.flatMap((c) => nameWordsOf(c.name)));
   const calls: SpokenCall[] = [];
   let d = dictation;
+  let presentForLate = false;
   // Whether the latest thing heard, here or in the stretch before, was a
   // status or words that could not be placed: a "no" straight after either
   // takes it back.
@@ -333,12 +377,12 @@ export function readSpokenRegister(transcript: string, children: readonly Regist
       const placed = d.lastSaved ? (d.saved.at(-1) ?? []) : [];
       calls.push({ kind: "undo", heard: said, studentIds: placed, clearsQuestion: true });
       const statusFirst = d.statusFirst?.justStarted ? null : d.statusFirst;
-      d = { ...d, saved: d.lastSaved ? d.saved.slice(0, -1) : d.saved, open: false, lastSaved: false, redo: [], statusFirst };
+      d = { ...d, saved: d.lastSaved ? d.saved.slice(0, -1) : d.saved, open: false, lastSaved: false, redo: [], statusFirst, afterLate: false };
       return;
     }
     const undone = d.saved.at(-1);
     calls.push({ kind: "undo", heard: said, studentIds: undone ?? [], clearsQuestion: false });
-    d = undone ? { ...d, saved: d.saved.slice(0, -1), lastSaved: false, redo: undone } : { ...d, redo: null };
+    d = undone ? { ...d, saved: d.saved.slice(0, -1), lastSaved: false, redo: undone, afterLate: false } : { ...d, redo: null, afterLate: false };
   };
 
   let i = 0;
@@ -377,6 +421,18 @@ export function readSpokenRegister(transcript: string, children: readonly Regist
     if (status) {
       const statusWords = ws.slice(i, i + status.length).join(" ");
       const parts = [...done, part].filter((p) => !isEmpty(p));
+      if (parts.length === 0 && d.afterLate && status.status === "present") {
+        // "Harsh late, present": the teacher saying Harsh is in, late. The
+        // late line already says nothing was saved for Harsh, so this status
+        // is theirs too: nothing is saved, and it starts no reading status
+        // first. Any other status here may start the names after it
+        // ("Harsh late. Absent: Sakshi and Riya"), so it is read as usual.
+        d = { ...d, afterLate: false };
+        presentForLate = true;
+        i += status.length;
+        i += durationAt(ws, i);
+        continue;
+      }
       const before = d;
       const from = calls.length;
       const placed: string[] = [];
@@ -435,7 +491,7 @@ export function readSpokenRegister(transcript: string, children: readonly Regist
           : bare
             ? { status: status.status, asked: [], justStarted: true }
             : null;
-      d = { ...d, saved: placed.length > 0 ? [...d.saved, placed] : d.saved, open, lastSaved: placed.length > 0, redo: null, statusFirst };
+      d = { ...d, saved: placed.length > 0 ? [...d.saved, placed] : d.saved, open, lastSaved: placed.length > 0, redo: null, statusFirst, afterLate: false };
       heard.push({ from, before, placed, open });
       afterACall = true;
       reset();
@@ -446,28 +502,50 @@ export function readSpokenRegister(transcript: string, children: readonly Regist
 
     // "Harsh late. Riya absent": Rahat has no late mark, so nothing is
     // saved for Harsh and the screen says so, and Riya is read as usual.
-    // Words before "late" that name no child are talk in the room ("the bus
-    // is running late"), dropped without a word. In a register read status
-    // first, every name waiting for the next status goes into the line, so
-    // none is marked and each is named there. A "no" or "undo" straight after
-    // takes the line back, as it does a question.
+    // Words before "late" are dropped without a word only when they are talk
+    // in the room ("the bus is running late"); any that could name a child,
+    // a misheard name or a roll number included, go into the line. In a
+    // register read status first, every name waiting for the next status
+    // goes into the line, so none is marked and each is named there. A "no"
+    // or "undo" straight after takes the line back, as it does a question.
     const late = lateAt(ws, i, nameWords);
     if (late > 0) {
       const parts = [...done, part].filter((p) => !isEmpty(p));
-      const namesAChild = parts.some((p) => {
-        const everyone = p.rollNo === null && p.name.every((w) => EVERYONE.has(w));
-        return !everyone && matchChild({ words: p.name, rollNo: p.rollNo }, kids, "strict").kind !== "none";
-      });
-      if (namesAChild) {
+      const lateWords = ws.slice(i, i + late).filter((w) => w !== PAUSE);
+      const lateLine = (heardAs: string, heading: boolean) => {
         heard.push({ from: calls.length, before: d, placed: [], open: true });
-        const lateWords = ws.slice(i, i + late).filter((w) => w !== PAUSE);
-        calls.push({ kind: "late", heard: [parts.map((p) => p.heard.join(" ")).join(" and "), ...lateWords].join(" ") });
-        // Not the status that started reading status first, so taking this line back leaves that reading on.
-        const statusFirst = d.statusFirst ? { ...d.statusFirst, justStarted: false } : null;
-        d = { ...d, open: true, lastSaved: false, redo: null, statusFirst };
+        calls.push(heading ? { kind: "late", heard: heardAs, heading: true } : { kind: "late", heard: heardAs });
         afterACall = true;
-      } else if (parts.length > 0) {
+      };
+      if (parts.length === 0 && d.redo && d.redo.length > 0) {
+        // "Riya absent, no, late": the child whose status was just taken
+        // back is the one said late, as a status there would be theirs.
+        const names = d.redo.map((id) => kids.find((c) => c.studentId === id)?.name.toLowerCase() ?? id);
+        lateLine([names.join(" and "), ...lateWords].join(" "), false);
+        const statusFirst = d.statusFirst ? { ...d.statusFirst, status: "late" as const, justStarted: false } : null;
+        d = { ...d, open: true, lastSaved: false, redo: null, statusFirst, afterLate: true };
+      } else if (parts.length === 0 && afterACall && lateWords.length > 1) {
+        // "Harsh present, came late", "Harsh present, late by ten minutes":
+        // how late the child just named came, so the status stands.
+      } else if (parts.length === 0) {
+        // "Late: Harsh and Riya": a status said before any name. The names
+        // after it may be late or have the next status, so they are asked
+        // about, as after a status said first, and nothing is saved for them.
+        lateLine(lateWords.join(" "), true);
+        const statusFirst = d.statusFirst
+          ? { ...d.statusFirst, status: "late" as const, asked: [], justStarted: false }
+          : { status: "late" as const, asked: [], justStarted: true };
+        d = { ...d, open: true, lastSaved: false, redo: null, statusFirst, afterLate: false };
+      } else if (talkBeforeLate(parts, nameWords)) {
         afterACall = false;
+        d = { ...d, afterLate: false };
+      } else {
+        lateLine([parts.map((p) => p.heard.join(" ")).join(" and "), ...lateWords].join(" "), false);
+        // Not the status that started reading status first, so taking this
+        // line back leaves that reading on; the names after it may be late
+        // too, so they are asked about before the next status.
+        const statusFirst = d.statusFirst ? { ...d.statusFirst, status: "late" as const, justStarted: false } : null;
+        d = { ...d, open: true, lastSaved: false, redo: null, statusFirst, afterLate: true };
       }
       reset();
       i += late;
@@ -504,7 +582,7 @@ export function readSpokenRegister(transcript: string, children: readonly Regist
   // A stretch that ends on "and" ("Harsh and") keeps it, so the name in the next stretch joins them as two children.
   const left = [...done, part].filter((p) => !isEmpty(p));
   const leftover = left.map((p) => p.heard.join(" ")).join(" and ") + (left.length > 0 && isEmpty(part) ? " and" : "");
-  return { calls, leftover, dictation: { ...d, lastWasCall: afterACall } };
+  return { calls, leftover, dictation: { ...d, lastWasCall: afterACall }, presentForLate };
 }
 
 /**
