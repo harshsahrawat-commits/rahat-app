@@ -16,6 +16,7 @@ import { claudeCreditHadWork, claudeCreditOutcome, runClaudeCreditWatch, takeCla
 import { sendEmail } from "@/lib/email/resend";
 import { recheckOutcome, runRecheckClock } from "@/lib/recheck/clock";
 import { leaversOutcome, runLeaversClock } from "@/lib/leaving/clock";
+import { formsClockHadWork, formsOutcome, runFormsClock } from "@/lib/parent/forms-clock";
 import { runTransferClock, transferOutcome } from "@/lib/leaving/transfer-clock";
 import { downloadFrom, fileSortOutcome, runFileSortClock } from "@/lib/leaving/file-sort-clock";
 import { sortWorkingFile } from "@/lib/leaving/file-sort";
@@ -47,7 +48,8 @@ import { learnedOutcome, runLearnedClock } from "@/lib/staff-page/learned-clock"
  * then Rahat's chats after 30 days and its cards after 7
  * (lib/agent/clock.ts), then requests' upkeep and counters
  * (lib/requests/clock.ts), then the cards raised when the calendar changed
- * under a cover (lib/recheck/clock.ts), then, once a day, CBSE's new
+ * under a cover (lib/recheck/clock.ts), then asking families to check their
+ * child's details before an official form (lib/parent/forms-clock.ts), then, once a day, CBSE's new
  * circulars (lib/board-circulars/watch.ts), the credit that check runs on
  * (lib/board-circulars/firecrawl-credit.ts) and, in the morning's first
  * hours, their two plain lines (lib/board-circulars/reader.ts), then the
@@ -139,6 +141,9 @@ export async function POST(request: Request) {
   const recheck = await runRecheckClock(db);
   // A leaver's working files, the day after her last day: one quick call.
   const leavers = await runLeaversClock(db);
+  // Families asked to check their child's details before an official form (CBSE, the
+  // transfer certificate): one quick call, whatever the time left.
+  const forms = await runFormsClock(db);
   // A leaving child's progress record and cover page, from the evening of
   // the last day: a few prints at most, started only before the moment to stop.
   const transfer = await runTransferClock(db, {
@@ -266,6 +271,8 @@ export async function POST(request: Request) {
     requestsOutcome(requests),
     recheckOutcome(recheck),
     leaversOutcome(leavers),
+    // Asking families counts only in an hour it asked somebody or could not: most hours there is nobody.
+    ...(formsClockHadWork(forms) ? [formsOutcome(forms)] : []),
     transferOutcome(transfer),
     // The circulars' parts count only when they ran: skipped (switched off,
     // outside the morning, or already done today) or with nothing to read,
@@ -287,14 +294,14 @@ export async function POST(request: Request) {
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort, fileCopy, claudeCredit, claudeOrganizations, firecrawlCredit } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, forms, transfer, board, boardReading, feedback, fileSort, fileCopy, claudeCredit, claudeOrganizations, firecrawlCredit } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, transfer, board, boardReading: boardCounts, feedback, fileSort: fileSortCounts, fileCopy, claudeCredit, firecrawlCredit: firecrawlCounts }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, forms, transfer, board, boardReading: boardCounts, feedback, fileSort: fileSortCounts, fileCopy, claudeCredit, firecrawlCredit: firecrawlCounts }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";

@@ -13,6 +13,7 @@ const SECTIONS_ALL = [...SECTIONS_4A, { id: "s-8a", label: "8-A" }];
 const NONE: QuickLinkReach = {
   isAdmin: false,
   runsAdmissions: false,
+  registersBoard: false,
   isClassTeacher: false,
   seesClasses: false,
   usesMarks: false,

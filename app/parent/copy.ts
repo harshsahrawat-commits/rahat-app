@@ -98,7 +98,7 @@ export const PARENT_COPY = {
       `Check ${labels.join(", ")} and change what is wrong first. When every detail below is right, confirm them.`,
     checksHeading: "To check",
     confirmNow: "Confirm",
-    askedFor: "The school asked for: ",
+    askedFor: "Needed for: ",
     intro: "These are yours to keep right. A change applies when you save it, and the school sees it at once.",
     introAfterLastDay: "You can read these details. They can't be changed after the last day.",
     address: "Address",

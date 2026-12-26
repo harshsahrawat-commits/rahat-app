@@ -65,6 +65,8 @@ export type ClassRow = { name: string; sections: SectionCount[] };
 export type Overview = {
   /** Every child on the register who is not archived. */
   registerCount: number;
+  /** The school's board, as the school wrote it: a CBSE school has Board registration. */
+  board: string | null;
   /** False when the school has no current session. */
   hasSession: boolean;
   /** This session's Classes in the school's order, each with its Sections. */
@@ -78,11 +80,11 @@ export async function readOverview(actor: StaffActor, today: string): Promise<Ov
   const { supabase, schoolId } = actor;
   const [counted, school] = await Promise.all([
     supabase.from("students").select("id", { count: "exact", head: true }).eq("school_id", schoolId).is("archived_at", null),
-    supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle(),
+    supabase.from("schools").select("current_session_id, board").eq("id", schoolId).maybeSingle(),
   ]);
   const registerCount = readCount(counted);
-  const sessionId = readData(school)?.current_session_id ?? null;
-  if (!sessionId) return { registerCount, hasSession: false, classes: [], placedIds: new Set() };
+  const { current_session_id: sessionId = null, board = null } = readData(school) ?? {};
+  if (!sessionId) return { registerCount, board, hasSession: false, classes: [], placedIds: new Set() };
 
   const [sections, places] = await Promise.all([
     supabase
@@ -131,7 +133,7 @@ export async function readOverview(actor: StaffActor, today: string): Promise<Ov
     }
     row.sections.push({ id: s.id, label: labelOf(s)!, count: perSection.get(s.id)?.size ?? 0, ids: [...(perSection.get(s.id) ?? [])] });
   }
-  return { registerCount, hasSession: true, classes, placedIds };
+  return { registerCount, board, hasSession: true, classes, placedIds };
 }
 
 export type SectionChild = { id: string; name: string; admissionNo: string | null; rollNo: string | null };

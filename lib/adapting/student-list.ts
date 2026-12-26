@@ -606,8 +606,9 @@ function plainSection(section: string): boolean {
 /** A parent's cell that says only that the parent has died, with no name. */
 const ONLY_LATE = /^(late|expired|deceased|died|dead|demised|no more|passed away|swargiya|swargeeya|svargiya|swargvasi|स्व|स्वर्गीय)$/;
 
-/** The words a register puts before a name: "Shri", "Smt.", "Mr.", "Dr.". */
-const TITLE = "shriman|shrimati|srimati|shri|sri|sh|smt|mrs|mr|ms|miss|dr|prof|er|adv|kumari|km|श्रीमती|श्री";
+/** The words a register puts before a name: "Shri", "Smt.", "Mr.", "Dr.". Board registration reads them too. */
+export const NAME_TITLES = ["shriman", "shrimati", "srimati", "shri", "sri", "sh", "smt", "mrs", "mr", "ms", "miss", "dr", "prof", "er", "adv", "kumari", "km", "श्रीमती", "श्री"] as const;
+const TITLE = NAME_TITLES.join("|");
 /** "Late" as a register writes it before a name, in English or Hindi: "Late", "Swargiya", "Sw.", "स्व.". The short forms count only with their dot. */
 const LATE = "late|swargiya|swargeeya|svargiya|swargvasi|स्वर्गीय|sw\\.|swa\\.|स्व\\.|स्व०";
 /** The words a register writes after a name for a parent who has died. */
