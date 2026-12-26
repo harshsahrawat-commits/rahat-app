@@ -22068,6 +22068,10 @@ export type Database = {
         }[]
       }
       transfer_is_tc_title: { Args: { p_title: string }; Returns: boolean }
+      transfer_issue_is_tc: {
+        Args: { p_layout: string; p_student: string; p_title: string }
+        Returns: boolean
+      }
       transfer_issue_shown: { Args: { p_issue: string }; Returns: undefined }
       transfer_ids_missing: {
         Args: { p_school: string; p_student: string }
