@@ -23,6 +23,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/calendar/planner-reader", () => ({ readPlannerPages: mockReadPlanner }));
 
 import { POST as recordAdmissionPapers } from "@/app/api/apply/[school]/documents/route";
+import { recordFamilyFile } from "@/lib/documents/signing/family-files";
 import { saveFamilyPhoto } from "@/lib/documents/signing/family-photo";
 import { recordSlidePicture, recordWorkspaceUploads } from "./documents";
 import { recordPaperForm } from "./paper-forms";
@@ -138,6 +139,15 @@ describe("A photo taken with the place switched on, wherever it goes into Rahat"
     await sent(address);
     const db = createMockSupabase({ user: { id: USER }, responses: { "rpc.record_family_upload": { data: FILE }, "rpc.save_signature_image": { data: null } } });
     expect(await saveFamilyPhoto(db as never, { schoolId: SCHOOL, userId: USER, fileId: FILE, type: "image/jpeg" }, "Couldn't.")).toEqual({ ok: true });
+    expect(await hasPlace(opened(address))).toBe(false);
+    expect(fingerprint(db, "rpc.record_family_upload")).toBe(sha256(opened(address)));
+  });
+
+  it("a photo a parent hands in for Aarav's homework, or gives to a notice, is kept without the place", async () => {
+    const address = `${UPLOADS}/${FILE}.jpg`;
+    await sent(address);
+    const db = createMockSupabase({ user: { id: USER }, responses: { "rpc.record_family_upload": { data: FILE } } });
+    expect(await recordFamilyFile(db as never, { schoolId: SCHOOL, userId: USER, fileId: FILE, type: "image/jpeg", name: "hindi-homework.jpg" })).toMatchObject({ ok: true });
     expect(await hasPlace(opened(address))).toBe(false);
     expect(fingerprint(db, "rpc.record_family_upload")).toBe(sha256(opened(address)));
   });
