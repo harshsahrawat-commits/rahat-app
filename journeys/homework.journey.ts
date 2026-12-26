@@ -180,15 +180,19 @@ test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework wit
     await tarun.getByRole("checkbox", { name: /^Not done: Aarav / }).click();
     await tarun.getByRole("textbox", { name: "Homework" }).fill(`${over} Use a pencil.`);
     const answered = tarun.waitForResponse((r) => r.request().method() === "POST" && Boolean(r.request().headers()["next-action"]));
+    // From here on he only moves inside Rahat. A page load would be the form taking him away from the Calendar.
+    const loads: string[] = [];
+    tarun.on("request", (r) => void (r.isNavigationRequest() && loads.push(r.url())));
     await tarun.getByRole("button", { name: "Save", exact: true }).click();
     await tarun.getByRole("link", { name: "Calendar", exact: true }).first().click();
     await (await answered).finished();
     await expect(tarun).toHaveURL(/\/calendar$/);
     await tarun.unroute(slow);
-    // Opened from the side menu, not afresh, so a page that took him away would show here.
+    // Opened from the side menu, not afresh: his new words are read there by themselves.
     await tarun.getByRole("link", { name: "Homework", exact: true }).first().click();
     await tarun.getByText("Past", { exact: true }).click();
     await expect(tarun.getByRole("listitem").getByText(`${over} Use a pencil.`)).toBeVisible();
+    expect(loads, "pages loaded afresh while he moved inside Rahat").toEqual([]);
   });
   await step("Finish: Tarun deletes it once Rahat has asked, and it leaves Aarav's page with its worksheet", async () => {
     await tarun.goto(`${SCHOOL}/homework`);

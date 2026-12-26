@@ -102,6 +102,8 @@ export default function HomeworkForm(props: Props) {
   const [leaving, setLeaving] = useState(false);
   /** The page a save or a delete was kept on, once it was. */
   const keptOn = useRef<string | null>(null);
+  /** This form has left the screen. */
+  const gone = useRef(false);
   const [error, setError] = useState<string | null>(null);
   /** Why a delete was refused, said in its own box and never beside Save. */
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -130,6 +132,10 @@ export default function HomeworkForm(props: Props) {
     },
     [leaving, back, router],
   );
+  useEffect(() => {
+    gone.current = false;
+    return () => void (gone.current = true);
+  }, []);
 
   // The browser's Back can show this page as it was left, frozen on "Saving…".
   useEffect(() => {
@@ -174,6 +180,8 @@ export default function HomeworkForm(props: Props) {
         refused(result.error);
         return;
       }
+      // A page she pressed before Save isn't held back by it: it can have taken this form away already, and shows the old words.
+      if (gone.current) return readAgain(() => router.refresh());
       keptOn.current = page;
       startTransition(() => setLeaving(true));
     });

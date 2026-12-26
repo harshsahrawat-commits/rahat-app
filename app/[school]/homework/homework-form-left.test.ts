@@ -5,13 +5,15 @@
 // there, or whatever she had begun on it would be gone (#1959). It is read once
 // more then, because it may have been read before her words were kept.
 
-import { act, createElement, startTransition, useInsertionEffect, useState, type ComponentProps } from "react";
+import { Suspense, act, createElement, startTransition, use, useInsertionEffect, useState, type ComponentProps } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { changeHomework, deleteHomework, router } = vi.hoisted(() => ({ changeHomework: vi.fn(), deleteHomework: vi.fn(), router: { refresh: vi.fn() } }));
+const { changeHomework, deleteHomework, marks, router } = vi.hoisted(() => ({ changeHomework: vi.fn(), deleteHomework: vi.fn(), marks: { kept: vi.fn() }, router: { refresh: vi.fn() } }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/app/actions/homework", () => ({ setHomework: vi.fn(), changeHomework, deleteHomework }));
+
+vi.mock("./marks", () => ({ marksKept: marks.kept }));
 
 import HomeworkForm from "./HomeworkForm";
 
@@ -33,6 +35,10 @@ let answer: (result: { ok: true }) => void;
 let loaded: ReturnType<typeof vi.spyOn>;
 let openRegister: () => void;
 let drawWithoutPiece: () => void;
+/** The attendance register, on its way from Rahat. */
+let register: Promise<string>;
+
+const Register = () => use(register);
 
 /** Rahat's pages as Next.js changes them: in a transition, with the address changed as the new page is drawn. */
 function Pages() {
@@ -41,8 +47,8 @@ function Pages() {
   openRegister = () => startTransition(() => setAddress(REGISTER));
   drawWithoutPiece = () => startTransition(() => setGone(true));
   useInsertionEffect(() => window.history.replaceState(null, "", address), [address]);
-  if (address === REGISTER) return "Attendance register";
-  return gone ? "This page isn't here" : createElement(HomeworkForm, FORM);
+  const shown = address === REGISTER ? createElement(Register) : gone ? "This page isn't here" : createElement(HomeworkForm, FORM);
+  return createElement(Suspense, null, shown);
 }
 
 const press = (words: string, where: ParentNode = page) =>
@@ -51,6 +57,8 @@ const press = (words: string, where: ParentNode = page) =>
 beforeEach(async () => {
   loaded = vi.spyOn(window.location, "assign").mockImplementation(() => {});
   router.refresh.mockReset();
+  marks.kept.mockReset().mockResolvedValue(true);
+  register = Promise.resolve("Attendance register");
   (window as { navigation?: EventTarget }).navigation = new EventTarget();
   for (const save of [changeHomework, deleteHomework]) save.mockReset().mockImplementation(() => new Promise((resolve) => (answer = resolve)));
   page = document.createElement("div");
@@ -117,6 +125,27 @@ describe("Homework whose Save is still on its way", () => {
     await act(async () => openRegister());
     await act(async () => void vi.advanceTimersByTime(30_000));
     expect(page.textContent).toBe("Attendance register");
+  });
+});
+
+describe("Mrs Rao presses Attendance first, and Save before it has come", () => {
+  it("her Save waits for a tap on Not done, so it is kept when the register is already open: the register is read once more", async () => {
+    vi.useFakeTimers();
+    let come: (words: string) => void;
+    let tapKept: (kept: true) => void;
+    register = new Promise((resolve) => (come = resolve));
+    marks.kept.mockImplementation(() => new Promise((resolve) => (tapKept = resolve)));
+    await act(async () => openRegister());
+    expect(page.querySelector("form")).not.toBeNull();
+    await press("Save");
+    await act(async () => come("Attendance register"));
+    expect(page.textContent).toBe("Attendance register");
+    await act(async () => tapKept(true));
+    expect(changeHomework).toHaveBeenCalledTimes(1);
+    expect(router.refresh).not.toHaveBeenCalled();
+    await act(async () => answer({ ok: true }));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    expect(loaded).not.toHaveBeenCalled();
   });
 });
 

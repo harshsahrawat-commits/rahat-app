@@ -76,8 +76,10 @@ answered, is read once more in case it was read before her words were kept, and
 she stays on it; without one, the Homework page opens (#1959). A Save that
 leaves after she has gone, because it waited for a tap, is passed on to a page
 that can keep it (`docs/operations.md`, "The fix for passed-on saves inside
-Next.js"). A refusal that comes after she has left is not told to her, and a
-tap refused then still stops the Save that waited for it (#2019).
+Next.js"). One case is still open: after two quick page presses a Save can stay
+in her browser and never leave it (#2031). A refusal that comes after she has
+left is not told to her, and a tap refused then still stops the Save that
+waited for it (#2019).
 
 There is no list of homework teacher by teacher for the principal or the
 admin: Rahat never watches a teacher's work item by item. They meet homework on
