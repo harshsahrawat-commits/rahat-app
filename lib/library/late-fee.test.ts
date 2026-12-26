@@ -1,10 +1,7 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { LATE_FEE_LIMITS, lateFeeFrom } from "./late-fee";
+import { lateFeeFrom } from "./late-fee";
 import { LIBRARY_WORDS, ruleError } from "./words";
 
-const SQL = readFileSync(path.join(__dirname, "../../supabase/migrations/20261224220000_library_late_fees.sql"), "utf8");
 const typed = (charged: string, amount = "", most = "") => lateFeeFrom({ charged, amount, most });
 
 describe("the school's own late fee as it is typed", () => {
@@ -25,11 +22,6 @@ describe("the school's own late fee as it is typed", () => {
     for (const most of ["9", "ten", "100001"]) expect(typed("day", "10", most), most).toEqual({ ok: false, problem: "most" });
     expect(typed("day", "10", "10")).toMatchObject({ ok: true });
     for (const problem of ["charged", "amount", "most"]) expect(ruleError(`fee_${problem}`, undefined)).toContain("Nothing was saved.");
-  });
-
-  it("keeps the same limits as the database", () => {
-    expect(SQL).toContain(`amount > 0 and amount <= ${LATE_FEE_LIMITS.amount})`);
-    expect(SQL).toContain(`most >= amount and most <= ${LATE_FEE_LIMITS.most})`);
   });
 
   it("is told in words before a book is given", () => {

@@ -125,10 +125,10 @@ describe("the library books on both lists (docs/library.md, check 8)", () => {
     expect(await previewStaffLeaving("sunrise", { staffId: SHARMA, day: "2026-12-31" })).toEqual({ ok: true, items: [shown] });
   });
 
-  it("shows Aarav's list without his library books to a teacher who may admit children only in another Class, and says try again when the books cannot be read for any other reason", async () => {
+  it("says try again when Aarav's library books are refused or cannot be read, never a list without them", async () => {
     const signing = { "rpc.child_leaving_stands": { data: [{ item: "signing", ref: id(93), on_day: null, title: "Transfer certificate", group_id: null }], error: null } };
     office({ ...signing, "rpc.library_leaving_books": { data: null, error: { code: "42501", hint: "leaving_not_allowed", message: "refused" } } });
-    expect(await previewChildLeaving("sunrise", { studentId: AARAV, day: "2026-12-31" })).toEqual({ ok: true, items: [{ kind: "signing", title: "Transfer certificate" }] });
+    expect(await previewChildLeaving("sunrise", { studentId: AARAV, day: "2026-12-31" })).toEqual({ ok: false, error: w.tryAgain });
     office({ ...signing, "rpc.library_leaving_books": { data: null, error: { message: "boom" } } });
     expect(await previewChildLeaving("sunrise", { studentId: AARAV, day: "2026-12-31" })).toEqual({ ok: false, error: w.tryAgain });
   });

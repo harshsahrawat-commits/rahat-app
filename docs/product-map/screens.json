@@ -4035,7 +4035,7 @@
     },
     {
      "label": "Paid / Mark paid",
-     "does": "Says the library has taken the late fee, only at a school whose fees are not in Rahat; it can't be changed afterwards",
+     "does": "Says the library has taken the late fee, when it is not on the child's fees: the school's fees are not in Rahat, or it is left from a past session or one with no fee plan; it can't be changed afterwards",
      "calls": "payLateFee",
      "at": "app/[school]/library/page.tsx:189"
     }
@@ -27966,7 +27966,7 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/[requestId]/page.tsx:203"
+     "at": "app/[school]/messages/[requestId]/page.tsx:205"
     },
     {
      "label": "Hand over",
@@ -27997,7 +27997,7 @@
      "label": "Attendance register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The recipient of an open substitution request (R8) who takes that register anyway, or on its day once they pressed Accept (#718)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:226",
+     "at": "app/[school]/messages/[requestId]/page.tsx:228",
      "toNote": "With ?day= when the day asked for has gone"
     },
     {
@@ -28017,13 +28017,13 @@
      "label": "Staff, from 'Making the change'",
      "to": "/[school]/admin/staff",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:273"
+     "at": "app/[school]/messages/[requestId]/page.tsx:279"
     },
     {
      "label": "Who teaches what, from 'Making the change'",
      "to": "/[school]/admin/teaching",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:276"
+     "at": "app/[school]/messages/[requestId]/page.tsx:282"
     }
    ],
    "access": [
@@ -28065,7 +28065,7 @@
      ],
      "result": "opens",
      "note": "Its asker, while still on the staff, and its current recipient, or anyone in the department it went to, and the admin, for a department's (row-level security, requests_i_see(), migrations 20261110150000 and 20261121180000); only a side's own buttons show",
-     "at": "app/[school]/messages/[requestId]/page.tsx:137",
+     "at": "app/[school]/messages/[requestId]/page.tsx:138",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     },
     {
@@ -28079,7 +28079,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff (the principal included, and the admin for a conversation that is not a department's), a conversation of another school, or an address that is not a conversation's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:137",
+     "at": "app/[school]/messages/[requestId]/page.tsx:138",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     }
    ],

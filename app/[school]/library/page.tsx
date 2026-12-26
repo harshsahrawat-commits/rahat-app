@@ -163,7 +163,7 @@ function PersonBook({ school, loan, keep, today, days, feeSoFar, href }: { schoo
   );
 }
 
-/** One late fee a child still owes: waived with a reason, or taken by the library where the school's fees are not in Rahat. */
+/** One late fee a child still owes: waived with a reason, or taken by the library where it is not on the child's fees: the school's fees are not in Rahat, or it is left from a past session or one with no fee plan. */
 function OwedLateFee({ school, fee, keep }: { school: string; fee: OwedFee; keep: Keep }) {
   const hidden = (
     <>

@@ -54,7 +54,7 @@ describe("the owner's decisions of 1 October 2026", () => {
   it("Named so far leaves out a teacher who moved to the office's kind of account or left before the day, as the database does (#1262)", () => {
     const src = code(PAGE);
     const reader = src.slice(src.indexOf("async function readNaming"), src.indexOf("const notTheirs"));
-    expect(reader).toMatch(/\.from\("staff"\)\.select\("id, full_name, role, left_on"\)/);
+    expect(reader).toMatch(/\.from\("staff"\)\.select\("id, full_name, role, joined_on, left_on"\)/);
     expect(reader).toMatch(/const namings: Naming\[\] = namesToList\(kept, namedPeople, /);
     expect(reader).toMatch(/return \{ namings,/);
     expect(reader).not.toMatch(/upcomingNamings\(/);

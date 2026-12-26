@@ -211,7 +211,7 @@ export async function waiveLateFee(slug: string, form: FormData): Promise<string
   });
 }
 
-/** Marks a child's late fee paid to the library, at a school whose fees are not in Rahat. */
+/** Marks a child's late fee paid to the library: at a school whose fees are not in Rahat, or for one left from a past session or a session with no fee plan. */
 export async function payLateFee(slug: string, form: FormData): Promise<string> {
   return saved(slug, form, async (actor) => {
     const fee = await feeHere(actor, text(form, "fee"));

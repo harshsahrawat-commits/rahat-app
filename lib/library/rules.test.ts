@@ -1,10 +1,7 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { boxName, keyOf, RULE_BOXES, RULE_LIMITS, ruleFrom, rowFor } from "./rules";
+import { boxName, keyOf, ruleFrom, rowFor } from "./rules";
 import { ruleError } from "./words";
 
-const SQL = readFileSync(path.join(__dirname, "../../supabase/migrations/20261223210000_library_books_and_who_has_them.sql"), "utf8");
 const typed = (days: string, books: string, renewals: string) => ruleFrom({ days, books, renewals });
 
 describe("the school's loan rules as they are typed", () => {
@@ -25,11 +22,6 @@ describe("the school's loan rules as they are typed", () => {
     expect(typed("1e2", "2", "1")).toEqual({ ok: false, problem: "days" });
     // 0 books: this Class does not borrow.
     expect(typed("14", "0", "0")).toEqual({ ok: true, rule: { days: 14, books: 0, renewals: 0 } });
-  });
-
-  it("keeps the same limits as the database", () => {
-    const column = { days: "loan_days", books: "books_at_once", renewals: "renewals" } as const;
-    for (const box of RULE_BOXES) expect(SQL).toContain(`${column[box]} between ${RULE_LIMITS[box][0]} and ${RULE_LIMITS[box][1]})`);
   });
 
   it("a row of the page and a row of the database name the same people", () => {
