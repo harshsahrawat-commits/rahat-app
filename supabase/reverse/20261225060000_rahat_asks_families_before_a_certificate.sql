@@ -2,7 +2,8 @@
 -- Rahat asks a family nothing more before a certificate. An ask whose
 -- certificate is still to come stays as an ask of the school's with its
 -- reason, so the family still finds it and its confirmation still answers it;
--- one nobody needed any more goes, or it would be asked for again.
+-- one nobody needed any more, or that the family's confirmation set aside,
+-- goes, or it would be asked for again.
 -- family_confirm_state() and board_registration() go back to their form of
 -- 20261225040000.
 
@@ -14,7 +15,7 @@ drop trigger certificate_started_asks_family on public.workspace_documents;
 drop function public.certificate_started_asks_family();
 drop trigger certificate_request_asks_family on public.certificate_requests;
 drop function public.certificate_request_asks_family();
-drop function public.certificate_belongs_to_request(uuid, uuid);
+drop function public.certificate_belongs_to_request(uuid);
 drop function public.ask_family_before_certificate(uuid, uuid, text, uuid, uuid);
 
 drop function public.family_confirm_state(uuid, text);
@@ -187,7 +188,10 @@ comment on function public.board_registration(uuid) is
 
 delete from public.family_confirm_asks k
 where k.form = 'certificate' and not public.certificate_ask_counts(k.id);
+drop trigger confirmation_sets_asks_aside on public.family_confirmations;
+drop function public.confirmation_sets_asks_aside();
 drop function public.certificate_ask_counts(uuid);
+alter table public.family_confirmations drop column asks_set_aside;
 drop index public.family_confirm_asks_request_idx;
 drop index public.family_confirm_asks_document_idx;
 alter table public.family_confirm_asks

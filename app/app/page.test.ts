@@ -14,8 +14,10 @@ const stripComments = (src: string) =>
 const page = stripComments(readFileSync(path.join(HERE, "page.tsx"), "utf8"));
 
 describe("app/app/page — the entry point", () => {
-  it("decides from every school the person is on the staff of, never their first one (#312)", () => {
-    expect(page).toMatch(/const schools = await mySchools\(\);/);
+  // The schools of a driver or a marshal joined the list when Harsh made them
+  // two user types of their own (22 December 2026).
+  it("decides from every school the person is on the staff of, their driver's or marshal's schools included, never their first one (#312)", () => {
+    expect(page).toMatch(/const schools = \[\.\.\.\(await mySchools\(\)\), \.\.\.\(await myBusSchools\(\)\)\];/);
     expect(page).toMatch(/entryFor\(next, schools, onTeam\)/);
     expect(page).not.toMatch(/currentSchool|currentStaff|staff\[0\]/);
   });

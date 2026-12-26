@@ -46,7 +46,7 @@ import { firstWeeklyDay, linkOk, MEETING_AUDIENCES, MEETING_FORM_WORDS, MEETING_
 import { dayCancelled, dayTimes, lastDay, meetingDays, meetingFromRow, seriesOver, type MeetingSeries } from "@/lib/my-calendar/meetings";
 import { MY_CALENDAR_WORDS } from "@/lib/my-calendar/words";
 import type { TeachingSlot } from "@/lib/timetable/my-lessons";
-import { audienceLabel, type AudienceRow } from "@/lib/notices/compose";
+import { audienceLabel, reachesAChild, type AudienceRow } from "@/lib/notices/compose";
 import { noticeWaitingItems } from "@/lib/notices/staff-items";
 import { readReminders } from "@/lib/reminders/read";
 import { readSchoolSettings } from "@/lib/settings/read";
@@ -430,10 +430,8 @@ export function myCalendarTools(ctx: StaffToolContext, reads: MyCalendarReads = 
         .sort((a, b) => a.sort_order - b.sort_order || a.label.localeCompare(b.label, "en", { numeric: true }))
         .map((r) => ({ id: r.target_id as string, label: r.label }));
     const has = (audience: string) => rows.some((r) => r.audience === audience);
-    const writesToParents = has("school") || has("classes") || has("section") || has("group");
     const mayInvite = [
-      ...new Set(rows.map((r) => r.audience)),
-      ...(writesToParents && ctx.who.codes.includes("notices.send") ? ["child"] : []),
+      ...new Set([...rows.map((r) => r.audience), ...(reachesAChild(rows) && ctx.who.codes.includes("notices.send") ? ["child"] : [])]),
       "colleague",
     ];
     const invites: MeetingInvite[] = [];
