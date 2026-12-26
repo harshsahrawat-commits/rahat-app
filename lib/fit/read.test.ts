@@ -61,6 +61,14 @@ describe("Fit my school's page", () => {
     expect(sent.preparing).toBe(false);
   });
 
+  it("names when a request to prepare last changed, as the database wrote it, so the page reads it again after the Rahat team corrects its words (#1709)", async () => {
+    const db = createMockSupabase({
+      responses: { "fit_requests.select": { data: [request({ state: "to_prepare", updated_at: "2026-12-10T06:00:00.123456+05:30" })], error: null }, "fit_request_answers.select": { data: [], error: null } },
+    });
+    const [preparing] = await readFitRequests(db as never, SCHOOL, NOW);
+    expect(preparing.updatedAt).toBe("2026-12-10T06:00:00.123456+05:30");
+  });
+
   it("promises no time while Rahat prepares the Rahat team's answer, which the team already gave: no due line, and never \"taking longer than usual\"", async () => {
     const db = createMockSupabase({
       responses: { "fit_requests.select": { data: [request({ state: "to_prepare", updated_at: "2026-12-10T06:00:00+05:30" })], error: null }, "fit_request_answers.select": { data: [], error: null } },
