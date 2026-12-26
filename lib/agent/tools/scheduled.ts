@@ -27,8 +27,9 @@ import { CARD_WAITING } from "../cards";
 import { SCHEDULE_TOOL, scheduleChange, STOP_TASK_TOOL, stopTaskChange, TASK_TITLE_MAX, TASK_WORDS_MAX, type ScheduleTask } from "../changes/scheduled";
 import { clockWords, insideQuiet, nextRun, readClock, runWords, TASK_DAYS, whenWords, type TaskDay } from "../schedule";
 import { MAX_RUNNING_TASKS, readScheduledTasks, readScheduleRules, type FoundTask, type ScheduleFacts } from "../scheduled-read";
+import { shownTask, waitWords } from "../scheduled-view";
 import { namedSkill, sameSkillName, SKILL_NAME_MAX, type ShelfSkill } from "../skills";
-import { readShelf } from "../skills-read";
+import { readShelf, readSkillsWaiting } from "../skills-read";
 import type { StaffToolContext } from "./context";
 import type { AnyRahatTool, RahatTool } from "./shape";
 
@@ -40,6 +41,8 @@ export type ScheduledReads = {
   rules(ctx: StaffToolContext): Promise<ScheduleFacts>;
   /** The skills the person can use now: their own in use and the school's approved. */
   skills(ctx: StaffToolContext, userId: string): Promise<ShelfSkill[]>;
+  /** Which of these skills, none of them the person's to use now, only wait for their line of School rules. */
+  waiting(ctx: StaffToolContext, skillIds: readonly string[]): Promise<Set<string>>;
   now(): Date;
 };
 
@@ -48,6 +51,11 @@ const REAL_READS: ScheduledReads = {
   tasks: (ctx, userId) => readScheduledTasks(ctx.db, ctx.schoolId, userId),
   rules: (ctx) => readScheduleRules(ctx.db, ctx.schoolId),
   skills: (ctx, userId) => readShelf(ctx.db, ctx.schoolId, userId),
+  waiting: async (ctx, skillIds) => {
+    // The secret-key client loads only when a task waits or is over, and only ids the person's own tasks hold are asked about.
+    const { createAdminClient } = await import("@/lib/supabase/admin");
+    return readSkillsWaiting(createAdminClient(), ctx.schoolId, skillIds);
+  },
   now: () => new Date(),
 };
 
@@ -64,17 +72,24 @@ const DAY_KEY: Record<Exclude<(typeof WEEKDAYS)[number], "sunday">, TaskDay> = {
 
 const sameTitle = (a: string, b: string) => a.trim().replace(/\s+/g, " ").toLowerCase() === b.trim().replace(/\s+/g, " ").toLowerCase();
 
-/** A task as the model reads it, with the name of the skill it follows while that skill is in use. */
-function shown(t: FoundTask, shelf: readonly ShelfSkill[]) {
-  const skill = t.skillId === null ? null : (shelf.find((s) => s.skillId === t.skillId)?.name ?? "no longer in use");
+/**
+ * A task as the model reads it, as the scheduled tasks view shows it
+ * (../scheduled-view.ts): with the name of the skill it follows while that
+ * skill is in use, or that it waits for the skill's line of School rules.
+ */
+function shown(t: FoundTask, skills: ReadonlyMap<string, string>, waiting: ReadonlySet<string>) {
+  const task = shownTask(t, skills, waiting);
+  const skill = task.skillGone ? "no longer in use" : task.skill;
+  const waits = waitWords(task);
   return {
-    title: t.title,
-    asks: t.words,
+    title: task.title,
+    asks: task.words,
     ...(skill === null ? {} : { followsSkill: skill }),
-    when: whenWords(t),
-    status: t.stoppedAt === null ? "running" : "stopped",
-    nextRun: t.nextRunAt ? runWords(new Date(t.nextRunAt)) : null,
-    lastRun: t.lastRunAt ? runWords(new Date(t.lastRunAt)) : null,
+    ...(waits === null ? {} : { waits }),
+    when: task.when,
+    status: task.stoppedOn === null ? "running" : "stopped",
+    nextRun: task.nextRun,
+    lastRun: task.lastRun,
   };
 }
 
@@ -83,7 +98,7 @@ export function scheduledTools(ctx: StaffToolContext, reads: ScheduledReads = RE
     name: "my_scheduled_tasks",
     does: "read",
     description:
-      "Lists the person's scheduled tasks: what Rahat does each time, when, the next and the last run, and whether each is running or stopped. Use it when they ask what Rahat does for them on a schedule, or before stopping one.",
+      "Lists the person's scheduled tasks: what Rahat does each time, when, the next and the last run, and whether each is running, stopped, or waiting for its rule to be back in School rules. Use it when they ask what Rahat does for them on a schedule, or before stopping one.",
     input: z.object({}),
     async run() {
       const userId = await reads.me(ctx);
@@ -91,7 +106,10 @@ export function scheduledTools(ctx: StaffToolContext, reads: ScheduledReads = RE
       const tasks = await reads.tasks(ctx, userId);
       if (tasks.length === 0) return { output: { tasks: [], note: "The person has no scheduled tasks. They can ask for one: \"every Friday at 3 pm, tell me whose marks are still missing\"." }, line: "No scheduled tasks" };
       const shelf = tasks.some((t) => t.skillId !== null) ? await reads.skills(ctx, userId) : [];
-      return { output: { tasks: tasks.map((t) => shown(t, shelf)) }, line: `${tasks.length} scheduled task${tasks.length === 1 ? "" : "s"}` };
+      const skills = new Map(shelf.map((s) => [s.skillId, s.name] as const));
+      const unread = tasks.flatMap((t) => (t.skillId !== null && !skills.has(t.skillId) ? [t.skillId] : []));
+      const waiting = unread.length > 0 ? await reads.waiting(ctx, unread) : new Set<string>();
+      return { output: { tasks: tasks.map((t) => shown(t, skills, waiting)) }, line: `${tasks.length} scheduled task${tasks.length === 1 ? "" : "s"}` };
     },
   };
 

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { CARD_WAITING } from "../cards";
 import { inIndia } from "../schedule";
+import { SCHEDULED_WORDS } from "../scheduled-view";
 import { SCHEDULE_TOOL_NAMES } from "../skills";
 import type { FoundTask } from "../scheduled-read";
 import type { ServerSupabase, StaffToolContext } from "./context";
@@ -30,6 +31,7 @@ function reads(over: Partial<ScheduledReads> = {}): ScheduledReads {
     tasks: vi.fn(async () => [TASK]),
     rules: vi.fn(async () => ({ quiet: { from: "21:00", to: "06:00" }, closed: (d: string) => d === "2026-11-14", why: (d: string) => (d === "2026-11-14" ? "a Saturday off (Saturday 2 of the month)" : null) })),
     skills: vi.fn(async () => []),
+    waiting: vi.fn(async () => new Set<string>()),
     now: () => inIndia("2026-11-05", "10:00"),
     ...over,
   };
@@ -154,11 +156,43 @@ describe("a scheduled task that follows a skill", () => {
       { ...TASK, id: "t2", title: "Old check", skillId: "eeeeeeee-0000-4000-8000-000000000003" },
     ];
     const done = await tool(scheduledTools(ctx, reads({ tasks: vi.fn(async () => tasks), skills: vi.fn(async () => [SKILL]) })), "my_scheduled_tasks").run({}, undefined);
-    expect(done.output).toMatchObject({ tasks: [{ title: "Friday marks", followsSkill: "Friday absences" }, { title: "Old check", followsSkill: "no longer in use" }] });
-    // Tasks with no skill read no skills.
+    expect(done.output).toMatchObject({
+      tasks: [
+        { title: "Friday marks", followsSkill: "Friday absences", nextRun: "Friday, 6 November 2026 at 3 pm" },
+        { title: "Old check", followsSkill: "no longer in use", nextRun: null },
+      ],
+    });
+    // Tasks with no skill read no skills, and a skill the person can use is not asked about again.
     const skills = vi.fn(async () => [SKILL]);
-    await tool(scheduledTools(ctx, reads({ skills })), "my_scheduled_tasks").run({}, undefined);
+    const waiting = vi.fn(async () => new Set<string>());
+    await tool(scheduledTools(ctx, reads({ skills, waiting })), "my_scheduled_tasks").run({}, undefined);
     expect(skills).not.toHaveBeenCalled();
+    await tool(scheduledTools(ctx, reads({ tasks: vi.fn(async () => tasks.slice(0, 1)), skills, waiting })), "my_scheduled_tasks").run({}, undefined);
+    expect(waiting).not.toHaveBeenCalled();
+  });
+
+  it("says that Mrs Sharma's Late bus task waits for its rule, with no next run, and not that its skill is over", async () => {
+    const LATE_BUS = "eeeeeeee-0000-4000-8000-000000000004";
+    const waiting = vi.fn(async () => new Set([LATE_BUS]));
+    const listed = async (over: Partial<FoundTask>) => {
+      const done = await tool(scheduledTools(ctx, reads({ tasks: vi.fn(async () => [{ ...TASK, title: "Late bus", skillId: LATE_BUS, ...over }]), waiting })), "my_scheduled_tasks").run({}, undefined);
+      return (done.output as { tasks: Record<string, unknown>[] }).tasks[0]!;
+    };
+    expect(await listed({})).toEqual({
+      title: "Late bus",
+      asks: TASK.words,
+      waits: SCHEDULED_WORDS.skillWaits,
+      when: "Every Friday at 3 pm",
+      status: "running",
+      nextRun: null,
+      lastRun: "Friday, 30 October 2026 at 3:01 pm",
+    });
+    expect(waiting).toHaveBeenCalledWith(ctx, [LATE_BUS]);
+    expect(await listed({ weekdays: [], onDate: "2026-11-06" })).toMatchObject({ waits: SCHEDULED_WORDS.skillWaitsOnce, nextRun: null });
+    const stopped = await listed({ stoppedAt: "2026-11-04T05:00:00.000Z", nextRunAt: null });
+    expect(stopped).toMatchObject({ status: "stopped", nextRun: null });
+    expect(stopped).not.toHaveProperty("waits");
+    expect(stopped).not.toHaveProperty("followsSkill");
   });
 });
 

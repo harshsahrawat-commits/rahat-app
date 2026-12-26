@@ -1093,8 +1093,13 @@ teacher, and is Finance switched on with someone in it who can sign in
   carries them (`lib/adapting/plan.ts`); no screen writes or draws them yet.
   When another finding turns out to say the same and speaks for both, the
   steps stay where they were written and are still the rule's
-  (`holdersOfSteps()`). Two procedures cannot share a name, and one rule for
-  the same people cannot have two: the plan waits until the team settles it.
+  (`holdersOfSteps()`). The plan waits until the team settles it while two
+  procedures share a name; one rule for the same people has two, also when
+  they stand on two findings that say the same; the steps were written for
+  other people than the rule is for (the office's, for a rule that is
+  everyone's), or for a rule that is not sorted as written down; or a
+  procedure is more than a school skill holds, 12 steps of at most 300
+  characters each (`keptSteps()`).
 
 **As built (A12, part 2, 28 November 2026): applying, on a database on this
 machine.** No database change. The plain rules are `lib/adapting/apply.ts`;
