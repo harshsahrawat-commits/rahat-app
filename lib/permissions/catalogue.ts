@@ -201,14 +201,13 @@ export const PERMISSIONS = [
   },
   // The Library (20261223210000, docs/library.md): the school's books and who
   // has them. The school's, not a Section's, so given or taken for the whole
-  // school only (staff_kinds_library_whole_school too). Its records are in the
-  // database; "not built" goes with the pull request that brings its pages.
+  // school only (staff_kinds_library_whole_school too). It opens Library, where
+  // a book is given and taken back, once the school's library module is on.
   {
     code: "library.manage",
     sentence: "Keep the library's books and loans.",
     wholeSchool: true,
     everyChild: true,
-    notBuilt: "Not in Rahat yet.",
   },
 ] as const satisfies readonly Permission[];
 
@@ -406,7 +405,7 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
     key: "library_lab",
     role: "custom",
     name: "Library and laboratory",
-    description: "Librarian and laboratory staff: finds any child and, when built, keeps the library.",
+    description: "Librarian and laboratory staff: finds any child and keeps the library.",
     codes: ["library.manage"],
     reach: "school",
   },

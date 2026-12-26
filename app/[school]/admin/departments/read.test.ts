@@ -1,6 +1,7 @@
 // What the Departments page says a place in a department lets a person see,
-// school by school: Transport's buses are said to wait where the school does
-// not use Rahat's transport yet (transport_on()), Finance's and Medical's never.
+// school by school: Transport's buses and Library's books are said to wait where
+// the school does not use Rahat's transport or library yet (transport_on(),
+// library_on()), Finance's and Medical's never.
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 import { departmentsCopy } from "./copy";
@@ -29,6 +30,7 @@ const page = (over: MockResponses) =>
         "rpc.subject_department_staff": { data: [] },
         "staff_abilities.select": { data: [{ staff_id: "dev", code: "transport.manage" }] },
         "rpc.transport_on": { data: true },
+        "rpc.library_on": { data: false },
         ...over,
       },
     }) as never,
@@ -64,5 +66,21 @@ describe("what a place in a department lets a person see, on the Departments pag
     expect(accessOn("Mr Dev", "Buses", "transport.manage", true)).toBe("Mr Dev will see bus lists through Buses once the school uses Rahat's transport.");
     expect(accessOff("Mr Dev", "Buses", "transport.manage", false)).toBe("Mr Dev no longer sees bus lists through Buses. They still get its work.");
     expect(accessOff("Mr Dev", "Buses", "transport.manage", true)).toBe("Mr Dev won't see bus lists through Buses once the school uses Rahat's transport. They still get its work.");
+  });
+
+  it("is the library's books in Library where the school uses Rahat's library, and later where it does not yet", async () => {
+    const LIBRARY = { id: "lib", built_in_key: "library", name: "Books", purpose: "", is_on: true, work_goes_to: null, sort_order: 6 };
+    const at = (data: boolean) => ({ "departments.select": { data: [...DEPARTMENTS, LIBRARY] }, "rpc.library_on": { data } });
+    // Each waits for its own: Transport's buses are not held up by the library, nor the other way round.
+    expect(await accessOf(at(true))).toMatchObject({ Buses: "transport.manage", Books: "library.manage" });
+    expect(await accessOf(at(false))).toMatchObject({ Buses: "transport.manage", Books: "library.manage later" });
+    expect(await accessOf({ ...at(true), "rpc.transport_on": { data: false } })).toMatchObject({ Buses: "transport.manage later", Books: "library.manage" });
+    await expect(page({ ...at(true), "rpc.library_on": { data: null, error: { message: "down" } } })).rejects.toThrow();
+  });
+
+  it("says, before Mr Dev joins Library and once the admin ticks him again, that it starts when the school uses Rahat's library", () => {
+    const { member, add } = departmentsCopy();
+    expect(member.accessOn("Mr Dev", "Library", "library.manage", true)).toBe("Mr Dev will see library books through Library once the school uses Rahat's library.");
+    expect(add.accessNote("Mr Dev", "Library", "library.manage", true, true)).toBe("Once the school uses Rahat's library, being in Library lets Mr Dev keep the library: give, renew and take back its books.");
   });
 });
