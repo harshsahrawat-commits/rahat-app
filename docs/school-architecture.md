@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-23 at d66a6936
+verified: 2026-12-23 at 07e9da86
 ---
 
 # How Rahat understands a school
@@ -1134,7 +1134,7 @@ every code:
   menu ([pay.md](pay.md)); and the codes of the work Rahat had not built
   then (`documents.capture`, `tasks.review`, `fees.manage`, `transport.manage`,
   `library.manage`), so the admin holds them the day each is built (fees
-  since, [fees.md](fees.md)).
+  and transport since, [fees.md](fees.md), [transport.md](transport.md)).
 
 The admin may do all of this but is not asked to: "Waiting for you" reads the codes the person holds by their
 own place in the school (`my_own_codes()`; `ownCodes()` in
