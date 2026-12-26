@@ -19,7 +19,7 @@ vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin })
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
-import { removePassMark, saveClassWord, saveCoverRules, saveLateWorkStepDays, saveLongLeavePlanDays, saveNoticePeriod, saveEarlyCollection, saveParentsMayMessage, savePassMark, saveSchoolDetails, saveSectionWord, saveStandingAnswerHours } from "./setup-settings";
+import { removePassMark, saveClassWord, saveCoverRules, saveLateWorkStepDays, saveLongLeavePlanDays, saveNoticePeriod, saveEarlyCollection, saveParentsMayMessage, savePassMark, savePrivateVisitsFromAge, saveSchoolDetails, saveSectionWord, saveStandingAnswerHours } from "./setup-settings";
 
 const SCHOOL = "school-1";
 const STAFF = "staff-admin";
@@ -746,6 +746,36 @@ describe("saveLateWorkStepDays", () => {
       ["school_id", SCHOOL],
       ["key", "late_work_step_days"],
     ]);
+  });
+});
+
+describe("private visits to the medical room: the school chooses the age (Harsh, 22 December 2026)", () => {
+  it("takes a whole age from 10 to 18 only, in its own words, before asking the database anything", async () => {
+    setup();
+    const notWhole = { ok: false, error: "Write the age as a whole number, such as 13.", field: "value" };
+    const outOfRange = { ok: false, error: "The age must be from 10 to 18.", field: "value" };
+    expect(await savePrivateVisitsFromAge("sunrise", "Class 8")).toEqual(notWhole);
+    expect(await savePrivateVisitsFromAge("sunrise", "12.5")).toEqual(notWhole);
+    expect(await savePrivateVisitsFromAge("sunrise", "9")).toEqual(outOfRange);
+    expect(await savePrivateVisitsFromAge("sunrise", "19")).toEqual(outOfRange);
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("Anita (admin) allows private visits from 13, and it is recorded", async () => {
+    const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-13" }] } });
+    expect(await savePrivateVisitsFromAge("sunrise", " 13 ")).toEqual({ ok: true, id: "set-13" });
+    expect(supabase.callsFor("school_settings").find((c) => c.method === "upsert")?.args[0]).toEqual({ school_id: SCHOOL, key: "private_visits_from_age", value: 13 });
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "school_setting.updated", payload: { key: "private_visits_from_age", value: 13 } });
+  });
+
+  it("an empty box stops private visits, by removing the school's row, so every family is told of every visit again", async () => {
+    const supabase = setup({ "school_settings.delete": { data: [{ id: "set-13" }] } });
+    expect(await savePrivateVisitsFromAge("sunrise", "")).toEqual({ ok: true });
+    expect(supabase.callsFor("school_settings").filter((c) => c.method === "eq").map((c) => c.args)).toEqual([
+      ["school_id", SCHOOL],
+      ["key", "private_visits_from_age"],
+    ]);
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "school_setting.removed", payload: { key: "private_visits_from_age", value: null } });
   });
 });
 

@@ -193,6 +193,21 @@ export function settingsCopy(t: Terms) {
         outOfRange: "The school days must be from 1 to 5.",
       },
     },
+    /** Private visits to the medical room (Harsh, 22 December 2026): only where the school allows them, from the age it chooses. */
+    privateVisits: {
+      heading: "Private visits",
+      current: (age: number | null) => (age === null ? "Not allowed. Families are told of every visit." : `Allowed from ${age} years`),
+      label: "From age",
+      hint: "A whole number from 10 to 18. Leave it empty to allow none.",
+      /** Beside the box; hidden from screen readers, as the current line says it. */
+      suffix: "years",
+      note: `A family is told of every visit its child makes to the medical room. If you choose an age, a child who has reached it may ask the medical room to keep a visit private. The family then doesn't see it. The staff who can read the child's health still read it on the child's page. If the child is sent home from a private visit, the family is still told that, without the reason. A child with no date of birth in Rahat counts as younger. A change holds from the next visit.`,
+      stopped: "Saved. Families are told of every visit.",
+      errors: {
+        notWholeNumber: "Write the age as a whole number, such as 13.",
+        outOfRange: "The age must be from 10 to 18.",
+      },
+    },
     noticePeriod: {
       heading: "Notice period",
       current: (staff: number, family: number, leaver: number, familyLeaver: number) =>

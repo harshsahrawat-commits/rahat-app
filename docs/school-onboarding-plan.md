@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-12-26 at 27476cc0
+verified: 2026-12-26 at 62c64c89
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -372,6 +372,7 @@ detail) wait for them.
 | 10 | Do you hold parent-teacher meetings, how many a year and when? | F-286, 28 Sep. A setting each school chooses. NextGen's count is a sample. | No calendar. |
 | 11 | Do you want staff meetings inside Rahat? | F-287, 27 Nov (his answer b): out of the base model, switched on only if the school wants them. | Off. |
 | 12 | Who may collect a child early at reception: only the parents, or also the people on a list? If a list, does the family or the office keep it? | F-012 c, F-100 c, 5 Dec. Built: the admin's setting `early_collection` (`docs/early-collection.md`). | Off: no child is recorded as collected early until the school names who may collect. |
+| 34 | May an older child keep a visit to the medical room private from the family? From which age, 10 to 18? | Harsh, 22 Dec: below that age the family is told of everything that happens there, whatever the child says; a child who is sent home is always told of. Built: the admin sets it in School set-up › Settings › Private visits. | Not allowed: families are told of every visit. |
 
 #### Guide 2: Office, HR and Accounts
 
@@ -416,7 +417,7 @@ and the routes. Nothing here to answer now.
 - **Who answered each question** is kept with the answer; the case file stays the Rahat team's alone until the plan is approved (decision 18).
 - **Anything the school wants that Rahat cannot do yet** is listed apart as an unsupported request and goes to Harsh; Rahat never promises it.
 
-**Done when:** a team member can send questions 1 to 33 (as the rows
+**Done when:** a team member can send questions 1 to 34 (as the rows
 their guide holds) to the people the school lists, and every row of the
 week-two plan shows the school's answer or the default above.
 

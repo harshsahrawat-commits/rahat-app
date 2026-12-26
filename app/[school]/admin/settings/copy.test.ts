@@ -113,6 +113,15 @@ describe("the Settings page's words", () => {
     expect(choiceHeading(["Class"])).toBe("Class");
   });
 
+  it("Private visits says what the family is told, with no age chosen and with one, who still reads a private visit, and that a child sent home is always told of", () => {
+    const w = settingsCopy(termsFor({ termForClass: "Class", termForSection: "Section" })).privateVisits;
+    expect(w.current(null)).toBe("Not allowed. Families are told of every visit.");
+    expect(w.current(13)).toBe("Allowed from 13 years");
+    expect(w.note).toMatch(/If the child is sent home from a private visit, the family is still told that, without the reason\./);
+    expect(w.note).toMatch(/The staff who can read the child's health still read it on the child's page\./);
+    expect(w.note).toMatch(/no date of birth in Rahat counts as younger/);
+  });
+
   it("says plainly where the pass mark is used, and names no screen the admin cannot open", () => {
     const note = settingsCopy(termsFor({ termForClass: "Class", termForSection: "Section" })).passMark.note;
     // Classes and a Section's page in it are the principal's and the admin's (seesClasses).
