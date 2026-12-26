@@ -9,7 +9,7 @@ verified: 2026-12-26 at 9f28bdc
 
 ## The gap today
 
-Supabase backs up the database every day, but not the files in Storage: a restore brings back each file's entry and not the file, so restored documents cannot be opened (`docs/operations.md`, "Backups and recovery"). Rahat keeps files in five private buckets (`BUCKETS` in `scripts/wipe-school-data-lib.mjs`): `documents`, `admission-documents`, `school-guides`, `workspace-files` and `board-circulars`. Production holds none yet, so nothing is at risk today. It must be running before the first real school's files go in.
+Supabase backs up the database every day, but not the files in Storage: a restore brings back each file's entry and not the file, so restored documents cannot be opened (`docs/operations.md`, "Backups and recovery"). Rahat keeps files in five private buckets the copy holds (`BUCKETS` in `lib/file-copy/buckets.ts`): `documents`, `admission-documents`, `school-guides`, `workspace-files` and `board-circulars`. A sixth, `feedback-pictures`, is left out on purpose: its pictures are erased after their last day, and nothing is deleted in the copy (`docs/operations.md`, "The feedback pictures bucket"). Production holds none yet, so nothing is at risk today. It must be running before the first real school's files go in.
 
 ## What the owner chose (21 December 2026)
 

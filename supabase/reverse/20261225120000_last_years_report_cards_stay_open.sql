@@ -252,3 +252,7 @@ drop function if exists public.shows_last_years_cards(uuid);
 drop function if exists public.report_card_term_open(uuid, uuid);
 drop function if exists public.last_years_card_places(uuid, uuid, uuid[]);
 drop function if exists public.report_card_last_year(uuid);
+
+-- The table's own description, as 20261103200000 gave it.
+comment on table public.report_card_releases is
+  'A Section''s report cards for a term, shown to the families by its Class teacher after the parent-teacher meeting (share_with_families()); a card of that term printed later for a child placed in the Section shows at once (finish_issue()). Read by the school''s staff; written only through share_with_families().';
