@@ -43541,6 +43541,137 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("being in Transport lets a person look after the buses (Harsh, 22 December 2026; 20261223120000)", () => {
+    const KHAND = "00000000-d5d5-d5d5-d5d5-000000000002"; // Mr Khan (Transport in-charge), school 1
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
+    const transport = () => insId("select id from departments where school_id = $1 and built_in_key = 'transport'", [S1]);
+    /** On the owner connection: the school starts using Rahat's transport. */
+    const moduleOn = () => client.query("insert into school_modules (school_id, module_key) values ($1, 'transport')", [S1]);
+    /** On the owner connection: a place in Transport from so many days from today, to so many. */
+    const putIn = async (uid: string, from = 0, to: number | null = null) =>
+      insId(
+        `insert into department_members (school_id, department_id, staff_id, valid_from, valid_to)
+         values ($1, $2, $3, ${TODAY} + $4::integer, ${TODAY} + $5::integer) returning id`,
+        [S1, await transport(), await staffOf(uid), from, to],
+      );
+    const switchOn = async () => client.query("update departments set is_on = true where id = $1", [await transport()]);
+    /** The schools whose transport the signed-in person keeps: the question the side menu and every Transport page ask. */
+    const keeps = async () => (await client.query<{ s: string }>("select schools_i_keep_transport() as s")).rows.map((r) => r.s);
+    /** The children whose stop the signed-in person reads. */
+    const childrenRead = async () =>
+      [...new Set((await client.query<{ c: string }>("select student_id as c from bus_places where school_id = $1", [S1])).rows.map((r) => r.c))];
+    const PLACE = `select place_child_on_bus($1, $2, array['to_school', 'to_home'], ${TODAY} + $3::integer)`;
+
+    /** On the owner connection: Mr Khan (Transport in-charge), Bus 4 with two stops, and a Primary child on it from today. */
+    async function bus4(as: (uid: string | null) => Promise<unknown>) {
+      await as(null);
+      await client.query("insert into auth.users (id, email) values ($1, 'd5khan@example.test')", [KHAND]);
+      await client.query(
+        `insert into staff (school_id, user_id, role, kind_id, full_name, email)
+         values ($1, $2, 'custom', (select id from staff_kinds where school_id = $1 and built_in_key = 'transport'), 'Mr Khan', 'd5khan@example.test')`,
+        [S1, KHAND],
+      );
+      await as(KHAND);
+      const bus = await insId("insert into buses (school_id, name, seats) values ($1, 'Bus 4', 48) returning id", [S1]);
+      const route = await insId(`select add_bus_route($1, 'Rohini Sector 21', $2, ${TODAY}, null, null) as id`, [S1, bus]);
+      const stop = (name: string, toSchool: string, toHome: string) =>
+        insId(`select add_bus_stop($1, $2, $3, $4, ${TODAY}, null, null) as id`, [route, name, toSchool, toHome]);
+      const market = await stop("Sector 21 market", "07:05", "14:35");
+      const metro = await stop("Rohini West metro", "07:15", "14:25");
+      await client.query(PLACE, [s.stuPriA, market, 0]);
+      await as(null);
+      return { market, metro };
+    }
+
+    it("a teacher in Transport looks after the buses while it is on: she sees every child's stop and moves one, until the admin unticks it or the Staff page takes it away", async () => {
+      await inTx(async (as) => {
+        await moduleOn();
+        const { market, metro } = await bus4(as);
+        const place = await putIn(TSEC);
+        // Transport is off: being in it gives nothing yet. The child is in Primary, whom she does not teach.
+        await as(TSEC);
+        expect([await keeps(), await childrenRead()]).toEqual([[], []]);
+        await as(null);
+        await switchOn();
+        await as(TSEC);
+        expect([await keeps(), await childrenRead()]).toEqual([[S1], [s.stuPriA]]);
+        await client.query(PLACE, [s.stuPriA, metro, 1]);
+        // The log says she moved the child, as it does for Mr Khan.
+        await as(null);
+        expect(
+          (await client.query(`select distinct changed_by from bus_changes where student_id = $1 and valid_from = ${TODAY} + 1`, [s.stuPriA])).rows,
+        ).toEqual([{ changed_by: await staffOf(TSEC) }]);
+        // A colleague outside Transport keeps nothing.
+        await as(TPRI);
+        expect(await keeps()).toEqual([]);
+
+        // Only the admin unticks it. Unticked, she still gets the department's messages but none of its records.
+        await as(TSEC);
+        expect((await client.query("update department_members set carries_access = false where id = $1", [place])).rowCount).toBe(0);
+        await as(ADM);
+        expect((await client.query("update department_members set carries_access = false where id = $1", [place])).rowCount).toBe(1);
+        await as(TSEC);
+        expect([await keeps(), await childrenRead()]).toEqual([[], []]);
+        expect((await attempt(PLACE, [s.stuPriA, market, 2]))?.code).toBe("42501");
+        await as(null);
+        const inIt = await client.query("select 1 from department_people_today($1, $2) as p(id) where id = $3", [S1, await transport(), await staffOf(TSEC)]);
+        expect(inIt.rowCount).toBe(1);
+
+        // Ticked again it comes back; what the Staff page took away still wins over it.
+        await client.query("update department_members set carries_access = true where id = $1", [place]);
+        await as(TSEC);
+        expect(await keeps()).toEqual([S1]);
+        await as(null);
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'transport.manage', false, 'school', ${TODAY})`,
+          [S1, await staffOf(TSEC)],
+        );
+        await as(TSEC);
+        expect([await keeps(), await childrenRead()]).toEqual([[], []]);
+      });
+    });
+
+    it("being in Transport gives nothing before the first day there, after the last day, once it is switched off, or at a school that does not use Rahat's transport", async () => {
+      await inTx(async (as) => {
+        await moduleOn();
+        await bus4(as);
+        // Tpri keeps Transport staffed and sees the buses; Tsec's days in it are elsewhere.
+        await putIn(TPRI);
+        await switchOn();
+        await as(TPRI);
+        expect(await keeps()).toEqual([S1]);
+        for (const [days, from, to] of [["from tomorrow", 1, null], ["until yesterday", -10, -1]] as const) {
+          await as(null);
+          const place = await putIn(TSEC, from, to);
+          await as(TSEC);
+          expect(await keeps(), days).toEqual([]);
+          await as(null);
+          await client.query("delete from department_members where id = $1", [place]);
+        }
+
+        // The school stops using Rahat's transport: Tpri is still in the department, and there is nothing to see.
+        await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'transport'", [S1]);
+        await as(TPRI);
+        expect([await keeps(), await childrenRead()]).toEqual([[], []]);
+        await as(null);
+        await moduleOn();
+        await as(TPRI);
+        expect(await keeps()).toEqual([S1]);
+
+        // The department is switched off, its work sent to the Office.
+        await as(null);
+        const office = await insId("select id from departments where school_id = $1 and built_in_key = 'office'", [S1]);
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [await transport(), office]);
+        await as(TPRI);
+        expect([await keeps(), await childrenRead()]).toEqual([[], []]);
+        // Mr Khan keeps transport by his kind of account, whatever the department does.
+        await as(KHAND);
+        expect(await keeps()).toEqual([S1]);
+      });
+    });
+  });
+
   describe("a salary question goes to Finance only while someone there can see payslips (20261122080000)", () => {
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
     const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
@@ -60623,6 +60754,95 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("check 5: the admin reads which bus Ramesh's (driver) last day leaves without a driver, the same before that day is saved and after it, until somebody else has the bus", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        const p = await busPeople();
+        await as(KHAN);
+        const four = await bus4();
+        const seven = await bus7();
+        // Ramesh drives Bus 4 up to day 59, with Suresh in his place from day 30 to day 34, and Bus 7 from day 60. Suresh has Bus 4 from day 61, so on day 60, the day after Ramesh's last turn, nobody does.
+        await client.query(CREW_FOR, [four.bus, "driver", p.ramesh, day(-30), day(59), null]);
+        await client.query(CREW_FOR, [four.bus, "driver", p.suresh, day(30), day(34), "Ramesh is away"]);
+        await client.query(CREW, [four.bus, "driver", p.suresh, day(61)]);
+        await client.query(CREW, [seven.bus, "driver", p.ramesh, day(60)]);
+        await client.query(CREW, [four.bus, "marshal", p.kavita, day(-30)]);
+        const left = async (typed: string | null, who = p.ramesh) =>
+          (
+            await client.query<{ bus: string; job: string; from: string; to: string | null; after: string | null }>(
+              `select bus, job, valid_from::text as from, valid_to::text as to, (select full_name from staff where id = then_staff_id) as after from bus_jobs_left_by($1, $2, $3)`,
+              [S1, who, typed],
+            )
+          ).rows;
+        const lastDay = async (on: string | null, who = p.ramesh) => {
+          await as(null);
+          await client.query("update staff set left_on = $2 where id = $1", [who, on]);
+          await as(ADM);
+        };
+        const drives = async () => (await crewOf()).filter((c) => c.job === "driver");
+        const holds = (turns: { bus: string; from: string; to: string | null }[], bus: string, on: string) => turns.filter((t) => t.bus === bus && t.from <= on && (t.to === null || t.to >= on));
+
+        await as(ADM);
+        // Nobody has typed or saved a last day: nothing is left.
+        expect(await left(null)).toEqual([]);
+        const four4 = { bus: "Bus 4", job: "driver" };
+        const seven7 = { bus: "Bus 7", job: "driver", from: day(60), to: null, after: null };
+        expect(await left(day(20))).toEqual([{ ...four4, from: day(21), to: day(29), after: "Suresh" }, { ...four4, from: day(35), to: day(59), after: null }, seven7]);
+        // A last day already past leaves the bus from today, not from the days that are over.
+        expect((await left(day(-5)))[0]).toEqual({ ...four4, from: day(0), to: day(29), after: "Suresh" });
+
+        const planned = await drives();
+        for (const last of [-5, 0, 20, 29, 32, 58, 59, 65]) {
+          const typed = await left(day(last));
+          await lastDay(day(last));
+          expect(await left(null), `last day ${last}`).toEqual(typed);
+          // Day by day: the days said are those that were his and that nobody drives now.
+          const now = await drives();
+          for (const bus of ["Bus 4", "Bus 7"]) {
+            for (let i = Math.max(last + 1, 0); i <= 90; i += 1) {
+              const his = holds(planned, bus, day(i)).some((t) => (t as { who?: string }).who === "Ramesh");
+              expect([holds(typed, bus, day(i)).length, holds(now, bus, day(i)).length], `last day ${last}, ${bus}, day ${i}`).toEqual(
+                his ? [1, 0] : [0, holds(planned, bus, day(i)).length],
+              );
+            }
+          }
+          await lastDay(null);
+        }
+
+        // A saved last day being changed is read by the new one.
+        await lastDay(day(20));
+        expect(await left(day(40))).toEqual([{ ...four4, from: day(41), to: day(59), after: null }, seven7]);
+        await lastDay(null);
+
+        // His last day is day 20. Mr Khan gives Bus 4 to Suresh for good and Bus 7 to Lata for a week: only what is still nobody's stays.
+        await lastDay(day(20));
+        await as(KHAN);
+        await client.query(CREW, [four.bus, "driver", p.suresh, day(21)]);
+        await client.query(CREW_FOR, [seven.bus, "driver", p.lata, day(60), day(66), null]);
+        await as(ADM);
+        expect(await left(null)).toEqual([{ ...seven7, from: day(67) }]);
+        // Kavita (marshal) is told apart from the driver, and a removed bus waits for nobody.
+        expect(await left(day(3), p.kavita)).toEqual([{ bus: "Bus 4", job: "marshal", from: day(4), to: null, after: null }]);
+        await as(KHAN);
+        await client.query("update bus_stops set removed_at = now() where route_id = $1", [seven.route]);
+        await client.query("update bus_routes set removed_at = now() where id = $1", [seven.route]);
+        await client.query("update buses set removed_at = now() where id = $1", [seven.bus]);
+        await as(ADM);
+        expect(await left(null)).toEqual([]);
+
+        // The list is the admin's alone, and says nothing once the school stops using Rahat's transport.
+        const ASK = "select * from bus_jobs_left_by($1, $2, $3)";
+        for (const uid of [KHAN, P1, TSEC, P2]) {
+          await as(uid);
+          expect(await hintFrom(ASK, [S1, p.kavita, day(3)]), uid).toBe("leaving_not_admin");
+        }
+        await as(null);
+        await client.query("update school_modules set switched_off_at = now() where school_id = $1 and module_key = 'transport'", [S1]);
+        await as(ADM);
+        expect(await left(day(3), p.kavita)).toEqual([]);
+      });
+    });
+
     it("check 5: Suresh (driver), given another bus after his last day took a coming turn away, is on that one bus alone when the last day is taken back", async () => {
       await inTx(async (as) => {
         await transportOn();
@@ -60700,6 +60920,74 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(KHAN);
         expect(await crewOf()).toEqual([{ bus: "Bus 4", job: "driver", who: "Suresh", from: day(-3), to: day(-1) }]);
         expect((await logOf("crew")).map((l) => [l.from, l.to, l.becomes])).toContainEqual([day(0), day(4), { driver: [] }]);
+      });
+    });
+
+    it("Lata (marshal), who has not started yet and whose joining day and last day both move later in one save, has Bus 4 on the new days alone (#1801)", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        const p = await busPeople();
+        const works = async (from: string, to: string | null) => {
+          await as(null);
+          await client.query("update staff set joined_on = $2, left_on = $3 where id = $1", [p.lata, from, to]);
+          await as(KHAN);
+        };
+        await works(day(5), day(20));
+        const b = await bus4();
+        await client.query(CREW, [b.bus, "marshal", p.lata, day(5)]);
+        const hers = { bus: "Bus 4", job: "marshal", who: "Lata" };
+        expect(await crewOf()).toEqual([{ ...hers, from: day(5), to: day(20) }]);
+        // The issue's own case: the new joining day is after the old last day.
+        await client.query("savepoint given");
+        await works(day(32), day(51));
+        expect(await crewOf()).toEqual([{ ...hers, from: day(32), to: day(51) }]);
+        // The same when the save takes her last day away.
+        await client.query("rollback to savepoint given");
+        await works(day(32), null);
+        expect(await crewOf()).toEqual([{ ...hers, from: day(32), to: null }]);
+        // Given for some days only, all before her new joining day: none of them is left.
+        await client.query("rollback to savepoint given");
+        await as(KHAN);
+        await client.query(CREW, [b.bus, "marshal", null, day(12)]);
+        await works(day(32), day(51));
+        expect(await crewOf()).toEqual([]);
+        // Someone who had started, on her first day too, left and comes back: she begins afresh, as before.
+        await client.query("rollback to savepoint given");
+        await works(day(0), day(20));
+        await client.query(CREW, [b.bus, "marshal", p.lata, day(0)]);
+        await works(day(32), day(51));
+        expect(await crewOf()).toEqual([{ ...hers, from: day(0), to: day(20) }]);
+      });
+    });
+
+    it("Lata (marshal), who works until day 20 and whose return is saved already, keeps Bus 4 until day 20 when the day she comes back moves, by a few days or past her new last day", async () => {
+      await inTx(async (as) => {
+        await transportOn();
+        const p = await busPeople();
+        const works = async (from: string, to: string | null) => {
+          await as(null);
+          await client.query("update staff set joined_on = $2, left_on = $3 where id = $1", [p.lata, from, to]);
+          await as(KHAN);
+        };
+        await works(day(-100), day(20));
+        const b = await bus4();
+        await client.query(CREW, [b.bus, "marshal", p.lata, day(-30)]);
+        const untilDay20 = { bus: "Bus 4", job: "marshal", who: "Lata", from: day(-30), to: day(20) };
+        expect(await crewOf()).toEqual([untilDay20]);
+        // Her return, back the day after until day 51, leaves the days she still works as they are.
+        await works(day(21), day(51));
+        expect(await crewOf()).toEqual([untilDay20]);
+        for (const [back, last] of [[40, 51], [60, 70], [60, null]] as const) {
+          await client.query("savepoint saved");
+          await works(day(back), last === null ? null : day(last));
+          expect(await crewOf(), `back on day ${back}, last day ${last}`).toEqual([untilDay20]);
+          await client.query("rollback to savepoint saved");
+        }
+        // Bus 4 given to her again for the first day of the stay to come goes when that stay begins later; the days up to day 20 still stand.
+        await client.query(CREW_FOR, [b.bus, "marshal", p.lata, day(21), day(21), null]);
+        expect(await crewOf()).toEqual([untilDay20, { ...untilDay20, from: day(21), to: day(21) }]);
+        await works(day(40), day(51));
+        expect(await crewOf()).toEqual([untilDay20]);
       });
     });
 
@@ -61312,6 +61600,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "public.schools_whose_buses_i_see()",
         "public.stops_i_ride()",
         "public.bus_crew_of(uuid)",
+        "public.bus_jobs_left_by(uuid, uuid, date)",
         "public.add_bus_route(uuid, text, uuid, date, date, text)",
         "public.add_bus_stop(uuid, text, time, time, date, date, text)",
         "public.set_bus_stop_times(uuid, jsonb, date, date, text)",
