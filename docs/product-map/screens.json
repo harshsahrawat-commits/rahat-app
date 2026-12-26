@@ -11431,7 +11431,7 @@
    "shows": [
     "Heading 'Club choices', the way back to Clubs, houses and teams, and a line saying what the page is for",
     "'Ask families', with 'Every family sees these clubs in Rahat at once, and gives each child a first, a second and a third choice until the end of the last day.': the clubs on offer, every one that has both lines ticked; 'Not ready: Music and Robotics. Write About and Learning for each below.'; 'Last day' with the day in words beside it; 'Giving places', with 'Fair draw' (and its box 'Take turns'), 'First come' and 'School decides', each with a line saying what it does, starting from what the school used last; and 'The last places were given on 12 April 2026.' once an earlier choice was finished. With no club ready: 'Write About and Learning for a club below, then ask the families here.'",
-    "While families are asked, 'Families are choosing' ('Choosing is over' after the last day) in its place: 'Until the end of Tuesday, 5 January. 2 of 3 children's families have answered. 1 child's family isn't on Rahat yet.', how the places will be given ('Places go by a fair draw.'), and a table of the clubs on offer with 'Places', 'First choice', 'Second choice', 'Third choice' and 'In it now', and 'Closed' beside one closed since",
+    "While families are asked, 'Families are choosing' ('Choosing is over' after the last day) in its place: 'Until the end of Tuesday, 5 January 2027. 2 of 3 children's families have answered. 1 child's family isn't on Rahat yet.', how the places will be given ('Places go by a fair draw.'), and a table of the clubs on offer with 'Places', 'First choice', 'Second choice', 'Third choice' and 'In it now', and 'Closed' beside one closed since",
     "'Not answered \u00b7 1' under it opens the children whose families have not answered, by Section, with '(not on Rahat)' after a child none of whose family is on Rahat",
     "Beside the box or the button, in plain words: 'Choose today or a later day.', 'Tick at least one club.', 'Families are already being asked. Reload the page.'",
     "'What families read' with 'Every club has both lines.' or '4 of 6 clubs have both lines.', and a table of every running club by name: 'Club' with its note and '30 places \u00b7 Class VI to Class VIII' (in the school's own words) under it, 'About' and 'Learning'; 'Not written yet', 'No limit on places' and 'Every Class' where nothing is set",
@@ -11451,13 +11451,13 @@
      "label": "Change day, then Save",
      "does": "Gives families another last day, also after the first one is over",
      "calls": "app/actions/setup-club-choices.moveClubRound",
-     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:359"
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:360"
     },
     {
      "label": "Stop asking",
      "does": "Asks first ('Stop asking? Families can no longer choose, and the choices made so far can't be used after this. Every child stays in the clubs they are in. To give places by choice, you would ask every family again.'; after the last day 'Stop without giving the places? \u2026'), then takes the question away from every family, for good",
      "calls": "app/actions/setup-club-choices.stopClubRound",
-     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:319"
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:320"
     },
     {
      "label": "Edit, then Save",

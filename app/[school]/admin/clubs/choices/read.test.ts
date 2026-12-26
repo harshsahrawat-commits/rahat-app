@@ -18,6 +18,19 @@ const full: MockResponses = {
   "class_levels.select": { data: [{ id: "c6", name: "Class VI" }, { id: "c7", name: "Class VII" }] },
   "rpc.student_group_sizes": { data: [] },
 };
+/** What a table that holds these rows answers: the filters, the order and the limit of the read itself, as the database applies them. */
+const table = (rows: readonly Record<string, unknown>[]) => (chain: CallRecord[]) => {
+  let kept = [...rows];
+  for (const { method, args } of chain) {
+    const [column, value, third] = args as [string, unknown, unknown];
+    if (method === "eq" || method === "is") kept = kept.filter((r) => r[column] === value);
+    if (method === "not") kept = kept.filter((r) => r[column] !== third);
+    if (method === "order") kept.sort((a, b) => String(a[column]).localeCompare(String(b[column])) * ((value as { ascending?: boolean } | undefined)?.ascending === false ? -1 : 1));
+    if (method === "limit") kept = kept.slice(0, column as unknown as number);
+  }
+  if (!chain.some((c) => c.method === "maybeSingle")) return { data: kept };
+  return kept.length > 1 ? { error: { message: "more than one row" } } : { data: kept[0] ?? null };
+};
 const read = (more: MockResponses = {}, today = "2026-12-22") => {
   const supabase = createMockSupabase({ responses: { ...full, ...more } });
   return { supabase, page: readChoicesPage(supabase as never, "school-1", today) };
@@ -132,13 +145,51 @@ describe("the families' choice on the page Club choices", () => {
     expect((await read({ ...asked, "rpc.club_round_children": { data: many } }, TODAY).page).round?.asked).toBe(2300);
   });
 
-  it("asks for this school's round that is neither stopped nor finished, and names the day the last places were given when none is going", async () => {
-    const { supabase, page } = read({ "club_choice_rounds.select": (chain: CallRecord[]) => ({ data: chain.some((c) => c.method === "not") ? { placed_at: "2026-06-30T19:00:00Z" } : null }) }, TODAY);
-    // 12:30 AM on 1 July in India.
+  /** Two schools of one admin, two years of rounds each: school-1 has given places twice, stopped asking in June, and asks now. */
+  const roundRow = (id: string, school: string, more: object) => ({ id, school_id: school, last_day: "2027-01-05", asked_at: "2025-04-01T05:00:00Z", places_by: "draw", take_turns: false, stopped_at: null, placed_at: null, ...more });
+  const PLACED_2025 = roundRow("r25", "school-1", { asked_at: "2025-06-01T05:00:00Z", placed_at: "2025-06-30T19:00:00Z" });
+  // 12:30 AM on 1 July in India.
+  const PLACED_2026 = roundRow("r26", "school-1", { asked_at: "2026-06-01T05:00:00Z", placed_at: "2026-06-30T19:00:00Z", places_by: "first_come" });
+  const STOPPED = roundRow("stopped", "school-1", { asked_at: "2026-09-01T05:00:00Z", stopped_at: "2026-09-02T05:00:00Z", take_turns: true });
+  const GOING = roundRow("r1", "school-1", { asked_at: "2026-12-20T05:00:00Z", places_by: "school" });
+  const OTHER_SCHOOL = [
+    roundRow("other-placed", "school-2", { asked_at: "2026-11-01T05:00:00Z", placed_at: "2026-12-01T05:00:00Z" }),
+    roundRow("other-going", "school-2", { asked_at: "2026-12-21T05:00:00Z", last_day: "2026-12-31" }),
+  ];
+  const rounds = (...rows: Record<string, unknown>[]): MockResponses => ({ "club_choice_rounds.select": table([...rows, ...OTHER_SCHOOL]) });
+
+  it("shows this school's own round, neither stopped nor finished, with the clubs of that round alone: not last year's, nor the round of another school of the same admin", async () => {
+    const { supabase, page } = read(
+      {
+        ...asked,
+        ...rounds(PLACED_2025, PLACED_2026, STOPPED, GOING),
+        "club_choice_round_clubs.select": table([
+          { round_id: "r26", student_groups: { id: "robotics", name: "Robotics", places: 30, closed_on: null } },
+          { round_id: "r26", student_groups: { id: "pottery", name: "Pottery", places: 12, closed_on: "2026-07-01" } },
+          { round_id: "r1", student_groups: { id: "robotics", name: "Robotics", places: 30, closed_on: null } },
+          { round_id: "other-going", student_groups: { id: "swimming", name: "Swimming", places: 8, closed_on: null } },
+        ]),
+      },
+      TODAY,
+    );
+    expect((await page).round).toMatchObject({ id: "r1", lastDay: "2027-01-05", clubs: [{ id: "robotics" }] });
+    expect((await page).round?.clubs).toHaveLength(1);
+    expect(supabase.callsFor("rpc.club_round_children")[0]?.args).toEqual([{ p_round: "r1" }]);
+  });
+
+  it("asks for this school's Sections and the children in this school's clubs now, and no other school's", async () => {
+    const { supabase, page } = read(asked, TODAY);
+    await page;
+    expect(supabase.callsFor("sections").filter((c) => c.method === "eq").map((c) => c.args)).toEqual([["school_id", "school-1"]]);
+    expect(supabase.callsFor("rpc.student_group_sizes").map((c) => c.args)).toEqual([[{ p_school: "school-1" }]]);
+  });
+
+  it("names the day the last places were given, the newest of this school's, when no round is going, and none while one is", async () => {
+    const { supabase, page } = read(rounds(PLACED_2025, PLACED_2026, STOPPED), TODAY);
     expect(await page).toMatchObject({ round: null, placedOn: "2026-07-01" });
-    const going = supabase.callsFor("club_choice_rounds").filter((c) => c.method === "eq" || c.method === "is").map((c) => c.args);
-    expect(going).toEqual(expect.arrayContaining([["school_id", "school-1"], ["stopped_at", null], ["placed_at", null]]));
     expect(supabase.callsFor("rpc.club_round_children")).toEqual([]);
+    expect((await read({ ...asked, ...rounds(PLACED_2025, PLACED_2026, GOING) }, TODAY).page).placedOn).toBeNull();
+    expect((await read(rounds(STOPPED), TODAY).page).placedOn).toBeNull();
   });
 
   it("a read that failed is an error, never a round nobody has answered", async () => {
@@ -147,10 +198,10 @@ describe("the families' choice on the page Club choices", () => {
     }
   });
 
-  it("next year the form starts from how the school gave places last, also when it stopped asking", async () => {
-    const latest = (chain: CallRecord[]) => chain.some((c) => c.method === "order" && c.args[0] === "asked_at");
-    const { supabase, page } = read({ "club_choice_rounds.select": (chain: CallRecord[]) => ({ data: latest(chain) ? { places_by: "first_come", take_turns: false } : null }) }, TODAY);
-    expect((await page).way).toEqual({ placesBy: "first_come", takeTurns: false });
-    expect(supabase.callsFor("club_choice_rounds").filter((c) => c.method === "order").map((c) => c.args)).toContainEqual(["asked_at", { ascending: false }]);
+  it("next year the form starts from how this school gave places last, also when it stopped asking: a draw that takes turns stays one", async () => {
+    const way = async (...rows: Record<string, unknown>[]) => (await read(rounds(...rows), TODAY).page).way;
+    expect(await way(PLACED_2025, PLACED_2026)).toEqual({ placesBy: "first_come", takeTurns: false });
+    expect(await way(PLACED_2025, PLACED_2026, STOPPED)).toEqual({ placesBy: "draw", takeTurns: true });
+    expect(await way()).toEqual({ placesBy: "draw", takeTurns: false });
   });
 });

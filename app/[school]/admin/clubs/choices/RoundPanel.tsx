@@ -57,7 +57,7 @@ export default function RoundPanel({
   const heading = useRef<HTMLHeadingElement>(null);
   // Held here, since asking and stopping each swap what this panel shows (#252).
   const save = useSetupAction();
-  const done = (message: string) => {
+  const done = (message: string | null) => {
     setAnnounce(message);
     heading.current?.focus();
   };
@@ -220,7 +220,7 @@ function Going({
   round: RoundView;
   today: string;
   action: Saving;
-  onDone: (message: string) => void;
+  onDone: (message: string | null) => void;
 }) {
   const [moving, setMoving] = useState(false);
   const last = dayWithWeekday(round.lastDay) ?? round.lastDay;
@@ -292,7 +292,8 @@ function Going({
             action={action}
             onClose={(message) => {
               setMoving(false);
-              if (message) onDone(message);
+              // Cancelled too: the box that held the keyboard's place is gone.
+              onDone(message);
             }}
           />
         ) : (
@@ -341,7 +342,7 @@ function Move({
   action: Saving;
   onClose: (message: string | null) => void;
 }) {
-  const [on, setOn] = useState(round.lastDay < today ? "" : round.lastDay);
+  const [on, setOn] = useState(round.over ? "" : round.lastDay);
   const id = useId();
   const cancel = () => {
     if (action.pending) return;
