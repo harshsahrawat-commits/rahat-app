@@ -80,7 +80,8 @@ describe("the list before Save on a member of staff's last day", () => {
       "staff.select": { data: [{ id: RAO, full_name: "Arjun Rao", email: null }], error: null },
     });
     const result = await previewStaffLeaving("sunrise", { staffId: SHARMA, day: "2026-12-31" });
-    expect(rpcs(db)).toEqual([["rpc.staff_leaving_stands", { p_school: SCHOOL, p_staff: SHARMA, p_day: "2026-12-31" }]]);
+    const asked = { p_school: SCHOOL, p_staff: SHARMA, p_day: "2026-12-31" };
+    expect(rpcs(db)).toEqual([["rpc.staff_leaving_stands", asked], ["rpc.bus_jobs_left_by", asked]]);
     expect(result).toEqual({
       ok: true,
       items: [

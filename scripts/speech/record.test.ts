@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import microphone from "@/lib/speech/microphone.json";
@@ -80,7 +81,21 @@ describe("the recording page's pieces", () => {
   });
 });
 
-const PORT = 33000 + Math.floor(Math.random() * 2000);
+// Each server starts on a port below 32768 that the test has just bound and let go itself. No computer gives out a
+// port there for its own outgoing connections (Linux uses 32768 to 60999, macOS 49152 to 65535), so a database
+// connection elsewhere on the machine cannot take it before the server starts, as it now and then took the random
+// port between 33000 and 35000 this file used before (#1842).
+const HIGHEST_PORT = 32767;
+function freePort(tries = 20): Promise<number> {
+  const port = 20000 + Math.floor(Math.random() * (HIGHEST_PORT - 20000 + 1));
+  return new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once("error", (error: NodeJS.ErrnoException) => (error.code === "EADDRINUSE" && tries > 1 ? resolve(freePort(tries - 1)) : reject(error)));
+    probe.listen(port, "127.0.0.1", () => probe.close(() => resolve(port)));
+  });
+}
+
+let PORT = 0;
 const DIR = mkdtempSync(join(tmpdir(), "rahat-voice-trial-"));
 let server: ChildProcess;
 
@@ -106,6 +121,7 @@ function call(method: string, path: string, body?: Uint8Array | string, extra: H
 
 describe("the recording server", () => {
   beforeAll(async () => {
+    PORT = await freePort();
     server = spawn(process.execPath, ["scripts/speech/record.mjs"], { env: { ...process.env, SPEECH_RECORD_PORT: String(PORT), SPEECH_TRIAL_DIR: DIR } });
     await new Promise<void>((resolve, reject) => {
       server.stdout!.on("data", (c: Buffer) => c.toString().includes("Recording page:") && resolve());
@@ -115,6 +131,11 @@ describe("the recording server", () => {
   afterAll(() => {
     server.kill();
     rmSync(DIR, { recursive: true, force: true });
+  });
+
+  it("starts on a free port below 32768, where the computer never puts its own outgoing connections", () => {
+    expect(PORT).toBeGreaterThanOrEqual(20000);
+    expect(PORT).toBeLessThanOrEqual(HIGHEST_PORT);
   });
 
   it("serves the page only to a page opened as localhost", async () => {
@@ -195,15 +216,18 @@ function start(env: Record<string, string | undefined>): Promise<{ child: ChildP
 
 describe("the recording server started for the fresh test", () => {
   const home = mkdtempSync(join(tmpdir(), "rahat-voice-home-"));
-  const port = PORT + 2500;
-  const env = { SPEECH_RECORD_PORT: String(port), HOME: home, SPEECH_TRIAL_DIR: undefined };
+  let port = 0;
+  const env = () => ({ SPEECH_RECORD_PORT: String(port), HOME: home, SPEECH_TRIAL_DIR: undefined });
   const post = (label: string) =>
     fetch(`http://127.0.0.1:${port}/api/speaker`, { method: "POST", headers: { origin: `http://127.0.0.1:${port}` }, body: JSON.stringify({ label, region: "East" }) });
   const folder = join(home, "Desktop", "Rahat-voice-trial-2");
+  beforeAll(async () => {
+    port = await freePort();
+  });
   afterAll(() => rmSync(home, { recursive: true, force: true }));
 
   it("shows sheet 2's chosen lines, keeps them in Rahat-voice-trial-2 and writes sheet 2 in the reader's file; a new reader is refused once the folder holds the other sheet's, and so is the next start", async () => {
-    const run = await start({ ...env, SPEECH_TRIAL_SHEET: "2", SPEECH_RECORD_PARTS: "marks" });
+    const run = await start({ ...env(), SPEECH_TRIAL_SHEET: "2", SPEECH_RECORD_PARTS: "marks" });
     try {
       expect(run.output).toContain(`${folder} (8 lines: marks)`);
       const html = await (await fetch(`http://127.0.0.1:${port}/`)).text();
@@ -220,7 +244,7 @@ describe("the recording server started for the fresh test", () => {
     } finally {
       run.child.kill();
     }
-    const again = await start({ ...env, SPEECH_TRIAL_SHEET: "2" });
+    const again = await start({ ...env(), SPEECH_TRIAL_SHEET: "2" });
     again.child.kill();
     expect(again.code).toBe(1);
     expect(again.output).toMatch(/read sheet 1.*SPEECH_TRIAL_DIR/);
@@ -228,7 +252,7 @@ describe("the recording server started for the fresh test", () => {
 
   it("does not start on a sheet or a part it refuses", async () => {
     for (const bad of [{ SPEECH_TRIAL_SHEET: "3" }, { SPEECH_RECORD_PARTS: "requests", SPEECH_TRIAL_SHEET: "2" }]) {
-      const run = await start({ ...env, ...bad });
+      const run = await start({ ...env(), ...bad });
       run.child.kill();
       expect(run.code).toBe(1);
       expect(run.output).not.toContain("Recording page:");

@@ -125,6 +125,42 @@ describe("hearing a piece", () => {
     expect(JSON.stringify(recorded)).not.toMatch(/Aarav/);
   });
 
+  it("tells Sarvam the school's own words after the page's names, read only once the person belongs to the school", async () => {
+    const asked: string[] = [];
+    const { d, transcriber } = deps({
+      schoolWords: async (schoolId) => {
+        asked.push(schoolId);
+        return ["Sanskrit", "Unit Test 2"];
+      },
+    });
+    expect(await hearPiece("user-1", piece, d)).toEqual({ ok: true, words: "Aarav forty-two." });
+    expect(asked).toEqual([piece.schoolId]);
+    expect(transcriber.setups).toEqual([{ names: ["Aarav Sharma"], words: ["Sanskrit", "Unit Test 2"], language: "en-IN" }]);
+
+    const refused = deps({ belongs: async () => "no", schoolWords: async (schoolId) => (asked.push(schoolId), []) });
+    await hearPiece("user-1", piece, refused.d);
+    expect(asked).toHaveLength(1);
+  });
+
+  it("still hears the teacher when the school's own words cannot be read, and logs it", async () => {
+    const { d, transcriber, logged } = deps({
+      schoolWords: async () => {
+        throw new Error("permission denied for table subjects");
+      },
+    });
+    expect(await hearPiece("user-1", piece, d)).toEqual({ ok: true, words: "Aarav forty-two." });
+    expect(transcriber.setups).toEqual([{ names: ["Aarav Sharma"], words: [], language: "en-IN" }]);
+    expect(logged).toEqual(["[speech] the school's own words were not read: permission denied for table subjects"]);
+  });
+
+  it("reads no school words for a parent, who speaks only on the family side", async () => {
+    const asked: string[] = [];
+    const { d, transcriber } = deps({ schoolWords: async (schoolId) => (asked.push(schoolId), ["Sanskrit"]) });
+    await hearPiece("user-1", { ...piece, side: "parent" }, d);
+    expect(asked).toEqual([]);
+    expect(transcriber.setups).toEqual([{ names: ["Aarav Sharma"], language: "en-IN" }]);
+  });
+
   it("refuses someone who does not belong to the school on that side, before Sarvam hears anything", async () => {
     const { d, recorded, transcriber } = deps({ belongs: async () => "no" });
     expect(await hearPiece("user-1", piece, d)).toEqual({ ok: false, status: 403, error: SPEECH_WORDS.notYours });
