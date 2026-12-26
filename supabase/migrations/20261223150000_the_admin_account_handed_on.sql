@@ -47,7 +47,12 @@
 --      'handed_on'), and each salary question the person before asked, with
 --      Rahat's line telling Finance to reach them directly (but not a
 --      colleague's accepted request to take today's attendance register,
---      which gives them that register). It clears a last day the person
+--      which gives them that register). A conversation that stays open
+--      with the account (with a family, the Office or a department) goes on
+--      in the next holder's name, as its asker or its recipient; the two
+--      guards that keep a conversation as it was sent, requests_guard() and
+--      request_recipients_guard(), let that one change through and no
+--      other, and what anyone wrote keeps its writer's name. It clears a last day the person
 --      before was given and settles their open notice of leaving, since the
 --      account stays. In the same transaction it moves the sign-in, as
 --      GoTrue's admin update moves it (the address, confirmed, in auth.users
@@ -96,7 +101,9 @@
 -- line, by its words; requests_i_see() and
 -- request_side_of_me() (20261222060000) and staff_patterns_to_check()
 -- (20261214040000) keep their latest bodies with only the hand-over's lines
--- added. One rule is new for the deployed app: the
+-- added, as do requests_guard() (20261110150000) and
+-- request_recipients_guard() (20261122050000), which only let one more
+-- change through, and only for an account handed on. One rule is new for the deployed app: the
 -- Staff page offers a last day on the admin account, and the guard now
 -- refuses it on a school's last admin account. Until this pull request's code
 -- is live, that refusal reads as "the last day is before the joining day";
@@ -252,6 +259,86 @@ begin
 end;
 $$;
 revoke execute on function public.admin_hand_on_sign_in(uuid, text) from public, anon, authenticated, service_role;
+
+-- A conversation that stays open with the account (with a family, the
+-- Office or a department) goes on in the next holder's name, or the other
+-- side reads Kavita's replies announced as Anita's ("Anita Rao replied",
+-- lib/requests/news.ts; part 64's first review of #1571): the hand-over puts
+-- the account's present name on the asker, or on the recipient the account
+-- is, of each one. A conversation is otherwise kept as it was sent, so the
+-- two guards let exactly that through, and nothing else: the account's
+-- present name, on an account handed on since the conversation reached it,
+-- while it is open. What anyone wrote in it keeps its writer's name
+-- (request_messages.author_name). 20261110150000's requests_guard() and
+-- 20261122050000's request_recipients_guard(), each with that.
+create or replace function public.requests_guard() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_empty text[] := array['asker_staff_id', 'sent_by', 'about_section_id', 'closed_by'];
+  v_open text[] := array['state', 'closed_at', 'closed_side', 'decline_reason', 'decline_words',
+                         'last_message_at', 'last_message_side', 'expires_on'];
+  v_named text[] := '{}';
+begin
+  -- One already closed stays as it was by the last rule below.
+  if new.asker_name is distinct from old.asker_name and new.state = 'open'
+     and old.asker_kind = 'staff'
+     and exists (select 1 from public.staff st
+                  where st.id = old.asker_staff_id and st.school_id = old.school_id
+                    and st.held_since is not null and st.held_since >= old.sent_at
+                    and st.full_name = new.asker_name) then
+    v_named := array['asker_name'];
+  end if;
+  if exists (
+       select 1 from jsonb_each(to_jsonb(new)) e
+       where e.key = any(v_empty) and e.value <> 'null'::jsonb and e.value is distinct from to_jsonb(old) -> e.key
+         and not (e.key = 'closed_by' and old.state = 'open' and new.state <> 'open')
+     )
+     or (to_jsonb(new) - v_empty - v_open - v_named) is distinct from (to_jsonb(old) - v_empty - v_open - v_named)
+     or (old.state <> 'open' and (to_jsonb(new) - v_empty) is distinct from (to_jsonb(old) - v_empty)) then
+    raise exception 'a request is kept as it was sent (request %)', old.id
+      using errcode = 'check_violation', hint = 'request_as_sent';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.request_recipients_guard() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_named boolean;
+begin
+  v_named := new.name is distinct from old.name and old.current and new.current and old.kind = 'staff'
+    and exists (select 1 from public.requests r
+                 where r.id = old.request_id and r.school_id = old.school_id and r.state = 'open')
+    and exists (select 1 from public.staff st
+                 where st.id = old.staff_id and st.school_id = old.school_id
+                   and st.held_since is not null and st.held_since >= old.reached_at
+                   and st.full_name = new.name);
+  if (new.request_id, new.school_id, new.kind, new.student_id, new.via,
+      case when v_named then old.name else new.name end, new.label, new.reached_at,
+      new.department_id, new.job_id)
+       is distinct from (old.request_id, old.school_id, old.kind, old.student_id, old.via, old.name, old.label, old.reached_at,
+      old.department_id, old.job_id)
+     or (new.staff_id is not null and new.staff_id is distinct from old.staff_id)
+     or (new.via_section_id is not null and new.via_section_id is distinct from old.via_section_id)
+     or (new.via_teaching_group_id is not null and new.via_teaching_group_id is distinct from old.via_teaching_group_id)
+     or (new.current and not old.current)
+     or (old.moved_at is not null and (new.moved_at, new.moved_reason) is distinct from (old.moved_at, old.moved_reason))
+     or (old.accepted_at is not null and new.accepted_at is distinct from old.accepted_at
+         and not (new.accepted_at is null and new.accepted_by is null
+                  and new.kind in ('office', 'department')
+                  and not exists (
+                    select 1 from public.staff st
+                    where st.id = new.claimed_by and st.school_id = new.school_id and st.user_id = old.accepted_by
+                  )))
+     or (old.accepted_by is not null and new.accepted_by is not null and new.accepted_by is distinct from old.accepted_by)
+     or (old.first_reply_at is not null and new.first_reply_at is distinct from old.first_reply_at) then
+    raise exception 'who a request reached stays as it was (recipient %)', old.id
+      using errcode = 'check_violation', hint = 'request_as_sent';
+  end if;
+  return new;
+end;
+$$;
 
 create or replace function public.hand_on_admin_account(p_school uuid, p_staff uuid, p_name text, p_email text)
 returns jsonb
@@ -427,6 +514,27 @@ begin
     returning request_id
   )
   select count(*) into v_talks from said;
+
+  -- What stays open goes on in the next holder's name (the guards above):
+  -- the account as the recipient of a family's question, or of one that came
+  -- through Finance, the Office or a department, and as the asker of one to
+  -- a family, the Office or a department, the same conversations
+  -- requests_i_see() keeps open to the next holder (§5). An open one
+  -- between staff alone that is left (a colleague's "I'll do it" on the
+  -- account's attendance register request) stays closed to them, and as it
+  -- was.
+  update public.request_recipients x set name = v_name
+    from public.requests r
+   where r.id = x.request_id and r.school_id = x.school_id and r.school_id = p_school and r.state = 'open'
+     and x.current and x.kind = 'staff' and x.staff_id = v_target.id
+     and (r.asker_kind <> 'staff'
+          or exists (select 1 from public.request_recipients y
+                      where y.request_id = r.id and y.school_id = r.school_id and y.kind <> 'staff'));
+  update public.requests r set asker_name = v_name
+   where r.school_id = p_school and r.state = 'open' and r.asker_kind = 'staff' and r.asker_staff_id = v_target.id
+     and not r.about_pay
+     and exists (select 1 from public.request_recipients y
+                  where y.request_id = r.id and y.school_id = r.school_id and y.kind <> 'staff');
 
   -- What is erased when someone leaves goes now (docs/leaving.md, the
   -- records marked "erased"; memory_remove_leaver(), rahat_records_upkeep(),

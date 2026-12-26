@@ -4,7 +4,9 @@
 -- the policy signature_images_own_read as 20261111060000 left them, the
 -- policies staff_leaving_notices_read as 20261130120000 and
 -- feedback_to_rahat_own as 20261201180000 left them,
--- staff_role_write_guard() as 20261003120000 left it, and
+-- staff_role_write_guard() as 20261003120000 left it, requests_guard() as
+-- 20261110150000 and request_recipients_guard() as 20261122050000 left
+-- them, and
 -- staff_patterns_to_check() and the comment on staff_patterns as
 -- 20261214040000 left them; drops the trigger
 -- document_signatures_image_in_holders_time and its function,
@@ -16,7 +18,8 @@
 -- conversation back as 20261110150000 left it. What a hand-over erased (the diary, the
 -- chats, what Rahat learned about the person before) stays erased, and an
 -- account handed on keeps its next holder's name and address, with no last
--- day, and a notice of leaving the hand-over settled stays settled: nothing
+-- day, a conversation that stayed open keeps the next holder's name on it,
+-- and a notice of leaving the hand-over settled stays settled: nothing
 -- here can bring the person before's records back. The ledger keeps its lines.
 
 set lock_timeout = '10s';
@@ -33,6 +36,56 @@ begin
     alter table public.request_messages validate constraint request_messages_line_check;
   end if;
 end
+$$;
+
+-- The two guards as they were: a conversation is kept as it was sent.
+create or replace function public.requests_guard() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_empty text[] := array['asker_staff_id', 'sent_by', 'about_section_id', 'closed_by'];
+  v_open text[] := array['state', 'closed_at', 'closed_side', 'decline_reason', 'decline_words',
+                         'last_message_at', 'last_message_side', 'expires_on'];
+begin
+  if exists (
+       select 1 from jsonb_each(to_jsonb(new)) e
+       where e.key = any(v_empty) and e.value <> 'null'::jsonb and e.value is distinct from to_jsonb(old) -> e.key
+         and not (e.key = 'closed_by' and old.state = 'open' and new.state <> 'open')
+     )
+     or (to_jsonb(new) - v_empty - v_open) is distinct from (to_jsonb(old) - v_empty - v_open)
+     or (old.state <> 'open' and (to_jsonb(new) - v_empty) is distinct from (to_jsonb(old) - v_empty)) then
+    raise exception 'a request is kept as it was sent (request %)', old.id
+      using errcode = 'check_violation', hint = 'request_as_sent';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.request_recipients_guard() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if (new.request_id, new.school_id, new.kind, new.student_id, new.via, new.name, new.label, new.reached_at,
+      new.department_id, new.job_id)
+       is distinct from (old.request_id, old.school_id, old.kind, old.student_id, old.via, old.name, old.label, old.reached_at,
+      old.department_id, old.job_id)
+     or (new.staff_id is not null and new.staff_id is distinct from old.staff_id)
+     or (new.via_section_id is not null and new.via_section_id is distinct from old.via_section_id)
+     or (new.via_teaching_group_id is not null and new.via_teaching_group_id is distinct from old.via_teaching_group_id)
+     or (new.current and not old.current)
+     or (old.moved_at is not null and (new.moved_at, new.moved_reason) is distinct from (old.moved_at, old.moved_reason))
+     or (old.accepted_at is not null and new.accepted_at is distinct from old.accepted_at
+         and not (new.accepted_at is null and new.accepted_by is null
+                  and new.kind in ('office', 'department')
+                  and not exists (
+                    select 1 from public.staff st
+                    where st.id = new.claimed_by and st.school_id = new.school_id and st.user_id = old.accepted_by
+                  )))
+     or (old.accepted_by is not null and new.accepted_by is not null and new.accepted_by is distinct from old.accepted_by)
+     or (old.first_reply_at is not null and new.first_reply_at is distinct from old.first_reply_at) then
+    raise exception 'who a request reached stays as it was (recipient %)', old.id
+      using errcode = 'check_violation', hint = 'request_as_sent';
+  end if;
+  return new;
+end;
 $$;
 
 create or replace function public.requests_i_see() returns setof uuid

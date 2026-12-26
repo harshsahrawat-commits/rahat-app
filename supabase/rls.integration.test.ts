@@ -67362,7 +67362,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 14: no open conversation of the admin account is left with nobody after the hand-over: Mrs Sharma's question to Finance, and her salary question, each moved on to Anita by name, stay with the account and Kavita answers them; every open one the account asked or holds is either closed or reaches Kavita", async () => {
+    it("check 14: no open conversation of the admin account is left with nobody after the hand-over, and each that stays goes on in Kavita's name: Mrs Sharma's question to Finance, and her salary question, each moved on to Anita by name, stay with the account and Kavita answers them as their recipient; Meera's mother's question to Anita by name reaches Kavita; Anita's question to the Office is asked by Kavita from today, while what Anita wrote in it keeps her name; a one-to-one the hand-over closed keeps Anita's name; every open one the account asked or holds is either closed or reaches Kavita", async () => {
       await inTx(async (as) => {
         const adm = await staffOf(ADM);
         const tpri = await staffOf(TPRI);
@@ -67385,9 +67385,59 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         };
         const work = await movedToAnita(false);
         const pay = await movedToAnita(true);
+        // Meera's mother asked Anita by name, with no department before her: a family's question is not closed by
+        // the hand-over.
+        const parent = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_student_id, asker_name, kind, title, about_student_id, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'family', $2, 'Parent', 'question', 'Reading book for the holidays', $2, now() - interval '1 day', ${TODAY} - 1, now() - interval '1 day', ${TODAY} + 7) returning id`,
+          [S1, s.stuPriA],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at) values ($1, $2, 'staff', $3, 'person', 'adm', now() - interval '1 day')`,
+          [parent, S1, adm],
+        );
+        // Anita asked the Office something, and wrote in it herself.
+        const office = await insId("select id from departments where school_id = $1 and built_in_key = 'office'", [S1]);
+        const askedOffice = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'staff', $2, 'adm', 'question', 'Bus contract renewal papers', now() - interval '2 days', ${TODAY} - 2, now() - interval '1 day', ${TODAY} + 7) returning id`,
+          [S1, adm],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, department_id, via, name, reached_at) values ($1, $2, 'office', $3, 'office', 'The office', now() - interval '2 days')`,
+          [askedOffice, S1, office],
+        );
+        await client.query(
+          `insert into request_messages (request_id, school_id, side, author_user_id, author_staff_id, author_name, body, message_key, sent_at)
+           values ($1, $2, 'asker', $3, $4, 'adm', 'The papers are with the transport office.', gen_random_uuid(), now() - interval '1 day')`,
+          [askedOffice, S1, ADM, adm],
+        );
+        // Mrs Sharma wrote to Anita alone: the hand-over closes it.
+        const oneToOne = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'staff', $2, 'tpri', 'question', 'Sports day volunteers', now() - interval '1 day', ${TODAY} - 1, now() - interval '1 day', ${TODAY} + 7) returning id`,
+          [S1, tpri],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at) values ($1, $2, 'staff', $3, 'person', 'adm', now() - interval '1 day')`,
+          [oneToOne, S1, adm],
+        );
         await as(P1);
         await handOn(adm);
         await as(null);
+        const recipientName = async (request: string) =>
+          one(await client.query<{ name: string }>("select name from request_recipients where request_id = $1 and current", [request])).name;
+        expect(await recipientName(work)).toBe("Kavita Rao");
+        expect(await recipientName(pay)).toBe("Kavita Rao");
+        expect(await recipientName(parent)).toBe("Kavita Rao");
+        // Who it reached before Anita keeps its own name.
+        expect((await client.query<{ name: string }>("select name from request_recipients where request_id = $1 and not current", [work])).rows).toEqual([{ name: "Finance" }]);
+        expect(one(await client.query<{ n: string }>("select asker_name as n from requests where id = $1", [askedOffice])).n).toBe("Kavita Rao");
+        expect(one(await client.query<{ n: string }>("select author_name as n from request_messages where request_id = $1 and side = 'asker'", [askedOffice])).n).toBe("adm");
+        // The one-to-one is closed, and stays as it was written: Anita's.
+        expect(one(await client.query<{ state: string }>("select state from requests where id = $1", [oneToOne])).state).toBe("expired");
+        expect(one(await client.query<{ name: string }>("select name from request_recipients where request_id = $1", [oneToOne])).name).toBe("adm");
+        expect(one(await client.query<{ n: string }>("select asker_name as n from requests where id = $1", [oneToOne])).n).toBe("tpri");
         const open = (
           await client.query<{ id: string }>(
             `select r.id from requests r
@@ -67397,13 +67447,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             [S1, adm],
           )
         ).rows.map((r) => r.id);
-        expect(open).toEqual(expect.arrayContaining([work, pay]));
+        expect(open).toEqual(expect.arrayContaining([work, pay, parent, askedOffice]));
         await as(ADM);
         const seen = (await client.query<{ r: string }>("select r from requests_i_see() r")).rows.map((x) => x.r);
         for (const id of open) expect(seen, id).toContain(id);
         await client.query("reset role");
         for (const id of open) expect(one(await client.query<{ s: string | null }>("select request_side_of_me($1) as s", [id])).s, id).not.toBeNull();
         expect(one(await client.query<{ s: string | null }>("select request_side_of_me($1) as s", [work])).s).toBe("recipient");
+        expect(one(await client.query<{ s: string | null }>("select request_side_of_me($1) as s", [parent])).s).toBe("recipient");
+        expect(one(await client.query<{ s: string | null }>("select request_side_of_me($1) as s", [askedOffice])).s).toBe("asker");
         await client.query("set local role authenticated");
       });
     });
@@ -67548,7 +67600,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("check 18: Anita's request that Tarun (teacher) take 3-A's attendance register today, to which he said I'll do it, stays open through the hand-over, so he still takes 3-A's attendance register today; the same request nobody has taken on yet, and one for yesterday, are closed with Rahat's line", async () => {
+    it("check 18: Anita's request that Tarun (teacher) take 3-A's attendance register today, to which he said I'll do it, stays open through the hand-over, still in Anita's name, so he still takes 3-A's attendance register today; Tarun's own request that Anita take it, to which she said I'll do it, stays open in her name too; the same request nobody has taken on yet, and one for yesterday, are closed with Rahat's line", async () => {
       await inTx(async (as) => {
         const adm = await staffOf(ADM);
         const tarun = await staffOf(TSEC);
@@ -67570,6 +67622,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         };
         const takenOn = await askTarun(TODAY, true);
         const notYet = await askTarun(TODAY, false);
+        // Tarun asked Anita the same for today, and she said I'll do it.
+        const askedAnita = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, about_section_id, about_on,
+                                 closes_by, needed_by, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'staff', $2, 'tsec', 'task', 'Take 3-A''s attendance', $3, ${TODAY},
+                   'register', ${TODAY}, now() - interval '1 day', ${TODAY} - 1, now() - interval '1 day', ${TODAY} + 6) returning id`,
+          [S1, tarun, s.secPriA],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at, accepted_at, accepted_by)
+           values ($1, $2, 'staff', $3, 'person', 'adm', now() - interval '1 day', now() - interval '1 hour', $4)`,
+          [askedAnita, S1, adm, ADM],
+        );
         const yesterdays = await askTarun(`${TODAY} - 1`, true);
         const covers = async () => {
           await as(TSEC);
@@ -67590,6 +67655,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             ),
           );
         expect(await state(takenOn)).toEqual({ state: "open", line: null });
+        // ...and as it was written: Anita asked it, and Tarun took it on.
+        expect(one(await client.query<{ n: string }>("select asker_name as n from requests where id = $1", [takenOn])).n).toBe("adm");
+        expect(one(await client.query<{ n: string }>("select name as n from request_recipients where request_id = $1 and current", [takenOn])).n).toBe("tsec");
+        expect(await state(askedAnita)).toEqual({ state: "open", line: null });
+        expect(one(await client.query<{ n: string }>("select name as n from request_recipients where request_id = $1 and current", [askedAnita])).n).toBe("adm");
         expect(await state(notYet)).toEqual({ state: "expired", line: "handed_on" });
         expect(await state(yesterdays)).toEqual({ state: "expired", line: "handed_on" });
         // Kept open, it is still Anita's, so it stays out of Kavita's messages.
@@ -67980,6 +68050,85 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await line(11, []);
         await client.query("update auth.users set email = 'anita.home@example.test' where id = $1", [ADM]);
         expect(await clock(await staffOf(ADM))).toEqual([]);
+      });
+    });
+
+    it("check 27: the hand-over is the only change of name a conversation takes, and only to the account's present name: before the hand-over nobody renames Anita's question to the Office, and after it nobody puts another name on it or on Meera's mother's question to Anita, nor renames it while closing it, nobody renames the one-to-ones it closed, Anita's to Mrs Sharma or Mrs Sharma's to Anita, and Mrs Sharma's question to the Office, on an account never handed on, keeps her name (part 64's first review of #1571)", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const tpri = await staffOf(TPRI);
+        const office = await insId("select id from departments where school_id = $1 and built_in_key = 'office'", [S1]);
+        const asked = async (staff: string, name: string, title: string) => {
+          const request = await insId(
+            `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, sent_at, sent_on, last_message_at, expires_on)
+             values ($1, gen_random_uuid(), 'staff', $2, $3, 'question', $4, now() - interval '2 days', ${TODAY} - 2, now() - interval '1 day', ${TODAY} + 7) returning id`,
+            [S1, staff, name, title],
+          );
+          await client.query(
+            `insert into request_recipients (request_id, school_id, kind, department_id, via, name, reached_at) values ($1, $2, 'office', $3, 'office', 'The office', now() - interval '2 days')`,
+            [request, S1, office],
+          );
+          return request;
+        };
+        const askedOffice = await asked(adm, "adm", "Bus contract renewal papers");
+        const sharmas = await asked(tpri, "tpri", "Library period on Saturdays");
+        const parent = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_student_id, asker_name, kind, title, about_student_id, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'family', $2, 'Parent', 'question', 'Reading book for the holidays', $2, now() - interval '1 day', ${TODAY} - 1, now() - interval '1 day', ${TODAY} + 7) returning id`,
+          [S1, s.stuPriA],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at) values ($1, $2, 'staff', $3, 'person', 'adm', now() - interval '1 day')`,
+          [parent, S1, adm],
+        );
+        const oneToOne = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'staff', $2, 'tpri', 'question', 'Sports day volunteers', now() - interval '1 day', ${TODAY} - 1, now() - interval '1 day', ${TODAY} + 7) returning id`,
+          [S1, tpri],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at) values ($1, $2, 'staff', $3, 'person', 'adm', now() - interval '1 day')`,
+          [oneToOne, S1, adm],
+        );
+        // Anita wrote to Mrs Sharma alone: the hand-over closes that too.
+        const annasOwn = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'staff', $2, 'adm', 'question', 'Assembly on Monday', now() - interval '1 day', ${TODAY} - 1, now() - interval '1 day', ${TODAY} + 7) returning id`,
+          [S1, adm],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at) values ($1, $2, 'staff', $3, 'person', 'tpri', now() - interval '1 day')`,
+          [annasOwn, S1, tpri],
+        );
+        const RENAME_ASKER = "update requests set asker_name = $2 where id = $1";
+        const RENAME_RECIPIENT = "update request_recipients set name = $2 where request_id = $1";
+        // Before the hand-over the account's name is its own, and nobody writes another.
+        await client.query("update staff set full_name = 'Kavita Rao' where id = $1", [adm]);
+        expect(await hintFrom(RENAME_ASKER, [askedOffice, "Kavita Rao"])).toBe("request_as_sent");
+        expect(await hintFrom(RENAME_RECIPIENT, [parent, "Kavita Rao"])).toBe("request_as_sent");
+        await client.query("update staff set full_name = 'adm' where id = $1", [adm]);
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        expect(one(await client.query<{ n: string }>("select asker_name as n from requests where id = $1", [askedOffice])).n).toBe("Kavita Rao");
+        // After it, only the account's present name, never another.
+        expect(await hintFrom(RENAME_ASKER, [askedOffice, "Someone Else"])).toBe("request_as_sent");
+        expect(await hintFrom(RENAME_RECIPIENT, [parent, "Someone Else"])).toBe("request_as_sent");
+        expect(await hintFrom(RENAME_ASKER, [askedOffice, "adm"])).toBe("request_as_sent");
+        // The one-to-one the hand-over closed is kept as it was.
+        expect(await hintFrom(RENAME_RECIPIENT, [oneToOne, "Kavita Rao"])).toBe("request_as_sent");
+        expect(one(await client.query<{ n: string; state: string }>("select asker_name as n, state from requests where id = $1", [annasOwn]))).toEqual({ n: "adm", state: "expired" });
+        expect(await hintFrom(RENAME_ASKER, [annasOwn, "Kavita Rao"])).toBe("request_as_sent");
+        // A change of name comes alone, never with the conversation's close: Kavita's name is now spelt another way.
+        await client.query("update staff set full_name = 'Kavita R. Rao' where id = $1", [adm]);
+        expect(
+          await hintFrom("update requests set asker_name = $2, state = 'withdrawn', closed_at = now(), closed_side = 'asker' where id = $1", [askedOffice, "Kavita R. Rao"]),
+        ).toBe("request_as_sent");
+        expect(one(await client.query<{ n: string; state: string }>("select asker_name as n, state from requests where id = $1", [askedOffice]))).toEqual({ n: "Kavita Rao", state: "open" });
+        // Mrs Sharma's account was never handed on: her question keeps her name.
+        await client.query("update staff set full_name = 'Asha Sharma' where id = $1", [tpri]);
+        expect(await hintFrom(RENAME_ASKER, [sharmas, "Asha Sharma"])).toBe("request_as_sent");
+        expect(one(await client.query<{ n: string }>("select asker_name as n from requests where id = $1", [sharmas])).n).toBe("tpri");
       });
     });
 
