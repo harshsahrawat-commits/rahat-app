@@ -20,6 +20,8 @@ export const MEDICAL_ROOM_COPY = {
     other: "Change",
     record: "Open record",
     left: "A visit can be written only while the child is at the school.",
+    /** The child is at the school, but the admin has taken his health away from this person. */
+    notYours: "You can't write a visit for this child. The admin can change that in School set-up.",
     already: (name: string, time: string) => `${name} has been in the medical room since ${time}. Finish that visit first.`,
   },
   form: {
@@ -54,6 +56,8 @@ export const MEDICAL_ROOM_COPY = {
     finish: "Finish",
     cancel: "Cancel",
     more: "Also given",
+    /** On Finish, which may be of an earlier day: never "Now". */
+    ending: "Ended",
   },
   day: {
     heading: (day: string) => `Visits on ${day}`,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayCount, dayInIndia, daysAround, dayShown, endingElsewhere, endingLine, familyLine, momentOn, REASON_WORDS, reasonLine, VISIT_REASONS } from "./visits";
+import { dayCount, dayInIndia, daysAround, dayShown, endingElsewhere, endingLine, familyLine, finishedByLine, momentOn, REASON_WORDS, reasonLine, VISIT_REASONS } from "./visits";
 
 // 22 December 2026 in India; 10:40 there is 05:10 UTC.
 const TODAY = "2026-12-22";
@@ -39,7 +39,20 @@ describe("a child's visit to the medical room, in words", () => {
     expect(familyLine(kept)).toBe("Not told to the family");
     expect(familyLine({ ...kept, outcome: "sent_home" })).toBe("The family is told without the reason");
     expect(familyLine({ ...kept, told_family: true })).toBeNull();
-    expect(familyLine({ ...kept, in_error_at: CAME })).toBeNull();
+  });
+
+  it("a private visit marked as a wrong entry still says the family never heard of it; one that sent him home is told to them as a mistake", () => {
+    const wrong = { told_family: false, outcome: "back_to_class", in_error_at: CAME };
+    expect(familyLine(wrong)).toBe("Not told to the family");
+    expect(familyLine({ ...wrong, outcome: null })).toBe("Not told to the family");
+    expect(familyLine({ ...wrong, outcome: "sent_home" })).toBeNull();
+    expect(familyLine({ ...wrong, told_family: true })).toBeNull();
+  });
+
+  it("a visit Ms Joseph wrote and Ms Thomas finished names both; one she finished herself names her once", () => {
+    expect(finishedByLine({ written_by_name: "Ms Joseph", finished_by_name: "Ms Thomas" })).toBe("Finished by Ms Thomas");
+    expect(finishedByLine({ written_by_name: "Ms Joseph", finished_by_name: "Ms Joseph" })).toBeNull();
+    expect(finishedByLine({ written_by_name: "Ms Joseph", finished_by_name: null })).toBeNull();
   });
 
   it("a day counts its visits without the wrong entries", () => {

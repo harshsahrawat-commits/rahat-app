@@ -5,7 +5,7 @@ import Input from "@/components/ui/Input";
 import { longDay, todayInIndia } from "@/lib/attendance/register";
 import { receivedAt } from "@/lib/admissions/applications";
 import { medicalRoomForPage, readOpenVisits, readVisitsOn, type NamedVisit } from "@/lib/medical-room/reads";
-import { dayCount, daysAround, dayShown, endingLine, familyLine, reasonLine, VISIT_COPY } from "@/lib/medical-room/visits";
+import { dayCount, daysAround, dayShown, endingLine, familyLine, finishedByLine, reasonLine, VISIT_COPY } from "@/lib/medical-room/visits";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isUuid } from "@/lib/school/sessions";
 import { readSchoolSettings } from "@/lib/settings/read";
@@ -143,7 +143,7 @@ export default async function MedicalRoomPage({
             ) : picked.mayAdd ? (
               <NewVisit key={picked.child.id} school={school} studentId={picked.child.id} mayBePrivate={picked.mayBePrivate} />
             ) : (
-              <p className="text-[18px] text-text">{w.picked.left}</p>
+              <p className="text-[18px] text-text">{picked.card ? w.picked.notYours : w.picked.left}</p>
             )}
           </div>
         </div>
@@ -252,6 +252,7 @@ function ChildName({ school, visit }: { school: string; visit: NamedVisit }) {
 function VisitRow({ school, visit: v, today, writes }: { school: string; visit: NamedVisit; today: string; writes: boolean }) {
   const time = markTime(v.came_at) ?? "";
   const told = familyLine(v);
+  const finished = finishedByLine(v);
   const wrong = v.in_error_at !== null;
   // Struck out, never hidden: a wrong entry stays, marked, with who said so.
   const cell = `px-4 py-3 align-top ${wrong ? "text-muted line-through" : "text-text"}`;
@@ -264,17 +265,12 @@ function VisitRow({ school, visit: v, today, writes }: { school: string; visit: 
       <td className={`${cell} whitespace-pre-line break-words`}>{reasonLine(v.reason, v.details)}</td>
       <td className={`${cell} whitespace-pre-line break-words`}>{v.given ?? "—"}</td>
       <td className="px-4 py-3 align-top text-text">
-        {wrong ? (
-          VISIT_COPY.wrongEntryBy(v.in_error_by_name ?? "", receivedAt(v.in_error_at!))
-        ) : (
-          <>
-            {endingLine(v, today)}
-            {told ? <span className="block text-[15px] text-muted">{told}</span> : null}
-          </>
-        )}
+        {wrong ? VISIT_COPY.wrongEntryBy(v.in_error_by_name ?? "", receivedAt(v.in_error_at!)) : endingLine(v, today)}
+        {told ? <span className="block text-[15px] text-muted">{told}</span> : null}
       </td>
       <td className="min-w-[140px] px-4 py-3 align-top">
         <span className="block text-text">{v.written_by_name}</span>
+        {finished ? <span className="block text-[15px] text-muted">{finished}</span> : null}
         {writes && !wrong ? <WrongEntry school={school} visitId={v.id} child={v.child} time={time} /> : null}
       </td>
     </tr>

@@ -15234,7 +15234,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                   const [read] = (await client.query<FamilyLine>("select * from family_medical_visits($1) where id = $2", [s.stuPriA, id])).rows;
                   const hears = read?.in_error_at ? "a mistake" : !read ? "Not told to the family" : read.reason_kept_back ? "The family is told without the reason" : null;
                   const of = `told ${tell}, ${outcome}, wrong ${wrong}`;
-                  if (wrong) expect(said, of).toBeNull();
+                  // Of a wrong entry the page says only that they never heard of it, so a teacher does not mention it.
+                  if (wrong) expect(said, of).toBe(read ? null : "Not told to the family");
                   else expect(hears, of).toBe(said);
                   if (wrong && tell) expect(hears, of).toBe("a mistake");
                   // One visit still open at a time, so it goes before the next.

@@ -7,7 +7,7 @@
 
 import { receivedAt } from "@/lib/admissions/applications";
 import type { Visit } from "@/lib/medical-room/reads";
-import { endingElsewhere, familyLine, reasonLine, VISIT_COPY } from "@/lib/medical-room/visits";
+import { endingElsewhere, familyLine, finishedByLine, reasonLine, VISIT_COPY } from "@/lib/medical-room/visits";
 import { VISITS_COPY as w } from "./copy";
 
 /** The visits shown at once; the rest open on a tap. */
@@ -37,14 +37,16 @@ function List({ visits, today }: { visits: readonly Visit[]; today: string }) {
       {visits.map((v) => {
         const wrong = v.in_error_at !== null;
         const told = familyLine(v);
-        const struck = wrong ? "text-muted line-through" : "";
+        const finished = finishedByLine(v);
+        const words = wrong ? "text-muted line-through" : "text-text";
         return (
           <li key={v.id} className="text-[15px] leading-[1.5]">
-            <span className={`block whitespace-pre-line break-words text-[18px] text-text ${struck}`}>{reasonLine(v.reason, v.details)}</span>
-            {v.given ? <span className={`block whitespace-pre-line break-words text-[16px] text-text ${struck}`}>{w.given(v.given)}</span> : null}
+            <span className={`block whitespace-pre-line break-words text-[18px] ${words}`}>{reasonLine(v.reason, v.details)}</span>
+            {v.given ? <span className={`block whitespace-pre-line break-words text-[16px] ${words}`}>{w.given(v.given)}</span> : null}
             <span className="block text-text">{wrong ? VISIT_COPY.wrongEntryBy(v.in_error_by_name ?? "", receivedAt(v.in_error_at!)) : endingElsewhere(v, today)}</span>
             {told ? <span className="block text-muted">{told}</span> : null}
             <span className="block text-muted">{w.byLine(v.written_by_name, receivedAt(v.came_at))}</span>
+            {finished ? <span className="block text-muted">{finished}</span> : null}
           </li>
         );
       })}

@@ -8,7 +8,7 @@
  * decides (app/actions/medical-visits.ts).
  */
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { addMedicalVisit } from "@/app/actions/medical-visits";
 import { REASON_WORDS, VISIT_REASONS } from "@/lib/medical-room/visits";
 import CheckChip from "../admin/ui/CheckChip";
@@ -43,6 +43,18 @@ export default function NewVisit({
   const key = useRef<string | null>(null);
   const left = ending !== HERE;
 
+  // The list below finishes other children's visits with a full page load, so words typed here and not saved ask first.
+  const saved = useRef(false);
+  const typed = Boolean(reason || details || given || cameAt || left || !tellFamily);
+  useEffect(() => {
+    if (!typed) return;
+    const hold = (e: BeforeUnloadEvent) => {
+      if (!saved.current) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", hold);
+    return () => window.removeEventListener("beforeunload", hold);
+  }, [typed]);
+
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -66,6 +78,7 @@ export default function NewVisit({
       key: key.current,
     }).catch(() => null);
     if (done?.ok) {
+      saved.current = true;
       // A full page load: Next.js 15.5 can keep a page's old content after a server action (#252).
       window.location.assign(`/${school}/medical-room`);
       return;

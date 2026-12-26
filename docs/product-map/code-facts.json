@@ -90507,7 +90507,7 @@
      "kind": "assign",
      "written": "/${school}/medical-room",
      "pattern": "/*/medical-room",
-     "at": "app/[school]/medical-room/FinishVisit.tsx:48",
+     "at": "app/[school]/medical-room/FinishVisit.tsx:50",
      "from": "screen",
      "targets": [
       "/[school]/medical-room"
@@ -90517,7 +90517,7 @@
      "kind": "assign",
      "written": "/${school}/medical-room",
      "pattern": "/*/medical-room",
-     "at": "app/[school]/medical-room/NewVisit.tsx:70",
+     "at": "app/[school]/medical-room/NewVisit.tsx:83",
      "from": "screen",
      "targets": [
       "/[school]/medical-room"

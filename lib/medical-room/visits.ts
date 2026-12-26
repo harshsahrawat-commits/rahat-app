@@ -47,6 +47,7 @@ export const VISIT_COPY = {
   endedAt: (how: string, time: string) => `${how}, ${time}`,
   wrongEntry: "Wrong entry",
   wrongEntryBy: (name: string, when: string) => `Wrong entry, marked by ${name}, ${when}`,
+  finishedBy: (name: string) => `Finished by ${name}`,
   notTold: "Not told to the family",
   /** A private visit whose child went home: the family knows that much. */
   toldWithoutReason: "The family is told without the reason",
@@ -81,10 +82,20 @@ export function endingElsewhere(visit: Parameters<typeof endingLine>[0], today: 
   return !isVisitOutcome(visit.outcome) && dayInIndia(visit.came_at) === today ? NOT_ENDED : endingLine(visit, today);
 }
 
-/** What the family hears of a visit, when that is not simply all of it; null when it is, and for a wrong entry. */
+/**
+ * What the family hears of a visit, when that is less than this reader sees;
+ * null when it is all of it. Of a wrong entry they read that it was a mistake,
+ * unless they never heard of the visit: then nobody should mention it to them.
+ */
 export function familyLine(visit: { told_family: boolean; outcome: string | null; in_error_at: string | null }): string | null {
-  if (visit.told_family || visit.in_error_at) return null;
-  return visit.outcome === "sent_home" ? VISIT_COPY.toldWithoutReason : VISIT_COPY.notTold;
+  if (visit.told_family) return null;
+  if (visit.outcome !== "sent_home") return VISIT_COPY.notTold;
+  return visit.in_error_at ? null : VISIT_COPY.toldWithoutReason;
+}
+
+/** "Finished by Ms Thomas", when it was not the one who wrote the visit: what was given may be hers. */
+export function finishedByLine(visit: { written_by_name: string; finished_by_name: string | null }): string | null {
+  return visit.finished_by_name && visit.finished_by_name !== visit.written_by_name ? VISIT_COPY.finishedBy(visit.finished_by_name) : null;
 }
 
 /** The day in India a moment falls on, YYYY-MM-DD. */

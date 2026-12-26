@@ -7,7 +7,7 @@
  * unless the nurse says it (finish_medical_visit(), 20261223200000).
  */
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { finishMedicalVisit } from "@/app/actions/medical-visits";
 import { PrimaryButton, SecondaryButton, TextButton } from "../admin/ui/buttons";
 import { ChoiceGroup, FormMessage, TextAreaField, TextField, WIDTH } from "../admin/ui/fields";
@@ -18,6 +18,8 @@ const w = MEDICAL_ROOM_COPY.form;
 const h = MEDICAL_ROOM_COPY.here;
 
 export default function FinishVisit({ school, visitId, child, isToday }: { school: string; visitId: string; child: string; isToday: boolean }) {
+  // The same visit can be on the page twice: in the picked child's card and under "Not finished".
+  const id = useId();
   const [open, setOpen] = useState(false);
   const [ending, setEnding] = useState("");
   const [given, setGiven] = useState("");
@@ -36,7 +38,7 @@ export default function FinishVisit({ school, visitId, child, isToday }: { schoo
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
-    if (halfTyped(e.currentTarget, `left-${visitId}`)) {
+    if (halfTyped(e.currentTarget, `left-${id}`)) {
       setError(MEDICAL_ROOM_COPY.errors.halfTime);
       return;
     }
@@ -55,8 +57,8 @@ export default function FinishVisit({ school, visitId, child, isToday }: { schoo
   return (
     <form noValidate onSubmit={(e) => void save(e)} aria-label={`${h.finish}: ${child}`} className="flex w-full flex-col gap-4 rounded-md border border-edge bg-bg p-4">
       <ChoiceGroup
-        name={`ending-${visitId}`}
-        legend={w.ending}
+        name={`ending-${id}`}
+        legend={h.ending}
         options={[
           { value: "back_to_class", label: w.backToClass },
           { value: "sent_home", label: w.sentHome },
@@ -68,7 +70,7 @@ export default function FinishVisit({ school, visitId, child, isToday }: { schoo
         {ending === "sent_home" ? <p className="mt-2 text-[15px] text-text">{w.phone}</p> : null}
       </ChoiceGroup>
       <TextField
-        id={`left-${visitId}`}
+        id={`left-${id}`}
         type="time"
         label={w.leftAt}
         hint={isToday ? w.leftNow : w.leftUnknown}
@@ -77,7 +79,7 @@ export default function FinishVisit({ school, visitId, child, isToday }: { schoo
         readOnly={busy}
         onChange={(e) => setLeftAt(e.target.value)}
       />
-      <TextAreaField id={`given-${visitId}`} label={h.more} rows={2} maxLength={500} value={given} readOnly={busy} onChange={(e) => setGiven(e.target.value)} />
+      <TextAreaField id={`given-${id}`} label={h.more} rows={2} maxLength={500} value={given} readOnly={busy} onChange={(e) => setGiven(e.target.value)} />
       <div className="flex flex-wrap items-center gap-4">
         <PrimaryButton type="submit" busy={busy}>
           {busy ? w.saving : w.save}

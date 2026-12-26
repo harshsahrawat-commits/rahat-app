@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { MEDICAL_ROOM_COPY } from "./copy";
 
 // The Medical room page opens only through medicalRoomForPage()
 // (lib/medical-room/reads.ts, tested beside it), shows its writing parts only
@@ -42,13 +43,27 @@ describe("the Medical room page", () => {
   it("a child who has left is still shown by name when picked, without his emergency card, and the page says why no visit can be written", () => {
     expect(page).toMatch(/return child \? \{ child, card: facts \?\? null, mayAdd/);
     expect(page).toMatch(/\{picked\.card \? \(/);
-    expect(page).toMatch(/<NewVisit[^>]*\/>\s*\) : \(\s*<p[^>]*>\{w\.picked\.left\}<\/p>/);
+    expect(page).toMatch(/<NewVisit[^>]*\/>\s*\) : \(\s*<p[^>]*>\{picked\.card \? w\.picked\.notYours : w\.picked\.left\}<\/p>/);
   });
 
   it("a time typed only in part is asked about, never saved as now", () => {
     expect(code("NewVisit.tsx").indexOf("halfTyped(e.currentTarget, id)")).toBeLessThan(code("NewVisit.tsx").indexOf("await addMedicalVisit("));
-    expect(code("FinishVisit.tsx").indexOf("halfTyped(e.currentTarget, `left-${visitId}`)")).toBeGreaterThan(0);
+    expect(code("FinishVisit.tsx").indexOf("halfTyped(e.currentTarget, `left-${id}`)")).toBeGreaterThan(0);
     expect(code("half-typed.ts")).toMatch(/validity\.badInput/);
+  });
+
+  it("a visit half written for Aarav asks before the page is left, since finishing Kabir's below it loads the page again; a saved one does not ask", () => {
+    const form = code("NewVisit.tsx");
+    expect(form).toMatch(/const typed = Boolean\(reason \|\| details \|\| given \|\| cameAt \|\| left \|\| !tellFamily\);/);
+    expect(form).toMatch(/if \(!saved\.current\) e\.preventDefault\(\);/);
+    expect(form).toMatch(/window\.addEventListener\("beforeunload", hold\);/);
+    expect(form.indexOf("saved.current = true;")).toBeGreaterThan(0);
+    expect(form.indexOf("saved.current = true;")).toBeLessThan(form.indexOf("window.location.assign("));
+  });
+
+  it("Finish asks how the visit ended, never where the child is now: it may be yesterday's", () => {
+    expect(code("FinishVisit.tsx")).toMatch(/legend=\{h\.ending\}/);
+    expect(MEDICAL_ROOM_COPY.here.ending).toBe("Ended");
   });
 
   it("Wrong entry asks first", () => {
