@@ -8657,6 +8657,97 @@ export type Database = {
           },
         ]
       }
+      first_admission_corrections: {
+        Row: {
+          admission_id: string
+          admitted_on: string
+          class_level_id: string
+          id: string
+          recorded_at: string
+          recorded_by: string | null
+          school_id: string
+          student_id: string
+          was_admitted_on: string
+          was_admitted_on_filled_in: boolean
+          was_class_level_filled_in: boolean
+          was_class_level_id: string | null
+          why: string
+        }
+        Insert: {
+          admission_id: string
+          admitted_on: string
+          class_level_id: string
+          id?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          school_id: string
+          student_id: string
+          was_admitted_on: string
+          was_admitted_on_filled_in: boolean
+          was_class_level_filled_in: boolean
+          was_class_level_id?: string | null
+          why: string
+        }
+        Update: {
+          admission_id?: string
+          admitted_on?: string
+          class_level_id?: string
+          id?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          school_id?: string
+          student_id?: string
+          was_admitted_on?: string
+          was_admitted_on_filled_in?: boolean
+          was_class_level_filled_in?: boolean
+          was_class_level_id?: string | null
+          why?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "first_admission_corrections_admission_id_student_id_school_id_fkey"
+            columns: ["admission_id", "student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "student_admissions"
+            referencedColumns: ["id", "student_id", "school_id"]
+          },
+          {
+            foreignKeyName: "first_admission_corrections_class_level_id_school_id_fkey"
+            columns: ["class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "first_admission_corrections_recorded_by_school_id_fkey"
+            columns: ["recorded_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "first_admission_corrections_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "first_admission_corrections_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "first_admission_corrections_was_class_level_id_school_id_fkey"
+            columns: ["was_class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       fit_request_answers: {
         Row: {
           id: string
@@ -16252,6 +16343,8 @@ export type Database = {
       student_admissions: {
         Row: {
           admitted_on: string
+          admitted_on_filled_in: boolean
+          class_level_filled_in: boolean
           class_level_id: string | null
           created_at: string
           entered_in_error_admission_no: string | null
@@ -16267,6 +16360,8 @@ export type Database = {
         }
         Insert: {
           admitted_on: string
+          admitted_on_filled_in?: boolean
+          class_level_filled_in?: boolean
           class_level_id?: string | null
           created_at?: string
           entered_in_error_admission_no?: string | null
@@ -16282,6 +16377,8 @@ export type Database = {
         }
         Update: {
           admitted_on?: string
+          admitted_on_filled_in?: boolean
+          class_level_filled_in?: boolean
           class_level_id?: string | null
           created_at?: string
           entered_in_error_admission_no?: string | null
@@ -19458,6 +19555,10 @@ export type Database = {
           version: number
           words: Json
         }[]
+      }
+      correct_first_admission: {
+        Args: { p_admitted_on: string; p_class_level: string; p_student: string; p_was: string; p_was_class: string | null; p_why: string }
+        Returns: Json
       }
       correct_last_day: {
         Args: { p_from: string; p_on: string; p_student: string; p_why: string }

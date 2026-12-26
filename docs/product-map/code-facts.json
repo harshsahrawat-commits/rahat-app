@@ -125354,7 +125354,7 @@
      "kind": "link",
      "written": "/${school}/fees/children/${studentId}",
      "pattern": "/*/fees/children/*",
-     "at": "app/[school]/students/[studentId]/page.tsx:693",
+     "at": "app/[school]/students/[studentId]/page.tsx:721",
      "from": "screen",
      "targets": [
       "/[school]/fees/children/[studentId]"
@@ -125942,27 +125942,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:239",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
      "at": "app/[school]/students/[studentId]/page.tsx:241",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:253",
+     "at": "app/[school]/students/[studentId]/page.tsx:243",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/students/[studentId]/page.tsx:255",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:240",
+     "at": "app/[school]/students/[studentId]/page.tsx:242",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:255",
+     "at": "app/[school]/students/[studentId]/page.tsx:257",
      "from": "screen"
     },
     {
@@ -126380,6 +126380,11 @@
     {
      "action": "family-confirm.askFamilyToConfirm",
      "at": "app/[school]/students/[studentId]/FamilyConfirmation.tsx:15",
+     "from": "screen"
+    },
+    {
+     "action": "first-admission.correctFirstAdmission",
+     "at": "app/[school]/students/[studentId]/FirstAdmission.tsx:30",
      "from": "screen"
     },
     {
