@@ -108,8 +108,8 @@ function writeRefusal(
     case "department_not_for_admin":
       return { ok: false, error: E.notForAdmin, field: "staff" };
     case "department_one_of_operations": {
-      const { department, key, from } = emptyDepartmentOf(error);
-      return { ok: false, error: E.oneOfOperations(department, key, from), field: "staff" };
+      const { department, key, from, to } = emptyDepartmentOf(error);
+      return { ok: false, error: E.oneOfOperations(department, key, from, to), field: "staff" };
     }
     case "department_head_taken":
       return { ok: false, error: E.headTaken };

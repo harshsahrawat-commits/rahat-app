@@ -242,12 +242,34 @@ describe("change_department_member", () => {
     expect((await add("Office", "Rao")).output).toMatchObject({ notProposed: expect.stringMatching(/^Tarun Rao is to be in Finance from 1 December 2026, and .* Remove that place first\.$/) });
   });
 
+  it("asks about the day it is given: Meera Desk, whose last day in the Office is 30 November, joins Finance from 1 December and not before", async () => {
+    const until = { ...PAGE, staff: PAGE.staff.map((s) => (s.id === MEERA.staffId ? { ...s, operations: [{ ...s.operations[0]!, to: "2026-11-30" }] } : s)) };
+    const add = (on: string | null) => tool("change_department_member", true, reads(until)).run(member({ department: "Finance", person: "Meera", on }), undefined);
+    expect((await add("2026-12-01")).card).toMatchObject({ title: "Put Meera Desk in Finance", proposal: { from: "2026-12-01" } });
+    for (const on of [null, "2026-11-30"]) {
+      const done = await add(on);
+      expect(done.card, String(on)).toBeUndefined();
+      expect(done.output, String(on)).toEqual({
+        notProposed: "Meera Desk has a place in the Office up to 30 November 2026, and a person is in only one of the Office, Finance, HR and IT at a time. Put them in this one from the day after.",
+      });
+    }
+  });
+
+  it("tells Rahat how to stop someone in the Office as the refusals do: end their place, and only what they were given by name besides", () => {
+    const { description } = tool("change_department_member");
+    expect(description).toContain(`to stop someone end their place in it. If you also gave them "admit children" as an ability of their own, end that on their Staff page too.`);
+    expect(description).not.toContain("where their kind of account");
+  });
+
   it("says on the card that a clerk stops admitting children when their place in the Office ends, and not that the admin does", async () => {
     const office = (members: typeof OFFICE.members) => reads({ ...PAGE, departments: [{ ...OFFICE, members }, FINANCE, MEDICAL, LIBRARY] });
     const second = place({ id: uid(104), staffId: uid(207), name: "Anita Admin" });
     const end = async (person: string) => (await tool("change_department_member", true, office([MEERA, second])).run(member({ do: "end", department: "Office", person, on: "2026-12-05" }), undefined)).card;
     expect(await end("Meera")).toMatchObject({ proposal: { person: "Meera Desk", office: true } });
     expect(await end("Anita")).toMatchObject({ proposal: { person: "Anita Admin", office: false } });
+    // Nor of a place in any other department.
+    const finance = await tool("change_department_member").run(member({ do: "end", person: "Kapoor", on: "2026-12-05" }), undefined);
+    expect(finance.card).toMatchObject({ proposal: { person: "Neha Kapoor", office: false } });
   });
 
   it("refuses to end or remove the place that keeps a switched-on department staffed, as the database would", async () => {

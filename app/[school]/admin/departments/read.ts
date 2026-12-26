@@ -103,7 +103,8 @@ export type DepartmentView = {
  * A member of staff who can be put in a department: still at the school
  * today, with the department access the Staff page took away from them
  * (staff_abilities, given false), which a place would not give back; their
- * role (staff.role) and their places in the Office, Finance, HR and IT, which
+ * role (staff.role) and their places in the Office, Finance, HR and IT, ended
+ * ones included, which
  * decide the ones of those four they can be put in (keptOutByKind(),
  * otherOperationsPlace()).
  */
@@ -253,11 +254,12 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
     };
   });
 
-  // Places in the Office, Finance, HR and IT that hold today or later: a person is in only one of the four.
+  // Places in the Office, Finance, HR and IT: a person is in only one of the four. Ended ones too, since someone may be
+  // put in a department from an earlier day, which the database asks about (department_members_guard()).
   const operationsOf = new Map<string, OperationsPlace[]>();
   for (const d of departments) {
     if (!isOperationsDepartment(d.builtInKey)) continue;
-    for (const m of d.members) operationsOf.set(m.staffId, [...(operationsOf.get(m.staffId) ?? []), { departmentId: d.id, name: d.name, key: d.builtInKey!, from: m.from, to: m.to }]);
+    for (const m of [...d.members, ...d.earlier].sort((a, b) => a.from.localeCompare(b.from))) operationsOf.set(m.staffId, [...(operationsOf.get(m.staffId) ?? []), { departmentId: d.id, name: d.name, key: d.builtInKey!, from: m.from, to: m.to }]);
   }
   const staff = [...people.entries()]
     .filter(([, p]) => p.leftOn === null || p.leftOn >= today)

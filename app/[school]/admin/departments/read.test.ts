@@ -66,3 +66,46 @@ describe("what a place in a department lets a person see, on the Departments pag
     expect(accessOff("Mr Dev", "Buses", "transport.manage", true)).toBe("Mr Dev won't see bus lists through Buses once the school uses Rahat's transport. They still get its work.");
   });
 });
+
+// Harsh, 26 December 2026: a person is in only one of the Office, Finance, HR and IT, and a teacher in none of them.
+describe("what the Departments page knows of a person before they are put in the Office, Finance, HR or IT", () => {
+  const FOUR = [
+    { id: "off", built_in_key: "office", name: "Office", purpose: "", is_on: true, work_goes_to: null, sort_order: 1 },
+    ...DEPARTMENTS,
+    { id: "med", built_in_key: "medical", name: "Medical", purpose: "", is_on: true, work_goes_to: null, sort_order: 9 },
+  ];
+  const at = (staff_id: string, department_id: string, valid_from: string, valid_to: string | null) => ({ ...PLACE, id: `${department_id}-${staff_id}-${valid_from}`, staff_id, department_id, valid_from, valid_to });
+
+  it("is Mrs Gupta's own places in the four, ended ones too, never one in Medical, and each person's kind of account", async () => {
+    const { staff } = await page({
+      "departments.select": { data: FOUR },
+      "department_members.select": {
+        data: [at("gupta", "fin", "2026-12-20", null), at("gupta", "off", "2026-06-01", "2026-12-18"), at("gupta", "med", "2026-06-01", null), at("dev", "med", "2026-06-01", null)],
+      },
+      "staff.select": {
+        data: [
+          { id: "gupta", full_name: "Mrs Gupta", email: null, role: "office", kind_id: "clerk", joined_on: null, left_on: null },
+          { id: "dev", full_name: "Mr Dev", email: null, role: "teacher", kind_id: "teacher", joined_on: null, left_on: null },
+        ],
+      },
+    });
+    expect(staff.map((s) => [s.name, s.role, s.operations])).toEqual([
+      ["Mr Dev", "teacher", []],
+      [
+        "Mrs Gupta",
+        "office",
+        [
+          { departmentId: "off", name: "Office", key: "office", from: "2026-06-01", to: "2026-12-18" },
+          { departmentId: "fin", name: "Finance", key: "finance", from: "2026-12-20", to: null },
+        ],
+      ],
+    ]);
+  });
+
+  it("says under the picker what to do about Mrs Gupta's place in the Office: end one that runs, remove one that has not begun, and start the day after one with a last day", () => {
+    const say = (from: string, to: string | null) => departmentsCopy().add.inAnother("Mrs Gupta", { name: "Office", key: "office", from, to }, "2026-12-22");
+    expect(say("2026-06-01", null)).toMatch(/End that place first, then put them in this one from the day after\.$/);
+    expect(say("2027-01-01", null)).toMatch(/^Mrs Gupta is to be in the Office from 1 January 2027, .* Remove that place first\.$/);
+    expect(say("2026-06-01", "2026-12-18")).toMatch(/^Mrs Gupta has a place in the Office up to 18 December 2026, .* Put them in this one from the day after\.$/);
+  });
+});

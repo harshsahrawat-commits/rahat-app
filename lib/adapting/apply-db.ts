@@ -41,6 +41,7 @@
  * NO MODEL. Plain code decides every row.
  */
 
+import { dayInWords } from "@/lib/school/dates";
 import { OFFICE_KEY, officeInWords } from "@/lib/school/departments";
 import { emptyDepartmentOf } from "@/lib/school/setup-errors";
 import type { PlanCase } from "@/app/team/[school]/plan/plan-view";
@@ -75,8 +76,12 @@ export const APPLY_DB_WORDS = {
   /** A person is in only one of the Office, Finance, HR and IT, a teacher in none and the admin in the Office alone (Harsh, 26 December 2026). */
   financeKind: (name: string, kind: "teacher" | "admin") =>
     `${name} is ${kind === "teacher" ? "a teacher, and a teacher" : "the admin, who"} is never in Finance. Name someone else in a new version of the plan.`,
-  financeOther: (name: string, department: string | null, key: string | null) => {
+  /** `begins` is the first day of a place that has not begun, which can only be removed. */
+  financeOther: (name: string, department: string | null, key: string | null, begins: string | null = null) => {
     const where = key === OFFICE_KEY ? officeInWords(department) : (department ?? "another department");
+    if (begins !== null) {
+      return `${name} is to be in ${where} from ${dayInWords(begins)}, and nobody is in ${where} and Finance at the same time. Remove that place in School set-up, or name someone else in a new version of the plan.`;
+    }
     return `${name} is in ${where}, and nobody is in ${where} and Finance at the same time. End that place in School set-up, or name someone else in a new version of the plan.`;
   },
   financeEmpty: (from: string) =>
@@ -330,7 +335,7 @@ export async function applyPlan(
           if (err.hint === "department_not_for_admin") throw new Refused(APPLY_DB_WORDS.financeKind(person.name, "admin"));
           if (err.hint !== "department_one_of_operations") throw e;
           const other = emptyDepartmentOf({ details: err.detail });
-          throw new Refused(APPLY_DB_WORDS.financeOther(person.name, other.department, other.key));
+          throw new Refused(APPLY_DB_WORDS.financeOther(person.name, other.department, other.key, other.from));
         }
         await record("department_members", row.id as string, `Put ${person.name} in Finance`, null, row);
       }

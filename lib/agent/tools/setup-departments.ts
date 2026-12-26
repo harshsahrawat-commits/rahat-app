@@ -465,7 +465,7 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
     does: "draft",
     description: [
       "Proposes, as a card, one of the Departments page's steps on who is in a work department: add puts a member of staff in it from a day (on; today when null); end ends their place on its last day (on); remove takes off a place put in by mistake that begins today or later; make_head names them its head from today (or from their place's first day, when later), one head at a time; end_head ends their headship; untick_access and tick_access, in Finance, Medical or Transport only, stop or start their place letting them see the department's records (salaries, children's health information, the buses with every child's stop) while they still get its work.",
-      "A department that is switched on always has someone in it who can sign in on every day ahead, so ending or removing the last such place is refused. Being in Finance lets a person see and record every employee's salary, and Medical every child's health information, unless unticked; everyone in the Office admits children and records a child leaving, with nothing to untick, so to stop someone end their place in it and, where their kind of account or an ability of their own gives it too, take it away on their Staff page from the day after. A person is in only one of the Office, Finance, HR and IT at a time, a teacher in none of them and the admin in the Office alone; anyone may be in any other department. Only a person put in from today or later, and an access tick, can be undone. It changes nothing until the admin presses Approve. Only for the school's admin.",
+      `A department that is switched on always has someone in it who can sign in on every day ahead, so ending or removing the last such place is refused. Being in Finance lets a person see and record every employee's salary, and Medical every child's health information, unless unticked; everyone in the Office admits children and records a child leaving, with nothing to untick, so to stop someone end their place in it. ${OFFICE_STOP_TOO} A person is in only one of the Office, Finance, HR and IT at a time, a teacher in none of them and the admin in the Office alone; anyone may be in any other department. Only a person put in from today or later, and an access tick, can be undone. It changes nothing until the admin presses Approve. Only for the school's admin.`,
     ].join(" "),
     input: z.object({
       do: z.enum(["add", "end", "remove", "make_head", "end_head", "untick_access", "tick_access"]),
@@ -494,7 +494,7 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
         const kind = keptOutByKind(found.role, d.builtInKey);
         if (kind !== null) return not(keptOutWords(kind), "Not in this one");
         const other = otherOperationsPlace(found.operations, { id: d.id, key: d.builtInKey }, when);
-        if (other !== null) return not(oneOperationsWords(found.name, other, other.from > today ? other.from : null), "In another already");
+        if (other !== null) return not(oneOperationsWords(found.name, other, other.from > today ? other.from : null, other.to), "In another already");
         const c = MemberAdd.safeParse({
           departmentId: d.id,
           department: d.name,

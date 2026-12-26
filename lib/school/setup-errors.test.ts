@@ -153,14 +153,18 @@ describe("setupErrorKind", () => {
     expect(DEPARTMENTS_MIGRATION).toContain("'department_id', v_dept.id, 'department', v_dept.name, 'key', v_dept.built_in_key, 'from', v_day)::text");
     expect(
       emptyDepartmentOf({ details: '{"key": "finance", "from": "2026-12-12", "department": "Finance", "department_id": "d1"}' }),
-    ).toEqual({ department: "Finance", key: "finance", from: "2026-12-12" });
+    ).toEqual({ department: "Finance", key: "finance", from: "2026-12-12", to: null });
+    // The last day of the place in the way, sent when someone is in another of the Office, Finance, HR and IT.
+    expect(emptyDepartmentOf({ details: '{"key": "office", "department": "Office", "to": "2026-12-31"}' })).toEqual({ department: "Office", key: "office", from: null, to: "2026-12-31" });
+    expect(emptyDepartmentOf({ details: '{"key": "office", "department": "Office", "to": "31 December"}' })).toMatchObject({ to: null });
     // A department the school made has no key of Rahat's.
     expect(emptyDepartmentOf({ details: '{"key": null, "from": "2026-12-12", "department": "Hostel"}' })).toEqual({
       department: "Hostel",
       key: null,
       from: "2026-12-12",
+      to: null,
     });
-    const nothing = { department: null, key: null, from: null };
+    const nothing = { department: null, key: null, from: null, to: null };
     expect(emptyDepartmentOf({ details: '{"department": " ", "from": "12 December"}' })).toEqual(nothing);
     for (const details of [undefined, null, "", "Failing row contains (…)", "[1]", "null"]) {
       expect(emptyDepartmentOf({ details }), String(details)).toEqual(nothing);

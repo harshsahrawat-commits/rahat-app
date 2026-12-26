@@ -86,7 +86,7 @@ import { groupIsMine } from "../lib/timetable/holder";
 import { groupsTaughtOn, type TaughtRow } from "../lib/school/new-in-my-classes";
 import { choicesFor, type CoverCandidate } from "../lib/timetable/suggest";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
-import { OPERATIONS_DEPARTMENTS, placeGives, type AccessPlace } from "../lib/school/departments";
+import { keptOutByKind, OPERATIONS_DEPARTMENTS, officeWorkEnded, otherOperationsPlace, placeGives, whyPlaceStaysEnded, type AccessPlace } from "../lib/school/departments";
 import { isLongLeave } from "../lib/leave/long-leave-plan";
 import { leaveTypeChoices } from "../lib/leave/view";
 import { refusalWords } from "../app/[school]/cover/refusals";
@@ -45130,6 +45130,80 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Mrs Gupta (office clerk) who moves from the Office to another department stops admitting children the day after her last one in the Office (20261226140000)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const gupta = await staffOf(OFF);
+        for (const key of ["finance", "hr", "it", "medical", "transport", "library", "sports", "exam_cell"]) {
+          await client.query("delete from department_members where staff_id = $1", [gupta]);
+          await inOffice(gupta, -5, -1);
+          await client.query(
+            `insert into department_members (school_id, department_id, staff_id, valid_from) select $1, id, $2, ${TODAY} from departments where school_id = $1 and built_in_key = $3`,
+            [S1, gupta, key],
+          );
+          await as(OFF);
+          expect(await codes(), key).not.toContain("pupils.admit");
+          expect(await admitted(), key).toEqual([]);
+          await as(null);
+        }
+      });
+    });
+
+    it("her Staff page and the Rahat bar say Mrs Gupta stopped admitting children exactly when the database no longer lets her admit every child (officeWorkEnded(), 20261226140000)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const gupta = await staffOf(OFF);
+        const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+        const all = await everyChild();
+        const kind = one(await client.query<{ builtInKey: string; codes: string[] }>('select k.built_in_key as "builtInKey", k.codes from staff st join staff_kinds k on k.id = st.kind_id where st.id = $1', [gupta]));
+        const primary = one(await client.query<{ c: string }>("select sec.class_level_id as c from enrollments e join sections sec on sec.id = e.section_id where e.student_id = $1 limit 1", [s.stuPriA])).c;
+        const given = (scope: string, from: number, to: number | null = null, give = true) =>
+          client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from, valid_to)
+             values ($1, $2, 'pupils.admit', $3, $4, $5, ${TODAY} + $6::integer, ${TODAY} + $7::integer)`,
+            [S1, gupta, give, scope, scope === "classes" ? [primary] : null, from, to],
+          );
+        const move = (key: string) =>
+          client.query(`insert into department_members (school_id, department_id, staff_id, valid_from) select $1, id, $2, ${TODAY} from departments where school_id = $1 and built_in_key = $3`, [S1, gupta, key]);
+        const cases: [string, boolean, () => Promise<unknown>][] = [
+          ["never in the Office", false, async () => undefined],
+          ["in the Office", false, () => inOffice(gupta, -5)],
+          ["on her last day there", false, () => inOffice(gupta, -5, 0)],
+          ["the day after it", true, () => inOffice(gupta, -5, -1)],
+          ["to begin there in three days", false, () => inOffice(gupta, 3)],
+          ["back there from three days on", true, async () => { await inOffice(gupta, -9, -5); await inOffice(gupta, 3); }],
+          ["back there today", false, async () => { await inOffice(gupta, -9, -5); await inOffice(gupta, 0); }],
+          ["moved to Finance", true, async () => { await inOffice(gupta, -9, -1); await move("finance"); }],
+          ["in Medical, never in the Office", false, () => move("medical")],
+          ["given it by name for the whole school", false, async () => { await inOffice(gupta, -5, -1); await given("school", 0); }],
+          ["given it until today", false, async () => { await inOffice(gupta, -5, -1); await given("school", -1, 0); }],
+          ["given it until yesterday", true, async () => { await inOffice(gupta, -5, -1); await given("school", -3, -1); }],
+          ["given it from tomorrow", true, async () => { await inOffice(gupta, -5, -1); await given("school", 1); }],
+          ["given it for one Class", true, async () => { await inOffice(gupta, -5, -1); await given("classes", 0); }],
+          ["taken away after it", true, async () => { await inOffice(gupta, -5, -1); await given("school", 0, null, false); }],
+        ];
+        for (const [name, stopped, arrange] of cases) {
+          await client.query("delete from department_members where staff_id = $1", [gupta]);
+          await client.query("delete from staff_abilities where staff_id = $1 and code = 'pupils.admit'", [gupta]);
+          await arrange();
+          const places = (
+            await client.query<{ key: string | null; from: string; to: string | null }>(
+              'select d.built_in_key as key, m.valid_from::text as "from", m.valid_to::text as "to" from department_members m join departments d on d.id = m.department_id where m.staff_id = $1',
+              [gupta],
+            )
+          ).rows;
+          const abilities = (
+            await client.query<{ code: string; given: boolean; scope: string; from: string; to: string | null }>('select code, given, scope, valid_from::text as "from", valid_to::text as "to" from staff_abilities where staff_id = $1', [gupta])
+          ).rows;
+          await as(OFF);
+          const everyone = JSON.stringify(await admitted()) === JSON.stringify(all);
+          await as(null);
+          expect(everyone, `${name}, the database`).toBe(!stopped);
+          expect(officeWorkEnded({ kind, left: false }, abilities, places, today) !== null, `${name}, the screens`).toBe(stopped);
+        }
+      });
+    });
+
     it("a clerk whose place in another department ended keeps what her kind of account gives, and the admin whose place in the Office ended may still admit children (20261226140000)", async () => {
       await inTx(async (as) => {
         await as(null);
@@ -45230,7 +45304,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const office = await put("office", gupta, 0, 5);
         const finance = await put("finance", gupta, 6);
         const err = (await attempt(PUT, [S1, await dept("hr"), gupta, 2, 3])) as (PgError & { detail?: string }) | null;
-        expect(JSON.parse(err?.detail ?? "{}")).toEqual({ department: "Office", key: "office" });
+        // With its last day, so the words can say she may begin the day after it (part 70's review of #1918).
+        const day = async (n: number) => one(await client.query<{ d: string }>(`select (${TODAY} + $1::integer)::text as d`, [n])).d;
+        expect(JSON.parse(err?.detail ?? "{}")).toEqual({ department: "Office", key: "office", to: await day(5) });
         expect(await hintFrom("update department_members set valid_to = null where id = $1", [office])).toBe("department_one_of_operations");
         expect(await hintFrom(`update department_members set valid_from = ${TODAY} + 5 where id = $1`, [finance])).toBe("department_one_of_operations");
         expect(await hintFrom(`update department_members set valid_to = ${TODAY} + 4 where id = $1`, [office])).toBe("no error");
@@ -45256,6 +45332,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         for (const key of OPERATIONS_DEPARTMENTS) {
           expect(await refused(key, rao), key).toBe("department_not_for_teacher");
           expect(await refused(key, rao, 5), key).toBe("department_not_for_teacher");
+          // Today is a day he teaches, so a place that ends today is refused as well.
+          expect(await refused(key, rao, 0, 0), key).toBe("department_not_for_teacher");
+          expect(await refused(key, rao, -5, 0), key).toBe("department_not_for_teacher");
           // Days wholly past say nothing about someone who teaches today.
           expect(await refused(key, rao, -5, -1), key).toBe("no error");
           await clear(rao);
@@ -45368,6 +45447,110 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await setKind(gupta, "teacher")).toBe("staff_in_operations_department");
         await client.query("delete from department_members where staff_id = $1 and department_id = $2", [gupta, await dept("finance")]);
         expect(await setKind(gupta, "teacher")).toBe("no error");
+      });
+    });
+
+    it("a place in the Office that ended, or that is open, is named with its last day or without one", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const gupta = await staffOf(OFF);
+        const detail = async (from: number) => JSON.parse(((await attempt(PUT, [S1, await dept("finance"), gupta, from, null])) as (PgError & { detail?: string }) | null)?.detail ?? "{}");
+        await clear(gupta);
+        await put("office", gupta, -20, -4);
+        const last = one(await client.query<{ d: string }>(`select (${TODAY} - 4)::text as d`)).d;
+        expect(await detail(-6)).toEqual({ department: "Office", key: "office", to: last });
+        await clear(gupta);
+        await put("office", gupta, -20);
+        expect(await detail(0)).toEqual({ department: "Office", key: "office" });
+      });
+    });
+
+    it("the Departments page and the Rahat bar offer to put a person in a department from a day exactly when the database takes them (keptOutByKind(), otherOperationsPlace())", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const people = { clerk: await staffOf(OFF), teacher: await staffOf(TPRI), admin: await staffOf(ADM) };
+        const all = [...OPERATIONS_DEPARTMENTS, ...OTHERS];
+        const ids = new Map<string, string>();
+        for (const key of all) ids.set(key, await dept(key));
+        const day = async (n: number) => one(await client.query<{ d: string }>(`select (${TODAY} + $1::integer)::text as d`, [n])).d;
+        const days = new Map<number, string>();
+        for (const n of [-8, -4, -3, 0, 6, 7]) days.set(n, await day(n));
+        // The place each already has: none, one that ended, one that runs, one with a last day, one that has not begun.
+        const HELD: [string, number, number | null][] = [["office", -20, -4], ["office", -20, null], ["finance", -20, 6], ["it", 7, null], ["medical", -20, null]];
+        const saw = new Set<string>();
+        for (const [who, staff] of Object.entries(people)) {
+          const role = one(await client.query<{ r: string }>("select role as r from staff where id = $1", [staff])).r;
+          for (const held of [null, ...HELD]) {
+            await clear(staff);
+            if (held && keptOutByKind(role, held[0]) !== null) continue;
+            if (held) await put(held[0], staff, held[1], held[2]);
+            const operations = (
+              await client.query<{ departmentId: string; name: string; key: string; from: string; to: string | null }>(
+                `select d.id as "departmentId", d.name, d.built_in_key as key, m.valid_from::text as "from", m.valid_to::text as "to"
+                   from department_members m join departments d on d.id = m.department_id
+                  where m.staff_id = $1 and is_operations_department(d.built_in_key) order by d.sort_order, m.valid_from`,
+                [staff],
+              )
+            ).rows;
+            for (const key of all.filter((k) => k !== held?.[0])) {
+              for (const [n, from] of days) {
+                const kind = keptOutByKind(role, key);
+                const other = kind === null ? otherOperationsPlace(operations, { id: ids.get(key)!, key }, from) : null;
+                const screens = kind !== null ? `department_not_for_${kind}` : other !== null ? "department_one_of_operations" : "no error";
+                saw.add(screens);
+                expect(await refused(key, staff, n), `${who}, ${held?.join(" ") ?? "in none"}, ${key} from ${n}`).toBe(screens);
+                await client.query("delete from department_members where staff_id = $1 and department_id = $2", [staff, ids.get(key)]);
+              }
+            }
+          }
+        }
+        expect([...saw].sort()).toEqual(["department_not_for_admin", "department_not_for_teacher", "department_one_of_operations", "no error"]);
+      });
+    }, testLimit(60_000));
+
+    it("the Staff page says why a place stayed ended once a last day is cleared as the database decided it (whyPlaceStaysEnded())", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const gupta = await staffOf(OFF);
+        const lastDay = (on: string | null) => client.query(`update staff set left_on = ${on ?? "null"} where id = $1`, [gupta]);
+        const back = one(await client.query<{ d: string }>(`select (${TODAY} - 4)::text as d`)).d;
+        const cases: [string, string, string, () => Promise<unknown>, object][] = [
+          ["finance", "nothing since", "back", async () => undefined, {}],
+          ["finance", "in the Office since", "taken", () => put("office", gupta, 0), { inOther: "the Office" }],
+          ["finance", "to begin in HR", "taken", () => put("hr", gupta, 9), { inOther: "HR" }],
+          ["finance", "in the Office until her last day", "back", () => put("office", gupta, -100, -5), {}],
+          ["finance", "in the Office for one day after it", "taken", () => put("office", gupta, -4, -4), { inOther: "the Office" }],
+          ["finance", "in Medical since", "back", () => put("medical", gupta, 0), {}],
+          ["medical", "in the Office since", "back", () => put("office", gupta, 0), {}],
+          ["finance", "back in Finance by hand", "taken", () => put("finance", gupta, 0), {}],
+          ["finance", "a teacher since", "taken", () => setKind(gupta, "teacher"), { keptOut: "teacher" }],
+          ["finance", "the admin since", "taken", () => setKind(gupta, "admin"), { keptOut: "admin" }],
+          ["office", "the admin since", "back", () => setKind(gupta, "admin"), {}],
+          ["medical", "a teacher since", "back", () => setKind(gupta, "teacher"), {}],
+        ];
+        for (const [key, since, change, arrange, why] of cases) {
+          const name = `${key}, ${since}`;
+          await client.query("savepoint each_case");
+          await clear(gupta);
+          const old = await put(key, gupta, -60);
+          await lastDay(`${TODAY} - 5`);
+          // She is asked back: her last day is cleared once the rest has happened, as it is when a colleague keeps her work.
+          await client.query("alter table department_members disable trigger department_members_guard");
+          await arrange();
+          await client.query("alter table department_members enable trigger department_members_guard");
+          await lastDay(null);
+          const end = one(await client.query<{ c: string }>("select last_change as c from staff_leaving_ends where staff_id = $1 and row_id = $2", [gupta, old]));
+          expect(end.c, name).toBe(change);
+          const role = one(await client.query<{ r: string }>("select role as r from staff where id = $1", [gupta])).r;
+          const places = (
+            await client.query<{ id: string; departmentId: string; name: string; key: string | null; to: string | null }>(
+              'select m.id, d.id as "departmentId", d.name, d.built_in_key as key, m.valid_to::text as "to" from department_members m join departments d on d.id = m.department_id where m.staff_id = $1',
+              [gupta],
+            )
+          ).rows;
+          expect(whyPlaceStaysEnded(role, places, { id: old, departmentId: await dept(key), key, back }), name).toEqual(why);
+          await client.query("rollback to savepoint each_case");
+        }
       });
     });
 

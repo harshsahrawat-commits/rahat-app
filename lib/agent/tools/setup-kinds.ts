@@ -36,10 +36,10 @@ import {
   departmentAccess,
   OFFICE_KEY,
   officeAdmitsWords,
-  officeEndedOn,
   officeEndedWords,
   officeEndsWords,
   officeOutweighsWords,
+  officeWorkEnded,
   officeInWords,
   placeGives,
   placeGivesOnOrAfter,
@@ -329,10 +329,8 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
         // A take-away of "admit children" does nothing while a place in the Office gives it.
         const office = usesPlaces ? inDepartments.find((d) => d.staffId === p.id && d.key === OFFICE_KEY && placeGives(d, "pupils.admit", ctx.today)) : undefined;
         // What their kind stopped giving them when their place in the Office ended (my_staffing(), 20261226140000).
-        const admits = departmentAccess(OFFICE_KEY)!;
         const theirPlaces = inDepartments.filter((d) => d.staffId === p.id);
-        const ended =
-          usesPlaces && k?.codes.includes(admits) && !now.some((x) => x.code === admits && x.given && x.from <= ctx.today) ? officeEndedOn(theirPlaces, ctx.today) : null;
+        const ended = usesPlaces ? officeWorkEnded({ kind: k, left: p.left }, theirs, theirPlaces, ctx.today) : null;
         const endedIn = theirPlaces.find((d) => d.key === OFFICE_KEY)?.department ?? "";
         return {
           output: {
@@ -544,7 +542,8 @@ export function setupKindTools(ctx: StaffToolContext, reads: SetupKindReads = RE
       const given = a.do === "give";
       // The Office's work ends with the place, whatever their kind gives (my_staffing(), 20261226140000), so from then it
       // can be given to them by name, and there is nothing of their kind's to take away. A day before today is asked about today: the place may have ended since.
-      const officeEnded = code === departmentAccess(OFFICE_KEY) && k?.codes.includes(code) ? officeEndedOn(inDepartments.filter((d) => d.staffId === p.id), day > ctx.today ? day : ctx.today) : null;
+      // What was given to them by name is weighed below (own), so none of it is passed here.
+      const officeEnded = code === departmentAccess(OFFICE_KEY) ? officeWorkEnded({ kind: k, left: false }, [], inDepartments.filter((d) => d.staffId === p.id), day > ctx.today ? day : ctx.today) : null;
       const kindGives = k !== null && k.codes.includes(code) && officeEnded === null;
       // A place in Finance, Medical or Transport gives its access for the whole school, as a kind would, and a take-away wins over it
       // from its first day, so a place that begins after that day counts too (#967).

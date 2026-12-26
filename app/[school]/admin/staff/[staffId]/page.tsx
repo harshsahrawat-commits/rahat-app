@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { permission, permissionSentence, PERMISSIONS } from "@/lib/permissions/catalogue";
 import { dayInWords } from "@/lib/school/dates";
-import { departmentAccess, OFFICE_KEY, officeEndedOn, officeOutweighing } from "@/lib/school/departments";
+import { OFFICE_KEY, officeOutweighing, officeWorkEnded } from "@/lib/school/departments";
 import { isUuid } from "@/lib/school/sessions";
 import { schoolBySlug } from "@/lib/supabase/access";
 import { createClient } from "@/lib/supabase/server";
@@ -177,13 +177,13 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
     return office === null ? undefined : copy.abilities.outweighed(office);
   };
   // Their kind gives "admit children", and stopped giving it to them when their place in the Office ended; nothing to
-  // say once the admin has given it to them by name.
-  const admits = departmentAccess(OFFICE_KEY)!;
-  const byName = (readData(abilitiesRes) ?? []).some((a) => a.code === admits && a.given && a.valid_from <= today && (a.valid_to === null || a.valid_to >= today));
-  const officeEnded =
-    kind !== null && kind.built_in_key !== "admin" && kind.codes.includes(admits) && !byName
-      ? officeEndedOn(officePlaces.map((m) => ({ key: m.departments.built_in_key, from: m.valid_from, to: m.valid_to })), today)
-      : null;
+  // say of someone who has left, or once the admin has given it to them by name for the whole school.
+  const officeEnded = officeWorkEnded(
+    { kind: kind && { builtInKey: kind.built_in_key, codes: kind.codes }, left: person.left_on !== null && person.left_on < today },
+    (readData(abilitiesRes) ?? []).map((a) => ({ code: a.code, given: a.given, scope: a.scope, from: a.valid_from, to: a.valid_to })),
+    officePlaces.map((m) => ({ key: m.departments.built_in_key, from: m.valid_from, to: m.valid_to })),
+    today,
+  );
   const abilities: AbilityView[] = (readData(abilitiesRes) ?? []).map((a) => ({
     id: a.id,
     what: sentence(a.code),

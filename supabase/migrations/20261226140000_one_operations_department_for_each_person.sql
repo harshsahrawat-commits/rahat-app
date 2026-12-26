@@ -54,6 +54,7 @@ declare
   v_other text;
   v_other_key text;
   v_other_from date;
+  v_other_to date;
   v_gained datemultirange;
 begin
   if tg_op = 'UPDATE' and (new.department_id is distinct from old.department_id
@@ -112,7 +113,7 @@ begin
       if tg_op = 'UPDATE' then
         v_gained := v_gained - datemultirange(daterange(old.valid_from, old.valid_to, '[]'));
       end if;
-      select d.name, d.built_in_key, m.valid_from into v_other, v_other_key, v_other_from
+      select d.name, d.built_in_key, m.valid_from, m.valid_to into v_other, v_other_key, v_other_from, v_other_to
       from public.department_members m
       join public.departments d on d.id = m.department_id
       where m.staff_id = new.staff_id and m.school_id = new.school_id and m.department_id <> new.department_id
@@ -124,7 +125,9 @@ begin
           using errcode = 'check_violation', hint = 'department_one_of_operations',
                 detail = json_strip_nulls(json_build_object('department', v_other, 'key', v_other_key,
                   -- Only one that has not begun, which can be removed and not ended.
-                  'from', case when v_other_from > (now() at time zone 'Asia/Kolkata')::date then v_other_from end))::text;
+                  'from', case when v_other_from > (now() at time zone 'Asia/Kolkata')::date then v_other_from end,
+                  -- One with a last day, past or to come, needs no ending: this place begins the day after it.
+                  'to', v_other_to))::text;
       end if;
     end if;
   end if;

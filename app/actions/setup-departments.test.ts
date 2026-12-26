@@ -245,6 +245,12 @@ describe("who is in a department", () => {
       error: "They are to be in the Office from 1 December 2026, and a person is in only one of the Office, Finance, HR and IT at a time. Remove that place first.",
       field: "staff",
     });
+    // One that ended already, met by a first day typed before that, or that has a last day to come: nothing to end.
+    expect(await add("department_one_of_operations", '{"key": "office", "department": "Office", "to": "2026-11-20"}')).toEqual({
+      ok: false,
+      error: "They have a place in the Office up to 20 November 2026, and a person is in only one of the Office, Finance, HR and IT at a time. Put them in this one from the day after.",
+      field: "staff",
+    });
   });
 
   it("ends a place on its last day, never before it began, and says which day would be left with nobody", async () => {

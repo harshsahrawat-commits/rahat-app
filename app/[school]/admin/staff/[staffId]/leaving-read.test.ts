@@ -335,6 +335,14 @@ describe("why an old place in a department stays ended after a last day is clear
   const DEPARTMENTS = { office: { name: "Office", built_in_key: "office" }, finance: { name: "Finance", built_in_key: "finance" }, medical: { name: "Medical", built_in_key: "medical" } };
   type Key = keyof typeof DEPARTMENTS;
   const place = (id: string, key: Key, valid_from: string, valid_to: string | null) => ({ id, department_id: key, valid_from, valid_to, departments: DEPARTMENTS[key] });
+  /** Another person's place and another school's, which an unfiltered read would bring in too. */
+  const NOT_HERS = [
+    { ...place("rao", "office", "2026-04-01", null), staff_id: "rao", school_id: SCHOOL },
+    { ...place("elsewhere", "office", "2026-04-01", null), staff_id: "gupta", school_id: "another-school" },
+  ];
+  const asked = (rows: Record<string, unknown>[]) => (chain: { method: string; args: unknown[] }[]) => ({
+    data: rows.filter((r) => chain.every((c) => (c.method === "eq" ? r[c.args[0] as string] === c.args[1] : c.method === "in" ? (c.args[1] as unknown[]).includes(r[c.args[0] as string]) : true))),
+  });
   const readBack = (role: string, places: ReturnType<typeof place>[], removed: { key: Key; from: string } | null = null) =>
     readGivenBack(
       createMockSupabase({
@@ -352,7 +360,7 @@ describe("why an old place in a department stays ended after a last day is clear
             ],
             error: null,
           },
-          "department_members.select": { data: places },
+          "department_members.select": asked([...NOT_HERS, ...places.map((p) => ({ ...p, staff_id: "gupta", school_id: SCHOOL }))]),
           "departments.select": { data: removed ? [{ id: removed.key, ...DEPARTMENTS[removed.key] }] : [] },
           "staff.select": { data: { role } },
         },
@@ -374,6 +382,10 @@ describe("why an old place in a department stays ended after a last day is clear
   it("keeps saying she was put back in Finance by hand when she was, and never blames Medical or a place in the Office that had ended", async () => {
     expect(await readBack("office", [old, place("again", "finance", "2026-12-15", null), place("medical", "medical", "2026-04-01", null)])).toEqual([said]);
     expect(await readBack("office", [old, place("past", "office", "2025-04-01", "2026-03-31")])).toEqual([said]);
+  });
+
+  it("blames neither Medical, nor somebody else's place in the Office, nor one at another school", async () => {
+    expect(await readBack("office", [old, place("medical", "medical", "2026-04-01", null)])).toEqual([said]);
   });
 
   it("says so too of a place that was to begin after her last day, which the last day had taken away", async () => {

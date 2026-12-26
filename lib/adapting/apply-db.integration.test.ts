@@ -12,6 +12,7 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { planBody, planNow } from "@/app/team/[school]/plan/plan-view";
+import { dayInWords } from "@/lib/school/dates";
 import { testLimit } from "@/lib/test-time";
 import { createSchool, parseCreateArgs } from "@/scripts/school-import/school-create.mjs";
 import { importPackage } from "@/scripts/school-import/school-import.mjs";
@@ -368,6 +369,27 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
     const other = await applyPlan(db, SLUG, TODAY);
     expect(other).toEqual({ ok: false, why: APPLY_DB_WORDS.financeOther("Kiran Das Mini", "Office", "office") });
     expect(other).toMatchObject({ why: "Kiran Das Mini is in the Office, and nobody is in the Office and Finance at the same time. End that place in School set-up, or name someone else in a new version of the plan." });
+    // A place there that has not begun can only be removed, since its last day can't be before its first.
+    const from = (day: string) =>
+      db.query(
+        `update public.department_members m set valid_from = $2 from public.departments d, public.staff st
+          where d.id = m.department_id and d.school_id = $1 and d.built_in_key = 'office' and st.id = m.staff_id and st.full_name = 'Kiran Das Mini'`,
+        [schoolId, day],
+      );
+    const began = (
+      await one(
+        `select m.valid_from::text as d from public.department_members m join public.departments d on d.id = m.department_id join public.staff st on st.id = m.staff_id
+          where d.school_id = $1 and d.built_in_key = 'office' and st.full_name = 'Kiran Das Mini'`,
+        [schoolId],
+      )
+    ).d as string;
+    const next = (await one("select ((now() at time zone 'Asia/Kolkata')::date + 30)::text as d", [])).d as string;
+    await from(next);
+    expect(await applyPlan(db, SLUG, TODAY)).toEqual({
+      ok: false,
+      why: `Kiran Das Mini is to be in the Office from ${dayInWords(next)}, and nobody is in the Office and Finance at the same time. Remove that place in School set-up, or name someone else in a new version of the plan.`,
+    });
+    await from(began);
     await officePlace("2026-10-31");
 
     await db.query("insert into public.staff (school_id, role, full_name) values ($1, 'teacher', 'Kiran Das Mini')", [schoolId]);

@@ -73,10 +73,11 @@ migration `20261226140000_one_operations_department_for_each_person.sql`; the
 coordinator's reading, 26 December 2026, of Harsh's rule that admissions come
 with being in the Office). It gives nothing before the joining day either
 (#1580, migration `20261225020000`, which goes live first). The admin takes no second step. Three people keep
-it: whoever the admin gave "admit children" as an ability of their own, the
-admin, and someone whose kind ticks it and who was never in the Office. Her
+it: whoever the admin gave "admit children" as an ability of their own (where
+it was given: for one Class, in that Class alone), the admin, and someone whose kind ticks it and who was never in the Office. Her
 Staff page and the Rahat bar say since when it stopped, and how to give it
-back (`officeEndedOn()`, `officeEndedWords()`); ending a place in the Office
+back, unless she has left the school or was given it for the whole school
+(`officeWorkEnded()`, `officeEndedWords()`); ending a place in the Office
 says it beforehand.
 
 **The admin is asked only when nobody else in the Office can act** (#1826).
@@ -356,9 +357,8 @@ that what it will let them see), and each member's row there has the box that
 unticks it for them (D5, below). The
 Office's card adds "Everyone in the Office can admit children, record a child
 leaving and do the rest of the office's work for every child. To stop someone,
-end their place in it. If their kind of account or an ability of their own gives
-it too, also take it away on their Staff page, from the day after their place
-ends.", and its rows have no box. A take-away recorded earlier stays on the
+end their place in it. If you also gave them "admit children" as an ability of
+their own, end that on their Staff page too.", and its rows have no box. A take-away recorded earlier stays on the
 person's Staff page, marked "no effect while they are in the Office".
 
 ### The heads-up when one is down to one person

@@ -13,10 +13,10 @@
  */
 
 import { dayInIndia } from "@/lib/attendance-rules/section";
-import { todayInIndia } from "@/lib/attendance/register";
+import { addDays, todayInIndia } from "@/lib/attendance/register";
 import { LOOSE_ORDER, type LooseEnd } from "@/lib/leaving/day-after-card";
 import { filesPassed, partChoices, workingFiles, type WorkingFilesView } from "@/lib/leaving/working-files";
-import { isOperationsDepartment, keptOutByKind, OFFICE_KEY, officeInWords } from "@/lib/school/departments";
+import { whyPlaceStaysEnded } from "@/lib/school/departments";
 import { LEAVING_LIST_WORDS, type BackItem, type StandItem } from "@/lib/school/leaving-stands";
 import type { createClient } from "@/lib/supabase/server";
 import { isCrewJob } from "@/lib/transport/form";
@@ -295,12 +295,7 @@ export async function readGivenBack(
   });
 }
 
-/**
- * Why a department place stayed ended, asked in the order the database asks
- * (department_members_guard()): nothing to add when they are in that
- * department again, put back by hand; else their kind of account; else the
- * other of the Office, Finance, HR and IT they have a place in.
- */
+/** Reads what says why a department place of this person stayed ended (whyPlaceStaysEnded()): their kind of account and the places they have now. */
 async function readPlacesNow(supabase: ServerSupabase, schoolId: string, staffId: string) {
   const [person, held, all] = await Promise.all([
     supabase.from("staff").select("role").eq("school_id", schoolId).eq("id", staffId).maybeSingle(),
@@ -308,21 +303,14 @@ async function readPlacesNow(supabase: ServerSupabase, schoolId: string, staffId
     supabase.from("departments").select("id, built_in_key").eq("school_id", schoolId),
   ]);
   const role = readData(person)?.role ?? null;
-  const places = readData(held) ?? [];
+  const places = (readData(held) ?? []).map((p) => ({ id: p.id, departmentId: p.department_id, name: p.departments?.name ?? null, key: p.departments?.built_in_key ?? null, to: p.valid_to }));
   const keys = new Map((readData(all) ?? []).map((d) => [d.id, d.built_in_key] as const));
   return (row: string, endedTo: string, removed?: { department_id?: string; valid_from?: string }): Pick<BackItem, "keptOut" | "inOther"> => {
     const place = places.find((p) => p.id === row);
-    const department = place?.department_id ?? removed?.department_id;
-    const key = place?.departments?.built_in_key ?? (department ? keys.get(department) : null) ?? null;
-    // On a day it would have come back for: after the day it was brought to, or from the first day of one removed whole.
-    const after = (to: string | null) => to === null || (removed?.valid_from ? to >= removed.valid_from : to > endedTo);
-    const others = places.filter((p) => p.id !== row && after(p.valid_to));
-    if (others.some((p) => p.department_id === department)) return {};
-    const kind = keptOutByKind(role, key);
-    if (kind !== null) return { keptOut: kind };
-    const other = isOperationsDepartment(key) ? others.find((p) => isOperationsDepartment(p.departments?.built_in_key)) : undefined;
-    if (!other) return {};
-    return { inOther: other.departments?.built_in_key === OFFICE_KEY ? officeInWords(other.departments.name) : (other.departments?.name ?? "another department") };
+    const departmentId = place?.departmentId ?? removed?.department_id ?? null;
+    const key = place?.key ?? (departmentId ? keys.get(departmentId) : null) ?? null;
+    // It would have come back for the day after the day it was brought to, or from the first day of one removed whole.
+    return whyPlaceStaysEnded(role, places, { id: row, departmentId, key, back: removed?.valid_from ?? addDays(endedTo, 1) });
   };
 }
 

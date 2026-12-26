@@ -101,13 +101,36 @@ export function keptOutByKind(role: string | null | undefined, key: string | nul
   return role === "admin" && key !== OFFICE_KEY ? "admin" : null;
 }
 
-/** Someone's place in an operations department, running today or beginning later. */
+/** Someone's place in an operations department, whether it has ended, runs today or begins later. */
 export type OperationsPlace = { departmentId: string; name: string; key: string; from: string; to: string | null };
 
 /** The other operations department someone is in on a day or after it, which keeps them out of this one from that day; null when none does. */
 export function otherOperationsPlace(places: readonly OperationsPlace[], department: { id: string; key: string | null }, from: string): OperationsPlace | null {
   if (!isOperationsDepartment(department.key)) return null;
   return places.find((p) => p.departmentId !== department.id && (p.to === null || p.to >= from)) ?? null;
+}
+
+/**
+ * Why a place in a department stayed ended when a last day was cleared or
+ * moved later, asked in the order the database asks
+ * (department_members_guard()): nothing to add when the person is in that
+ * department again, put back by hand; else their kind of account; else the
+ * other of the Office, Finance, HR and IT they have a place in. `places` are
+ * the person's own at the school; `ended.back` is the first day the place
+ * would have come back for.
+ */
+export function whyPlaceStaysEnded(
+  role: string | null,
+  places: readonly { id: string; departmentId: string; name: string | null; key: string | null; to: string | null }[],
+  ended: { id: string; departmentId: string | null; key: string | null; back: string },
+): { keptOut?: "teacher" | "admin"; inOther?: string } {
+  const others = places.filter((p) => p.id !== ended.id && (p.to === null || p.to >= ended.back));
+  if (others.some((p) => p.departmentId === ended.departmentId)) return {};
+  const kind = keptOutByKind(role, ended.key);
+  if (kind !== null) return { keptOut: kind };
+  const other = isOperationsDepartment(ended.key) ? others.find((p) => isOperationsDepartment(p.key)) : undefined;
+  if (!other) return {};
+  return { inOther: other.key === OFFICE_KEY ? officeInWords(other.name) : (other.name ?? "another department") };
 }
 
 /** The rule in a sentence's own words, as every refusal of it says it. */
@@ -122,13 +145,17 @@ export const KEPT_OUT: Readonly<Record<"teacher" | "admin", string>> = {
  * Why someone in one operations department can't be in another, and what lets
  * them: on the Departments page and by the Rahat bar. `begins` is the first
  * day (YYYY-MM-DD) of a place that has not begun, which can only be removed,
- * since its last day can't be before its first.
+ * since its last day can't be before its first; `until` is the last day of
+ * one that has it already, past or to come, so there is nothing to end.
  */
-export function oneOperationsWords(person: string, other: { name: string | null; key: string | null }, begins: string | null = null): string {
+export function oneOperationsWords(person: string, other: { name: string | null; key: string | null }, begins: string | null = null, until: string | null = null): string {
   const where = other.key === OFFICE_KEY ? officeInWords(other.name) : (other.name ?? "another of the school's operations departments");
   const day = begins === null ? null : dayInWords(begins);
   if (day !== null) {
     return `${person} ${person === "They" ? "are" : "is"} to be in ${where} from ${day}, and ${ONE_AT_A_TIME}. Remove that place first.`;
+  }
+  if (until !== null) {
+    return `${person} ${person === "They" ? "have" : "has"} a place in ${where} up to ${dayInWords(until)}, and ${ONE_AT_A_TIME}. Put them in this one from the day after.`;
   }
   return `${person} ${person === "They" ? "are" : "is"} in ${where}, and ${ONE_AT_A_TIME}. End that place first, then put them in this one from the day after.`;
 }
@@ -224,9 +251,29 @@ export function officeEndedOn(places: readonly OfficePlaceDays[], day: string): 
   return office.reduce<string | null>((last, p) => (p.to !== null && (last === null || p.to > last) ? p.to : last), null);
 }
 
+/**
+ * The same day for one person, or null when there is nothing to say about
+ * it: their kind never gave "admit children" or it is the admin's (who may
+ * always), they have left the school, or the admin gave it to them by name
+ * for the whole school, in force that day. Given for some Classes or one
+ * Section only, they stopped admitting everyone else, so it is said. Their
+ * Staff page and the Rahat bar both ask this.
+ */
+export function officeWorkEnded(
+  person: { kind: { builtInKey: string | null; codes: readonly string[] } | null; left: boolean },
+  abilities: readonly { code: string; given: boolean; scope: string; from: string; to: string | null }[],
+  places: readonly OfficePlaceDays[],
+  day: string,
+): string | null {
+  const admits = DEPARTMENT_ACCESS.office!;
+  if (person.left || person.kind === null || person.kind.builtInKey === "admin" || !person.kind.codes.includes(admits)) return null;
+  if (abilities.some((a) => a.code === admits && a.given && a.scope === "school" && a.from <= day && (a.to === null || a.to >= day))) return null;
+  return officeEndedOn(places, day);
+}
+
 /** Said of someone whose kind of account stopped giving "admit children" when their place in the Office ended: on their Staff page and by the Rahat bar. `day` is that last day in words. */
 export function officeEndedWords(person: string, office: string, day: string): string {
-  return `${person}'s place in ${officeInWords(office)} ended on ${day}, so their kind of account no longer lets them admit children or record a child leaving. If they still should, give them "admit children" as an ability of their own, or put them back in ${officeInWords(office)}.`;
+  return `${person}'s place in ${officeInWords(office)} ended on ${day}, so their kind of account no longer lets them admit children or record a child leaving. If they still should, give them "admit children" for the whole school as an ability of their own, or put them back in ${officeInWords(office)}.`;
 }
 
 /** The same of a place that has not ended yet but has a last day: said by the Rahat bar of a day after it. */
