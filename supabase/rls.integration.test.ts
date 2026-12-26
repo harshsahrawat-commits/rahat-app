@@ -66402,8 +66402,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         let second: Client;
         let watch: Client;
         let lastEvent = "0";
+        let lastOpenDay = "";
         beforeEach(async () => {
           lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+          lastOpenDay = one(
+            await client.query<{ d: string }>("select least((now() at time zone 'Asia/Kolkata')::date, a.ends_on)::text as d from academic_sessions a join schools sch on sch.current_session_id = a.id where sch.id = $1", [S1]),
+          ).d;
           names.first = await makeGroup("house", `Udaigiri ${randomUUID().slice(0, 8)}`, "green");
           names.second = await makeGroup("house", `Nilgiri ${randomUUID().slice(0, 8)}`, "blue");
           [first, second, watch] = [0, 1, 2].map(() => new Client({ connectionString: DB_URL })) as [Client, Client, Client];
@@ -66427,7 +66431,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await c.query("set local role authenticated");
           await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: ADM, role: "authenticated" })]);
         };
-        const save = async (c: Client, house: string, key: string) => c.query<{ n: number }>(GIVE, [S1, list([[house, 20]]), key, "Inter-house quiz", null]);
+        // The made-up year is stretched only inside a transaction that rolls back (yearReachesAhead()), and these saves
+        // are kept: from the day after the year ends, they are for its last day.
+        const save = async (c: Client, house: string, key: string) => c.query<{ n: number }>(GIVE, [S1, list([[house, 20]]), key, "Inter-house quiz", lastOpenDay]);
         /** The second call, once it is seen waiting for the first one's transaction; what it answered, or its hint. */
         const waitsThen = async (call: () => Promise<{ rows: { n: number }[] }>, letGo: () => Promise<unknown>) => {
           const pid = one(await second.query<{ pid: number }>("select pg_backend_pid() as pid")).pid;
