@@ -21,7 +21,7 @@ import type { StaffNoticeRow } from "@/lib/notices/staff-items";
 import { classesWords } from "../../classes/copy";
 import { seesClasses } from "../../classes/read";
 import { readSectionLabel } from "../../marks/results";
-import { readNotice, readWaitingFamilies } from "../read";
+import { mayWriteAgain, readNotice, readWaitingFamilies } from "../read";
 import { staffNotices } from "../received";
 import WaitingFamilies from "../WaitingFamilies";
 import NoticeConsents from "./NoticeConsents";
@@ -140,6 +140,8 @@ export default async function NoticePage({
     // The waiting families whose form signed on paper this person may record here (should-have a80).
     familyItem ? paperFormFamilies(actor.supabase, [n.id]) : Promise.resolve(new Map<string, PaperFamilies>()),
   ]);
+  // "Withdraw & edit" only while the corrected notice could be sent (#1683).
+  const rewritable = n.mine && !n.takenOver && !n.withdrawnAt && (await mayWriteAgain(actor, n));
   const reachable = onRahatCount(waiting);
   // The sender's one nudge, on a notice with a deadline not yet done by everyone (R10).
   const remindable = remindableCount({ ...n, familiesOnRahat: reachable });
@@ -240,7 +242,7 @@ export default async function NoticePage({
           {offersClose(n.mayClose, waiting.length) ? <CloseNotice school={school} noticeId={n.id} left={waiting.length} /> : null}
           {reached?.for_me ? <DoneOrCopy school={school} schoolId={actor.schoolId} row={reached} copy={copy} terms={terms} myCopy={myCopy} /> : null}
           {reached && offersReply(reached) ? <ReplyToSender school={school} row={reached} /> : null}
-          {n.mine && !n.withdrawnAt ? <WithdrawNotice school={school} noticeId={n.id} terms={terms} takenOver={n.takenOver} /> : null}
+          {n.mine && !n.withdrawnAt ? <WithdrawNotice school={school} noticeId={n.id} terms={terms} takenOver={n.takenOver} rewritable={rewritable} /> : null}
         </aside>
       </div>
     </section>

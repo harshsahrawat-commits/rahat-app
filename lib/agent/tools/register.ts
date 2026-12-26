@@ -299,13 +299,88 @@ const numbersSaid = (words: string) =>
 /** The words that can name a child: a lone letter says nothing, since the "a" of "A-101" is also the "A" of "4-A". */
 const namingWords = (s: string) => tokens(s).filter((w) => w.length > 1 || /\p{N}/u.test(w));
 
+/** The words of an attendance sentence that can stand right before, or right after, a whole name. */
+const BEFORE_A_NAME = new Set("mark marked and or also but for of is are was that only please kindly absent present today yes no not except put set make keep".split(" "));
+const AFTER_A_NAME = new Set("is was are as and or also but too absent present on in of from today yesterday tomorrow has had will came left she he roll attendance".split(" "));
+
+/**
+ * Whether the person's words hold a name with an initial in it, whole and in
+ * order: "Kavya A" or "Kavya A.", which tells her from Kavya B (#1563). It
+ * counts only where the name can begin and end: beside punctuation (a dash
+ * with a space, "&") or a word of an attendance sentence. So the "A" of "UKG-A Kumar" or "Section A" is the
+ * Section's, and "Ravee A Kumar" or "Kavya D'Souza" is somebody else; anything
+ * else is asked about. "a" and "i" are words too ("give Kavya a warning",
+ * "Kavya I think"), so they need their dot or "absent" or "present" after
+ * them; only a capital A does without.
+ */
+function holdsWithInitial(text: string, name: string): boolean {
+  const parts = tokens(name);
+  const initial = (w: string) => /^\p{L}$/u.test(w);
+  if (!parts.some(initial)) return false;
+  const words = [...text.matchAll(/[\p{L}\p{M}\p{N}]+/gu)].map((m) => ({ word: m[0], from: m.index, to: m.index + m[0].length }));
+  const holds = (part: string, i: number, start: number) => {
+    const w = words[start + i];
+    if (!w || w.word.toLowerCase() !== part) return false;
+    // Nothing between the words but space, or an initial's dot: "Kavya, a child is away" holds no "Kavya A".
+    if (i > 0 && !(initial(parts[i - 1]!) ? /^\.?[ \t]*$/ : /^[ \t]+$/).test(text.slice(words[start + i - 1]!.to, w.from))) return false;
+    if (part !== "a" && part !== "i") return true;
+    return w.word === "A" || text[w.to] === "." || /^\s+(is\s+)?(absent|present)\b/i.test(text.slice(w.to));
+  };
+  const canBegin = (at: number) => {
+    const before = text.slice(0, at);
+    if (/(^|[,;!?(&\n])\s*$/.test(before)) return true;
+    // A colon ends a list's heading only with a space after it, and not after an initial ("4:A").
+    if (/:\s+$/.test(before)) return !/(^|[\s.])\p{L}:\s+$/u.test(before);
+    // A full stop may only shorten a name ("Md. A Rahman", "S. R. Karthik"), and no list of short forms is
+    // complete: it ends a sentence only after a word of an attendance sentence, a number or a numbered Section.
+    if (/\.\s+$/.test(before)) {
+      if (/\p{N}([-‐‑–—]?\p{L})?\.\s+$/u.test(before)) return true;
+      const last = /(\p{L}+)\.\s+$/u.exec(before)?.[1]?.toLowerCase() ?? "";
+      return BEFORE_A_NAME.has(last) || AFTER_A_NAME.has(last);
+    }
+    // A dash with a space beside it lists names, but before a leading initial it may be a Section's ("UKG - A Kumar").
+    if (/(\s[-‐‑–—]|[-‐‑–—]\s)\s*$/.test(before)) return !initial(parts[0]!);
+    // A numbered Section before a child's own name ("Mark 4-A Kavya A absent").
+    if (!initial(parts[0]!) && /\p{N}[-‐‑–—]?\p{L}[ \t]+$/u.test(before)) return true;
+    const word = /(?<![\p{L}\p{M}\p{N}\-‐‑–—'’])(\p{L}+)[ \t]+$/u.exec(before)?.[1];
+    return BEFORE_A_NAME.has(word?.toLowerCase() ?? "");
+  };
+  const canEnd = (at: number) => {
+    let after = text.slice(at).replace(/^['’]s(?![\p{L}\p{N}])/u, "");
+    // A dot after an initial may belong to the name ("Ravi A. Kumar"), so the word past it is read too.
+    if (initial(parts.at(-1)!)) after = after.replace(/^\./, "");
+    const word = /^[ \t]+(\p{L}+)/u.exec(after)?.[1];
+    return /^\s*($|[,;:.!?)&\n])|^(\s+[-‐‑–—]|[-‐‑–—]\s)/.test(after) || AFTER_A_NAME.has(word?.toLowerCase() ?? "");
+  };
+  return words.some(
+    (w, start) => parts.every((part, i) => holds(part, i, start)) && canBegin(w.from) && canEnd(words[start + parts.length - 1]!.to),
+  );
+}
+
+/**
+ * Whether the person's words name this child by the whole name, initial
+ * included, with no other child's name the same, or, spoken, the same name
+ * written another way (a Riya A and a Ria A are asked about, #1550).
+ */
+function saysWithInitial(heard: string, child: RosterChild, roster: readonly RosterChild[], typed: string | null): boolean {
+  const mine = tokens(child.name);
+  const typedNow = new Set(tokens(typed ?? ""));
+  const spoken = !namingWords(child.name).some((w) => typedNow.has(w));
+  const sameName = (name: string) => {
+    const theirs = tokens(name);
+    return theirs.length === mine.length && theirs.every((w, i) => w === mine[i] || (spoken && spellingTwin(nameKey(w), nameKey(mine[i]!))));
+  };
+  if (roster.some((other) => other.id !== child.id && sameName(other.name))) return false;
+  return holdsWithInitial(heard.normalize("NFC"), child.name);
+}
+
 /**
  * Whether the person's own words in the chat name this child of the
  * Section, as the card has them (`asked`, matched to `child` on the roster):
  * by the roll number or the admission number they were asked by, or by
  * words of the name that pick out this child alone. "Aarav" names neither
  * Aarav Mehta nor Aarav Shah when both are in the Section; "Aarav Shah" or
- * "Shah" names one.
+ * "Shah" names one. An initial counts only in the whole name (saysWithInitial).
  */
 export function saidBy(heard: string, asked: string, child: RosterChild, roster: readonly RosterChild[], typed: string | null = null): boolean {
   const said = new Set(tokens(heard));
@@ -315,6 +390,7 @@ export function saidBy(heard: string, asked: string, child: RosterChild, roster:
     const words = namingWords(child.admissionNo);
     return words.length > 0 && words.every((w) => said.has(w));
   }
+  if (saysWithInitial(heard, child, roster, typed)) return true;
   // A name the person typed counts as they spelled it (#1550): the words of this child's name they typed pick the
   // child out unless another child's name has those very words ("Puja" typed names Puja Mehta beside Pooja Mehta).
   // Only when every word Rahat asked by is this child's own as the school writes it: "Puja Mehta" typed for Pooja
