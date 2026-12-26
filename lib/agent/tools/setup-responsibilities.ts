@@ -20,13 +20,14 @@
  */
 
 import { z } from "zod";
-import { readResponsibilities, readResponsibilityKinds } from "@/app/[school]/admin/staff/read";
+import { readResponsibilities, readResponsibilityKinds, readStudentGroups } from "@/app/[school]/admin/staff/read";
 import { addDays } from "@/lib/calendar/days";
 import { formatDate } from "@/lib/dates";
 import { readData } from "@/lib/supabase/read-guard";
 import { oneClassNamed } from "@/lib/school/presets";
 import { RESPONSIBILITY_CODE } from "@/lib/school/responsibilities";
 import { endsAfter, firstToStart, runsOnOrAfter } from "@/lib/school/still-running";
+import { STUDENT_GROUP_CALLED_MAX } from "@/lib/school/student-groups";
 import { codeFor } from "@/lib/school/validate";
 import {
   ADD_RESPONSIBILITY_TOOL,
@@ -65,6 +66,8 @@ export type DutyHeld = {
   classIds: string[] | null;
   /** A Leave approver's departments (audit F-059); null for none. */
   departmentIds: string[] | null;
+  /** The house, club or team it is for: "Chess Club"; null for any other. */
+  studentGroup: string | null;
   from: string;
   to: string | null;
 };
@@ -91,7 +94,9 @@ export const REAL_SETUP_DUTY_READS: SetupDutyReads = {
     return (await readResponsibilityKinds(ctx.db, ctx.schoolId)).map((k) => ({ code: k.code, label: k.label, builtIn: k.builtIn, preset: k.preset, archived: k.archived, scope: k.scope }));
   },
   async held(ctx) {
-    return (await readResponsibilities(ctx.db, ctx.schoolId)).map((r) => ({
+    const rows = await readResponsibilities(ctx.db, ctx.schoolId);
+    const { called: groupName } = await readStudentGroups(ctx.db, ctx.schoolId, rows);
+    return rows.map((r) => ({
       id: r.id,
       staffId: r.staff_id,
       code: r.code,
@@ -100,6 +105,7 @@ export const REAL_SETUP_DUTY_READS: SetupDutyReads = {
       subjectId: r.subject_id,
       classIds: r.class_level_ids,
       departmentIds: r.department_ids ?? null,
+      studentGroup: r.student_group_id ? (groupName.get(r.student_group_id) ?? null) : null,
       from: r.valid_from,
       to: r.valid_to,
     }));
@@ -116,6 +122,18 @@ const MOST_ROWS = 400;
 const DATE = z.iso.date().nullable();
 const PERSON = z.string().trim().min(1).max(80);
 const DUTY = z.string().trim().min(1).max(60);
+
+/**
+ * The ones that run the house, club or team asked for: its name as Rahat
+ * writes it, else that name with or without its kind, so "Chess" is the Chess
+ * Club. "Football club" is never the Football team (#1811's review).
+ */
+function running(rows: readonly DutyHeld[], asked: string): DutyHeld[] {
+  const plain = (name: string) => squash(name.trim().replace(/\s+(house|club|team)$/i, ""));
+  const named = rows.filter((h) => h.studentGroup !== null);
+  const whole = named.filter((h) => squash(h.studentGroup!) === squash(asked));
+  return whole.length > 0 ? whole : named.filter((h) => plain(h.studentGroup!) === squash(asked) || squash(h.studentGroup!) === plain(asked));
+}
 
 export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = REAL_SETUP_DUTY_READS): AnyRahatTool[] {
   async function load(asked: string | null) {
@@ -139,6 +157,7 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
     const what = (h: DutyHeld) => {
       if (h.code === CLASS_TEACHER) return `Class teacher of ${h.sectionId ? (label.get(h.sectionId) ?? "a Section of another session") : "a Section"}`;
       const kind = kinds.find((k) => k.code === h.code);
+      if (h.studentGroup) return `${kindLabel.get(h.code) ?? h.code} (${h.studentGroup})`;
       return heldWords({
         responsibility: kindLabel.get(h.code) ?? h.code,
         section: h.sectionId ? (label.get(h.sectionId) ?? null) : null,
@@ -324,6 +343,8 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
     subject: string | null;
     classes: string[] | null;
     departments: string[] | null;
+    /** For end: the house, club or team, when they hold it for more than one. */
+    studentGroup?: string | null;
     on: string | null;
   };
 
@@ -333,6 +354,7 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
     description: [
       "Proposes, as a card, one of the Staff page's steps on the school's responsibilities other than Class teacher: give gives a member of staff one from a day; end ends the one they hold on their last day, all of it, so name its Classes, departments, Section or subject only when the admin did.",
       "Where it applies: leave approver is given for Classes (classes, or className for one) and switched-on departments, such as Finance or the Office; in charge of a part of the school, substitution in charge, timetable in charge and Section allotment are given for Classes; none named means the whole school, so never leave out a Class or department the admin named. Head of department and subject coordinator take a subject; Rahat's others take no Class, Section or subject; the school's own may take one Class, a Section or a subject.",
+      "When the admin names a house, a club or a team, put its name in studentGroup, for give as for end: this tool ends someone's time in charge of one, and for a give it says which page does it.",
       "responsibility is its name on the school's list. on is the first day for give and the last day for end, YYYY-MM-DD; null for today. Neither can be undone from the card. It changes nothing until the admin presses Approve. Only for the school's admin.",
     ].join(" "),
     input: z.object({
@@ -345,11 +367,14 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
       subject: z.string().trim().min(1).max(60).nullable(),
       classes: z.array(z.string().trim().min(1).max(40)).max(30).nullable(),
       departments: z.array(z.string().trim().min(1).max(40)).max(20).nullable().describe("For Leave approver only: department names, or null"),
+      studentGroup: z.string().trim().min(1).max(STUDENT_GROUP_CALLED_MAX).nullable().optional().describe("The house, club or team the admin named, for give and for end, as they said it; else null"),
       on: DATE.describe("YYYY-MM-DD, or null for today"),
     }),
     async run(a) {
       const no = notTheAdmin(ctx);
       if (no) return no;
+      // Never a card that leaves out the house, club or team the admin named.
+      if (a.do === "give" && a.studentGroup) return not(`Rahat can't put anyone in charge of ${a.studentGroup} from here yet: the admin does it on School set-up, Clubs, houses and teams.`, "On its page");
       const r = await load(a.session);
       if ("output" in r) return r;
       const k = kindOf(r, a.responsibility);
@@ -394,7 +419,15 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
           if (!d) return { output: { notFound: `No department called "${asked}".`, departments: r.departments.map((x) => x.name) }, line: "Which department?" };
           if (!placeDepartments.includes(d)) placeDepartments.push(d);
         }
-        const held = r.held.filter((h) => h.staffId === p.id && h.code === k.code);
+        // Each house, club or team in someone's charge is a row of its own, so the
+        // name picks among them; the others are what they keep (#1811's review).
+        const ofTheJob = r.held.filter((h) => h.staffId === p.id && h.code === k.code);
+        const held = a.studentGroup ? running(ofTheJob, a.studentGroup) : ofTheJob;
+        // One they ran before and not now is none they hold either.
+        if (a.studentGroup && !held.some((h) => runsOnOrAfter(h.to, ctx.today))) {
+          const others = ofTheJob.filter((h) => runsOnOrAfter(h.to, ctx.today) && ofThisSession(h));
+          if (others.length > 0) return not(`${p.name} holds ${andWords(others.map(r.what))}, not for ${a.studentGroup}: ask the admin which they mean.`, "Not that one");
+        }
         // An end ends all of a row, so it must be for just what was named. A job
         // given for Classes reaches its list alone: no list is the whole school.
         const reaches = (h: DutyHeld) => (k.scope === "classes" ? (h.classIds ?? []) : h.classId ? [h.classId] : []);
@@ -420,7 +453,7 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
         // Two rows may both fit what was named, such as one for Class I and one for
         // Class I and Mathematics: the one that names nothing more is the one meant,
         // or the wider row could never be ended (#1611's review).
-        const exactly = among.filter((h) => (section || h.sectionId === null) && (subject || h.subjectId === null) && (placesNamed || (reaches(h).every((id) => id === section?.classId) && (h.departmentIds ?? []).length === 0)));
+        const exactly = among.filter((h) => (section || h.sectionId === null) && (subject || h.subjectId === null) && (a.studentGroup || h.studentGroup === null) && (placesNamed || (reaches(h).every((id) => id === section?.classId) && (h.departmentIds ?? []).length === 0)));
         const one = among.length === 1 ? among : exactly;
         if (one.length !== 1) return { output: { several: `${p.name} holds ${k.label} more than once: ask the admin which.`, held: theirs.map(r.what) }, line: "Which one?" };
         const h = one[0]!;
@@ -428,7 +461,7 @@ export function setupDutyTools(ctx: StaffToolContext, reads: SetupDutyReads = RE
         const what = r.what(h);
         // What else of the job goes on after that day is named on the card and in
         // the reply, so the admin never thinks the whole job is over (#1611's review).
-        const keeps = held.filter((x) => x !== h && endsAfter(x.to, day) && ofThisSession(x)).map((x) => (x.from > day ? `${r.what(x)} from ${formatDate(x.from)}` : r.what(x)));
+        const keeps = ofTheJob.filter((x) => x !== h && endsAfter(x.to, day) && ofThisSession(x)).map((x) => (x.from > day ? `${r.what(x)} from ${formatDate(x.from)}` : r.what(x)));
         const c = ResponsibilityEnd.safeParse({ assignmentId: h.id, what, person: p.name, from: h.from, on: day, until: h.to, ...(keeps.length > 0 ? { keeps } : {}) });
         if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
         const proposed = card(END_RESPONSIBILITY_TOOL, SETUP_DUTY_TITLES.end(p.name, what), c.data, true, `end ${p.name}'s time as ${what}`);
