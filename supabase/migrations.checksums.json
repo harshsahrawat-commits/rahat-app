@@ -296,6 +296,7 @@
     "20261224080000_progress_card_for_the_youngest_classes.sql": "sha256:1f102c33424e7c9ac02cfb35334dc1eaa893a89a9585778ab8cf6a99fd5d12b0",
     "20261224175000_families_come_to_ptm_by_roll_number.sql": "sha256:f01e0733e9f24256649a11c46bd597db385139e224f1300494b9deb2c32e2aeb",
     "20261224180000_homework_handed_in_online.sql": "sha256:b9286ebd5aec873dcf7bf97bb6974c2ecb49139eae2fd3c9ec13bf6267e7e585",
+    "20261224210000_files_added_to_a_notice.sql": "sha256:f460c7d4db62ab03708d73c0e11a4c821c67f01fe642afcc52e997538a4a32e0",
     "20261226080000_a_save_from_an_older_tab_gets_its_answer.sql": "sha256:ad19dde3803a8a5452c452f5f6ceab5b36402508259fc9691d4f0e81681c26f4",
     "20261226100000_a_leave_approver_counts_every_class_handed_over.sql": "sha256:688d3d5beb1f970c019730375e1daf5a90c1ee46ec3871469b48b32c069a7af8",
     "20261226110000_own_familys_certificate_request_left_to_others.sql": "sha256:bb3b2262e8e688c1d90168753ed4e75b7b78d77066538da95e9f0af264bcea7e",
