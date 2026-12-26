@@ -16759,6 +16759,7 @@ export type Database = {
           state_stop: string | null
           stop_id: string | null
           student_id: string | null
+          to_check: string | null
           to_name: string | null
           to_relation: string | null
           why_not: string | null
@@ -16794,6 +16795,7 @@ export type Database = {
           state_stop: string | null
           stop_id: string | null
           student_id: string | null
+          to_check: string | null
           to_name: string | null
           to_relation: string | null
           trip: string
@@ -16939,6 +16941,11 @@ export type Database = {
         }[]
       }
       // Called only inside the transport functions (no grant to anyone).
+      bus_no_tap: {
+        Args: { p_at: string; p_journey: string; p_name: string; p_staff: string; p_student?: string }
+        Returns: boolean
+      }
+      // Called only inside the transport functions (no grant to anyone).
       bus_not_riding_teller: {
         Args: { p_school: string; p_student: string }
         Returns: {
@@ -17074,6 +17081,11 @@ export type Database = {
       bus_tap: {
         Args: { p_school: string; p_tap: Json }
         Returns: string
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_was_not_on: {
+        Args: { p_here: boolean; p_journey: string; p_name: string; p_staff: string; p_student: string }
+        Returns: undefined
       }
       calendar_claim_read_planners: {
         Args: { p_limit?: number }
@@ -17320,6 +17332,7 @@ export type Database = {
           note: string | null
           on_day: string
           stop: string | null
+          to_check: string | null
           to_name: string | null
           to_relation: string | null
           trip: string
