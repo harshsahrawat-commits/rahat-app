@@ -1859,7 +1859,10 @@ export type Database = {
           by_job: string
           by_name: string
           by_staff_id: string | null
+          child_name: string | null
+          driver_staff_id: string | null
           id: string
+          marshal_staff_id: string | null
           minutes: number | null
           note: string | null
           on_day: string
@@ -1879,7 +1882,10 @@ export type Database = {
           by_job: string
           by_name: string
           by_staff_id?: string | null
+          child_name?: string | null
+          driver_staff_id?: string | null
           id: string
+          marshal_staff_id?: string | null
           minutes?: number | null
           note?: string | null
           on_day: string
@@ -1899,7 +1905,10 @@ export type Database = {
           by_job?: string
           by_name?: string
           by_staff_id?: string | null
+          child_name?: string | null
+          driver_staff_id?: string | null
           id?: string
+          marshal_staff_id?: string | null
           minutes?: number | null
           note?: string | null
           on_day?: string
@@ -1934,6 +1943,20 @@ export type Database = {
             referencedColumns: ["id", "school_id"]
           },
           {
+            foreignKeyName: "bus_messages_driver_staff_id_school_id_fkey"
+            columns: ["driver_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_messages_marshal_staff_id_school_id_fkey"
+            columns: ["marshal_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
             foreignKeyName: "bus_messages_route_id_school_id_fkey"
             columns: ["route_id", "school_id"]
             isOneToOne: false
@@ -1953,6 +1976,45 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "students"
             referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      bus_messages_not_saved: {
+        Row: {
+          answer: string
+          answered_at: string
+          id: string
+          route_id: string
+          school_id: string
+        }
+        Insert: {
+          answer: string
+          answered_at?: string
+          id: string
+          route_id: string
+          school_id: string
+        }
+        Update: {
+          answer?: string
+          answered_at?: string
+          id?: string
+          route_id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_messages_not_saved_route_id_school_id_fkey"
+            columns: ["route_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "bus_routes"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_messages_not_saved_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -16814,7 +16876,7 @@ export type Database = {
           what: string
         }[]
       }
-      // The child only where an emergency names one, the driver and the marshal only where the bus stopped or needs help; answers is a list of {answer, by, at}.
+      // The child only where an emergency names one, with no student_id while it is only the name that was written down; the driver and the marshal, who were on the bus then, only where it stopped or needs help; answers is a list of {answer, by, at}.
       bus_messages_to_school: {
         Args: { p_from: string; p_school: string }
         Returns: {
@@ -16841,6 +16903,11 @@ export type Database = {
           trip: string
           what: string
         }[]
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_mine_today: {
+        Args: { p_school: string }
+        Returns: string[]
       }
       // Called only inside the transport functions (no grant to anyone).
       bus_needs_person: {

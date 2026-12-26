@@ -18,8 +18,9 @@
 --   §1 the setting bus_phone: the school's transport number, which a family
 --      calls. Families read the names of the driver and the marshal, and
 --      never their phones.
---   §2 the tables: bus_messages (each thing said) and bus_message_children
---      (whose families it was told to, with their stop and its time).
+--   §2 the tables: bus_messages (each thing said), bus_message_children
+--      (whose families it was told to, with their stop and its time) and
+--      bus_messages_not_saved (what a phone that sends again is answered).
 --   §3 bus_say(), reached through record_bus_taps() so that a phone with no
 --      signal keeps a message as it keeps a tap; and answer_bus_message().
 --   §4 what each person reads.
@@ -31,16 +32,21 @@
 --     empty. They are told to the families of the children still expected and
 --     not yet on board on the way to school, and not yet off on the way home.
 --   The newest one said stands. One that was held up on a phone with no
---     signal, and is older than what was said since, is not told any more.
+--     signal, and is older than what was said since, is not told any more;
+--     and one sent again after a lost reply gets the answer it had.
 --   An emergency is never refused for a detail: what cannot be read of the
 --     child or the time is left out, and a note too long is cut. It is taken
---     the day after too, and when the bus is empty already. No family is told
---     by itself: the school calls them.
+--     the day after too, and when the bus is empty already. About a child who
+--     was not listed it comes with the name the marshal wrote down. No family
+--     is told by itself: the school calls them.
 --   When Mr Khan gives the route to another bus on the way, each message
---     names the bus of whoever said it, with the phones of its own two people.
+--     names the bus of whoever said it, and what Mr Khan says the bus that
+--     runs the route now. The phones beside it are those of the two people who
+--     were on that bus when it was said.
 --   What a family reads is worked out when they open it: the newest thing
 --     said about the bus the child waits for now, also when the child was moved
---     to that bus, or is waiting again, only after it was said.
+--     to that bus, or is waiting again, only after it was said. Once the wait
+--     is over it stays what they read last.
 --   What Mr Khan writes back about a bus that stopped ("Bus 9 is on its way")
 --     is read by those families; about an emergency, by the school only.
 --   Nothing is changed or deleted.
@@ -150,8 +156,10 @@ create table public.bus_messages (
   what text not null,
   minutes smallint,
   note text,
-  -- The child an emergency is about, when the marshal opened it from the name.
+  -- The child an emergency is about, when the marshal opened it from the name;
+  -- or the name and Class she wrote down, while nobody has said who it is.
   student_id uuid,
+  child_name text,
   -- For an answer: the message it answers.
   answers_id uuid,
   at timestamptz not null,
@@ -159,12 +167,18 @@ create table public.bus_messages (
   by_staff_id uuid,
   by_name text not null,
   by_job text not null,
+  -- Who was on the bus when it was said: the people to call, also once
+  -- somebody else has the bus.
+  driver_staff_id uuid,
+  marshal_staff_id uuid,
   unique (id, school_id),
   foreign key (route_id, school_id) references public.bus_routes(id, school_id) on delete cascade,
   foreign key (bus_id, school_id) references public.buses(id, school_id) on delete cascade,
   foreign key (student_id, school_id) references public.students(id, school_id) on delete set null (student_id),
   foreign key (answers_id, school_id) references public.bus_messages(id, school_id) on delete cascade,
   foreign key (by_staff_id, school_id) references public.staff(id, school_id) on delete set null (by_staff_id),
+  foreign key (driver_staff_id, school_id) references public.staff(id, school_id) on delete set null (driver_staff_id),
+  foreign key (marshal_staff_id, school_id) references public.staff(id, school_id) on delete set null (marshal_staff_id),
   constraint bus_messages_trip_check check (trip in ('to_school', 'to_home')),
   constraint bus_messages_what_check check (what in ('late', 'early', 'stopped', 'on_time', 'emergency', 'answer')),
   constraint bus_messages_by_check check (by_job in ('driver', 'marshal', 'transport')),
@@ -175,7 +189,7 @@ create table public.bus_messages (
   constraint bus_messages_note_check check (
     (note is null or (note = btrim(note) and char_length(note) between 1 and 300))
     and (what <> 'answer' or note is not null)),
-  constraint bus_messages_child_check check (student_id is null or what = 'emergency'),
+  constraint bus_messages_child_check check ((student_id is null and child_name is null) or (what = 'emergency' and (student_id is null or child_name is null))),
   constraint bus_messages_answers_check check ((what = 'answer') = (answers_id is not null))
 );
 create index bus_messages_school_idx on public.bus_messages (school_id, on_day);
@@ -184,6 +198,8 @@ create index bus_messages_bus_idx on public.bus_messages (bus_id, school_id);
 create index bus_messages_student_idx on public.bus_messages (student_id, school_id);
 create index bus_messages_answers_idx on public.bus_messages (answers_id, school_id);
 create index bus_messages_by_idx on public.bus_messages (by_staff_id, school_id);
+create index bus_messages_driver_idx on public.bus_messages (driver_staff_id, school_id);
+create index bus_messages_marshal_idx on public.bus_messages (marshal_staff_id, school_id);
 comment on table public.bus_messages is
   'What the driver, the marshal or whoever keeps transport said about a bus on one route, one way, on one day (docs/transport.md, "Late, early, stopped, emergency"): late or early by how many minutes, stopped, on time again, an emergency, and what whoever keeps transport answered. Never changed or deleted. Read and written only through functions. 20261224040000.';
 alter table public.bus_messages enable row level security;
@@ -209,12 +225,28 @@ comment on table public.bus_message_children is
 alter table public.bus_message_children enable row level security;
 revoke all on public.bus_message_children from anon, authenticated, service_role;
 
+create table public.bus_messages_not_saved (
+  -- As the phone made it.
+  id uuid primary key,
+  school_id uuid not null references public.schools(id) on delete cascade,
+  route_id uuid not null,
+  answer text not null,
+  answered_at timestamptz not null default now(),
+  foreign key (route_id, school_id) references public.bus_routes(id, school_id) on delete cascade
+);
+create index bus_messages_not_saved_route_idx on public.bus_messages_not_saved (route_id, school_id);
+create index bus_messages_not_saved_school_idx on public.bus_messages_not_saved (school_id);
+comment on table public.bus_messages_not_saved is
+  'What was answered to a message about a bus that was not saved, because the same thing stood already or it was not needed any more: sent again after a lost reply, it gets the same answer, and is not taken for something new. Read and written only through functions. 20261224040000.';
+alter table public.bus_messages_not_saved enable row level security;
+revoke all on public.bus_messages_not_saved from anon, authenticated, service_role;
+
 -- ─── §3 saying it ───────────────────────────────────────────────────────────
 
 -- One message. Answers saved, already (the same thing stands) or not_needed
 -- (the day or the journey is over, something newer was said, or "On time"
--- when nothing else was), or refuses with a hint. Called only by
--- record_bus_taps(). p_said is
+-- when nothing else was), or refuses with a hint; a message sent again gets
+-- the answer it had. Called only by record_bus_taps(). p_said is
 --   {id, route, trip, day, what, ago, minutes, note, who}.
 create function public.bus_say(p_school uuid, p_said jsonb) returns text
 language plpgsql security definer set search_path = '' as $$
@@ -230,13 +262,18 @@ declare
   v_now timestamptz := clock_timestamp();
   v_today date := (now() at time zone 'Asia/Kolkata')::date;
   v_at timestamptz;
+  -- As bus_tap() has it: made on a phone with no signal.
+  v_late boolean;
+  v_before text;
   v_me record;
   v_bus uuid;
+  v_bus_then uuid;
   v_mine uuid;
   v_job text;
   v_journey public.bus_journeys;
   v_last public.bus_messages;
   v_student uuid;
+  v_child text;
 begin
   if v_id is null or v_route is null or v_day is null or v_trip is null or v_trip not in ('to_school', 'to_home')
      or v_what is null or v_what not in ('late', 'early', 'stopped', 'on_time', 'emergency')
@@ -254,6 +291,7 @@ begin
     raise exception 'a message is taken that day or the next' using errcode = 'check_violation', hint = 'bus_tap_day';
   end if;
   -- As bus_tap() works it out.
+  v_late := v_ago > 60;
   v_at := greatest(v_now - make_interval(secs => least(v_ago, 172800)::double precision), v_day::timestamp at time zone 'Asia/Kolkata');
   v_at := least(v_at, v_now, (v_day + 1)::timestamp at time zone 'Asia/Kolkata' - interval '1 second');
 
@@ -268,42 +306,49 @@ begin
     select j.* into v_journey from public.bus_journeys j
      where j.route_id = v_route and j.school_id = p_school and j.trip = v_trip and j.on_day = v_day;
   end if;
-  select rb.bus_id into v_bus from public.bus_route_buses rb
-    join public.buses b on b.id = rb.bus_id and b.removed_at is null
-   where rb.route_id = v_route and rb.school_id = p_school and daterange(rb.valid_from, rb.valid_to, '[]') @> v_day;
+  v_bus := public.bus_on_route(p_school, v_route, v_day);
+  if v_late then v_bus_then := public.bus_on_route(p_school, v_route, v_day, v_at); end if;
 
   select me.staff_id, me.name into v_me from public.bus_me(p_school) me;
-  -- The crew of the bus that started, of the bus that runs the route now and,
-  -- in an emergency, of one that spoke of this journey before the route was
-  -- given to another bus.
-  select c.job, c.bus_id into v_job, v_mine from public.bus_crew_dated(p_school) c
+  -- The crew of the bus that started, of the bus that runs the route and, in
+  -- an emergency, of one that spoke of this journey before the route was given
+  -- to another bus: as it stands now and, for a message that waited for a
+  -- signal, as it stood at its minute.
+  select c.job, c.bus_id into v_job, v_mine
+    from (select x.* from public.bus_crew_on(p_school, v_day) x
+          union all
+          select x.* from public.bus_crew_on(p_school, v_day, v_at) x where v_late) c
    where c.staff_id = v_me.staff_id
-     and (c.bus_id in (v_journey.bus_id, v_bus)
+     and (c.bus_id in (v_bus_then, v_bus, v_journey.bus_id)
           or (v_what = 'emergency' and exists (
                 select 1 from public.bus_messages m
                  where m.bus_id = c.bus_id and m.route_id = v_route and m.school_id = p_school and m.trip = v_trip and m.on_day = v_day)))
-     and daterange(c.valid_from, c.valid_to, '[]') @> v_day
      and exists (
        select 1 from public.school_modules m
         where m.school_id = p_school and m.module_key = 'transport' and m.switched_off_at is null)
-   order by c.job desc limit 1;
+   order by c.job desc, array_position(array[v_bus_then, v_bus, v_journey.bus_id], c.bus_id) limit 1;
   if v_job is null and p_school in (select public.schools_i_keep_transport()) then v_job := 'transport'; end if;
   if v_me.staff_id is null or v_job is null then
     raise exception 'only the bus''s driver or marshal that day, or whoever keeps transport'
       using errcode = 'insufficient_privilege', hint = 'bus_tap_not_yours';
   end if;
-  v_bus := coalesce(v_mine, v_journey.bus_id, v_bus);
+  if exists (select 1 from public.bus_messages m where m.id = v_id and m.route_id = v_route) then return 'already'; end if;
+  select a.answer into v_before from public.bus_messages_not_saved a where a.id = v_id and a.route_id = v_route;
+  if v_before is not null then return v_before; end if;
+  -- Theirs; for whoever keeps transport the bus the families look for now, or
+  -- the one that drove a journey which is over.
+  v_bus := coalesce(v_mine, case when v_journey.finished_at is null then v_bus end, v_journey.bus_id, v_bus);
   if v_bus is null then
     raise exception 'no bus runs that route that day' using errcode = 'check_violation', hint = 'bus_route_no_bus';
   end if;
-  if exists (select 1 from public.bus_messages m where m.id = v_id and m.route_id = v_route) then return 'already'; end if;
 
   if v_what = 'emergency' then
     -- Which child, if the marshal said and it can be read. Never a reason to
     -- refuse: whoever comes to help asks her.
     if p_said ->> 'who' ~ '^[0-9a-fA-F-]{36}$' then
-      select r.student_id into v_student
-        from public.bus_day_rows(p_school, v_route, v_trip, v_day) r where r.passenger_id::text = lower(p_said ->> 'who');
+      select r.student_id, case when r.student_id is null then r.child end into v_student, v_child
+        from public.bus_day_rows(p_school, v_route, v_trip, v_day) r
+       where lower(p_said ->> 'who') in (r.passenger_id::text, r.student_id::text) limit 1;
     end if;
   else
     if v_what in ('late', 'early') and (v_minutes between 1 and 180) is not true
@@ -322,9 +367,14 @@ begin
     if (v_last.what, v_last.minutes, v_last.note) is not distinct from (v_what, v_minutes::smallint, v_note) then return 'already'; end if;
   end if;
 
-  insert into public.bus_messages (id, school_id, route_id, bus_id, trip, on_day, bus, what, minutes, note, student_id, at, by_staff_id, by_name, by_job)
-  select v_id, p_school, v_route, v_bus, v_trip, v_day, case when v_bus = v_journey.bus_id then v_journey.bus else b.name end, v_what, v_minutes, v_note, v_student, v_at, v_me.staff_id, v_me.name, v_job
-    from public.buses b where b.id = v_bus;
+  insert into public.bus_messages
+    (id, school_id, route_id, bus_id, trip, on_day, bus, what, minutes, note, student_id, child_name, at, by_staff_id, by_name, by_job, driver_staff_id, marshal_staff_id)
+  select v_id, p_school, v_route, v_bus, v_trip, v_day, case when v_bus = v_journey.bus_id then v_journey.bus else b.name end,
+         v_what, v_minutes, v_note, v_student, v_child, v_at, v_me.staff_id, v_me.name, v_job, crew.driver, crew.marshal
+    from public.buses b
+   cross join (select (array_agg(c.staff_id) filter (where c.job = 'driver'))[1] as driver, (array_agg(c.staff_id) filter (where c.job = 'marshal'))[1] as marshal
+                 from public.bus_crew_on(p_school, v_day, case when v_late then v_at end) c where c.bus_id = v_bus) crew
+   where b.id = v_bus;
 
   if v_what <> 'emergency' then
     insert into public.bus_message_children (message_id, school_id, student_id, stop, stop_at)
@@ -333,7 +383,7 @@ begin
     ), waiting as (
       select l.student_id, l.stop_id
         from public.bus_day_list(p_school, v_route, v_trip, v_day) l
-        left join standing s on s.passenger_id = l.student_id
+        left join standing s on s.student_id = l.student_id
        where case when s.id is null then l.why_not is null
                   else v_trip = 'to_home' and s.what in ('on', 'nobody_came') end
       union
@@ -352,8 +402,7 @@ end;
 $$;
 revoke execute on function public.bus_say(uuid, jsonb) from public, anon, authenticated, service_role;
 
--- As 20261224030000 left it, and a message goes to bus_say(). What that one
--- answered needs no remembering: sent again, it is older than what was said since.
+-- As 20261224030000 left it, and a message goes to bus_say().
 -- The taps of one phone, in the order they were made, each on its own: one
 -- that is refused does not hold up the rest. p_taps is a list of
 --   {id, route, trip, day, what, ago}, and with a child
@@ -378,14 +427,23 @@ begin
     v_says := coalesce(v_tap ->> 'what' = any (c_messages), false);
     begin
       if v_says then answer := public.bus_say(p_school, v_tap); else answer := public.bus_tap(p_school, v_tap); end if;
-    exception when check_violation or insufficient_privilege or unique_violation or data_exception then
+    exception when integrity_constraint_violation or insufficient_privilege or data_exception then
       get stacked diagnostics v_hint = pg_exception_hint;
       answer := case when v_hint like 'bus\_%' then v_hint else 'bus_tap_unreadable' end;
     end;
     done := answer not like 'bus\_%';
     -- Kept here and not in bus_tap(), whose refusal takes back what it wrote.
-    -- A tap that cannot be read, or that is not theirs to make, leaves nothing.
-    if not v_says and answer not in ('bus_tap_unreadable', 'bus_tap_day', 'bus_tap_not_yours', 'saved') then
+    -- A tap that cannot be read, or that is not theirs to make, leaves nothing;
+    -- nor does one that another phone's Start or "Bus has left" can put right.
+    -- A message without this would be news again when its answer got lost: the
+    -- 20 minutes said before, over the 40 said since.
+    if v_says and done and answer <> 'saved' then
+      insert into public.bus_messages_not_saved (id, school_id, route_id, answer)
+      select (v_tap ->> 'id')::uuid, r.school_id, r.id, answer from public.bus_routes r
+       where r.id = (v_tap ->> 'route')::uuid and r.school_id = p_school
+         and not exists (select 1 from public.bus_messages m where m.id = (v_tap ->> 'id')::uuid)
+      on conflict (id) do nothing;
+    elsif not v_says and answer not in ('bus_tap_unreadable', 'bus_tap_day', 'bus_tap_not_yours', 'bus_tap_not_started', 'bus_tap_not_left', 'saved') then
       update public.bus_journeys j
          set answered = j.answered || jsonb_build_object(((v_tap ->> 'id')::uuid)::text, answer)
        where j.school_id = p_school and j.route_id = (v_tap ->> 'route')::uuid and j.trip = v_tap ->> 'trip' and j.on_day = (v_tap ->> 'day')::date
@@ -439,19 +497,34 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.bus_message_answers(uuid) from public, anon, authenticated, service_role;
 
+-- The bus the signed-in person drives, or is marshal of, today, as
+-- my_buses_today() has it, and also one that was removed since: its two people
+-- may still stand on the road with it.
+create function public.bus_mine_today(p_school uuid) returns setof uuid
+language sql stable security definer set search_path = '' as $$
+  select c.bus_id
+    from public.bus_me(p_school) me
+    join public.bus_crew_on(p_school, (now() at time zone 'Asia/Kolkata')::date) c on c.staff_id = me.staff_id
+   where exists (
+     select 1 from public.school_modules m
+      where m.school_id = p_school and m.module_key = 'transport' and m.switched_off_at is null);
+$$;
+revoke execute on function public.bus_mine_today(uuid) from public, anon, authenticated, service_role;
+
 create function public.my_bus_messages(p_school uuid)
 returns table (message_id uuid, route_id uuid, trip text, what text, minutes smallint, note text, at timestamptz, by_name text, by_job text, finished_at timestamptz, child text, children integer, answers jsonb)
 language sql stable security definer set search_path = '' as $$
   select m.id, m.route_id, m.trip, m.what, m.minutes, m.note, m.at, m.by_name, m.by_job,
          -- my_bus_journeys() has no journey of a route that was given to another bus.
          (select j.finished_at from public.bus_journeys j where j.route_id = m.route_id and j.school_id = m.school_id and j.trip = m.trip and j.on_day = m.on_day),
-         (select st.full_name from public.students st where st.id = m.student_id and st.school_id = m.school_id),
+         coalesce((select st.full_name from public.students st where st.id = m.student_id and st.school_id = m.school_id), m.child_name),
          (select count(*)::int from public.bus_message_children c where c.message_id = m.id), public.bus_message_answers(m.id)
     from public.bus_messages m
    where m.school_id = p_school and m.on_day = (now() at time zone 'Asia/Kolkata')::date and m.what <> 'answer'
-     and (m.route_id in (select r.route_id from public.my_bus_routes_today() r where r.school_id = p_school)
-          -- Said by their own bus before the route was given to another one.
-          or m.bus_id in (select b.bus_id from public.my_buses_today() b where b.school_id = p_school))
+     and ((m.route_id, m.trip) in (select r.route_id, r.trip from public.my_bus_routes_today() r where r.school_id = p_school)
+          -- Said by their own bus before the route was given to another one,
+          -- also when the bus was removed since.
+          or m.bus_id in (select public.bus_mine_today(p_school)))
    order by m.at desc, m.seq desc;
 $$;
 revoke execute on function public.my_bus_messages(uuid) from public, anon, service_role;
@@ -460,8 +533,8 @@ comment on function public.my_bus_messages(uuid) is
   'What was said today about the signed-in driver''s or marshal''s own bus, newest first: late, early, stopped, on time or an emergency, by whom, when that journey finished, about which child, how many children''s families were told, and what was answered; 20261224040000.';
 
 -- stands: the newest thing said of late, early, stopped and on time on that
--- journey; an emergency always stands. The phones of the two people on the
--- bus only where somebody has to call them.
+-- journey; an emergency always stands. The two people who were on the bus when
+-- it was said, with their phones, only where somebody has to call them.
 create function public.bus_messages_to_school(p_school uuid, p_from date)
 returns table (
   message_id uuid, on_day date, trip text, route_id uuid, bus text, what text, minutes smallint, note text, at timestamptz,
@@ -474,7 +547,7 @@ language sql stable security definer set search_path = '' as $$
            p_school in (select public.schools_i_principal()) and public.transport_on(p_school) as principal
   )
   select m.id, m.on_day, m.trip, m.route_id, m.bus, m.what, m.minutes, m.note, m.at, m.by_name, m.by_job,
-         m.student_id, child.full_name, public.bus_child_section(m.student_id, m.on_day),
+         m.student_id, coalesce(child.full_name, m.child_name), public.bus_child_section(m.student_id, m.on_day),
          (select count(*)::int from public.bus_message_children c where c.message_id = m.id),
          m.what = 'emergency' or not exists (
            select 1 from public.bus_messages n
@@ -485,14 +558,8 @@ language sql stable security definer set search_path = '' as $$
     from public.bus_messages m
     left join public.bus_journeys j on j.route_id = m.route_id and j.trip = m.trip and j.on_day = m.on_day
     left join public.students child on child.id = m.student_id
-    left join lateral (
-      select st.full_name, st.phone from public.bus_crew_dated(p_school) c join public.staff st on st.id = c.staff_id
-       where m.what in ('stopped', 'emergency') and c.bus_id = m.bus_id and c.job = 'driver' and daterange(c.valid_from, c.valid_to, '[]') @> m.on_day limit 1
-    ) driver on true
-    left join lateral (
-      select st.full_name, st.phone from public.bus_crew_dated(p_school) c join public.staff st on st.id = c.staff_id
-       where m.what in ('stopped', 'emergency') and c.bus_id = m.bus_id and c.job = 'marshal' and daterange(c.valid_from, c.valid_to, '[]') @> m.on_day limit 1
-    ) marshal on true
+    left join public.staff driver on driver.id = m.driver_staff_id and m.what in ('stopped', 'emergency')
+    left join public.staff marshal on marshal.id = m.marshal_staff_id and m.what in ('stopped', 'emergency')
    where m.school_id = p_school and m.what <> 'answer'
      and m.on_day >= p_from and m.on_day <= (now() at time zone 'Asia/Kolkata')::date
      and ((select me.keeper from me) or (m.what = 'emergency' and (select me.principal from me)))
@@ -502,14 +569,16 @@ $$;
 revoke execute on function public.bus_messages_to_school(uuid, date) from public, anon, service_role;
 grant execute on function public.bus_messages_to_school(uuid, date) to authenticated;
 comment on function public.bus_messages_to_school(uuid, date) is
-  'What was said about the school''s buses from a day on: whoever keeps transport reads late, early, stopped, on time and emergencies, the principal emergencies only; with the names and phones of the driver and the marshal where a bus stopped or needs help, and what was answered; 20261224040000.';
+  'What was said about the school''s buses from a day on: whoever keeps transport reads late, early, stopped, on time and emergencies, the principal emergencies only; with the names and phones of who drove and who was marshal when a bus stopped or called for help, and what was answered; 20261224040000.';
 
 -- Today's newest message for each of the signed-in person's own children,
 -- each way, about the bus the child waits for. Worked out when it is read, so
 -- it follows a child who was moved to another bus, or whose tap was undone,
 -- after it was said. is_over: the child is on board (off, on the way home),
 -- not riding, on another bus, or the bus is empty; then it is what that family
--- was told last. The answers only about a bus that stopped.
+-- read last: of the bus the child rode, the newest thing said up to the minute
+-- the child got on (off, on the way home). The answers only about a bus that
+-- stopped.
 create function public.bus_messages_to_family(p_school uuid)
 returns table (
   message_id uuid, student_id uuid, child text, trip text, bus text, what text, minutes smallint, note text, at timestamptz,
@@ -529,7 +598,12 @@ language sql stable security definer set search_path = '' as $$
       join public.bus_messages m on m.id = c.message_id and m.on_day = x.day
      order by c.student_id, m.route_id, m.trip, m.at desc, m.seq desc
   ), tapped as materialized (
-    select x.student_id, j.route_id, j.trip, s.what
+    select x.student_id, j.route_id, j.trip, s.what, s.what <> 'not_here' as rode,
+           -- The minute the wait ended.
+           case when j.trip = 'to_school' and s.what <> 'not_here' then (
+                  select min(b.at) from public.bus_marks b
+                   where b.journey_id = j.id and b.passenger_id = s.passenger_id and b.undone_at is null and b.what in ('on', 'not_listed'))
+                else s.at end as ended_at
       from mine x
      cross join lateral public.bus_standing_on(p_school, x.day, x.student_id) s
       join public.bus_journeys j on j.id = s.journey_id
@@ -544,7 +618,7 @@ language sql stable security definer set search_path = '' as $$
      union select tapped.student_id, tapped.route_id, tapped.trip from tapped
      union select listed.student_id, listed.route_id, listed.trip from listed
   ), waits as materialized (
-    select b.student_id, x.day, b.route_id, b.trip, told.id as told_id,
+    select b.student_id, x.day, b.route_id, b.trip, told.id as told_id, tapped.ended_at, coalesce(tapped.rode, false) as rode,
            coalesce(listed.stop, told.stop) as stop, case when listed.stop is null then told.stop_at else listed.stop_at end as stop_at,
            exists (
              select 1 from public.bus_journeys j
@@ -564,12 +638,15 @@ language sql stable security definer set search_path = '' as $$
      cross join lateral (
        select n.* from public.bus_messages n
         where n.route_id = w.route_id and n.school_id = p_school and n.trip = w.trip and n.on_day = w.day
-          and n.what in ('late', 'early', 'stopped', 'on_time') and (not w.is_over or n.id = w.told_id)
-        order by n.at desc, n.seq desc limit 1
+          and n.what in ('late', 'early', 'stopped', 'on_time')
+          -- told_id: no tap says when the wait ended, or nothing was said until
+          -- then, because the tap waited for a signal and the message did not.
+          and (not w.is_over or n.at <= w.ended_at or n.id = w.told_id)
+        order by (w.is_over and n.at <= w.ended_at) desc nulls last, n.at desc, n.seq desc limit 1
      ) m
      -- "On time" means nothing to a family that was told nothing else.
      where w.told_id is not null or m.what <> 'on_time'
-     order by w.student_id, w.trip, w.is_over, m.at desc, m.seq desc
+     order by w.student_id, w.trip, w.is_over, w.rode desc, m.at desc, m.seq desc
   )
   select n.id, n.student_id, child.full_name, n.trip, n.bus, n.what, n.minutes, n.note, n.at, n.stop, n.stop_at, n.is_over,
          case when n.what = 'stopped' then public.bus_message_answers(n.id) else '[]'::jsonb end
@@ -620,7 +697,7 @@ create function public.bus_phone(p_school uuid) returns text
 language sql stable security definer set search_path = '' as $$
   select s.value #>> '{}' from public.school_settings s
    where s.school_id = p_school and s.key = 'bus_phone'
-     and (public.transport_on(p_school) or p_school in (select public.schools_i_ride_for()));
+     and (public.transport_on(p_school) or exists (select 1 from public.bus_mine_today(p_school)));
 $$;
 revoke execute on function public.bus_phone(uuid) from public, anon, service_role;
 grant execute on function public.bus_phone(uuid) to authenticated;

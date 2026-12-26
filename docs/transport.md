@@ -1,6 +1,6 @@
 ---
 purpose: Transport as built, part by part. The Transport in-charge's pages. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, Driver and Marshal as user types with a sign-in to their own bus, the boarding record (each child who gets on and off, handing a small child over, Not riding), what is said about a bus that is late, early, stopped or needs help, the checks, and what is not built yet
-read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes, bus_ride_changes, bus_journeys, bus_marks, bus_answers, bus_not_riding, bus_messages, bus_message_children or staff.bus_user_id, the settings bus_handover_class and bus_phone, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
+read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes, bus_ride_changes, bus_journeys, bus_marks, bus_answers, bus_not_riding, bus_messages, bus_message_children, bus_messages_not_saved or staff.bus_user_id, the settings bus_handover_class and bus_phone, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
 kind: living
 verified: 2026-12-26 at 27476cc0
 ---
@@ -505,7 +505,7 @@ The database part is built; the buttons and what each page shows are not yet.
 | Late, early | How many minutes, 1 to 180 | The families still waiting for that bus, and whoever keeps transport |
 | Stopped | What happened, if they write it | The same |
 | On time again | | The same, only after something else was said |
-| Emergency | The child, if it was opened from the child's name | Whoever keeps transport, the principal and the admin, at the same moment, with the phones of the driver and the marshal. No family: the school calls them. |
+| Emergency | The child, if it was opened from the child's name; for a "Not listed" child, the name that was written down | Whoever keeps transport, the principal and the admin, at the same moment, with the phones of the driver and the marshal. No family: the school calls them. |
 
 **Still waiting** is, on the way to school, a child who is expected
 (`bus_day_list()`) and has no tap yet; on the way home, a child who is expected
@@ -517,23 +517,34 @@ and is what the school reads as "3 families told".
 What a family reads is worked out when they open it: the newest thing said
 about the bus their child waits for now. So a child who was moved to Bus 7, or
 who rides after all, after Bus 7 was said to be late, reads that it is late, and
-no longer reads about Bus 4. Once the wait is over, the family reads what it was
-told last.
+no longer reads about Bus 4. Once the wait is over, the family reads what it read
+last: of the bus the child rode, the newest thing said up to the minute the
+child got on, or on the way home got off. "40 minutes late" said after Diya is
+on board changes nothing for her family.
 
 - **The newest stands.** One held up on a phone with no signal, and older than
   what was said since, is not told. The same thing said again is told once, also
   when the driver and the marshal say it at the same moment.
+- **A message sent again gets the answer it had.** When the reply to "20 minutes
+  late" got lost and Bus 4 is 40 minutes late since, the phone sends the 20 once
+  more, and it is not taken for news. One that was not saved, because the same
+  thing stood or the journey was over, is remembered in `bus_messages_not_saved`.
 - **Only today, and until the bus is empty.** An emergency is taken the day
   after too, and when the bus is empty already.
 - **An emergency is never refused for a detail.** A child or a time that cannot
   be read is left out, a note over 200 letters is cut, and the message goes.
 - **Another bus takes over the route.** A message names the bus of whoever said
-  it, with the phones of that bus's own driver and marshal. The two people of
-  the bus that stopped go on reading what Mr Khan answered, and can still call
-  for help.
+  it, and what Mr Khan says names the bus that runs the route now. The two
+  people of the bus that stopped go on reading what Mr Khan answered and the
+  school's number, and can still call for help about that journey, also when the
+  bus was removed.
+- **The phones are those of the people who were there.** Beside "Stopped" and
+  "Emergency" the school reads who drove and who was marshal when it was said,
+  also after Mr Khan gave the bus to somebody else.
 - **It goes the way a tap goes** (`record_bus_taps()`, which hands it to
-  `bus_say()`), so a phone with no signal keeps it and sends it by itself, and
-  one sent twice is saved once.
+  `bus_say()`), so a phone with no signal keeps it and sends it by itself. As
+  with a late tap, whose bus it was is then judged by how things stood at the
+  minute it was said, as well as now ("Late taps" above).
 - **Mr Khan writes back** about a bus that stopped ("Bus 9 is on its way"),
   which those families, the driver and the marshal read, or about an emergency,
   which only the school and that bus read (`answer_bus_message()`).
@@ -546,8 +557,8 @@ told last.
 | `child_bus_crew()` | The names of today's driver and marshal of a child's bus, for the people who see the child's bus (`child_bus()`). Never a phone. |
 | `bus_phone()` | The school's transport number (the setting `bus_phone`), for its families, staff, drivers and marshals. |
 
-`bus_messages` and `bus_message_children` are read and written only through
-these functions, and nothing said is changed or deleted.
+`bus_messages`, `bus_message_children` and `bus_messages_not_saved` are read and
+written only through these functions, and nothing said is changed or deleted.
 
 ## Not built yet
 

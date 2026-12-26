@@ -1,10 +1,11 @@
 -- Reverse of 20261224040000_a_bus_is_late_early_stopped_or_needs_help.sql.
 --
 -- What it loses: every message about a bus that is late, early, stopped or
--- needs help, what was answered, whose families were told, and each school's
--- transport number. Nothing else reads them. record_bus_taps() and the
--- settings check go back to what 20261224030000 left. Run it only while no
--- app that calls these functions is deployed.
+-- needs help, what was answered, whose families were told, which messages
+-- were not saved because nothing was new, and each school's transport number.
+-- Nothing else reads them. record_bus_taps() and the settings check go back to
+-- what 20261224030000 left. Run it only while no app that calls these
+-- functions is deployed.
 
 set lock_timeout = '10s';
 
@@ -22,14 +23,15 @@ begin
     tap := v_tap ->> 'id';
     begin
       answer := public.bus_tap(p_school, v_tap);
-    exception when check_violation or insufficient_privilege or unique_violation or data_exception then
+    exception when integrity_constraint_violation or insufficient_privilege or data_exception then
       get stacked diagnostics v_hint = pg_exception_hint;
       answer := case when v_hint like 'bus\_%' then v_hint else 'bus_tap_unreadable' end;
     end;
     done := answer not like 'bus\_%';
     -- Kept here and not in bus_tap(), whose refusal takes back what it wrote.
-    -- A tap that cannot be read, or that is not theirs to make, leaves nothing.
-    if answer not in ('bus_tap_unreadable', 'bus_tap_day', 'bus_tap_not_yours', 'saved') then
+    -- A tap that cannot be read, or that is not theirs to make, leaves nothing;
+    -- nor does one that another phone's Start or "Bus has left" can put right.
+    if answer not in ('bus_tap_unreadable', 'bus_tap_day', 'bus_tap_not_yours', 'bus_tap_not_started', 'bus_tap_not_left', 'saved') then
       update public.bus_journeys j
          set answered = j.answered || jsonb_build_object(((v_tap ->> 'id')::uuid)::text, answer)
        where j.school_id = p_school and j.route_id = (v_tap ->> 'route')::uuid and j.trip = v_tap ->> 'trip' and j.on_day = (v_tap ->> 'day')::date
@@ -50,9 +52,11 @@ drop function if exists public.child_bus_crew(uuid, uuid);
 drop function if exists public.bus_messages_to_family(uuid);
 drop function if exists public.bus_messages_to_school(uuid, date);
 drop function if exists public.my_bus_messages(uuid);
+drop function if exists public.bus_mine_today(uuid);
 drop function if exists public.answer_bus_message(uuid, text);
 drop function if exists public.bus_message_answers(uuid);
 drop function if exists public.bus_say(uuid, jsonb);
+drop table if exists public.bus_messages_not_saved;
 drop table if exists public.bus_message_children;
 drop table if exists public.bus_messages;
 
