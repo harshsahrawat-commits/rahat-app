@@ -2,7 +2,7 @@
 purpose: What the user journeys are, which journeys exist, how they run, and how they stay true to the product
 read_when: Changing a screen a journey walks, adding a flow, or running, adding or fixing a user journey
 kind: living
-verified: 2026-12-23 at 07e9da86
+verified: 2026-12-26 at b6cdbeb7
 ---
 # The user journeys
 
@@ -184,11 +184,12 @@ run started by hand, and runs the verdict's own script for each result.
 On the local stack and a production build on port 3000. The kit stands in
 for Cloudflare's robot check on the sign-in page; Auth accepts the stand-in's
 token through the always-pass test secret in `supabase/config.toml`, which
-needs the internet. On a machine that cannot reach Cloudflare (a cloud
-container), start the stack from a copy of `supabase/` whose
-`[auth.captcha]` has `enabled = false`, never by changing the repository's
-own file (the runs on GitHub switch it off in their throwaway checkout, so a
-run never waits on Cloudflare).
+needs the internet. In a Claude cloud thread,
+`.claude/skills/verify/start-in-the-cloud.sh` starts the stack and the app; on
+any other machine that cannot reach Cloudflare, start the stack from a copy of
+`supabase/` whose `[auth.captcha]` has `enabled = false`, as that script does,
+never by changing the repository's own file (the runs on GitHub switch it off
+in their throwaway checkout, so a run never waits on Cloudflare).
 
 ```sh
 supabase db reset          # a fresh Dev School: journeys change it as they go
