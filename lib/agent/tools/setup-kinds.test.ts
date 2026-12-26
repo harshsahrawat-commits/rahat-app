@@ -396,6 +396,14 @@ describe("taking away salaries or health information that Finance or Medical giv
     expect((await takeAway(withPlaces(ended, takenOnly), { person: "Omkar", ability: "pupils.admit" })).output).toEqual({
       notProposed: `${TAKEN} first and give them "admit children" for the whole school as an ability of their own, or put them back in the Office. So there is nothing to take away.`,
     });
+    // A take-away of his own from today, after his last day there, counts; one a colleague in the Office has does not.
+    const since = { abilities: vi.fn(async () => [...ABILITIES, ability(59, 63, "pupils.admit", { from: "2026-11-05", given: false })]) };
+    const colleagues = { abilities: vi.fn(async () => [...ABILITIES, ability(59, 62, "pupils.admit", { from: "2026-08-01", given: false })]) };
+    const takenWords = `${TAKEN} first and give them "admit children" for the whole school as an ability of their own, or put them back in the Office.`;
+    for (const [reads, words] of [[since, takenWords], [colleagues, ENDED]] as const) {
+      expect(await read(withPlaces(ended, reads))).toMatchObject({ noLongerAdmits: words });
+      expect((await takeAway(withPlaces(ended, reads), { person: "Omkar", ability: "pupils.admit" })).output).toEqual({ notProposed: `${words} So there is nothing to take away.` });
+    }
     // Only of admitting children: what else his Office kind gives is still his, and is taken away as before.
     expect((await takeAway(withPlaces(ended), { person: "Omkar", ability: "health.see" })).card).toMatchObject({ proposal: { staffId: uid(63), code: "health.see", given: false } });
     const other = await takeAway(withPlaces(ended), { person: "Omkar", ability: "pay.manage" });
