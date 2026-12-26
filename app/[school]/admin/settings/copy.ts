@@ -200,7 +200,9 @@ export function settingsCopy(t: Terms) {
       current: (staff: number, family: number, leaver: number, familyLeaver: number) =>
         `Staff give ${daysNotice(staff)} notice; families give ${daysNotice(family)}. After their last day, a member of staff keeps ${leaverDays(leaver)}. After their child's last day, a family keeps ${familyLeaverDays(familyLeaver)}.`,
       staffLabel: "Staff notice",
-      staffHint: "Days' notice a member of staff gives. A whole number from 0 to 180. Leave it empty for Rahat's 30 days.",
+      // A kind of staff can have its own notice days (audit F-153), on its card under Staff.
+      staffHint:
+        "Days' notice a member of staff gives. A whole number from 0 to 180. Leave it empty for Rahat's 30 days. A kind of account can have its own, on Staff › Kinds of account.",
       familyLabel: "Family notice",
       familyHint: "Days' notice a family gives. A whole number from 0 to 60. Leave it empty for Rahat's 30 days.",
       leaverLabel: "Staff access",

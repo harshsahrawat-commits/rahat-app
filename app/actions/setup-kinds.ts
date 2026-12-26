@@ -49,6 +49,7 @@ import {
 } from "@/lib/permissions/catalogue";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { isUuid } from "@/lib/school/sessions";
+import { parseSettingInput } from "@/lib/settings/registry";
 import { setupErrorKind } from "@/lib/school/setup-errors";
 import type { SetupField, SetupResult } from "@/lib/school/setup-result";
 import { cleanName } from "@/lib/school/validate";
@@ -74,7 +75,27 @@ export type ApproveKindInput = {
   reach?: string;
 };
 
-export type KindEdit = { name: string; description: string; codes: string[]; reach?: string };
+export type KindEdit = {
+  name: string;
+  description: string;
+  codes: string[];
+  reach?: string;
+  /**
+   * The kind's own notice days as typed in its box: empty for the school's
+   * notice, else a whole number from 0 to 180 (Harsh, 5 December 2026, audit
+   * F-153). Left out, the kind's notice days stay as they are: the Rahat bar's
+   * change of a kind does not touch them.
+   */
+  noticeDays?: string;
+};
+
+/** The kind's notice days from its box: null for the school's notice, undefined when the box was not sent. */
+function checkNoticeDays(raw: string | undefined): { ok: true; value: number | null | undefined } | Refusal {
+  if (raw === undefined) return { ok: true, value: undefined };
+  const parsed = parseSettingInput("staff_notice_days", String(raw));
+  if (!parsed.ok) return { ok: false, error: copy.errors.kindNoticeDays, field: "noticeDays" };
+  return { ok: true, value: parsed.value as number | null };
+}
 
 /** The reach the admin chose, every child's when not given, or null for anything else. */
 function checkReach(raw: string | undefined): KindReach | null {
@@ -113,7 +134,7 @@ function checkDraft(input: KindDraft): { ok: true; name: string; description: st
   return { ok: true, name, description };
 }
 
-/** A tick only a kind that reaches every child may hold (fees, transport), refused by name on one that reaches fewer. */
+/** A tick only a kind that reaches every child may hold (fees, transport, the library), refused by name on one that reaches fewer. */
 function reachRefusal(codes: readonly PermissionCode[], reach: KindReach): Refusal | null {
   const code = reach === "own" ? codes.find(needsEveryChild) : undefined;
   return code ? { ok: false, error: copy.errors.needsEveryChild(permissionSentence(permission(code)!, DEFAULT_TERMS)), field: "codes" } : null;
@@ -311,6 +332,8 @@ export async function updateKind(slug: string, kindId: string, input: KindEdit):
   if (!reach) return { ok: false, error: copy.errors.codesInvalid, field: "codes" };
   const tooFar = reachRefusal(checked.codes, reach);
   if (tooFar) return tooFar;
+  const notice = checkNoticeDays(input?.noticeDays);
+  if (!notice.ok) return notice;
   const gate = await gateAdmin(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
@@ -326,9 +349,11 @@ export async function updateKind(slug: string, kindId: string, input: KindEdit):
   if (existing.data.built_in_key === "admin") return { ok: false, error: copy.errors.adminKindFixed };
   if (existing.data.no_sign_in && checked.codes.length > 0) return { ok: false, error: copy.errors.kindNoSignIn, field: "codes" };
 
+  // The notice days go only when the box was sent: null is the school's notice (audit F-153).
+  const noticeDays = notice.value === undefined ? {} : { notice_days: notice.value };
   const { data, error } = await actor.supabase
     .from("staff_kinds")
-    .update({ name: draft.name, description: draft.description, codes: checked.codes, reach, approved_by: actor.staffId })
+    .update({ name: draft.name, description: draft.description, codes: checked.codes, reach, approved_by: actor.staffId, ...noticeDays })
     .eq("id", kindId)
     .eq("school_id", actor.schoolId)
     .select("id, version");
@@ -341,7 +366,7 @@ export async function updateKind(slug: string, kindId: string, input: KindEdit):
     entityType: "staff_kind",
     entityId: kindId,
     action: "staff_kind.updated",
-    payload: { name: draft.name, codes: checked.codes, reach, version: data[0]!.version },
+    payload: { name: draft.name, codes: checked.codes, reach, version: data[0]!.version, ...noticeDays },
   });
   revalidatePath("/[school]", "layout");
   return { ok: true, id: kindId };
