@@ -195,23 +195,27 @@ export function settingsCopy(t: Terms) {
     },
     noticePeriod: {
       heading: "Notice period",
-      current: (staff: number, family: number, leaver: number) =>
-        `Staff give ${daysNotice(staff)} notice; families give ${daysNotice(family)}. After their last day, a member of staff keeps ${leaverDays(leaver)}.`,
+      current: (staff: number, family: number, leaver: number, familyLeaver: number) =>
+        `Staff give ${daysNotice(staff)} notice; families give ${daysNotice(family)}. After their last day, a member of staff keeps ${leaverDays(leaver)}. After their child's last day, a family keeps ${familyLeaverDays(familyLeaver)}.`,
       staffLabel: "Staff notice",
       staffHint: "Days' notice a member of staff gives. A whole number from 0 to 180. Leave it empty for Rahat's 30 days.",
       familyLabel: "Family notice",
       familyHint: "Days' notice a family gives. A whole number from 0 to 60. Leave it empty for Rahat's 30 days.",
-      leaverLabel: "After leaving",
+      leaverLabel: "Staff access",
       leaverHint: "Days a member of staff can still sign in to Your time after their last day. A whole number from 0 to 14. Leave it empty for Rahat's 2 days.",
+      familyLeaverLabel: "Family access",
+      familyLeaverHint:
+        "Days a family still reads their child's pages and documents, and writes to the office and the principal, after the child's last day. A whole number from 0 to 365. Leave it empty for Rahat's 90 days.",
       /** Beside each box; hidden from screen readers, as the hint says it. */
       suffix: "days",
       note:
-        "How far ahead the school asks to be told that someone is leaving. A member of staff gives notice from My details, and the admin confirms it; a family tells the school on their child's page, and the office records it. A last day that comes with less notice is never refused: Rahat says it is less than the school's notice and still saves it. For the days after their last day, a member of staff signs in to Your time at the school only: their own payslips, their own files to read and download, and messages to the office.",
+        "How far ahead the school asks to be told that someone is leaving. A member of staff gives notice from My details, and the admin confirms it; a family tells the school on their child's page, and the office records it. A last day that comes with less notice is never refused: Rahat says it is less than the school's notice and still saves it. For the days after their last day, a member of staff signs in to Your time at the school only: their own payslips, their own files to read and download, and messages to the office. For the days after their child's last day, a family reads the child's pages and documents and writes to the office and the principal, without the Rahat bar; their diary goes seven days later. A lower number for families shuts them out at once, but nothing of theirs is erased until seven days after the change. The days count whether the school is open or not.",
       errors: {
         notWholeNumber: "Write the days as a whole number, such as 30.",
         staffOutOfRange: "A member of staff's notice must be from 0 to 180 days.",
         familyOutOfRange: "A family's notice must be from 0 to 60 days: the office records a leaving at most 60 days ahead.",
         leaverOutOfRange: "The days after a last day must be from 0 to 14.",
+        familyLeaverOutOfRange: "A family's days after their child's last day must be from 0 to 365.",
       },
     },
     errors: {
@@ -226,6 +230,12 @@ export function settingsCopy(t: Terms) {
 function leaverDays(n: number): string {
   if (n === 0) return "nothing: their time at the school ends with their last day";
   return `${n === 1 ? "1 day" : `${n} days`} of their own payslips, files and messages to the office`;
+}
+
+/** "90 days of their child's pages, documents and messages", "nothing: their time ends with their child's last day". */
+function familyLeaverDays(n: number): string {
+  if (n === 0) return "nothing: their time at the school ends with their child's last day";
+  return `${n === 1 ? "1 day" : `${n} days`} of their child's pages, documents and messages to the office and the principal`;
 }
 
 /** "30 days'", "1 day's". */

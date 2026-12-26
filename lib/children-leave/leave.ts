@@ -375,7 +375,7 @@ export const waitsForReason = (leave: Pick<ChildLeave, "reason" | "withdrawnAt">
 /**
  * The leaves that stay on a child's page after his last day: those still
  * waiting for their reason, so the family can give it, and "Tell the school
- * why Aarav is away" in their Waiting for you can be cleared, for the 90 days
+ * why Aarav is away" in their Waiting for you can be cleared, for the school's days (90 by default)
  * they read his page (docs/leaving-plan.md, Part 8: what is open stays open).
  * Nothing new is told and nothing is taken back then.
  */
