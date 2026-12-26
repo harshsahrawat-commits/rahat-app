@@ -279,6 +279,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/me/habits": "How Rahat arranges your screens",
   "/pay": "My pay",
   "/feedback": "Feedback and ideas",
+  "/updates": "New updates in Rahat",
   "/salaries": "Salaries",
   "/fees": "Fees",
   "/library": "Library",
