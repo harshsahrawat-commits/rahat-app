@@ -13,6 +13,7 @@ import AskTheSchool from "./AskTheSchool";
 import AttendanceSection from "./AttendanceSection";
 import BusSection from "./BusSection";
 import CertificatesSection from "./CertificatesSection";
+import HomeworkSection from "./HomeworkSection";
 import LeaveSection from "./LeaveSection";
 import EarlyCollectionSection from "./EarlyCollectionSection";
 import DetailsSection from "./DetailsSection";
@@ -20,6 +21,7 @@ import DocumentsSection from "./DocumentsSection";
 import LeavingSection from "./LeavingSection";
 import RemarksSection from "./RemarksSection";
 import ResultsSection from "./ResultsSection";
+import GroupsSection from "./GroupsSection";
 import FamilyLists from "./FamilyLists";
 import { useParentLists } from "./ParentLists";
 import { useReadAgain } from "./use-read-again";
@@ -43,9 +45,12 @@ import { useReadAgain } from "./use-read-again";
  * ON TOP, what concerns the parent today (the owner, 29 October 2026): one
  * quiet line with today's mark ("Today: Present, marked at 9:10 am in 4-A's
  * register"), then "Waiting for you" and "For your information" for this
- * child alone (FamilyLists.tsx), then the child's bus, when they ride one
- * (BusSection.tsx; docs/transport.md, part 3), then "Leave", where the parent
- * tells the school ahead that the child will be away (LeaveSection.tsx;
+ * child alone (FamilyLists.tsx), then "Homework", what the child's teachers set
+ * and the day it is due, which a family opens the page for on a school evening
+ * (HomeworkSection.tsx; the owner, 22 December 2026), then the child's bus,
+ * when they ride one (BusSection.tsx; docs/transport.md, part 3), then
+ * "Leave", where the parent tells the school ahead that the child will be
+ * away (LeaveSection.tsx;
  * docs/children-leave.md), then "Early collection", who may collect the
  * child at reception and the family's list where the family keeps it
  * (EarlyCollectionSection.tsx; docs/early-collection.md), then the register. An item about the
@@ -53,7 +58,8 @@ import { useReadAgain } from "./use-read-again";
  * The child's results follow (ResultsSection.tsx): a chart per subject and
  * every test shared (step 1's marks flow). Then the remarks their teachers
  * wrote for each parent-teacher meeting, once the Class teacher has shared
- * them (RemarksSection.tsx, step 1's remarks flow). Then the documents the
+ * them (RemarksSection.tsx, step 1's remarks flow). Then the house, clubs and
+ * teams the child is in, if any (GroupsSection.tsx). Then the documents the
  * school issued for the child and showed the family, each to download
  * (DocumentsSection.tsx, the documents' core, pull request 10, part c).
  * Then "Ask for a certificate", where the parent asks the office for one and
@@ -154,6 +160,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
             <div className="mt-10 sm:mt-12 grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-16 2xl:grid-cols-[minmax(0,1fr)_360px] 2xl:gap-24">
               <div className="min-w-0 space-y-14">
                 <FamilyLists studentId={studentId} />
+                <HomeworkSection studentId={studentId} childName={firstName(record.value.fullName)} left={left !== null} />
                 <BusSection studentId={studentId} />
                 <LeaveSection
                   studentId={studentId}
@@ -166,6 +173,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
                 <AttendanceSection studentId={studentId} childName={firstName(record.value.fullName)} rules={rules} />
                 <ResultsSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <RemarksSection studentId={studentId} childName={firstName(record.value.fullName)} />
+                <GroupsSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <DocumentsSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <CertificatesSection studentId={studentId} childName={firstName(record.value.fullName)} left={left !== null} />
                 {left ? null : <LeavingSection studentId={studentId} childName={firstName(record.value.fullName)} recordedLastDay={listRow?.lastDay ?? null} />}

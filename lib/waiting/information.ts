@@ -44,6 +44,8 @@ export type InfoItem = {
   action: string;
   /** Rahat's own work for the person, such as a scheduled task's answer: tagged "From Rahat" (./rahat-task-items.ts). */
   fromRahat?: boolean;
+  /** Something may still need putting right, such as a mark to change today: only its own Clear takes it away, never Clear all (./clear-all.ts). */
+  keptByClearAll?: boolean;
 };
 
 /** Whether the item carries a "New" tag: it arrived after the person's previous visit ended, or there is none yet. */
