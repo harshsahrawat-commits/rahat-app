@@ -218,6 +218,8 @@ describe("attendance spoken over a register", () => {
     expect(said("Harsh late, present, Sakshi and Riya, absent, Diya")).toEqual(["late: harsh late", "order"]);
     expect(said("Harsh late, present, Sakshi. Absent, Riya. Present, Diya")).toEqual(["late: harsh late", "order", "order"]);
     expect(said("Harsh late, present, Sakshi, late Riya. Absent, Diya")).toEqual(["late: harsh late", "late: sakshi late", "order"]);
+    // The next status ends it: Riya, named after Sakshi's, is read as usual.
+    expect(said("Harsh late, present, Sakshi absent, Riya, absent")).toEqual(["late: harsh late", "sakshi: absent", "riya: absent"]);
     // The next piece of speech is read as after a full stop.
     const late = readSpokenRegister("Harsh late", REGISTER);
     expect(readSpokenRegister("present. Sakshi absent", REGISTER, late.dictation).calls.map(short)).toEqual(["unclear", "order"]);
@@ -241,6 +243,8 @@ describe("attendance spoken over a register", () => {
 
   it("reads a 'late' after a full stop as said before the names, even with a name waiting before it, so the names after it are asked about (the second reading of #2000)", () => {
     expect(said("Harsh. Late: Riya. Absent: Diya")).toEqual(["late: harsh late", "order"]);
+    // Words that lead into "late" ("came") do not reach across a full stop to make it Harsh's.
+    expect(said("Harsh came. Late, Riya absent")).toEqual(["late: harsh came late", "order"]);
     // A colon after "late" says the names after it are the late ones, so they are asked about too.
     expect(said("Harsh, late: Riya. Absent: Diya")).toEqual(["late: harsh late", "order"]);
     expect(said("Harsh, late, Riya absent")).toEqual(["late: harsh late", "riya: absent"]);
