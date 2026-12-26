@@ -36,6 +36,7 @@ describe("the settings registry", () => {
       "homework_hand_in",
       "next_year_sections_way",
       "bus_handover_class",
+      "bus_phone",
     ]);
   });
 
@@ -44,7 +45,7 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, to a family told of every visit to the medical room, to a progress card, once switched on, from Nursery to UKG, to no parent-teacher meeting times until the admin sets them, to finished homework handed in on paper in class, to keeping each Section together into next year, and to a child up to Class 5 handed only to a named person off the bus", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, to a family told of every visit to the medical room, to a progress card, once switched on, from Nursery to UKG, to no parent-teacher meeting times until the admin sets them, to finished homework handed in on paper in class, to keeping each Section together into next year, to a child up to Class 5 handed only to a named person off the bus, and to no transport number until the school gives one", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
@@ -68,6 +69,7 @@ describe("the settings registry", () => {
       homeworkHandIn: "in_class",
       nextYearSectionsWay: "keep_together",
       busHandoverClass: 5,
+      busPhone: null,
     });
   });
 });
@@ -273,6 +275,14 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     expect(parseSettingInput("bus_handover_class", "13")).toEqual({ ok: false, reason: "out_of_range" });
   });
 
+  it("accepts the school's transport number as digits only, a mobile or a landline with its city code, and an empty box is no number again", () => {
+    for (const v of ["9811144444", "01123456789", "919811144444"]) expect(isValidSettingValue("bus_phone", v), v).toBe(true);
+    for (const v of ["98111 44444", "+919811144444", "981114444", "1234567890123456", 9811144444, null]) expect(isValidSettingValue("bus_phone", v), String(v)).toBe(false);
+    expect(parseSettingInput("bus_phone", " 9811144444 ")).toEqual({ ok: true, value: "9811144444" });
+    expect(parseSettingInput("bus_phone", "")).toEqual({ ok: true, value: null });
+    expect(parseSettingInput("bus_phone", "ask the office")).toEqual({ ok: false, reason: "not_an_option" });
+  });
+
   it("refuses a setting it does not know", () => {
     expect(isValidSettingValue("colour", "red")).toBe(false);
   });
@@ -308,6 +318,7 @@ describe("settingsFromRows", () => {
         { key: "homework_hand_in", value: "online_too" },
         { key: "next_year_sections_way", value: "spread_by_results" },
         { key: "bus_handover_class", value: 2 },
+        { key: "bus_phone", value: "01123456789" },
       ]),
     ).toEqual({
       termForClass: "Grade",
@@ -332,6 +343,7 @@ describe("settingsFromRows", () => {
       homeworkHandIn: "online_too",
       nextYearSectionsWay: "spread_by_results",
       busHandoverClass: 2,
+      busPhone: "01123456789",
     });
   });
 

@@ -295,6 +295,7 @@
     "20261223230000_club_choices.sql": "sha256:dd040304d3fc41d9835befd34470869bfaddc5fde981c13e2fb64a15323444f3",
     "20261224020000_house_points.sql": "sha256:4cf6a9f6fc1a69f612a2bce7ef3a86772932394d174ea2087e9efdb3516bf536",
     "20261224030000_each_child_who_gets_on_and_off_the_bus.sql": "sha256:0ba6eba9eaa6b3d79d26381c7494f90b9b00cc590d4487c042f1501acd02b4a0",
+    "20261224040000_a_bus_is_late_early_stopped_or_needs_help.sql": "sha256:c7b0ec2c331830fe99aadfccc4fa4e9ed451b9f3ffb61c69fdeb924e5fbd44e4",
     "20261224080000_progress_card_for_the_youngest_classes.sql": "sha256:1f102c33424e7c9ac02cfb35334dc1eaa893a89a9585778ab8cf6a99fd5d12b0",
     "20261224110000_a_procedures_steps_become_a_school_skill.sql": "sha256:a2af05ee5f054205d98f764ad963330683f18b1f2654f1926e5299e52f6956d9",
     "20261224130000_new_updates_in_rahat.sql": "sha256:0eab18976f5f0d112cde5288d6a7e12841309105ab6a3b8c72b15c9c9621fa14",
