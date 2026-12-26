@@ -226,6 +226,9 @@ create table public.library_lost_charges (
   amount numeric(8, 2) not null,
   -- Set when the book is found; waived with it unless something was paid.
   found_at timestamptz,
+  -- The family's money the book held when it was found, for the school to
+  -- settle with them. It only ever falls: nothing paid later is for this book.
+  held numeric(8, 2),
   waived_at timestamptz,
   waived_by uuid references auth.users(id) on delete set null,
   waived_reason text,
@@ -241,6 +244,7 @@ create table public.library_lost_charges (
   foreign key (session_id, school_id) references public.academic_sessions(id, school_id),
   constraint library_lost_charges_month_check check (month = date_trunc('month', month)::date),
   constraint library_lost_charges_amount_check check (amount > 0 and amount <= 100000),
+  constraint library_lost_charges_held_check check ((found_at is null) = (held is null) and held between 0 and amount),
   constraint library_lost_charges_settled_check check (
     (waived_at is null) = (waived_reason is null)
     and (waived_reason is null or (waived_reason = btrim(waived_reason) and char_length(waived_reason) between 1 and 200))
@@ -260,14 +264,13 @@ create policy library_lost_charges_keeper on public.library_lost_charges for sel
 
 -- What each lost book still asks of a child's family, beside what the Library
 -- took itself. One still lost asks for its MRP. One found asks for nothing
--- more: it holds only the money of its month that the books still lost do not
--- need, paid or said to be paid, so it goes by itself if that money never
--- comes (a cheque returned, a payment Accounts does not find). Callable by no one.
+-- more: of the money it held when it was found, it holds what of its month,
+-- paid or said to be paid, the books still lost do not need. Callable by no one.
 create function public.library_lost_due(s uuid, stu uuid)
 returns table (charge_id uuid, session_id uuid, month date, due numeric)
 language sql stable security definer set search_path = '' as $$
   with charges as (
-    select x.id, x.session_id, x.month, x.amount - x.taken as rest, x.found_at is not null as found, x.created_at
+    select x.id, x.session_id, x.month, least(x.amount - x.taken, x.held) as rest, x.found_at is not null as found, x.created_at
       from public.library_lost_charges x
      where x.school_id = s and x.student_id = stu and x.waived_at is null
   ),
@@ -291,6 +294,34 @@ language sql stable security definer set search_path = '' as $$
     left join came m on m.session_id = c.session_id and m.month = c.month;
 $$;
 revoke execute on function public.library_lost_due(uuid, uuid) from public, anon, authenticated, service_role;
+
+-- Lowers what a child's found books hold to what is still theirs, for good:
+-- called when money falls through and when another book is lost, which takes
+-- it first. Without this a page left open could pay a found book again, since
+-- Fees counts a new payment before asking what is due. Callable by no one.
+create function public.library_lost_hold(s uuid, stu uuid) returns void
+language sql security definer set search_path = '' as $$
+  update public.library_lost_charges c
+     set held = d.due
+    from public.library_lost_due(s, stu) d
+   where d.charge_id = c.id and c.held > d.due;
+$$;
+revoke execute on function public.library_lost_hold(uuid, uuid) from public, anon, authenticated, service_role;
+
+-- A payment returned or cancelled, or one the family said it made and Accounts
+-- did not find. Both are saved under the child's lock in Fees.
+create function public.library_lost_money_gone() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.library_lost_hold(new.school_id, new.student_id);
+  return null;
+end;
+$$;
+revoke execute on function public.library_lost_money_gone() from public, anon, authenticated, service_role;
+create trigger fee_payments_library_lost after update of status on public.fee_payments
+  for each row when (old.status = 'received' and new.status <> 'received') execute function public.library_lost_money_gone();
+create trigger fee_pay_claims_library_lost after update of status on public.fee_pay_claims
+  for each row when (old.status = 'waiting' and new.status = 'not_received') execute function public.library_lost_money_gone();
 
 -- ─── §3 its line in the child's fees ────────────────────────────────────────
 
@@ -625,9 +656,12 @@ begin
      and ses.starts_on <= p_on
    order by ses.starts_on desc
    limit 1;
+  -- The lock a payment in Fees takes: money for a book since found goes to this one.
+  perform pg_advisory_xact_lock(hashtextextended('fees.child:' || p_loan.school_id::text || ':' || p_loan.student_id::text, 0));
   insert into public.library_lost_charges (school_id, student_id, loan_id, session_id, month, amount)
   values (p_loan.school_id, p_loan.student_id, p_loan.id, v_session, date_trunc('month', least(p_on, coalesce(v_last, p_on)))::date, p_mrp);
   perform public.library_fee_head(p_loan.school_id, v_session);
+  perform public.library_lost_hold(p_loan.school_id, p_loan.student_id);
 end;
 $$;
 revoke execute on function public.library_charge_lost(public.library_loans, numeric, date) from public, anon, authenticated, service_role;
@@ -683,11 +717,12 @@ begin
     if found then
       -- The lock a payment in Fees takes, so one is never paid and taken away at once.
       perform pg_advisory_xact_lock(hashtextextended('fees.child:' || v_charge.school_id::text || ':' || v_charge.student_id::text, 0));
-      update public.library_lost_charges set found_at = now() where id = v_charge.id;
+      -- A Waive saved while this waited for the lock keeps its own reason.
+      update public.library_lost_charges set found_at = now(), held = amount where id = v_charge.id and waived_at is null;
+      perform public.library_lost_hold(v_charge.school_id, v_charge.student_id);
       update public.library_lost_charges
          set waived_at = now(), waived_by = (select auth.uid()), waived_reason = 'The book was found'
-       where id = v_charge.id and taken = 0
-         and not exists (select 1 from public.library_lost_due(v_charge.school_id, v_charge.student_id) d where d.charge_id = v_charge.id and d.due > 0);
+       where id = v_charge.id and waived_at is null and taken = 0 and held = 0;
     end if;
   end if;
   update public.library_copies set standing = p_standing where id = v_copy.id;

@@ -2,7 +2,7 @@
 purpose: The Library as built, part by part. The school's books and copies, the school's own loan rules, who has which book until when, who sees it, the owner's decision, and what is not built yet
 read_when: Changing library_books, library_copies, library_rules or library_loans, giving, renewing or taking back a book, the library module, the tick library.manage, or what a last day does to a library book
 kind: living
-verified: 2026-12-26 at fd3d3d75
+verified: 2026-12-26 at 445b2c86
 ---
 # The Library
 
@@ -167,10 +167,10 @@ each on its own line.
 |---|---|
 | `library_books.mrp` | The price printed on the book, in rupees, or empty until someone gives it: on the Books page, in the school's sheet (`library_add_books()` keeps the highest of a title's lines, and gives it to a title that had none), or by the librarian as she marks a copy lost. |
 | `library_mark_copy(p_copy, p_standing, p_mrp)` | Lost, for a child's loan, charges `p_mrp`, or the book's own MRP when none is given. 0, or none anywhere, charges nothing. A typed MRP is kept on a book that had none. |
-| `library_lost_charges` | One line a lost loan: the amount, whether it was waived (who, when, why), what the Library itself took of it (`taken`), and `found_at`, when the book was found afterwards. |
+| `library_lost_charges` | One line a lost loan: the amount, whether it was waived (who, when, why), what the Library itself took of it (`taken`), `found_at`, when the book was found afterwards, and `held`, the family's money it held then, which only ever falls. |
 | Rahat's own fee head "Lost library book" | Beside "Library late fee", in the month the book was lost: paid, waived and refused by the same functions and the same rules (part 3). `library_charges_of()` holds the two together, and `library_child_late_fees()` says which a line is (`kind`). |
 | Found, when none of the family's money is for it | The charge goes: waived, with the reason "The book was found". A payment Rahat had put on it goes to the other books lost that month. |
-| Found, once it is paid, partly paid, or the family says it has paid | The family is asked for no more. What they paid stays in their fees, and the school settles it with them; if that payment is cancelled or never confirmed, the line goes by itself (`library_lost_due()`). |
+| Found, once it is paid, partly paid, or the family says it has paid | The family is asked for no more. What they paid stays in their fees, and the school settles it with them; if that payment is cancelled or never confirmed, the line goes by itself (`library_lost_due()`, `library_lost_hold()`). Nothing paid later counts for a found book, so a page left open cannot pay the rest of it. |
 | The librarian's word (part 6) | A late fee asks for it; an MRP still owed does not. |
 
 | On the screens | What it does |

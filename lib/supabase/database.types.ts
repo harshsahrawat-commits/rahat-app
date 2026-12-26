@@ -9988,6 +9988,7 @@ export type Database = {
           amount: number
           created_at: string
           found_at: string | null
+          held: number | null
           id: string
           loan_id: string
           month: string
@@ -10006,6 +10007,7 @@ export type Database = {
           amount: number
           created_at?: string
           found_at?: string | null
+          held?: number | null
           id?: string
           loan_id: string
           month: string
@@ -10023,6 +10025,7 @@ export type Database = {
           amount?: number
           created_at?: string
           found_at?: string | null
+          held?: number | null
           id?: string
           loan_id?: string
           month?: string
