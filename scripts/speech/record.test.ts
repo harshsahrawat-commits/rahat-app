@@ -11,7 +11,7 @@ import { join } from "node:path";
 import microphone from "@/lib/speech/microphone.json";
 import { MICROPHONE } from "@/lib/speech/microphone";
 import { SECOND_SHEET, TRIAL, TRIAL_SHEETS } from "@/lib/speech/trial";
-import { encodeWav, isWav, onlyParts, pageHtml, REGIONS, SHEETS, sheetChosen, speakerFolder } from "./record-page.mjs";
+import { encodeWav, isWav, onlyParts, otherSheet, pageHtml, REGIONS, SHEETS, sheetChosen, speakerFolder } from "./record-page.mjs";
 
 describe("the recording page's pieces", () => {
   it("makes a safe folder name from the label and where the speaker grew up", () => {
@@ -55,6 +55,16 @@ describe("the recording page's pieces", () => {
     expect(html).not.toContain(TRIAL.lines.find((l) => l.part === "requests")!.text);
     expect(onlyParts(TRIAL, undefined)).toBe(TRIAL);
     expect(() => onlyParts(SECOND_SHEET, "marks,requests")).toThrow('SPEECH_RECORD_PARTS names requests, which this sheet has not; it has marks, hard.');
+  });
+
+  it("refuses a SPEECH_RECORD_PARTS of only commas, which would give a reader a page with no line", () => {
+    for (const value of [",", " , , "]) expect(() => onlyParts(TRIAL, value)).toThrow("SPEECH_RECORD_PARTS names no part");
+  });
+
+  it("counts a folder whose file names no sheet as the first sheet's, so the second sheet refuses it", () => {
+    const about = { label: "Old", region: "North" };
+    expect(otherSheet(about, sheetChosen("1"))).toBeNull();
+    expect(otherSheet(about, sheetChosen("2"))).toMatch(/read sheet 1/);
   });
 
   it("records the second sheet into its own folder, Rahat-voice-trial-2, when SPEECH_TRIAL_SHEET is 2, and refuses any other sheet", () => {
@@ -165,5 +175,63 @@ describe("the recording server", () => {
     expect((await call("POST", "/api/line?" + q + "&line=../../x", encodeWav(new Int16Array(10), 16000))).status).toBe(400);
     expect((await call("POST", "/api/line?" + q + "&line=marks-2", "x".repeat(100))).json.error).toBe("That was not a recording.");
     expect(existsSync(join(DIR, "harsh-north", "marks-2.wav"))).toBe(false);
+  });
+});
+
+/** Start record.mjs and wait until it serves or exits; a test stops it itself. */
+function start(env: Record<string, string | undefined>): Promise<{ child: ChildProcess; code: number | null; output: string }> {
+  const child = spawn(process.execPath, ["scripts/speech/record.mjs"], { env: { ...process.env, ...env } });
+  return new Promise((resolve) => {
+    let output = "";
+    const read = (c: Buffer) => {
+      output += c.toString();
+      if (output.includes("Open the page")) resolve({ child, code: null, output });
+    };
+    child.stdout!.on("data", read);
+    child.stderr!.on("data", read);
+    child.on("close", (code) => resolve({ child, code, output }));
+  });
+}
+
+describe("the recording server started for the fresh test", () => {
+  const home = mkdtempSync(join(tmpdir(), "rahat-voice-home-"));
+  const port = PORT + 2500;
+  const env = { SPEECH_RECORD_PORT: String(port), HOME: home, SPEECH_TRIAL_DIR: undefined };
+  const post = (label: string) =>
+    fetch(`http://127.0.0.1:${port}/api/speaker`, { method: "POST", headers: { origin: `http://127.0.0.1:${port}` }, body: JSON.stringify({ label, region: "East" }) });
+  const folder = join(home, "Desktop", "Rahat-voice-trial-2");
+  afterAll(() => rmSync(home, { recursive: true, force: true }));
+
+  it("shows sheet 2's chosen lines, keeps them in Rahat-voice-trial-2 and writes sheet 2 in the reader's file; a new reader is refused once the folder holds the other sheet's, and so is the next start", async () => {
+    const run = await start({ ...env, SPEECH_TRIAL_SHEET: "2", SPEECH_RECORD_PARTS: "marks" });
+    try {
+      expect(run.output).toContain(`${folder} (8 lines: marks)`);
+      const html = await (await fetch(`http://127.0.0.1:${port}/`)).text();
+      const shown = SECOND_SHEET.lines.filter((l) => html.includes(`"id":"${l.id}"`)).map((l) => l.id);
+      expect(shown).toEqual(SECOND_SHEET.lines.filter((l) => l.part === "marks").map((l) => l.id));
+      expect((await post("Meera")).status).toBe(200);
+      expect(JSON.parse(readFileSync(join(folder, "meera-east", "speaker.json"), "utf8"))).toMatchObject({ sheet: "2" });
+      mkdirSync(join(folder, "anu-south"), { recursive: true });
+      writeFileSync(join(folder, "anu-south", "speaker.json"), JSON.stringify({ label: "Anu", region: "South", sheet: "1" }));
+      const ravi = await post("Ravi");
+      expect(ravi.status).toBe(409);
+      expect((await ravi.json()).error).toMatch(/read sheet 1/);
+      expect(existsSync(join(folder, "ravi-east", "speaker.json"))).toBe(false);
+    } finally {
+      run.child.kill();
+    }
+    const again = await start({ ...env, SPEECH_TRIAL_SHEET: "2" });
+    again.child.kill();
+    expect(again.code).toBe(1);
+    expect(again.output).toMatch(/read sheet 1.*SPEECH_TRIAL_DIR/);
+  });
+
+  it("does not start on a sheet or a part it refuses", async () => {
+    for (const bad of [{ SPEECH_TRIAL_SHEET: "3" }, { SPEECH_RECORD_PARTS: "requests", SPEECH_TRIAL_SHEET: "2" }]) {
+      const run = await start({ ...env, ...bad });
+      run.child.kill();
+      expect(run.code).toBe(1);
+      expect(run.output).not.toContain("Recording page:");
+    }
   });
 });

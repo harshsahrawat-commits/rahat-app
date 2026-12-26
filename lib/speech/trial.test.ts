@@ -14,6 +14,7 @@ import {
   scoreWordsLine,
   scriptNames,
   speakersOnSheet,
+  trialSheetNamed,
   summariseSetup,
   trialReport,
   wordErrors,
@@ -68,6 +69,12 @@ describe("the trial's scripts", () => {
     const known = files.map((f) => readFileSync(join(here, f), "utf8").toLowerCase()).join("\n");
     const words = SECOND_SHEET.sheet.children.flatMap((c) => c.name.toLowerCase().match(/[a-z]+/g) ?? []);
     expect(words.filter((w) => new RegExp(`(?<![a-z])${w}(?![a-z])`).test(known))).toEqual([]);
+  });
+
+  it("plays the first sheet unless SPEECH_TRIAL_SHEET names the second, and refuses any other", () => {
+    for (const value of [undefined, "", "1"]) expect(trialSheetNamed(value)).toEqual({ number: "1", script: TRIAL, folder: "Rahat-voice-trial" });
+    expect(trialSheetNamed("2")).toEqual({ number: "2", script: SECOND_SHEET, folder: "Rahat-voice-trial-2" });
+    expect(() => trialSheetNamed("3")).toThrow('SPEECH_TRIAL_SHEET must be 1 or 2, not "3".');
   });
 
   it("plays only speakers recorded on the sheet the run plays, a folder with no sheet written being the first's, and refuses a run that would mix the two", () => {

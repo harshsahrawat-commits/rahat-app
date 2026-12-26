@@ -43,7 +43,7 @@ export function sheetChosen(value) {
  */
 export function otherSheet(about, sheet) {
   const theirs = about.sheet ?? "1";
-  return theirs === sheet.number ? null : `"${about.label}" from ${about.region} read sheet ${theirs} into this folder, and this page records sheet ${sheet.number}. Use another label, or start the page with SPEECH_TRIAL_SHEET=${theirs}.`;
+  return theirs === sheet.number ? null : `"${about.label}" from ${about.region} read sheet ${theirs} into this folder, and this page records sheet ${sheet.number}. Start the page with SPEECH_TRIAL_SHEET=${theirs}, or point SPEECH_TRIAL_DIR at sheet ${sheet.number}'s own folder.`;
 }
 
 /**
@@ -57,6 +57,7 @@ export function onlyParts(scripts, value) {
   if (value === undefined || value.trim() === "") return scripts;
   const has = Object.keys(scripts.parts);
   const wanted = value.split(",").map((p) => p.trim()).filter(Boolean);
+  if (wanted.length === 0) throw new Error(`SPEECH_RECORD_PARTS names no part; this sheet has ${has.join(", ")}.`);
   const missing = wanted.filter((p) => !has.includes(p));
   if (missing.length > 0) throw new Error(`SPEECH_RECORD_PARTS names ${missing.join(", ")}, which this sheet has not; it has ${has.join(", ")}.`);
   const parts = Object.fromEntries(has.filter((p) => wanted.includes(p)).map((p) => [p, scripts.parts[p]]));

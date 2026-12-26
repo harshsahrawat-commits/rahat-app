@@ -32,6 +32,22 @@ const PORT = Number(process.env.SPEECH_RECORD_PORT ?? 3200);
 const LINE_IDS = new Set(scripts.lines.map((l) => l.id));
 
 mkdirSync(DIR, { recursive: true });
+
+/** Why this folder cannot take this sheet: a reader in it read the other one, and the trial refuses a mixed folder. */
+function folderClash() {
+  for (const d of readdirSync(DIR, { withFileTypes: true })) {
+    const about = join(DIR, d.name, "speaker.json");
+    const clash = d.isDirectory() && existsSync(about) ? otherSheet(JSON.parse(readFileSync(about, "utf8")), sheet) : null;
+    if (clash) return clash;
+  }
+  return null;
+}
+const mixed = folderClash();
+if (mixed) {
+  console.error(mixed);
+  process.exit(1);
+}
+
 const page = pageHtml({ scripts, microphone, folder: DIR });
 
 function send(res, status, type, body) {
@@ -90,6 +106,9 @@ const server = createServer(async (req, res) => {
         const clash = otherSheet(before, sheet);
         if (clash) return json(res, 409, { error: clash });
       } else {
+        // Checked again: a page for the other sheet may have been started on this folder since this one.
+        const clash = folderClash();
+        if (clash) return json(res, 409, { error: clash });
         writeFileSync(about, JSON.stringify({ label, region: body.region, sheet: sheet.number, startedAt: new Date().toISOString(), browser: req.headers["user-agent"] ?? "", microphone, sampleRate: SAMPLE_RATE }, null, 2));
       }
       return json(res, 200, { folder });

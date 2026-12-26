@@ -259,7 +259,7 @@ the wrong child**.
   `SPEECH_RECORD_PARTS=marks,hard` shows a reader only those parts of a sheet, and a part the sheet has not stops
   the page before it starts. Each reader's `speaker.json` names the sheet they read (none named means the first),
   and because both sheets use the same line ids, the page refuses to record and the trial refuses to play a folder
-  of the other sheet's, so `SPEECH_TRIAL_DIR` pointed at the wrong folder never scores marks on the wrong children.
+  that holds any reader of the other sheet, so `SPEECH_TRIAL_DIR` pointed at the wrong folder never scores marks on the wrong children.
   The other readers' recordings stay on the Mac, never in the repository.
 - **The ten-second check** (`npm run speech:check`): one short sample spoken by macOS's own voice, sent to Saaras
   v4 in pieces told the forty names (Rahat's way), in pieces told nothing, and live told the names; it reports
