@@ -9,6 +9,8 @@ Setup, local sign-in and the checks are in `README.md`; the runbooks (production
 
 Read `docs/school-architecture.md` before changing how Rahat models a school (academic sessions, Classes, Sections, teaching groups, Class teachers and the admin), and `docs/rahat-product-architecture.md` (one product for many schools, and which layer holds each kind of school difference) before adding anything that varies by school.
 
+Three one-page notes sum up what the owner decided: read `docs/PRODUCT.md` before planning or changing what Rahat does, `docs/DESIGN.md` before building or changing a screen or a message, and `docs/SECURITY.md` before changing or reviewing sign-in, who can see what, personal data, keys or anything reachable from outside. They loosen no rule here.
+
 **Read `docs/ai-execution-rules.md` before designing or changing an AI feature:** it says when to use direct model calls or managed agents, and how tools, memory and communication fit together, so agent infrastructure does not become a separate product.
 
 ## Working with the owner
