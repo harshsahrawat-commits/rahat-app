@@ -55,7 +55,8 @@ export type Permission = {
   /**
    * Held only by a kind that reaches every child, never by one that reaches
    * only the children in the person's care: the database refuses it there
-   * (staff_kinds_fees_whole_school, staff_kinds_transport_whole_school).
+   * (staff_kinds_fees_whole_school, staff_kinds_transport_whole_school,
+   * staff_kinds_library_whole_school).
    */
   everyChild?: true;
 };
@@ -198,7 +199,17 @@ export const PERMISSIONS = [
     wholeSchool: true,
     everyChild: true,
   },
-  { code: "library.manage", sentence: "Keep the library's books and loans.", notBuilt: "Not in Rahat yet." },
+  // The Library (20261223210000, docs/library.md): the school's books and who
+  // has them. The school's, not a Section's, so given or taken for the whole
+  // school only (staff_kinds_library_whole_school too). Its records are in the
+  // database; "not built" goes with the pull request that brings its pages.
+  {
+    code: "library.manage",
+    sentence: "Keep the library's books and loans.",
+    wholeSchool: true,
+    everyChild: true,
+    notBuilt: "Not in Rahat yet.",
+  },
 ] as const satisfies readonly Permission[];
 
 export type PermissionCode = (typeof PERMISSIONS)[number]["code"];

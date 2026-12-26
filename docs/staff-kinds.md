@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-26 at 336cf02
+verified: 2026-12-26 at 96469978
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -139,7 +139,7 @@ whatever the admin's kind says.
 | `circulars.receive` | Receive the board's circulars | the Principal kind's by default (so the principal, the vice principal and the in-charges), and the school's admin as the admin (migration `20261128120000`; the owner, 31 October 2026); only in a school whose board on Settings is CBSE (`school_board()`), and given to one person or taken from one for the whole school only, as salaries are. Each new CBSE circular reaches them in two plain lines ([board circulars](board-circulars.md)) |
 | `fees.manage` | Keep fees | the school's fee plan and every child's fees, where the school has the fees module ([fees](fees.md)); given or taken for the whole school only; opens Fees in the side menu (the Fee plan page), and records payments with their receipts on a child's fees page |
 | `transport.manage` | Keep transport | the school's buses and every child's place on one, where the school has the transport module ([transport](transport.md)); given or taken for the whole school only; opens Transport in the side menu, where the buses, their drivers and marshals are kept; anyone in the Transport department has it too, unless the admin unticks it for them |
-| `library.manage` | Planned feature | not in Rahat yet; a kind may hold the code before the feature exists |
+| `library.manage` | Keep the library | the school's books, copies, loan rules and loans, where the school has the library module; the Library and laboratory kind's by default; given or taken for the whole school only, and never held by a kind that reaches only its own children (migration `20261223210000`). Its records are in the database; its pages are not built yet ([library](library.md)) |
 
 **Reach.** Each kind says whose records its ticks reach (`staff_kinds.reach`): every child
 (`school`), or only the children in the person's care (`own`): the Section they are Class

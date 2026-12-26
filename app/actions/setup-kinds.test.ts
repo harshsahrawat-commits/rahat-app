@@ -273,10 +273,11 @@ describe("the ticks of Rahat's default kinds (#64)", () => {
     expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "staff_kind.updated", payload: { reach: "own", version: 3 } });
   });
 
-  it("refuses to keep fees or transport on a kind that reaches only its own children, and says what to change", async () => {
+  it("refuses to keep fees, transport or the library on a kind that reaches only its own children, and says what to change", async () => {
     for (const [code, sentence] of [
       ["transport.manage", "Keep routes, vehicles and which children ride which service."],
       ["fees.manage", "Keep fee schedules, charges and payments."],
+      ["library.manage", "Keep the library's books and loans."],
     ]) {
       const refusal = {
         ok: false,

@@ -1153,7 +1153,8 @@ every code:
   menu ([pay.md](pay.md)); and the codes of the work Rahat had not built
   then (`documents.capture`, `tasks.review`, `fees.manage`, `transport.manage`,
   `library.manage`), so the admin holds them the day each is built (fees
-  and transport since, [fees.md](fees.md), [transport.md](transport.md)).
+  and transport since, [fees.md](fees.md), [transport.md](transport.md); the library's
+  records since 22 December 2026, [library.md](library.md)).
 
 The admin may do all of this but is not asked to: "Waiting for you" reads the codes the person holds by their
 own place in the school (`my_own_codes()`; `ownCodes()` in

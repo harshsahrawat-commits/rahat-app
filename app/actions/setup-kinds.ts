@@ -134,7 +134,7 @@ function checkDraft(input: KindDraft): { ok: true; name: string; description: st
   return { ok: true, name, description };
 }
 
-/** A tick only a kind that reaches every child may hold (fees, transport), refused by name on one that reaches fewer. */
+/** A tick only a kind that reaches every child may hold (fees, transport, the library), refused by name on one that reaches fewer. */
 function reachRefusal(codes: readonly PermissionCode[], reach: KindReach): Refusal | null {
   const code = reach === "own" ? codes.find(needsEveryChild) : undefined;
   return code ? { ok: false, error: copy.errors.needsEveryChild(permissionSentence(permission(code)!, DEFAULT_TERMS)), field: "codes" } : null;
