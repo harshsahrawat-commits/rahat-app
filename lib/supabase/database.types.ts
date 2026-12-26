@@ -11612,6 +11612,90 @@ export type Database = {
           },
         ]
       }
+      progress_cards: {
+        Row: {
+          areas: Json
+          changed_at: string | null
+          id: string
+          school_id: string
+          section_id: string
+          shared_at: string | null
+          shared_by: string | null
+          student_id: string
+          term_id: string
+          writer_name: string
+          writer_staff_id: string | null
+          writer_user_id: string | null
+          written_at: string
+        }
+        Insert: {
+          areas?: Json
+          changed_at?: string | null
+          id?: string
+          school_id: string
+          section_id: string
+          shared_at?: string | null
+          shared_by?: string | null
+          student_id: string
+          term_id: string
+          writer_name: string
+          writer_staff_id?: string | null
+          writer_user_id?: string | null
+          written_at?: string
+        }
+        Update: {
+          areas?: Json
+          changed_at?: string | null
+          id?: string
+          school_id?: string
+          section_id?: string
+          shared_at?: string | null
+          shared_by?: string | null
+          student_id?: string
+          term_id?: string
+          writer_name?: string
+          writer_staff_id?: string | null
+          writer_user_id?: string | null
+          written_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "progress_cards_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "progress_cards_section_id_school_id_fkey"
+            columns: ["section_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "progress_cards_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "progress_cards_term_id_school_id_fkey"
+            columns: ["term_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "session_terms"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "progress_cards_writer_staff_id_school_id_fkey"
+            columns: ["writer_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       rahat_away_switches: {
         Row: {
           changed_at: string
@@ -20559,6 +20643,17 @@ export type Database = {
       // Kept by hand: a remark about the child as a whole names no subject
       // (a LEFT join); Postgres records no nullability for a RETURNS TABLE
       // column.
+      parent_child_progress_cards: {
+        Args: { stu: string }
+        Returns: {
+          areas: Json
+          card_id: string
+          shared_at: string
+          term: string
+          term_starts_on: string
+          written_by: string
+        }[]
+      }
       parent_child_remarks: {
         Args: { stu: string }
         Returns: {
@@ -20885,6 +20980,15 @@ export type Database = {
           student_id: string
         }[]
       }
+      progress_card_areas_ok: { Args: { a: Json }; Returns: boolean }
+      progress_card_children: { Args: { p_section: string; p_term: string }; Returns: string[] }
+      progress_card_classes: { Args: { s: string }; Returns: string[] }
+      progress_card_finished: { Args: { a: Json }; Returns: boolean }
+      progress_card_groups: { Args: { s: string }; Returns: string[] }
+      // Called only inside progress_card_sections() (no grant to anyone).
+      progress_card_last_year: { Args: { p_school: string }; Returns: string }
+      progress_card_sections: { Args: Record<PropertyKey, never>; Returns: string[] }
+      progress_cards_of_my_sections: { Args: Record<PropertyKey, never>; Returns: string[] }
       publish_entry_list: { Args: { p_list_id: string; p_seen: string }; Returns: undefined }
       published_tests_i_see_whole: { Args: Record<PropertyKey, never>; Returns: string[] }
       publish_entry_scheme: { Args: { p_scheme_id: string; p_seen: string }; Returns: undefined }
@@ -21800,6 +21904,10 @@ export type Database = {
         Returns: undefined
       }
       // Kept by hand, for the same reason as parent_notices.
+      share_progress_cards: {
+        Args: { p_section: string; p_term: string }
+        Returns: number
+      }
       share_section_remarks: { Args: { p_section: string }; Returns: number }
       share_with_families: {
         Args: { p_section: string; p_term?: string }
@@ -22471,6 +22579,13 @@ export type Database = {
       write_handover_note_on: {
         Args: { p_body: string; p_part: string; p_ref: string; p_school: string; p_today: string; p_user: string }
         Returns: undefined
+      }
+      write_progress_card: {
+        Args: { p_areas: Json; p_seen: string | null; p_student: string; p_term: string }
+        Returns: {
+          card_id: string
+          saved_at: string
+        }[]
       }
       write_remark: {
         Args: { p_body: string; p_key: string; p_student: string; p_subject: string; s: string }

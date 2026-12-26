@@ -294,6 +294,7 @@
     "20261223210000_library_books_and_who_has_them.sql": "sha256:100a0f3de23ff99afeb2fdfb90a6df0072c431fd8857ea1d52a01a80d252cce1",
     "20261223230000_club_choices.sql": "sha256:dd040304d3fc41d9835befd34470869bfaddc5fde981c13e2fb64a15323444f3",
     "20261224020000_house_points.sql": "sha256:4cf6a9f6fc1a69f612a2bce7ef3a86772932394d174ea2087e9efdb3516bf536",
+    "20261224080000_progress_card_for_the_youngest_classes.sql": "sha256:1f102c33424e7c9ac02cfb35334dc1eaa893a89a9585778ab8cf6a99fd5d12b0",
     "20261224110000_a_procedures_steps_become_a_school_skill.sql": "sha256:a2af05ee5f054205d98f764ad963330683f18b1f2654f1926e5299e52f6956d9",
     "20261224130000_new_updates_in_rahat.sql": "sha256:0eab18976f5f0d112cde5288d6a7e12841309105ab6a3b8c72b15c9c9621fa14",
     "20261224140000_thanks_for_feedback_in_updates.sql": "sha256:59f7833801501390f055e8679d359b6f587c13d74840774eca635ca662deff30",
