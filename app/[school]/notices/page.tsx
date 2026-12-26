@@ -11,7 +11,7 @@ import { signedInAs } from "@/lib/school/signed-in-as";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
-import { readAudienceKinds, readHeldNotices, readSentNotices, type SentNotice } from "./read";
+import { readNoticesPage, type SentNotice } from "./read";
 
 export const metadata = { title: "Notices — Rahat" };
 
@@ -23,8 +23,10 @@ export const metadata = { title: "Notices — Rahat" };
  * collecting answers that colleagues who left passed to the person (L7a).
  *
  * For whoever may write a notice to anyone (notice_audiences(), migration
- * 20261029180000); everyone else is told who the page is for (#228). The
- * notices that reach a person arrive on their home page and in their bell.
+ * 20261029180000), and for whoever still has one they sent or took over once
+ * they may write to nobody: without "Write notice" then, and a line says why
+ * (#1682). Everyone else is told who the page is for (#228). The notices that
+ * reach a person arrive on their home page and in their bell.
  * The school is the one in the address (#34).
  */
 export default async function NoticesPage({ params }: { params: Promise<{ school: string }> }) {
@@ -32,8 +34,8 @@ export default async function NoticesPage({ params }: { params: Promise<{ school
   const actor = await staffForPage(school);
   if (!actor) notFound();
 
-  const [kinds, settings] = await Promise.all([readAudienceKinds(actor), readSchoolSettings(actor.supabase, actor.schoolId)]);
-  if (kinds.length === 0) {
+  const [page, settings] = await Promise.all([readNoticesPage(actor), readSchoolSettings(actor.supabase, actor.schoolId)]);
+  if (!page) {
     const {
       data: { user },
     } = await actor.supabase.auth.getUser();
@@ -42,35 +44,39 @@ export default async function NoticesPage({ params }: { params: Promise<{ school
   }
 
   const copy = noticesCopy(termsFor(settings));
-  const [sent, held] = await Promise.all([readSentNotices(actor), readHeldNotices(actor)]);
+  const { mayWrite, sent, held } = page;
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{copy.title}</h1>
-        <Link
-          href={`/${school}/notices/new`}
-          className="inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-5 py-2.5 text-[18px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
-        >
-          {copy.write}
-        </Link>
-      </div>
-      <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
-
-      <section aria-labelledby="sent" className="mt-10">
-        <h2 id="sent" className="font-heading font-semibold text-text text-[26px]">
-          {copy.sent.heading}
-        </h2>
-        {sent.length > 0 ? (
-          <ul className="mt-5 divide-y divide-border rounded-md border border-border bg-surface">
-            {sent.map((n) => (
-              <SentRow key={n.id} notice={n} school={school} copy={copy} />
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-3 text-text text-[18px] leading-[1.55]">{copy.sent.none}</p>
+        {mayWrite && (
+          <Link
+            href={`/${school}/notices/new`}
+            className="inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-5 py-2.5 text-[18px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+          >
+            {copy.write}
+          </Link>
         )}
-      </section>
+      </div>
+      <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{mayWrite ? copy.intro : copy.onlyOld}</p>
+
+      {(mayWrite || sent.length > 0) && (
+        <section aria-labelledby="sent" className="mt-10">
+          <h2 id="sent" className="font-heading font-semibold text-text text-[26px]">
+            {copy.sent.heading}
+          </h2>
+          {sent.length > 0 ? (
+            <ul className="mt-5 divide-y divide-border rounded-md border border-border bg-surface">
+              {sent.map((n) => (
+                <SentRow key={n.id} notice={n} school={school} copy={copy} />
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-text text-[18px] leading-[1.55]">{copy.sent.none}</p>
+          )}
+        </section>
+      )}
 
       {held.length > 0 && (
         <section aria-labelledby="held" className="mt-10">

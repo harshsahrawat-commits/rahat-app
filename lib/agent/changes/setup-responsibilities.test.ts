@@ -41,6 +41,7 @@ const HAND_OVER: ClassTeacherHandOver = {
 const NOWHERE = { sectionId: null, section: null, classId: null, className: null, subjectId: null, subject: null, classIds: [], classNames: [], forClasses: false };
 const HOD: ResponsibilityGive = { code: "head_of_department", responsibility: "Head of department", staffId: uid(62), person: "Sunita Teacher Test", ...NOWHERE, subjectId: uid(71), subject: "Mathematics", from: "2026-11-05" };
 const IN_CHARGE: ResponsibilityGive = { ...HOD, code: "in_charge", responsibility: "In charge of a part of the school", subjectId: null, subject: null, classIds: [uid(11), uid(12)], classNames: ["Class I", "Class II"], forClasses: true };
+const CHESS: ResponsibilityGive = { ...HOD, code: "club_in_charge", responsibility: "Club or activity in-charge", subjectId: null, subject: null, studentGroupId: uid(102), studentGroup: "Chess Club" };
 const END = { assignmentId: uid(81), what: "Class teacher of 4-A", person: "Tarun Teacher Test", from: "2026-04-01", on: "2026-11-05" };
 const KIND = { schoolId: SCHOOL, code: "sports_in_charge", label: "Sports in-charge" };
 
@@ -80,6 +81,8 @@ describe("School set-up's cards for Class teachers and responsibilities", () => 
     expect(giveResponsibilityChange.lines(HOD)).toEqual(["Sunita Teacher Test holds Head of department (Mathematics) from 5 Nov 2026", HELD_STAYS_LINE]);
     expect(giveResponsibilityChange.lines(IN_CHARGE)[0]).toBe("Sunita Teacher Test holds In charge of a part of the school (Class I and Class II) from 5 Nov 2026");
     expect(giveResponsibilityChange.lines({ ...IN_CHARGE, classIds: [], classNames: [] })[0]).toContain("(the whole school)");
+    // One in charge of a club is given it by its name (22 December 2026).
+    expect(giveResponsibilityChange.lines(CHESS)[0]).toBe("Sunita Teacher Test holds Club or activity in-charge (Chess Club) from 5 Nov 2026");
     expect(endResponsibilityChange.lines(END)).toEqual(["Tarun Teacher Test stops as Class teacher of 4-A", "Their last day is 5 Nov 2026; they have held it since 1 Apr 2026.", ENDED_STAYS_LINE]);
     // A last day still ahead, such as the session's last day an import gives, moves earlier (#647).
     expect(endResponsibilityChange.lines({ ...END, until: "2027-03-31" })[2]).toBe("It was set to end on 31 Mar 2027.");
@@ -94,7 +97,7 @@ describe("School set-up's cards for Class teachers and responsibilities", () => 
   it("refuses a card for a job given for Classes that carries one Class outside its list, which would reach the whole school", async () => {
     const a = actions();
     const run = setupDutyRuntimes(a, now());
-    for (const beside of [{ classId: uid(14), className: "Class IV" }, { sectionId: uid(41), section: "4-A" }, { subjectId: uid(71), subject: "Mathematics" }]) {
+    for (const beside of [{ classId: uid(14), className: "Class IV" }, { sectionId: uid(41), section: "4-A" }, { subjectId: uid(71), subject: "Mathematics" }, { studentGroupId: uid(102), studentGroup: "Chess Club" }]) {
       const lost = { ...IN_CHARGE, classIds: [], classNames: [], ...beside };
       expect(await run.give_responsibility!.carryOut(lost, CTX), JSON.stringify(beside)).toMatchObject({ ok: false });
     }
@@ -128,6 +131,9 @@ describe("School set-up's cards for Class teachers and responsibilities", () => 
     expect(a.assignResponsibility).toHaveBeenLastCalledWith("dev-school", { staffId: uid(62), code: "in_charge", sectionId: null, classLevelId: null, subjectId: null, classLevelIds: [uid(11), uid(12)], from: "2026-11-05" });
     await run.give_responsibility!.carryOut(HOD, CTX);
     expect(a.assignResponsibility).toHaveBeenLastCalledWith("dev-school", expect.objectContaining({ subjectId: uid(71), classLevelIds: null }));
+    // Whoever is put in charge of a club has that club, not the bare job.
+    expect(await run.give_responsibility!.carryOut(CHESS, CTX)).toMatchObject({ ok: true, summary: "Sunita Teacher Test holds Club or activity in-charge (Chess Club) from 5 Nov 2026" });
+    expect(a.assignResponsibility).toHaveBeenLastCalledWith("dev-school", expect.objectContaining({ code: "club_in_charge", studentGroupId: uid(102) }));
     // A Leave approver for Finance passes its department to the Staff page's action (audit F-059).
     await run.give_responsibility!.carryOut({ ...IN_CHARGE, code: "leave_approver", responsibility: "Leave approver", classIds: [], classNames: [], departmentIds: [uid(95)], departmentNames: ["Finance"] }, CTX);
     expect(a.assignResponsibility).toHaveBeenLastCalledWith("dev-school", expect.objectContaining({ code: "leave_approver", classLevelIds: [], departmentIds: [uid(95)] }));

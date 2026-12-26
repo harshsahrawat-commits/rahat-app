@@ -149,6 +149,9 @@ describe("Rahat's reading of a Fit my school request", () => {
     const drafts = offered.filter((t) => t.does === "draft").map((t) => t.name);
     expect(drafts).toContain("change_ability");
     expect(drafts).toContain("change_class_teacher");
+    // A house, a club or a team is set up; the points a house earns are not.
+    expect(drafts).toContain("change_house_club_team");
+    expect(drafts).not.toContain("give_house_points");
     for (const name of drafts) expect(setUp.has(name), name).toBe(true);
     expect(drafts).not.toContain("add_to_diary");
     expect(offered.some((t) => t.does === "go")).toBe(false);

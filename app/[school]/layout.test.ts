@@ -42,6 +42,13 @@ describe("app/[school]/layout — a wrong school in the address", () => {
     expect(layout).toMatch(/startCollapsed=\{startCollapsed\}/);
   });
 
+  it("tells the side menu who may open Notices by what they can read, not only by whether they may write one (#1682)", () => {
+    // Someone whose job of writing notices has ended still opens the ones they
+    // sent; menu-reach.test.ts holds who that is.
+    expect(layout).toMatch(/const \{[^}]*[,{]\s*opensNotices\s*,[^}]*\} = reach;/);
+    expect(layout).toMatch(/opensNotices=\{opensNotices\}/);
+  });
+
   it("puts the page beside the menu, with room to shrink, so a wide table cannot push the menu away", () => {
     expect(layout).toMatch(/<main id="main" className="min-w-0 flex-1">/);
   });
