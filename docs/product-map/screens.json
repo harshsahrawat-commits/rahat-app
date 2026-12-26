@@ -4123,7 +4123,7 @@
      ],
      "result": "refused",
      "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
-     "at": "app/[school]/layout.tsx:174",
+     "at": "app/[school]/layout.tsx:187",
      "text": "if (await schoolExists(school)) {"
     },
     {
@@ -4132,7 +4132,7 @@
      ],
      "result": "refused",
      "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
-     "at": "app/[school]/layout.tsx:174",
+     "at": "app/[school]/layout.tsx:187",
      "text": "if (await schoolExists(school)) {"
     }
    ],
