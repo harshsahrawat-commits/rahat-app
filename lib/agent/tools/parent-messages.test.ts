@@ -129,6 +129,16 @@ describe("family_messages", () => {
     await expect(REAL_FAMILY_REQUEST_READS.me({ ...context(), db: down as never })).rejects.toBeTruthy();
   });
 
+  it("tells the sides by the children Messages counts, not by the ones the parent's pages list (#1593)", async () => {
+    // Riya's record was taken back: her parent's pages list Aarav alone.
+    const own = { staffId: null, childIds: new Set([AARAV.id, RIYA.id]) };
+    const r = reads({ me: vi.fn(async () => own) });
+    await run(tool("family_messages", r), { open: false });
+    await run(tool("family_conversation", r), { id: REQ });
+    expect(r.list).toHaveBeenCalledWith(expect.anything(), own);
+    expect(r.conversation).toHaveBeenCalledWith(expect.anything(), REQ, own);
+  });
+
   it("keeps to the open ones when asked, says when there are none, and caps a long list", async () => {
     const closed = reads({ list: vi.fn(async () => [summary({ state: "done" })]) });
     expect((await run(tool("family_messages", closed), { open: true })).output).toEqual({ none: "No open conversations with the school." });

@@ -85,6 +85,12 @@ describe("POST /api/parent/requests/absence", () => {
     expect(supabase.callsFor("rpc.request_people")[0]?.args[0]).toEqual({ s: SCHOOL, p_side: "parent", p_student: CHILD });
   });
 
+  it("takes no note about a child whose record was taken back as entered in error (#1593)", async () => {
+    const supabase = signedIn({ "rpc.my_own_children": { data: [{ student_id: CHILD, school_id: SCHOOL, on_parent_side: false }] } });
+    expect((await POST(post(reason))).status).toBe(404);
+    expect(supabase.callsFor("rpc.send_request")).toEqual([]);
+  });
+
   it("sends Other in the parent's words, and needs them", async () => {
     const supabase = signedIn();
     expect((await POST(post({ ...reason, answer: "other", words: "  A wedding in Jaipur " }))).status).toBe(200);

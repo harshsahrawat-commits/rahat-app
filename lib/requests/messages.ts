@@ -231,6 +231,16 @@ export function reachedByName(r: Pick<RequestSummary, "recipient">, staffId: str
 }
 
 /**
+ * A question the person's own family wrote, never theirs to answer or chase as
+ * staff, whichever lists show it. An absence note that reached them by name as
+ * the child's Class teacher is not one: its attendance register note is
+ * theirs to add.
+ */
+export function ownFamilysQuestion(r: RequestSummary, staffId: string): boolean {
+  return fromOwnFamily(r) && !(isAbsenceNote(r) && reachedByName(r, staffId));
+}
+
+/**
  * Whether a conversation belongs on a member of staff's own lists: Messages'
  * "All", Waiting for you, the bell, the Rahat bar's list and a leaver's
  * questions. A question their own family wrote from the parent side does
@@ -244,7 +254,7 @@ export function reachedByName(r: Pick<RequestSummary, "recipient">, staffId: str
  * theirs stays here (#1593).
  */
 export function onStaffLists(r: RequestSummary, staffId: string): boolean {
-  return !fromOwnFamily(r) || r.noParentSide === true || (isAbsenceNote(r) && reachedByName(r, staffId));
+  return r.noParentSide === true || !ownFamilysQuestion(r, staffId);
 }
 
 /** One of the office's shared requests, read on the office's side (for what only the office does, such as a parent's sign-in). */

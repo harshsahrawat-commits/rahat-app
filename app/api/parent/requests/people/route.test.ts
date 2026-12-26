@@ -54,6 +54,12 @@ describe("GET /api/parent/requests/people", () => {
     expect(supabase.callsFor("rpc.request_people")).toEqual([]);
   });
 
+  it("offers nobody to write to about a child whose record was taken back as entered in error (#1593)", async () => {
+    const supabase = signedIn({ "rpc.my_own_children": { data: [{ student_id: CHILD, school_id: SCHOOL, on_parent_side: false }] } });
+    expect((await GET(get(CHILD))).status).toBe(404);
+    expect(supabase.callsFor("rpc.request_people")).toEqual([]);
+  });
+
   it("502s on a failed read", async () => {
     signedIn({ ...FAMILY, "rpc.request_people": { data: null, error: { message: "down" } } });
     expect((await GET(get(CHILD))).status).toBe(502);

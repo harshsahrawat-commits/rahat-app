@@ -19,7 +19,7 @@ import type { Me } from "./read";
 
 type Db = SupabaseClient<Database>;
 
-export type FamilyChild = { id: string; schoolId: string; /** Whether the parent's pages list the child now: not once the admission was taken back as entered in error, or long after the child left. */ onParentSide: boolean };
+export type FamilyChild = { id: string; schoolId: string; /** Whether the parent's pages list the child now: not once the admission was taken back as entered in error. */ onParentSide: boolean };
 
 /** The parent's confirmed children with their schools, or the read's error. */
 export async function readFamily(db: Db): Promise<{ ok: true; children: FamilyChild[] } | { ok: false; error: unknown }> {

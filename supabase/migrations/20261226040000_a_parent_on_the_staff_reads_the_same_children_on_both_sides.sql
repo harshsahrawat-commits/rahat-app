@@ -38,4 +38,4 @@ $$;
 revoke execute on function public.my_own_children() from public, anon, service_role;
 grant execute on function public.my_own_children() to authenticated;
 comment on function public.my_own_children() is
-  'The children is_guardian_of() counts as the signed-in person''s own, one whose record was taken back or who left long ago included; on_parent_side says whether the parent''s pages list the child now. A conversation''s side is told from it, on the staff side and the parent side (lib/requests, #1593).';
+  'The children is_guardian_of() counts as the signed-in person''s own, one whose record was taken back included; none once the family''s days after the last day are over; on_parent_side says whether the parent''s pages list the child now. A conversation''s side is told from it, on the staff side and the parent side (lib/requests, #1593).';

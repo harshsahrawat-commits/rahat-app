@@ -705,7 +705,8 @@ message, from the day it reached the person). A conversation already waiting
 for the person carries "1 school day late" in its own second line instead of
 a second item, which is how the holder's reminder usually shows. A question
 the person's own family wrote is never their late work: it lives on their
-parent side (`lateWorkOnStaffSide()`, #934). Whoever may
+parent side or, with no parent side to open, on their own staff lists
+(`lateWorkOnStaffSide()`, #934, #1593). Whoever may
 open the conversation opens it; the one above or the principal who may not
 gets "Ask Mr Arun" (or "Ask Finance", "Ask office" when nobody has taken
 it), New message with `?late=` written to whoever has it only, titled

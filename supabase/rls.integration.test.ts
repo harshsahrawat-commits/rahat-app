@@ -30430,6 +30430,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a parent of Aarav, whose record was taken back, and of Diya, still listed: each child is said to be on the parent side or not by itself (#1593)", async () => {
+      await inTx(async (as) => {
+        await people();
+        const guardian = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Omkar', $2) returning id", [S1, OFF]);
+        for (const child of [s.stuPriA, s.stuPriB]) {
+          await client.query(
+            `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+             values ($1, $2, $3, 'father', now(), $4)`,
+            [S1, child, guardian, OFF],
+          );
+        }
+        await client.query("alter table students disable trigger user");
+        await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+        await client.query("alter table students enable trigger user");
+        await as(OFF);
+        const own = (await client.query<{ student_id: string; on_parent_side: boolean }>("select student_id, on_parent_side from my_own_children()")).rows;
+        expect(new Map(own.map((c) => [c.student_id, c.on_parent_side]))).toEqual(new Map([[s.stuPriA, false], [s.stuPriB, true]]));
+        expect(staffMeFrom(await staffOf(OFF), own).noParentSide).toBe(false);
+      });
+    });
+
     it("my_own_children() names exactly the children is_guardian_of() says yes to: asked and not confirmed, confirmed, said not theirs, 90 days after leaving and the day after; nobody else's child, and nobody signed out reads it (#1593)", async () => {
       await inTx(async (as) => {
         await people();
