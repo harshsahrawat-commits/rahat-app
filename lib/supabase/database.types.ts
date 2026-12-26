@@ -9749,6 +9749,126 @@ export type Database = {
           },
         ]
       }
+      library_late_fee_rules: {
+        Row: {
+          amount: number | null
+          charged: string
+          created_at: string
+          most: number | null
+          school_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          charged: string
+          created_at?: string
+          most?: number | null
+          school_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number | null
+          charged?: string
+          created_at?: string
+          most?: number | null
+          school_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_late_fee_rules_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: true
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_late_fees: {
+        Row: {
+          amount: number
+          created_at: string
+          days: number
+          id: string
+          loan_id: string
+          month: string
+          paid_at: string | null
+          paid_to: string | null
+          school_id: string
+          session_id: string | null
+          student_id: string
+          taken: number
+          waived_at: string | null
+          waived_by: string | null
+          waived_reason: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          days: number
+          id?: string
+          loan_id: string
+          month: string
+          paid_at?: string | null
+          paid_to?: string | null
+          school_id: string
+          session_id?: string | null
+          student_id: string
+          taken?: number
+          waived_at?: string | null
+          waived_by?: string | null
+          waived_reason?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          days?: number
+          id?: string
+          loan_id?: string
+          month?: string
+          paid_at?: string | null
+          paid_to?: string | null
+          school_id?: string
+          session_id?: string | null
+          student_id?: string
+          taken?: number
+          waived_at?: string | null
+          waived_by?: string | null
+          waived_reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_late_fees_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: true
+            referencedRelation: "library_loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_late_fees_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_late_fees_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "library_late_fees_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       library_loans: {
         Row: {
           copy_id: string
@@ -9761,12 +9881,18 @@ export type Database = {
           id: string
           issued_by: string | null
           issued_on: string
+          late_fee_amount: number | null
+          late_fee_charged: string | null
+          late_fee_most: number | null
+          late_from: string | null
           outcome: string | null
           renewals: number
           renewed_on: string[]
           school_id: string
           staff_id: string | null
           student_id: string | null
+          told_before: string[]
+          told_due: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -9781,12 +9907,18 @@ export type Database = {
           id?: string
           issued_by?: string | null
           issued_on: string
+          late_fee_amount?: number | null
+          late_fee_charged?: string | null
+          late_fee_most?: number | null
+          late_from?: string | null
           outcome?: string | null
           renewals?: number
           renewed_on?: string[]
           school_id: string
           staff_id?: string | null
           student_id?: string | null
+          told_before?: string[]
+          told_due?: string | null
           updated_at?: string
         }
         Update: {
@@ -9800,12 +9932,18 @@ export type Database = {
           id?: string
           issued_by?: string | null
           issued_on?: string
+          late_fee_amount?: number | null
+          late_fee_charged?: string | null
+          late_fee_most?: number | null
+          late_from?: string | null
           outcome?: string | null
           renewals?: number
           renewed_on?: string[]
           school_id?: string
           staff_id?: string | null
           student_id?: string | null
+          told_before?: string[]
+          told_due?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -19261,12 +19399,34 @@ export type Database = {
           days_late: number
           due_on: string
           issued_on: string
+          late_fee_amount: number | null
+          late_fee_charged: string | null
+          late_fee_most: number | null
+          late_fee_so_far: number
           loan_id: string
           title: string
+          typed_on: string
+        }[]
+      }
+      library_child_late_fees: {
+        Args: { p_school: string; p_student: string }
+        Returns: {
+          accession_no: string | null
+          amount: number
+          days: number
+          ended_on: string
+          fee_id: string
+          in_fees: boolean
+          owed: number
+          standing: string
+          title: string
+          waived_reason: string | null
         }[]
       }
       library_child_readable: { Args: { s: string; stu: string }; Returns: boolean }
       library_class_on: { Args: { p_day: string; p_student: string; s: string }; Returns: string }
+      library_fee_head: { Args: { p_session: string; s: string }; Returns: undefined }
+      library_fee_in_fees: { Args: { p_session: string; s: string }; Returns: boolean }
       library_give_by_title: {
         Args: {
           p_accession_no: string | null
@@ -19296,8 +19456,33 @@ export type Database = {
           loan_id: string
         }[]
       }
+      library_late_fee_for: {
+        Args: { p_amount: number; p_charged: string; p_days: number; p_most: number }
+        Returns: number
+      }
+      library_late_fee_paid: { Args: { p_fee: string }; Returns: undefined }
+      library_late_fees_of: {
+        Args: { s: string; stu: string }
+        Returns: {
+          amount: number
+          days: number
+          fee_id: string
+          in_fees: boolean
+          loan_id: string
+          month: string
+          owed: number
+          session_id: string
+          standing: string
+          waived_reason: string
+        }[]
+      }
       library_leaving_books: {
-        Args: { p_school: string; p_staff: string | null; p_student: string | null }
+        Args: {
+          p_day?: string
+          p_school: string
+          p_staff: string | null
+          p_student: string | null
+        }
         Returns: {
           accession_no: string | null
           due_on: string
@@ -19388,6 +19573,7 @@ export type Database = {
           title: string
         }[]
       }
+      library_waive_late_fee: { Args: { p_fee: string; p_reason: string }; Returns: undefined }
       library_words: { Args: { raw: string }; Returns: string }
       linked_to_child: { Args: { p_school: string; p_student: string }; Returns: boolean }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
