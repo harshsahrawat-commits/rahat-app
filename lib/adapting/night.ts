@@ -67,7 +67,6 @@ const SETTING_PLACES: Record<SettingKey, string> = {
   leaver_access_days: "how many days after their last day a member of staff still signs in to their own payslips, files and messages",
   long_leave_plan_days: "from how many days a leave gets a plan for who takes the absent teacher's classes, 15 unless the school chooses 2 to 90",
   early_collection: "who may collect a child early at reception: only the parents, or also the people on a list that the family keeps or that the office keeps; off until the school names who may",
-  next_year_sections_way: "how the school arranges its children into next year's Sections: each Section kept together, or spread by this year's results so each has a like share of high, middle and low achievers",
 };
 
 /**
