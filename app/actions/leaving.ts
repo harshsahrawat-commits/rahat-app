@@ -4,8 +4,8 @@
  * A child leaving the school, from the child's page (the documents' signing
  * tail, S3): the last day and the reason, recorded by whoever admits
  * children (pupils.admit, the office by default; "... and record a child
- * leaving", lib/permissions/catalogue.ts). withdraw_student() asks
- * i_admit_child() itself before it writes, as the table rules on admissions do:
+ * leaving", lib/permissions/catalogue.ts). withdraw_student() runs as the
+ * person, so the table rules on admissions and places hold the same line:
  * the child's place ends that day, marked withdrawn, their admission ends
  * with the day and the reason, and the ledger records it. Nothing is
  * deleted, and the family still sees the child. The school comes from the

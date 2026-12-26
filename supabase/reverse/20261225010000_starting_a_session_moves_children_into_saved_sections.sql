@@ -104,9 +104,10 @@ begin
   values (v_adm.school_id, v_actor, 'student', p_student_id, 'student.withdrawn',
           jsonb_build_object('admission_id', v_adm.id, 'on', p_on));
 end;
-$$;comment on function public.withdraw_student(uuid, date, text) is
+$$;
+comment on function public.withdraw_student(uuid, date, text) is
   'Withdraws a child from the school: their place ends, marked withdrawn, and their admission ends with the last day and the reason (#78). Nothing is deleted; their parents still see them. Runs as the caller. Step 5a.';
-drop function if exists public.new_year_move_follows_leaving(uuid, date);
+drop function if exists public.record_leaving_before_the_move(uuid, date, text);
 
 alter table public.next_year_list_children
   drop constraint if exists next_year_list_children_result_check,

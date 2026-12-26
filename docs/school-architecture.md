@@ -1004,7 +1004,7 @@ last day in last year can still be recorded once the children have moved (Aarav
 left on 31 March, the office hears on 10 April): `withdraw_student()` takes his
 new place back and ends last year's on that day, unless he is marked in the new
 Section's attendance register or has marks there, and correcting that day to one
-in the new year gives the place back (`new_year_move_follows_leaving()`). A
+in the new year gives the place back (`record_leaving_before_the_move()`). A
 list is done, and closed to changes, only when nobody is left on it and no child
 of its own Class or the Class below could still join it. One run works for at
 most 45 seconds before it leaves the next school to the next hour. A Class whose

@@ -21895,6 +21895,10 @@ export type Database = {
         Returns: string
       }
       // Rahat's server only (the service role).
+      record_leaving_before_the_move: {
+        Args: { p_on: string; p_reason: string; p_student_id: string }
+        Returns: boolean
+      }
       record_pay_sheet: {
         Args: {
           p_file_name: string

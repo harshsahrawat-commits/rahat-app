@@ -33441,18 +33441,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
         });
 
-        it("only whoever admits him records it, and nobody runs the inner step alone", async () => {
+        it("only whoever admits him records it, also when the step inside is called by itself; for a day the move does not touch that step writes nothing", async () => {
           await inTx(async (as) => {
             await moved(as);
+            const INSIDE = `select public.record_leaving_before_the_move($1, ${TODAY} + $2::int, 'Moved to Pune') as done`;
             const before = await placesOf(s.stuPriA);
-            for (const who of [TSEC, P2, PAR]) {
+            // Another school's principal and a parent do not read his admission, so they are told he is not admitted.
+            for (const [who, hint] of [[TSEC, "leaving_not_allowed"], [P2, "not_admitted"], [PAR, "not_admitted"]] as const) {
               await as(who);
-              expect(await hintFrom(LEFT, [s.stuPriA, -11]), who).toBe("leaving_not_allowed");
+              expect(await hintFrom(LEFT, [s.stuPriA, -11]), who).toBe(hint);
+              expect(await hintFrom(INSIDE, [s.stuPriA, -11]), who).toBe("leaving_not_allowed");
             }
+            await as(OFF);
+            expect(one(await client.query<{ done: boolean }>(INSIDE, [s.stuPriA, -2])).done).toBe(false);
             await as(null);
             expect(await placesOf(s.stuPriA)).toEqual(before);
-            for (const role of ["anon", "authenticated", "service_role"]) {
-              const ok = one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'public.new_year_move_follows_leaving(uuid, date)', 'execute') as ok", [role])).ok;
+            expect(await lastDay(s.stuPriA)).toBeNull();
+            for (const role of ["anon", "service_role"]) {
+              const ok = one(await client.query<{ ok: boolean }>("select has_function_privilege($1, 'public.record_leaving_before_the_move(uuid, date, text)', 'execute') as ok", [role])).ok;
               expect([role, ok]).toEqual([role, false]);
             }
           });
