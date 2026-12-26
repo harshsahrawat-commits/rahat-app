@@ -53,6 +53,8 @@ import { istDayOf } from "@/lib/admissions/status-view";
 import { readLeaving, transferCertificateFormats } from "@/lib/admissions/leaving";
 import { keepsFeesAt } from "@/lib/fees/reads";
 import EnteredInError from "./EnteredInError";
+import ChildGroups from "./ChildGroups";
+import { readChildGroups } from "./groups-read";
 import ChildLeaves from "./ChildLeaves";
 import ChildEarlyCollection from "./ChildEarlyCollection";
 import { readChildCollect } from "@/lib/early-collection/read";
@@ -88,9 +90,10 @@ export const metadata = { title: "Student — Rahat" };
  * the admin and whoever admits children read them, and whoever admits children
  * types and corrects them (ChildIds.tsx; the families-own-details plan, P6).
  *
- * Every member of staff finds any child: their name, admission number, and
- * Class and Section today. The rest is shown by what reaches this child for
- * the person, as the database answers it: the personal details (date of
+ * Every member of staff finds any child: their name, admission number,
+ * Class and Section today, and house, clubs and teams (ChildGroups.tsx). The
+ * rest is shown by what reaches this child for the person, as the database
+ * answers it: the personal details (date of
  * birth) and the family (the parents' names, and the parents' and guardians'
  * phone numbers and emails) through child_record and child_family_contacts,
  * which give each part only to whoever the rule reaches with
@@ -248,7 +251,7 @@ export default async function StudentRecordPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [settings, codes, record, place, homework, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild, keepsFees, childCollect, bus] = await Promise.all([
+  const [settings, codes, record, place, homework, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild, keepsFees, childCollect, bus, groups] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     codesForChild(actor, studentId),
     supabase.rpc("child_record", { p_student: studentId }),
@@ -284,6 +287,8 @@ export default async function StudentRecordPage({
     readChildCollect(supabase, { schoolId, studentId }).then(readData),
     // The child's bus, for whoever may read it, at a school that uses transport (docs/transport.md, part 3).
     readChildBus(supabase, { schoolId, studentId, today }).then(readData),
+    // The house, clubs and teams the child is in today, which every member of staff reads.
+    readChildGroups(supabase, schoolId, studentId, today),
   ]);
   const placeNow = readData(place);
   // One row for a member of staff of the child's school (the page found the child, so they are).
@@ -660,6 +665,7 @@ export default async function StudentRecordPage({
               canChange={admitsChild && !takenBack}
             />
           ) : null}
+          <ChildGroups school={school} groups={groups} terms={terms} />
           {keepsFees ? (
             <div>
               <dt className="text-muted text-[15px]">{FEES_LINK_COPY.label}</dt>

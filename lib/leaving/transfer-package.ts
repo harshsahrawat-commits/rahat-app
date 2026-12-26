@@ -1,8 +1,8 @@
 /**
  * A leaving child's school transfer package, on the screens
  * (L8b of docs/leaving-plan.md, Part 7; docs/leaving.md, "The school
- * transfer package"): the office's line "Aarav's school transfer package: 4
- * of 5 ready" and its list of parts, read from transfer_package() (migration
+ * transfer package"): the office's line "Aarav's school transfer package: 3
+ * of 4 ready" and its list of parts, read from transfer_package() (migration
  * 20261202120000), and the family's, read from transfer_package_for_family()
  * (#1166); and the office's UDISE+ reminder in Waiting for you. The
  * two pages Rahat prints itself (the progress record and the cover page) are
@@ -26,8 +26,12 @@ export type PackageRow = {
   recorded: boolean;
 };
 
-/** The five parts, in the plan's order. */
-export const PACKAGE_PARTS = ["transfer_certificate", "report_cards", "progress_record", "character_certificate", "cover_page"] as const;
+/**
+ * The four parts, in the plan's order. A character certificate is given
+ * separately (Harsh, 5 December 2026, audit F-097; migration 20261223170000),
+ * so it is no part, even should a row name one.
+ */
+export const PACKAGE_PARTS = ["transfer_certificate", "report_cards", "progress_record", "cover_page"] as const;
 
 export const TRANSFER_WORDS = {
   heading: "School transfer package",
@@ -36,12 +40,10 @@ export const TRANSFER_WORDS = {
     transfer_certificate: "Transfer certificate",
     report_cards: "Report cards",
     progress_record: "Progress record for this session",
-    character_certificate: "Character certificate",
     cover_page: "Cover page",
   } as Record<string, string>,
   waiting: {
     transfer_certificate: "Not ready yet: make it from the school's format and send it for signing",
-    character_certificate: "Not ready yet: issue it from the school's format",
     progress_record: "Rahat makes it on the evening of the last day",
     cover_page: "Rahat makes it on the evening of the last day",
     report_cards: "None issued",
@@ -124,7 +126,7 @@ export function missingIdsLine(firstName: string, missing: readonly string[]): s
     : `Rahat has no ${names[0]} for ${firstName}, so the cover page leaves a blank line for it.`;
 }
 
-/** "Aarav's school transfer package: 4 of 5 ready", counting only the documents that apply. */
+/** "Aarav's school transfer package: 3 of 4 ready", counting only the documents that apply. */
 export function packageLine(firstName: string, rows: readonly PackageRow[]): string {
   const parts = packageParts(rows);
   return TRANSFER_WORDS.line(firstName, parts.filter((p) => p.ready).length, parts.length);
@@ -145,11 +147,12 @@ type FamilyDocument = { id: string; kind: string; number: string; title: string;
 /**
  * The family's side of the package (L8c): the line, and the documents of the
  * single download in the order a new school reads them: the cover page first,
- * then the transfer certificate, a character certificate, each report card
- * and the progress record. These are the documents the cover page lists
- * (transfer_cover_parts()): for the TC, character certificate, progress record
- * and cover page, the one transfer_package_for_family() names; for report
- * cards, each one not replaced by a correction the family has been shown. A
+ * then the transfer certificate, each report card and the progress record. A
+ * character certificate is given separately and is not in it (audit F-097).
+ * These are the documents the cover page lists (transfer_cover_parts()): for
+ * the TC, progress record and cover page, the one
+ * transfer_package_for_family() names; for report cards, each one not
+ * replaced by a correction the family has been shown. A
  * document's "Replaced by" names a printed correction even before it is shown
  * to the family, so it counts as replaced only once that correction is in
  * their list. Null when the child is not leaving.
@@ -168,11 +171,11 @@ export function familyPackage(firstName: string, rows: readonly PackageRow[], do
   const cards = rows.some((r) => r.part === "report_cards" && r.applies)
     ? documents.filter((d) => d.kind === "report_card" && standing(d)).map((d) => d.id).reverse()
     : [];
-  // Counted from what the family's own list holds, so the line and the download always agree.
-  const applying = rows.filter((r) => r.applies);
+  // Counted from what the family's own list holds, so the line and the download always agree; only the four parts count.
+  const applying = rows.filter((r) => r.applies && (PACKAGE_PARTS as readonly string[]).includes(r.part));
   const readyCount = applying.filter((r) => (r.part === "report_cards" ? cards.length > 0 : ready(r.part).length > 0)).length;
-  // One certificate can stand for two parts ("Transfer Certificate cum Character Certificate"): it goes in once.
-  const ids = [...ready("cover_page"), ...ready("transfer_certificate"), ...ready("character_certificate"), ...cards, ...ready("progress_record")];
+  // A combined "Transfer Certificate cum Character Certificate" is his TC, so it goes in once.
+  const ids = [...ready("cover_page"), ...ready("transfer_certificate"), ...cards, ...ready("progress_record")];
   return { line: TRANSFER_WORDS.line(firstName, readyCount, applying.length), ids: [...new Set(ids)] };
 }
 
