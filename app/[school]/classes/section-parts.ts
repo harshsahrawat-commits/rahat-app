@@ -175,8 +175,6 @@ export type SubjectTeachers = {
 };
 
 export type SectionTeachers = {
-  /** Today's co-class teachers, by name. */
-  coClassTeachers: string[];
   /** By subject, then group. */
   subjects: SubjectTeachers[];
   /** The people who teach the Section a subject today, each once. */
@@ -193,7 +191,7 @@ type AssignmentRow = { teaching_group_id: string; staff_id: string; staff: { ful
  * is still open, with its subject, and the people on it. A group closed
  * before today is over and left out; its assignments ended with it.
  */
-export function teachersOf(groups: readonly GroupRow[], assignments: readonly AssignmentRow[], today: string): Omit<SectionTeachers, "coClassTeachers"> {
+export function teachersOf(groups: readonly GroupRow[], assignments: readonly AssignmentRow[], today: string): SectionTeachers {
   const open = groups.filter((g) => g.subjects && (g.closed_on === null || g.closed_on >= today));
   const people = new Set<string>();
   const subjects = open
@@ -207,26 +205,16 @@ export function teachersOf(groups: readonly GroupRow[], assignments: readonly As
   return { subjects, teachers: people.size, withoutTeacher: subjects.filter((s) => s.teachers.length === 0).length };
 }
 
-/** Who teaches the Section today, and its co-class teachers (its Class teacher is on the Section view). */
+/**
+ * Who teaches the Section today (its Class teacher is on the Section view).
+ * There is no co-class teacher (the owner, 1 October 2026, #198): a school's
+ * own duty of that name is listed nowhere as one (#1567).
+ */
 export async function readSectionTeachers(actor: StaffActor, sectionId: string, today: string): Promise<SectionTeachers> {
   const { supabase: db, schoolId } = actor;
-  const [linksRead, coRead] = await Promise.all([
-    db.from("teaching_group_sections").select("teaching_group_id").eq("school_id", schoolId).eq("section_id", sectionId),
-    db
-      .from("responsibility_assignments")
-      .select("valid_from, staff(full_name)")
-      .eq("school_id", schoolId)
-      .eq("section_id", sectionId)
-      .eq("code", "co_class_teacher")
-      .lte("valid_from", today)
-      .or(`valid_to.is.null,valid_to.gte.${today}`)
-      .order("valid_from", { ascending: true }),
-  ]);
-  const coClassTeachers = (readData(coRead) ?? [])
-    .map((t) => (t.staff as { full_name: string | null } | null)?.full_name)
-    .filter((name, i, all): name is string => Boolean(name) && all.indexOf(name) === i);
+  const linksRead = await db.from("teaching_group_sections").select("teaching_group_id").eq("school_id", schoolId).eq("section_id", sectionId);
   const groupIds = [...new Set((readData(linksRead) ?? []).map((l) => l.teaching_group_id))];
-  if (groupIds.length === 0) return { coClassTeachers, subjects: [], teachers: 0, withoutTeacher: 0 };
+  if (groupIds.length === 0) return { subjects: [], teachers: 0, withoutTeacher: 0 };
 
   const [groupsRead, assignmentsRead] = await Promise.all([
     db.from("teaching_groups").select("id, kind, name, closed_on, subjects(name)").eq("school_id", schoolId).in("id", groupIds),
@@ -241,7 +229,7 @@ export async function readSectionTeachers(actor: StaffActor, sectionId: string, 
   ]);
   const groups = (readData(groupsRead) ?? []) as GroupRow[];
   const assignments = (readData(assignmentsRead) ?? []) as AssignmentRow[];
-  return { coClassTeachers, ...teachersOf(groups, assignments, today) };
+  return teachersOf(groups, assignments, today);
 }
 
 /** A notice that reached the families of the Section's children. */

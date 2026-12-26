@@ -103,6 +103,16 @@ export const LEAVING_COPY = {
   left: (child: string, lastDay: string, today: string, day: string) =>
     lastDay >= today ? `${child} leaves the school on ${day}.` : `${child} left the school on ${day}.`,
   leftReason: (reason: string) => `Reason: ${reason}`,
+  /**
+   * What the family still owes, for whoever keeps fees, who follows it up
+   * during the notice period (Harsh, 2 December 2026, option a; audit F-021,
+   * item d55). Amount and months as the Fees pages write them.
+   */
+  fees: {
+    owed: (amount: string, months: string) => `Fees still owed: ${amount} for ${months}.`,
+    none: "No fees owed.",
+    open: "Open fees",
+  },
   recorded: "Recorded. Make the certificate below when you are ready.",
   tc: {
     heading: "Transfer certificate",
@@ -115,6 +125,8 @@ export const LEAVING_COPY = {
     making: "Making…",
     none: "The school hasn't shown Rahat its transfer certificate yet. The admin adds it under School set-up, Documents; then it can be made here.",
     noTerms: "This certificate names a term's attendance, and the school has no terms set yet.",
+    /** Beside Make certificate when the school's certificate asks about dues: the Madras High Court forbids fee arrears on a transfer certificate (W.A. 3075 of 2021, 19 July 2024). */
+    duesNote: "This certificate asks about school dues. Never write on it what the family still owes.",
   },
   errors: {
     day: "Choose the last day at school.",

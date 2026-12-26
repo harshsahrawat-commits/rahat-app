@@ -99,12 +99,10 @@ describe("the parent's note", () => {
     expect(lastChangeableDay("2026-11-04")).toBe("2026-11-10");
   });
 
-  it("goes to the child's Class teacher, not a co-Class teacher while there is one, else the office", () => {
+  it("goes to the child's Class teacher, else the office; there is no co-Class teacher (#198, #1567)", () => {
     const office = person({ kind: "office", staffId: null, name: "The office", label: null, via: "office", sortOrder: 3 });
-    const co = person({ staffId: "t2", name: "Anil Rao", label: "Co-Class teacher of 3-A" });
     const subject = person({ staffId: "t3", name: "Meera Iyer", label: "Hindi teacher of 3-A", via: "subject_teacher", sortOrder: 2 });
-    expect(absenceRecipient([co, person({}), office])?.name).toBe("Ritu Sharma");
-    expect(absenceRecipient([co, office])?.name).toBe("Anil Rao");
+    expect(absenceRecipient([subject, person({}), office])?.name).toBe("Ritu Sharma");
     expect(absenceRecipient([subject, office])?.name).toBe("The office");
     expect(absenceRecipient([subject])).toBeNull();
   });

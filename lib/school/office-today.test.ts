@@ -226,8 +226,8 @@ describe("The office today, with the certificates families asked for", () => {
     reply: null,
     ...over,
   });
-  const lines = (certificates: OfficeCertificateRequest[]) =>
-    officeTodayLines({ messages: [], moreMessages: 0, applications: 0, certificates, joining: [] }, SLUG, "2026-12-07");
+  const lines = (certificates: OfficeCertificateRequest[], everyCertificate = false) =>
+    officeTodayLines({ messages: [], moreMessages: 0, applications: 0, certificates, everyCertificate, joining: [] }, SLUG, "2026-12-07");
 
   it("on Monday 7 December names the bonafide certificate Mr Khan asked for on Friday for Zoya, opening it on her record", () => {
     expect(lines([asked()])).toEqual([{ text: "Bonafide certificate for Zoya Khan · Asked by Imran Khan", href: `/${SLUG}/students/zoya#certificate-requests` }]);
@@ -244,5 +244,10 @@ describe("The office today, with the certificates families asked for", () => {
     expect(list(8)).toHaveLength(8);
     expect(list(9)[8]).toEqual({ text: "and 1 more certificate", href: `/${SLUG}#waiting` });
     expect(list(10)[8]!.text).toBe("and 2 more certificates");
+  });
+
+  it("lists all ten for Anita, the admin in the Office beside Mrs Iyer, whose Waiting for you holds none of them (#1867)", () => {
+    const all = lines(Array.from({ length: 10 }, (_, i) => asked({ id: `c${i}` })), true);
+    expect(all.map((l) => l.text)).toEqual(Array(10).fill("Bonafide certificate for Zoya Khan · Asked by Imran Khan"));
   });
 });

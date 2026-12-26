@@ -666,6 +666,23 @@ dbDescribe("school:import", () => {
     ]);
   });
 
+  it("signs in a driver to his own bus only, and changes nothing the second time", async () => {
+    const { dir, edit } = copyOfMini("driver-signs-in");
+    edit("staff", (r) => (r.id === "st-gar" ? { ...r, designation: "Driver" } : r));
+    await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@driver-signs-in.test"]));
+    expect((await importPackage(db, dir, { upTo: UP_TO })).problems).toEqual([]);
+    const path = join(dir, "people.json");
+    const { source } = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    writeFileSync(path, JSON.stringify({ school: "driver-signs-in", source, people: [{ email: "bhola@driver-signs-in.test", staff: "st-gar", why: "A driver" }] }));
+    for (const created of [true, false]) {
+      expect((await signIn(db, readPeople(path))).map((r) => [r.staff, r.created, r.problem])).toEqual([["Bhola Ram Mini", created, null]]);
+      const { rows } = await db.query(
+        "select s.user_id, u.email from public.staff s join auth.users u on u.id = s.bus_user_id where s.email = 'bhola@driver-signs-in.test'",
+      );
+      expect(rows).toEqual([{ user_id: null, email: "bhola@driver-signs-in.test" }]);
+    }
+  }, testLimit(20000));
+
   it("leaves out a record a rule refuses, names it, and loads the rest", async () => {
     const { dir, edit } = copyOfMini("spoiled-school");
     // A mark above its test's maximum, and a second Class teacher for 4-A.

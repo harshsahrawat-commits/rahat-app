@@ -9,8 +9,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FamilyVisit } from "@/lib/parent/medical-visits";
 
-const { family } = vi.hoisted(() => ({ family: { visits: [] as object[], keys: [] as string[], address: "" } }));
-vi.mock("./parent-api", () => ({ fetchMedicalVisits: vi.fn(async () => ({ ok: true, value: family.visits })) }));
+const { family } = vi.hoisted(() => ({ family: { visits: [] as object[], keys: [] as string[], address: "", failure: "" } }));
+vi.mock("./parent-api", () => ({ fetchMedicalVisits: vi.fn(async () => (family.failure ? { ok: false, error: family.failure } : { ok: true, value: family.visits })) }));
 vi.mock("./ParentLists", () => ({
   useParentLists: () => ({ lists: { ok: true, value: { information: family.keys.map((key) => ({ key, studentId: "stu-aarav" })) } } }),
 }));
@@ -32,7 +32,7 @@ describe("Aarav's visits to the medical room on his mother's page", () => {
   const words = () => page.textContent ?? "";
 
   beforeEach(() => {
-    Object.assign(family, { visits: [], keys: [], address: "" });
+    Object.assign(family, { visits: [], keys: [], address: "", failure: "" });
     page = document.body.appendChild(document.createElement("div"));
     root = createRoot(page);
   });
@@ -70,5 +70,29 @@ describe("Aarav's visits to the medical room on his mother's page", () => {
     await draw();
     expect(words()).toContain("Fever");
     expect(words()).toContain("Sent home, 11:40 am");
+  });
+
+  it("a visit written on Aarav by mistake says only that, when it was written and by whom, never a reason or an ending", async () => {
+    family.visits = [visit("v1", "2026-12-22", { reason: null, outcome: null, leftAt: null, inErrorAt: "2026-12-22T06:00:00Z" })];
+    await draw();
+    expect([...page.querySelectorAll("li p")].map((p) => p.textContent)).toEqual(["22 Dec 2026, 10:40 am", "Written by mistake.", "Written by Ms Joseph"]);
+  });
+
+  it("a private visit that ended with Aarav sent home asks his mother to ask the school, in place of the reason", async () => {
+    family.visits = [visit("v1", "2026-12-22", { reason: null, outcome: "sent_home", leftAt: "2026-12-22T06:10:00Z", reasonKeptBack: true })];
+    await draw();
+    expect([...page.querySelectorAll("li p")].map((p) => p.textContent)).toEqual([
+      "22 Dec 2026, 10:40 am",
+      "The reason is not written here. Ask the school.",
+      "Sent home, 11:40 am",
+      "Written by Ms Joseph",
+    ]);
+  });
+
+  it("when the visits can't be read she is told so, never that there are no visits to show", async () => {
+    family.failure = "Rahat couldn't load the visits just now.";
+    await draw();
+    expect(words()).toContain("Rahat couldn't load the visits just now.");
+    expect(words()).not.toContain("No visits to show.");
   });
 });
