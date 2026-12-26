@@ -977,6 +977,12 @@ saved they and their families see no Section and get no notices sent to a Class
 or Section. `new_year_classes_not_ready()` names those Classes to whoever may
 start the session.
 
+Last year's report cards don't close with the year (#1649, migration
+`20261225120000`; [documents.md](documents.md), section 5): the database lets
+whoever issues them still issue last year's, and last year's Class teacher of
+the Section, or the admin, show them to the families. The screens that offer it
+are not built yet.
+
 ## 9. Records: attendance, tests and marks
 
 ### Attendance
