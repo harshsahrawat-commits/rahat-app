@@ -182,17 +182,44 @@ test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework wit
     const answered = tarun.waitForResponse((r) => r.request().method() === "POST" && Boolean(r.request().headers()["next-action"]));
     // From here on he only moves inside Rahat. A page load would be the form taking him away from the Calendar.
     const loads: string[] = [];
-    tarun.on("request", (r) => void (r.isNavigationRequest() && loads.push(r.url())));
+    tarun.on("request", (r) => void (r.isNavigationRequest() && loads.push(new URL(r.url()).pathname)));
+    const loadedNone = () => expect(loads, "pages loaded afresh while he moved inside Rahat").toEqual([]);
     await tarun.getByRole("button", { name: "Save", exact: true }).click();
     await tarun.getByRole("link", { name: "Calendar", exact: true }).first().click();
-    await (await answered).finished();
+    // The Calendar is shown once the Save is answered. Not finished(), which waits for ever when a page is loaded meanwhile.
+    await answered;
+    await expect(tarun.getByRole("heading", { level: 1, name: "Calendar", exact: true })).toBeVisible();
     await expect(tarun).toHaveURL(/\/calendar$/);
+    loadedNone();
     await tarun.unroute(slow);
     // Opened from the side menu, not afresh: his new words are read there by themselves.
     await tarun.getByRole("link", { name: "Homework", exact: true }).first().click();
     await tarun.getByText("Past", { exact: true }).click();
     await expect(tarun.getByRole("listitem").getByText(`${over} Use a pencil.`)).toBeVisible();
-    expect(loads, "pages loaded afresh while he moved inside Rahat").toEqual([]);
+    loadedNone();
+  });
+  await step("Step 12: Tarun changes the words, presses Calendar, then Notices, and Save before either has come: Notices opens, and the words are kept", async () => {
+    // Both pages wait until he has pressed Save, as on a slow connection (#2031). From the start, because the menu fetches them ahead.
+    let arrive = () => {};
+    const pagesCome = new Promise<void>((done) => (arrive = done));
+    const slow = /\/(calendar|notices)(\?|$)/;
+    await tarun.route(slow, async (route) => {
+      await pagesCome;
+      await route.continue();
+    });
+    await tarun.goto(`${SCHOOL}/homework`);
+    await tarun.getByText("Past", { exact: true }).click();
+    await piece(tarun, over).getByRole("link", { name: /^Open Mathematics, 4-A homework due / }).click();
+    await tarun.getByRole("textbox", { name: "Homework" }).fill(`${over} Use a pen.`);
+    await tarun.getByRole("link", { name: "Calendar", exact: true }).first().click();
+    await tarun.getByRole("link", { name: "Notices", exact: true }).first().click();
+    await tarun.getByRole("button", { name: "Save", exact: true }).click();
+    arrive();
+    await expect(tarun.getByRole("heading", { level: 1, name: "Notices", exact: true })).toBeVisible();
+    await tarun.unroute(slow);
+    await tarun.getByRole("link", { name: "Homework", exact: true }).first().click();
+    await tarun.getByText("Past", { exact: true }).click();
+    await expect(tarun.getByRole("listitem").getByText(`${over} Use a pen.`)).toBeVisible();
   });
   await step("Finish: Tarun deletes it once Rahat has asked, and it leaves Aarav's page with its worksheet", async () => {
     await tarun.goto(`${SCHOOL}/homework`);

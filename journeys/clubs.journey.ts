@@ -248,6 +248,35 @@ test("25. A school's houses, clubs and teams: Anita makes the house Udaigiri and
     await expect(pooja.getByRole("main").getByText("The hall is taken, so please send your child to the library.")).toBeVisible();
   });
 
+  await step("Step 18: on a slow connection Anita adds a team, presses Notices, and adds a club before either has come: Notices opens, and both are kept", async () => {
+    // Everything waits until she has pressed Add club (#2031). From the start, because the menu fetches Notices ahead.
+    let arrive = () => {};
+    const allCome = new Promise<void>((done) => (arrive = done));
+    const slow = /\/(notices|admin\/clubs)(\?|$)/;
+    await anita.route(slow, async (route) => {
+      if (/\/notices$/.test(new URL(route.request().url()).pathname) || route.request().method() === "POST") await allCome;
+      await route.continue();
+    });
+    await anita.goto(`${SCHOOL}/admin/clubs`);
+    await section("Teams").getByRole("button", { name: "Add team" }).click();
+    await section("Teams").getByRole("textbox", { name: "Name" }).fill("Kabaddi");
+    await section("Clubs").getByRole("button", { name: "Add club" }).click();
+    await section("Clubs").getByRole("textbox", { name: "Name" }).fill("Quiz Club");
+    const sent = anita.waitForRequest((r) => Boolean(r.headers()["next-action"]));
+    const answered = anita.waitForResponse((r) => Boolean(r.request().headers()["next-action"]) && (r.request().postData() ?? "").includes("Quiz Club"));
+    await section("Teams").getByRole("button", { name: "Add team" }).click();
+    await sent;
+    await anita.getByRole("link", { name: "Notices", exact: true }).first().click();
+    await section("Clubs").getByRole("button", { name: "Add club" }).click();
+    arrive();
+    await answered;
+    await expect(anita.getByRole("heading", { level: 1, name: "Notices", exact: true })).toBeVisible();
+    await anita.unroute(slow);
+    await anita.goto(`${SCHOOL}/admin/clubs`);
+    await expect(card("Kabaddi")).toBeVisible();
+    await expect(card("Quiz Club")).toBeVisible();
+  });
+
   await step("Finish: the Chess Club has Rohan and Aarav, and Anita sees 2 children on its card", async () => {
     await sunita.goto(SCHOOL);
     await sunita.getByRole("link", { name: "Chess Club" }).click();

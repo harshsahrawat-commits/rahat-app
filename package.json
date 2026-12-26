@@ -6,11 +6,11 @@
     "node": ">=22"
   },
   "scripts": {
-    "postinstall": "node scripts/react-ping/patch.mjs && node scripts/passed-on-saves/patch.mjs",
+    "postinstall": "node scripts/react-ping/patch.mjs && node scripts/passed-on-saves/patch.mjs && node scripts/queued-saves/patch.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/react-ping/patch.mjs --before-build && node scripts/passed-on-saves/patch.mjs",
+    "prebuild": "node scripts/react-ping/patch.mjs --before-build && node scripts/passed-on-saves/patch.mjs && node scripts/queued-saves/patch.mjs --before-build",
     "build": "next build",
-    "postbuild": "node scripts/react-ping/check-build.mjs",
+    "postbuild": "node scripts/react-ping/check-build.mjs && node scripts/queued-saves/check-build.mjs",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

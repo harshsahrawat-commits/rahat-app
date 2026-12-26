@@ -53,10 +53,11 @@ describe("the React fix for pages that never show (#252)", () => {
 
   it("is made for the one Next.js version installed, pinned exactly, on every install and before every build", () => {
     expect(pkg.dependencies.next).toBe(NEXT_VERSION);
-    // The fix for passed-on saves (#2003, scripts/passed-on-saves) runs after it on the same lines.
+    // The fixes for passed-on saves (#2003, scripts/passed-on-saves) and for
+    // waiting saves (#2031, scripts/queued-saves) run after it on the same lines.
     expect(pkg.scripts.postinstall.split(" && ")[0]).toBe("node scripts/react-ping/patch.mjs");
     expect(pkg.scripts.prebuild.split(" && ")[0]).toBe("node scripts/react-ping/patch.mjs --before-build");
-    expect(pkg.scripts.postbuild).toBe("node scripts/react-ping/check-build.mjs");
+    expect(pkg.scripts.postbuild.split(" && ")[0]).toBe("node scripts/react-ping/check-build.mjs");
   });
 
   it("a build drops a cache from before the fix once, and keeps the one made after it", () => {

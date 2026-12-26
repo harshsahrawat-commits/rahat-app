@@ -79,15 +79,16 @@ export function builtProblem(scripts) {
  * knows a package by its version alone, so it would ship the old line again.
  * The marker sits inside the cache folder, so it travels with the cache
  * (Vercel and the checks both restore it). Says whether anything was dropped.
+ * The fix for waiting saves (#2031, scripts/queued-saves) has its own marker.
  */
-export function clearOldCache(root) {
+export function clearOldCache(root, name = "react-fix-252") {
   const cache = path.join(root, ".next/cache");
-  const marker = path.join(cache, "react-fix-252");
+  const marker = path.join(cache, name);
   if (existsSync(marker)) return false;
   const webpack = path.join(cache, "webpack");
   const dropped = existsSync(webpack);
   rmSync(webpack, { recursive: true, force: true });
   mkdirSync(cache, { recursive: true });
-  writeFileSync(marker, "The build cache was made with the React fix for #252 in place.\n");
+  writeFileSync(marker, `The build cache was made with this fix in place: ${name}.\n`);
   return dropped;
 }
