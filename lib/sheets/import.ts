@@ -22,7 +22,7 @@
 
 import type { Cell as ExcelCell, CellValue, Workbook, Worksheet } from "exceljs";
 import { cellWords, eachCsvRow, openWorkbook } from "@/lib/documents/reading/sheet";
-import { BODY_MAX_BYTES } from "@/lib/documents/rules";
+import { BODY_MAX_BYTES, storedBytes } from "@/lib/documents/rules";
 import { cellName, columnName, MAX_COLS, MAX_ROWS } from "./address";
 import { EXCEL_NUMBER_FORMATS, excelWidthPx } from "./excel";
 import { dayNumber, type NumberFormat } from "./format";
@@ -274,7 +274,7 @@ export function sheetFromCsvRows(rows: readonly string[][], moreRows = false, id
 
 /** The sheet checked as any saved sheet is, and within the size a version may take. */
 function finished(sheet: Sheet, report: ImportReport): ImportResult {
-  if (new TextEncoder().encode(JSON.stringify(sheet)).length > BODY_MAX_BYTES) return { ok: false, problem: "too_large" };
+  if (storedBytes(sheet) > BODY_MAX_BYTES) return { ok: false, problem: "too_large" };
   const checked = checkSheet(sheet);
   if (!checked.ok) return { ok: false, problem: "unreadable" };
   return { ok: true, sheet: checked.sheet, report };

@@ -12,7 +12,8 @@
  * office's included) waits for everyone in the department today until one of
  * them is handling it, then for that person alone; the admin reads every
  * department's, but one nobody is handling waits only for the department's
- * own people (docs/departments.md). One the department's head or the admin
+ * own people (docs/departments.md), save a family's "was at school" sent to
+ * the office, which waits for the admin too: only they can mark it (#953). One the department's head or the admin
  * handed to someone waits for that person until they write on it, even when
  * the department had the last word, "Handed to you" and dated by the
  * hand-over; one they opened themselves waits only on their turn. A closed
@@ -29,7 +30,8 @@
  * admin reading every department's from outside (#950). A family's reason for an absence (R7, lib/requests/absence.ts) is
  * closed by the family as it is sent, so its recipient reads what they said,
  * "Sunita Mehta says: Aarav was unwell on 10 November", with "Add to the
- * register note" while that day's register can change. Each stays 30 days
+ * register note" while that day's register can change ("Open" for the
+ * office's clerks, who cannot write it, #953). Each stays 30 days
  * or until cleared, under a key that names the event.
  *
  * Pure: no Supabase, no React.
@@ -50,6 +52,7 @@ export const REQUEST_NEWS_WORDS = {
   saidYouWould: (title: string) => `You said you'd do it: ${title}`,
   replied: (who: string, title: string) => `${who} replied: ${title}`,
   /** A department's request, on its receiving side: "For Finance · Nobody handling yet", "For the office · You're handling it". */
+  forOthers: (department: string) => `For ${department}`,
   forDepartment: (department: string, mine: boolean) => `For ${department} · ${mine ? "You're handling it" : "Nobody handling yet"}`,
   declined: (who: string, title: string) => `${who} declined: ${title}`,
   expired: (title: string) => `Nobody wrote for seven days: ${title}`,
@@ -88,6 +91,8 @@ export type RequestNewsOptions = {
    * for them. None for a family, who is never a department's side.
    */
   departments?: { has(departmentId: string): boolean };
+  /** Whether the person's account at the school is the admin's, who can mark any attendance register (#953). */
+  admin?: boolean;
   /** Where a conversation opens. */
   href: (requestId: string) => string;
 };
@@ -122,11 +127,16 @@ function waitingItem(r: RequestSummary, opts: RequestNewsOptions): RequestWaitin
   }
   const shared = r.recipient?.kind === "office" || r.recipient?.kind === "department";
   const claimedBy = r.recipient?.claimedBy ?? null;
-  if (shared && claimedBy !== null && claimedBy !== opts.staffId) return null;
+  // A family's "was at school" reaches the office only when the Class has no Class teacher, and its clerks cannot
+  // mark the child present, so it waits for the admin too, who can, even once a clerk has opened it (#953).
+  const forAdmin = opts.admin === true && r.recipient?.kind === "office" && isAbsenceNote(r) && !isAbsenceReason(r);
+  if (shared && claimedBy !== null && claimedBy !== opts.staffId && !forAdmin) return null;
   // Nobody is handling it: it waits for the department's own people, not for the admin reading it from outside.
-  if (shared && claimedBy === null && !(r.recipient!.departmentId !== null && opts.departments?.has(r.recipient!.departmentId))) return null;
+  if (shared && claimedBy === null && !forAdmin && !(r.recipient!.departmentId !== null && opts.departments?.has(r.recipient!.departmentId))) return null;
   const department = r.recipient?.kind === "office" ? "the office" : (r.recipient?.name ?? "the office");
-  const detail = shared ? words.forDepartment(department, claimedBy !== null) : null;
+  // A clerk's claim never reads as the admin's own.
+  const othersClaim = claimedBy !== null && claimedBy !== opts.staffId;
+  const detail = shared ? (othersClaim ? words.forOthers(department) : words.forDepartment(department, claimedBy !== null)) : null;
   // "You said you'd do it" only to whoever said it: on a department's item, the one handling it (#948).
   // Sent to them, or a department's they are handling: it passes to a colleague after their last day (#988 item 1).
   // A department's that nobody is handling waits for all its people, so their leaving changes nothing about it.
@@ -163,7 +173,7 @@ function infoItems(r: RequestSummary, opts: RequestNewsOptions): RequestInfoItem
   // it when it ended, as its open message waits only for them: never for the admin reading every department's
   // from outside (the owner, 21 November 2026, #950). Its asker's lines, below, are told as before. A family's
   // reason for an absence is not such a line: it reaches the office only when the Class has no Class teacher,
-  // and the office's clerks cannot write the register note it proposes, so it stays with everyone who reads it.
+  // and it stays with everyone who reads it, so that the admin, who can write the register note, hears it.
   if (r.side === "recipient" && (r.recipient?.kind === "office" || r.recipient?.kind === "department") && !isAbsenceReason(r)) {
     const department = r.recipient!.departmentId;
     const inIt = department !== null && opts.departments?.has(department) === true;
@@ -192,7 +202,9 @@ function infoItems(r: RequestSummary, opts: RequestNewsOptions): RequestInfoItem
   } else if (r.state === "done" && r.closedSide === "asker" && isAbsenceReason(r)) {
     // A family's reason for an absence tells and closes at once (R7): what
     // they said, with the register note to add while the day can change.
-    const action = isChangeable(r.aboutOn!, opts.today) ? ABSENCE_WORDS.staff.addToNote : words.open;
+    // Sent to the office, only the admin can write the note: its clerks' button reads "Open" (#953).
+    const toDepartment = r.recipient?.kind === "office" || r.recipient?.kind === "department";
+    const action = isChangeable(r.aboutOn!, opts.today) && (!toDepartment || opts.admin === true) ? ABSENCE_WORDS.staff.addToNote : words.open;
     items.push({ ...base, key, what: ABSENCE_WORDS.staff.says(r.askerName, r.title), detail: null, arrivedAt: closedAt, action });
   } else if (r.state === "done" && r.closedSide === "asker") {
     items.push({ ...base, key, what: words.doneBy(r.askerName, r.title), detail: null, arrivedAt: closedAt });

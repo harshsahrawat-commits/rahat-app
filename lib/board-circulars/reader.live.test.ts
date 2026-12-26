@@ -143,7 +143,7 @@ describe.skipIf(SKIP)("the bank of past circulars, read for real", () => {
           row.bytes = file.bytes.length;
           const circular = { title: c.title, publishedOn: c.publishedOn };
           const lines = await readCircularPdf(file.bytes, circular);
-          if (!lines) {
+          if (!lines || "trouble" in lines) {
             row.failed = "Claude gave no reading (see the log above).";
           } else {
             const price = MODEL_PRICES[DEFAULT_MODEL]!;

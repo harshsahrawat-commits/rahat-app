@@ -1,7 +1,8 @@
 // User journeys between a teacher and families (docs/user-journeys.md,
-// journeys 5, 6, 19, 21 and 23): a notice that reaches only the families it
-// is for, a parent's message with the teacher's reply, a family keeping a
-// child's details and health right, and a family's own contact email. What
+// journeys 5, 6, 19, 21, 23 and 39): a notice that reaches only the families
+// it is for, a parent's message with the teacher's reply, a family keeping a
+// child's details and health right, a family's own contact email, and a child
+// collected early at reception reaching his Class teacher and his family. What
 // each expects comes from decisions already recorded, never from what the
 // code happens to do.
 import { PEOPLE, SCHOOL, codeFor, expect, mailTo, nextSchoolDay, signIn, step, test, walks } from "./kit";
@@ -29,9 +30,14 @@ test("5. A notice reaches the right families: Tarun asks 4-A's families to send 
     await expect(tarun.getByRole("status").filter({ hasText: /^Sent to \d+ families/ })).toBeVisible();
   });
 
+  // A family's deadline item is closed by its sender only once its deadline has passed (decision 11; should-have a46).
+  await step("Step 2: Tarun's notice offers no Close while its deadline is still ahead", async () => {
+    await expect(tarun.getByRole("main").getByRole("button", { name: "Close", exact: true })).toHaveCount(0);
+  });
+
   // Pooja (parent; mother of Aarav in 4-A).
   const pooja = await cast.as("pooja");
-  await step("Step 2: Pooja finds the notice under Waiting for you on Aarav's page and opens it", async () => {
+  await step("Step 3: Pooja finds the notice under Waiting for you on Aarav's page and opens it", async () => {
     await pooja.goto("/parent");
     await pooja.getByRole("region", { name: "Waiting for you" }).getByRole("link", { name: `Read notice: ${title}` }).click();
     await expect(pooja.getByRole("heading", { level: 1, name: title })).toBeVisible();
@@ -40,7 +46,7 @@ test("5. A notice reaches the right families: Tarun asks 4-A's families to send 
 
   // Harsh, 22 December 2026: nobody presses "I know" on a notice that only gives news, and a parent can clear it. Opening it stores
   // nothing ("Rahat records nothing about when a parent looks at things", audit F-076), so it is still there until she clears it.
-  await step("Step 3: Tarun sends 4-A's families an urgent notice with no deadline", async () => {
+  await step("Step 4: Tarun sends 4-A's families an urgent notice with no deadline", async () => {
     await tarun.goto(`${SCHOOL}/notices/new`);
     await tarun.getByRole("radio", { name: "Parents of a Section" }).check();
     await tarun.getByRole("combobox", { name: "Which Section?" }).selectOption({ label: "4-A" });
@@ -51,7 +57,7 @@ test("5. A notice reaches the right families: Tarun asks 4-A's families to send 
     await tarun.getByRole("button", { name: "Send now" }).click();
     await expect(tarun.getByRole("heading", { level: 1, name: news })).toBeVisible();
   });
-  await step("Step 4: Pooja opens it from Waiting for you, and its page has nothing to press", async () => {
+  await step("Step 5: Pooja opens it from Waiting for you, and its page has nothing to press", async () => {
     await pooja.goto("/parent");
     await pooja.getByRole("region", { name: "Waiting for you" }).getByRole("link", { name: `Read notice: ${news}` }).click();
     await expect(pooja.getByRole("heading", { level: 1, name: news })).toBeVisible();
@@ -59,7 +65,7 @@ test("5. A notice reaches the right families: Tarun asks 4-A's families to send 
     await expect(asks.getByText("Urgent", { exact: true })).toBeVisible();
     await expect(asks.getByRole("button")).toHaveCount(0);
   });
-  await step("Step 5: Back on her home it is still there; she clears it, the colours notice still waits for Done, and both stay under Notices", async () => {
+  await step("Step 6: Back on her home it is still there; she clears it, the colours notice still waits for Done, and both stay under Notices", async () => {
     await pooja.goto("/parent");
     const waiting = pooja.getByRole("region", { name: "Waiting for you" });
     await waiting.getByRole("button", { name: `Clear: ${news}` }).click();
@@ -301,5 +307,91 @@ test("23. A family keeps its own contact email: Pooja sets her work email on Aar
     await expect(contact.getByText("None: Rahat emails the address you sign in with.")).toBeVisible();
     await mailTo(PEOPLE.pooja.email, "Your contact email at Dev School (local only) was removed", since);
     await mailTo(work, "This is no longer your contact email at Dev School (local only)", since);
+  });
+});
+
+test("39. A child collected early reaches his Class teacher and his family: Anita turns early collection on with the family's list, Pooja lists Aarav's grandfather, Omkar records him collecting Aarav after checking his ID, and Tarun and Pooja are told", async ({ cast }) => {
+  walks("/[school]/admin/settings", "/parent", "/[school]/students", "/[school]/students/[studentId]", "/[school]", "/[school]/sections/[sectionId]/attendance");
+  const grandfather = "Ramesh Test";
+  // "11:42 am": the time Omkar records it, whatever the run's.
+  const time = String.raw`\d{1,2}:\d{2} [ap]m`;
+  // "22 Dec 2026" ("3 Sept 2026" in September): the staff list shows no day of its own, so the Class teacher's line names it (the review of #1696).
+  const day = String.raw`\d{1,2} [A-Z][a-z]{2,3} \d{4}`;
+
+  // Anita (admin) names who may collect a child early; until she does, nobody can be recorded (audit F-100 c: off at the start).
+  const anita = await cast.as("anita");
+  await step("Step 1: Anita chooses Family list under Early collection in School set-up and saves it", async () => {
+    await anita.goto(`${SCHOOL}/admin/settings`);
+    const card = anita.getByRole("region", { name: "Early collection" });
+    await expect(card.getByRole("radio", { name: /^Off\b/ })).toBeChecked();
+    await card.getByRole("radio", { name: /^Family list\b/ }).check();
+    await card.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(card.getByText("Saved.")).toBeVisible();
+  });
+
+  // Pooja (parent; mother of Aarav in 4-A) keeps the list at a "Family list" school (audit F-012 c), as the only sign-in of her family.
+  const pooja = await cast.as("pooja");
+  const family = pooja.getByRole("region", { name: "Early collection" });
+  await step("Step 2: Pooja adds Aarav's grandfather, Ramesh, under Early collection on Aarav's page", async () => {
+    await pooja.goto("/parent");
+    await expect(family.getByText("You have listed nobody yet.", { exact: false })).toBeVisible();
+    await family.getByRole("textbox", { name: "Name" }).fill(grandfather);
+    await family.getByRole("textbox", { name: /^Relation/ }).fill("Grandfather");
+    await family.getByRole("textbox", { name: "Mobile" }).fill("9812345678");
+    await family.getByRole("button", { name: "Add", exact: true }).click();
+    const listed = family.getByRole("listitem").filter({ hasText: `${grandfather} (Grandfather), 9812345678` });
+    await expect(listed.getByText("Added by Pooja Parent Test (mother)")).toBeVisible();
+  });
+
+  // Omkar (office; admits children) records a collection, after checking an ID, for a person a parent or the list names.
+  const omkar = await cast.as("omkar");
+  await step("Step 3: Omkar opens Aarav's record, presses Collect early, picks Ramesh and Photo ID, and records it", async () => {
+    await omkar.goto(`${SCHOOL}/students`);
+    const find = omkar.getByRole("search").filter({ has: omkar.getByRole("searchbox", { name: "Find child" }) });
+    await find.getByRole("searchbox", { name: "Find child" }).fill("Aarav");
+    await find.getByRole("button", { name: "Find", exact: true }).click();
+    await omkar.getByRole("link", { name: "Open Aarav Test's record" }).click();
+    const office = omkar.getByRole("region", { name: "Early collection" });
+    await office.getByRole("button", { name: "Collect early" }).click();
+    await office.getByRole("radio", { name: `${grandfather} (Grandfather)` }).check();
+    await office.getByRole("radio", { name: /^Photo ID\b/ }).check();
+    await office.getByRole("button", { name: "Record", exact: true }).click();
+    await expect(office.getByText(new RegExp(`^Collected at ${time} by ${grandfather} \\(grandfather\\)\\. Another photo ID checked by Omkar Office Test\\.$`))).toBeVisible();
+    await expect(office.getByRole("button", { name: "Wrong entry" })).toBeVisible();
+  });
+
+  // Tarun (teacher; Class teacher of 4-A) is told at once, and 4-A's class attendance page shows when Aarav left.
+  const tarun = await cast.as("tarun");
+  await step("Step 4: Tarun reads under For your information that Aarav left early, collected by Ramesh (grandfather)", async () => {
+    await tarun.goto(SCHOOL);
+    await expect(tarun.getByRole("region", { name: "For your information" }).getByText(new RegExp(`Aarav left early on ${day} at ${time}, collected by ${grandfather} \\(grandfather\\)`))).toBeVisible();
+  });
+  await step("Step 5: Tarun opens 4-A's class attendance page and reads Left early beside Aarav", async () => {
+    await tarun.getByRole("link", { name: "Take attendance: Your class: 4-A" }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: "Attendance, 4-A" })).toBeVisible();
+    await expect(tarun.getByRole("listitem").filter({ hasText: "Aarav Test" }).getByText(new RegExp(`^Left early at ${time}$`))).toBeVisible();
+    await expect(tarun.getByRole("listitem").filter({ hasText: "Kabir Test" }).getByText(/^Left early/)).toHaveCount(0);
+  });
+
+  // Changing who keeps the list takes everyone off it, and nothing is deleted on one press (the owner, 22 December 2026).
+  await step("Step 6: Anita picks Office list and presses Save; Rahat asks first, since that takes Ramesh off Aarav's list, and Cancel keeps Family list", async () => {
+    await anita.goto(`${SCHOOL}/admin/settings`);
+    const card = anita.getByRole("region", { name: "Early collection" });
+    await card.getByRole("radio", { name: /^Office list\b/ }).check();
+    await card.getByRole("button", { name: "Save", exact: true }).click();
+    const box = anita.getByRole("dialog", { name: "You are about to remove everyone the families have listed to collect a child early." });
+    await expect(box.getByText("Do you still want to remove them?")).toBeVisible();
+    await expect(box.getByRole("button", { name: "Save & remove" })).toBeVisible();
+    await box.getByRole("button", { name: "Cancel" }).click();
+    await expect(box).toHaveCount(0);
+    await anita.goto(`${SCHOOL}/admin/settings`);
+    await expect(card.getByRole("radio", { name: /^Family list\b/ })).toBeChecked();
+  });
+
+  await step("Finish: Pooja reads under For your information who collected Aarav, the ID checked and who recorded it", async () => {
+    await pooja.goto("/parent");
+    const told = pooja.getByRole("region", { name: "For your information" });
+    await expect(told.getByText(new RegExp(`${grandfather} \\(grandfather\\) collected Aarav at ${time}`))).toBeVisible();
+    await expect(told.getByText("Another photo ID checked at reception by Omkar Office Test.")).toBeVisible();
   });
 });

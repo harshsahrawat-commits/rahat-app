@@ -44,9 +44,9 @@ describe("while Mrs Sharma names Mr Dev for a day", () => {
 
   it("the Name button is back to Name once the name is saved, or refused", () => {
     expect(nameButtonSaving(run([{ type: "name-succeeded", text: "ok" }], naming))).toBe(false);
-    const refused = run([{ type: "name-failed", text: "Name a teacher of this school who is still here that day." }], naming);
+    const refused = run([{ type: "name-failed", text: "Name a teacher who works at this school that day." }], naming);
     expect(nameButtonSaving(refused)).toBe(false);
-    expect(refused.error).toBe("Name a teacher of this school who is still here that day.");
+    expect(refused.error).toBe("Name a teacher who works at this school that day.");
   });
 });
 

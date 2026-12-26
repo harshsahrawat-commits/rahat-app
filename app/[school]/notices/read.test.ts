@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { readHeldNotices, readNotice } from "./read";
+import { CLOSED_READ_IDS, readHeldNotices, readNotice, readSentNotices } from "./read";
 
 /**
  * readHeldNotices() with Supabase mocked: the notices still collecting answers
@@ -79,6 +79,9 @@ const tripRow = (o: { withdrawn_at?: string | null; withdrawn_by_user_id?: strin
   department_id: null,
   asks_reply: false,
   reminded_at: null,
+  closed_at: null,
+  closed_by_user_id: null,
+  closed_by_name: null,
 });
 
 describe("one notice a colleague who left passed on", () => {
@@ -136,5 +139,96 @@ describe("one notice a colleague who left passed on", () => {
     const supabase = createMockSupabase({ user: { id: "sharma" }, responses: { "notices.select": { data: old }, "rpc.notice_done_count": { data: 30 } } });
     const her = { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s-sharma", userId: "sharma", role: "teacher", fullName: "Meena Sharma", codes: [] } as unknown as StaffActor;
     expect(await readNotice(her, "n1", "sharma")).toEqual(expect.objectContaining({ withdrawnByName: null, withdrawnByMe: true }));
+  });
+});
+
+// Decision 11: "Overdue until done or closed by the sender" (should-have a46).
+describe("an overdue family deadline item its sender may close", () => {
+  const sharma = (responses: MockResponses) => {
+    const supabase = createMockSupabase({ user: { id: "sharma" }, responses: { "rpc.notice_done_count": { data: 30 }, ...responses } });
+    const me = { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s-sharma", userId: "sharma", role: "teacher", fullName: "Meena Sharma", codes: [] } as unknown as StaffActor;
+    return { me, supabase };
+  };
+
+  it("Mrs Sharma's Trip money page offers Close only when the database says she may today, and asks it about this notice", async () => {
+    const may = sharma({ "notices.select": { data: tripRow() }, "rpc.notice_may_close": { data: true } });
+    expect(await readNotice(may.me, "n1", "sharma")).toEqual(expect.objectContaining({ mayClose: true, closedAt: null, closedByName: null, closedByMe: false }));
+    expect(may.supabase.callsFor("rpc.notice_may_close")[0].args).toEqual([{ p_notice: "n1" }]);
+
+    const mayNot = sharma({ "notices.select": { data: tripRow() }, "rpc.notice_may_close": { data: false } });
+    expect(await readNotice(mayNot.me, "n1", "sharma")).toEqual(expect.objectContaining({ mayClose: false }));
+  });
+
+  it("once closed, her page says she closed it, and the admin's names her", async () => {
+    const closed = { ...tripRow(), closed_at: "2026-12-11T05:00:00+00:00", closed_by_user_id: "sharma", closed_by_name: "Meena Sharma" };
+    const her = sharma({ "notices.select": { data: closed } });
+    expect(await readNotice(her.me, "n1", "sharma")).toEqual(
+      expect.objectContaining({ closedAt: "2026-12-11T05:00:00+00:00", closedByName: "Meena Sharma", closedByMe: true, mayClose: false }),
+    );
+
+    const supabase = createMockSupabase({
+      user: { id: "adm" },
+      responses: { "notices.select": { data: closed }, "rpc.notice_done_count": { data: 30 }, "rpc.notice_held_by_me": { data: false } },
+    });
+    const admin = { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s-adm", userId: "adm", role: "admin", fullName: "Office Admin", codes: [] } as unknown as StaffActor;
+    expect(await readNotice(admin, "n1", "adm")).toEqual(expect.objectContaining({ closedByName: "Meena Sharma", closedByMe: false }));
+  });
+});
+
+describe("the notices you sent, once one is closed past its deadline (should-have a46)", () => {
+  const askAarav = {
+    ...tripMoney,
+    notice_id: "n2",
+    audience: "child",
+    audience_label: "Aarav Sharma's parents",
+    title: "Trip consent",
+    due_on: "2026-12-15",
+    asks_reply: true,
+    recipient_count: 1,
+    done_count: 0,
+  };
+
+  it("Mrs Sharma's list knows her notice asking Aarav's parents to reply was closed on 16 December, asking only about that notice, the one still waiting on a reply", async () => {
+    const supabase = createMockSupabase({
+      user: { id: "sharma" },
+      responses: {
+        "rpc.sent_notices": { data: [tripMoney, askAarav] },
+        "notices.select": { data: [{ id: "n2", closed_at: "2026-12-16T05:00:00+00:00" }] },
+      },
+    });
+    const me = { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s-sharma", userId: "sharma", role: "teacher", fullName: "Meena Sharma", codes: [] } as unknown as StaffActor;
+    const sent = await readSentNotices(me);
+    expect(sent.map((n) => [n.id, n.closedAt])).toEqual([
+      ["n1", null],
+      ["n2", "2026-12-16T05:00:00+00:00"],
+    ]);
+    const read = supabase.callsFor("notices").map((c) => [c.method, ...c.args]);
+    expect(read).toEqual(expect.arrayContaining([["eq", "school_id", SCHOOL], ["in", "id", ["n2"]], ["not", "closed_at", "is", null]]));
+  });
+
+  it("Mrs Iyer, the principal, who may read the whole school's notices, is asked only about her own 150 still waiting on a reply, a hundred at a time, so none is left out", async () => {
+    const waiting = Array.from({ length: 150 }, (_, i) => ({ ...askAarav, notice_id: `w${i}` }));
+    const supabase = createMockSupabase({
+      user: { id: "iyer" },
+      responses: {
+        "rpc.sent_notices": { data: [tripMoney, ...waiting, { ...askAarav, notice_id: "answered", reply_count: 1 }] },
+        "notices.select": { data: [{ id: "w149", closed_at: "2026-12-16T05:00:00+00:00" }] },
+      },
+    });
+    const me = { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s-iyer", userId: "iyer", role: "principal", fullName: "Kavita Iyer", codes: [] } as unknown as StaffActor;
+    const sent = await readSentNotices(me);
+    const asked = supabase.callsFor("notices").filter((c) => c.method === "in").map((c) => c.args[1] as string[]);
+    expect(asked.map((ids) => ids.length)).toEqual([CLOSED_READ_IDS, 50]);
+    expect(asked.flat()).toEqual(waiting.map((n) => n.notice_id));
+    expect(sent.find((n) => n.id === "w149")?.closedAt).toBe("2026-12-16T05:00:00+00:00");
+  });
+
+  it("a failed read of which notices were closed is an error, not a list that still waits for replies", async () => {
+    const supabase = createMockSupabase({
+      user: { id: "sharma" },
+      responses: { "rpc.sent_notices": { data: [askAarav] }, "notices.select": { error: { message: "permission denied", code: "42501" } } },
+    });
+    const me = { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s-sharma", userId: "sharma", role: "teacher", fullName: "Meena Sharma", codes: [] } as unknown as StaffActor;
+    await expect(readSentNotices(me)).rejects.toThrow();
   });
 });

@@ -16,7 +16,7 @@
  * It loads on its own, as every section of the page does.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { TextButton } from "@/app/[school]/admin/ui/buttons";
 import { ChoiceGroup } from "@/app/[school]/admin/ui/fields";
 import CollectPanel, { type CollectAnswer } from "@/components/early-collection/CollectPanel";
@@ -34,7 +34,10 @@ export default function EarlyCollectionSection({ studentId, childName }: { stude
   const [result, setResult] = useState<Loaded<FamilyCollect> | null>(null);
 
   const read = useCallback(() => fetchChildCollect(studentId), [studentId]);
+  // The read the page shows now, so a re-read that answers after the page moved to another child is dropped.
+  const shown = useRef(read);
   useEffect(() => {
+    shown.current = read;
     let live = true;
     void read().then((next) => {
       if (live) setResult(next);
@@ -67,11 +70,20 @@ export default function EarlyCollectionSection({ studentId, childName }: { stude
   const speaker = speakers.find((p) => p.id === who) ?? (speakers.length === 1 ? speakers[0] : null);
   const keeps = collect.mayAdd && collect.keepsList === "family";
 
-  /** A change, as the parent this visit speaks as; a refused "who" is asked again. */
+  /** A change, as the parent this visit speaks as; a refused "who" is asked again, of the parents as they now stand. */
   async function change(ask: (by: string) => Promise<CollectChanged>): Promise<CollectAnswer> {
     if (!speaker) return { ok: false, error: COLLECT_WORDS.pickWho };
     const answer = await ask(speaker.id);
-    if (!answer.ok && answer.field === "who") setWho(null);
+    if (!answer.ok && answer.field === "who") {
+      // The parents this sign-in may speak for changed since the page read them (one was given a sign-in of their own):
+      // read them again, as the child's details do, so the page stops offering that parent (#1663). A read that fails
+      // keeps what is on screen, list and refusal included, as the child's details do. It is waited for, so the panel
+      // stays busy until the parents shown are the current ones: an Add pressed meanwhile would be saved, then put back
+      // off the screen by this older read.
+      setWho(null);
+      const next = await read();
+      if (next.ok && shown.current === read) setResult(next);
+    }
     return answer.ok ? answer : { ok: false, error: answer.error, present: answer.present };
   }
 
@@ -99,8 +111,9 @@ export default function EarlyCollectionSection({ studentId, childName }: { stude
 
   return (
     <CollectPanel
-      // A new read (another child, or the page read again) starts the panel afresh.
-      key={`${studentId}:${today}`}
+      // Another child starts the panel afresh. A new read of this child (the parents read again after a refusal, perhaps
+      // on the next day) keeps the refusal and what was typed: the panel takes the new list and day as they come.
+      key={studentId}
       reader="family"
       className=""
       child={childName}

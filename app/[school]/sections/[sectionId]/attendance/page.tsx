@@ -40,6 +40,11 @@
  * for the person to save, and "Change today's mark to Approved leave" when
  * they were already marked absent. Rahat saves or changes no mark by itself.
  *
+ * A child collected early (docs/early-collection.md): "Left early at 11:42
+ * am" under the child's name, once the office recorded it at reception
+ * (section_children_collected_early(), which says when and never who took
+ * him). The mark stays as the person saved it.
+ *
  * Below the register, the person's own conversations about this register on
  * the day shown, or about one of its children that day (requests, R6), when
  * there is one; each opens in Messages.
@@ -156,7 +161,7 @@ async function readNaming(actor: StaffActor, sectionId: string, today: string, s
   const adminIds = new Set((readData(admins) ?? []).map((a) => a.id));
   const ids = [...new Set(kept.flatMap((n) => [n.staff_id, n.named_by]))];
   const namedPeople = ids.length > 0
-    ? (readData(await supabase.from("staff").select("id, full_name, role, left_on").eq("school_id", schoolId).in("id", ids)) ?? [])
+    ? (readData(await supabase.from("staff").select("id, full_name, role, joined_on, left_on").eq("school_id", schoolId).in("id", ids)) ?? [])
     : [];
   // Only names that still count are "named so far" (#1262).
   const namings: Naming[] = namesToList(kept, namedPeople, { adminStaffIds: adminIds, today });
@@ -228,7 +233,7 @@ export default async function AttendancePage({
   const day = typeof asked === "string" && days.includes(asked) ? asked : (days[0] ?? null);
   const activeToday = `valid_to.is.null,valid_to.gte.${today}`;
 
-  const [calendars, classTeachers, places, marks, away] = await Promise.all([
+  const [calendars, classTeachers, places, marks, away, collected] = await Promise.all([
     schoolCalendars(schoolId),
     supabase
       .from("responsibility_assignments")
@@ -258,8 +263,11 @@ export default async function AttendancePage({
       : null,
     // The children the school was told are on leave that day: who, never why.
     day ? supabase.rpc("section_children_on_leave", { p_section: sectionId, p_day: day }) : null,
+    // The children the office recorded collected early that day, at reception: when, never who took them.
+    day ? supabase.rpc("section_children_collected_early", { p_section: sectionId, p_day: day }) : null,
   ]);
   const onLeave = new Set((away ? (readData(away) ?? []) : []).map((r) => r.student_id));
+  const leftEarly = new Map((collected ? (readData(collected) ?? []) : []).map((r) => [r.student_id, r.collected_at] as const));
 
   const teacherNames = (readData(classTeachers) ?? [])
     .map((r) => r.staff?.full_name)
@@ -280,6 +288,7 @@ export default async function AttendancePage({
         markedBy: mark?.marker?.full_name ?? null,
         markedAt: mark?.marked_at ?? null,
         onLeave: onLeave.has(p.student_id),
+        leftEarlyAt: leftEarly.get(p.student_id) ?? null,
       };
     })
     .sort(compareRoll);

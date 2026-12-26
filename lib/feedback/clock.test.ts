@@ -193,6 +193,26 @@ describe("a review whose batch could not be sent", () => {
     expect(startReview).not.toHaveBeenCalled();
   });
 
+  it("waits, with no send counted, while Claude cannot be asked: no credit, a bad key, too many calls or an overload", async () => {
+    vi.mocked(startReview).mockResolvedValue({ ok: false, reason: "waiting" });
+    const { db, writes } = fakeDb({ open: inFlight({ batch_id: null, batch_sent_at: null, sends: MAX_SENDS - 1 }) });
+    expect(await run(db)).toMatchObject({ did: "nothing", reason: "waiting", errors: 1 });
+    expect(writes.updates).toEqual([{ batch_id: null, batch_sent_at: null, reason: "waiting" }]);
+  });
+
+  it("counts the sends again once the review is more than fourteen days old, so one review never holds the later ones back for good", async () => {
+    vi.mocked(startReview).mockResolvedValue({ ok: false, reason: "waiting" });
+    // The review of 1 December: an hour short of fourteen days it still waits, an hour past them the send counts.
+    const open = inFlight({ review: { ...REVIEW, reviewOf: "2026-12-01" }, batch_id: null, batch_sent_at: null, sends: MAX_SENDS - 1 });
+    const at = (iso: string) => ({ now: () => Date.parse(iso), stopBy: Date.parse(iso) + 60_000 });
+    const waits = fakeDb({ open });
+    expect(await runFeedbackClock(waits.db, at("2026-12-14T23:00:00Z"))).toMatchObject({ did: "nothing", reason: "waiting" });
+    expect(waits.writes.updates).toEqual([{ batch_id: null, batch_sent_at: null, reason: "waiting" }]);
+    const past = fakeDb({ open });
+    expect(await runFeedbackClock(past.db, at("2026-12-15T01:00:00Z"))).toMatchObject({ did: "failed", reason: "not_sent" });
+    expect(past.writes.updates[0]).toEqual({ sends: MAX_SENDS, batch_id: null, batch_sent_at: null });
+  });
+
   it("fails at once when sending again could change nothing", async () => {
     vi.mocked(startReview).mockResolvedValue({ ok: false, reason: "too_big" });
     const { db, writes } = fakeDb({ open: inFlight({ batch_id: null, batch_sent_at: null, sends: 0 }) });

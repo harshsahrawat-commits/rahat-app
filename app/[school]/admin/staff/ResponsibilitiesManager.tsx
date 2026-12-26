@@ -88,6 +88,9 @@ export default function ResponsibilitiesManager({
   // assignments made before.
   const offered = kinds.filter((k) => !k.archived);
 
+  /** Where one applies: its Section, Class, subject, house, club or team, whichever it has. */
+  const whereOf = (a: ResponsibilityView) => [a.sectionLabel, a.className, a.subjectName, a.studentGroupName].filter((p): p is string => Boolean(p));
+
   return (
     <section aria-labelledby="responsibilities" className="min-w-0">
       <h1 id="responsibilities" className={H1}>
@@ -128,7 +131,7 @@ export default function ResponsibilitiesManager({
                       parts={[
                         a.staffName,
                         labelOf.get(a.code) ?? a.codeLabel,
-                        ...[a.sectionLabel, a.className, a.subjectName].filter((p): p is string => Boolean(p)),
+                        ...whereOf(a),
                         a.to === null
                           ? words.list.since(dayInWords(a.from) ?? a.from)
                           : words.list.until(dayInWords(a.from) ?? a.from, dayInWords(a.to) ?? a.to),
@@ -137,7 +140,7 @@ export default function ResponsibilitiesManager({
                   </p>
                   <EndOnForm
                     label={words.list.end}
-                    ariaLabel={words.list.endAria(a.staffName, labelOf.get(a.code) ?? a.codeLabel)}
+                    ariaLabel={words.list.endAria(a.staffName, [labelOf.get(a.code) ?? a.codeLabel, ...whereOf(a)].join(", "))}
                     dateLabel={words.list.fields.endsOn}
                     confirmLabel={words.list.endConfirm}
                     pendingLabel={words.list.ending}
@@ -162,7 +165,7 @@ export default function ResponsibilitiesManager({
                       parts={[
                         a.staffName,
                         labelOf.get(a.code) ?? a.codeLabel,
-                        ...[a.sectionLabel, a.className, a.subjectName].filter((p): p is string => Boolean(p)),
+                        ...whereOf(a),
                         words.list.between(dayInWords(a.from) ?? a.from, dayInWords(a.to!) ?? a.to!),
                       ]}
                     />

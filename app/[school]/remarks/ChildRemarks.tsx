@@ -4,9 +4,11 @@
  * remarks answers it. Those not shared yet come first, read by their writer
  * and the child's Class teacher only, with Change on the person's own; then
  * each meeting's shared remarks, newest first, read by whoever sees the
- * child's details. Each names its writer and subject, the remark about the
- * child as a whole first. "Write a remark" appears for whoever writes remarks
- * about the child.
+ * child's details. Each names its writer, its subject and the day it was
+ * written, the remark about the child as a whole first; a writer may have
+ * several in one subject through the term (Harsh, 5 December 2026, audit
+ * F-267), and Change opens that one. "Write a remark" appears for whoever
+ * writes remarks about the child.
  *
  * The part is left out when there is nothing to read and nothing to write, so
  * it never says "none" to someone who simply cannot see them.
@@ -25,6 +27,7 @@ function Remark({ remark, change }: { remark: ChildRemark; change: string | null
     <li className="max-w-[75ch]">
       <p className="text-[15px] text-muted">
         {remark.subject ? COPY.by(remark.writer, remark.subject) : `${COPY.by(remark.writer, null)} · ${COPY.whole}`}
+        {` · ${COPY.writtenOn(remark.writtenAt)}`}
         {change ? (
           <>
             {" · "}
@@ -54,7 +57,7 @@ export default function ChildRemarks({
   if (!writes && remarks.open.length === 0 && remarks.shared.length === 0) return null;
   const back = encodeURIComponent(`/${school}/students/${studentId}`);
   const write = `/${school}/remarks/children/${studentId}?back=${back}`;
-  const change = (r: ChildRemark) => (r.mine ? `${write}&subject=${r.subjectId ?? "whole"}` : null);
+  const change = (r: ChildRemark) => (r.mine ? `${write}&subject=${r.subjectId ?? "whole"}&remark=${r.id}` : null);
   return (
     <section aria-label={COPY.heading} className="mt-10">
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">

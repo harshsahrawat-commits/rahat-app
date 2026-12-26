@@ -15,6 +15,14 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const scale = Number(process.env.TEST_TIME_SCALE);
 const TIME_SCALE = Number.isFinite(scale) && scale >= 1 ? scale : 1;
 
+// Every connection a test opens to Postgres starts with JIT off, as Supabase
+// has it on the hosted project (`jit = off` in its platform settings). Plain
+// Postgres has it on, and compiling each heavy query first made the database
+// suites several times slower and timed tests out (#1599, #1664). node-postgres
+// reads PGOPTIONS for every connection, so this covers every suite, here, in CI
+// and on the Mac, and changes no server's settings.
+const PGOPTIONS = [process.env.PGOPTIONS, "-c jit=off"].filter(Boolean).join(" ");
+
 export default defineConfig({
   test: {
     testTimeout: 5_000 * TIME_SCALE,
@@ -30,6 +38,7 @@ export default defineConfig({
     // that copy's tests and its packages' tests as well (#294).
     exclude: [...configDefaults.exclude, ".next", "dist", ".claude/**"],
     environment: "node",
+    env: { PGOPTIONS },
     globals: false,
     reporters: ["default"],
   },

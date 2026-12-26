@@ -158,6 +158,18 @@ describe("readSectionCards", () => {
     ]);
   });
 
+  it("prints the day and the reason of leaving on the card of Diya, who left on 20 September 2026, as her own card does, and none on Aarav's (#749)", async () => {
+    const admissions = [
+      { student_id: DIYA, admitted_on: "2019-04-01", left_on: "2026-09-20", leaving_reason: "Family moving to Pune", entered_in_error_at: null },
+      { student_id: AARAV, admitted_on: "2019-04-01", left_on: null, leaving_reason: null, entered_in_error_at: null },
+    ];
+    const db = createMockSupabase({ responses: responses({ "student_admissions.select": { data: admissions } }) });
+    const [diya, aarav] = (await read(db))!.children;
+    expect(diya!.records!.values).toMatchObject({ "child.left_on": "20 September 2026", "child.leaving_reason": "Family moving to Pune" });
+    expect(aarav!.records!.values).toMatchObject({ "child.left_on": null, "child.leaving_reason": null });
+    expect(db.callsFor("student_admissions").find((c) => c.method === "in")?.args[0]).toBe("student_id");
+  });
+
   it("asks for the children in pieces and pages, and for the term's own days, tests and remarks", async () => {
     const db = createMockSupabase({ responses: responses() });
     await read(db);

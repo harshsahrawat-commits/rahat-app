@@ -91,6 +91,17 @@ describe("the words of a child's leaving (#1026)", () => {
     expect(LEAVING_COPY.left("Aarav", "2026-11-29", "2026-11-29", "29 November 2026")).toBe("Aarav leaves the school on 29 November 2026.");
   });
 
+  it("tells whoever records Aarav's leaving how long his family still sees him, from the school's own days for families: 90, 30, 1 or none after the last day (#1572 review)", () => {
+    expect(LEAVING_COPY.intro("Aarav", 90)).toBe(
+      "When Aarav leaves, record the last day and why. Aarav's place ends that day; nothing is deleted, and the family still sees Aarav on Rahat for 90 days after it.",
+    );
+    expect(LEAVING_COPY.intro("Aarav", 30)).toContain("the family still sees Aarav on Rahat for 30 days after it.");
+    expect(LEAVING_COPY.intro("Aarav", 1)).toContain("the family still sees Aarav on Rahat for 1 day after it.");
+    expect(LEAVING_COPY.intro("Aarav", 0)).toBe(
+      "When Aarav leaves, record the last day and why. Aarav's place ends that day; nothing is deleted, and the family sees Aarav on Rahat up to that day only.",
+    );
+  });
+
   it("says left from the day after the last day", () => {
     expect(LEAVING_COPY.left("Aarav", "2026-11-29", "2026-11-30", "29 November 2026")).toBe("Aarav left the school on 29 November 2026.");
   });

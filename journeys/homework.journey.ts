@@ -1,0 +1,100 @@
+// The user journey of homework (docs/user-journeys.md, journey 30): a teacher
+// sets it, the family has a notification for each piece and
+// clears them, reads the homework on the child's page, and what the teacher
+// corrects or deletes shows there too. What it expects
+// comes from docs/homework.md, never from what the code happens to do.
+import type { Page } from "@playwright/test";
+import { PEOPLE, SCHOOL, expect, nextSchoolDay, spoken, step, test, walks } from "./kit";
+
+/** One piece in a list, by its words: the innermost row that holds them. */
+const piece = (page: Page, words: string) => page.getByRole("listitem").filter({ hasText: words }).last();
+
+test("30. Homework reaches the family: Tarun sets 4-A's Mathematics homework, Pooja clears its notifications and reads it on Aarav's page, and what Tarun changes or deletes shows there too", async ({ cast }) => {
+  walks("/[school]/homework", "/[school]/homework/[homeworkId]", "/parent/children/[studentId]", "/[school]/your-class");
+  const first = "Learn the 7 times table, then do page 12.";
+  const corrected = "Learn the 7 times table, then do page 21.";
+  const second = "Bring a ruler and a pencil.";
+  const third = "Finish the graph from class.";
+  const due = nextSchoolDay();
+
+  // Tarun (teacher; teaches Mathematics in 4-A) teaches one class, so the form starts with it ticked.
+  const tarun = await cast.as("tarun");
+  await step("Step 1: Tarun opens Homework from the side menu, writes it for 4-A Mathematics and sets it for the next school day", async () => {
+    await tarun.goto(SCHOOL);
+    await tarun.getByRole("link", { name: "Homework", exact: true }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: "Homework" })).toBeVisible();
+    await expect(tarun.getByRole("checkbox", { name: "Mathematics, 4-A" })).toBeChecked();
+    await tarun.getByRole("textbox", { name: "Homework" }).fill(first);
+    await tarun.getByLabel("Due day").fill(due);
+    // The school's wifi drops as he presses: he is told, and his words stay for the next press.
+    await tarun.context().setOffline(true);
+    await tarun.getByRole("button", { name: "Set homework" }).click();
+    await expect(tarun.getByText("Couldn't reach Rahat just now. Try again.")).toBeVisible();
+    await expect(tarun.getByRole("textbox", { name: "Homework" })).toHaveValue(first);
+    await tarun.context().setOffline(false);
+    await tarun.getByRole("button", { name: "Set homework" }).click();
+    // In the list, not the box he typed it in, so it is saved.
+    await expect(tarun.getByRole("listitem").getByText(first)).toBeVisible();
+  });
+  await step("Step 2: Tarun sets two more for the same day", async () => {
+    for (const words of [second, third]) {
+      await tarun.getByRole("textbox", { name: "Homework" }).fill(words);
+      await tarun.getByLabel("Due day").fill(due);
+      await tarun.getByRole("button", { name: "Set homework" }).click();
+      await expect(tarun.getByRole("listitem").getByText(words)).toBeVisible();
+    }
+  });
+
+  // Pooja (parent; mother of Aarav in 4-A): a child has no sign-in of his own, so his family reads it.
+  const pooja = await cast.as("pooja");
+  const homework = pooja.getByRole("region", { name: "Homework" });
+  const waiting = pooja.getByRole("region", { name: "Waiting for you" });
+  await step("Step 3: Pooja has one notification for each piece; she clears the first alone, then the other two with Clear all", async () => {
+    await pooja.goto("/parent");
+    for (const words of [first, second, third]) await expect(waiting.getByText(words)).toBeVisible();
+    await waiting.getByRole("listitem").filter({ hasText: first }).getByRole("button", { name: /^Clear: Mathematics homework for / }).click();
+    await expect(waiting.getByText(first)).toHaveCount(0);
+    await expect(waiting.getByText(second)).toBeVisible();
+    await expect(waiting.getByText(third)).toBeVisible();
+    const all = waiting.getByRole("button", { name: "Clear all: Waiting for you" });
+    await expect(all).toHaveText("Clear all");
+    await all.click();
+    await expect(waiting.getByText(second)).toHaveCount(0);
+    await expect(waiting.getByText(third)).toHaveCount(0);
+    // They stay away, and the homework itself stays on Aarav's page.
+    await pooja.reload();
+    for (const words of [first, second, third]) await expect(homework.getByText(words)).toBeVisible();
+    for (const words of [first, second, third]) await expect(waiting.getByText(words)).toHaveCount(0);
+  });
+  await step("Step 4: Pooja reads it under Homework on Aarav's page, with its day and Tarun's name", async () => {
+    await expect(homework.getByText(first)).toBeVisible();
+    await expect(homework.getByRole("heading", { name: new RegExp(`${spoken(due)}$`) })).toBeVisible();
+    await expect(piece(pooja, first).getByText(new RegExp(`^Set by ${PEOPLE.tarun.name} on `))).toBeVisible();
+  });
+  await step("Step 5: Tarun corrects the page number, and Pooja reads the new words, marked as changed", async () => {
+    await piece(tarun, first).getByRole("link", { name: /^Open Mathematics, 4-A homework due / }).click();
+    await tarun.getByRole("textbox", { name: "Homework" }).fill(corrected);
+    await tarun.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(tarun.getByRole("listitem").getByText(corrected)).toBeVisible();
+    await pooja.reload();
+    await expect(homework.getByText(corrected)).toBeVisible();
+    await expect(homework.getByText(/ · Changed on /)).toBeVisible();
+    await expect(homework.getByText(first)).toHaveCount(0);
+  });
+  await step("Step 6: Tarun, 4-A's Class teacher, sees it in Your Class too", async () => {
+    await tarun.goto(`${SCHOOL}/your-class`);
+    await expect(tarun.getByRole("region", { name: "Homework" }).getByText(corrected)).toBeVisible();
+  });
+  await step("Finish: Tarun deletes it once Rahat has asked, and it leaves Aarav's page", async () => {
+    await tarun.goto(`${SCHOOL}/homework`);
+    await piece(tarun, corrected).getByRole("link", { name: /^Open Mathematics, 4-A homework due / }).click();
+    await tarun.getByRole("button", { name: "Delete this homework" }).click();
+    const box = tarun.getByRole("dialog", { name: "You are about to delete the homework for Mathematics, 4-A." });
+    await expect(box.getByText("Do you still want to delete it?")).toBeVisible();
+    await box.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: "Homework", exact: true })).toBeVisible();
+    await pooja.reload();
+    await expect(homework.getByText(second)).toBeVisible();
+    await expect(homework.getByText(corrected)).toHaveCount(0);
+  });
+});

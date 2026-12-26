@@ -12,7 +12,7 @@
  * hands it the person's own check, the service and the recorder.
  */
 import { MAX_PIECE_MS } from "./pieces";
-import { SPEECH_SAMPLE_RATE, SpeechError, type Transcriber } from "./door";
+import { SPEECH_SAMPLE_RATE, SpeechError, type ListenSetup, type Transcriber } from "./door";
 import { decodeWav } from "./wav";
 
 export type SpeechSide = "staff" | "parent";
@@ -119,6 +119,12 @@ export type HearDeps = {
   transcriber: Transcriber | null;
   /** Writes the row in speech_uses, as Rahat's server. */
   record: (use: SpeechUse) => Promise<void>;
+  /**
+   * The school's own words for Sarvam (lib/speech/school-words.ts), read as
+   * the person, so only what they can already see. Asked only for staff, and
+   * only once they are known to belong to the school.
+   */
+  schoolWords?: (schoolId: string) => Promise<string[]>;
   /** For the logs when a record fails; the person still gets their words. */
   log?: (message: string) => void;
 };
@@ -158,9 +164,21 @@ export async function hearPiece(userId: string, piece: Piece, deps: HearDeps): P
     }
   };
 
+  // The school's own words help Sarvam spell a subject or a test; a failed read never stops the person being heard.
+  let setup: ListenSetup = { names: piece.names, language: "en-IN" };
+  if (piece.side === "staff" && deps.schoolWords) {
+    let words: string[] = [];
+    try {
+      words = await deps.schoolWords(piece.schoolId);
+    } catch (error) {
+      deps.log?.(`[speech] the school's own words were not read: ${error instanceof Error ? error.message : "error"}`);
+    }
+    setup = { ...setup, words };
+  }
+
   let heard: { text: string; billedSeconds: number };
   try {
-    heard = await transcriber.transcribe({ names: piece.names, language: "en-IN" }, piece.pcm);
+    heard = await transcriber.transcribe(setup, piece.pcm);
   } catch (error) {
     // The service's own reason goes to the logs; the person is asked to say it again.
     deps.log?.(`[speech] the service did not write a piece down: ${error instanceof SpeechError ? `${error.code ?? "-"} ${error.message}` : "error"}`);

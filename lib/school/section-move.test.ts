@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
-import { calledOffReason, cleanRollNo, moveDays, moveProblem, readSectionMove, type MoveOnRecord, type PlaceToday } from "./section-move";
+import { andList, byLabel, calledOffReason, cleanRollNo, groupLabel, moveDays, moveProblem, previewIds, readSectionMove, type MoveOnRecord, type PlaceToday } from "./section-move";
 
 /**
  * Moving a child to another Section mid-year (docs/build-plan.md, 4.1): the
@@ -322,5 +322,53 @@ describe("what the child's record shows about a move", () => {
 
   it("offers nothing for a child with no Section today", async () => {
     expect(await readSectionMove(db([SIX_A, SIX_B]) as never, { schoolId: SCHOOL, studentId: STUDENT, place: null, today: "2026-11-11", mayPlace: true })).toEqual(NONE);
+  });
+});
+
+describe("naming the groups a move ends and begins, before Confirm move", () => {
+  const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+  it("names a whole-Section group by its subject and Section: Hindi, 6-B", () => {
+    expect(groupLabel({ kind: "whole_section", name: null, subject: "Hindi", sections: ["6-B"] })).toBe("Hindi, 6-B");
+  });
+
+  it("keeps a group's own name when it already says its Section: Maths Olympiad 6-A", () => {
+    expect(groupLabel({ kind: "custom", name: "Maths Olympiad 6-A", subject: "Maths", sections: ["6-A"] })).toBe("Maths Olympiad 6-A");
+  });
+
+  it("adds the Sections to a group's own name that says none, so 6-B's Sanskrit and 6-A's read apart", () => {
+    expect(groupLabel({ kind: "custom", name: "Sanskrit", subject: "Sanskrit", sections: ["6-B"] })).toBe("Sanskrit, 6-B");
+    expect(groupLabel({ kind: "custom", name: "Sanskrit", subject: "Sanskrit", sections: ["6-C", "6-A"] })).toBe("Sanskrit, 6-A and 6-C");
+  });
+
+  it("does not take 6-AB for 6-A when it reads a group's name", () => {
+    expect(groupLabel({ kind: "custom", name: "Choir 6-AB", subject: "Music", sections: ["6-A"] })).toBe("Choir 6-AB, 6-A");
+  });
+
+  it("falls back to the subject alone when the group's Sections can't be read", () => {
+    expect(groupLabel({ kind: "whole_section", name: null, subject: "English", sections: [] })).toBe("English");
+    expect(groupLabel({ kind: "custom", name: "  ", subject: "English", sections: [] })).toBe("English");
+  });
+
+  it("lists labels by name with numbers in their order, and joins them with and", () => {
+    expect(byLabel(["Science, 10-A", "English, 9-A", "Science, 9-A"])).toEqual(["English, 9-A", "Science, 9-A", "Science, 10-A"]);
+    expect(andList([])).toBe("");
+    expect(andList(["Sanskrit"])).toBe("Sanskrit");
+    expect(andList(["Sanskrit", "French"])).toBe("Sanskrit and French");
+    expect(andList(["Sanskrit", "French", "Urdu"])).toBe("Sanskrit, French and Urdu");
+  });
+
+  it("takes the database's answer only as the groups that end, those that begin with their day, and the subjects left with no group", () => {
+    const begins = [
+      { group: ID(2), from: "2026-11-16" },
+      { group: ID(3), from: "2026-12-01" },
+    ];
+    expect(previewIds({ ends: [ID(1)], begins, without_group: [ID(4)] })).toEqual({ ends: [ID(1)], begins, withoutGroup: [ID(4)] });
+    expect(previewIds(null)).toBeNull();
+    expect(previewIds("ends")).toBeNull();
+    expect(previewIds({ ends: [ID(1)], begins: [] })).toBeNull();
+    expect(previewIds({ ends: ["Hindi"], begins: [], without_group: [] })).toBeNull();
+    expect(previewIds({ ends: [], begins: [ID(2)], without_group: [] })).toBeNull();
+    expect(previewIds({ ends: [], begins: [{ group: ID(2), from: "16/11/2026" }], without_group: [] })).toBeNull();
   });
 });

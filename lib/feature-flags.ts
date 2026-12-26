@@ -43,9 +43,9 @@ export function noteLinesEnabled(env: Env = process.env): boolean {
 /**
  * Asking a model who a teacher meant by a name Rahat's own rules could not
  * place (lib/speech/meant.ts), on the marks sheet and in the remark and note
- * boxes. OFF until the owner has seen the models' results on the bank of
- * misheard names (`npm run heard-names:bank`) and picked one; then
- * HEARD_NAMES=on switches it on. Without Anthropic's key it stays off.
+ * boxes. OFF everywhere until the owner says to turn it on, though the model
+ * is chosen (HEARD_NAME_MODEL in lib/ai-models.ts); HEARD_NAMES=on switches it
+ * on. Without Anthropic's key it stays off.
  */
 export function heardNamesEnabled(env: Env = process.env): boolean {
   return env.HEARD_NAMES?.trim().toLowerCase() === "on" && !!env.ANTHROPIC_API_KEY?.trim();

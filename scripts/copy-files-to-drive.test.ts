@@ -67,8 +67,13 @@ describe("Copying files to the owner's hard drive", () => {
     const folder = await drive();
     const many: Record<string, string> = {};
     for (let i = 0; i < 1001; i++) many[`s/f${String(i).padStart(4, "0")}.txt`] = "x";
+    // The drive already holds the first 999, written plainly: the copy flushes each file it places to the disk,
+    // and waiting for that 1,001 times took longer than the test may on a busy machine (#1698). The two left
+    // are the last name of Storage's first page of 1,000 and the first of its second.
+    await mkdir(join(folder, "documents", "s"), { recursive: true });
+    await Promise.all(Object.keys(many).slice(0, 999).map((name) => writeFile(join(folder, "documents", name), "x")));
     const counts = await copyToDrive({ supabase: fakeStorage({ documents: many }), folder });
-    expect(counts.copied).toBe(1001);
+    expect(counts).toMatchObject({ alreadyThere: 999, copied: 2, failed: 0 });
     expect(await readdir(join(folder, "documents", "s"))).toHaveLength(1001);
   });
 

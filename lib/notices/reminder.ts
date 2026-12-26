@@ -62,6 +62,7 @@ export const REMINDER_WORDS = {
     already: "You've already reminded them once.",
     allDone: "Everyone has done it, so there's nobody to remind.",
     noneOnRahat: "None of the families who haven't done it has a parent on Rahat yet, so a reminder would reach nobody.",
+    closed: "This notice was closed, so there's nothing to remind about.",
     couldnt: "Rahat couldn't send the reminder. Please try again.",
   },
 } as const;
@@ -75,6 +76,7 @@ export const REMINDER_REFUSALS: Readonly<Record<string, string>> = {
   notice_reminded: REMINDER_WORDS.errors.already,
   notice_all_done: REMINDER_WORDS.errors.allDone,
   notice_none_on_rahat: REMINDER_WORDS.errors.noneOnRahat,
+  notice_closed: REMINDER_WORDS.errors.closed,
 };
 
 const TO_STAFF: ReadonlySet<string> = new Set(["staff", "staff_classes", "staff_subject", "staff_department"]);
@@ -90,6 +92,8 @@ export type Remindable = {
   level: string;
   withdrawnAt: string | null;
   remindedAt: string | null;
+  /** Closed past its deadline (should-have a46, lib/notices/closing.ts): reminded no more. */
+  closedAt?: string | null;
   recipients: number;
   done: number;
   mine: boolean;
@@ -99,13 +103,13 @@ export type Remindable = {
 
 /**
  * How many the sender's reminder would remind, or 0 when the page offers
- * none: not theirs, no deadline, for information only, withdrawn, reminded
- * already, or done by everyone. To staff, everyone not done; to parents, the
+ * none: not theirs, no deadline, for information only, withdrawn, closed,
+ * reminded already, or done by everyone. To staff, everyone not done; to parents, the
  * families not done that have a parent on Rahat.
  */
 export function remindableCount(n: Remindable): number {
   if (!n.mine || !n.dueOn || n.level === "information") return 0;
-  if (n.withdrawnAt || n.remindedAt) return 0;
+  if (n.withdrawnAt || n.closedAt || n.remindedAt) return 0;
   if (TO_STAFF.has(n.audience)) return Math.max(0, n.recipients - n.done);
   if (TO_PARENTS.has(n.audience)) return Math.max(0, n.familiesOnRahat ?? 0);
   return 0;

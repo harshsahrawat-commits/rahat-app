@@ -43,6 +43,12 @@ export function classesCopy(t: Terms) {
     orderNotSaved: "The new order was not fully saved. Check the list, and save the order again.",
     listChanged: `Your ${t.Classes} changed somewhere else while you were putting them in order, so nothing was saved. The list now includes that change, with any new ${t.Class} at the end. Check the order, then save it again.`,
     hasSections: (name: string) => `${name} has ${t.Sections}. Remove them first.`,
+    // A job or ability that names a Class can't be ended once the Class is gone (#1589).
+    hasJob: (who: string, name: string) => `${who} has a job for ${name}. End it first.`,
+    hasAbility: (who: string, name: string) => `${who} has an ability for ${name}. End it first, on their Staff page.`,
+    abilityUntil: (who: string, name: string, day: string) => `${who} has an ability for ${name} until ${day}. Remove the ${t.Class} after that.`,
+    // A school's own job for one Class holds the Class for good, ended or not.
+    hadJob: (name: string) => `A job was given for ${name}, so it can't be removed.`,
     // Parents' applications hold a Class, so none is ever lost (docs/admissions.md, step 3).
     hasApplications: (name: string) => `Parents have applied for ${name}, so it can't be removed.`,
     alreadyHasClasses: `Your school already has all of these ${t.Classes}.`,

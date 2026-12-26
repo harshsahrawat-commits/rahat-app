@@ -19,6 +19,7 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { isDepartmentKind, isDepartmentRequest } from "@/lib/requests/messages";
 import { idBatches, readMyDepartments, type MyDepartment, type RequestSummary } from "@/lib/requests/read";
 import { sectionLabel } from "@/lib/school/labels";
+import { isAdminRole } from "@/lib/roles";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 
@@ -27,6 +28,8 @@ export type ConversationNames = {
   staff: ReadonlyMap<string, string>;
   /** The departments the person is in today, by id with their names, read only when a department's item is among the conversations. */
   myDepartments: ReadonlyMap<string, MyDepartment>;
+  /** Whether the person is the school's admin, for whose turn a conversation is (#953). */
+  admin: boolean;
 };
 
 /** The child a conversation is about, or the child whose family wrote or was written to. */
@@ -75,6 +78,7 @@ export async function readNames(
     children: new Map(children.map((s) => [s.id, s.full_name])),
     staff: new Map(staff.filter((s) => s.full_name && s.full_name.trim()).map((s) => [s.id, s.full_name!.trim()])),
     myDepartments: departments,
+    admin: isAdminRole(actor.role),
   };
 }
 

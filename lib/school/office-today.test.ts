@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { OfficeCertificateRequest } from "@/lib/documents/certificate-requests";
 import type { RequestSummary } from "@/lib/requests/read";
-import { familiesWritingToOffice, joiningPlaces, messagesShown, OFFICE_MESSAGES_SHOWN, OFFICE_TODAY_WORDS as w, officeMessages, officeTodayLines } from "./office-today";
+import { familiesWritingToOffice, joiningPlaces, messagesShown, OFFICE_CERTIFICATES_SHOWN, OFFICE_MESSAGES_SHOWN, OFFICE_TODAY_WORDS as w, officeMessages, officeTodayLines } from "./office-today";
 
 const SLUG = "nextgen";
 const OFFICE = "11111111-1111-4111-8111-111111111111";
@@ -70,7 +71,7 @@ describe("The office today, on the office's home page", () => {
   const gupta = "mrs-gupta";
   const names = new Map([["mrs-das", "Mrs Das"]]);
   const lines = (list: RequestSummary[], staff = gupta, known = names) =>
-    officeTodayLines({ messages: officeMessages(familiesWritingToOffice(list, OFFICE), staff, known), moreMessages: 0, applications: null, joining: [] }, SLUG, "2026-12-10");
+    officeTodayLines({ messages: officeMessages(familiesWritingToOffice(list, OFFICE), staff, known), moreMessages: 0, applications: null, certificates: [], joining: [] }, SLUG, "2026-12-10");
 
   it("On Thursday 10 December four families write to the office: Mrs Gupta's home box lists the four messages, one line each, and no line says taken or not taken", () => {
     const four = ["Fee receipt for Aarav", "Bus stop change", "Lost water bottle", "Sports day form"].map((title, i) =>
@@ -112,13 +113,13 @@ describe("The office today, on the office's home page", () => {
   });
 
   it("leaves the box with no message lines when no family has written, and the rest of the box unchanged", () => {
-    expect(officeTodayLines({ messages: [], moreMessages: 0, applications: null, joining: [] }, SLUG, "2026-12-10")).toEqual([]);
+    expect(officeTodayLines({ messages: [], moreMessages: 0, applications: null, certificates: [], joining: [] }, SLUG, "2026-12-10")).toEqual([]);
   });
 
   it("counts the applications to decide for whoever admits children, opening the new applications", () => {
-    const lines = officeTodayLines({ messages: [], moreMessages: 0, applications: 2, joining: [] }, SLUG, "2026-12-02");
+    const lines = officeTodayLines({ messages: [], moreMessages: 0, applications: 2, certificates: [], joining: [] }, SLUG, "2026-12-02");
     expect(lines).toEqual([{ text: "2 applications to decide", href: `/${SLUG}/admissions?status=submitted` }]);
-    expect(officeTodayLines({ messages: [], moreMessages: 0, applications: 1, joining: [] }, SLUG, "2026-12-02")[0]!.text).toBe(
+    expect(officeTodayLines({ messages: [], moreMessages: 0, applications: 1, certificates: [], joining: [] }, SLUG, "2026-12-02")[0]!.text).toBe(
       "1 application to decide",
     );
   });
@@ -129,6 +130,7 @@ describe("The office today, on the office's home page", () => {
         messages: [],
         moreMessages: 0,
         applications: 0,
+        certificates: [],
         joining: [
           { studentId: "riya", name: "Riya Sharma", sectionLabel: "5-A", firstDay: "2026-12-07" },
           { studentId: "aarav", name: "Aarav Mehta", sectionLabel: "4-A", firstDay: "2026-12-03" },
@@ -144,7 +146,7 @@ describe("The office today, on the office's home page", () => {
   });
 
   it("says plainly when nothing is waiting for the office", () => {
-    expect(officeTodayLines({ messages: [], moreMessages: 0, applications: 0, joining: [] }, SLUG, "2026-12-02")).toEqual([]);
+    expect(officeTodayLines({ messages: [], moreMessages: 0, applications: 0, certificates: [], joining: [] }, SLUG, "2026-12-02")).toEqual([]);
     expect(w.none).toBe("Nothing is waiting for the office right now.");
   });
 });
@@ -156,7 +158,7 @@ describe("The office today, when many families have written at once", () => {
   const box = (list: RequestSummary[]) => {
     const { shown, more } = messagesShown(familiesWritingToOffice(list, OFFICE));
     const known = new Map([["mrs-das", "Mrs Das"]]);
-    return officeTodayLines({ messages: officeMessages(shown, gupta, known), moreMessages: more, applications: null, joining: [] }, SLUG, "2026-12-10");
+    return officeTodayLines({ messages: officeMessages(shown, gupta, known), moreMessages: more, applications: null, certificates: [], joining: [] }, SLUG, "2026-12-10");
   };
   const families = (count: number, first: Partial<Parameters<typeof message>[0]> = {}) =>
     Array.from({ length: count }, (_, i) =>
@@ -201,5 +203,46 @@ describe("Which children join the school in the next week", () => {
       admission("a4", "4b", "2026-12-10"),
     ];
     expect(joiningPlaces(places, all, "2026-12-02").map((p) => p.student_id)).toEqual(["riya"]);
+  });
+});
+
+describe("The office today, with the certificates families asked for", () => {
+  const asked = (over: Partial<OfficeCertificateRequest> = {}): OfficeCertificateRequest => ({
+    id: "c1",
+    studentId: "zoya",
+    childName: "Zoya Khan",
+    certificate: "Bonafide certificate",
+    purpose: "her passport",
+    askedByName: "Imran Khan",
+    askedAt: "2026-12-04T05:00:00Z",
+    documentId: null,
+    documentState: "none",
+    documentOpens: false,
+    madeByName: null,
+    takenBackAt: null,
+    closedAt: null,
+    closedByName: null,
+    outcome: null,
+    reply: null,
+    ...over,
+  });
+  const lines = (certificates: OfficeCertificateRequest[]) =>
+    officeTodayLines({ messages: [], moreMessages: 0, applications: 0, certificates, joining: [] }, SLUG, "2026-12-07");
+
+  it("on Monday 7 December names the bonafide certificate Mr Khan asked for on Friday for Zoya, opening it on her record", () => {
+    expect(lines([asked()])).toEqual([{ text: "Bonafide certificate for Zoya Khan · Asked by Imran Khan", href: `/${SLUG}/students/zoya#certificate-requests` }]);
+  });
+
+  it("says who has started one", () => {
+    expect(lines([asked({ documentState: "making", madeByName: "Mrs Das" })])[0]!.note).toBe("Mrs Das has started it");
+    expect(lines([asked({ documentState: "making" })])[0]!.note).toBe("A colleague has started it");
+  });
+
+  it("lists eight, then says how many more wait and opens Waiting for you, which has them all", () => {
+    const list = (count: number) => lines(Array.from({ length: count }, (_, i) => asked({ id: `c${i}` })));
+    expect(OFFICE_CERTIFICATES_SHOWN).toBe(8);
+    expect(list(8)).toHaveLength(8);
+    expect(list(9)[8]).toEqual({ text: "and 1 more certificate", href: `/${SLUG}#waiting` });
+    expect(list(10)[8]!.text).toBe("and 2 more certificates");
   });
 });

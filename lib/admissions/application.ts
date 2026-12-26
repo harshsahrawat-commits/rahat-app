@@ -97,7 +97,6 @@ export type Draft = {
   main: Relation | "";
   signIn: Relation | "";
   address: string;
-  locality: string;
   pincode: string;
   firstTime: "yes" | "no" | "";
   previousSchool: string;
@@ -105,19 +104,14 @@ export type Draft = {
   previousClass: string;
   previousResult: string;
   tcStatus: "issued" | "later" | "";
-  latestRecord: string;
   classXBoard: string;
   classXRollNo: string;
   classXMarks: string;
   stream: string;
   transferReason: string;
-  apaarId: string;
-  apaarDeclined: boolean;
-  pen: string;
-  penDeclined: boolean;
-  aadhaar: string;
-  aadhaarDeclined: boolean;
+  /** The two ticks before sending: it is true, and the parent's yes to the school using the details. */
   declared: boolean;
+  consent: boolean;
   /** The "Your points" step of an entry-level form. */
   entry: EntryDraft;
 };
@@ -136,7 +130,6 @@ export function emptyDraft(): Draft {
     main: "",
     signIn: "",
     address: "",
-    locality: "",
     pincode: "",
     firstTime: "",
     previousSchool: "",
@@ -144,19 +137,13 @@ export function emptyDraft(): Draft {
     previousClass: "",
     previousResult: "",
     tcStatus: "",
-    latestRecord: "",
     classXBoard: "",
     classXRollNo: "",
     classXMarks: "",
     stream: "",
     transferReason: "",
-    apaarId: "",
-    apaarDeclined: false,
-    pen: "",
-    penDeclined: false,
-    aadhaar: "",
-    aadhaarDeclined: false,
     declared: false,
+    consent: false,
     entry: emptyEntryDraft(),
   };
 }
@@ -192,6 +179,7 @@ export function restoreDraft(stored: unknown): Draft {
   if (!["yes", "no"].includes(draft.firstTime)) draft.firstTime = "";
   if (!["issued", "later"].includes(draft.tcStatus)) draft.tcStatus = "";
   draft.declared = false;
+  draft.consent = false;
   return draft;
 }
 
@@ -220,8 +208,6 @@ export type Problem =
   | "phone"
   | "email"
   | "pincode"
-  | "digits12"
-  | "digits11"
   | "personName"
   | "noPerson"
   | "mainNeedsPhone"
@@ -245,7 +231,6 @@ export type Field =
   | "main"
   | "signIn"
   | "address"
-  | "locality"
   | "pincode"
   | "firstTime"
   | "previousSchool"
@@ -253,16 +238,13 @@ export type Field =
   | "previousClass"
   | "previousResult"
   | "tcStatus"
-  | "latestRecord"
   | "classXBoard"
   | "classXRollNo"
   | "classXMarks"
   | "stream"
   | "transferReason"
-  | "apaarId"
-  | "pen"
-  | "aadhaar"
   | "declared"
+  | "consent"
   | "entryLocality"
   | "entryLocalityTyped"
   | "entryGroup"
@@ -282,7 +264,6 @@ export const MAX = {
   previousBoard: 60,
   previousClass: 40,
   previousResult: 200,
-  latestRecord: 500,
   classXBoard: 60,
   classXRollNo: 30,
   classXMarks: 100,
@@ -367,8 +348,6 @@ export function checkStep(step: Step, draft: Draft, klass: PublicClass | null, t
     }
     case "home": {
       text(problems, "address", draft.address, MAX.address, true);
-      // An entry-level form asks the locality on "Your points", from the school's list.
-      if (!(isEntry(klass) && asksLocality(klass.scheme))) text(problems, "locality", draft.locality, MAX.locality, false);
       const pin = digits(draft.pincode);
       if (!pin) problems.pincode = "required";
       else if (!/^[1-9][0-9]{5}$/.test(pin)) problems.pincode = "pincode";
@@ -383,7 +362,6 @@ export function checkStep(step: Step, draft: Draft, klass: PublicClass | null, t
         text(problems, "previousResult", draft.previousResult, MAX.previousResult, false);
         if (!draft.tcStatus) problems.tcStatus = "choose";
       }
-      text(problems, "latestRecord", draft.latestRecord, MAX.latestRecord, false);
       if (asksClassX(klass)) {
         text(problems, "classXBoard", draft.classXBoard, MAX.classXBoard, true);
         text(problems, "classXRollNo", draft.classXRollNo, MAX.classXRollNo, false);
@@ -404,10 +382,8 @@ export function checkStep(step: Step, draft: Draft, klass: PublicClass | null, t
       // refused as it is chosen (lib/admissions/documents.ts).
       break;
     case "finish": {
-      if (draft.apaarId.trim() && !draft.apaarDeclined && !/^[0-9]{12}$/.test(digits(draft.apaarId))) problems.apaarId = "digits12";
-      if (draft.pen.trim() && !draft.penDeclined && !/^[0-9]{11}$/.test(digits(draft.pen))) problems.pen = "digits11";
-      if (draft.aadhaar.trim() && !draft.aadhaarDeclined && !/^[0-9]{12}$/.test(digits(draft.aadhaar))) problems.aadhaar = "digits12";
       if (!draft.declared) problems.declared = "declare";
+      if (!draft.consent) problems.consent = "declare";
       break;
     }
   }
@@ -492,19 +468,22 @@ export type Application = {
   previous_class: string | null;
   previous_result: string | null;
   tc_status: "issued" | "later" | null;
-  latest_record: string | null;
-  apaar_id: string | null;
-  apaar_declined: boolean;
-  pen: string | null;
-  pen_declined: boolean;
-  aadhaar: string | null;
-  aadhaar_declined: boolean;
+  /** The form no longer asks these; the database still takes them empty, and older applications keep theirs. */
+  latest_record: null;
+  apaar_id: null;
+  apaar_declined: false;
+  pen: null;
+  pen_declined: false;
+  aadhaar: null;
+  aadhaar_declined: false;
   class_x_board: string | null;
   class_x_roll_no: string | null;
   class_x_marks: string | null;
   stream: string | null;
   transfer_reason: string | null;
   declared: boolean;
+  /** The parent's yes to the school, and Rahat for it, using the details. Refused without it. */
+  consent: boolean;
   people: ApplicationPerson[];
   /** The group and claims of an entry-level form; null otherwise. */
   entry: SentEntry | null;
@@ -516,7 +495,6 @@ const orNull = (s: string) => tidy(s) || null;
 export function toApplication(draft: Draft, klass: PublicClass): Application {
   const firstTime = draft.firstTime === "yes";
   const classX = asksClassX(klass);
-  const identifier = (value: string, declined: boolean) => (declined ? null : digits(value) || null);
   return {
     session_id: draft.sessionId,
     class_level_id: draft.classId,
@@ -525,7 +503,8 @@ export function toApplication(draft: Draft, klass: PublicClass): Application {
     date_of_birth: draft.dateOfBirth,
     gender: draft.gender as Gender,
     address: tidy(draft.address),
-    locality: isEntry(klass) && asksLocality(klass.scheme) ? entryLocality(klass.scheme, draft.entry) : orNull(draft.locality),
+    // Only an entry-level form asks a locality (for points); no other form does.
+    locality: isEntry(klass) && asksLocality(klass.scheme) ? entryLocality(klass.scheme, draft.entry) : null,
     pincode: digits(draft.pincode),
     first_time_in_school: firstTime,
     previous_school: firstTime ? null : orNull(draft.previousSchool),
@@ -533,19 +512,20 @@ export function toApplication(draft: Draft, klass: PublicClass): Application {
     previous_class: firstTime ? null : orNull(draft.previousClass),
     previous_result: firstTime ? null : orNull(draft.previousResult),
     tc_status: firstTime || !draft.tcStatus ? null : draft.tcStatus,
-    latest_record: orNull(draft.latestRecord),
-    apaar_id: identifier(draft.apaarId, draft.apaarDeclined),
-    apaar_declined: draft.apaarDeclined,
-    pen: identifier(draft.pen, draft.penDeclined),
-    pen_declined: draft.penDeclined,
-    aadhaar: identifier(draft.aadhaar, draft.aadhaarDeclined),
-    aadhaar_declined: draft.aadhaarDeclined,
+    latest_record: null,
+    apaar_id: null,
+    apaar_declined: false,
+    pen: null,
+    pen_declined: false,
+    aadhaar: null,
+    aadhaar_declined: false,
     class_x_board: classX ? orNull(draft.classXBoard) : null,
     class_x_roll_no: classX ? orNull(draft.classXRollNo) : null,
     class_x_marks: classX ? orNull(draft.classXMarks) : null,
     stream: classX ? orNull(draft.stream) : null,
     transfer_reason: klass.transfer_only ? orNull(draft.transferReason) : null,
     declared: draft.declared,
+    consent: draft.consent,
     people: namedPeople(draft).map((relation) => {
       const p = draft.people[relation];
       const phone = p.phone.trim();
@@ -594,6 +574,7 @@ export function checkApplication(input: unknown, today: string): Application | n
     (GENDERS as readonly string[]).includes(a.gender) &&
     str("address", MAX.address, true) &&
     str("locality", MAX.locality, false) &&
+    (a.locality === null || (typeof a.entry === "object" && a.entry !== null)) &&
     typeof a.pincode === "string" &&
     /^[1-9][0-9]{5}$/.test(a.pincode) &&
     bool("first_time_in_school") &&
@@ -603,22 +584,20 @@ export function checkApplication(input: unknown, today: string): Application | n
     str("previous_result", MAX.previousResult, false) &&
     (a.tc_status === null || a.tc_status === "issued" || a.tc_status === "later") &&
     a.first_time_in_school === (a.previous_school === null) &&
-    str("latest_record", MAX.latestRecord, false) &&
-    (a.apaar_id === null || (typeof a.apaar_id === "string" && /^[0-9]{12}$/.test(a.apaar_id))) &&
-    (a.pen === null || (typeof a.pen === "string" && /^[0-9]{11}$/.test(a.pen))) &&
-    (a.aadhaar === null || (typeof a.aadhaar === "string" && /^[0-9]{12}$/.test(a.aadhaar))) &&
-    bool("apaar_declined") &&
-    bool("pen_declined") &&
-    bool("aadhaar_declined") &&
-    !(a.apaar_id !== null && a.apaar_declined) &&
-    !(a.pen !== null && a.pen_declined) &&
-    !(a.aadhaar !== null && a.aadhaar_declined) &&
+    a.latest_record === null &&
+    a.apaar_id === null &&
+    a.pen === null &&
+    a.aadhaar === null &&
+    a.apaar_declined === false &&
+    a.pen_declined === false &&
+    a.aadhaar_declined === false &&
     str("class_x_board", MAX.classXBoard, false) &&
     str("class_x_roll_no", MAX.classXRollNo, false) &&
     str("class_x_marks", MAX.classXMarks, false) &&
     str("stream", MAX.stream, false) &&
     str("transfer_reason", MAX.transferReason, false) &&
     a.declared === true &&
+    a.consent === true &&
     checkPeople(a.people) &&
     (a.entry === null || a.entry === undefined || checkEntry(a.entry));
   return ok ? (a as unknown as Application) : null;

@@ -51,7 +51,11 @@ export type SectionResults = {
   label: string;
   children: ResultChild[];
   subjects: ResultSubject[];
-  /** Each test's marks, child by child; a child the person may not see is simply absent from it. */
+  /**
+   * Each test's marks, child by child; a child the person may not see is simply
+   * absent from it. A child who was in the test's group on its day and has no
+   * mark (published with gaps, audit F-268) is there as "none".
+   */
   marks: Map<string, Map<string, MarkValue>>;
 };
 
@@ -98,6 +102,25 @@ async function averages(actor: ResultsReader, testIds: readonly string[]): Promi
     );
   }
   return new Map(answers);
+}
+
+/**
+ * The published tests each child was left blank on (in the group on the
+ * test's day, no mark or absent), where the person reads that child's marks of
+ * that test: the database decides (blank_marks_i_see), because a missing mark
+ * row alone cannot say whether a child was left blank or is out of reach.
+ * Staff screens show them as "No mark yet" (Harsh, 22 December 2026, audit F-268).
+ */
+async function blanksOf(actor: ResultsReader, childIds: readonly string[]): Promise<{ test_id: string; student_id: string }[]> {
+  // Paged like the marks: a Section's years of tests could pass the 1,000 rows one response holds.
+  const pieces = await Promise.all(
+    inPieces(childIds).map((ids) =>
+      allRows((from, to) =>
+        actor.supabase.rpc("blank_marks_i_see", { p_students: [...ids] }).order("test_id").order("student_id").range(from, to),
+      ),
+    ),
+  );
+  return pieces.flat();
 }
 
 /** The subject of each group named. */
@@ -172,7 +195,7 @@ export async function readSectionResults(actor: ResultsReader, sectionId: string
             .order("name"),
         ) ?? []);
   const childIds = children.map((c) => c.studentId);
-  const [marksRows, subjectOf, average] = await Promise.all([
+  const [marksRows, blanks, subjectOf, average] = await Promise.all([
     tests.length === 0 || childIds.length === 0
       ? Promise.resolve([])
       : Promise.all(
@@ -189,6 +212,7 @@ export async function readSectionResults(actor: ResultsReader, sectionId: string
             ),
           ),
         ).then((pieces) => pieces.flat()),
+    tests.length === 0 || childIds.length === 0 ? Promise.resolve([]) : blanksOf(actor, childIds),
     subjectsOfGroups(actor, [...new Set(tests.map((t) => t.teaching_group_id))]),
     opts.averages === false
       ? Promise.resolve(new Map<string, number | null>())
@@ -203,6 +227,13 @@ export async function readSectionResults(actor: ResultsReader, sectionId: string
     const byChild = marks.get(m.assessment_id) ?? new Map<string, MarkValue>();
     byChild.set(m.student_id, markValue(m));
     marks.set(m.assessment_id, byChild);
+  }
+  const listed = new Set(tests.map((t) => t.id));
+  for (const b of blanks) {
+    if (!listed.has(b.test_id)) continue;
+    const byChild = marks.get(b.test_id) ?? new Map<string, MarkValue>();
+    byChild.set(b.student_id, { kind: "none" });
+    marks.set(b.test_id, byChild);
   }
   const bySubject = new Map<string, ResultTest[]>();
   for (const t of tests) {
@@ -229,22 +260,31 @@ export async function readSectionResults(actor: ResultsReader, sectionId: string
 
 export type ChildResult = ResultTest & { subject: string; mark: MarkValue };
 
-/** One child's published results the person may see, newest first. */
+/**
+ * One child's published results the person may see, newest first, with a test
+ * the child was left blank on as "none" ("No mark yet"), so a Class teacher
+ * looking at the child alone does not miss it (Harsh, 22 December 2026, audit
+ * F-268). The parent's page leaves those out (parent_child_results).
+ */
 export async function readChildResults(actor: StaffActor, studentId: string): Promise<ChildResult[]> {
   const { supabase, schoolId } = actor;
-  const marks = await allRows((from, to) =>
-    supabase
-      .from("marks")
-      .select("assessment_id, status, obtained_marks")
-      .eq("school_id", schoolId)
-      .eq("student_id", studentId)
-      .order("id", { ascending: true })
-      .range(from, to),
-  );
-  if (marks.length === 0) return [];
+  const [marks, blanks] = await Promise.all([
+    allRows((from, to) =>
+      supabase
+        .from("marks")
+        .select("assessment_id, status, obtained_marks")
+        .eq("school_id", schoolId)
+        .eq("student_id", studentId)
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    blanksOf(actor, [studentId]),
+  ]);
+  const testIds = [...new Set([...marks.map((m) => m.assessment_id), ...blanks.map((b) => b.test_id)])];
+  if (testIds.length === 0) return [];
   const tests = (
     await Promise.all(
-      inPieces([...new Set(marks.map((m) => m.assessment_id))]).map(
+      inPieces(testIds).map(
         async (ids) =>
           readData(
             await supabase
@@ -276,6 +316,7 @@ export async function readChildResults(actor: StaffActor, studentId: string): Pr
       termId: t.term_id,
       subjectId: subjectOf.get(t.teaching_group_id)?.id ?? null,
       subject: subjectOf.get(t.teaching_group_id)?.name ?? "",
+      // A blank (no row, or only the teacher's note) is "none".
       mark: markValue(markOf.get(t.id)),
     }))
     .sort(

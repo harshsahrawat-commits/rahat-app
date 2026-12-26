@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-12-22 at 22910adb
+verified: 2026-12-26 at 2db3329
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -1511,7 +1511,8 @@ reads) and `feedback_review_save()` (one review's groups in one go: a piece
 the review did not read, or a group no longer open, is left out, and a new
 group left with no piece is not kept). Rahat's clock runs it each hour
 (`lib/feedback/clock.ts`; `docs/operations.md`, "Rahat's clock"). A review
-that came back unanswered is sent again as a new batch, three times at most,
+that came back unanswered is sent again as a new batch, three times at most
+(an hour when Claude could not take it is not counted, for fourteen days),
 rather than asked directly, so it always costs the batch price. Its reverse
 is `supabase/reverse/20261202150000_feedback_review.sql`.
 
@@ -1604,8 +1605,8 @@ pass US$10 waits for the owner's yes.
 
 ## 8. The pull requests, in order
 
-"Database" marks a pull request that carries a migration; one database change
-is in flight at a time. Every pull request that carries a migration (A1, A6,
+"Database" marks a pull request that carries a migration; one database push is
+in flight at a time, a single change or one group of up to five. Every pull request that carries a migration (A1, A6,
 A9, A12, A13, A16, A17, F1 and F2) is sensitive under [the review rules](code-review.md),
 and so is A10, whose public webhook decides which school's case an outside
 email enters. Each of these runs on a careful thread and gets the security

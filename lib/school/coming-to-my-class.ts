@@ -8,7 +8,9 @@
  *
  * WHO. A child whose place in a Section the person is Class teacher of today
  * begins later: their first place at the school (joined), or a move from
- * another Section (the place before ended as a Section change). A child
+ * another Section (the place before ended as a Section change). A move
+ * planned from a record has no place until its day, so it gets no note here:
+ * both Class teachers hear of it that day. A child
  * promoted at the start of a session is neither, as for "New in your
  * classes" (./new-in-my-classes.ts).
  *

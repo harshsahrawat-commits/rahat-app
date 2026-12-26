@@ -13,7 +13,8 @@
  * question so the chat's cached start is kept; a chat begun on Haiku before
  * then moves up to Sonnet. Every question is first matched to a page by
  * Rahat itself (pages.ts): a match opens the page with no model and nothing
- * recorded.
+ * recorded, and a request for a Section's page that names no Section, when
+ * it opens for several, is asked "Which Section?" the same way.
  *
  * The race's contestants hand in a router (router.ts) that reads the
  * question first, and a pick of their own: then a question the router reads
@@ -135,6 +136,13 @@ export type AskInput = {
   place?: string | null;
   /** The browser's own key for this question, so a retried request starts one run, not two. */
   requestKey: string;
+  /** The request Rahat last answered with "Which Section?" in this bar, so a reply that names a Section opens it (pages.ts). */
+  after?: string | null;
+  /**
+   * True when the person typed every word of this question; a name in it is then spelled as they meant. Absent or
+   * false when any of it was spoken, or the screen cannot tell: the speech service chose the spelling (#1550).
+   */
+  typed?: boolean;
   tools?: readonly AnyRahatTool[];
   signal?: AbortSignal;
   /**
@@ -157,6 +165,13 @@ export type SocketEvent =
   | { type: "refused"; reason: "empty" | "too_long" | "no_chat" | "duplicate" }
   /** Rahat matched a page to go to (pages.ts); no model ran and nothing was recorded. */
   | { type: "go"; href: string; title: string }
+  /**
+   * Rahat's own "Which Section?" for a request for the attendance register
+   * that named none (pages.ts, #1583), with a button to each register; no
+   * model ran and nothing was recorded, so the bar sends the request back
+   * with the next words (`AskInput.after`).
+   */
+  | { type: "choice"; ask: string; links: PageLink[]; about?: string }
   | { type: "start"; chatId: string; runId: string }
   | { type: "text"; text: string }
   /** Rahat's own line for the lookup that has just started ("Reading 4-A's register for today…"; doing.ts). */
@@ -186,8 +201,12 @@ export type SocketDeps = {
    * (race.ts). The bar itself takes `fixedPick`.
    */
   pick?: (kind: RouteKind | null) => ModelPick & { routedBy: RunStart["routedBy"] };
-  /** The page a question asks to go to, when Rahat can match it without a model (pages.ts). */
-  pages?: (words: string) => Promise<{ href: string; title: string } | null>;
+  /**
+   * The page a question asks to go to, when Rahat can match it without a
+   * model, or Rahat's own question with a button to each Section's page when
+   * it asks for a Section's page and names no Section (pages.ts, #1583).
+   */
+  pages?: (words: string, after: string | null) => Promise<{ href: string; title: string } | { ask: string; links: PageLink[]; about?: string } | null>;
   /**
    * What the person has open, when they asked on a document's page: a note
    * naming the document, its kind and whether they are editing it, so words
@@ -364,9 +383,14 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   const lastRahat = history.at(-1)?.author === "rahat" ? history.at(-1)!.body.trimEnd() : "";
   const answering = lastRahat.split(/\n\s*\n/).at(-1)!.includes("?");
   if ((router ? kind === "go" : true) && !named && !byRahat && !answering && deps.pages) {
-    const page = await deps.pages(words).catch(() => null);
-    if (page) {
+    const page = await deps.pages(words, input.after ?? null).catch(() => null);
+    if (page && "href" in page) {
       yield { type: "go", href: page.href, title: page.title };
+      return;
+    }
+    // "Which Section?" with a button to each: Rahat's own words, so, as for a page, no model runs and nothing is recorded.
+    if (page) {
+      yield { type: "choice", ask: page.ask, links: page.links, ...(page.about ? { about: page.about } : {}) };
       return;
     }
   }
@@ -432,6 +456,8 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   // What the person has said in this chat, for a tool that may take only
   // what they named: the register card (#631).
   const heard = [...history.filter((m) => m.author === "person").map((m) => m.body), words].join("\n");
+  // Each of those messages with whether they typed it, and Rahat's last words, which a "yes" may answer (the review of #1636).
+  const said = [...history.filter((m) => m.author === "person").map((m) => ({ words: m.body, typed: m.typed === true })), { words, typed: input.typed === true }];
   let outcome: RunOutcome = "failed";
   let reason: string | null = "loop_error";
   let text = "";
@@ -491,7 +517,8 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
 
   try {
     try {
-      await records.addMessage(owner, { chatId, runId, author: "person", body: words, parts: [], at: startedAt });
+      // Whether they typed it goes with their words, so a name in it is judged as typed when a later question puts that child on a card (the review of #1636).
+      await records.addMessage(owner, { chatId, runId, author: "person", body: words, parts: input.typed === true ? [{ type: "typed" }] : [], at: startedAt });
       yield { type: "start", chatId, runId };
       const today = todayInIndia(startedAt);
       // Read beside the briefing. A failed read leaves only the note out:
@@ -543,6 +570,9 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
         abortSignal: input.signal,
         onStep: keepStep,
         heard,
+        typed: input.typed === true ? words : null,
+        said,
+        rahatAsked: lastRahat || null,
         stepStop: STEP_STOP,
       })) {
         while (cards.length > 0) yield { type: "card", card: cards.shift()! };

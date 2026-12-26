@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { AARAV, IYER, IYER_LATE, iyerSchool, KABIR, lateRow, RAO, requestRow, SCHOOL } from "@/lib/test-utils/staff-parent-school";
+import { AARAV, IYER, IYER_LATE, iyerSchool, KABIR, lateRow, RAO, requestRow, RIYA, SCHOOL } from "@/lib/test-utils/staff-parent-school";
 
 /**
  * Waiting for you, the bell and late work (./requests-reads.ts) for a member
@@ -67,5 +67,13 @@ describe("a Class teacher whose own family wrote to her by name (#934)", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("a parent's \"was at school\" that reached the office (#953)", () => {
+  it("waits under the admin's Waiting for you after a clerk has opened it, since only the admin can mark him present", async () => {
+    const correction = requestRow("r-present", { asker_name: "Sunita Mehta", asker_student_id: RIYA, about_student_id: RIYA, about_on: "2026-11-08", needed_by: "2026-11-15", title: "Riya was present on 8 November" });
+    mockActor.mockResolvedValue({ supabase: iyerSchool([], [], [], [correction]), schoolId: SCHOOL, slug: "dev", staffId: IYER, userId: "u-iyer", role: "admin", fullName: "Lata Iyer", codes: [] });
+    expect((await staffRequestNews("dev"))?.waiting.map((w) => w.requestId)).toContain("r-present");
   });
 });

@@ -20,16 +20,22 @@
  *   - "2 applications to decide": new applications nobody has moved on yet,
  *     for whoever admits children, as "Waiting for you" counts them
  *     (lib/waiting/admissions-items.ts);
+ *   - "Bonafide certificate for Zoya Khan · Asked by Imran Khan": each
+ *     certificate a family asked for that is still to be made (A3), the
+ *     longest waiting first, opening the child's record, and "Mrs Das has
+ *     started it" beside one begun; eight, then "and 2 more certificates"
+ *     opening the person's own waiting list, which has them all;
  *   - "Riya Sharma joins 5-A on Monday 7 December": each child whose first
  *     place at the school begins in the next seven days, opening the record.
- * Certificate requests, early collections and visitors still inside join it
- * as those pieces are built (A3, A5b, A9a).
+ * Early collections and visitors still inside join it as those pieces are
+ * built (A5b, A9a).
  *
  * This file is the pure half: which messages are listed, which places are a
  * child joining, and the words. app/[school]/office-today-read.ts reads.
  */
 
 import { addDays } from "@/lib/attendance/register";
+import { certificateRequestHref, type OfficeCertificateRequest } from "@/lib/documents/certificate-requests";
 import { isDepartmentRequest } from "@/lib/requests/messages";
 import type { RequestSummary } from "@/lib/requests/read";
 
@@ -49,12 +55,17 @@ export type OfficeToday = {
   moreMessages: number;
   /** New applications to decide; null for someone who does not admit children. */
   applications: number | null;
+  /** The certificates families asked for that are still to be made, the oldest first; none for someone who does not admit children. */
+  certificates: OfficeCertificateRequest[];
   /** Children whose first day at the school is in the next seven days, the soonest first. */
   joining: JoiningChild[];
 };
 
 /** How far ahead "joins" looks: the next seven days. */
 export const JOINING_DAYS = 7;
+
+/** How many certificates asked for the box lists before "and 2 more certificates". */
+export const OFFICE_CERTIFICATES_SHOWN = 8;
 
 /** How many of the families' messages the box lists before "and 4 more messages": it is a glance, never a long page. */
 export const OFFICE_MESSAGES_SHOWN = 8;
@@ -73,6 +84,9 @@ export const OFFICE_TODAY_WORDS = {
   /** The last line when more messages wait than the box lists; it opens Messages. */
   moreMessages: (n: number) => (n === 1 ? "and 1 more message" : `and ${n} more messages`),
   applications: (n: number) => (n === 1 ? "1 application to decide" : `${n} applications to decide`),
+  certificate: (certificate: string, child: string, by: string) => `${certificate} for ${child} · Asked by ${by}`,
+  started: (name: string) => `${name} has started it`,
+  moreCertificates: (n: number) => (n === 1 ? "and 1 more certificate" : `and ${n} more certificates`),
   joins: (name: string, section: string, when: string) => `${name} joins ${section} ${when}`,
   tomorrow: "tomorrow",
   on: (day: string) => `on ${day}`,
@@ -157,6 +171,15 @@ export function officeTodayLines(today: OfficeToday, slug: string, day: string):
   }
   if (today.moreMessages > 0) lines.push({ text: w.moreMessages(today.moreMessages), href: `/${slug}/messages` });
   if (today.applications !== null && today.applications > 0) lines.push({ text: w.applications(today.applications), href: `/${slug}/admissions?status=submitted` });
+  for (const r of today.certificates.slice(0, OFFICE_CERTIFICATES_SHOWN)) {
+    lines.push({
+      text: w.certificate(r.certificate, r.childName, r.askedByName),
+      href: certificateRequestHref(slug, r.studentId),
+      ...(r.documentState === "making" ? { note: w.started(r.madeByName ?? w.aColleague) } : {}),
+    });
+  }
+  const moreCertificates = today.certificates.length - OFFICE_CERTIFICATES_SHOWN;
+  if (moreCertificates > 0) lines.push({ text: w.moreCertificates(moreCertificates), href: `/${slug}#waiting` });
   const joining = [...today.joining].sort((a, b) => a.firstDay.localeCompare(b.firstDay) || a.name.localeCompare(b.name, "en"));
   for (const c of joining) {
     const when = c.firstDay === addDays(day, 1) ? w.tomorrow : w.on(dayWithoutYear(c.firstDay));

@@ -24,6 +24,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
+import { everyPage, inPieces } from "./read-pages";
 
 type Db = SupabaseClient<Database>;
 
@@ -129,6 +130,13 @@ export type FamilyConsent = {
   answers: string[];
   /** When the copy was finished, or null while a signature is still to give (or the last step failed). */
   completedAt: string | null;
+  /**
+   * Set when the family's slip signed in ink was recorded instead
+   * (forms_signed_on_paper, 20261223060000): the record's id, its photo's
+   * address; copyId is then the same id, answers the one answer ticked on
+   * paper and completedAt when it was recorded.
+   */
+  paperId?: string;
 };
 
 /** The form a notice carries and how its families' signatures stand; null for a notice that carries none. */
@@ -159,9 +167,38 @@ export function consentTally(copies: readonly FamilyConsent[]): { signed: number
   return { signed: consent + noConsent + mixed, consent, noConsent, mixed, started };
 }
 
+/** An ISO time to the microsecond, as Postgres keeps it, so two slips less than a millisecond apart order as the database orders them. */
+function micros(iso: string): number {
+  const fraction = /\.(\d+)/.exec(iso)?.[1] ?? "";
+  return Date.parse(iso) * 1000 + Number(`${fraction}000000`.slice(3, 6));
+}
+
+/** A slip signed in ink as the notice's page reads it (forms_signed_on_paper). */
+export type SlipRow = { id: string; student_id: string; answer: string; recorded_at: string; mistake_marked_at: string | null };
+
 /**
- * The notice's form and its families' signed copies, as the person may read
- * them; `names` names the children those rows showed (Rahat's own key, passed
+ * Each child's slip that counts on a notice, as child_forms_signed_on_paper()
+ * picks it (migration 20261223060000): never one marked a mistake (recorded
+ * beside the wrong child), and of the rest the newest, the lower id first
+ * when two were recorded at the same moment. A family whose every slip was
+ * a mistake has none, and waits again.
+ */
+export function standingSlips<T extends SlipRow>(rows: readonly T[]): Map<string, T> {
+  const out = new Map<string, T>();
+  for (const p of rows) {
+    if (p.mistake_marked_at != null) continue;
+    const had = out.get(p.student_id);
+    const at = micros(p.recorded_at);
+    const hadAt = had ? micros(had.recorded_at) : Number.NEGATIVE_INFINITY;
+    if (!had || at > hadAt || (at === hadAt && p.id < had.id)) out.set(p.student_id, p);
+  }
+  return out;
+}
+
+/**
+ * The notice's form, its families' signed copies and the slips signed in ink
+ * recorded on it (each family's newest, in place of a copy it had begun), as
+ * the person may read them; `names` names the children those rows showed (Rahat's own key, passed
  * in so this stays testable). A notice carrying nothing answers null.
  */
 export async function readNoticeConsents(
@@ -171,33 +208,60 @@ export async function readNoticeConsents(
 ): Promise<NoticeConsents | null> {
   const attachment = readData(await db.from("notice_attachments").select("issue_id, families_sign").eq("notice_id", noticeId).maybeSingle());
   if (!attachment?.issue_id) return null;
-  const [issue, copies] = await Promise.all([
+  const familiesSign: 1 | 2 | null = attachment.families_sign === 1 || attachment.families_sign === 2 ? attachment.families_sign : null;
+  // A whole-school notice of a big school has thousands of copies and slips:
+  // each list is read a page at a time and named in pieces (read-pages.ts).
+  const [issue, copies, papers] = await Promise.all([
     db.from("issued_documents").select("id, number, title").eq("id", attachment.issue_id).maybeSingle(),
-    db
-      .from("signed_copies")
-      .select("id, student_id, signatures_needed, completed_at, started_at")
-      .eq("notice_id", noticeId)
-      .order("started_at", { ascending: true }),
+    everyPage((from, to) =>
+      db
+        .from("signed_copies")
+        .select("id, student_id, signatures_needed, completed_at, started_at")
+        .eq("notice_id", noticeId)
+        .order("started_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    // The slips signed in ink recorded on this notice; each family's standing one counts (standingSlips()).
+    familiesSign
+      ? everyPage((from, to) =>
+          db
+            .from("forms_signed_on_paper")
+            .select("id, student_id, answer, recorded_at, mistake_marked_at")
+            .eq("notice_id", noticeId)
+            .order("recorded_at", { ascending: true })
+            .order("id", { ascending: true })
+            .range(from, to),
+        )
+      : Promise.resolve([]),
   ]);
   const issueRow = readData(issue);
-  const copyRows = readData(copies) ?? [];
-  const familiesSign: 1 | 2 | null = attachment.families_sign === 1 || attachment.families_sign === 2 ? attachment.families_sign : null;
+  const paperOf = standingSlips(papers);
+  // A family recorded on paper is answered by its slip: a copy it had begun on Rahat no longer counts.
+  const copyRows = copies.filter((c) => !paperOf.has(c.student_id));
   const base = { issue: issueRow ? { id: issueRow.id, number: issueRow.number, title: issueRow.title } : null, familiesSign };
-  if (copyRows.length === 0) return { ...base, copies: [] };
+  if (copyRows.length === 0 && paperOf.size === 0) return { ...base, copies: [] };
 
-  const [signatures, named] = await Promise.all([
-    db
-      .from("document_signatures")
-      .select("copy_id, copy_slot, answer")
-      .in(
-        "copy_id",
-        copyRows.map((c) => c.id),
-      )
-      .order("copy_slot", { ascending: true }),
-    names([...new Set(copyRows.map((c) => c.student_id))]),
+  const [signatures, namePieces] = await Promise.all([
+    Promise.all(
+      inPieces(copyRows.map((c) => c.id)).map((ids) =>
+        everyPage((from, to) =>
+          db
+            .from("document_signatures")
+            .select("id, copy_id, copy_slot, answer")
+            .in("copy_id", ids)
+            .order("copy_id", { ascending: true })
+            .order("copy_slot", { ascending: true })
+            .order("id", { ascending: true })
+            .range(from, to),
+        ),
+      ),
+    ),
+    Promise.all(inPieces([...new Set([...copyRows.map((c) => c.student_id), ...paperOf.keys()])]).map(names)),
   ]);
+  const named = new Map(namePieces.flatMap((m) => [...m]));
   const answersOf = new Map<string, string[]>();
-  for (const s of readData(signatures) ?? []) {
+  for (const s of signatures.flat()) {
     if (!s.copy_id || !s.answer) continue;
     answersOf.set(s.copy_id, [...(answersOf.get(s.copy_id) ?? []), s.answer]);
   }
@@ -211,6 +275,9 @@ export async function readNoticeConsents(
       completedAt: c.completed_at,
     }),
   );
+  for (const [studentId, p] of paperOf) {
+    listed.push({ copyId: p.id, paperId: p.id, studentId, name: named.get(studentId) ?? null, needed: 1, answers: [p.answer], completedAt: p.recorded_at });
+  }
   // Finished ones first, newest first; then those still waiting, by name.
   listed.sort((a, b) => {
     if (a.completedAt && b.completedAt) return b.completedAt.localeCompare(a.completedAt);

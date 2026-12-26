@@ -106,6 +106,8 @@ export const FEE_PLAN_WORDS = {
   taxUnmarked: "Not marked yet",
   taxLeft: (n: number) => (n === 0 ? "All marked" : n === 1 ? "1 head not marked yet" : `${n} heads not marked yet`),
   taxSave: "Save",
+  taxMoved: "An answer here was changed after you opened the page, and it was kept. Check the answers below; anything else you changed is saved.",
+  taxMovedToo: "An answer here was also changed after you opened the page, and it was kept. Check the answers below.",
   taxNone: "Choose Counts or Not counted for at least one head.",
 } as const;
 
@@ -332,8 +334,13 @@ export function feesPayError(raw: unknown): string | null {
 /** The yearly fee certificate for income tax on a child's fees page (docs/fees.md, part 9), as Accounts reads it; the family's words are PARENT_COPY.fees.tax. */
 export const FEES_TAX_WORDS = {
   title: "Tax certificate",
-  intro:
-    "For the family's income-tax return: the tuition fees received from April to March, with each receipt and who paid it. The family gets it on their own Fees page too, until 90 days after the child leaves.",
+  /** familyDays: the school's days after a last day that a family still opens their child's pages (90 unless it chose another number, #1187), worded as LEAVING_COPY.intro words them. */
+  intro: (familyDays: number) =>
+    `For the family's income-tax return: the tuition fees received from April to March, with each receipt and who paid it. ${
+      familyDays > 0
+        ? `The family gets it on their own Fees page too, until ${familyDays === 1 ? "1 day" : `${familyDays} days`} after the child leaves.`
+        : "The family gets it on their own Fees page too, up to the child's last day only."
+    }`,
   nothingPaid: "No fees paid yet.",
   make: "Make certificate",
   download: "Download",
@@ -376,7 +383,9 @@ export function feesTaxError(raw: unknown): string | null {
 export const FEES_WAYS_WORDS = {
   title: "Online payments",
   back: "Fees",
-  intro: "Families pay the school directly, by UPI or bank transfer, then tell Rahat the bank's reference. You confirm each payment once it reaches the school's bank, and only then is the receipt made.",
+  home: "Home",
+  intro: "Families pay the school directly, by UPI or bank transfer, then tell Rahat the bank's reference. Accounts confirms each payment once it reaches the school's bank, and only then is the receipt made. Only you, the admin, set or change these details, and the principal is told of each change.",
+  introSeeOnly: "Families pay the school directly, by UPI or bank transfer, to these details, which their QR carries. Only the admin sets or changes them.",
   upi: "UPI",
   upiOn: "Accept UPI",
   qr: "QR picture",
@@ -406,7 +415,7 @@ export const FEES_WAYS_WORDS = {
 
 export const FEES_WAYS_ERRORS = {
   sign_in: "Sign in again to change the ways to pay.",
-  not_yours: "Only whoever keeps fees at this school, and the admin, changes the ways to pay.",
+  not_yours: "Only the school's admin changes the ways to pay.",
   try_again: "Couldn't save just now. Try again.",
   upi_id: "Type the school's UPI ID, such as nextgen.school@okaxis.",
   upi_name: "Type the name the payment goes to, in up to 100 letters.",

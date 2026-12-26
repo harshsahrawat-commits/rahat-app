@@ -158,11 +158,14 @@ const CHILD_REMARKS = [
   { school_id: "school", student_id: "c2", subject_id: null, writer_staff_id: GUPTA, shared_at: null },
   { school_id: "school", student_id: "c3", subject_id: null, writer_staff_id: KAPOOR, shared_at: "2026-11-20T10:00:00Z" },
 ];
-// Notices: one to 6-B, one to Child c1, and one to a child of another Section, each due after today.
+// Notices: one to 6-B, one to Child c1, and one to a child of another Section, each due after today; and one to
+// c1's family asking for a reply, its deadline passed and its replies still open until 6 January, that Mrs Gupta
+// closed on 3 January (should-have a46), so no reply can come any more.
 const NOTICES = [
-  { school_id: "school", id: "n-sec", title: "Sports day kit", due_on: "2027-01-08", withdrawn_at: null, section_id: SIXB, student_id: null, teaching_group_id: null, sent_at: "2026-12-30T05:00:00Z", asks_reply: false },
-  { school_id: "school", id: "n-c1", title: "Fee receipt", due_on: "2027-01-06", withdrawn_at: null, section_id: null, student_id: "c1", teaching_group_id: null, sent_at: "2026-12-30T05:00:00Z", asks_reply: false },
-  { school_id: "school", id: "n-far", title: "Elsewhere", due_on: "2027-01-07", withdrawn_at: null, section_id: null, student_id: "far", teaching_group_id: null, sent_at: "2026-12-30T05:00:00Z", asks_reply: false },
+  { school_id: "school", id: "n-sec", title: "Sports day kit", due_on: "2027-01-08", withdrawn_at: null, closed_at: null, section_id: SIXB, student_id: null, teaching_group_id: null, sent_at: "2026-12-30T05:00:00Z", asks_reply: false },
+  { school_id: "school", id: "n-c1", title: "Fee receipt", due_on: "2027-01-06", withdrawn_at: null, closed_at: null, section_id: null, student_id: "c1", teaching_group_id: null, sent_at: "2026-12-30T05:00:00Z", asks_reply: false },
+  { school_id: "school", id: "n-far", title: "Elsewhere", due_on: "2027-01-07", withdrawn_at: null, closed_at: null, section_id: null, student_id: "far", teaching_group_id: null, sent_at: "2026-12-30T05:00:00Z", asks_reply: false },
+  { school_id: "school", id: "n-trip", title: "Trip consent", due_on: "2027-01-02", withdrawn_at: null, closed_at: "2027-01-03T05:00:00Z", section_id: null, student_id: "c1", teaching_group_id: null, sent_at: "2026-12-30T05:00:00Z", asks_reply: true },
 ];
 const MESSAGES = [
   { school_id: "school", id: "m1", title: "Bus timing", asker_name: "Anita Sharma", state: "open", last_message_at: "2026-12-30T10:00:00Z", about_student_id: "c2", about_section_id: null },
@@ -194,7 +197,7 @@ describe("a Class teacher part", () => {
     expect(await ctItem(contentsViewer(partsActor("teacher", KAPOOR), GUPTA), "remarks")).toEqual(["4 of 5 children have no remark as a whole yet for the next parents' meeting."]);
   });
 
-  it("lists the notices to 6-B and to its children, never one to a child of another Section, and the families' messages", async () => {
+  it("lists the notices to 6-B and to its children, never one to a child of another Section or one closed past its deadline (should-have a46), and the families' messages", async () => {
     expect(await ctItem(contentsViewer(partsActor("teacher", KAPOOR), GUPTA), "open")).toEqual([
       "Notice: Fee receipt, due Wednesday, 6 January 2027",
       "Notice: Sports day kit, due Friday, 8 January 2027",

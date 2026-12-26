@@ -12,7 +12,8 @@
  * - A circular still being read (it has Rahat's copy, no reading yet, and
  *   kept within READ_DAYS) waits for its reading, so it arrives once, with
  *   its lines. One Rahat could not read, or has no copy of, arrives by its
- *   title alone.
+ *   title alone; one read later (Rahat keeps trying while Claude cannot be
+ *   asked, KEPT_WAITING_DAYS) then gains its lines and counts as New from then.
  *
  * A circular about assessment, marks or report cards adds "This may change
  * your report card layout." The Classes come from the reading's stages
@@ -66,7 +67,7 @@ export const CIRCULAR_COPY = {
   },
 } as const;
 
-/** Whether Rahat is still reading the circular: it has a copy, no reading, and is within its days of tries. */
+/** Whether Rahat is still reading the circular: it has a copy, no reading, and is within the days its lines are waited for. */
 export function stillReading(c: Pick<BoardCircular, "hasCopy" | "reading" | "foundAt">, today: string): boolean {
   return c.hasCopy && c.reading === null && todayInIndia(new Date(c.foundAt)) > addDays(today, -READ_DAYS);
 }

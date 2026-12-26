@@ -1,18 +1,22 @@
-// User journeys of people joining and leaving the school (docs/user-journeys.md,
-// journeys 7, 11 and 17): a new family applies on the public admission form and
-// the office admits the child, the admin adds a new teacher who signs in, and a
-// leaving teacher's handover notes reach the admin and wait for the new teacher
-// who takes her work. What each expects comes from decisions already recorded
-// (docs/admissions.md, docs/staff-kinds.md, docs/leaving.md), never from what
-// the code happens to do.
+// User journeys of people joining, moving within and leaving the school
+// (docs/user-journeys.md, journeys 7, 11, 35 and 17): a new family applies on
+// the public admission form and the office admits the child, the admin adds a
+// new teacher who signs in, the admin adds a Section and plans a child's move
+// into it from tomorrow, and a leaving teacher's handover notes reach the
+// admin and wait for the new teacher who takes her work. What each expects comes from
+// decisions already recorded (docs/admissions.md, docs/staff-kinds.md,
+// docs/school-architecture.md, docs/leaving.md), never from what the code
+// happens to do.
 //
 // This file runs last of all (Playwright takes the files in the order of
 // their names, and "welcome" comes after every other): it adds a child to 4-A
 // and teachers to the staff, and gives Sunita a last day, and the journeys
 // before it count the children of 4-A, the teachers free for a substitution
-// and Sunita's classes as the sample school has them. A new journey that adds
-// people to the school, or gives one a last day, goes here, and journey 17,
-// which ends Sunita's work, stays the last of all.
+// and Sunita's classes as the sample school has them; journey 35 adds 4-B and
+// plans Diya's move there for tomorrow, so it comes after 7, which admits
+// Vihaan to 4-A as the only Section of Class IV. A new journey that adds people to the
+// school, or gives one a last day, goes here, and journey 17, which ends
+// Sunita's work, stays the last of all.
 import { testLimit } from "../lib/test-time";
 import { SCHOOL, expect, pdfWords, spoken, step, test, today, walks } from "./kit";
 
@@ -79,7 +83,8 @@ test("7. A new family applies and the office admits the child: Omkar opens admis
     await guptas.getByRole("button", { name: "Next" }).click();
 
     await expect(guptas.getByRole("heading", { level: 2, name: "Check and send" })).toBeVisible();
-    await guptas.getByRole("checkbox", { name: "The information in this form is true to the best of my knowledge." }).check();
+    await guptas.getByRole("checkbox", { name: "What I have written here is true." }).check();
+    await guptas.getByRole("checkbox", { name: /^I am this child's parent or guardian/ }).check();
     await guptas.getByRole("button", { name: "Send", exact: true }).click();
 
     await expect(guptas.getByRole("heading", { level: 2, name: "Application sent." })).toBeVisible();
@@ -167,8 +172,93 @@ function dayAfter(day: string): string {
   return next.toISOString().slice(0, 10);
 }
 
-test("17. A leaver's notes reach whoever takes her work: Anita saves today as Sunita's last day and gives her classes to Neha Kapoor, a new teacher; Sunita leaves a note for Hindi, 4-A; Anita reads it on Sunita's handover and in its PDF; Neha's part opens to her only from tomorrow", async ({ cast }) => {
-  walks("/[school]/admin/staff", "/[school]/admin/staff/add", "/[school]/admin/staff/people", "/[school]/admin/staff/[staffId]", "/[school]", "/[school]/handover/[staffId]");
+test("35. A child's move to another Section is planned: Anita adds 4-B to Class IV and plans Diya's move there for tomorrow, seeing before she confirms the groups Diya leaves and joins; Diya's record shows the move until its day, Tarun hears of it only on that day, and Diya stays on today's 4-A class attendance page", async ({ cast }) => {
+  walks(
+    "/[school]/admin/classes",
+    "/[school]/admin/classes/[classId]",
+    "/[school]/students",
+    "/[school]/students/[studentId]",
+    "/[school]",
+    "/[school]/sections/[sectionId]/attendance",
+  );
+  const child = "Diya Test";
+  // Tomorrow as the record says it ("Wednesday, 23 December 2026").
+  const tomorrow = dayAfter(today());
+  const from = `${spoken(tomorrow).replace(/^(\w+) /, "$1, ")} ${tomorrow.slice(0, 4)}`;
+  // Class IV's four subjects are each taught to a whole Section (supabase/seed.sql), so a new Section gets its own group of each.
+  const subjects = ["English", "EVS", "Hindi", "Mathematics"];
+
+  // Anita (admin; may do anything in the school, placing children in any Section included).
+  const anita = await cast.as("anita");
+  await step("Step 1: under School set-up's Classes, Anita opens Class IV and adds Section B, with room for 40", async () => {
+    await anita.goto(`${SCHOOL}/admin/classes`);
+    await anita.getByRole("link", { name: "Class IV", exact: true }).click();
+    await expect(anita.getByRole("heading", { level: 1, name: "Class IV" })).toBeVisible();
+    await anita.getByRole("textbox", { name: /^Name/ }).fill("B");
+    await anita.getByRole("textbox", { name: /^Capacity/ }).fill("40");
+    await anita.getByRole("button", { name: "Add Section", exact: true }).click();
+    await expect(anita.getByText("4-B added.")).toBeVisible();
+  });
+
+  await step("Step 2: on Diya's record, Anita presses Move, chooses 4-B, and keeps tomorrow, the first day the form offers, as Diya's first day there", async () => {
+    await anita.goto(`${SCHOOL}/students`);
+    const find = anita.getByRole("search").filter({ has: anita.getByRole("searchbox", { name: "Find child" }) });
+    await find.getByRole("searchbox", { name: "Find child" }).fill("Diya");
+    await find.getByRole("button", { name: "Find", exact: true }).click();
+    await anita.getByRole("link", { name: `Open ${child}'s record` }).click();
+    await expect(anita.getByRole("heading", { level: 1, name: child })).toBeVisible();
+    const move = anita.getByRole("region", { name: "Move to another Section" });
+    await move.getByRole("button", { name: "Move", exact: true }).click();
+    await move.getByRole("combobox", { name: "Section" }).selectOption({ label: "4-B · 0 of 40" });
+    await expect(move.getByLabel("First day")).toHaveValue(tomorrow);
+  });
+
+  await step("Step 3: before Plan move, the form lists the groups Diya leaves in 4-A and joins in 4-B from tomorrow", async () => {
+    // The office release's A4 (Harsh, 2 December 2026): "Rahat shows which of Rohan's groups end and which begin";
+    // a whole Section's subjects follow the child to the new Section's (#1001, Harsh, 18 December 2026).
+    const move = anita.getByRole("region", { name: "Move to another Section" });
+    const leaves = move.locator("div").filter({ has: anita.getByText(`From ${from}, Diya leaves these groups:`, { exact: true }) }).last();
+    const joins = move.locator("div").filter({ has: anita.getByText(`From ${from}, Diya joins these groups:`, { exact: true }) }).last();
+    await expect(leaves.getByRole("listitem")).toHaveText(subjects.map((s) => `${s}, 4-A`));
+    await expect(joins.getByRole("listitem")).toHaveText(subjects.map((s) => `${s}, 4-B`));
+  });
+
+  await step("Step 4: Anita presses Plan move, and Diya's record says she moves to 4-B from tomorrow, with Call off beside it", async () => {
+    // A move for a later day is a plan that Rahat makes at the start of that day (the coordinator's design, 22 December 2026).
+    const move = anita.getByRole("region", { name: "Move to another Section" });
+    await move.getByRole("button", { name: "Plan move", exact: true }).click();
+    await expect(anita.getByText(`Moves to 4-B from ${from}`, { exact: true })).toBeVisible();
+    await expect(anita.getByRole("button", { name: "Call off", exact: true })).toBeVisible();
+  });
+
+  // Tarun (teacher; Class teacher of 4-A), whose class Diya leaves.
+  const tarun = await cast.as("tarun");
+  await step("Step 5: Tarun's home says nothing of the move yet, since a Class teacher hears of a planned move on its day", async () => {
+    // Class teachers are told on the move's day; the line on the child's record shows it until then (the coordinator, 22 December 2026).
+    await tarun.goto(SCHOOL);
+    await expect(tarun.getByRole("link", { name: "Take attendance: Your class: 4-A" })).toBeVisible();
+    await expect(tarun.getByRole("listitem").filter({ hasText: `${child} moves to 4-B` })).toHaveCount(0);
+  });
+
+  await step("Finish: Diya is still on today's 4-A class attendance page, since nothing about her place changes before the day", async () => {
+    await tarun.getByRole("link", { name: "Take attendance: Your class: 4-A" }).click();
+    await expect(tarun.getByRole("heading", { level: 1, name: "Attendance, 4-A" })).toBeVisible();
+    await expect(tarun.getByRole("group", { name: `Attendance for ${child}` })).toBeVisible();
+  });
+});
+
+test("17. A leaver's notes reach whoever takes her work: Anita gives the Teacher kind 60 days' notice, saves today as Sunita's last day (less than the 60 days' notice), gives her classes to Neha Kapoor, a new teacher, and makes Sunita's relieving letter from her Workspace; Sunita leaves a note for Hindi, 4-A; Anita reads it on Sunita's handover and in its PDF; Neha's part opens to her only from tomorrow", async ({ cast }) => {
+  walks(
+    "/[school]/admin/staff",
+    "/[school]/admin/staff/add",
+    "/[school]/admin/staff/kinds",
+    "/[school]/admin/staff/people",
+    "/[school]/admin/staff/[staffId]",
+    "/[school]/workspace",
+    "/[school]/workspace/[documentId]",
+    "/[school]",
+    "/[school]/handover/[staffId]",
+  );
   const sunita = "Sunita Teacher Test";
   const neha = { name: "Neha Kapoor", email: "neha.kapoor@dev-school.test" };
   const note = "Chapter 7 is half-done. The poem recitation marks are in the Hindi register in the staff room.";
@@ -187,13 +277,28 @@ test("17. A leaver's notes reach whoever takes her work: Anita saves today as Su
     await expect(add.getByText(new RegExp(`^Added ${neha.name}\\. Their sign-in is ready`))).toBeVisible();
   });
 
-  await step("Step 2: Anita saves today as Sunita's last day, and her page lists what stands on Sunita after it", async () => {
+  // Each kind of staff can have its own notice days, settled in the onboarding week (Harsh, 5 December 2026,
+  // audit F-153: "This number can be the same for every employee of the school or even might vary").
+  // This file runs last (above), so the Teacher kind's 60 days reach no other journey.
+  await step("Step 1b: on Kinds of account, Anita gives the Teacher kind 60 days' notice, and its card says so", async () => {
+    await anita.goto(`${SCHOOL}/admin/staff/kinds`);
+    const card = anita.getByRole("listitem").filter({ has: anita.getByRole("heading", { level: 3, name: "Teacher", exact: true }) });
+    await card.getByRole("button", { name: "Edit the kind Teacher" }).click();
+    await card.getByRole("textbox", { name: /^Notice period/ }).fill("60");
+    await card.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(anita.getByText("Saved Teacher.")).toBeVisible();
+    await expect(card.getByText("60 days' notice")).toBeVisible();
+  });
+
+  await step("Step 2: Anita saves today as Sunita's last day, which Rahat says is less than the Teacher kind's 60 days' notice, and her page lists what stands on Sunita after it", async () => {
     await anita.goto(`${SCHOOL}/admin/staff/people`);
     await anita.getByRole("link", { name: sunita, exact: true }).click();
     await expect(anita.getByRole("heading", { level: 1, name: sunita })).toBeVisible();
     const details = anita.getByRole("region", { name: "Details" });
     await details.getByRole("button", { name: `Edit ${sunita}` }).click();
     await details.getByRole("textbox", { name: /^Left on/ }).fill(today());
+    // Said beside the day, never a refusal (the owner's question 4, 29 November 2026).
+    await expect(details.getByText("Less than the school's 60 days' notice")).toBeVisible();
     await details.getByRole("button", { name: "Save", exact: true }).click();
     await expect(details.getByText(new RegExp(`Last day ${Number(today().slice(8))} `))).toBeVisible();
     await expect(anita.getByRole("region", { name: /^\w+ things? stands? on Sunita Teacher Test after / })).toBeVisible();
@@ -207,6 +312,21 @@ test("17. A leaver's notes reach whoever takes her work: Anita saves today as Su
     await expect(plan.getByText(`Given to ${neha.name}.`)).toBeVisible();
     await expect(plan.getByText(`Hindi, 4-A: ${neha.name} from ${from}`)).toBeVisible();
     await expect(plan.getByText(`Class teacher of 8-A: ${neha.name} from ${from}`)).toBeVisible();
+  });
+
+  // Whoever issues the school's relieving letters makes them, from the Workspace (audit F-062; Harsh, 5 December 2026);
+  // Anita holds "Issue relieving letters" as the admin always does. That a holder from the office makes one too is
+  // checked on a real database ("once the admin gives Mr Verma (office) 'Issue relieving letters', he makes ...").
+  await step("Step 3b: in her Workspace, under Relieving letters, Anita finds Sunita with her last day and makes her letter, which opens titled with Sunita's name", async () => {
+    // Step 5 picks up again on Sunita's page, so Anita returns to it at the end.
+    const sunitaPage = anita.url();
+    await anita.goto(`${SCHOOL}/workspace`);
+    const letters = anita.getByRole("region", { name: "Relieving letters" });
+    const row = letters.getByRole("listitem").filter({ hasText: sunita });
+    await expect(row.getByText(new RegExp(`^Last day ${Number(today().slice(8))} `))).toBeVisible();
+    await row.getByRole("button", { name: `Make letter, ${sunita}` }).click();
+    await expect(anita.getByRole("heading", { level: 1, name: `Relieving letter: ${sunita}` })).toBeVisible({ timeout: testLimit(30_000) });
+    await anita.goto(sunitaPage);
   });
 
   // Sunita, on her last day, finds what only she can finish on her home page.

@@ -51,7 +51,7 @@ export function memoryRecords() {
           body: m.body,
           // As the database read does: the replay takes only the tool calls.
           parts: m.parts.filter((p): p is StoredStep => p.type === "step"),
-          ...(m.author === "person" ? { effort: runs.find((r) => r.id === m.runId)?.effort ?? null } : {}),
+          ...(m.author === "person" ? { effort: runs.find((r) => r.id === m.runId)?.effort ?? null, typed: m.parts.some((p) => p.type === "typed") } : {}),
         }));
     },
     async chatSkill(chatId) {

@@ -64,7 +64,7 @@ export default async function AdminOverview({
 
   // Plain queries, no embeds: schools and academic_sessions point at each
   // other both ways, so an embed between them would be ambiguous.
-  const [schoolRes, sessionsRes, classCountRes, subjectCountRes, staffCountRes, noSignInRes, guideRes, bookListsRes, lookRes, roomCountRes, leaveKindsRes, leaveApproversRes, departmentsRes, clockRes] = await Promise.all([
+  const [schoolRes, sessionsRes, classCountRes, subjectCountRes, staffCountRes, noSignInRes, guideRes, bookListsRes, lookRes, roomCountRes, leaveKindsRes, leaveApproversRes, departmentsRes, clockRes, groupsRes] = await Promise.all([
     supabase.from("schools").select("current_session_id").eq("id", found.id).maybeSingle(),
     supabase.from("academic_sessions").select("id, name").eq("school_id", found.id),
     supabase.from("class_levels").select("id", { count: "exact", head: true }).eq("school_id", found.id),
@@ -104,6 +104,8 @@ export default async function AdminOverview({
     supabase.from("departments").select("is_on").eq("school_id", found.id),
     // Rahat's clock: when a run last started and when one last finished all its work.
     supabase.rpc("clock_last_run", { s: found.id }),
+    // Clubs, houses and teams (docs/school-architecture.md): how many of each run.
+    supabase.from("student_groups").select("kind").eq("school_id", found.id).is("closed_on", null),
   ]);
   const currentId = readData(schoolRes)?.current_session_id ?? null;
   const sessions = readData(sessionsRes) ?? [];
@@ -119,6 +121,8 @@ export default async function AdminOverview({
   const now = new Date();
   const clock = clockState(clockTimes(readData(clockRes)), now);
   const clockWell = clock.kind === "running";
+  const groups = readData(groupsRes) ?? [];
+  const running = (kind: string) => groups.filter((g) => g.kind === kind).length;
   const guide = readData(guideRes);
   const partsWritten = guide ? GUIDE_PARTS.filter((p) => isWritten(guide[p])).length : 0;
   const classesWithLists = new Set((readData(bookListsRes) ?? []).map((r) => r.class_level_id)).size;
@@ -231,6 +235,7 @@ export default async function AdminOverview({
       parts: [status.staffCount(staffCount), ...(withoutSignIn > 0 ? [status.withoutSignIn(withoutSignIn)] : [])],
     },
     departments: { parts: [status.departmentsOn(departmentsOn, departments.length)] },
+    clubs: { parts: status.studentGroups(running("house"), running("club"), running("team")) },
     teaching: !current
       ? { parts: [status.noCurrentSession] }
       : sectionCount === 0

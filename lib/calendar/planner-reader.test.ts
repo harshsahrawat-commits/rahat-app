@@ -9,14 +9,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * lib/calendar/planner.ts.
  */
 
-const { mockParse, MockAPIError } = vi.hoisted(() => {
+const { mockCreate, MockAPIError } = vi.hoisted(() => {
   class MockAPIError extends Error {}
-  return { mockParse: vi.fn(), MockAPIError };
+  return { mockCreate: vi.fn(), MockAPIError };
 });
 vi.mock("@anthropic-ai/sdk", () => {
   class Anthropic {
     static APIError = MockAPIError;
-    messages = { parse: mockParse };
+    messages = { create: mockCreate };
   }
   return { default: Anthropic, AnthropicError: MockAPIError };
 });
@@ -56,13 +56,13 @@ describe("reading a planner", () => {
   it("asks nothing without a key", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     expect(await readPlannerPages([PDF], CONTEXT)).toEqual({ ok: false, reason: "no_key" });
-    expect(mockParse).not.toHaveBeenCalled();
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 
   it("sends the pages first, then the session and the school's Classes, and returns the answer", async () => {
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: READING });
+    mockCreate.mockResolvedValue({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(READING) }] });
     expect(await readPlannerPages([PDF], CONTEXT)).toEqual({ ok: true, reading: READING, model: "claude-sonnet-5-5" });
-    const request = mockParse.mock.calls[0]![0];
+    const request = mockCreate.mock.calls[0]![0];
     expect(request.model).toBe("claude-sonnet-5-5");
     expect(request.output_config.effort).toBe("medium");
     expect(request.output_config.format).toBeDefined();
@@ -75,11 +75,13 @@ describe("reading a planner", () => {
   });
 
   it("comes back with a reason when Claude declines, the answer doesn't parse, or the call fails", async () => {
-    mockParse.mockResolvedValueOnce({ stop_reason: "refusal", parsed_output: null });
+    mockCreate.mockResolvedValueOnce({ stop_reason: "refusal", content: [] });
     expect(await readPlannerPages([PDF], CONTEXT)).toEqual({ ok: false, reason: "refused" });
-    mockParse.mockResolvedValueOnce({ stop_reason: "max_tokens", parsed_output: null });
+    mockCreate.mockResolvedValueOnce({ stop_reason: "max_tokens", content: [] });
     expect(await readPlannerPages([PDF], CONTEXT)).toEqual({ ok: false, reason: "failed" });
-    mockParse.mockRejectedValueOnce(new MockAPIError("overloaded"));
+    mockCreate.mockResolvedValueOnce({ stop_reason: "end_turn", content: [{ type: "text", text: '{"days":1}' }] });
+    expect(await readPlannerPages([PDF], CONTEXT)).toEqual({ ok: false, reason: "failed" });
+    mockCreate.mockRejectedValueOnce(new MockAPIError("overloaded"));
     expect(await readPlannerPages([PDF], CONTEXT)).toEqual({ ok: false, reason: "failed" });
     expect(await readPlannerPages([{ contentType: "image/jpeg", data: Buffer.from("not an image") }], CONTEXT)).toEqual({
       ok: false,

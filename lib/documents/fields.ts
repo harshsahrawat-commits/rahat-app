@@ -5,7 +5,9 @@
  * child. The school's other documents (certificates, letters: "Show Rahat
  * your document", after pull request 9) name the same records, and the six
  * added for them (today's date, the school's name, each parent's name, the
- * Class alone, the day the child joined) serve report cards too. The admin
+ * Class alone, the day the child joined) serve report cards too, as do the
+ * two a transfer certificate needs (the day the child left and the reason,
+ * #749). The admin
  * puts them on the page with "Put a record here" while changing a layout;
  * the label is what the chip shows until it is filled.
  *
@@ -48,6 +50,9 @@ export const FIELDS: readonly FieldDef[] = [
   { key: "child.mother", label: "Mother's name", group: "child" },
   { key: "child.class", label: "Class", group: "child" },
   { key: "child.joined", label: "Joined the school", group: "child" },
+  // For a transfer certificate: the last day and the reason the office recorded when the child left (#749).
+  { key: "child.left_on", label: "Left the school", group: "child" },
+  { key: "child.leaving_reason", label: "Reason for leaving", group: "child" },
 
   { key: "attendance.school_days", label: "School days", group: "attendance" },
   { key: "attendance.present", label: "Present", group: "attendance" },

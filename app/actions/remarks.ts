@@ -2,16 +2,18 @@
 
 /**
  * Remarks (step 1's remarks flow; docs/school-architecture.md, "Remarks are
- * permanent once shared"). A teacher writes one remark about each child she
+ * permanent once shared"). A teacher writes remarks about each child she
  * teaches or looks after, for the next parent-teacher meeting, in her own
- * words (the owner, 30 October 2026: no drafting by Rahat), and changes or
- * deletes it until the child's Class teacher shares the meeting's remarks;
- * from then they are kept as they were.
+ * words (the owner, 30 October 2026: no drafting by Rahat), as many in one
+ * subject as she likes through the term, each with the day she wrote it
+ * (Harsh, 5 December 2026, audit F-267), and changes or deletes each until the
+ * child's Class teacher shares the meeting's remarks; from then they are kept
+ * as they were.
  *
- * The database holds every rule (migration 20261030130000): who writes about
- * which child, one open remark per writer, child and subject, a subject only
- * one the writer teaches the child, the length, permanence once shared, and
- * that only the Section's Class teacher shares. The checks here come first
+ * The database holds every rule (migrations 20261030130000 and
+ * 20261223025000): who writes about which child, a subject only one the
+ * writer teaches the child, the length, permanence once shared, and that only
+ * the Section's Class teacher shares. The checks here come first
  * only so a refusal arrives in plain words; the place-in-class check (#96)
  * is the one rule of this file's own.
  *
@@ -28,6 +30,14 @@ import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
 const words = REMARKS_COPY.refusals;
 
 export type RemarkResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * savedAs: a Save sent again with the key of a remark already written, with
+ * other words (#1638). Rahat kept the remark as it was written and saved
+ * nothing; the box keeps the words for her to save as a new remark or copy
+ * into that one (part 56's review of #1763).
+ */
+export type SaveRemarkResult = RemarkResult | { ok: false; error: string; savedAs: string };
 
 /** The person, in the school of the address, or why not. */
 async function gate(slug: string): Promise<{ ok: true; actor: StaffActor } | { ok: false; error: string }> {
@@ -46,8 +56,6 @@ function refusal(error: { code?: string; hint?: string | null; message?: string 
       return { ok: false, error: words.tooLong };
     case "remark_subject":
       return { ok: false, error: words.subject };
-    case "remark_exists":
-      return { ok: false, error: words.exists };
     case "remark_not_yours":
       return { ok: false, error: words.notYourRemark };
     case "remark_shared":
@@ -83,8 +91,15 @@ export type RemarkInput = {
   body: string;
 };
 
-/** Writes a new remark, or changes the writer's own open one. */
-export async function saveRemark(slug: string, input: RemarkInput): Promise<RemarkResult> {
+/**
+ * Writes a new remark, or changes the writer's own open one. A new remark's
+ * key may be one Rahat already knows: the box sends again the key of a Save
+ * whose answer was lost on the way back (#1638), and write_remark() then
+ * answers the remark it wrote that time without saving anything. So the
+ * words it holds are read back: the same words are saved; others are not,
+ * and the answer says so and names the remark (savedAs).
+ */
+export async function saveRemark(slug: string, input: RemarkInput): Promise<SaveRemarkResult> {
   const g = await gate(slug);
   if (!g.ok) return g;
   const { supabase, schoolId } = g.actor;
@@ -93,21 +108,61 @@ export async function saveRemark(slug: string, input: RemarkInput): Promise<Rema
   const body = checkBody(input.body);
   if (!body.ok) return body;
 
-  const { error } =
-    input.remarkId !== null
-      ? await supabase.rpc("change_remark", { p_remark: input.remarkId, p_body: body.value })
-      : await supabase.rpc("write_remark", {
-          s: schoolId,
-          p_key: input.key,
-          p_student: input.studentId,
-          // The generated types call every argument a string; the function
-          // takes null for a remark about the child as a whole.
-          p_subject: input.subjectId as string,
-          p_body: body.value,
-        });
-  if (error) return refusal(error, input.remarkId !== null ? "change_remark" : "write_remark");
+  if (input.remarkId !== null) {
+    const { error } = await supabase.rpc("change_remark", { p_remark: input.remarkId, p_body: body.value });
+    if (error) return refusal(error, "change_remark");
+    revalidatePath("/[school]", "layout");
+    return { ok: true };
+  }
+
+  const { data: written, error } = await supabase.rpc("write_remark", {
+    s: schoolId,
+    p_key: input.key,
+    p_student: input.studentId,
+    // The generated types call every argument a string; the function
+    // takes null for a remark about the child as a whole.
+    p_subject: input.subjectId as string,
+    p_body: body.value,
+  });
+  if (error) return refusal(error, "write_remark");
   revalidatePath("/[school]", "layout");
+  if (typeof written !== "string") return { ok: true };
+  const { data: kept, error: readError } = await supabase.from("remarks").select("body").eq("school_id", schoolId).eq("id", written).maybeSingle();
+  if (readError) {
+    // Saving again is safe: the same key finds the same remark, and its words are read again.
+    console.error("[remarks] reading back a written remark failed:", readError);
+    return { ok: false, error: words.couldntSave };
+  }
+  if (kept && kept.body !== body.value) return { ok: false, error: words.savedBefore, savedAs: written };
   return { ok: true };
+}
+
+/**
+ * The writer's own remarks about the child not shared yet, in every subject,
+ * with when they were read (the server's clock). The remark box asks after a
+ * save or a delete, so unsaved words waiting for one shared from another
+ * computer in the meantime are shown to her and Save never leads there
+ * (#1647). Nothing to lean on (ok: false) when it can't be read; the box then
+ * goes by what its page knew.
+ */
+export async function openRemarksAbout(slug: string, studentId: string): Promise<{ ok: true; open: string[]; at: number } | { ok: false }> {
+  if (!isUuid(studentId)) return { ok: false };
+  const g = await gate(slug);
+  if (!g.ok) return { ok: false };
+  const { supabase, schoolId, staffId } = g.actor;
+  const at = Date.now();
+  const { data, error } = await supabase
+    .from("remarks")
+    .select("id")
+    .eq("school_id", schoolId)
+    .eq("student_id", studentId)
+    .eq("writer_staff_id", staffId)
+    .is("shared_at", null);
+  if (error) {
+    console.error("[remarks] open remarks read failed:", error);
+    return { ok: false };
+  }
+  return { ok: true, open: (data ?? []).map((r) => r.id), at };
 }
 
 /** Deletes the writer's own remark before it is shared. */

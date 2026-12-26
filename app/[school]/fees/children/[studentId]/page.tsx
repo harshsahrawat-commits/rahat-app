@@ -26,6 +26,7 @@ import { isUuid } from "@/lib/school/sessions";
 import { addChildChoice, addChildConcession, removeChildChoice, removeChildConcession } from "@/app/actions/fees-child";
 import { cancelFeePayment, printFeeReceiptAgain, recordFeePayment, showFeeIssueToFamily } from "@/app/actions/fees-payment";
 import { makeChildTaxCertificate } from "@/app/actions/fees-tax";
+import { readSchoolSettings } from "@/lib/settings/read";
 import Outcome from "./Outcome";
 import RecordPayment from "./RecordPayment";
 import { byMonth, owedMonths } from "@/lib/fees/owed";
@@ -38,12 +39,13 @@ import { byMonth, owedMonths } from "@/lib/fees/owed";
 // staff-child concession from June), recording a payment with its receipt,
 // and the session's payments, each with its receipt and any cancellation.
 // Last, the yearly fee certificate for income tax (part 9), for a parent at
-// the window or for a child who left more than 90 days ago, whose family can
-// no longer open it: a row for each year something was paid in, whatever the
-// session is now. Each form is a SaveForm, which opens the page again as a
-// full page load (#252) with ?saved or ?error, a payment's with ?recorded,
-// ?cancelled, ?printed, ?shown_now or ?pay_error, a certificate's with
-// ?tax_made or ?tax_error.
+// the window or for a child who left longer ago than the school's days for a
+// family (90 unless it chose another number, #1187), whose family can no
+// longer open it (its line names that number): a row for each year
+// something was paid in, whatever the session is now. Each form is a
+// SaveForm, which opens the page again as a full page load (#252) with
+// ?saved or ?error, a payment's with ?recorded, ?cancelled, ?printed,
+// ?shown_now or ?pay_error, a certificate's with ?tax_made or ?tax_error.
 //
 // For whoever keeps fees and the admin only (feesForPage()); a child of
 // another school is not found. The family, the Class teacher and the
@@ -126,7 +128,11 @@ export default async function ChildFeesPage({
   const [found, plan] = await Promise.all([readChildFees(actor, session.id, studentId), readFeePlan(actor, session.id)]);
   if (!found) notFound();
   const child = onlyThisPlan(found, plan);
-  const [payments, years] = await Promise.all([readChildPayments(actor, session.id, studentId), readChildTaxYears(actor, studentId)]);
+  const [payments, years, settings] = await Promise.all([
+    readChildPayments(actor, session.id, studentId),
+    readChildTaxYears(actor, studentId),
+    readSchoolSettings(actor.supabase, actor.schoolId),
+  ]);
   const asked = await searchParams;
   const error = feesChildError(asked.error);
   const payError = feesPayError(asked.pay_error) ?? feesTaxError(asked.tax_error);
@@ -473,7 +479,7 @@ export default async function ChildFeesPage({
 
       <section id="tax" className="mt-10">
         <h2 className="font-heading text-[26px] font-semibold text-text">{tax.title}</h2>
-        <p className={`mt-1 text-[16px] text-muted ${PROSE}`}>{tax.intro}</p>
+        <p className={`mt-1 text-[16px] text-muted ${PROSE}`}>{tax.intro(settings.familyLeaverAccessDays)}</p>
         {years.length === 0 ? (
           <p className="mt-4 text-[16px] text-text">{tax.nothingPaid}</p>
         ) : (

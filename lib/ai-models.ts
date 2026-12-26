@@ -246,14 +246,15 @@ export const FILE_SORT_EFFORT = "medium";
 
 /**
  * The model that works out which child a teacher meant by a name the speech
- * service wrote wrongly (lib/speech/meant.ts; the owner, 22 December 2026).
- * Not chosen yet: the owner picks it from the test on the bank of names
- * (`npm run heard-names:bank`), and until then HEARD_NAMES stays off and this
- * is only the default.
+ * service wrote wrongly (lib/speech/meant.ts). The owner chose Opus 5.5 on
+ * 22 December 2026 from the test on the bank of names (`npm run
+ * heard-names:bank`): 98 of 100 right and no wrong child, against 94 for
+ * Sonnet 5.5 and Haiku 5.5. The choice switches nothing on: HEARD_NAMES stays
+ * off until the owner says so.
  */
-export const HEARD_NAME_MODEL: string = DEFAULT_MODEL;
+export const HEARD_NAME_MODEL: string = "claude-opus-5-5";
 
-/** Sent with HEARD_NAME_MODEL. "low": the teacher is looking at the line, and the answer is a number or two. */
+/** Sent with HEARD_NAME_MODEL. "low", as in that test: the teacher is looking at the line, and the answer is a number or two. */
 export const HEARD_NAME_EFFORT: "low" | "medium" | "high" = "low";
 
 /** The models the test compares, each at "low": the 5.5 generation alone (the owner, 22 December 2026). */

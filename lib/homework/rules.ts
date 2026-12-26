@@ -1,0 +1,11 @@
+/**
+ * The limits of a piece of homework, as the database keeps them (migration
+ * 20261223110000_homework.sql): the longest it can be, and how many classes
+ * one press can set it for.
+ */
+
+export const HOMEWORK_MAX = 2000;
+export const HOMEWORK_CLASSES_MAX = 20;
+
+/** How many days back a piece still shows once its day has passed, to staff and families alike (homework_for_child()). */
+export const HOMEWORK_PAST_DAYS = 30;

@@ -38,6 +38,19 @@ const SEED = readFileSync(join(process.cwd(), "supabase", "seed.sql"), "utf8");
 dbDescribe("the local seed, and the Rahat bar's demo month", () => {
   let db: pg.Client;
 
+  /** The made-up school's days with marks: every day but Sunday of the twelve weeks before India's today, inside its April-to-March year. */
+  async function schoolDaysBefore(): Promise<number> {
+    const { n } = (
+      await db.query<{ n: number }>(
+        `select count(*)::int as n
+           from (select (now() at time zone 'Asia/Kolkata')::date as d) t,
+                generate_series(greatest(t.d - 84, make_date(extract(year from t.d)::int - case when extract(month from t.d) < 4 then 1 else 0 end, 4, 1)), t.d - 1, interval '1 day') g
+          where extract(isodow from g) < 7`,
+      )
+    ).rows[0]!;
+    return n;
+  }
+
   /** A read as a signed-in member of staff, in a transaction of its own. At
    * aal2, the level the Rahat team's sign-in reaches once its authenticator
    * code is typed (#1003); only is_rahat_team() reads it. */
@@ -56,7 +69,13 @@ dbDescribe("the local seed, and the Rahat bar's demo month", () => {
     const url = await freshDatabase(BASE as string, "rahat_seed_test");
     db = new pg.Client({ connectionString: url });
     await db.connect();
+    // Seeded from a connection whose date is not India's: the database's own day is on yesterday until
+    // 5:30 AM India time (#1737), and one of these two zones differs from India's date at any hour.
+    await db.query(
+      "select set_config('TimeZone', case when (now() at time zone 'Asia/Kolkata')::time < '16:30' then 'Pacific/Midway' else 'Pacific/Kiritimati' end, false)",
+    );
     await db.query(SEED);
+    await db.query("reset timezone");
   }, testLimit(300_000));
 
   afterAll(async () => {
@@ -67,6 +86,18 @@ dbDescribe("the local seed, and the Rahat bar's demo month", () => {
     const schools = await db.query<{ slug: string }>("select slug from schools order by slug");
     expect(schools.rows.map((s) => s.slug)).toEqual(["dev-school", "other-school"]);
     await expect(db.query(SEED)).rejects.toThrow(/seed\.sql refuses to run/);
+  });
+
+  it("dates the made-up school from India's today, not the database's: its year, Ishaan's admission and Sample test 1, 14 days before", async () => {
+    const got = await db.query(
+      `with t as (select (now() at time zone 'Asia/Kolkata')::date as today),
+            y as (select today, make_date(extract(year from today)::int - case when extract(month from today) < 4 then 1 else 0 end, 4, 1) as starts from t)
+       select (select s.starts_on = y.starts from academic_sessions s join schools sc on sc.current_session_id = s.id where sc.slug = 'dev-school') as year,
+              (select a.admitted_on = y.today from student_admissions a join students st on st.id = a.student_id where st.full_name = 'Ishaan Test') as admitted,
+              (select m.conducted_on = greatest(y.today - 14, y.starts) from assessments m where m.name like 'Sample test 1%') as test
+         from y`,
+    );
+    expect(got.rows).toEqual([{ year: true, admitted: true, test: true }]);
   });
 
   it("puts one account on the Rahat team, of no school and no family, with Dev School's case file open and Other School's not", async () => {
@@ -165,7 +196,8 @@ dbDescribe("the local seed, and the Rahat bar's demo month", () => {
         group by a.day order by a.day`,
       [SECTION_8A, SUNITA],
     );
-    expect(days.rows.length).toBeGreaterThan(0);
+    // Every day but Sunday of the twelve weeks before today, inside the year: none on 1 April.
+    expect(days.rows.length).toBe(await schoolDaysBefore());
     const withRahat = days.rows.filter((d) => d.summary !== null);
     // Most days with Rahat, every sixth on the register's page.
     expect(withRahat.length).toBe(days.rows.length - Math.floor(days.rows.length / 6));
@@ -187,8 +219,8 @@ dbDescribe("the local seed, and the Rahat bar's demo month", () => {
     // The job is found once her window holds 20 days, and offered four weeks
     // later: about nine weeks into a session. Earlier, nothing is offered yet.
     const { weeks } = (await db.query<{ weeks: number }>(
-      `select ((current_date - greatest(current_date - 84,
-                make_date(extract(year from current_date)::int - case when extract(month from current_date) < 4 then 1 else 0 end, 4, 1))) / 7)::int as weeks`,
+      `select ((d - greatest(d - 84, make_date(extract(year from d)::int - case when extract(month from d) < 4 then 1 else 0 end, 4, 1))) / 7)::int as weeks
+         from (select (now() at time zone 'Asia/Kolkata')::date as d) t`,
     )).rows[0]!;
     if (weeks >= 9) {
       expect(offers.rows).toEqual([
@@ -206,7 +238,8 @@ dbDescribe("the local seed, and the Rahat bar's demo month", () => {
     const changes = await db.query("select 1 from habit_arrangement where kind = 'change'");
     expect(changes.rows).toEqual([]);
     const people = await db.query<{ user_id: string }>("select distinct user_id from habit_summaries");
-    expect(people.rows).toEqual([{ user_id: SUNITA }]);
+    // On 1 April the year has no earlier day, so nobody has a habit yet.
+    expect(people.rows).toEqual((await schoolDaysBefore()) > 0 ? [{ user_id: SUNITA }] : []);
   });
 
   it("holds the week (docs/timetable.md): six periods, ten lessons a day Monday to Saturday, each teacher free when the other teaches, and every member of staff reads it", async () => {

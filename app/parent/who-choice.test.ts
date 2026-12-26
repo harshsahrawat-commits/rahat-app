@@ -78,6 +78,16 @@ describe("Who is this? on a child's page", () => {
     expect(shown("early collection")).toBe(SUNITA);
   });
 
+  it("the tab keeps Rajesh for the next visit, and after Switch the next visit asks again rather than bringing him back", async () => {
+    // #1663, case 5: the two lines that write the choice to the tab and clear it there.
+    const key = whoKey(SCHOOL, "u-family-7");
+    await draw({ name: "details", signedIn: "u-family-7" });
+    await act(async () => sections.details.setWho(RAJESH));
+    expect(window.sessionStorage.getItem(key)).toBe(RAJESH);
+    await act(async () => sections.details.setWho(null));
+    expect(window.sessionStorage.getItem(key)).toBeNull();
+  });
+
   it("another sign-in on the same phone is asked again, not handed Rajesh", async () => {
     await draw({ name: "details", signedIn: "u-family-5" }, { name: "early collection", signedIn: "u-other-family" });
     await act(async () => sections.details.setWho(RAJESH));

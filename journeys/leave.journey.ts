@@ -69,6 +69,20 @@ test("2. Leave and its substitution: Tarun applies for a day of Casual leave, Pr
     const hour = sunita.getByRole("list", { name: `10 am, ${weekday}, ${rest}` });
     await expect(hour.getByRole("button", { name: /Period 4, substitution Mathematics, 8-A For Tarun Teacher Test/ })).toBeVisible();
   });
+
+  await step("After: on a zoomed laptop page Sunita's week cuts no word, and today's day stands on one line", async () => {
+    // A 1440 laptop zoomed to 130% is about 1095 wide: the week scrolls sideways there rather than squeeze its days.
+    await sunita.setViewportSize({ width: 1095, height: 900 });
+    await sunita.goto(`${SCHOOL}/calendar`);
+    const chip = sunita.getByRole("main").getByText("today", { exact: true }).locator("xpath=preceding-sibling::span");
+    expect(await chip.evaluate((el) => el.getClientRects().length)).toBe(1);
+    // The substitution's week, which holds "Mathematics,", the word that was cut.
+    await sunita.goto(`${SCHOOL}/calendar?on=${day}`);
+    await expect(sunita.getByRole("button", { name: /Period 4, substitution Mathematics, 8-A/ })).toBeVisible();
+    const cut = await sunita.getByRole("main").getByRole("listitem").locator("span").evaluateAll((all) => all.filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth).map((el) => el.textContent));
+    expect(cut).toEqual([]);
+    await sunita.setViewportSize({ width: 1440, height: 900 });
+  });
 });
 
 test("3. Naming a teacher for a day: Sunita names Tarun to take 8-A's attendance register today, and only teachers can be named", async ({ cast }) => {

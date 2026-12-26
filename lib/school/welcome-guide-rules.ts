@@ -6,9 +6,9 @@
  * JPEG, PNG or PDF, up to 10 MB each, as the bucket itself enforces.
  */
 
-import { ACCEPT, FILE_TYPES, MAX_BYTES, fileProblem } from "@/lib/admissions/documents";
+import { ACCEPT, FILE_TYPES, MAX_BYTES, asTaken, fileProblem } from "@/lib/admissions/documents";
 
-export { ACCEPT, FILE_TYPES, MAX_BYTES, fileProblem };
+export { ACCEPT, FILE_TYPES, MAX_BYTES, asTaken, fileProblem };
 
 export const GUIDE_BUCKET = "school-guides";
 export const GUIDE_PARTS = ["timings", "first_day", "uniform", "contacts"] as const;

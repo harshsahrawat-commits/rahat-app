@@ -6,6 +6,7 @@
 import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
 import { istDayOf } from "@/lib/admissions/status-view";
+import { studentGroupCalled } from "@/lib/school/student-groups";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -65,6 +66,8 @@ export type ResponsibilityRow = {
   class_level_ids: string[] | null;
   /** A Leave approver's departments (audit F-059); null for none. A row a last day removed may predate it. */
   department_ids?: string[] | null;
+  /** The house, club or team it is for; null for any other responsibility. */
+  student_group_id: string | null;
   valid_from: string;
   valid_to: string | null;
 };
@@ -84,7 +87,7 @@ export async function readResponsibilities(
   for (let from = 0; ; ) {
     let query = supabase
       .from("responsibility_assignments")
-      .select("id, staff_id, code, section_id, class_level_id, subject_id, class_level_ids, department_ids, valid_from, valid_to")
+      .select("id, staff_id, code, section_id, class_level_id, subject_id, class_level_ids, department_ids, student_group_id, valid_from, valid_to")
       .eq("school_id", schoolId);
     if (staffId) query = query.eq("staff_id", staffId);
     const page =
@@ -99,6 +102,20 @@ export async function readResponsibilities(
     from += page.length;
   }
   return rows;
+}
+
+/** The houses, clubs and teams the given responsibilities are for, by id: what to call each, and the day a closed one closed. Reads nothing when none is for one. */
+export async function readStudentGroups(
+  supabase: ServerSupabase,
+  schoolId: string,
+  rows: readonly { student_group_id?: string | null }[],
+): Promise<{ called: ReadonlyMap<string, string>; closedOn: ReadonlyMap<string, string> }> {
+  if (!rows.some((r) => r.student_group_id)) return { called: new Map(), closedOn: new Map() };
+  const groups = readData(await supabase.from("student_groups").select("id, kind, name, closed_on").eq("school_id", schoolId)) ?? [];
+  return {
+    called: new Map(groups.map((g) => [g.id, studentGroupCalled(groups, g)] as const)),
+    closedOn: new Map(groups.flatMap((g) => (g.closed_on ? [[g.id, g.closed_on] as const] : []))),
+  };
 }
 
 export type ResponsibilityKindRow = {

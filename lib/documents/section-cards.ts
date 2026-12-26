@@ -24,7 +24,7 @@
  * Server-only.
  */
 
-import { cardRecordsOf, groupsOfTerm, testsOfTerm } from "./card-records";
+import { LEAVING_COLUMNS, cardRecordsOf, groupsOfTerm, testsOfTerm } from "./card-records";
 import type { CardRecords } from "./fill";
 import { bandsFor, readSchoolGrades } from "./grade-bands";
 import { stageForLevel } from "./hpc";
@@ -128,7 +128,7 @@ export async function readSectionCards(
   // The term so far: cards looked at mid-term count the days marked until today.
   const until = today < term.ends_on ? today : term.ends_on;
 
-  const [sessionRead, details, places, links, attendance, studies, remarks] = await Promise.all([
+  const [sessionRead, details, places, links, attendance, studies, remarks, admissions] = await Promise.all([
     db.from("academic_sessions").select("name").eq("school_id", schoolId).eq("id", term.session_id).maybeSingle(),
     // The date of birth and the admission's parents, each only when the access rule shows it (#64).
     Promise.all(
@@ -187,6 +187,16 @@ export async function readSectionCards(
         .in("student_id", piece)
         .gte("written_at", `${term.starts_on}T00:00:00+05:30`)
         .lte("written_at", `${term.ends_on}T23:59:59+05:30`)
+        .order("id")
+        .range(from, to),
+    ),
+    // Each child's admissions: the day and the reason of their leaving, as readCardRecords reads them (#749).
+    forChildren(ids, (piece, from, to) =>
+      db
+        .from("student_admissions")
+        .select(`student_id, ${LEAVING_COLUMNS}`)
+        .eq("school_id", schoolId)
+        .in("student_id", piece)
         .order("id")
         .range(from, to),
     ),
@@ -274,6 +284,7 @@ export async function readSectionCards(
   const studiesOf = byChild(studies);
   const remarksOf = byChild(remarks);
   const marksOf = byChild(marks);
+  const admissionsOf = byChild(admissions);
 
   const children = placed.map((c): SectionCard => {
     const held = heldOf.get(c.studentId);
@@ -290,6 +301,7 @@ export async function readSectionCards(
         child: { full_name: c.name, admission_no: c.admissionNo },
         details: detailsOf.get(c.studentId) ?? null,
         joined: joinedOf.get(c.studentId) ?? null,
+        admissions: admissionsOf(c.studentId),
         rollNo: held.roll_no,
         section: at ? { name: at.name, classLevel: at.class_levels as { name: string; short_name: string } | null } : null,
         classTeacher: teacherOf.get(held.section_id)?.name ?? null,

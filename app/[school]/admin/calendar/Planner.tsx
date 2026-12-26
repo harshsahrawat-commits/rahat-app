@@ -26,7 +26,7 @@ import type { DayKind } from "@/lib/calendar/days";
 import { tickedAtFirst, type PlannerDay, type PlannerReading } from "@/lib/calendar/planner";
 import { dayInWords, rangeInWords } from "@/lib/school/dates";
 import type { SetupResult } from "@/lib/school/setup-result";
-import { ACCEPT, GUIDE_BUCKET, pagesProblem } from "@/lib/school/welcome-guide-rules";
+import { ACCEPT, asTaken, GUIDE_BUCKET, pagesProblem } from "@/lib/school/welcome-guide-rules";
 import { createClient } from "@/lib/supabase/client";
 import { PrimaryButton, SecondaryButton, TextButton } from "../ui/buttons";
 import { ChoiceGroup, FormMessage } from "../ui/fields";
@@ -184,7 +184,7 @@ export function PlannerUpload({
             multiple
             disabled={action.pending}
             onChange={(e) => {
-              setFiles(Array.from(e.target.files ?? []));
+              setFiles(Array.from(e.target.files ?? [], asTaken));
               action.setError(null);
             }}
             className="text-[15px] text-text file:mr-4 file:rounded-md file:border file:border-border file:bg-surface file:px-4 file:py-2 file:text-text"

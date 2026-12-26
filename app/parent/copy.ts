@@ -192,6 +192,8 @@ export const PARENT_COPY = {
     intro: "What the school has sent your family in the last year, newest first. Open one to read it.",
     none: "The school hasn't sent your family a notice in the last year.",
     withdrawn: "Withdrawn",
+    /** A notice its sender closed after its deadline before the family did it (should-have a46). */
+    closed: "Closed",
   },
   fees: {
     /** A row in the side menu once a child's school keeps fees in Rahat (docs/fees.md, part 6). */
@@ -399,6 +401,12 @@ export const PARENT_COPY = {
     },
   },
 
+  /** A child's homework (HomeworkSection.tsx); the lines under each piece are lib/homework/by-day.ts. */
+  homework: {
+    heading: "Homework",
+    none: (first: string) => `Nothing is due. What ${first}'s teachers set shows here with the day it is due.`,
+  },
+
   /** A child's remarks (RemarksSection.tsx, remarks-view.ts). */
   remarks: {
     heading: "Remarks",
@@ -408,8 +416,20 @@ export const PARENT_COPY = {
     meeting: (day: string) => `Shared after the parent-teacher meeting, ${day}`,
     /** Over the remark about the child as a whole, where a subject remark names its subject. */
     whole: (first: string) => `About ${first} as a whole`,
-    /** Under each remark. */
-    by: (name: string) => `Written by ${name}`,
+    /** Under each remark: "Written by Priya Sharma on 10 Dec 2026" (audit F-267: each remark with its date). */
+    by: (name: string, day: string) => `Written by ${name} on ${day}`,
+  },
+
+  /** The house, clubs and teams a child is in (GroupsSection.tsx). */
+  groups: {
+    heading: "House, clubs and teams",
+    kinds: { house: "House", club: "Club", team: "Team" },
+    post: {
+      captain: (first: string) => `${first} is captain.`,
+      vice_captain: (first: string) => `${first} is vice-captain.`,
+    },
+    /** With the teachers' names, joined where it is drawn. */
+    inCharge: (names: string) => `In charge: ${names}`,
   },
 
   /** A child's documents (DocumentsSection.tsx, documents-view.ts; the documents' core, pull request 10, part c). */

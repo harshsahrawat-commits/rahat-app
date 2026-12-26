@@ -41,7 +41,7 @@ describe("what Mrs Gupta's home page reads for 'Before your last day'", () => {
     vi.clearAllMocks();
     mockCalendars.mockResolvedValue([{ startsOn: "2026-04-01", endsOn: "2027-03-31", calendar: { saturdays: null, classSaturdays: new Map(), days: [PTM, PTM8] } }]);
     mockGroups.mockResolvedValue([G6A, G8A]);
-    mockRoster.mockResolvedValue([{ remarkId: "r1" }, { remarkId: null }, { remarkId: null }]);
+    mockRoster.mockResolvedValue([{ mine: 1 }, { mine: 0 }, { mine: 0 }]);
     mockSections.mockResolvedValue([]);
   });
 
@@ -73,7 +73,7 @@ describe("what Mrs Gupta's home page reads for 'Before your last day'", () => {
       { id: "s6b", label: "6-B" },
       { id: "s8c", label: "8-C" },
     ]);
-    mockSectionRoster.mockResolvedValue({ rows: [{ remarkId: null }, { remarkId: null }, { remarkId: "r9" }, { remarkId: null }], open: 1, openChildren: 1 });
+    mockSectionRoster.mockResolvedValue({ rows: [{ mine: 0 }, { mine: 0 }, { mine: 1 }, { mine: 0 }], open: 1, openChildren: 1 });
     const a = actor({
       "staff.select": { data: { left_on: "2026-12-31" }, error: null },
       "sections.select": { data: [{ id: "s6b", class_level_id: "c6" }, { id: "s8c", class_level_id: "c8" }], error: null },
@@ -92,9 +92,9 @@ describe("what Mrs Gupta's home page reads for 'Before your last day'", () => {
   it("on Saturday 19 December, once 6-A's meeting remarks have been shared, no longer asks for 6-A's remarks, and counts only the child whose remark of hers was not shared that day", async () => {
     mockGroups.mockResolvedValue([G6A]);
     mockRoster.mockResolvedValue([
-      { studentId: "aarav", remarkId: null },
-      { studentId: "riya", remarkId: null },
-      { studentId: "kabir", remarkId: null },
+      { studentId: "aarav", mine: 0 },
+      { studentId: "riya", mine: 0 },
+      { studentId: "kabir", mine: 0 },
     ]);
     const shared = (ids: string[]) =>
       actor({

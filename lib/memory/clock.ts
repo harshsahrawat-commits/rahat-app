@@ -3,9 +3,10 @@
  * decision 3): what /api/clock runs for memory each hour, as service_role.
  *
  *   1. Leavers. A member of staff's diary at a school goes on the seventh day
- *      after their last day there, and a family's seven days after the 90 days
- *      that follow their last child's last day there (migration
- *      20261202210000; the leaving plan, Part 8; #453). Both lists are read
+ *      after their last day there, and a family's seven days after the school's
+ *      days (90 unless it chose another number) that follow their last child's
+ *      last day there (migrations 20261202210000 and 20261223140000; the
+ *      leaving plan, Part 8; #453; #1187). Both lists are read
  *      first and taken as one, in one share of the run. Each diary's
  *      Supermemory space goes first, then the
  *      rows, so a failure leaves the rows to try again next hour. Without a

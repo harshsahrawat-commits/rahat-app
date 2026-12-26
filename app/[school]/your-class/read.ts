@@ -9,9 +9,12 @@
  */
 
 import { todayInIndia } from "@/lib/attendance/register";
+import { paperFormFamilies, type PaperFamilies } from "@/lib/documents/signing/paper-forms";
+import type { ClassFamilyNotice } from "@/lib/notices/waiting-families";
 import { sectionLabel } from "@/lib/school/labels";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
+import { readClassFamilyNotices } from "../notices/read";
 
 export type ClassSection = { id: string; label: string };
 
@@ -45,4 +48,18 @@ export async function readMyClassSections(actor: StaffActor): Promise<ClassSecti
     })
     .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, "en", { numeric: true }))
     .map(({ id, label }) => ({ id, label }));
+}
+
+/**
+ * The Section's notices waiting on families (readClassFamilyNotices()), each
+ * with the waiting families whose slip signed in ink the Class teacher may
+ * record (paper_form_families(), should-have a80): a notice the principal
+ * sent to the whole school included, as Harsh's option (a) describes.
+ */
+export async function readClassFamilyNoticesWithSlips(
+  actor: StaffActor,
+  sectionId: string,
+): Promise<{ notices: ClassFamilyNotice[]; paper: Map<string, PaperFamilies> }> {
+  const notices = await readClassFamilyNotices(actor, sectionId);
+  return { notices, paper: await paperFormFamilies(actor.supabase, notices.map((n) => n.id)) };
 }

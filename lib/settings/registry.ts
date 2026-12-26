@@ -41,12 +41,23 @@
  * a leave of this many days or more gets a plan for her classes (2 to 90, 15
  * by default, which was "longer than two weeks"). It holds at once.
  *
+ * A family's days after their child's last day (migration 20261223140000,
+ * #1187; Harsh, 2 December 2026): how many days a family still reads a child
+ * who has left and writes to the office and the principal about him (0 to
+ * 365, 90 by default, which every school had before); their diary goes seven
+ * days later.
+ *
  * Early collection (migration 20261222210000; audit F-012 c and F-100 c, the
  * owner, 5 December 2026): who may collect a child early at reception, "the
  * parents only", "the parents and the people the family lists" or "the parents
  * and the people the office lists". It has no default on purpose: until the
  * school names who may collect, early collection is off and nobody is recorded
  * as collecting a child (docs/early-collection.md).
+ *
+ * Private visits to the medical room (migration 20261223200000, Harsh, 22
+ * December 2026): from which age a child may keep a visit between them and the
+ * medical room (10 to 18). It has no default on purpose: until the admin
+ * chooses an age, the family is told of every visit.
  *
  * Pure: no Supabase, no React, so the pages, the actions and the tests share it.
  */
@@ -76,8 +87,10 @@ export const SETTING_KEYS = [
   "staff_notice_days",
   "family_notice_days",
   "leaver_access_days",
+  "family_leaver_access_days",
   "long_leave_plan_days",
   "early_collection",
+  "private_visits_from_age",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -117,6 +130,8 @@ export const STAFF_NOTICE_DAYS_RANGE = { min: 0, max: 180 } as const;
 export const FAMILY_NOTICE_DAYS_RANGE = { min: 0, max: 60 } as const;
 /** How many days after their last day a member of staff still signs in to their own things (the plan's Part 9, from L10). */
 export const LEAVER_ACCESS_DAYS_RANGE = { min: 0, max: 14 } as const;
+/** How many days after a child's last day his family still reads him (#1187; 90 when the school chose none). */
+export const FAMILY_LEAVER_ACCESS_DAYS_RANGE = { min: 0, max: 365 } as const;
 
 /** A leave of this many days or more gets a plan for her classes (audit F-278). */
 export const LONG_LEAVE_PLAN_DAYS_RANGE = { min: 2, max: 90 } as const;
@@ -128,6 +143,9 @@ export const LONG_LEAVE_PLAN_DAYS_RANGE = { min: 2, max: 90 } as const;
  */
 export const EARLY_COLLECTION = ["parents_only", "family_list", "office_list"] as const;
 export type EarlyCollection = (typeof EARLY_COLLECTION)[number];
+
+/** From which age a child may keep a visit to the medical room from the family, at a school that allows it (Harsh, 22 December 2026). */
+export const PRIVATE_VISITS_FROM_AGE_RANGE = { min: 10, max: 18 } as const;
 
 /** Settings as the app uses them, defaults filled in. */
 export type SchoolSettings = {
@@ -155,10 +173,14 @@ export type SchoolSettings = {
   familyNoticeDays: number;
   /** How many days after their last day a member of staff still signs in to their own things. */
   leaverAccessDays: number;
+  /** How many days after a child's last day his family still reads him. */
+  familyLeaverAccessDays: number;
   /** A leave of this many days or more gets a plan for her classes. */
   longLeavePlanDays: number;
   /** Null until the school names who may collect: early collection is off. */
   earlyCollection: EarlyCollection | null;
+  /** From which age a child may keep a visit to the medical room from the family; null until the admin allows it: the family is told of every visit. */
+  privateVisitsFromAge: number | null;
 };
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
@@ -175,8 +197,10 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   staffNoticeDays: 30,
   familyNoticeDays: 30,
   leaverAccessDays: 2,
+  familyLeaverAccessDays: 90,
   longLeavePlanDays: 15,
   earlyCollection: null,
+  privateVisitsFromAge: null,
 };
 
 function isWholePercent(value: unknown): value is number {
@@ -219,12 +243,14 @@ function isWholeIn(range: { min: number; max: number }, value: unknown): value i
   return typeof value === "number" && Number.isInteger(value) && value >= range.min && value <= range.max;
 }
 
-/** The plain whole-number settings (the notice period, a long leave's plan), each with its range. */
+/** The plain whole-number settings (the notice period and the days after leaving, a long leave's plan, private visits), each with its range. */
 const NOTICE_RANGES = {
   staff_notice_days: STAFF_NOTICE_DAYS_RANGE,
   family_notice_days: FAMILY_NOTICE_DAYS_RANGE,
   leaver_access_days: LEAVER_ACCESS_DAYS_RANGE,
+  family_leaver_access_days: FAMILY_LEAVER_ACCESS_DAYS_RANGE,
   long_leave_plan_days: LONG_LEAVE_PLAN_DAYS_RANGE,
+  private_visits_from_age: PRIVATE_VISITS_FROM_AGE_RANGE,
 } as const;
 type NoticeKey = keyof typeof NOTICE_RANGES;
 const isNoticeKey = (key: string): key is NoticeKey => Object.hasOwn(NOTICE_RANGES, key);
@@ -272,7 +298,9 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
     case "staff_notice_days":
     case "family_notice_days":
     case "leaver_access_days":
+    case "family_leaver_access_days":
     case "long_leave_plan_days":
+    case "private_visits_from_age":
       return isWholeIn(NOTICE_RANGES[key], value);
     case "early_collection":
       return (EARLY_COLLECTION as readonly unknown[]).includes(value);
@@ -306,8 +334,10 @@ export function settingsFromRows(
     else if (key === "staff_notice_days") out.staffNoticeDays = value as number;
     else if (key === "family_notice_days") out.familyNoticeDays = value as number;
     else if (key === "leaver_access_days") out.leaverAccessDays = value as number;
+    else if (key === "family_leaver_access_days") out.familyLeaverAccessDays = value as number;
     else if (key === "long_leave_plan_days") out.longLeavePlanDays = value as number;
     else if (key === "early_collection") out.earlyCollection = value as EarlyCollection;
+    else if (key === "private_visits_from_age") out.privateVisitsFromAge = value as number;
   }
   return out;
 }
@@ -339,7 +369,7 @@ export function parseSettingInput(key: SettingKey, raw: string): SettingInput {
     return { ok: true, value: n };
   }
   if (isNoticeKey(key)) {
-    // An empty box is Rahat's default (30, 30, 2 or 15 days): the row is removed.
+    // An empty box is Rahat's default (30, 30, 2, 90 or 15 days; no private visits): the row is removed.
     if (text === "") return { ok: true, value: null };
     if (!/^\d+$/.test(text)) return { ok: false, reason: "not_a_whole_number" };
     const n = Number(text);

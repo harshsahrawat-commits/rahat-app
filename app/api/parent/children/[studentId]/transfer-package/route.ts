@@ -17,7 +17,7 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 60 });
  * 20261202180000, #1166), which only the child's own family reads, and
  * always as the family sees it, also for a parent who works in the office.
  * Empty when the child is not leaving. The child's page shows the line "Aarav's school transfer
- * package: 4 of 5 ready" and joins the ready documents the family can see
+ * package: 3 of 4 ready" and joins the ready documents the family can see
  * into one download (app/parent/DocumentsSection.tsx); each PDF still comes
  * from ../documents/[issueId]/pdf, so nothing here hands over a file.
  *

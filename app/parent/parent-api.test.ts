@@ -7,6 +7,7 @@ import {
   takeBackChildLeave,
   tellChildLeave,
   clearListItem,
+  clearListItems,
   confirmChild,
   denyInvitation,
   fetchChild,
@@ -19,6 +20,7 @@ import {
   markNoticeDone,
   replyToNotice,
   askSigningCode,
+  changeChildDetail,
   fetchDocuments,
   fetchNoticePage,
   finishForm,
@@ -265,6 +267,17 @@ describe("the parent's two lists", () => {
     expect(lastInit().method).toBe("POST");
     expect(JSON.parse(String(lastInit().body))).toEqual({ schoolId: "s1", key: "absent:c1:2026-10-29" });
   });
+
+  it("posts each item's school and key, and nothing else about it, to clear them all", async () => {
+    respond({ ok: true });
+    const items = [
+      { schoolId: "s1", key: "homework:c1:h1", what: "Hindi homework for Aarav Mehta" },
+      { schoolId: "s2", key: "homework:c2:h2", what: "Maths homework for Diya Mehta" },
+    ];
+    expect(await clearListItems(items)).toEqual({ ok: true, value: null });
+    expect(calls[0]!.url).toBe("/api/parent/cleared");
+    expect(JSON.parse(String(lastInit().body))).toEqual({ items: [{ schoolId: "s1", key: "homework:c1:h1" }, { schoolId: "s2", key: "homework:c2:h2" }] });
+  });
 });
 
 describe("the family's notices (#448)", () => {
@@ -467,5 +480,17 @@ describe("a child's leave (docs/children-leave.md)", () => {
     expect(JSON.parse(String(lastInit().body))).toEqual({ reason: "unwell", words: "Fever" });
     respond({ ok: false, error: "The school already has the reason for Aarav's leave.", field: null }, 409);
     expect(await giveChildLeaveReason("c1", "l1", { reason: "unwell", words: "" })).toEqual({ ok: false, error: "The school already has the reason for Aarav's leave.", field: null });
+  });
+});
+
+describe("saving a change to a child's details", () => {
+  it("hands the page the details the save answered with, so a reopened form holds them (#1767)", async () => {
+    const details = { fullName: "Aarav Kumar", address: "14 Civil Lines, Jaipur" };
+    globalThis.fetch = (async () => new Response(JSON.stringify({ ok: true, now: { today: "2026-12-23", signedIn: "u1", details } }))) as typeof fetch;
+    expect(await changeChildDetail("stu-aarav", { kind: "detail", field: "address", value: details.address, who: "g-sunita" })).toEqual({
+      ok: true,
+      now: { today: "2026-12-23", signedIn: "u1", details, confirmation: null, checks: [] },
+    });
+    globalThis.fetch = originalFetch;
   });
 });

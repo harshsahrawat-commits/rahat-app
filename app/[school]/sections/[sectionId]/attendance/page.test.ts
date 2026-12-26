@@ -54,7 +54,7 @@ describe("the owner's decisions of 1 October 2026", () => {
   it("Named so far leaves out a teacher who moved to the office's kind of account or left before the day, as the database does (#1262)", () => {
     const src = code(PAGE);
     const reader = src.slice(src.indexOf("async function readNaming"), src.indexOf("const notTheirs"));
-    expect(reader).toMatch(/\.from\("staff"\)\.select\("id, full_name, role, left_on"\)/);
+    expect(reader).toMatch(/\.from\("staff"\)\.select\("id, full_name, role, joined_on, left_on"\)/);
     expect(reader).toMatch(/const namings: Naming\[\] = namesToList\(kept, namedPeople, /);
     expect(reader).toMatch(/return \{ namings,/);
     expect(reader).not.toMatch(/upcomingNamings\(/);
@@ -104,6 +104,21 @@ describe("the owner's decisions of 1 October 2026", () => {
 
   it("never sends who marked a child: the database records it", () => {
     expect(code(ACTIONS)).not.toMatch(/marked_by|marked_at/);
+  });
+});
+
+describe("a child collected early on the class attendance page (docs/early-collection.md)", () => {
+  it("reads who left early from section_children_collected_early(), which says when and never who took him", () => {
+    const src = code(PAGE);
+    expect(src).toMatch(/rpc\("section_children_collected_early", \{ p_section: sectionId, p_day: day \}\)/);
+    expect(src).not.toMatch(/early_collections/);
+    expect(src).toMatch(/leftEarlyAt: leftEarly\.get\(p\.student_id\) \?\? null/);
+  });
+
+  it("shows \"Left early at\" under the child's name and saves or changes no mark for it", () => {
+    const src = code(REGISTER);
+    expect(src).toMatch(/row\.leftEarlyAt \? <p className="mt-0\.5 text-\[15px\] text-muted">\{COLLECT_WORDS\.leftEarly\(row\.leftEarlyAt\)\}<\/p> : null/);
+    expect(src).not.toMatch(/leftEarlyAt[^\n]*mark\(/);
   });
 });
 

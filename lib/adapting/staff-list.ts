@@ -46,7 +46,7 @@ export const NAME_CHARS = 120;
 export const ID_CHARS = 200;
 
 /** The kinds of account a package may name (scripts/school-import/package.mjs, STAFF_KINDS); the admin is school:create's. */
-export const STAFF_KINDS = ["principal", "teacher", "counselor", "office", "accounts", "medical", "library_lab", "transport", "support"] as const;
+export const STAFF_KINDS = ["principal", "teacher", "counselor", "office", "accounts", "medical", "library_lab", "transport", "driver", "marshal", "support"] as const;
 export type StaffKind = (typeof STAFF_KINDS)[number];
 /** Where a post is placed: a kind of account, or the admin, whom school:create makes. */
 export type Placement = StaffKind | "admin";
@@ -229,7 +229,13 @@ const RULES: { pattern: RegExp; kind: Placement; title?: string }[] = [
   { pattern: /\bteacher\b|\bhod\b|\bhead of department\b|\blecturer\b|\bfaculty\b/, kind: "teacher" },
   // "Library attendant" as a whole first, so the whole post is this rule's (readKey).
   { pattern: /\blibrary (assistant|asst|attendant|attender|helper|clerk)\b|\blibrar|\blab(oratory)? (assistant|asst|attendant|attender|technician|technical assistant|instructor)\b|\bit technician\b/, kind: "library_lab" },
-  { pattern: /\bdriver\b|\bconductor\b|\bbus (attendant|attender|helper|marshal)\b|\btransport\b/, kind: "transport" },
+  // Two user types who open only their own bus (the owner, 22 December 2026;
+  // docs/transport.md); the Transport kind keeps every child's bus, so it is
+  // the in-charge's. Before "transport": a "Transport Driver" drives and a
+  // "Transport Marshal" rides along.
+  { pattern: /\bdriver\b/, kind: "driver" },
+  { pattern: /\bconductor\b|\bmarshall?\b|\bbus (attendant|attender|helper)\b/, kind: "marshal" },
+  { pattern: /\btransport\b/, kind: "transport" },
   { pattern: /\bnurse\b|\bmedical\b|\bdoctor\b|\bcompounder\b|\binfirmary\b/, kind: "medical" },
   // Support before accounts and the office: an "Office Boy" or an "Accounts
   // Peon" is on record only, and never sees families or pay.
@@ -242,15 +248,18 @@ const RULES: { pattern: RegExp; kind: Placement; title?: string }[] = [
 ];
 
 /**
- * Words for a post on record only ("Peon", "Sweeper", "Medical Attendant"'s
- * "attendant"). A title placed under another kind whose other words still
- * hold one ("Medical Room Sweeper", "Admission Office Peon", "Driver cum
- * Electrician") names two jobs, and is left to the Rahat team. A rule that
- * names the whole post accounts for its words: "Lab Attendant" and "Bus
- * Helper" are one job each. "Security" is not among them: a "Cyber Security
+ * Words for a post that opens nothing of the school ("Peon", "Sweeper",
+ * "Driver", "Medical Attendant"'s "attendant"), under the kind each is. A title placed under another kind whose other words still
+ * hold one ("Medical Room Sweeper", "Admission Office Peon", "Library
+ * Driver") names two jobs, and is left to the Rahat team. A rule that names
+ * the whole post accounts for its words: "Lab Attendant" is one job. "Security" is not among them: a "Cyber Security
  * Teacher" teaches.
  */
-const SUPPORT_WORDS = /\bpeon\b|\boffice boy\b|\bmts\b|\bmulti tasking\b|\bguard\b|\bwatchman\b|\bchowkidar\b|\bhousekeeping\b|\bsweeper\b|\bcleaner\b|\ba{1,2}yah?\b|\bmaid\b|\bgardener\b|\bmali\b|\bmaintenance\b|\belectrician\b|\bplumber\b|\bcarpenter\b|\battendant\b|\battender\b|\bhelper\b|\bchaprasi\b|\bsafai\b|\bcook\b/;
+const SUPPORT_WORDS: { pattern: RegExp; kind: StaffKind }[] = [
+  { pattern: /\bdriver\b/, kind: "driver" },
+  { pattern: /\bconductor\b|\bmarshall?\b/, kind: "marshal" },
+  { pattern: /\bpeon\b|\boffice boy\b|\bmts\b|\bmulti tasking\b|\bguard\b|\bwatchman\b|\bchowkidar\b|\bhousekeeping\b|\bsweeper\b|\bcleaner\b|\ba{1,2}yah?\b|\bmaid\b|\bgardener\b|\bmali\b|\bmaintenance\b|\belectrician\b|\bplumber\b|\bcarpenter\b|\battendant\b|\battender\b|\bhelper\b|\bchaprasi\b|\bsafai\b|\bcook\b/, kind: "support" },
+];
 
 /** A department's words that say where its people belong, for a post Rahat cannot place by itself. */
 const DEPARTMENTS: { pattern: RegExp; kind: StaffKind }[] = [
@@ -456,7 +465,7 @@ const ACCOUNTS_OR_NOT = new RegExp(`${OWN_START}a\\.?\\s*\\/\\s*cs?\\.?${OWN_END
 
 /**
  * One reading of a title: where its key places it, unless the key names a
- * post on record beside another job (SUPPORT_WORDS), or holds "A/c" and is
+ * post that opens nothing beside another job (SUPPORT_WORDS), or holds "A/c" and is
  * not placed in accounts by other words, which only the Rahat team can tell.
  */
 function readKey(key: string, post: string): PostRead {
@@ -467,7 +476,8 @@ function readKey(key: string, post: string): PostRead {
   if (found.pattern === null || found.kind === "support") return { placed, couldBe: [] };
   // The words the placing rule leaves: "Medical Room Sweeper" leaves "room sweeper".
   const rest = key.replace(new RegExp(found.pattern.source, "g"), " ");
-  return SUPPORT_WORDS.test(rest) ? { placed: null, couldBe: [found.kind, "support"] } : { placed, couldBe: [] };
+  const second = SUPPORT_WORDS.find((s) => s.pattern.test(rest));
+  return second ? { placed: null, couldBe: [found.kind, second.kind] } : { placed, couldBe: [] };
 }
 
 /**

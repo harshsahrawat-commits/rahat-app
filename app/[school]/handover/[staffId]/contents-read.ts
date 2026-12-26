@@ -196,7 +196,7 @@ export async function readOpen(
   heading?: string,
 ): Promise<HoldItem> {
   const { supabase, schoolId } = actor;
-  const select = "id, title, due_on, withdrawn_at";
+  const select = "id, title, due_on, withdrawn_at, closed_at";
   const [byGroup, bySection, byChild, aboutChild, messages] = await Promise.all([
     groupId
       ? supabase.from("notices").select(select).eq("school_id", schoolId).eq("teaching_group_id", groupId).is("withdrawn_at", null).gte("due_on", today).then(readData)
@@ -211,6 +211,8 @@ export async function readOpen(
           .eq("school_id", schoolId)
           .in("student_id", [...childIds])
           .is("withdrawn_at", null)
+          // A notice closed past its deadline (should-have a46) takes no more replies.
+          .is("closed_at", null)
           // A notice to one child may ask its family to reply, until seven days after it was sent or its deadline if
           // later (repliesCloseOn(), as reply_to_notice() holds it): keep any that could still be open.
           .or(`due_on.gte.${today},and(asks_reply.is.true,sent_at.gte.${addDays(today, -8)})`)
@@ -236,13 +238,14 @@ export async function readOpen(
       : [],
   ]);
   const notices = [
-    ...[...(byGroup ?? []), ...(bySection ?? [])].map((n) => ({ id: n.id, title: n.title, dueOn: n.due_on, withdrawnAt: n.withdrawn_at })),
+    ...[...(byGroup ?? []), ...(bySection ?? [])].map((n) => ({ id: n.id, title: n.title, dueOn: n.due_on, withdrawnAt: n.withdrawn_at, closedAt: n.closed_at })),
     // A child's notice that asks for a reply stays open until replies close.
     ...(byChild ?? []).map((n) => ({
       id: n.id,
       title: n.title,
       dueOn: n.due_on,
       withdrawnAt: n.withdrawn_at,
+      closedAt: n.closed_at,
       openUntil: childNoticeOpenUntil({ asksReply: n.asks_reply, sentAt: n.sent_at, dueOn: n.due_on }),
     })),
   ];

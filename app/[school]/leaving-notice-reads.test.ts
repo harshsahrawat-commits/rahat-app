@@ -29,6 +29,7 @@ describe("the office's list of families' notices", () => {
     const supabase = createMockSupabase({
       user: { id: "office-1" },
       responses: {
+        "rpc.children_i_admit_among": { data: ["aarav", "meera", "kabir"], error: null },
         "child_leaving_notices.select": { data: [notice("n1", "aarav"), notice("n2", "meera")], error: null },
         "student_admissions.select": { data: [adm("aarav"), adm("meera", { left_on: "2026-11-10", entered_in_error_at: "2026-11-10T05:00:00Z" })], error: null },
         "students.select": { data: [{ id: "aarav", full_name: "Aarav Mehta", archived_at: null }, { id: "meera", full_name: "Meera Rao", archived_at: null }], error: null },
@@ -38,10 +39,26 @@ describe("the office's list of families' notices", () => {
     expect(list.map((n) => n.childName)).toEqual(["Aarav Mehta"]);
   });
 
+  it("Mrs Mehta (principal), who admits children for Class VII alone, reads every family's notice but gets no work for Aarav of 3-A, only for Rohan of 7-A", async () => {
+    const supabase = createMockSupabase({
+      user: { id: "principal-1" },
+      responses: {
+        "rpc.children_i_admit_among": { data: ["rohan"], error: null },
+        "child_leaving_notices.select": { data: [notice("n1", "aarav"), notice("n4", "rohan")], error: null },
+        "student_admissions.select": { data: [adm("aarav"), adm("rohan")], error: null },
+        "students.select": { data: [{ id: "aarav", full_name: "Aarav Mehta", archived_at: null }, { id: "rohan", full_name: "Rohan Das", archived_at: null }], error: null },
+      },
+    });
+    const list = await readOpenFamilyNotices({ supabase: supabase as never, schoolId: "s1" });
+    expect(list.map((n) => n.childName)).toEqual(["Rohan Das"]);
+    expect(supabase.calls.find((c) => c.method === "rpc")?.args[0]).toEqual({ p_students: ["aarav", "rohan"] });
+  });
+
   it("Kabir's notice for 15 December 2026 brings no item when his admission begins on 5 January 2027", async () => {
     const supabase = createMockSupabase({
       user: { id: "office-1" },
       responses: {
+        "rpc.children_i_admit_among": { data: ["aarav", "meera", "kabir"], error: null },
         "child_leaving_notices.select": { data: [notice("n3", "kabir")], error: null },
         "student_admissions.select": { data: [adm("kabir", { admitted_on: "2027-01-05" })], error: null },
         "students.select": { data: [{ id: "kabir", full_name: "Kabir Singh", archived_at: null }], error: null },

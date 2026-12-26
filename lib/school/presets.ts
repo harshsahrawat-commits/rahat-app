@@ -1,6 +1,6 @@
 /**
  * The post titles and responsibilities every school starts with, for each of
- * Rahat's ten default kinds of account (the owner, 3 October 2026, #225;
+ * Rahat's twelve default kinds of account (the owner, 3 October 2026, #225;
  * docs/staff-kinds.md section 8). A school can rename, add or stop using any
  * of them; these are only where it starts.
  *
@@ -63,9 +63,12 @@ export const PRESET_POST_TITLES: readonly PresetPostTitle[] = [
   { kind: "library_lab", key: "laboratory_technical_assistant", name: "Laboratory Technical Assistant", usualLevels: null },
   { kind: "library_lab", key: "lab_attendant", name: "Lab Attendant", usualLevels: null },
   { kind: "transport", key: "transport_in_charge", name: "Transport In-charge", usualLevels: null },
-  { kind: "transport", key: "driver", name: "Driver", usualLevels: null },
-  { kind: "transport", key: "conductor", name: "Conductor", usualLevels: null },
-  { kind: "transport", key: "bus_attendant", name: "Bus Attendant", usualLevels: null },
+  // Two user types of their own, who open only their own bus (the owner, 22
+  // December 2026; docs/transport.md).
+  { kind: "driver", key: "driver", name: "Driver", usualLevels: null },
+  { kind: "marshal", key: "conductor", name: "Conductor", usualLevels: null },
+  { kind: "marshal", key: "bus_attendant", name: "Bus Attendant", usualLevels: null },
+  { kind: "marshal", key: "marshal", name: "Marshal", usualLevels: null },
   { kind: "support", key: "multi_tasking_staff", name: "Multi-Tasking Staff (Peon)", usualLevels: null },
   { kind: "support", key: "security_guard", name: "Security Guard", usualLevels: null },
   { kind: "support", key: "night_watchman", name: "Night Watchman", usualLevels: null },

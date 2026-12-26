@@ -25,6 +25,7 @@ describe("whoever looks after salaries hears of a correction made after the mont
         arrivedAt: "2026-12-31T06:00:00Z",
         href: "/dev-school/salaries/2026-12",
         action: "Open Salaries",
+        keptByClearAll: true,
       },
     ]);
   });

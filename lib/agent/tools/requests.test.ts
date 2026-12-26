@@ -241,6 +241,25 @@ describe("draft_reply", () => {
 });
 
 describe("my_messages and read_message", () => {
+  it("tell the admin that a parent's \"was at school\" a clerk has opened still waits for them (#953)", async () => {
+    const taken = summary({
+      askerKind: "family",
+      askerName: "Sunita Mehta",
+      askerStaffId: null,
+      askerStudentId: AARAV,
+      aboutStudentId: AARAV,
+      aboutOn: "2026-11-08",
+      neededBy: "2026-11-15",
+      title: "Aarav was present on 8 November",
+      recipient: { ...summary().recipient!, kind: "office", staffId: null, name: "The office", departmentId: "dept-office", claimedBy: ANIL },
+    });
+    const r = reads({ list: vi.fn(async () => [taken]), conversation: vi.fn(async () => ({ ...conversation(), request: taken })) });
+    const as = (name: string) => requestTools({ ...ctx, who: { admin: true, codes: [] } }, r).find((t) => t.name === name)!;
+    const listed = (await as("my_messages").run({ open: true }, undefined)).output as { conversations: { yourTurn?: boolean }[] };
+    expect(listed.conversations[0]?.yourTurn).toBe(true);
+    expect((await as("read_message").run({ id: REQ }, undefined)).output).toMatchObject({ yourTurn: true });
+  });
+
   it("lists the person's conversations with whom, the child, whose turn it is, and buttons to open them", async () => {
     const r = reads({ list: vi.fn(async () => [summary({ aboutStudentId: AARAV }), summary({ id: uid(21), state: "done", title: "Old one" })]) });
     const done = await tool("my_messages", r).run({ open: false }, undefined);

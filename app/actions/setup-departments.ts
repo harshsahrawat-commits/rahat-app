@@ -29,7 +29,7 @@ import { todayInIndia } from "@/app/[school]/admin/subjects/logic";
 import { recordEvent } from "@/lib/events";
 import type { AdminActor } from "@/lib/school/admin-action";
 import { dayInWords } from "@/lib/school/dates";
-import { DEPARTMENT_JOB_MAX, DEPARTMENT_NAME_MAX, DEPARTMENT_PURPOSE_MAX, departmentAccess, headshipOn, OFFICE_KEY } from "@/lib/school/departments";
+import { accessHasTick, DEPARTMENT_JOB_MAX, DEPARTMENT_NAME_MAX, DEPARTMENT_PURPOSE_MAX, departmentAccess, headshipOn, OFFICE_KEY } from "@/lib/school/departments";
 import { isUuid } from "@/lib/school/sessions";
 import { emptyDepartmentOf, setupErrorKind } from "@/lib/school/setup-errors";
 import type { SetupField, SetupResult } from "@/lib/school/setup-result";
@@ -541,14 +541,15 @@ export async function setDepartmentHead(slug: string, memberId: string, isHead: 
 }
 
 /**
- * Ticks or unticks the access a place in Finance or Medical carries (D5;
+ * Ticks or unticks the access a place in Finance, Medical or Transport carries (D5;
  * migration 20261122070000): unticked, the member still receives the
  * department's work, but being in it no longer lets them see every
  * employee's salary, or every child's health information (the owner, 20
  * November 2026: "Ms Kapoor joins Finance for fee receipts but should not
  * see salaries"). What their kind of account allows, and what the Staff page
  * gives or takes away, stays as it is. A department that carries no access
- * has nothing to untick.
+ * has nothing to untick, and nor has the Office, whose work comes with being in
+ * it (Harsh, 26 December 2026).
  */
 export async function setDepartmentAccess(slug: string, memberId: string, carries: boolean): Promise<SetupResult> {
   const gate = await gateAdmin(slug);
@@ -559,7 +560,9 @@ export async function setDepartmentAccess(slug: string, memberId: string, carrie
   const m = found.member;
   const department = await readDepartment(actor, m.departmentId);
   if (!department.ok) return department;
-  if (departmentAccess(department.department.builtInKey) === null) return { ok: false, error: E.noAccess };
+  const access = departmentAccess(department.department.builtInKey);
+  if (access === null) return { ok: false, error: E.noAccess };
+  if (!accessHasTick(access)) return { ok: false, error: E.officeNoTick(department.department.name) };
   const want = Boolean(carries);
   if (m.carriesAccess === want) return done();
 

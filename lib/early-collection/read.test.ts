@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { readChildCollect } from "./read";
+import { readChildCollect, readCollectionsToTellMe } from "./read";
 
 /**
  * The read behind early collection on a child's record (docs/early-collection.md),
@@ -59,5 +59,22 @@ describe("What Aarav's record lets each person do about collecting him early", (
     const { db, result } = read({}, { "rpc.child_collect_rule": { data: [], error: null } });
     expect(await result).toEqual({ data: null, error: null });
     expect(db.callsFor("early_collection_people")).toEqual([]);
+  });
+});
+
+describe("What Mrs Iyer is told of at the school in the address", () => {
+  it("as Class teacher at Dev School and at another school, she reads only Dev School's child, though the database answers both", async () => {
+    const OTHER_SCHOOL = id(11);
+    const row = (n: number, school: string, name: string) => ({
+      id: id(20 + n), school_id: school, student_id: id(30 + n), student_name: name,
+      collected_at: "2026-12-22T06:12:00Z", collector_name: "Ramesh Kumar", collector_relation: "grandfather", in_error_at: null,
+    });
+    const db = createMockSupabase({
+      user: { id: id(9) },
+      responses: { "rpc.early_collections_to_tell_me": { data: [row(1, SCHOOL, "Aarav Kumar"), row(2, OTHER_SCHOOL, "Kabir Singh")], error: null } },
+    });
+    const told = await readCollectionsToTellMe(db as never, SCHOOL, "2026-11-23T00:00:00+05:30");
+    expect(told.error).toBeNull();
+    expect(told.data?.map((c) => c.studentName)).toEqual(["Aarav Kumar"]);
   });
 });

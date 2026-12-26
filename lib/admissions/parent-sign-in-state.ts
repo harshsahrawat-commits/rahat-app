@@ -20,6 +20,7 @@
  * does not follow.
  */
 
+import { readTakenBackRecords } from "@/lib/admissions/entered-in-error";
 import { sectionLabel } from "@/lib/school/labels";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { createClient } from "@/lib/supabase/server";
@@ -189,4 +190,19 @@ export async function signInAccount(userId: string): Promise<SignInAccount | nul
 /** The email address a sign-in uses; null when it can't be read. */
 export async function signInAddress(userId: string): Promise<string | null> {
   return (await signInAccount(userId))?.email ?? null;
+}
+
+/**
+ * The record an application's admission was taken back from, while a parent
+ * with no other child at the school still signs in there: nothing else leads
+ * to it, and that is where the sign-in is taken away (#906). A sign-in covers
+ * all of a parent's children, so one who has another is never pointed at it.
+ */
+export async function readTakenBackSignIn(supabase: ServerSupabase, r: Parameters<typeof readTakenBackRecords>[1]): Promise<string | null> {
+  for (const childId of await readTakenBackRecords(supabase, r)) {
+    const signIns = (await readParentsOnRecord(supabase, r.schoolId, childId)).filter((p) => p.signsIn).map((p) => p.guardianId);
+    const others = await readOtherChildren(supabase, r.schoolId, signIns, childId);
+    if (signIns.some((g) => (others[g] ?? []).length === 0)) return childId;
+  }
+  return null;
 }

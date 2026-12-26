@@ -6,6 +6,7 @@ import {
   looksLikeTransferCertificate,
   readLeaverSigners,
   readLeaving,
+  recordedLeaving,
   transferCertificateFormats,
   transferCertificateSigners,
 } from "./leaving";
@@ -109,6 +110,41 @@ describe("who signs a leaver's transfer certificate", () => {
     // The Class teacher prepared it: they sign once, as Class teacher.
     const theirs = transferCertificateSigners({ me: "principal", iAmPrincipal: true, classTeacher: "ct", preparedBy: "ct", principal: "principal", staff });
     expect(theirs.rows.map((x) => x.userId)).toEqual(["ct", ""]);
+  });
+});
+
+describe("the leaving the office recorded, as a transfer certificate prints it (#749)", () => {
+  const row = (admitted_on: string, left_on: string | null, leaving_reason: string | null, inError = false) => ({
+    admitted_on,
+    left_on,
+    leaving_reason,
+    entered_in_error_at: inError ? "2026-09-21T10:00:00+05:30" : null,
+  });
+
+  it("gives Zoya's last day, 20 September 2026, and her reason once the office has recorded her leaving", () => {
+    expect(recordedLeaving([row("2019-04-01", "2026-09-20", "Family moving to Pune")])).toEqual({ leftOn: "2026-09-20", reason: "Family moving to Pune" });
+  });
+
+  it("gives nothing while the child holds an open admission: never left, or admitted again after leaving", () => {
+    expect(recordedLeaving([row("2019-04-01", null, null)])).toBeNull();
+    expect(recordedLeaving([row("2019-04-01", "2024-03-31", "Moved to Delhi"), row("2025-04-01", null, null)])).toBeNull();
+    // Someone who may not read the child's admissions reads none.
+    expect(recordedLeaving([])).toBeNull();
+  });
+
+  it("never counts a leaving entered in error, and takes the newest real one when a child left twice", () => {
+    // Aarav's leaving was a mistake, taken back; he is at the school on his real admission.
+    expect(recordedLeaving([row("2019-04-01", null, null), row("2026-09-01", "2026-09-02", "Entered in error", true)])).toBeNull();
+    // Only a mistaken admission, taken back: the child never left.
+    expect(recordedLeaving([row("2026-09-01", "2026-09-02", "Entered in error", true)])).toBeNull();
+    // Riya left in 2024, came back, and left again on 20 September 2026; a later mistaken record does not move her day.
+    expect(
+      recordedLeaving([
+        row("2019-04-01", "2024-03-31", "Moved to Delhi"),
+        row("2025-04-01", "2026-09-20", "Family moving to Pune"),
+        row("2026-10-01", "2026-10-02", "Entered in error", true),
+      ]),
+    ).toEqual({ leftOn: "2026-09-20", reason: "Family moving to Pune" });
   });
 });
 

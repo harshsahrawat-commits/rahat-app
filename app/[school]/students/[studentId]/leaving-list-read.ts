@@ -3,7 +3,8 @@
  * docs/leaving-plan.md, Part 4): what already depends on the child after
  * the day being typed in "Record leaving", by the database's own rules
  * (child_leaving_stands(), migration 20261201150000, for whoever records a
- * child leaving), with the group names the words need. The words are
+ * child leaving), with the group names, and whether each is a house, a club or
+ * a team, that the words need. The words are
  * lib/school/leaving-stands.ts. A failed read throws.
  */
 
@@ -21,10 +22,22 @@ export async function readChildLeavingStands(supabase: ServerSupabase, schoolId:
   const groupIds = [...new Set(rows.flatMap((r) => (r.group_id ? [r.group_id] : [])))];
   const groups = groupIds.length > 0 ? await readGroupLabels(supabase, schoolId, groupIds) : null;
   const group = (id: string | null) => (id && groups?.labels.get(id)) || "a group";
+  // A house, club or team comes with its name; what it is comes from its own row.
+  const studentGroupIds = rows.flatMap((r) => (r.item === "student_group" ? [r.ref] : []));
+  const studentGroups =
+    studentGroupIds.length > 0
+      ? (readData(await supabase.from("student_groups").select("id, kind").eq("school_id", schoolId).in("id", studentGroupIds)) ?? [])
+      : [];
+  const kindOf = new Map(studentGroups.map((g) => [g.id, g.kind]));
   return rows.flatMap((r): ChildStandItem[] => {
     switch (r.item) {
       case "group":
         return [{ kind: "group", group: group(r.group_id) }];
+      case "student_group": {
+        const of = kindOf.get(r.ref);
+        // A kind this page does not know yet is left out, as an unknown item is.
+        return of === "house" || of === "club" || of === "team" ? [{ kind: "studentGroup", name: r.title ?? "A group", of }] : [];
+      }
       case "test":
         return [{ kind: "test", title: r.title, group: group(r.group_id), on: r.on_day }];
       case "notice":

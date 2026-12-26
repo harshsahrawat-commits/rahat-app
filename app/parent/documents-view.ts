@@ -38,9 +38,9 @@ export function correctionLine(doc: ChildDocumentRow): string | null {
 const indiaDay = (iso: string) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
 
-/** "DPS/CF/2026-27/0004 · Signed 12 Nov 2026", the day in India. */
+/** "DPS/CF/2026-27/0004 · Signed 12 Nov 2026", or "Signed on paper" for a slip the school recorded, the day in India. */
 export function signedLine(copy: SignedCopyRow): string {
-  return FAMILY_SIGNING_SCREEN_WORDS.signedLine(copy.number, formatDate(indiaDay(copy.completedAt)));
+  return (copy.paper ? FAMILY_SIGNING_SCREEN_WORDS.paperLine : FAMILY_SIGNING_SCREEN_WORDS.signedLine)(copy.number, formatDate(indiaDay(copy.completedAt)));
 }
 
 /** "Answer: I give consent", or both answers of a two-signature form in order; null when none is known. */

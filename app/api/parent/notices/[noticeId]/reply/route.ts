@@ -3,6 +3,7 @@ import { resolveApiSession } from "@/lib/supabase/api-session";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { REPLY_LIMIT } from "@/lib/notices/compose";
 import { PARENT_NOTICE_COPY } from "@/lib/notices/parent-items";
+import { CLOSE_WORDS } from "@/lib/notices/closing";
 
 export const runtime = "nodejs";
 
@@ -11,11 +12,15 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 10 });
 
 const NOT_YOURS = "That notice wasn't sent to your family.";
 
-/** The database's refusals of a reply (reply_to_notice(), migration 20261029180000), in words. */
+/**
+ * The database's refusals of a reply (reply_to_notice(), migration
+ * 20261029180000; a notice its sender closed, 20261223050000), in words.
+ */
 const REFUSALS: Record<string, string> = {
   notice_reply_closed: "Replies to this notice have closed.",
   notice_already_replied: "Your family has already replied.",
   notice_withdrawn: "This notice was withdrawn.",
+  notice_closed: CLOSE_WORDS.errors.familyClosed,
   notice_asks_no_reply: "This notice doesn't ask for a reply.",
   notice_reply_length: PARENT_NOTICE_COPY.page.tooLong,
 };

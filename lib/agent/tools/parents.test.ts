@@ -48,6 +48,8 @@ const notice = (over: Partial<FamilyNotice> = {}): FamilyNotice => ({
   level: "waiting",
   withdrawnAt: null,
   withdrawnByName: null,
+  closedAt: null,
+  closedByName: null,
   children: [{ id: AARAV.id, name: AARAV.name }],
   doneAt: null,
   asksReply: false,
@@ -370,13 +372,13 @@ describe("child_leave", () => {
 });
 
 describe("child_remarks, child_documents and child_details", () => {
-  it("reads the remarks by meeting, the child as a whole first", async () => {
+  it("reads the remarks by meeting, the child as a whole first, each with the day it was written (audit F-267)", async () => {
     const r = reads({
-      remarks: vi.fn(async () => [{ sharedAt: "2026-10-31T09:00:00Z", remarks: [{ remarkId: "r1", writtenBy: "Mrs Sunita Sharma", subject: null, body: "Aarav is attentive." }, { remarkId: "r2", writtenBy: "Mr Rao", subject: "Mathematics", body: "Good with fractions." }] }]),
+      remarks: vi.fn(async () => [{ sharedAt: "2026-10-31T09:00:00Z", remarks: [{ remarkId: "r1", writtenBy: "Mrs Sunita Sharma", subject: null, body: "Aarav is attentive.", writtenAt: "2026-10-20T05:30:00Z" }, { remarkId: "r2", writtenBy: "Mr Rao", subject: "Mathematics", body: "Good with fractions.", writtenAt: "2026-10-22T05:30:00Z" }] }]),
     });
     const out = await run(tool("child_remarks", r), { child: null });
     expect(out.output).toMatchObject({
-      meetings: [{ sharedOn: "Saturday, 31 October 2026", remarks: [{ about: "Aarav Mehta as a whole", by: "Mrs Sunita Sharma" }, { about: "Mathematics", by: "Mr Rao" }] }],
+      meetings: [{ sharedOn: "Saturday, 31 October 2026", remarks: [{ about: "Aarav Mehta as a whole", by: "Mrs Sunita Sharma", writtenOn: "Tuesday, 20 October 2026" }, { about: "Mathematics", by: "Mr Rao", writtenOn: "Thursday, 22 October 2026" }] }],
     });
     expect(JSON.stringify((await run(tool("child_remarks"), { child: null })).output)).toContain("No remarks about Aarav Mehta have been shared yet");
   });
@@ -426,6 +428,17 @@ describe("family_notices", () => {
     expect(noticeState(notice({ withdrawnAt: "2026-11-03T08:00:00Z", withdrawnByName: "Arjun Rao", body: null }), "2026-11-04").state).toBe(
       "Withdrawn by Arjun Rao on Tuesday, 3 November 2026; its text is no longer shown",
     );
+    // Closed by its sender after its deadline (decision 11, should-have a46): waits for nothing, and what the family did still shows.
+    expect(noticeState(notice({ closedAt: "2026-11-07T05:00:00Z", closedByName: "Mrs Rao" }), "2026-11-08")).toEqual({
+      state: "Closed by Mrs Rao on Saturday, 7 November 2026; it no longer needs anything from your family",
+      waitsFor: null,
+    });
+    expect(noticeState(notice({ closedAt: "2026-11-07T05:00:00Z", closedByName: "Mrs Rao", doneAt: "2026-11-05T08:00:00Z" }), "2026-11-08").state).toBe(
+      "Done on Thursday, 5 November 2026",
+    );
+    expect(
+      noticeState(notice({ asksReply: true, repliesCloseOn: "2026-11-09", closedAt: "2026-11-07T05:00:00Z", closedByName: null }), "2026-11-08"),
+    ).toEqual({ state: "Closed by Mrs Sunita Sharma on Saturday, 7 November 2026; it no longer needs anything from your family", waitsFor: null });
     // A state waiting on the family says it in plain words; only theirPress names the button (#730).
     for (const n of [notice(), notice({ dueOn: null }), notice({ dueOn: null, cleared: true }), notice({ asksReply: true, repliesCloseOn: "2026-11-07" })]) {
       expect(noticeState(n, "2026-11-04").state).not.toMatch(/\b(Done|I know)\b/);

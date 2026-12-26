@@ -5,6 +5,8 @@
 // settings Rahat itself uses (lib/speech/microphone.json) at 16 kHz, and sends
 // each line to the local server as a WAV file. Nothing leaves the Mac here;
 // the recordings go to Sarvam only when the trial runs (npm run speech:trial).
+// SPEECH_TRIAL_SHEET picks the sheet (1, the first; 2, the fresh test's 40
+// new children) and SPEECH_RECORD_PARTS the parts a reader is shown.
 
 /** Where a speaker may say they grew up, so the report can show names right by region. */
 export const REGIONS = ["North", "South", "East", "West", "Northeast", "Central", "Outside India"];
@@ -14,6 +16,53 @@ export const SAMPLE_RATE = 16000;
 
 /** The largest recording the server accepts: about ten minutes at 16 kHz. */
 export const MAX_WAV_BYTES = 20 * 1024 * 1024;
+
+/**
+ * The sheets a reader can record, each with the folder on the Desktop its
+ * recordings go in. lib/speech/trial.ts names the same sheets and folders
+ * (TRIAL_SHEETS), so the trial plays back what was recorded; a test holds
+ * the two together.
+ */
+export const SHEETS = {
+  "1": { file: "lib/speech/trial/scripts.json", folder: "Rahat-voice-trial" },
+  "2": { file: "lib/speech/trial/scripts-2.json", folder: "Rahat-voice-trial-2" },
+};
+
+/** The sheet SPEECH_TRIAL_SHEET names, with its number: the first when it is not set. */
+export function sheetChosen(value) {
+  const key = value === undefined || value === "" ? "1" : String(value).trim();
+  if (!Object.hasOwn(SHEETS, key)) throw new Error(`SPEECH_TRIAL_SHEET must be 1 or 2, not "${value}".`);
+  return { number: key, ...SHEETS[key] };
+}
+
+/**
+ * Why a speaker's folder cannot take this sheet's recordings, or null when it
+ * can. Both sheets use the same line ids, so a folder of one sheet's
+ * recordings must never get the other's; a folder whose file names no sheet
+ * was recorded before the sheet was written down, on the first.
+ */
+export function otherSheet(about, sheet) {
+  const theirs = about.sheet ?? "1";
+  return theirs === sheet.number ? null : `"${about.label}" from ${about.region} read sheet ${theirs} into this folder, and this page records sheet ${sheet.number}. Start the page with SPEECH_TRIAL_SHEET=${theirs}, or point SPEECH_TRIAL_DIR at sheet ${sheet.number}'s own folder.`;
+}
+
+/**
+ * The sheet cut to the parts SPEECH_RECORD_PARTS names ("marks,hard"), in
+ * the sheet's own order, so a reader of the fresh test reads only the mark
+ * lists and the hard cases. Unset, the whole sheet. A part the sheet has
+ * not is refused rather than skipped, so a typo never leaves a reader with
+ * nothing to read.
+ */
+export function onlyParts(scripts, value) {
+  if (value === undefined || value.trim() === "") return scripts;
+  const has = Object.keys(scripts.parts);
+  const wanted = value.split(",").map((p) => p.trim()).filter(Boolean);
+  if (wanted.length === 0) throw new Error(`SPEECH_RECORD_PARTS names no part; this sheet has ${has.join(", ")}.`);
+  const missing = wanted.filter((p) => !has.includes(p));
+  if (missing.length > 0) throw new Error(`SPEECH_RECORD_PARTS names ${missing.join(", ")}, which this sheet has not; it has ${has.join(", ")}.`);
+  const parts = Object.fromEntries(has.filter((p) => wanted.includes(p)).map((p) => [p, scripts.parts[p]]));
+  return { ...scripts, parts, lines: scripts.lines.filter((l) => wanted.includes(l.part)) };
+}
 
 /**
  * The folder a speaker's recordings go in, from the label they typed and
@@ -149,7 +198,7 @@ export function pageHtml({ scripts, microphone, folder }) {
 
   <section id="start" class="card">
     <p>Thank you for reading. One line shows at a time: read it the way a teacher would, then press <b>Next</b>. Press <b>Redo</b> only after a big stumble; small "umm"s are good.</p>
-    <p>Your reading is saved on this Mac only, in <code>${escapeHtml(folder)}</code>, and is sent to Sarvam, the speech service Rahat uses, for this test only.</p>
+    <p>This page records your voice reading each line, keeps the recordings on this Mac in <code>${escapeHtml(folder)}</code>, sends them to Sarvam, the speech service Rahat uses, only to be written down for this test, and they can be deleted whenever you ask.</p>
     <div class="row" style="margin-top: 24px; align-items: flex-end;">
       <div><label for="who">A short label (a first name is fine)</label><input id="who" autocomplete="off"></div>
       <div><label for="region">Where you grew up</label><select id="region"><option value="">Choose…</option></select></div>

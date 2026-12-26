@@ -1,10 +1,11 @@
 "use server";
 
 /**
- * Online payments (docs/fees.md, part 7): whoever keeps fees sets whether
+ * Online payments (docs/fees.md, part 7): the admin alone sets whether
  * families may pay the school directly from Rahat, by UPI (the UPI ID, name
  * and any merchant code from the school's own QR) or by bank transfer (the
- * account), through fees_set_pay_ways(), which holds every rule. It
+ * account), through fees_set_pay_ways(), which holds every rule, refuses
+ * anyone else (Harsh, 22 December 2026) and keeps each change. It
  * answers the form with the refusal in words (lib/fees/words.ts,
  * FEES_WAYS_ERRORS) or that it saved. The school comes from the address
  * (#34), and the person is re-read from their sign-in (staffForAction).
@@ -25,7 +26,7 @@ export type PayWaysAnswer = { error: string | null; saved: boolean };
 /**
  * Sets which ways families may pay, and the school's UPI and bank details.
  * It answers the form rather than reloading the page, so a refused field
- * leaves everything Accounts typed or read from the QR where it was.
+ * leaves everything the admin typed or read from the QR where it was.
  */
 export async function saveFeePayWays(slug: string, _before: PayWaysAnswer, form: FormData): Promise<PayWaysAnswer> {
   const error = await saveWays(slug, form);

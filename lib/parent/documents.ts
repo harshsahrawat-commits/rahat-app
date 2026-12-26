@@ -56,6 +56,20 @@ export type SignedCopyRow = {
   completedAt: string;
   /** Each signature's answer, in order: "consent" or "no_consent". */
   answers: string[];
+  /**
+   * Set for a slip the family signed in ink that the school recorded (a80,
+   * migration 20261223060000): the id is the record's, the time is when it
+   * was recorded, and the download is the slip's photo.
+   */
+  paper?: true;
+  /** On a slip signed in ink: whether the person may mark it recorded beside the wrong child (whoever recorded it, or the admin). */
+  canMarkMistake?: true;
+  /**
+   * On a slip signed in ink: a newer slip not marked a mistake stands for the
+   * family's answer instead. Only whoever may mark it a mistake is shown one,
+   * so a wrong child's slip recorded before the right one can be marked.
+   */
+  replaced?: true;
 };
 
 export type ChildDocuments = {

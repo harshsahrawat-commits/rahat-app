@@ -96,6 +96,7 @@ const TC_ROWS = [
   "Games played or extra-curricular activities in which the pupil usually took part",
   "General conduct",
   "Date of application for the certificate",
+  "Date on which the pupil's name was struck off the rolls of the school",
   "Date of issue of the certificate",
   "Reason for leaving the school",
   "Any other remarks",
@@ -182,8 +183,9 @@ export const DOCUMENT_FIXTURES: DocumentFixture[] = [
     kind: "certificate",
     as: "photo",
     expect: {
-      records: ["child.name", "child.father", "child.joined", "card.number", "card.today", "card.principal"],
-      leftForAdmin: ["31-03-2026", "Class X", "conduct"],
+      // "was a student of this school from ... to ...": the first day is the admission, the last the day the office recorded the leaving (#749).
+      records: ["child.name", "child.father", "child.joined", "child.left_on", "card.number", "card.today", "card.principal"],
+      leftForAdmin: ["Class X", "conduct"],
       neverCopied: ["Ishaan", "Rakesh", "01-04-2016", "31-03-2026", "SNS/CC/2026/014", "Very Good", "Harpreet"],
       needs: { child: true, term: false },
     },
@@ -191,12 +193,13 @@ export const DOCUMENT_FIXTURES: DocumentFixture[] = [
   },
   {
     slug: "transfer-certificate-word",
-    about: "Kaveri Valley International School, transfer certificate of 23 numbered items in the shape CBSE schools use, blank, as a Word file",
+    about: "Kaveri Valley International School, transfer certificate of 24 numbered items in the shape CBSE schools use, blank, as a Word file",
     kind: "certificate",
     as: "word",
     expect: {
-      records: ["child.name", "child.mother", "child.father", "child.joined", "child.date_of_birth", "child.class", "attendance.school_days", "attendance.present", "card.date", "card.number", "child.admission_no"],
-      leftForAdmin: ["Nationality", "Scheduled Caste", "examination last taken", "failed", "promotion", "school dues", "fee concession", "NCC", "Games", "General conduct", "Date of application", "Reason for leaving", "Any other remarks"],
+      // The day struck off the rolls and the reason for leaving are the records the office keeps when it records the leaving (#749).
+      records: ["child.name", "child.mother", "child.father", "child.joined", "child.date_of_birth", "child.class", "attendance.school_days", "attendance.present", "card.date", "card.number", "child.admission_no", "child.left_on", "child.leaving_reason"],
+      leftForAdmin: ["Nationality", "Scheduled Caste", "examination last taken", "failed", "promotion", "school dues", "fee concession", "NCC", "Games", "General conduct", "Date of application", "Any other remarks"],
       neverCopied: [],
       needs: { child: true, term: true },
     },

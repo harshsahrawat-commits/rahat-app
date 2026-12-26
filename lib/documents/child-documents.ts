@@ -19,7 +19,10 @@
  * decision 9): each finished signed copy the person may read
  * (child_signed_copies(), migration 20261111060000, which asks
  * signed_copy_readable() of each), with the family's answers, to download
- * from /api/signed/<copy>/pdf.
+ * from /api/signed/<copy>/pdf, and each slip the family signed in ink that
+ * the school recorded (child_forms_signed_on_paper(), a80, migration
+ * 20261223060000), the newest for each notice, its photo from
+ * /api/paper/<record>.
  *
  * And the files the child's family uploaded in answer to notices (S6), "from
  * the family", each family's newest upload to each notice
@@ -31,6 +34,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
 import { toSignedCopies, type SignedCopyRow } from "@/lib/parent/documents";
+import { toPaperForms, withPaperForms } from "@/lib/documents/signing/paper-forms";
 import { correctionsTogether } from "./corrections";
 import { readChildFamilyFiles, type ChildFamilyFile } from "./signing/family-file-reads";
 import { namesFor } from "./reads";
@@ -66,7 +70,7 @@ export type ChildDocuments = {
    * to the family, and a certificate made.
    */
   kinds: string[];
-  /** The family's finished signed copies the person may read, newest first. */
+  /** The family's finished signed copies and slips signed on paper the person may read, newest first. */
   signed: SignedCopyRow[];
   /** The files the family uploaded in answer to notices, newest first. */
   family: ChildFamilyFile[];
@@ -77,7 +81,7 @@ export async function readChildDocuments(
   db: Db,
   r: { schoolId: string; studentId: string; userId: string },
 ): Promise<ChildDocuments> {
-  const [issued, may, kindsMay, reportCardsMay, signedCopies, family] = await Promise.all([
+  const [issued, may, kindsMay, reportCardsMay, signedCopies, family, papers] = await Promise.all([
     db
       .from("issued_documents")
       .select("id, kind, number, title, issued_on, issued_by, family_visible_from, source_document_id, replaces_id")
@@ -92,11 +96,12 @@ export async function readChildDocuments(
     db.rpc("documents_may_issue_kind", { s: r.schoolId, p_student: r.studentId, p_kind: "report_card", p_about_staff: false }),
     db.rpc("child_signed_copies", { p_student: r.studentId }),
     readChildFamilyFiles(db, r.studentId),
+    db.rpc("child_forms_signed_on_paper", { p_student: r.studentId }),
   ]);
   const rows = readData(issued) ?? [];
   const mayIssue = readData(may) === true;
   const kinds = [...(readData(reportCardsMay) === true ? ["report_card"] : []), ...((readData(kindsMay) as string[] | null) ?? [])];
-  const signed = toSignedCopies(readData(signedCopies) ?? []);
+  const signed = withPaperForms(toSignedCopies(readData(signedCopies) ?? []), toPaperForms(readData(papers) ?? []));
   if (rows.length === 0) return { documents: [], mayIssue, kinds, signed, family };
 
   const names = await namesFor(db, r.schoolId, rows.map((x) => x.issued_by));
