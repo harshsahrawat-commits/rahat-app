@@ -31,6 +31,9 @@ function actor(responses: MockResponses) {
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
+  // The plan by the school's rules; Rahat's own is ./rahat-plan-read.test.ts.
+  vi.stubEnv("LONG_LEAVE_PLAN", "off");
+  return () => vi.unstubAllEnvs();
 });
 
 describe("the long leaves the person sees a plan for", () => {
@@ -92,6 +95,20 @@ describe("the long leaves the person sees a plan for", () => {
     const absences = (a.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("staff_absences");
     expect(absences).toContainEqual(expect.objectContaining({ method: "eq", args: ["source", "leave"] }));
     expect(absences).toContainEqual(expect.objectContaining({ method: "is", args: ["withdrawn_at", null] }));
+  });
+
+  it("a long sickness that begins the day a leave was applied for: the page is on the leave applied for, still waiting, as the database has it", async () => {
+    const a = actor({
+      "rpc.staff_i_approve_leave": { data: ["sharma"] },
+      "staff.select": { data: [{ id: "sharma", full_name: "Asha Sharma", left_on: null }] },
+      "staff_leaves.select": {
+        data: [
+          { staff_id: "sharma", starts_on: "2026-12-01", ends_on: "2026-12-31", back_on: null, state: "approved", source: "emergency" },
+          { staff_id: "sharma", starts_on: "2026-12-01", ends_on: "2027-03-31", back_on: null, state: "applied", source: "applied" },
+        ],
+      },
+    });
+    expect(await readLongLeavesIPlan(a, TODAY)).toEqual([{ staffId: "sharma", name: "Asha Sharma", startsOn: "2026-12-01", endsOn: "2027-03-31", waiting: true, arranges: false }]);
   });
 
   it("whoever arranges cover keeps a leave once Apply handed over her classes in their Sections, though none of her lessons then runs", async () => {
@@ -254,7 +271,7 @@ describe("the plan for one long leave", () => {
       { id: "office", full_name: "Office", email: null, role: "admin", left_on: null },
     ]),
     "responsibility_assignments.select": (chain) =>
-      once(arg(chain, "eq", "code")?.[1] === "class_teacher" ? [{ staff_id: "sharma", section_id: "s3a" }] : [])(chain),
+      once(arg(chain, "eq", "code")?.[1] === "class_teacher" ? [{ staff_id: "sharma", section_id: "s3a", valid_from: "2026-04-01", valid_to: null }] : [])(chain),
     "rpc.staff_on_leave": { data: [{ staff_id: "nair", full_name: "Ravi Nair", starts_on: "2026-11-20", ends_on: "2027-01-10", half: false }] },
     "substitutions.select": once([]),
     "school_settings.select": { data: [] },
@@ -311,6 +328,7 @@ describe("the plan for one long leave", () => {
         classTeacher: [{ sectionId: "s3a", label: "3-A", standIn: { staffId: "verma", name: "Amit Verma", periodsAWeek: 2 } }],
         periodsLeft: 0,
       },
+      partlyFree: [],
       groupWords: { g3a: { subject: "English", sections: "3-A" } },
       groupSections: { g3a: ["s3a"] },
       rules: { maxADay: 2, principal: "never", order: "knows_the_class" },

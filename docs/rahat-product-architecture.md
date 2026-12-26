@@ -451,8 +451,9 @@ year planner on School set-up's Calendar page, which code checks and the admin r
 any is saved ([action](../app/actions/setup-calendar.ts#L295)); and, on School set-up's
 Documents pages, the school's own report card or another of its documents rebuilt as a draft
 layout, and its letterhead read, each checked by the admin before use
-([actions](../app/actions/setup-examples.ts#L186); [documents](documents.md)). After a member
-of staff saves a note, TypeSafe's JEV is asked once whether it holds a dated promise of the
+([actions](../app/actions/setup-examples.ts#L186); [documents](documents.md)); and the plan
+for a teacher's long leave, which the person who arranges substitutions applies or not
+([leave](leave.md#the-plan-for-a-long-leave)). After a member of staff saves a note, TypeSafe's JEV is asked once whether it holds a dated promise of the
 writer's, while code reads the dates ([memory](memory.md), section 4); and as a notice is
 sent, JEV answers four questions about its words, from which code sets how urgent it is
 (section 7). The agent is [the Rahat bar](rahat-bar.md), for staff and parents, on Rahat's

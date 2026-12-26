@@ -177,7 +177,7 @@ export const LEAVE_COPY = {
     heading: (name: string) => `Plan for ${name}'s leave`,
     waiting: "Waiting for a decision. The plan is for if it is approved.",
     intro:
-      "Rahat's suggestion by the school's rules, for the weeks they are away: who takes each of their classes, who stands in as Class teacher, and what is left for a temporary teacher. It only suggests. Nothing changes until someone acts on it, and substitution for each day is still confirmed on the Substitution page, up to 14 days ahead.",
+      "Rahat's suggestion by the school's rules, for the weeks they are away: who takes each of their classes, who stands in as Class teacher, and which periods nobody is free for. It only suggests. Nothing changes until someone acts on it, and substitution for each day is still confirmed on the Substitution page, up to 14 days ahead.",
     rules: (maxADay: number, principal: "never" | "last", order: "knows_the_class" | "fewest_covers") =>
       `Each class goes to someone free in all its periods who already teaches its subject or its Section: ${
         order === "knows_the_class"
@@ -187,6 +187,45 @@ export const LEAVE_COPY = {
     underway: (day: string) => `Their leave has begun, so the plan is for the rest of it, from ${day}, by the timetable then.`,
     pastSession: (session: string, day: string) =>
       `Their leave runs past the end of ${session} on ${day}. This plan is made from ${session}'s timetable; the next session's needs its own look once its timetable is in Rahat.`,
+    /** Rahat's own plan, written by its model (./rahat-plan-read.ts). */
+    rahat: {
+      heading: "Rahat's plan",
+      intro:
+        "Rahat's suggestion for the weeks they are away, from their classes, their other responsibilities, and the exams, tests and events coming up. It only suggests. Nothing changes until someone acts on it, and substitution for each day is still confirmed on the Substitution page, up to 14 days ahead.",
+      written: (day: string) => `Written on ${day}.`,
+      writing: "Rahat is writing its plan. It usually takes less than a minute. Until then, this is the plan by the school's rules.",
+      failed: "Rahat couldn't write its plan just now, so this is the plan by the school's rules.",
+      byRules: "Until it is written again, this is the plan by the school's rules.",
+      noMoreToday: "Rahat has written this plan as often as it may today. It can write it again tomorrow.",
+      /** Worked out by the code beside Rahat's summary, which may say that nobody is free. */
+      partlyFree: (classes: string) => `For ${classes}, nobody is free for every period, but colleagues are free for some. The school decides who takes them.`,
+      again: "Write again",
+      changed: (what: string) => `Rahat's plan can't be used any more: ${what} changed after it was written.`,
+      since: (what: string) => `Since this plan was written, ${what} changed. Who takes each class still holds.`,
+      what: {
+        handed: "what was handed over",
+        dates: "the dates of the leave",
+        timetable: "the timetable",
+        booked: "the substitutions arranged",
+        leave: "a colleague's leave",
+        rules: "the school's substitution rules",
+        duties: "their other responsibilities",
+        events: "the exams, tests or events",
+      },
+      papers: {
+        heading: "Exams and tests",
+        note: "Only a suggestion: it gives nobody access to marks or papers.",
+        line: (label: string, who: string | null) => (who ? `${label}: ${who} sets and marks` : `${label}: nobody to set and mark`),
+        hasTheClass: "Has the class during the leave.",
+        marksDue: (day: string) => `marks due ${day}`,
+      },
+      events: { heading: "Meetings and events", nobody: "Nothing to hand over" },
+      duties: {
+        heading: "Other responsibilities",
+        note: "Only a suggestion: applying the plan moves none of these. The admin gives them in School set-up.",
+        nobody: "Nobody needed",
+      },
+    },
     classes: {
       heading: "Their classes",
       none: "They teach no lessons during their leave.",
@@ -200,18 +239,22 @@ export const LEAVE_COPY = {
         section: (sections: string) => `Already teaches in ${sections}`,
       },
       nobody: "Nobody",
-      nobodyWhy: "Nobody who teaches its subject or its Section is free in all its periods: work for a temporary teacher.",
+      partlyFreeWhy: (n: number) => `Nobody is free for all ${n} periods, but colleagues are free for some of them. The school decides who takes them.`,
+      nobodyWhy: "Nobody who teaches its subject or its Section is free in all its periods. The school decides who takes it.",
     },
     classTeacher: {
       heading: "Class teacher",
       standIn: (section: string, name: string) => `${section}: ${name} stands in`,
       why: (n: number) => `Teaches it ${n} ${n === 1 ? "period" : "periods"} a week, and is Class teacher of no other Section.`,
       nobody: (section: string) => `${section}: nobody who teaches it is free of a Section of their own.`,
+      /** By Rahat's own plan, whose reason follows. */
+      nobodyStands: (section: string) => `${section}: nobody stands in`,
     },
     left: {
-      heading: "Left for a temporary teacher",
-      periods: (n: number) => `${n} ${n === 1 ? "period" : "periods"} a week`,
-      none: "Nothing: every class has someone.",
+      heading: "Nobody free",
+      periods: (n: number) => `${n} ${n === 1 ? "period" : "periods"} a week. The school decides who takes ${n === 1 ? "it" : "them"}.`,
+      partly: "Colleagues are free for some of these periods, but nobody for all the periods of a class.",
+      none: "Every class has someone.",
     },
     nothing: "They teach no lessons during their leave and are Class teacher of no Section, so there is nothing to plan.",
     notYours: {
@@ -305,6 +348,9 @@ export const LEAVE_COPY = {
     planNotYours: "You don't arrange substitutions for this person's classes, so you can't apply their plan. Reload the page.",
     planChanged: "The plan changed since you opened it. Reload the page to see it as it is now, then apply it.",
     planNothing: "There is nothing here for you to apply.",
+    planNotSeen: "This isn't a plan you see any more. Reload the page.",
+    planWriting: "Rahat is writing this plan already, or has written it as often as it may today. Reload the page in a minute.",
+    planNotWritten: "Rahat couldn't write it just now. The plan below is as it was.",
     planNotLong: "This leave is shorter than the school's long leave, so it has no plan.",
     planOver: "Their leave ends today, so there is nothing left to hand over.",
     planApplied: "Some of this is already applied. Reload the page to see it.",

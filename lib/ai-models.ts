@@ -226,6 +226,28 @@ export const LETTERHEAD_EFFORT = "medium";
 export const LETTERHEAD_CANDIDATES = ["claude-haiku-5-5", DEFAULT_MODEL, "claude-opus-5-5"] as const;
 
 /**
+ * The model that writes Rahat's plan for a long leave
+ * (lib/leave/rahat-plan-writer.ts; the owner's answer F-279 of 5 December
+ * 2026): one call for each plan, read by whoever approves the leave and
+ * whoever arranges substitutions. The owner chose Opus 5.5 on 22 December
+ * 2026 from the results on the made-up schools (`npm run leave-plan:bank`):
+ * on the harder leaves it got every line right, where Sonnet 5.5 missed three
+ * of 32 and once gave no plan, for about the same cost. It is
+ * switched on; LONG_LEAVE_PLAN=off stops it (lib/feature-flags.ts).
+ */
+export const LONG_LEAVE_PLAN_MODEL: string = "claude-opus-5-5";
+
+/** Sent with LONG_LEAVE_PLAN_MODEL, as above. */
+export const LONG_LEAVE_PLAN_EFFORT = "medium";
+
+/** What the test compares, beside the plan by rules. */
+export const LONG_LEAVE_PLAN_CANDIDATES = [
+  { model: DEFAULT_MODEL, effort: "medium" },
+  { model: "claude-opus-5-5", effort: "low" },
+  { model: "claude-opus-5-5", effort: "medium" },
+] as const;
+
+/**
  * The model that sorts a leaving member of staff's working files to the
  * parts of her work (lib/leaving/file-sort.ts; docs/leaving-plan.md, Part
  * 11): for each file, the part it mainly serves and any passage another
