@@ -18438,6 +18438,21 @@ export type Database = {
           loan_id: string
         }[]
       }
+      library_give_new_copy: {
+        Args: {
+          p_author: string | null
+          p_due?: string
+          p_on?: string
+          p_school: string
+          p_staff: string | null
+          p_student: string | null
+          p_title: string
+        }
+        Returns: {
+          due_on: string
+          loan_id: string
+        }[]
+      }
       library_issue: {
         Args: {
           p_copy: string

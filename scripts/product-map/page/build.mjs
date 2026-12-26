@@ -145,6 +145,7 @@ const SHORT = {
   "/[school]/fees": "Fees",
   "/[school]/fees/not-paid": "Fees not paid",
   "/[school]/fees/to-confirm": "Payments to confirm",
+  "/[school]/library": "Library",
   "/[school]/fees/ways": "Online payments",
   "/[school]/fees/children/[studentId]": "A child's fees",
   "/[school]/fees/plan": "Fee plan",

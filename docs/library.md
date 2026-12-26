@@ -72,6 +72,21 @@ admissions, for the Classes they were given) and, for staff, the admin. Everyone
 
 This part keeps the days a book was late; what they cost is part 3. Rahat counts no price of a lost book.
 
+## Part 2: the Library page (20261226180000)
+
+| Piece | What it does |
+|---|---|
+| Library in the side menu | A row after Fees, for whoever keeps the library and the admin while the module is on (`schools_i_keep_library()`, `app/[school]/menu-reach.ts`). The migration adds `/library` to the menu's places, so it is never suggested as a Quick link. |
+| The Library department | Being in it carries `library.manage`, as Finance carries salaries, unless the admin unticks it for that person (`department_access_code()`; [departments](departments.md)). |
+| Library (`app/[school]/library/page.tsx`) | One Find box for a child, a member of staff or a book. A person's card shows the books they have with each due day and how many were ever late, each with Return, Renew until a chosen day, the earlier day it came back, and Lost; then Give a book: by its number, typed or scanned, or by its title and author when it is not in the list, with the return date (the school's own days, or another day). A title already on the shelf is asked about once: which copy, or New copy, which adds one more and never takes one already in the list (`library_give_new_copy()`). A number typed in Find also finds the books whose title holds it, after the copy with that number. A book's card shows who has it. On the right the books that are out: Late first, or All. |
+
+The page is only for whoever keeps the library (`libraryForPage()`,
+`lib/library/reads.ts`). Due days and late days come from `library_out()` and
+are never worked out on the page; it only proposes a return date. Each save (`app/actions/library.ts`) checks
+that the copy or loan is this school's, calls the function in the table above,
+and comes back with what happened or the refusal in words
+(`lib/library/words.ts`).
+
 ## Part 3: the late fee (20261224220000)
 
 Each school's own (the owner, 22 December 2026): none, an amount a day with or
@@ -100,8 +115,8 @@ still borrow: Rahat shows it and refuses nothing.
 
 ## Not built yet
 
-- Part 2: the Library department carrying the access, Library in the side menu, and
-  every page, the line in the list before a last day included.
+- Pages for the books, the sheet and the loan rules, and the line in the list
+  before a last day.
 - The late fee's screens: the school's own amount on Loan rules, a late fee on the
   child looked up, Waive and Paid, and its line for the family.
 - The photo that fills in a book's title and author.
