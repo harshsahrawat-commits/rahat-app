@@ -81,9 +81,37 @@ export async function readSalaryMonths(actor: Actor, thisMonth: string): Promise
   );
 }
 
+/** Who an admin account handed on since was in a month: the person before's name and sign-in address. */
+export type HeldThen = { name: string; email: string | null };
+
+/**
+ * The name and address an admin account handed on since carried in a month (pay_names_in_month(), 20261223150000):
+ * the hand-over puts Kavita's on the account's staff row, so without it Anita's own months would read as Kavita's.
+ * Empty for most schools.
+ */
+export async function namesInMonth(db: Actor["supabase"], schoolId: string, month: string): Promise<Map<string, HeldThen>> {
+  const rows = readData(await db.rpc("pay_names_in_month", { p_school: schoolId, p_month: month })) ?? [];
+  return new Map(rows.filter((r) => r.name).map((r) => [r.staff_id, { name: r.name, email: r.email ?? null }] as const));
+}
+
+/**
+ * Where each holder's months begin, for each admin account handed on at the school (admin_hand_over_months(),
+ * 20261223150000), oldest first: the pay sheet counts an employee code only from payslips of the same holder's months
+ * (holderOf()), so the code Anita's payslips carried never finds Kavita. Empty for most schools.
+ */
+export async function handOverMonths(db: Actor["supabase"], schoolId: string): Promise<Map<string, string[]>> {
+  const rows = readData(await db.rpc("admin_hand_over_months", { p_school: schoolId })) ?? [];
+  const months = new Map<string, string[]>();
+  for (const r of rows) months.set(r.staff_id, [...(months.get(r.staff_id) ?? []), r.first_month]);
+  return months;
+}
+
+/** The staff row as it was named in that month. */
+const namedThen = (row: StaffRow, then: Map<string, HeldThen>): StaffRow => ({ ...row, full_name: then.get(row.id)?.name ?? row.full_name });
+
 /** Everyone on the school's staff list, leavers too (the month decides who counts), and every payslip of the month. */
 export async function readSalaryMonth(actor: Actor, month: string): Promise<{ staff: StaffRow[]; slips: MonthSlipRow[] }> {
-  const [staff, slips] = await Promise.all([
+  const [staff, slips, then] = await Promise.all([
     allRows<StaffRow>((from, to) =>
       actor.supabase.from("staff").select("id, full_name, joined_on, left_on").eq("school_id", actor.schoolId).order("id").range(from, to),
     ),
@@ -97,8 +125,9 @@ export async function readSalaryMonth(actor: Actor, month: string): Promise<{ st
         .order("version", { ascending: false })
         .range(from, to),
     ),
+    namesInMonth(actor.supabase, actor.schoolId, month),
   ]);
-  return { staff, slips };
+  return { staff: staff.map((row) => namedThen(row, then)), slips };
 }
 
 /**
@@ -111,7 +140,7 @@ export async function readStaffMonth(
   staffId: string,
   month: string,
 ): Promise<{ person: StaffRow; versions: (PayslipRow & { version: number })[] } | null> {
-  const [person, versions] = await Promise.all([
+  const [person, versions, then] = await Promise.all([
     actor.supabase.from("staff").select("id, full_name, joined_on, left_on").eq("school_id", actor.schoolId).eq("id", staffId).maybeSingle(),
     allRows<PayslipRow>((from, to) =>
       actor.supabase
@@ -123,7 +152,8 @@ export async function readStaffMonth(
         .order("version", { ascending: false })
         .range(from, to),
     ),
+    namesInMonth(actor.supabase, actor.schoolId, month),
   ]);
   const found = readData(person);
-  return found ? { person: found, versions } : null;
+  return found ? { person: namedThen(found, then), versions } : null;
 }

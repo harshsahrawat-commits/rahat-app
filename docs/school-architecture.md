@@ -634,7 +634,12 @@ owner chose on 5 December 2026 (audit F-105).
   Section's attendance (audit F-046, F-266; [part 9](#attendance); she names
   one on the class attendance page, "Name a teacher for a day"). School
   set-up no longer offers one, and since the access rule's tidy-up the
-  database knows no such responsibility (#198).
+  database knows no such responsibility (#198). A school may still name a
+  duty of its own "Co-class teacher", which is a plain duty like any other:
+  it reaches nothing a Class teacher reaches, neither the children's records
+  nor their fees, families are not offered its holder as their child's Class
+  teacher, and the Section's Teachers card does not list it (#1567,
+  `20261224170000_there_is_no_co_class_teacher.sql`).
 - A Section has **one Class teacher at a time** (the owner, 3 October 2026).
   Decided by Harsh on 5 Dec 2026 (audit F-127): one is the default; a school
   that really runs two equal Class teachers asks the Rahat team, which builds
@@ -1113,8 +1118,11 @@ with its own sign-in, never an ability switched on for a person. Which person
 looks after it (a member of staff, or the principal herself) is the school's
 own choice, made during its onboarding week; when that person leaves, the
 account stays and is handed over to the next person the school names, and
-nothing stops them leaving. Not built yet: a step that hands the account to
-the next person.
+nothing stops them leaving. The principal names that person (Harsh, 16
+December 2026: "leave it up to the principal to assign the next person who
+takes the responsibility of an admin"), with "Hand on this account" on the
+admin account's page on People ([protecting the admin
+account](#protecting-the-admin-account)).
 
 The admin **sees and may do anything inside the school** (the owner, 21
 November 2026), except for a list of exceptions that grows over time (below);
@@ -1451,8 +1459,49 @@ Section in its seats and next roll number.
   the only person in the Office ([departments](departments.md), "Never empty").
   Decided by Harsh on 5 Dec 2026 (audit F-039): the account stays when the
   person looking after it leaves and is handed to the next person the school
-  names. Not built yet: no step hands the account on
-  ([part 10](#10-what-the-admin-controls)).
+  names. So an admin account is given a last day only while another admin
+  account of the school is in use with none (hint `admin_account_stays`,
+  migration `20261223150000`): the Staff page says to hand it on instead,
+  and, while Hand on is not shown, to make the next person an admin first.
+- **Handing the account on** (migration `20261223150000`; Harsh, 16 December
+  2026; `app/actions/admin-hand-on.ts`). Built, and not shown to schools until
+  the next pull request switches it on with user journey 34 (`HAND_ON_OPEN`
+  in `lib/staff-page/hand-on.ts`); an admin account takes no leave, so there
+  is no leave balance to restart. On the
+  admin account's page on People, the principal in force, or another admin
+  but never the account's own holder, types the next person's name and an
+  address of theirs that signs in to nothing else in Rahat, and presses Hand
+  on (`hand_on_admin_account()`; the page asks `admin_hand_on_offered()`
+  whether to show it). The account stays the same account: its working files
+  and drafts, the notices it sent, its conversations with families, the Office
+  and departments, the school's settings and every record it made go on with
+  it. What was the person before's own does not pass (the coordinator's
+  reading of audit F-026 and E8b, 8 December 2026, and of the rule that a
+  leaver's diary and chats never pass on, 22 December 2026): their diary,
+  chats with Rahat, cards, scheduled tasks, own skills and skill offers,
+  reminders, habit records and what Rahat learned about how they work are
+  erased at once, as for a leaver ([leaving](leaving.md), "When the admin
+  account is handed on"); their saved signature stays kept but closed to the
+  next holder (`staff.held_since`, `in_my_time()`). Open one-to-one
+  conversations with colleagues and the account's own salary questions are
+  closed with a Rahat line naming both people, and the next holder sees none
+  of the one-to-one messages from before. The next holder's own pay starts
+  with the first month that begins on or after the hand-over
+  (`my_own_pay_from()`). In the same database step the sign-in moves to the
+  new address, anything pending on it is cleared and the account is signed
+  out on every device, so nothing is left half done; a sign-in the person
+  before finished in that same second is ended by Rahat's server straight
+  after (`admin_hand_on_settle()`). Rahat then emails both
+  addresses and removes the old diary's Supermemory copies; a note or a
+  removal its server did not finish is done by Rahat's clock
+  (`admin_hand_ons_to_finish()`).
+  An account whose sign-in also opens another account (staff at another
+  school, a driver's or marshal's bus sign-in anywhere, or a family's) is not
+  handed on. Should School Two be saving that sign-in at the very moment of
+  the hand-over, one waits for the other: a save that finished first stops
+  the hand-over, and one that comes after it is refused while it still names
+  the old address (`handed_on_sign_in_guard()`), so Kavita's sign-in never
+  gets a place at School Two under Anita's name.
 
 ### How a school gets its first admin
 
@@ -2069,6 +2118,10 @@ The owner's decisions:
   The Students page counts who has not confirmed in each Section that person
   admits children for, names them with "Names", and has one "Ask families" for
   all families, a Class or a Section (`app/[school]/students/confirmation.ts`).
+  Since migration `20261225030000` the database also records each parent's
+  answer on whether the school may keep the child's record in Rahat, asked at
+  the first sign-in (the owner, 22 December 2026; `docs/parents-consent.md`);
+  no words are in force and no screen asks yet.
 - **Defaults shown at approval on 21 September 2026, not objected to:** the
   class average stays hidden until at least five marks have been entered for
   the test; a teacher can un-share a test (a remark, once shared, cannot be),

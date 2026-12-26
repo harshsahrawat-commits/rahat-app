@@ -215,7 +215,6 @@ export function classesWords(terms: Terms) {
     // Who teaches a Section, opened from its card.
     teachersTitle: (label: string) => `Teachers of ${label}`,
     teachersTab: (label: string) => `Teachers of ${label} — Rahat`,
-    coClassTeacher: (names: string[]) => `Co-class teacher: ${names.join(" and ")}`,
     subjectCol: "Subject",
     taughtByCol: "Taught by",
     noTeacher: "No teacher yet",

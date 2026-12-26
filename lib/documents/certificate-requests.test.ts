@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { REQUEST_NOTE_MAX } from "@/lib/documents/words";
+import { CERTIFICATE_NAME_CASES } from "@/lib/test-utils/certificate-name-cases";
 import type { SchoolFormat } from "./layouts";
 import { certificateNamed, certificateRequestItem, certificatesToMake, issueNoteFor, officeActsOn, type OfficeCertificateRequest } from "./certificate-requests";
 
@@ -76,6 +77,12 @@ describe("which of the school's certificates a request is made from", () => {
     const formats = [format("Character certificate"), format("Bonafide certificate")];
     expect(certificateNamed(formats, " bonafide  Certificate ")?.id).toBe("Bonafide certificate");
     expect(certificateNamed(formats, "Sports certificate")).toBeNull();
+  });
+
+  it("knows the family's words for one of the school's certificates by the same names as the database", () => {
+    for (const { schools, asked, same } of CERTIFICATE_NAME_CASES) {
+      expect(certificateNamed([format(schools)], asked)?.id ?? null, JSON.stringify([schools, asked])).toBe(same ? schools : null);
+    }
   });
 });
 
