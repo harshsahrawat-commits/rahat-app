@@ -295,6 +295,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/admin/attendance": "Attendance rules",
   "/admin/calendar": "Calendar set-up",
   "/admin/classes": "Classes",
+  "/admin/clubs": "Clubs, houses and teams",
   "/admin/departments": "Departments",
   "/admin/documents": "Document look",
   "/admin/guide": "Welcome guide",
