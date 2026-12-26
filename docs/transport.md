@@ -2,7 +2,7 @@
 purpose: Transport as built, part by part. The Transport in-charge's pages. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, Driver and Marshal as user types with a sign-in to their own bus and their one page, Your bus, the checks, and what is not built yet
 read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes, bus_ride_changes or staff.bus_user_id, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
 kind: living
-verified: 2026-12-26 at 8659dfc4
+verified: 2026-12-26 at 62c64c89
 ---
 # Transport
 
@@ -324,7 +324,7 @@ the many rules that open it ask who is signed in and find nobody.
 | Piece | What it does |
 |---|---|
 | The user types `driver` and `marshal` | In every school, with no permission, and none can be given (`staff_kinds_own_bus_only`, `staff_kinds_no_sign_in_no_codes`). Titles: Driver; Conductor, Bus Attendant and Marshal. A school's own user type of either name becomes "Driver (school's own)". |
-| `staff.bus_user_id` | The account they sign in with. **Never in `user_id`**, which stays empty for them: about 150 rules and functions ask only "is this account on the staff" and not which user type, so a driver in `user_id` would have read messages, leave and the calendar. Only the functions below read the column. |
+| `staff.bus_user_id` | The account they sign in with. **Never in `user_id`**, which stays empty for them: about 150 rules and functions ask only "is this account on the staff" and not which user type, so a driver in `user_id` would have read messages, leave and the calendar. Only the functions below read the column, and the admin account's hand-over: `hand_on_admin_account()` does not hand on a sign-in that is also a driver's or marshal's here, and `handed_on_sign_in_guard()` refuses to put a sign-in handed on here under the address it had before (`docs/school-architecture.md`, "The admin account handed on"). |
 | `staff_b_bus_sign_in()` | Only the admin gives or takes the sign-in; only these two user types hold it; one account is one member of staff in a school. Ramesh made an office colleague signs in as one from then on (it moves to `user_id`); moved to Support he has none. An account of the Rahat team is refused, and `add_rahat_team_member()` refuses a driver's. |
 | `my_buses_today()` | The bus the signed-in person drives, or is marshal of, today; none before their turn, the day after it, after their last day at the school, or while Transport is off. Everything below starts from it, and it answers a teacher put on a bus for a day the same way. |
 | `my_bus_turns(school)` | Their own turns, today's and those to come, with the number plate and, today, the name of the other of the two. |

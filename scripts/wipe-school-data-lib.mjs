@@ -325,12 +325,14 @@ function quoteIdent(name) {
 /**
  * The tables that hold the product itself, not anything a school put there:
  * the library of modules, which only a module's own migration fills
- * (supabase/migrations/20261128200000_school_modules.sql). A wipe leaves them
- * as they are, because no migration runs again to fill them. Nothing
- * outside the wipe refers to a school from them, and a table that refers to
- * them (school_modules) is still emptied.
+ * (supabase/migrations/20261128200000_school_modules.sql), and the words of
+ * the page that asks parents for consent, which only a migration puts in
+ * (supabase/migrations/20261225030000_each_parents_answer_on_consent.sql). A
+ * wipe leaves them as they are, because no migration runs again to fill them.
+ * Nothing outside the wipe refers to a school from them, and a table that
+ * refers to them (school_modules, family_consent_answers) is still emptied.
  */
-export const PRODUCT_TABLES = Object.freeze(["rahat_modules"]);
+export const PRODUCT_TABLES = Object.freeze(["rahat_modules", "family_consent_words"]);
 
 /**
  * The tables a wipe empties: every public table but the product's own.
