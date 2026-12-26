@@ -66,8 +66,9 @@ school's days and limit for them, how many of their books were late) are for
 whoever keeps the library. One child's books (`library_child_books()`) are
 also for the family, the principal and the child's Class teacher today
 (`library_child_readable()`). The books someone still has when their last day
-is typed (`library_leaving_books()`) are for whoever may admit that child (the
-office, less any Class taken away from them) and, for staff, the admin. Everyone else is refused.
+is typed (`library_leaving_books()`) are for whoever may admit that child
+(everyone in the Office department, for every child; anyone else given
+admissions, for the Classes they were given) and, for staff, the admin. Everyone else is refused.
 
 **No money yet.** This part keeps the days; the school's late fee is a part of its own. Rahat counts no price of a lost book.
 
