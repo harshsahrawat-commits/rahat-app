@@ -6,7 +6,7 @@
  * says whether the department is on, and while it is off where its work
  * goes; lists who is in it with their dates, the head and their named jobs;
  * puts someone in it; switches it on or off; renames it; and keeps its named
- * jobs. On Finance, Medical and Transport it says what being in it lets a person see,
+ * jobs. On Finance, Medical, Transport and Library it says what being in it lets a person see,
  * before the admin puts someone in, and lets the admin untick that for one
  * person (D5). Below the cards the admin adds a department of the school's
  * own.

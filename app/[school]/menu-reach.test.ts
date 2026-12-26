@@ -49,6 +49,7 @@ describe("the side menu's places", () => {
       looksAfterSalaries: false,
       keepsFees: false,
       keepsTransport: false,
+      keepsLibrary: false,
       arrangesCover: false,
       entersTimetable: false,
       followsBoard: false,
@@ -128,6 +129,15 @@ describe("the side menu's places", () => {
     const asked = das.db.callsFor("teaching_groups").map((c) => [c.method, ...c.args]);
     expect(asked).toContainEqual(["eq", "school_id", "school-dev"]);
     expect(asked).toContainEqual(["in", "id", ["maths-6-a-elsewhere"]]);
+  });
+
+  it("gives Library to whoever keeps the library at this school with Rahat's library on, as the database answers it, and to nobody for another school", async () => {
+    const at = (rpc: { data: string[] | null; error: null }) =>
+      read({ "rpc.notice_audiences": NONE, "rpc.schools_i_keep_library": rpc }, { role: "custom", codes: ["library.manage"] }).reach;
+    expect(await at({ data: ["school-dev"], error: null })).toMatchObject({ keepsLibrary: true });
+    expect(await at({ data: ["school-other"], error: null })).toMatchObject({ keepsLibrary: false });
+    // The tick alone is not the answer: a school that does not use Rahat's library gives nobody the row.
+    expect(await at(NONE)).toMatchObject({ keepsLibrary: false });
   });
 
   it("gives Fees to whoever keeps fees at this school with Rahat's fees on, as the database answers it, and to nobody for another school", async () => {
@@ -218,6 +228,7 @@ describe("the side menu's places", () => {
       looksAfterSalaries: false,
       keepsFees: false,
       keepsTransport: false,
+      keepsLibrary: false,
       arrangesCover: false,
       entersTimetable: false,
       followsBoard: false,

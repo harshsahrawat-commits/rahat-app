@@ -4,7 +4,7 @@
  * switched on, or switched off with the department that takes its work
  * (for one already off, where its work goes); a person put in one from a
  * day, their place ended or removed; a head named or no longer head; the
- * access a place in Finance, Medical or Transport carries ticked or unticked; and the
+ * access a place in Finance, Medical, Transport or Library carries ticked or unticked; and the
  * named jobs inside one: added, renamed, stopped, given and taken back.
  * Each is carried out by the Departments page's own action once the admin
  * presses Approve (./setup-departments-run.ts).
@@ -30,7 +30,7 @@
 import { z } from "zod";
 import { departmentsCopy } from "@/app/[school]/admin/departments/copy";
 import { formatDate } from "@/lib/dates";
-import { accessHasTick, DEPARTMENT_ACCESS_CODES, DEPARTMENT_JOB_MAX, DEPARTMENT_NAME_MAX, DEPARTMENT_PURPOSE_MAX, TICKED_ACCESS_CODES, type TickedAccessCode } from "@/lib/school/departments";
+import { accessHasTick, DEPARTMENT_ACCESS_CODES, DEPARTMENT_JOB_MAX, DEPARTMENT_NAME_MAX, DEPARTMENT_PURPOSE_MAX, TICKED_ACCESS_CODES, type TickedAccessCode, usesModuleWords } from "@/lib/school/departments";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { andWords, wasDue } from "./setup-teaching";
 import type { ChangeSpec } from "./spec";
@@ -64,17 +64,19 @@ const Access = z.enum(DEPARTMENT_ACCESS_CODES).nullable();
 /** The same for a department that is switched on or off, or a tick: never the Office's, which is always on and has none. */
 const Ticked = z.enum(TICKED_ACCESS_CODES);
 
-/** What being in Finance, Medical or Transport lets a person do, in the middle of a sentence, as the Departments page says it. */
+/** What being in Finance, Medical, Transport or Library lets a person do, in the middle of a sentence, as the Departments page says it. */
 const ACCESS_LETS: Record<TickedAccessCode, string> = {
   "pay.manage": "see and record every employee's salary",
   "health.manage": "see and record every child's health information",
   "transport.manage": "look after the school's buses and see every child's stop",
+  "library.manage": "keep the library: give, renew and take back its books",
 };
 /** The same access, named as a thing. */
 const ACCESS_THING: Record<TickedAccessCode, string> = {
   "pay.manage": "salaries",
   "health.manage": "health information",
   "transport.manage": "bus lists",
+  "library.manage": "library books",
 };
 
 const cap = (line: string) => (line.length <= 300 ? line : `${line.slice(0, 299)}…`);
@@ -141,9 +143,9 @@ export const DepartmentSwitchOn = z.object({
   name: Department,
   /** The Office is never off, so this is false; kept for the words. */
   office: z.boolean(),
-  /** Finance's salaries, Medical's health information, Transport's buses: what being in it lets a person do once on (D5). */
+  /** Finance's salaries, Medical's health information, Transport's buses, Library's books: what being in it lets a person do once on (D5). */
   access: Ticked.nullable(),
-  /** That access starts only once the school uses Rahat's transport. */
+  /** That access starts only once the school uses Rahat's transport or library. */
   accessWaits: z.boolean().optional(),
   /** Finance: salary questions go to it once it is on. */
   finance: z.boolean(),
@@ -157,7 +159,7 @@ export const switchDepartmentOnChange: ChangeSpec<DepartmentSwitchOn> = {
   lines: (d) => [
     `Switch ${d.name} on`,
     COPY.work.reads(d.name, d.office),
-    ...(d.access ? [`${d.accessWaits ? `Once the school uses Rahat's transport, being in ${d.name} lets` : `Being in ${d.name} also lets`} a person ${ACCESS_LETS[d.access]}, unless you untick it for them.`] : []),
+    ...(d.access ? [`${d.accessWaits ? `Once ${usesModuleWords(d.access)}, being in ${d.name} lets` : `Being in ${d.name} also lets`} a person ${ACCESS_LETS[d.access]}, unless you untick it for them.`] : []),
     ...(d.finance ? [`A salary question ("Not received" on a payslip) goes to ${d.name} while someone in it looks after salaries.`] : []),
     DEPARTMENT_LINES.switchBack(d.name, true),
   ],
@@ -202,7 +204,7 @@ export const MemberAdd = z.object({
   office: z.boolean(),
   isOn: z.boolean(),
   access: Access,
-  /** That access starts only once the school uses Rahat's transport. */
+  /** That access starts only once the school uses Rahat's transport or library. */
   accessWaits: z.boolean().optional(),
   staffId: Id,
   person: Person,
@@ -347,15 +349,15 @@ export const AccessSet = z.object({
   person: Person,
   code: Ticked,
   carries: z.boolean(),
-  /** That access starts only once the school uses Rahat's transport. */
+  /** That access starts only once the school uses Rahat's transport or library. */
   accessWaits: z.boolean().optional(),
 });
 export type AccessSet = z.infer<typeof AccessSet>;
 
-/** Whether the person sees what the department lets them see, now that their box is ticked or unticked: from today, or from the day the school uses Rahat's transport. */
+/** Whether the person sees what the department lets them see, now that their box is ticked or unticked: from today, or from the day the school uses Rahat's transport or library. */
 const seesThrough = (a: Pick<AccessSet, "person" | "department" | "code" | "carries" | "accessWaits">) => {
   const it = `${ACCESS_THING[a.code]} through ${a.department}`;
-  if (a.accessWaits) return `${a.person} ${a.carries ? "will" : "won't"} see ${it} once the school uses Rahat's transport`;
+  if (a.accessWaits) return `${a.person} ${a.carries ? "will" : "won't"} see ${it} once ${usesModuleWords(a.code)}`;
   return a.carries ? `${a.person} sees ${it} again` : `${a.person} no longer sees ${it}`;
 };
 
