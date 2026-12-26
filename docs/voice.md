@@ -200,10 +200,11 @@ roll number allowed), the mark as the sheet would take it typed (`parseMark` in 
 "twenty and three quarters" is 20.75 and "three quarters" 0.75, but when words that belong to the number cannot be
 read ("twenty three quarters", which can be 23 or 20.75, "four two", "one hundred and five", "42 point"), or
 when a pause cuts "and a half" off from its mark, the box stays empty and Rahat says which words it did not catch
-(`readMark`). In roll order the next bare mark then waits for a name. After a pause only the mark just spoken is taken
+(`readMark`). An "um" or an "okay" before the half changes nothing (`partFrom`). In roll order the next bare mark then waits for a name. After a pause only the mark just spoken is taken
 back (`lastWhole`): never one typed over since, an older one of the same child, or one from before "Speak marks" was
-pressed again. "Half pants not allowed" is talk, not half a mark (`endsPart`), and with a Kartar on the sheet, whom the
-speech service writes as "Quarter", a "quarter" can be his name (`quarterAt`). It never guesses: two Aaravs, a name not on the
+pressed again. "Half pants not allowed" is talk, not half a mark (`endsPart`), also when a pause comes before the next
+child. With a Kartar on the sheet, whom the speech service writes as "Quarter" (`HEARD_AS_QUARTER` names the few
+spellings), a "quarter" can be his name, and Rahat asks where it can be either (`quarterAt`). It never guesses: two Aaravs, a name not on the
 sheet, or a near miss shared by two children is asked about, and a mark the sheet would refuse is shown as refused.
 A name the speech service spelt a little differently ("Lalremurata" for Lalremruata, "Savik" for Souvik) is taken only when exactly one
 child on the sheet fits (`couldBe`: a slip is a letter changed, added, dropped or swapped with its neighbour, and

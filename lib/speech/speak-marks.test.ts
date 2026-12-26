@@ -112,6 +112,27 @@ describe("spoken pieces on the mark sheet", () => {
     });
   });
 
+  describe("talk that opens with a half, in the same breath as a mark and with a pause before the next child", () => {
+    const talks = ["half pants", "half sleeves today", "quarter plates"];
+
+    it("leaves Harsh's 20 on the sheet and writes Diya's 40", () => {
+      for (const talk of talks) {
+        const first = hearOnSheet(NEW_SHEET_VOICE, `Harsh twenty, ${talk}`, sheet, 50);
+        expect([talk, first.entries]).toMatchObject([talk, [{ kind: "mark", match: { kind: "one", studentId: "harsh" }, mark: "20", problem: null }]]);
+        const next = hearOnSheet(first.voice, "Diya forty", sheet, 50);
+        expect([talk, next.entries.length, next.entries]).toMatchObject([talk, 1, [{ kind: "mark", match: { kind: "one", studentId: "diya" }, mark: "40", problem: null }]]);
+        expect(next.voice.dictation.saved.map((s) => s.studentId)).toEqual(["harsh", "diya"]);
+      }
+    });
+
+    it("leaves the first child's 20 in roll order, and asks whose the bare 40 is", () => {
+      const first = hearOnSheet(NEW_SHEET_VOICE, "roll order twenty, half pants", sheet, 50);
+      const next = hearOnSheet(first.voice, "forty", sheet, 50);
+      expect(next.entries).toMatchObject([{ kind: "mark", match: { kind: "none" }, mark: "40" }]);
+      expect(next.voice.dictation.saved.map((s) => s.studentId)).toEqual(["aarav-s"]);
+    });
+  });
+
   it("joins nothing said before \"Speak marks\" was pressed again, neither a name nor a half", () => {
     const name = pressedAgain(hearOnSheet(NEW_SHEET_VOICE, "Diya Rao forty, Harsh", sheet, 50).voice);
     expect(name.leftover).toBe("");

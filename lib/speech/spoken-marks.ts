@@ -355,8 +355,8 @@ const WRITTEN_PARTS: Record<string, string> = { "¼": "one quarter", "½": "one 
 const signsInWords = (transcript: string) =>
   transcript.replace(/(\d\s?)?([¼½¾])(\s*\/\s*(?=\d))?/g, (_, figure: string | undefined, sign: string, total: string | undefined) => `${figure ? `${figure} and` : ""} ${WRITTEN_PARTS[sign]} ${total ? "out of " : ""}`);
 
-/** A child's name, smoothed (`nameKey`), that the speech service writes as "quarter": Kartar, Karthar, Qatar, Carter. */
-const HEARD_AS_QUARTER = /^[ckq]u?[aeiou]+r?t[aeiou]+r[aeiou]?$/;
+/** The names, smoothed (`nameKey`), that the speech service writes as "quarter". Each is named: a Kothari or a Katara is not heard so. */
+const HEARD_AS_QUARTER = new Set(["Kartar", "Karter", "Carter", "Cartar"].map(nameKey));
 
 /** One figure at position i, in figures or in words. */
 const figureAt = (ws: string[], i: number): number | undefined => (/^\d$/.test(ws[i] ?? "") ? Number(ws[i]) : lookup(UNITS, ws[i]));
@@ -380,6 +380,26 @@ function partAt(ws: string[], i: number, maxMarks: number): { value: number | nu
   return top && outOf && top < outOf && outOf !== maxMarks ? { value: null, end: at + 3 } : null;
 }
 
+// What a teacher says while she looks for the rest of a mark ("twenty, um, and a half"): the filler that joins no name
+// to a mark and ends none.
+const SOUNDS = new Set([PAUSE, ...FILLER].filter((w) => !BETWEEN.has(w) && !VERBS.has(w) && w !== "a"));
+
+/**
+ * Where a part of a mark can start at or after position i, over sounds and one "and", and whether it was said as a part
+ * (`sure`): after the "and", or with a count or an "a" ("three quarters", "a half").
+ */
+function partFrom(ws: string[], i: number): { from: number; at: number; and: boolean; sure: boolean } {
+  const past = (j: number) => {
+    let k = j;
+    while (SOUNDS.has(ws[k])) k++;
+    return k;
+  };
+  const from = past(i);
+  const and = ws[from] === "and";
+  const at = and ? past(from + 1) : from;
+  return { from, at, and, sure: and || ws[at] === "a" || figureAt(ws, at) !== undefined };
+}
+
 /** What the reader knows of the sheet's names while it reads a number, for the word at a position. */
 type SheetNames = {
   /** Whether it is a word of a child's name, as written on the sheet. */
@@ -393,14 +413,14 @@ type SheetNames = {
 /**
  * Whether the words after a half or a quarter at position i leave it a part of a mark: nothing, a pause, "marks", "out
  * of 25", the next mark or name. An everyday word makes it talk in the room ("half the class is absent"). A word on no
- * list is a name after "and a half" or "three quarters" (`sure`: an "and" or a count); after a bare "half" it may be
+ * list is a name after "and a half" or "three quarters" (`sure`: `partFrom`); after a bare "half" it may be
  * talk as well ("half pants not allowed"), so it must fit a child, or have a mark after it ("Swavik forty").
  */
 function endsPart(ws: string[], i: number, names: SheetNames, sure: boolean): boolean {
   const w = ws[i];
   if (w === undefined || w === PAUSE || /^(?:marks?|out|upon|by|roll)$/.test(w) || BETWEEN.has(w)) return true;
   if (w === "of") return (ws[i + 1] === "a" || ws[i + 1] === "one") && ws[i + 2] === "mark";
-  if (markAt(ws, i) || names.is(i)) return true;
+  if (markAt(ws, i) || names.is(i) || names.quarter(i) !== null) return true;
   const everyday = (word: string) => COMMON_WORDS.has(word) || MORE_COMMON_WORDS.has(word);
   if (sure) return !everyday(w);
   for (let j = i; ws[j] !== undefined && ws[j] !== PAUSE && !everyday(ws[j]); j++) {
@@ -916,15 +936,12 @@ function readMark(ws: string[], i: number, maxMarks: number, rollOrder: boolean,
     // "Three quarters" by itself.
     take(alone, 0, true);
   } else if (isWhole) {
-    // A half or a quarter straight after a whole number is a part of that mark, also after "marks" or a comma where she
-    // only breathed. With an "and" it is read; without one, "twenty three quarters" can be two marks, and neither is written.
-    let k = end;
-    while (ws[k] === PAUSE || ws[k] === "marks" || ws[k] === "mark") k++;
-    const and = ws[k] === "and";
-    if (and) k++;
-    const quarter = names.quarter(k);
-    const more = quarter === "name" ? null : partAt(ws, k, maxMarks);
-    if (more && endsPart(ws, more.end, names, and || figureAt(ws, k) !== undefined)) take(more, n.value, and && quarter === null);
+    // A half or a quarter straight after a whole number is a part of that mark, also after "marks", an "um" or a comma
+    // where she only breathed. With an "and" it is read; without one, "twenty three quarters" can be two marks, and neither is written.
+    const { at, and, sure } = partFrom(ws, end);
+    const quarter = names.quarter(at);
+    const more = quarter === "name" ? null : partAt(ws, at, maxMarks);
+    if (more && endsPart(ws, more.end, names, sure)) take(more, n.value, and && quarter === null);
   }
   const goesOn = (value: number) => {
     // Nothing goes on after a half or a quarter, and only a figure after a decimal ("42 point 2 5"): in roll order that
@@ -962,29 +979,37 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
   let d = dictation;
   /**
    * Kartar's name is often heard as "quarter", so with a Kartar on the sheet a "quarter" with no "a" or figure before it
-   * is his name when his surname or a mark follows ("Harsh twenty and Quarter Singh forty"). It can be either, and is
-   * asked about, when the words end there or, in roll order, when the mark can be the next child's.
+   * is his name when his surname or a mark follows ("Harsh twenty and Quarter Singh forty"), and a part of the mark when
+   * "marks", the total, "next", his name itself or another child does, or, in roll order, the next child's mark after a
+   * pause. Anywhere else it can be either, and is asked about.
    */
   const quarterAt: SheetNames["quarter"] = (at) => {
     if (ws[at] !== "quarter") return null;
-    for (const his of children.map((c) => nameWordsOf(c.name)).filter((name) => name.some((w) => HEARD_AS_QUARTER.test(w)))) {
-      let j = at + 1;
-      while (ws[j] !== undefined && his.includes(nameKey(ws[j]))) j++;
-      if (j > at + 1) return "name";
-      if (ws[j] === undefined) return "either";
-      const after = skipJoining(ws, j);
-      if (markAt(ws, after.at) && (!d.rollOrder || after.verb)) return "name";
-      if (markAt(ws, j)) return "either";
+    const kartars = children.map((c) => ({ id: c.studentId, name: nameWordsOf(c.name) })).filter((c) => c.name.some((w) => HEARD_AS_QUARTER.has(w)));
+    if (kartars.length === 0) return null;
+    const after = skipJoining(ws, at + 1);
+    if (markAt(ws, after.at)) {
+      // "Quarter nil" with a Neel here: Kartar's nought, or Neel after the quarter.
+      if (isName(after.at)) return "either";
+      if (!d.rollOrder || after.verb) return "name";
+      return ws[after.at - 1] === PAUSE ? null : "either";
     }
-    return null;
+    const next = skipPauses(ws, at + 1);
+    const w = ws[next] ?? "";
+    const key = nameKey(w);
+    if (/^(?:marks?|out|upon|by)$/.test(w) || BETWEEN.has(w) || HEARD_AS_QUARTER.has(key)) return null;
+    if (next === at + 1 && kartars.some((c) => c.name.indexOf(key) > c.name.findIndex((n) => HEARD_AS_QUARTER.has(n)))) return "name";
+    const match = matchChild({ words: [w], rollNo: null }, children);
+    const fits = match.kind === "one" ? [match.studentId] : match.kind === "several" ? match.studentIds : [];
+    return fits.length > 0 && !kartars.some((c) => fits.includes(c.id)) ? null : "either";
   };
   const names: SheetNames = { is: isName, fits: (at) => matchChild({ words: [ws[at]!], rollNo: null }, children).kind !== "none", quarter: quarterAt };
   // Whether the latest thing heard, here or in the stretch before, was a mark
   // or words that could not be placed: a "no" or "sorry" straight after
   // either takes it back.
   let afterAMark = d.lastWasMark;
-  // The whole number that nothing was heard after, for a part of it that a pause cuts off.
-  let lastWhole: LastWhole | null = null;
+  // The whole number that nothing was heard after, for a part of it that a pause cuts off. An "um" by itself is nothing.
+  let lastWhole = ws.every((w) => SOUNDS.has(w)) ? d.lastWhole : null;
   let name: string[] = [];
   let rollNo: number | null = null;
   let heard: string[] = [];
@@ -1030,14 +1055,14 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
     d = { ...d, saved: d.saved.slice(0, -1), next: d.rollOrder ? (undone.nextBefore ?? d.next) : d.next, held: undone.heldBefore, redo: undone.studentId };
   };
 
-  let i = skipPauses(ws, 0);
+  let i = 0;
   // "Harsh twenty" | "and three quarters": a half or a quarter that a pause cut off from its mark. That mark was then
   // not read whole, so it is taken back and asked about.
   const whole = d.lastWhole;
-  const part = ws[i] === "and" ? i + 1 : i;
-  const cut = whole === null || names.quarter(part) === "name" ? null : partAt(ws, part, maxMarks);
-  if (whole && cut && endsPart(ws, cut.end, names, part > i || figureAt(ws, part) !== undefined)) {
-    const said = spoken(ws, i, cut.end);
+  const part = partFrom(ws, 0);
+  const cut = whole === null || names.quarter(part.at) === "name" ? null : partAt(ws, part.at, maxMarks);
+  if (whole && cut && endsPart(ws, cut.end, names, part.sure)) {
+    const said = spoken(ws, part.from, cut.end);
     const child = whole.studentId;
     // Only that mark, or the question that holds it: another child may have been tapped since, its save may have
     // failed, or she may have typed another mark into the box.
@@ -1182,5 +1207,8 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
     i++;
   }
 
-  return { entries, leftover: name.length > 0 || rollNo !== null ? heard.join(" ") : "", dictation: { ...d, lastWasMark: afterAMark, lastWhole } };
+  // The words left over are read again in front of the next ones, so a "half" among them ("Harsh twenty, half pants" |
+  // "Diya forty") must not find the 20 still waiting for its part.
+  const leftover = name.length > 0 || rollNo !== null ? heard.join(" ") : "";
+  return { entries, leftover, dictation: { ...d, lastWasMark: afterAMark, lastWhole: leftover ? null : lastWhole } };
 }
