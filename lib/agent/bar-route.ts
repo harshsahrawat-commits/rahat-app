@@ -20,7 +20,15 @@ import type { SocketEvent } from "./socket";
 import { eventStream, WIRE_TYPE } from "./wire";
 
 /** A question as the bar sends it, checked; `body` keeps the rest for the route's own fields. */
-export type Question = { words: string; chatId: string | null; place: string | null; requestKey: string; body: Record<string, unknown> };
+export type Question = {
+  words: string;
+  chatId: string | null;
+  place: string | null;
+  requestKey: string;
+  /** The bar says so when no word of the question was spoken: `spoken: "no"`. Anything else counts as spoken (#1550). */
+  typed: boolean;
+  body: Record<string, unknown>;
+};
 
 // A person asks a question every few seconds at most; roomy for that and a
 // retry or two, and a stop on a page or a script asking in a loop. One limit
@@ -46,7 +54,7 @@ export async function questionFrom(req: Request): Promise<{ ok: true; question: 
   if (!isUuid(body.requestKey) || (chatId !== null && !isUuid(chatId))) return { ok: false, response: barJson({ ok: false, error: BAR_WORDS.unreachable }, 400) };
   if (words.trim().length === 0) return { ok: false, response: barJson({ ok: false, error: BAR_WORDS.refused.empty }, 400) };
   if (words.trim().length > MAX_WORDS) return { ok: false, response: barJson({ ok: false, error: BAR_WORDS.refused.too_long }, 400) };
-  return { ok: true, question: { words, chatId: chatId as string | null, place: placeFrom(body.place), requestKey: body.requestKey, body } };
+  return { ok: true, question: { words, chatId: chatId as string | null, place: placeFrom(body.place), requestKey: body.requestKey, typed: body.spoken === "no", body } };
 }
 
 /** Null when the person may ask now; otherwise the 429 that says to wait. */

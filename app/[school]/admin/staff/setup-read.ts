@@ -11,6 +11,7 @@
 import { DEFAULT_KIND_KEYS } from "@/lib/permissions/catalogue";
 import { isBuiltInResponsibility } from "@/lib/school/responsibilities";
 import { createClient } from "@/lib/supabase/server";
+import { oneClassNamed } from "@/lib/school/presets";
 import { readData } from "@/lib/supabase/read-guard";
 import type { Terms } from "@/lib/terms";
 import { readSectionsWithLabels, readSessions, readTeachableStaff } from "../structure-reads";
@@ -18,7 +19,7 @@ import type { ResponsibilityView } from "./ClassTeachersManager";
 import { staffCopy } from "./copy";
 import type { DesignationView } from "./DesignationsManager";
 import type { KindView } from "./KindsManager";
-import { readAllStaff, readOpenNotices, readResponsibilities, readResponsibilityKinds } from "./read";
+import { readAllStaff, readOpenNotices, readResponsibilities, readResponsibilityKinds, readStudentGroups } from "./read";
 import type { DutyOption, TitleOption } from "./options";
 import { readRolesContext } from "./roles-read";
 import { doesLine, readStaffWork } from "./work-read";
@@ -115,9 +116,10 @@ export async function readStaffSetUp(found: { id: string; slug: string }, terms:
   const kindName = new Map(kinds.map((k) => [k.id, k.name] as const));
   const designationName = new Map(designations.map((d) => [d.id, d.name] as const));
   const currentSession = sessions.sessions.find((x) => x.id === sessions.currentId) ?? null;
-  const [roles, work] = await Promise.all([
+  const [roles, work, studentGroups] = await Promise.all([
     readRolesContext(supabase, found.id, currentSession),
     readStaffWork(supabase, found.id, new Map(responsibilityKinds.map((k) => [k.code, k.label] as const))),
+    readStudentGroups(supabase, found.id, responsibilities),
   ]);
   const doesWords = { teaches: copy.person.summaryTeaches, classTeacherOf: copy.add.classTeacherOf };
   const titles: TitleOption[] = designationRows.map((d) => ({
@@ -152,6 +154,10 @@ export async function readStaffSetUp(found: { id: string; slug: string }, terms:
   const staffName = new Map(staffRows.map((s) => [s.id, s.full_name ?? s.email ?? ""] as const));
   const sectionLabel = new Map(sections.map((s) => [s.id, s.label] as const));
   const className = new Map(classes.map((c) => [c.id, c.name] as const));
+  // A job that holds Classes or departments in its lists is worded as a
+  // person's page words it ("Class III and Finance"), never left blank as
+  // though it were for the whole school (#1578).
+  const placesHeld = new Map([...work.values()].flatMap((w) => w.duties.map((d) => [d.id, d.where] as const)));
   const subjectName = new Map(subjects.map((s) => [s.id, s.name] as const));
   const kindLabel = new Map(responsibilityKinds.map((k) => [k.code, k.label] as const));
   const views: ResponsibilityView[] = responsibilities.map((r) => ({
@@ -163,9 +169,13 @@ export async function readStaffSetUp(found: { id: string; slug: string }, terms:
     sectionId: r.section_id,
     sectionLabel: r.section_id ? (sectionLabel.get(r.section_id) ?? null) : null,
     classLevelId: r.class_level_id,
-    className: r.class_level_id ? (className.get(r.class_level_id) ?? null) : null,
+    className:
+      r.class_level_ids?.length || r.department_ids?.length
+        ? (placesHeld.get(r.id) ?? null)
+        : (className.get(oneClassNamed(r) ?? "") ?? null),
     subjectId: r.subject_id,
     subjectName: r.subject_id ? (subjectName.get(r.subject_id) ?? null) : null,
+    studentGroupName: r.student_group_id ? (studentGroups.called.get(r.student_group_id) ?? null) : null,
     from: r.valid_from,
     to: r.valid_to,
   }));

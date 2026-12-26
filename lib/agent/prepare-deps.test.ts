@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { IDS_PER_READ } from "@/lib/requests/read";
+import { recipientRow, requestRow } from "@/lib/test-utils/staff-parent-school";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import { realPrepareDeps } from "./prepare-deps";
 
@@ -80,5 +81,45 @@ describe("realPrepareDeps", () => {
     });
     const deps = realPrepareDeps({ db: db as never, asker: asker as never, deps: {} as never, tools: [] });
     await expect(deps.started(ids(70, "k"))).rejects.toThrow();
+  });
+});
+
+describe("the replies Rahat prepares for a Class teacher whose own child is in her Class (#934)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  const RAO = "staff-rao";
+  const KABIR = "child-kabir";
+  const DIYA = "child-diya";
+  const toRao = { staffId: RAO, name: "Meera Rao" };
+  const questions = [
+    requestRow("r-kabir", { asker_name: "Vikram Rao", asker_student_id: KABIR, title: "Kabir's homework diary" }),
+    requestRow("r-diya", { asker_name: "Sunil Nair", asker_student_id: DIYA, title: "Diya's homework diary" }),
+  ];
+
+  /**
+   * Ms Rao (teacher; Class teacher of 3-A) is Kabir's mother: Kabir's father asked her by name about Kabir's
+   * homework diary, and Diya's father asked her about Diya's. `children` are the children the database says are hers.
+   */
+  const waiting = async (children: string[]) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-10T05:00:00Z"));
+    const db = createMockSupabase({
+      user: { id: "u-rao" },
+      responses: {
+        "rpc.parent_children_display": { data: children.map((student_id) => ({ student_id, class_label: "3-A" })) },
+        "requests.select": (chain) => ({ data: chain.some((c) => c.method === "eq" && c.args[0] === "state" && c.args[1] === "open") ? questions : [] }),
+        "request_recipients.select": { data: questions.map((q) => recipientRow(q.id, toRao)) },
+      },
+    });
+    const deps = realPrepareDeps({ db: db as never, asker: { userId: "u-rao", schoolId: "s1", staffId: RAO } as never, deps: {} as never, tools: [] });
+    return (await deps.waiting()).map((w) => w.id).sort();
+  };
+
+  it("prepares Ms Rao, Kabir's mother, a reply to Diya's father and none to Kabir's father, whose question is her own family's", async () => {
+    expect(await waiting([KABIR])).toEqual(["r-diya"]);
+  });
+
+  it("prepares another Class teacher, who is no parent here, a reply to both, as before", async () => {
+    expect(await waiting([])).toEqual(["r-diya", "r-kabir"]);
   });
 });

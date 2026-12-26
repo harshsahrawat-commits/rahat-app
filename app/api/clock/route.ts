@@ -12,6 +12,7 @@ import { noteLinesOutcome, runNoteLinesClock } from "@/lib/memory/note-lines-clo
 import { memoryCopy } from "@/lib/memory/operations";
 import { productKey } from "@/lib/memory/copy.mjs";
 import { creditHadWork, creditOutcome, readCredit, runCreditWatch } from "@/lib/memory/credit-watch";
+import { claudeCreditHadWork, claudeCreditOutcome, runClaudeCreditWatch, takeClaudeRefusals } from "@/lib/claude-credit";
 import { sendEmail } from "@/lib/email/resend";
 import { recheckOutcome, runRecheckClock } from "@/lib/recheck/clock";
 import { leaversOutcome, runLeaversClock } from "@/lib/leaving/clock";
@@ -50,9 +51,11 @@ import { learnedOutcome, runLearnedClock } from "@/lib/staff-page/learned-clock"
  * hours, their two plain lines (lib/board-circulars/reader.ts), then the
  * fortnightly review of Feedback and ideas (lib/feedback/clock.ts), then
  * Rahat's sort of leavers' working files to the parts of their work
- * (lib/leaving/file-sort-clock.ts), then, last, Rahat's short lines repeating
- * each new note on a child's page (lib/memory/note-lines-clock.ts), each
- * reported on its own.
+ * (lib/leaving/file-sort-clock.ts), then Rahat's short lines repeating
+ * each new note on a child's page (lib/memory/note-lines-clock.ts), then,
+ * last, the warning to the Rahat team when Claude refused any of these for
+ * want of credit, or refused the key or the account (lib/claude-credit.ts),
+ * each reported on its own.
  * Each run is one row in clock_runs, started before the work and finished
  * after it, so an admin can see that the clock is running.
  *
@@ -161,7 +164,13 @@ export async function POST(request: Request) {
         // Ten seconds before the function is stopped, to record the run.
         endBy: runStarted + maxDuration * 1000 - 10_000,
       })
-    : { read: 0, failed: 0, waiting: 0 };
+    : { read: 0, failed: 0, waiting: 0, misses: {}, trouble: null };
+  // Saved at once, as the credit warning: later mornings count these tries, so
+  // a run that dies later must not lose one Claude was paid for.
+  if (started.data && Object.keys(boardReading.misses).length > 0) {
+    const kept = await db.from("clock_runs").update({ summary: { credit, boardReading } }).eq("id", started.data.id);
+    if (kept.error) console.error("[clock] recording the circulars' failed tries failed:", kept.error.code, kept.error.message);
+  }
   // The fortnightly review of feedback: one quick call to Anthropic's batches at most, so last.
   const feedback = await runFeedbackClock(db, { stopBy: runStarted + STOP_STARTING_MS });
   // The second copy of uploaded files (docs/second-copy-of-files-plan.md): up
@@ -192,10 +201,24 @@ export async function POST(request: Request) {
         endBy: runStarted + maxDuration * 1000 - 10_000,
       })
     : { read: 0, lines: 0, dropped: 0, failed: 0, unreadable: 0, listFailed: false, usd: 0 };
+  // Claude's refusals for want of credit, or of the key or the account,
+  // whichever part met them, so after the last call to Claude: one email of
+  // each kind to the Rahat team a day.
+  const claudeCredit = await runClaudeCreditWatch(db, {
+    refused: takeClaudeRefusals(),
+    now: new Date(),
+    env: process.env,
+    send: sendEmail,
+    // Five seconds before the function is stopped, to record the run.
+    endBy: runStarted + maxDuration * 1000 - 5_000,
+  });
+  // The answer keeps counts only; the run's record keeps the circulars' ids.
+  const boardCounts = { read: boardReading.read, failed: boardReading.failed, waiting: boardReading.waiting, trouble: boardReading.trouble };
   const outcome = runOutcome(
     memoryOutcome(memory),
     // The credit warning counts only in an hour it did something: most hours it has nothing to read or send.
     ...(creditHadWork(credit) ? [creditOutcome(credit)] : []),
+    ...(claudeCreditHadWork(claudeCredit) ? [claudeCreditOutcome(claudeCredit)] : []),
     habitsOutcome(habits),
     // The checks count only in an hour they had children: after each child's
     // check for the day the list is empty, as the feedback review's idle hours.
@@ -236,14 +259,14 @@ export async function POST(request: Request) {
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort, fileCopy } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort, fileCopy, claudeCredit } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback, fileSort, fileCopy }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, credit, habits, patterns, patternTellings, learned, noteLines, documents, planners, rahat, requests, recheck, leavers, transfer, board, boardReading: boardCounts, feedback, fileSort, fileCopy, claudeCredit }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";

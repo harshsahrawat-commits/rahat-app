@@ -17,7 +17,7 @@ import { PrimaryButton, SecondaryButton } from "@/app/[school]/admin/ui/buttons"
 import { FormMessage, TextAreaField } from "@/app/[school]/admin/ui/fields";
 import { useSetupAction } from "@/app/[school]/admin/ui/useSetupAction";
 import { bookListUploadLinks, recordBookList, saveWelcomeGuide } from "@/app/actions/setup-welcome-guide";
-import { ACCEPT, GUIDE_BUCKET, GUIDE_PARTS, PART_LIMIT, isWritten, pagesProblem, type GuideText } from "@/lib/school/welcome-guide-rules";
+import { ACCEPT, asTaken, GUIDE_BUCKET, GUIDE_PARTS, PART_LIMIT, isWritten, pagesProblem, type GuideText } from "@/lib/school/welcome-guide-rules";
 import { createClient } from "@/lib/supabase/client";
 import type { Terms } from "@/lib/terms";
 import { welcomeGuideCopy } from "./copy";
@@ -239,7 +239,7 @@ function BookListRow({ school, klass, copy }: { school: string; klass: GuideClas
             multiple
             disabled={action.pending}
             onChange={(e) => {
-              setFiles(Array.from(e.target.files ?? []));
+              setFiles(Array.from(e.target.files ?? [], asTaken));
               action.setError(null);
             }}
             className="text-[15px] text-text file:mr-4 file:rounded-md file:border file:border-border file:bg-surface file:px-4 file:py-2 file:text-text"

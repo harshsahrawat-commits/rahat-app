@@ -54,6 +54,38 @@ export function studentsCopy(t: Terms) {
       roll: (rollNo: string) => `Roll ${rollNo}`,
     },
 
+    // Whether families confirmed their child's details this session (the families plan, P5, reading 4).
+    confirm: {
+      heading: "Confirmation",
+      hint: `Families confirm their child's details each session. Ask them again, with a reason, before a trip or an exam.`,
+      /** `begun`: whether the school's first session has begun; before that only a family the office asked has anything to confirm. */
+      line: (label: string, open: number, count: number, begun: boolean) =>
+        !begun
+          ? open === 0
+            ? `${label}: nothing due now`
+            : `${label}: ${n(open)} asked, not confirmed`
+          : open === 0
+            ? `${label}: all ${n(count)} confirmed`
+            : `${label}: ${n(open)} of ${n(count)} not confirmed`,
+      unplaced: `In no ${t.Section} yet`,
+      names: "Names",
+      namesOf: (label: string) => `Names not confirmed, ${label}`,
+      fold: "Fold",
+      everyone: "All families",
+      /** The words of "Ask families", all plain text: they cross to the browser (AskFamilies.tsx). */
+      form: {
+        ask: "Ask families",
+        askHint: "Each family is asked, in their Waiting for you, to confirm their child's details again, also one that has already confirmed. Nothing is blocked meanwhile.",
+        who: "Who",
+        pick: "Pick who to ask.",
+        reason: "Reason",
+        reasonHint: "Why you ask, such as \"Trip to Jaipur on 10 Jan\". At most 120 letters. The families see it.",
+        send: "Send",
+        cancel: "Cancel",
+        tryAgain: "Couldn't send right now. Try again in a moment.",
+      },
+    },
+
     others: {
       heading: `Children who have left, or are not in a ${t.Section} yet`,
       count: (count: number) =>

@@ -33,6 +33,7 @@ import { useId, useRef, useState } from "react";
 import {
   removePassMark,
   saveClassWord,
+  saveEarlyCollection,
   saveLateWorkStepDays,
   saveNoticePeriod,
   saveParentsMayMessage,
@@ -41,13 +42,17 @@ import {
   saveSectionWord,
   saveStandingAnswerHours,
 } from "@/app/actions/setup-settings";
+import { useDeleteConfirm } from "@/components/app/ConfirmDelete";
+import { emptiesTheLists } from "@/lib/early-collection/collect";
 import {
   CLASS_WORDS,
   DEFAULT_SETTINGS,
+  EARLY_COLLECTION,
   PARENTS_MAY_MESSAGE,
   SECTION_WORDS,
   parseSettingInput,
   type ClassWord,
+  type EarlyCollection,
   type ParentsMayMessage,
   type SchoolSettings,
   type SectionWord,
@@ -114,6 +119,7 @@ export default function SettingsManager({
       />
       <PassMarkCard school={school} passMark={settings.passMarkPercent} copy={copy} />
       <ParentsMayMessageCard school={school} saved={settings.parentsMayMessage} copy={copy} />
+      <EarlyCollectionCard school={school} saved={settings.earlyCollection} copy={copy} />
       <StandingAnswersCard school={school} hours={settings.standingAnswerHours} copy={copy} givenAgain={answersGivenAgain} />
       <LateWorkCard school={school} days={settings.lateWorkStepDays} copy={copy} />
       <NoticePeriodCard
@@ -495,6 +501,7 @@ function PassMarkCard({ school, passMark, copy }: { school: string; passMark: nu
   const action = useSetupAction();
   const headingId = useId();
   const words = copy.passMark;
+  const { askDelete, deleteDialog } = useDeleteConfirm();
 
   function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -568,7 +575,7 @@ function PassMarkCard({ school, passMark, copy }: { school: string; passMark: nu
               {action.pending && !removing ? COMMON.saving : COMMON.save}
             </PrimaryButton>
             {passMark === null ? null : (
-              <SecondaryButton type="button" busy={action.pending} onClick={remove}>
+              <SecondaryButton type="button" busy={action.pending} aria-haspopup="dialog" onClick={() => askDelete({ what: words.removeWhat(passMark), onConfirm: remove })}>
                 {action.pending && removing ? words.removing : words.remove}
               </SecondaryButton>
             )}
@@ -578,6 +585,7 @@ function PassMarkCard({ school, passMark, copy }: { school: string; passMark: nu
           </div>
         </div>
       </form>
+      {deleteDialog}
     </section>
   );
 }
@@ -625,6 +633,87 @@ function ParentsMayMessageCard({ school, saved, copy }: { school: string; saved:
           </div>
         </div>
       </form>
+    </section>
+  );
+}
+
+// ─── Early collection: who may collect a child at reception ──────────────────
+// "Off" is no row: early collection stays off until the school names who may
+// collect (F-100 c), and choosing it again turns it off.
+
+const EARLY_COLLECTION_CHOICES = ["off", ...EARLY_COLLECTION] as const;
+type EarlyCollectionChoice = (typeof EARLY_COLLECTION_CHOICES)[number];
+
+function isEarlyCollectionChoice(value: string): value is EarlyCollectionChoice {
+  return (EARLY_COLLECTION_CHOICES as readonly string[]).includes(value);
+}
+
+function EarlyCollectionCard({ school, saved, copy }: { school: string; saved: SchoolSettings["earlyCollection"]; copy: SettingsCopy }) {
+  const [choice, setChoice] = useState<EarlyCollectionChoice>(saved ?? "off");
+  // What the school has now, kept in step after each save, so a second change asks again as it should.
+  const [current, setCurrent] = useState(saved ?? null);
+  const action = useSetupAction();
+  const headingId = useId();
+  const words = copy.earlyCollection;
+  const { askDelete, deleteDialog } = useDeleteConfirm();
+
+  function save(next: EarlyCollectionChoice, believed: EarlyCollection | null) {
+    const value = next === "off" ? null : next;
+    action.run(
+      async () => {
+        // Sent with the choice the box was asked about: when the school's is another by now, nothing is saved and the
+        // card learns the present one, so the next Save asks as it should.
+        const result = await saveEarlyCollection(school, value ?? "", believed ?? "");
+        if (!result.ok && "present" in result) setCurrent(result.present);
+        return result;
+      },
+      { doneMessage: COMMON.saved, onDone: () => setCurrent(value) },
+    );
+  }
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.pending) return;
+    const next = choice === "off" ? null : choice;
+    // A change of who keeps the list takes everyone off every child's list (the database decides it; emptiesTheLists
+    // says when): nothing is deleted on one press (the owner, 22 December 2026), so the box asks first.
+    if (current && emptiesTheLists(current, next)) {
+      askDelete({ what: words.emptyWhat(current), note: words.emptyNote, verb: "remove", confirmLabel: words.emptyConfirm, onConfirm: () => save(choice, current) });
+      return;
+    }
+    save(choice, current);
+  }
+
+  return (
+    <section aria-labelledby={headingId} className={CARD}>
+      <h2 id={headingId} className={H2}>
+        {words.heading}
+      </h2>
+      <form noValidate onSubmit={submit} className="mt-4 flex flex-1 flex-col">
+        <ChoiceGroup
+          name="early-collection"
+          legend={words.legend}
+          options={EARLY_COLLECTION_CHOICES.map((v) => ({ value: v, label: words.options[v].label, description: words.options[v].description }))}
+          value={choice}
+          onChange={(v) => {
+            if (isEarlyCollectionChoice(v)) setChoice(v);
+          }}
+          readOnly={action.pending}
+          layout="column"
+        />
+
+        <p className={`mt-4 ${NOTE}`}>{words.note}</p>
+
+        <div className="mt-auto pt-6">
+          <PrimaryButton type="submit" busy={action.pending}>
+            {action.pending ? COMMON.saving : COMMON.save}
+          </PrimaryButton>
+          <div className="mt-2">
+            <FormMessage error={action.error} done={action.done} />
+          </div>
+        </div>
+      </form>
+      {deleteDialog}
     </section>
   );
 }

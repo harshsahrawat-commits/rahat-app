@@ -37,7 +37,7 @@
  */
 
 import { readMenuReach } from "@/app/[school]/menu-reach";
-import { opensPage } from "@/app/[school]/quick-links";
+import { opensPages } from "@/app/[school]/quick-links";
 import { todayInIndia } from "@/lib/attendance/register";
 import { can } from "@/lib/permissions/check";
 import { isAdminRole } from "@/lib/roles";
@@ -53,7 +53,7 @@ import { matchPage, mayNamePage } from "./pages";
 import { readOpenOffers } from "./skill-offers-read";
 import { readShelf, readSkillInUse, readSkillVersion } from "./skills-read";
 import type { Asker, SocketDeps } from "./socket";
-import { staffToolContext, staffTools, type AnyRahatTool } from "./tools";
+import { schoolSetUpTools, staffToolContext, staffTools, type AnyRahatTool } from "./tools";
 import { screenNote } from "./tools/documents";
 import type { ServerSupabase } from "./tools/context";
 import { parentToolContext, parentTools } from "./tools/parents";
@@ -70,6 +70,8 @@ type StaffAsking = {
    * office (prepare-answers.ts): the admin may admit children but is not asked to, so gets no drafts (#1025).
    */
   admits: boolean;
+  /** The names of School set-up's tools, whose changes Fit my school's reading may propose (lib/fit/reading.ts). */
+  setUp: ReadonlySet<string>;
 };
 
 export async function staffAsker(slug: string, place: string | null = null): Promise<StaffAsking | { ok: false; refusal: StaffRefusal }> {
@@ -138,7 +140,7 @@ async function staffAsking(actor: StaffActor, userId: string, o: { present: bool
       ctx.sections(),
       readMenuReach(actor.supabase, { schoolId: actor.schoolId, userId, role: actor.role, codes: actor.codes, today: ctx.today }),
     ]);
-    return matchPage(question, { school: actor.slug, sections, reach, opens: (screen, sectionId) => opensPage(actor, screen, sectionId) });
+    return matchPage(question, { school: actor.slug, sections, reach, opens: (screen, sectionIds) => opensPages(actor, screen, sectionIds) });
   };
   const setAtOnce: SocketDeps["setAtOnce"] = async (cardId) => {
     const answer = await decideCard(
@@ -167,6 +169,7 @@ async function staffAsking(actor: StaffActor, userId: string, o: { present: bool
     db: actor.supabase,
     // A failed read drafts nothing on this visit; the next visit asks again.
     admits: can({ codes: await ownCodes(actor).catch(() => []) }, "pupils.admit"),
+    setUp: new Set(schoolSetUpTools(ctx).map((t) => t.name)),
   };
 }
 

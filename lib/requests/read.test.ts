@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
 import {
   readConversation,
@@ -13,6 +13,8 @@ import {
   IDS_PER_READ,
   REQUEST_LIST_LIMIT,
   sideOf,
+  staffMe,
+  staffMeFrom,
   withDepartments,
   type RequestPerson,
 } from "./read";
@@ -84,6 +86,42 @@ describe("which side a person is on", () => {
     expect(sideOf({ asker_kind: "staff", asker_staff_id: "someone", asker_student_id: null }, staff)).toBe("recipient");
     expect(sideOf({ asker_kind: "staff", asker_staff_id: null, asker_student_id: null }, { staffId: null, childIds: new Set() })).toBe("recipient");
     expect(sideOf({ asker_kind: "family", asker_staff_id: null, asker_student_id: "another-child" }, family)).toBe("recipient");
+  });
+});
+
+describe("a member of staff who is also a parent (#934)", () => {
+  const familyQuestion = { asker_kind: "family", asker_staff_id: null, asker_student_id: CHILD };
+
+  it("counts the children they confirmed as a parent, so their family's question to the office is theirs on the staff side too", async () => {
+    const db = createMockSupabase({ responses: { "rpc.parent_children_display": { data: [{ student_id: CHILD, class_label: "3-A" }] } } });
+    const me = await staffMe(db as never, ME);
+    expect(me).toEqual({ staffId: ME, childIds: new Set([CHILD]) });
+    expect(sideOf(familyQuestion, me)).toBe("asker");
+    expect(sideOf({ asker_kind: "staff", asker_staff_id: ME, asker_student_id: null }, me)).toBe("asker");
+  });
+
+  it("opens their family's question to the office as its asker, not as the office answering it", async () => {
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "rpc.parent_children_display": { data: [{ student_id: CHILD, class_label: "3-A" }] },
+        "requests.select": { data: row("r1", { asker_kind: "family", asker_staff_id: null, asker_student_id: CHILD }) },
+        "request_recipients.select": { data: recipient("r1", { kind: "office", staff_id: null }) },
+        "request_messages.select": { data: [] },
+      },
+    });
+    const conversation = await readConversation(db as never, "r1", await staffMe(db as never, ME));
+    expect(conversation?.request.side).toBe("asker");
+  });
+
+  it("is a recipient of every other family's question, as before", () => {
+    expect(sideOf({ ...familyQuestion, asker_student_id: "another-child" }, staffMeFrom(ME, [{ student_id: CHILD }]))).toBe("recipient");
+    expect(sideOf(familyQuestion, staffMeFrom(ME, []))).toBe("recipient");
+  });
+
+  it("throws when their children could not be read, rather than showing their family's question as one to answer", async () => {
+    const db = createMockSupabase({ responses: { "rpc.parent_children_display": { data: null, error: { message: "boom" } } } });
+    await expect(staffMe(db as never, ME)).rejects.toThrow();
   });
 });
 
@@ -285,6 +323,40 @@ describe("reading one conversation", () => {
   it("answers null for a conversation the person may not read", async () => {
     const db = createMockSupabase({ user: { id: "u" }, responses: { "requests.select": { data: null } } });
     expect(await readConversation(db as never, "r1", { staffId: ME, childIds: new Set() })).toBeNull();
+  });
+});
+
+describe("a substitution request read after its day (#753)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  // Mrs Rao (teacher; Class teacher of 4-A) asked Mr Khan on 9 November to take 4-A's attendance that day; nobody took it.
+  const asked = row("r1", { kind: "task", title: "Take 4-A's attendance today", about_on: "2026-11-09", needed_by: "2026-11-09", closes_by: "register" });
+
+  it("reads by its day on 10 November, in the list and opened, so it is not mistaken for today's", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-10T04:30:00Z"));
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: { "requests.select": { data: [asked] }, "request_recipients.select": { data: [recipient("r1")] }, "request_messages.select": { data: [] } },
+    });
+    const list = await readRequests(db as never, [SCHOOL], { staffId: ME, childIds: new Set() });
+    expect(list.length).toBeGreaterThan(0);
+    expect(new Set(list.map((r) => r.title))).toEqual(new Set(["Take 4-A's attendance on Monday, 9 November 2026"]));
+    const one = createMockSupabase({
+      user: { id: "u" },
+      responses: { "requests.select": { data: asked }, "request_recipients.select": { data: recipient("r1") }, "request_messages.select": { data: [] } },
+    });
+    expect((await readConversation(one as never, "r1", { staffId: ME, childIds: new Set() }))?.request.title).toBe("Take 4-A's attendance on Monday, 9 November 2026");
+  });
+
+  it("still says today on 9 November itself", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-09T10:00:00Z"));
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: { "requests.select": { data: asked }, "request_recipients.select": { data: recipient("r1") }, "request_messages.select": { data: [] } },
+    });
+    expect((await readConversation(db as never, "r1", { staffId: ME, childIds: new Set() }))?.request.title).toBe("Take 4-A's attendance today");
   });
 });
 

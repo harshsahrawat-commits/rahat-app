@@ -212,7 +212,75 @@ describe("Rahat's socket", () => {
     const { mem, run } = setup([{ calls: [{ name: "read_listening", input: {} }] }, { text: "Which Aarav?" }, { calls: [{ name: "read_listening", input: {} }] }, { text: "Done." }]);
     await run({ words: "Mark Aarav absent today", tools: [listening] });
     await run({ chatId: mem.chats[0].id, words: "Aarav Mehta", tools: [listening] });
-    expect(heard).toEqual([{ heard: "Mark Aarav absent today" }, { heard: "Mark Aarav absent today\nAarav Mehta" }]);
+    // With each message and whether it was typed, and Rahat's question the second answers (the review of #1636).
+    expect(heard).toEqual([
+      { heard: "Mark Aarav absent today", said: [{ words: "Mark Aarav absent today", typed: false }] },
+      {
+        heard: "Mark Aarav absent today\nAarav Mehta",
+        said: [
+          { words: "Mark Aarav absent today", typed: false },
+          { words: "Aarav Mehta", typed: false },
+        ],
+        rahatAsked: "Which Aarav?",
+      },
+    ]);
+  });
+
+  it("hands each tool this question's own words when the person typed every one of them, so a name counts as typed (#1550)", async () => {
+    const heard: unknown[] = [];
+    const listening: AnyRahatTool = {
+      name: "read_listening",
+      does: "read",
+      description: "Hears the chat.",
+      input: z.object({}),
+      run: async (_input: unknown, _signal: unknown, turn: unknown) => {
+        heard.push(turn);
+        return { output: {}, line: "Heard" };
+      },
+    };
+    const { mem, run } = setup([{ calls: [{ name: "read_listening", input: {} }] }, { text: "Which Mohammad?" }, { calls: [{ name: "read_listening", input: {} }] }, { text: "Done." }]);
+    await run({ words: "Mark Mohammad absent today", typed: false, tools: [listening] });
+    await run({ chatId: mem.chats[0].id, words: "Mohammad Ali", typed: true, tools: [listening] });
+    expect(heard).toEqual([
+      { heard: "Mark Mohammad absent today", said: [{ words: "Mark Mohammad absent today", typed: false }] },
+      {
+        heard: "Mark Mohammad absent today\nMohammad Ali",
+        typed: "Mohammad Ali",
+        said: [
+          { words: "Mark Mohammad absent today", typed: false },
+          { words: "Mohammad Ali", typed: true },
+        ],
+        rahatAsked: "Which Mohammad?",
+      },
+    ]);
+  });
+
+  it("keeps whether each of the person's messages was typed, so a name typed earlier in the chat still counts as typed when they then say \"4-A\" (the review of #1636)", async () => {
+    const heard: unknown[] = [];
+    const listening: AnyRahatTool = {
+      name: "read_listening",
+      does: "read",
+      description: "Hears the chat.",
+      input: z.object({}),
+      run: async (_input: unknown, _signal: unknown, turn: unknown) => {
+        heard.push(turn);
+        return { output: {}, line: "Heard" };
+      },
+    };
+    const { mem, run } = setup([{ text: "Which Section is Mohammad in?" }, { calls: [{ name: "read_listening", input: {} }] }, { text: "Done." }]);
+    await run({ words: "Mark Mohammad absent today", typed: true, tools: [listening] });
+    await run({ chatId: mem.chats[0].id, words: "4-A", typed: false, tools: [listening] });
+    expect(heard).toEqual([
+      {
+        heard: "Mark Mohammad absent today\n4-A",
+        said: [
+          { words: "Mark Mohammad absent today", typed: true },
+          { words: "4-A", typed: false },
+        ],
+        rahatAsked: "Which Section is Mohammad in?",
+      },
+    ]);
+    expect(mem.messages.filter((m) => m.author === "person").map((m) => m.parts)).toEqual([[{ type: "typed" }], []]);
   });
 
   it("keeps a chat on the light model for a question Haiku can take", async () => {
@@ -252,6 +320,20 @@ describe("Rahat's socket", () => {
     // Only a question read as going to a page is matched.
     await run({ words: "Is the register open?" });
     expect(asked).toHaveLength(3);
+  });
+
+  it("asks which Section, with a button to each, when a request for the register names none and Sunita (teacher) takes two, with no model and nothing recorded (#1583)", async () => {
+    const links = [
+      { href: "/dev-school/sections/s-4a/attendance", title: "4-A register" },
+      { href: "/dev-school/sections/s-8b/attendance", title: "8-B register" },
+    ];
+    const pages: SocketDeps["pages"] = async () => ({ ask: "Which Section?", links });
+    const { mem, model, run } = setup([{ text: "Not asked." }], { router: false, pages });
+    expect(await run({ words: "Rahat, open the register." })).toEqual([{ type: "choice", ask: "Which Section?", links }]);
+    expect(model.doStreamCalls).toHaveLength(0);
+    expect(mem.chats).toHaveLength(0);
+    expect(mem.runs).toHaveLength(0);
+    expect(mem.messages).toHaveLength(0);
   });
 
   it("answers with the model when matching a page fails", async () => {

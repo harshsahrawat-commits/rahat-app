@@ -41,6 +41,7 @@ import { scheduledHref, SCHEDULED_WORDS } from "@/lib/agent/scheduled-view";
 import { SET_REMINDER_TOOL } from "@/lib/agent/changes/reminders";
 import { remindersHref, REMINDER_WORDS } from "@/lib/reminders/view";
 import { holdPageForRahat, PAGE_CHANGING_TOOLS, releasePageAfterRahat } from "@/lib/documents/rahat-writes";
+import { useDeleteConfirm } from "./ConfirmDelete";
 import { useRefreshPage } from "./use-refresh-page";
 
 /** Where a card's taps go: the bar's endpoint (POST <endpoint>/card and /undo) and what each carries (the school). */
@@ -100,7 +101,8 @@ function stateWords(card: ShownCard): string | null {
   }
 }
 
-export function CardView({ card: given }: { card: ShownCard }) {
+/** `declineLabel`: the decline button's word where a page names it its own way (Fit my school's "Not now", the owner, 8 December 2026). */
+export function CardView({ card: given, declineLabel }: { card: ShownCard; declineLabel?: string }) {
   const at = useContext(CardsContext);
   const refresh = useRefreshPage();
   const ids = useId();
@@ -134,6 +136,9 @@ export function CardView({ card: given }: { card: ShownCard }) {
   // Why Approve waits, as the change says (a blank still to fill in, #727): on the words being edited, or else as drawn.
   const readyOn = editing ? version : drawn;
   const notReady = waiting && spec?.ready && readyOn ? spec.ready(readyOn) : null;
+  // A change that deletes is asked about once more, as every delete is, before Approve carries it out.
+  const deleting = waiting && readyOn ? (spec?.deletes?.(readyOn) ?? null) : null;
+  const { askDelete, deleteDialog } = useDeleteConfirm();
 
   /** The card as a tap left it, kept for the tab, then the page read again. */
   function settle(next: ShownCard, words: string | null) {
@@ -339,7 +344,13 @@ export function CardView({ card: given }: { card: ShownCard }) {
         ) : null}
         {at && waiting ? (
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy !== null || !spec || notReady !== null} onClick={() => void decide("approve")} className={PRIMARY}>
+            <button
+              type="button"
+              disabled={busy !== null || !spec || notReady !== null}
+              aria-haspopup={deleting ? "dialog" : undefined}
+              onClick={() => (deleting ? askDelete({ ...deleting, onConfirm: () => void decide("approve") }) : void decide("approve"))}
+              className={PRIMARY}
+            >
               {approveLabel}
             </button>
             {editing ? (
@@ -370,7 +381,7 @@ export function CardView({ card: given }: { card: ShownCard }) {
             ) : null}
             {editing ? null : (
               <button type="button" disabled={busy !== null} onClick={() => void decide("decline")} className={PLAIN}>
-                {CARD_WORDS.decline}
+                {declineLabel ?? CARD_WORDS.decline}
               </button>
             )}
           </div>
@@ -384,6 +395,8 @@ export function CardView({ card: given }: { card: ShownCard }) {
           </div>
         ) : null}
       </div>
+      {/* Not drawn once the card is no longer waiting for an answer. */}
+      {waiting ? deleteDialog : null}
     </section>
   );
 }

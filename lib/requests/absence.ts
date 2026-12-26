@@ -106,6 +106,8 @@ export const ABSENCE_WORDS = {
     /** Said above "Mark present", which no longer names the child or the day. */
     willMark: (child: string, day: string) => `Marks ${child} present on ${day}.`,
     marked: (child: string, who: string) => `Marked ${child} present. Write to ${who} below to say so.`,
+    /** Said to a member of staff who marked present on their own family's correction: nobody else to tell, it is theirs to close. */
+    markedOwn: (child: string) => `Marked ${child} present. Press Done below to close it.`,
     isPresent: (child: string, day: string) => `${child} is marked present on ${day}.`,
     locked: (day: string) => `The register for ${day} can't be changed any more, so there's nothing to change.`,
     notMarked: (child: string, day: string) => `${child} has no mark on ${day}'s register.`,
@@ -229,19 +231,52 @@ export type RegisterOffer =
   | { kind: "none" };
 
 /**
- * The register offer on an absence note, for its recipient while the day can
- * still change: a reason's "Add to note" (or that it's there
- * already), a correction's "Mark present" while it is open (or that the mark
- * is present already). After the register locks it says so and proposes
- * nothing.
+ * Whether a member of staff receives a family's absence note: they read it on
+ * its receiving side, or it reached them by name although their own family
+ * wrote it from the parent side, which makes them its asker. That is a Class
+ * teacher whose own child is in the Class, written to by the child's other
+ * parent or reached as the Class's new Class teacher: it waits for them as for
+ * any Class teacher (#934; the coordinator's choice of 22 December 2026).
+ */
+export function receivesNote(r: Pick<RequestSummary, "side" | "recipient">, staffId?: string): boolean {
+  return r.side === "recipient" || (staffId !== undefined && r.recipient?.kind === "staff" && r.recipient.staffId === staffId);
+}
+
+/**
+ * What "Mark present" says once pressed: to tell whoever sent the correction,
+ * or, to a member of staff reading their own family's correction as its asker,
+ * what is left to do. Ms Rao, the only Class teacher of 3-A, who sent "Kabir
+ * was at school on 8 November" to the office as his mother, is never told to
+ * write to herself (#934).
+ */
+export function markedLine(child: string, r: Pick<RequestSummary, "side" | "askerName">): string {
+  return r.side === "asker" ? ABSENCE_WORDS.staff.markedOwn(child) : ABSENCE_WORDS.staff.marked(child, r.askerName);
+}
+
+/**
+ * The register offer on an absence note while the day can still change: a
+ * reason's "Add to note" (or that it's there already), a correction's "Mark
+ * present" while it is open (or that the mark is present already). After the
+ * register locks it says so and proposes nothing.
+ *
+ * Who may have it is whoever takes the child's attendance register that day,
+ * which the database says (may_take_register(), asked by the conversation's
+ * page, and again by the register's own action, app/actions/attendance.ts), not
+ * whom the note was sent to. So on the staff side (a staff id given) it stands
+ * for its receiving side and for a member of staff whose own family wrote it,
+ * wherever Rahat sent it: Ms Rao, the only Class teacher of 3-A, keeps "Add
+ * note" on the reason she sent about Kabir although Rahat never offers a
+ * parent themselves and sent it to the office (#934; the coordinator's choice
+ * of 22 December 2026, 13:32 UTC). On the family side it never stands.
  */
 export function registerOffer(
   r: Pick<RequestSummary, "askerKind" | "aboutOn" | "neededBy" | "side" | "state" | "askerName">,
   mark: { status: string; notes: string | null } | null,
   reason: string | null,
   today: string,
+  staffId?: string,
 ): RegisterOffer {
-  if (!isAbsenceNote(r) || r.side !== "recipient") return { kind: "none" };
+  if (!isAbsenceNote(r) || (r.side !== "recipient" && staffId === undefined)) return { kind: "none" };
   const correction = r.neededBy !== null;
   if (correction && r.state !== "open") return { kind: "none" };
   if (!isChangeable(r.aboutOn, today)) return { kind: "locked" };

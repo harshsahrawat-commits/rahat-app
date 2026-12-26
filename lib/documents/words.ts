@@ -7,6 +7,7 @@
 
 import type { DocumentsRefusal } from "./operations";
 import type { DownloadKind } from "./print/downloads";
+import { PDF_PAGES_SHOWN, PDF_TYPE } from "./reading/kinds";
 import { COMMENT_MAX, DELETED_DAYS, TITLE_MAX, UPLOADS_AT_ONCE, VERSION_NAME_MAX, type ShareAccess, type UploadProblem } from "./rules";
 import { SCHOOL_DOCUMENT_KIND_NAMES } from "./school-documents";
 
@@ -146,9 +147,7 @@ export const WORKSPACE_WORDS = {
   footnote: `Newest change first. A deleted document waits under Deleted for ${DELETED_DAYS} days, so it can be put back.`,
   share: "Share",
   delete: "Delete",
-  deleteSure: "Delete it?",
-  deleteYes: "Yes, delete",
-  keep: "Keep it",
+  deleteNote: `It waits under Deleted for ${DELETED_DAYS} days, so it can be put back.`,
   restore: "Restore",
   open: "Open",
   // The document page.
@@ -294,6 +293,19 @@ export const DOWNLOAD_WORDS = {
   failed: "Rahat could not make the file just now. Try again in a moment.",
 } as const;
 
+/** "Page 2", "Pages 2 and 5", "Pages 2 to 9": pages in a row are said as one run. */
+function pageList(pages: number[]): string {
+  const runs: [number, number][] = [];
+  for (const p of pages) {
+    const last = runs[runs.length - 1];
+    if (last && p === last[1] + 1) last[1] = p;
+    else runs.push([p, p]);
+  }
+  const said = runs.flatMap(([a, b]) => (a === b ? [`${a}`] : b === a + 1 ? [`${a}`, `${b}`] : [`${a} to ${b}`]));
+  const all = said.length > 1 ? `${said.slice(0, -1).join(", ")} and ${said[said.length - 1]}` : said[0];
+  return `${pages.length === 1 ? "Page" : "Pages"} ${all}`;
+}
+
 /**
  * Uploading files into the Workspace and reading them there (the documents'
  * core, pull request 6): the Upload button, the file's page, and what the
@@ -312,6 +324,9 @@ export const FILE_WORDS = {
   saveCopy: "Save copy",
   old: "Rahat can't show this older kind of file. Press Open file to read it on your computer.",
   unreadable: "Rahat couldn't read this file. It may be damaged, or not the kind its name says. Press Open file to try it on your computer.",
+  askPassword: "This PDF is locked. Type its password to read it here.",
+  wrongPassword: "That password didn't open the PDF. Type it again.",
+  locked: "This PDF is locked with a password, so its pages aren't shown here.",
   too_large: "This file is too large to show here. Press Open file to read it.",
   failed: "Couldn't show the file just now. Try again in a moment.",
   tryAgain: "Try again",
@@ -335,6 +350,47 @@ export const FILE_WORDS = {
   notWord: "Only a Word file (.docx) can be made into a Rahat document.",
   notYourUpload: "Only the person who uploaded this file can make a Rahat document from it. Press Open file, save it, and upload your own copy.",
   wordTooLarge: "This Word file is too large for one Rahat document. Split it into two in Word, then upload each part.",
+  // A PDF made into a document (audit F-271), read in the person's own browser.
+  makePdfNote: "Press Make document to edit this PDF's words in Rahat. Fonts, colours and drawn shapes don't come across. This file stays as it is, beside it.",
+  notPdf: "Only a PDF can be made into a Rahat document this way.",
+  readingPage: (page: number, pages: number) => (pages === 0 ? "Opening the PDF…" : `Reading page ${page} of ${pages}…`),
+  readingLabel: "Pages read",
+  savingPdf: "Saving the document…",
+  stop: "Stop",
+  stopped: "Stopped. No document was made.",
+  pdfProblems: {
+    locked: "This PDF is locked with a password. Open it with its password, save a copy without one, then upload that copy.",
+    unreadable: "Rahat couldn't read this PDF. It may be damaged. Press Open file to try it on your computer.",
+    too_long: `This PDF has more than ${PDF_PAGES_SHOWN} pages. Split it into smaller PDFs, then upload each part.`,
+    scan: "This PDF's pages are photos or scans, so it has no words to edit. Ask for the original Word file, or type it into a new document.",
+    scrambled: "The letters in this PDF don't read out right, as in many Hindi PDFs, so Rahat would get its words wrong. Ask for the original Word file, or type it into a new document.",
+    empty: "This PDF has nothing on its pages to edit.",
+    unreachable: COULDNT_REACH,
+    too_large: "This PDF is too large for one Rahat document. Split it into two, then upload each part.",
+  },
+  documentMade: "The Rahat document is made, with this PDF kept beside it.",
+  scanPages: (pages: number[]) =>
+    pages.length === 1 ? `Page ${pages[0]} is a photo or a scan, so its words can't be edited. It is in the document as a picture.` : `${pageList(pages)} are photos or scans, so their words can't be edited. They are in the document as pictures.`,
+  scrambledPages: (pages: number[]) =>
+    pages.length === 1
+      ? `The letters on page ${pages[0]} don't read out right, so its words can't be edited. It is in the document as a picture.`
+      : `The letters on ${pageList(pages).toLowerCase()} don't read out right, so their words can't be edited. They are in the document as pictures.`,
+  scannerPages: (pages: number[]) => `The words of ${pageList(pages).toLowerCase()} were read by a scanner. Check them against the PDF before you use them.`,
+  overPicturePages: (pages: number[]) =>
+    pages.length === 1
+      ? `Page ${pages[0]} has a few words over a picture of the whole page. The document has both the words and the picture, so delete the one you don't need.`
+      : `${pageList(pages)} have a few words over a picture of the whole page. The document has both the words and the pictures, so delete the ones you don't need.`,
+  overPictureLostPages: (pages: number[]) =>
+    pages.length === 1
+      ? `Page ${pages[0]} has a few words over a picture of the whole page. The document has the words, but the picture couldn't be kept. It is only in the PDF.`
+      : `${pageList(pages)} have a few words over a picture of the whole page. The document has the words, but the pictures couldn't be kept. They are only in the PDF.`,
+  partlyPages: (pages: number[]) => `Some words or signs on ${pageList(pages).toLowerCase()} are not as they are printed, such as words struck out or set at a slant. Check them against the PDF.`,
+  pagesLeftOut: (pages: number[]) =>
+    pages.length === 1
+      ? `Page ${pages[0]} can't be edited, and its picture couldn't be kept. It is only in the PDF.`
+      : `${pageList(pages)} can't be edited, and their pictures couldn't be kept. They are only in the PDF.`,
+  pdfPicturesLeftOut: (n: number) => (n === 1 ? "1 picture stayed in the PDF: it stands behind the words, or couldn't be kept." : `${n} pictures stayed in the PDF: they stand behind the words, or couldn't be kept.`),
+  openDocument: "Open document",
   makeSheet: "Make sheet",
   makeSheetNote:
     "Press Make sheet to edit, share and download this file in Rahat. Its values, the formulas Rahat knows, number formats, tabs and column widths come across; charts and colours do not. This file stays as it is, beside it.",
@@ -373,7 +429,7 @@ export const FILE_WORDS = {
   openDeck: "Open slides",
   // The original a Rahat document (a Word file), sheet (an Excel or CSV file) or presentation (a PowerPoint file) was made from.
   madeFrom: (name: string, contentType: string) =>
-    `Made from the ${contentType === "text/csv" ? "CSV" : contentType.includes("spreadsheetml") ? "Excel" : contentType.includes("presentationml") ? "PowerPoint" : "Word"} file "${name}", kept beside it.`,
+    `Made from the ${contentType === "text/csv" ? "CSV" : contentType.includes("spreadsheetml") ? "Excel" : contentType.includes("presentationml") ? "PowerPoint" : contentType === PDF_TYPE ? "PDF" : "Word"} file "${name}", kept beside it.`,
   // To the original upload's own page in the Workspace, when it is the person's to open (#813).
   openOriginal: "Open original",
   // When it is not (a colleague's file, shared only as the document made from it): saved under its own name.
@@ -479,6 +535,8 @@ export const CHILD_DOCUMENTS_WORDS = {
   replaces: (number: string) => `Corrects ${number}.`,
   replacedBy: (number: string) => `Replaced by ${number}.`,
   replacedTag: "Replaced",
+  lapsedTag: "No longer valid",
+  lapsed: "A payment it counted was returned or cancelled.",
 } as const;
 
 /**
@@ -550,13 +608,14 @@ export const CHECK_WORDS = {
   number: "Number",
   issuedOn: "Issued on",
   replacedBy: "Replaced by",
-  // A leaving child's progress record and cover page (docs/leaving.md), and a fee receipt and its cancellation (docs/fees.md), are Rahat's own documents, not a school format.
+  // A leaving child's progress record and cover page (docs/leaving.md), and a fee receipt, its cancellation and the yearly fee certificate (docs/fees.md), are Rahat's own documents, not a school format.
   kinds: {
     report_card: "Report card",
     progress_record: "Progress record",
     transfer_cover: "School transfer package (cover page)",
     fee_receipt: "Fee receipt",
     fee_cancellation: "Fee receipt cancellation",
+    fee_tax_certificate: "Fee certificate for income tax",
     ...SCHOOL_DOCUMENT_KIND_NAMES,
   } as Record<string, string>,
   compare: "Compare this with the paper in front of you. If the number or the date differ, the paper is not the one the school issued.",
@@ -572,6 +631,9 @@ export const CHECK_WORDS = {
   withdrawn: "Withdrawn before it was issued",
   withdrawnHint: "The school withdrew this document before it was signed and issued, so it was never valid. Ask the school for the current one.",
   numbered: "Numbered on",
+  /** A fee certificate for income tax that no longer stands (docs/fees.md, part 9); never why, which is the family's own matter. */
+  lapsed: "No longer valid",
+  lapsedHint: "The school issued this document, but it no longer stands. Ask the family or the school for the newer one.",
   signedCopies: "Signed copies",
   signedCopiesHint:
     "Families sign their own copy of this form in Rahat. Each signed copy below is kept by the school; its fingerprint changes if a single letter of the file does, so a copy whose fingerprint matches is the one the family signed.",
@@ -846,7 +908,7 @@ export const FAMILY_SIGNING_WORDS = {
   },
   errors: {
     notHere: "That form wasn't sent to your family.",
-    notOpen: "This form is signed already, or the school withdrew the notice, so there is nothing to sign.",
+    notOpen: "This form is signed already, or the school withdrew or closed the notice, so there is nothing to sign.",
     answer: "Choose your answer: I give consent, or I do not give consent.",
     notSigned: "Rahat checked your code but couldn't add your signature just now. Ask for a new code and sign again.",
     notFinished: "Every signature is in, but Rahat couldn't finish your signed copy just now. Press Finish to try again.",
@@ -889,6 +951,9 @@ export const FAMILY_SIGNING_SCREEN_WORDS = {
   signing: "Signing…",
   sending: "Sending…",
   signedOn: (day: string) => `Signed on ${day}.`,
+  /** The family returned the printed form signed in ink and the school recorded it (a80). */
+  signedOnPaper: (day: string, answer: string) => `Signed on paper. The school recorded it on ${day}, with the answer "${answer}".`,
+  paperHint: "There is nothing to sign here. The photo of the slip is under Signed forms on your child's Documents.",
   downloadCopy: "Download copy",
   finishHint: "Every signature is in, but Rahat couldn't finish your signed copy. Press Finish to try again.",
   finish: "Finish",
@@ -903,7 +968,10 @@ export const FAMILY_SIGNING_SCREEN_WORDS = {
   /** The child's Documents. */
   signedHeading: "Signed forms",
   signedLine: (number: string, day: string) => `${number} · Signed ${day}`,
-  signedHint: "Forms the school asked your family to sign, with your signatures and the certificate Rahat adds.",
+  /** A slip your family signed in ink that the school recorded (a80). */
+  paperLine: (number: string, day: string) => `${number} · Signed on paper ${day}`,
+  signedHint: "Forms the school asked your family to sign: on Rahat with your signatures and the certificate Rahat adds, or on paper with a photo of the slip.",
+  downloadPhoto: "Download photo",
   answersLine: (answers: readonly string[]) => (answers.length > 1 ? `Answers: ${answers.join("; ")}` : `Answer: ${answers[0] ?? ""}`),
 } as const;
 
@@ -953,18 +1021,75 @@ export const NOTICE_CONSENTS_WORDS = {
   unnamed: "A child",
   waiting: (done: number, needed: number) => (done >= needed ? "Signed. Rahat is still finishing the family's copy" : "One signature of two is in"),
   signedOn: (day: string) => `Signed ${day}`,
+  /** A family's slip signed in ink, recorded by the school (20261223060000). */
+  onPaper: (day: string) => `Signed on paper ${day}`,
+  photo: "Download photo",
   downloadCopy: "Signed copy",
   /** Where the families still to sign are listed. */
   waitingHint: "The families still to sign are under \"Families who haven't done it\".",
 } as const;
 
+/**
+ * "Signed on paper" beside a family under "Families who haven't done it"
+ * (should-have a80; Harsh, 22 December 2026, option a): a photo of the slip
+ * signed in ink and its answer, recorded on the notice
+ * (app/actions/paper-forms.ts).
+ */
+export const PAPER_FORM_WORDS = {
+  // button-words-allow: the name in the option Harsh chose for this button (22 December 2026, a80 option a)
+  open: "Signed on paper",
+  /** Said aloud only: the child's name stands beside the button. */
+  openAria: (name: string) => `Signed on paper: ${name}`,
+  heading: (name: string) => `${name}'s slip signed in ink`,
+  photo: "Photo",
+  photoHint: "A photo or scan of the signed slip: JPEG, PNG or PDF, up to 10 MB.",
+  answer: "Answer",
+  consent: "Gave consent",
+  noConsent: "No consent",
+  save: "Save",
+  saving: "Saving…",
+  cancel: "Cancel",
+  saved: (name: string) => `Recorded: ${name}'s family signed the form on paper.`,
+  /** Under the answer: two parents who answered differently on one slip (the coordinator's choice, 22 December 2026). */
+  twoAnswers: "If the parents ticked different answers, choose No consent.",
+  /** On the child's page, beside a slip recorded beside the wrong child: whoever recorded it, or the admin. */
+  mistake: "Mistake",
+  mistakeAria: (title: string) => `Mistake: ${title}`,
+  /** Under a slip a newer one replaced, shown only to whoever may mark it a mistake. */
+  replaced: "A newer slip replaced this one. If this slip is not this child's, mark it a mistake.",
+  mistakeSure:
+    "Was this slip recorded for the wrong child? It stays on record, marked a mistake, and can't be unmarked. The family is asked to sign again unless another answer of theirs stands. On a notice that was closed or withdrawn, nobody is asked again and no new slip can be recorded.",
+  mistakeYes: "Mark mistake",
+  /** In place of the button, beside a family that signed already and owes only the file the notice also asks for. */
+  signedAlready: (on: "rahat" | "paper") => (on === "paper" ? "Signed on paper; file to come" : "Signed on Rahat; file to come"),
+  errors: {
+    noPhoto: "Choose a photo or scan of the signed slip.",
+    noAnswer: "Choose the answer ticked on the slip.",
+    type: "That isn't a photo or a PDF. Choose a JPEG, PNG or PDF.",
+    size: "That file is over 10 MB. Choose a smaller photo or scan.",
+    notThat: "That file isn't the photo or PDF it says it is. Choose another.",
+    notYours: "You can't record this family's form. Its sender, the principal, the admin and the child's Class teacher can.",
+    noForm: "This notice has no form to sign any more, or it was withdrawn.",
+    signedOnRahat: "This family has already signed the form on Rahat.",
+    /** The notice was closed past its deadline meanwhile, by its sender or, once the sender has left, the admin (20261223050000). */
+    closed: "This notice was closed, so it takes no more answers, a slip signed on paper included.",
+    failed: "Rahat couldn't record the slip. Try again.",
+    mistakeNotYours: "Only whoever recorded this slip, or the admin, can mark it a mistake.",
+    mistakeAlready: "This slip is already marked a mistake.",
+    mistakeFailed: "Rahat couldn't mark the slip. Try again.",
+  },
+} as const;
+
 /** The staff child page: the forms the child's family signed (S4c). */
 export const CHILD_SIGNED_WORDS = {
   heading: "Signed forms",
-  hint: "Forms the school asked the family to sign, with their answers and the certificate Rahat adds.",
+  hint: "Forms the school asked the family to sign, with their answers: signed on Rahat with the certificate Rahat adds, or on paper with a photo of the slip.",
   line: (number: string, day: string) => `${number} · Signed ${day}`,
+  /** A slip signed in ink that the school recorded (a80). */
+  paperLine: (number: string, day: string) => `${number} · Signed on paper ${day}`,
   answer: (answers: readonly string[]) => (answers.length > 1 ? `Answers: ${answers.join("; ")}` : `Answer: ${answers[0] ?? ""}`),
   download: "Download copy",
+  photo: "Download photo",
 } as const;
 
 /** "Write a notice": the template a notice to staff carries (S5). */

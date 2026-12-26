@@ -59,7 +59,7 @@ function change(patch: Partial<StaffChange>): StaffChange {
 }
 
 describe("a notice that needs the person", () => {
-  it("waits for them until they press Done or I know, never once it is withdrawn", () => {
+  it("waits for them until they press Done, never once it is withdrawn", () => {
     const due = row({ title: "Submit the marks", due_on: "2026-11-14" });
     const urgent = row({ title: "School closed tomorrow", level: "urgent" });
     const done = row({ due_on: "2026-11-14", done_at: "2026-10-29T06:00:00Z" });
@@ -77,7 +77,13 @@ describe("a notice that needs the person", () => {
       href: `/sunrise/notices/${due.notice_id}`,
       action: "Read notice",
     });
+    expect(items[0]!.clears).toBeUndefined();
     expect(inOrder(items, TODAY).map((i) => i.what)).toEqual(["School closed tomorrow", "Submit the marks"]);
+  });
+
+  it("carries Clear beside Read notice on one with no deadline, which has nothing to press (Harsh, 22 December 2026, in place of 'I know')", () => {
+    const [item] = noticeWaitingItems("sunrise", [row({ title: "School closed tomorrow", level: "urgent" })]);
+    expect(item).toMatchObject({ action: "Clear", clears: true, alsoOpens: "Read notice", urgent: true });
   });
 
   it("enters the bell its days of work before the deadline, or the usual two days without them", () => {

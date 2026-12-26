@@ -101,9 +101,11 @@ export async function readFamilySigning(db: Db, noticeId: string, studentId: str
   const rows = readData(items) ?? [];
   const row = rows.find((r) => r.notice_id.toLowerCase() === noticeId.toLowerCase() && r.student_id === studentId);
   const carry = row ? familyCarries([row], row.notice_id)[0] : undefined;
-  const state = carry ? signState(carry, row!.withdrawn) : null;
+  const sent = row ? (readData(notices) ?? []).find((n) => n.notice_id === row.notice_id && n.student_id === studentId) : undefined;
+  // A notice its sender closed after its deadline takes no more signatures, as a withdrawn one, but a
+  // family whose signatures were all in still gets its copy finished (should-have a46).
+  const state = carry ? signState(carry, row!.withdrawn, Boolean(sent?.closed_at)) : null;
   if (!row || !carry?.sign || !state || !row.issue_number || !row.issue_title || !row.issue_path) return null;
-  const sent = (readData(notices) ?? []).find((n) => n.notice_id === row.notice_id && n.student_id === studentId);
   const shown = (readData(display) ?? []).find((d) => d.student_id === studentId);
   return {
     noticeId: row.notice_id,

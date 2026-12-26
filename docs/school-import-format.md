@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-12-21 at 1992cc4
+verified: 2026-12-23 at 4df4053
 ---
 
 # The school import format
@@ -263,8 +263,9 @@ share again. `test`, `child` (refs), `marks`, `absent`, `at`. Parents see "Corre
 `id`, `child`, `writer` (staff ref), `subject` (ref, or `null` for a remark about the child as a
 whole), `body` (up to 2000 characters), `written_at`, `shared_at` (when parents were given it;
 after the parent-teacher meeting). Decided by Harsh on 5 Dec 2026 (audit F-267): a teacher may write
-several dated remarks for a child in a subject through the term. Not built yet: Rahat keeps one
-open remark per writer, child and subject (`remarks_one_open_idx`).
+several dated remarks for a child in a subject through the term, so an import may hold several rows
+for one writer, child and subject, each with its own `written_at` (migration `20261223025000` took
+away the one-open-remark rule, `remarks_one_open_idx`).
 
 ### notices
 
@@ -336,6 +337,15 @@ F-246).
   prints, kind by kind, what it loaded, what was already there, what waits for a later loading day
   and what it left out, with each record left out and the rule that refused it. A package
   `school:check` finds problems in is refused whole, before anything is written.
+- **`npm run plan:apply`** (a school's week-two plan,
+  [adapting-plan.md](adapting-plan.md), section 5.5) loads the staff list and the student list the plan
+  takes in through the same code, `importPackage()` with `inside` (the caller's transaction stays
+  open and decides whether anything is kept), `keepSession` (the session the school made current stays
+  so) and `known` (the records of the list the school already
+  has, by the rows they are in Rahat, which other records may name and which are never written; it
+  wins over what an earlier run loaded). A place given to a child whose last day Rahat already has
+  recorded goes in with its end, since a place stays open only while the admission does, and with the
+  Section's subjects up to that end.
 - **`npm run school:signin -- <people file>`** gives the few people a test needs a sign-in, by the
   six-digit code the stack's Mailpit receives. The file names the school, the package's source
   and, for each person, an address, the package id of the member of staff, of the parent, or of
@@ -362,7 +372,9 @@ How the converter reads NextGen, where a choice had to be made:
 - **Posts.** The Principal and Vice Principals are `principal`; teachers `teacher`; counsellors
   and special educators `counselor`, where Rahat keeps the Special Educator title; the office
   posts `office`; accounts `accounts`; the nurse `medical`; library, laboratory and IT staff
-  `library_lab`; transport posts `transport`; the rest `support`. A post Rahat already names
+  `library_lab`; the Transport Manager and Dispatcher `transport`; the rest `support`, bus drivers
+  and attendants among them until Driver and Marshal are user types of their own
+  (`docs/transport.md`). A post Rahat already names
   takes Rahat's title (`PGT`, `TGT`, `PRT`, `NTT`, `PET`, `Nurse`), so the school's list holds one
   of each. NextGen's School Administrator is the school's admin, the post Rahat's admin holds:
   `school:create` makes that account under their name, and they are not loaded again as staff.
@@ -399,9 +411,9 @@ How the converter reads NextGen, where a choice had to be made:
   basic, dearness allowance, HRA and other allowances with provident fund taken off, recorded by
   the Accounts Officer of the day and paid on the 1st of the next month (the owner, 21 December
   2026). This pay is made up, stays on the Mac and is never a real school's.
-- **Left out, for now:** clubs, their members and their periods (Rahat has no clubs yet), houses
-  (noted on their house masters' responsibilities), Balvatika's lessons (above), staff
-  attendance, board exams and
+- **Left out, for now:** clubs and their members, and houses (noted on their house masters'
+  responsibilities): Rahat has a place for both since `20261223080000`, which the loader does not
+  fill yet; the clubs' periods, Balvatika's lessons (above), staff attendance, board exams and
   supplementary exams (Rahat records the school's own tests), retests held in April after the
   session closed, and the few marks NextGen holds as "exempt" or with no source.
 
