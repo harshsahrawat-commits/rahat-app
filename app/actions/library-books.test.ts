@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
 /**
- * The Books page's saves (docs/library.md, part 5) with Supabase and "who is
+ * The Books page's saves (docs/library.md, part 6) with Supabase and "who is
  * asking" mocked. What the database refuses is proven in the tenant-isolation
  * suite; here: what is asked of it, that a book of another school is never
  * changed, and where each answer sends the page.

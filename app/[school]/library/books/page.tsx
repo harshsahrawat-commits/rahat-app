@@ -11,7 +11,7 @@ import { LIBRARY_WORDS } from "@/lib/library/words";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { isUuid } from "@/lib/school/sessions";
 
-// Books (docs/library.md, part 5): every title the library holds, found by
+// Books (docs/library.md, part 6): every title the library holds, found by
 // title, author or a copy's number; one title's details and copies, corrected
 // in place; and a book added by hand. Giving and taking back is the Library
 // page's. What is open lives in the address (?q=, ?from=, ?book=). Only for

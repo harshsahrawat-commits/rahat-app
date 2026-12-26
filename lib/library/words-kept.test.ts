@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { libraryWords } from "./words-kept";
 
-/** A book's words, kept one way however they came in (docs/library.md, part 5). */
+/** A book's words, kept one way however they came in (docs/library.md, part 6). */
 
 const ONE = "रेत के जहा\u095b";
 const TWO = "रेत के जहा\u091c\u093c";

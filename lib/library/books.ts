@@ -1,5 +1,5 @@
 /**
- * The reads behind the Books page (docs/library.md, part 5): the titles the
+ * The reads behind the Books page (docs/library.md, part 6): the titles the
  * library holds, one page or those a search names, and one title with its
  * copies. The page asks libraryForPage() first (lib/library/reads.ts).
  */

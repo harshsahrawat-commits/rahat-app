@@ -1,5 +1,5 @@
 /**
- * The words of the Books page (docs/library.md, part 5), and which of them
+ * The words of the Books page (docs/library.md, part 6), and which of them
  * each refusal of a save becomes.
  */
 

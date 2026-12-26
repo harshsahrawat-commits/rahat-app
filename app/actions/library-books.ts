@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * The Books page's saves (docs/library.md, part 5): a book added with its
+ * The Books page's saves (docs/library.md, part 6): a book added with its
  * copies, more copies of a book, a book's or a copy's details corrected, and
  * a copy withdrawn, lost or put back.
  *

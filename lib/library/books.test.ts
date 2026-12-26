@@ -4,7 +4,7 @@ vi.mock("server-only", () => ({}));
 
 import { BOOKS_SHOWN, readBook, readBooks } from "./books";
 
-// What the Books page asks the database for (docs/library.md, part 5), with
+// What the Books page asks the database for (docs/library.md, part 6), with
 // Supabase mocked; that nobody else reads a book is proved on a real database.
 
 const reader = (responses: MockResponses) => {
