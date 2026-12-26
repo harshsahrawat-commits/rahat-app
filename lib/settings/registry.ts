@@ -53,6 +53,33 @@
  * and the people the office lists". It has no default on purpose: until the
  * school names who may collect, early collection is off and nobody is recorded
  * as collecting a child (docs/early-collection.md).
+ * The progress card's reach (migration 20261224080000, audit F-162): the
+ * highest Class, on the usual list, that keeps a progress card in place of
+ * tests while the Rahat team has the progress card module on for the school:
+ * 0 for UKG (the default, so Nursery to UKG), 1 for Class 1, 2 for Class 2.
+ * With the module off it changes nothing.
+ *
+ * Private visits to the medical room (migration 20261223200000, Harsh, 22
+ * December 2026): from which age a child may keep a visit between them and the
+ * medical room (10 to 18). It has no default on purpose: until the admin
+ * chooses an age, the family is told of every visit.
+ *
+ * The bus home (migration 20261224030000, the owner's plan of 22 December
+ * 2026; docs/transport.md, "The boarding record"): up to which Class a child
+ * gets off the bus only by being handed to a named person (0, only the Classes
+ * before Class 1, to 12; Class 5 by default).
+ *
+ * Parent-teacher meeting times (migration 20261224175000; Harsh, 5 December
+ * 2026, audit F-286, "parents are expected to show at particular time gaps"):
+ * from what time the first families come, how many roll numbers each slot
+ * holds and how many minutes each lasts, counted in each Section on its own
+ * (lib/calendar/ptm-times.ts). No default: until the admin sets them, a
+ * parent-teacher meeting shows no times.
+ *
+ * How finished homework comes back (migration 20261224180000; the owner, 22
+ * December 2026; docs/homework.md): "in_class" on paper, as every school
+ * starts, or "online_too", on paper or as photos and PDFs a family hands in
+ * through Rahat. Every family has the homework itself in Rahat either way.
  *
  * Pure: no Supabase, no React, so the pages, the actions and the tests share it.
  */
@@ -85,6 +112,12 @@ export const SETTING_KEYS = [
   "family_leaver_access_days",
   "long_leave_plan_days",
   "early_collection",
+  "private_visits_from_age",
+  "bus_handover_class",
+  "bus_phone",
+  "progress_card_up_to",
+  "ptm_times",
+  "homework_hand_in",
   "next_year_sections_way",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
@@ -131,6 +164,9 @@ export const FAMILY_LEAVER_ACCESS_DAYS_RANGE = { min: 0, max: 365 } as const;
 /** A leave of this many days or more gets a plan for her classes (audit F-278). */
 export const LONG_LEAVE_PLAN_DAYS_RANGE = { min: 2, max: 90 } as const;
 
+/** Up to this Class a child gets off the bus only by being handed to a named person. */
+export const BUS_HANDOVER_CLASS_RANGE = { min: 0, max: 12 } as const;
+
 /**
  * Who may collect a child early (audit F-012 c, F-100 c): the parents only, or
  * the parents and the people on a list that the family keeps, or that the
@@ -138,6 +174,23 @@ export const LONG_LEAVE_PLAN_DAYS_RANGE = { min: 2, max: 90 } as const;
  */
 export const EARLY_COLLECTION = ["parents_only", "family_list", "office_list"] as const;
 export type EarlyCollection = (typeof EARLY_COLLECTION)[number];
+/** The highest Class on the usual list that keeps a progress card: UKG (0), Class 1 or Class 2 (audit F-162). */
+export const PROGRESS_CARD_UP_TO_RANGE = { min: 0, max: 2 } as const;
+
+/** From which age a child may keep a visit to the medical room from the family, at a school that allows it (Harsh, 22 December 2026). */
+export const PRIVATE_VISITS_FROM_AGE_RANGE = { min: 10, max: 18 } as const;
+/**
+ * Parent-teacher meeting times by roll number (audit F-286): the first slot
+ * starts at `from` (24-hour, Indian time), each slot holds `per_slot` roll
+ * numbers of a Section and lasts `minutes`.
+ */
+export type PtmTimes = { from: string; per_slot: number; minutes: number };
+export const PTM_PER_SLOT_RANGE = { min: 1, max: 100 } as const;
+export const PTM_MINUTES_RANGE = { min: 5, max: 240 } as const;
+
+/** How finished homework comes back: on paper in class, or through Rahat too. */
+export const HOMEWORK_HAND_IN = ["in_class", "online_too"] as const;
+export type HomeworkHandIn = (typeof HOMEWORK_HAND_IN)[number];
 
 /**
  * How Rahat fills next year's Section lists (c46 + b52): keeping each Section
@@ -181,6 +234,18 @@ export type SchoolSettings = {
   longLeavePlanDays: number;
   /** Null until the school names who may collect: early collection is off. */
   earlyCollection: EarlyCollection | null;
+  /** From which age a child may keep a visit to the medical room from the family; null until the admin allows it: the family is told of every visit. */
+  privateVisitsFromAge: number | null;
+  /** Up to this Class a child gets off the bus only by being handed to a named person. */
+  busHandoverClass: number;
+  /** The number a family calls about the school bus, digits only; null until the school gives one. */
+  busPhone: string | null;
+  /** The highest Class on the usual list that keeps a progress card, while the module is on: 0 UKG, 1 Class 1, 2 Class 2. */
+  progressCardUpTo: number;
+  /** When each roll number's families come to a parent-teacher meeting; null until the admin sets it. */
+  ptmTimes: PtmTimes | null;
+  /** How finished homework comes back. */
+  homeworkHandIn: HomeworkHandIn;
   /** How Rahat fills next year's Section lists. */
   nextYearSectionsWay: NextYearSectionsWay;
 };
@@ -202,6 +267,12 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   familyLeaverAccessDays: 90,
   longLeavePlanDays: 15,
   earlyCollection: null,
+  privateVisitsFromAge: null,
+  busHandoverClass: 5,
+  busPhone: null,
+  progressCardUpTo: 0,
+  ptmTimes: null,
+  homeworkHandIn: "in_class",
   nextYearSectionsWay: "keep_together",
 };
 
@@ -245,13 +316,16 @@ function isWholeIn(range: { min: number; max: number }, value: unknown): value i
   return typeof value === "number" && Number.isInteger(value) && value >= range.min && value <= range.max;
 }
 
-/** The plain whole-number settings (the notice period and the days after leaving, a long leave's plan), each with its range. */
+/** The plain whole-number settings (the notice period and the days after leaving, a long leave's plan, private visits, the bus home, the progress card's reach), each with its range. */
 const NOTICE_RANGES = {
   staff_notice_days: STAFF_NOTICE_DAYS_RANGE,
   family_notice_days: FAMILY_NOTICE_DAYS_RANGE,
   leaver_access_days: LEAVER_ACCESS_DAYS_RANGE,
   family_leaver_access_days: FAMILY_LEAVER_ACCESS_DAYS_RANGE,
   long_leave_plan_days: LONG_LEAVE_PLAN_DAYS_RANGE,
+  private_visits_from_age: PRIVATE_VISITS_FROM_AGE_RANGE,
+  bus_handover_class: BUS_HANDOVER_CLASS_RANGE,
+  progress_card_up_to: PROGRESS_CARD_UP_TO_RANGE,
 } as const;
 type NoticeKey = keyof typeof NOTICE_RANGES;
 const isNoticeKey = (key: string): key is NoticeKey => Object.hasOwn(NOTICE_RANGES, key);
@@ -267,6 +341,19 @@ function isQuietHours(value: unknown): value is QuietHours {
     TIME_OF_DAY.test(from) &&
     TIME_OF_DAY.test(to) &&
     from !== to
+  );
+}
+
+function isPtmTimes(value: unknown): value is PtmTimes {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const keys = Object.keys(value);
+  if (keys.length !== 3 || !keys.includes("from") || !keys.includes("per_slot") || !keys.includes("minutes")) return false;
+  const { from, per_slot, minutes } = value as Record<string, unknown>;
+  return (
+    typeof from === "string" &&
+    TIME_OF_DAY.test(from) &&
+    isWholeIn(PTM_PER_SLOT_RANGE, per_slot) &&
+    isWholeIn(PTM_MINUTES_RANGE, minutes)
   );
 }
 
@@ -301,9 +388,19 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
     case "leaver_access_days":
     case "family_leaver_access_days":
     case "long_leave_plan_days":
+    case "private_visits_from_age":
+    case "bus_handover_class":
+    case "progress_card_up_to":
       return isWholeIn(NOTICE_RANGES[key], value);
     case "early_collection":
       return (EARLY_COLLECTION as readonly unknown[]).includes(value);
+    case "bus_phone":
+      // As staff.phone holds a number.
+      return typeof value === "string" && /^[0-9]{10,15}$/.test(value);
+    case "ptm_times":
+      return isPtmTimes(value);
+    case "homework_hand_in":
+      return (HOMEWORK_HAND_IN as readonly unknown[]).includes(value);
     case "next_year_sections_way":
       return (NEXT_YEAR_SECTIONS_WAY as readonly unknown[]).includes(value);
     default:
@@ -339,6 +436,12 @@ export function settingsFromRows(
     else if (key === "family_leaver_access_days") out.familyLeaverAccessDays = value as number;
     else if (key === "long_leave_plan_days") out.longLeavePlanDays = value as number;
     else if (key === "early_collection") out.earlyCollection = value as EarlyCollection;
+    else if (key === "private_visits_from_age") out.privateVisitsFromAge = value as number;
+    else if (key === "bus_handover_class") out.busHandoverClass = value as number;
+    else if (key === "bus_phone") out.busPhone = value as string;
+    else if (key === "progress_card_up_to") out.progressCardUpTo = value as number;
+    else if (key === "ptm_times") out.ptmTimes = value as PtmTimes;
+    else if (key === "homework_hand_in") out.homeworkHandIn = value as HomeworkHandIn;
     else if (key === "next_year_sections_way") out.nextYearSectionsWay = value as NextYearSectionsWay;
   }
   return out;
@@ -371,7 +474,7 @@ export function parseSettingInput(key: SettingKey, raw: string): SettingInput {
     return { ok: true, value: n };
   }
   if (isNoticeKey(key)) {
-    // An empty box is Rahat's default (30, 30, 2, 90 or 15 days): the row is removed.
+    // An empty box is Rahat's default (30, 30, 2, 90 or 15 days, no private visits, Class 5, or UKG): the row is removed.
     if (text === "") return { ok: true, value: null };
     if (!/^\d+$/.test(text)) return { ok: false, reason: "not_a_whole_number" };
     const n = Number(text);
@@ -385,8 +488,8 @@ export function parseSettingInput(key: SettingKey, raw: string): SettingInput {
     if (!isCoverMaxADay(n)) return { ok: false, reason: "out_of_range" };
     return { ok: true, value: n };
   }
-  if (key === "early_collection") {
-    // Nothing chosen is "not named yet": the row is removed and early collection is off.
+  if (key === "early_collection" || key === "bus_phone") {
+    // Nothing chosen is "not named yet": the row is removed, and early collection is off or no number is shown.
     if (text === "") return { ok: true, value: null };
     return isValidSettingValue(key, text) ? { ok: true, value: text } : { ok: false, reason: "not_an_option" };
   }
@@ -401,4 +504,34 @@ export function parseSettingInput(key: SettingKey, raw: string): SettingInput {
   return isValidSettingValue(key, text)
     ? { ok: true, value: text }
     : { ok: false, reason: "not_an_option" };
+}
+
+export type PtmTimesInput =
+  | { ok: true; value: PtmTimes | null }
+  | { ok: false; field: "from" | "perSlot" | "minutes"; reason: "missing" | "not_a_time" | "not_a_whole_number" | "out_of_range" };
+
+/**
+ * The parent-teacher meeting times typed on the settings page: the first
+ * slot's time ("09:00", from the time box), how many roll numbers a slot
+ * holds and how many minutes it lasts. All three empty means no times (the
+ * row is removed); one left empty is refused on that box.
+ */
+export function parsePtmTimesInput(raw: { from: string; perSlot: string; minutes: string }): PtmTimesInput {
+  const from = String(raw?.from ?? "").trim();
+  const perSlot = String(raw?.perSlot ?? "").trim();
+  const minutes = String(raw?.minutes ?? "").trim();
+  if (from === "" && perSlot === "" && minutes === "") return { ok: true, value: null };
+  if (from === "") return { ok: false, field: "from", reason: "missing" };
+  if (!TIME_OF_DAY.test(from)) return { ok: false, field: "from", reason: "not_a_time" };
+  const whole = (text: string, range: { min: number; max: number }, field: "perSlot" | "minutes"): number | PtmTimesInput => {
+    if (text === "") return { ok: false, field, reason: "missing" };
+    if (!/^\d+$/.test(text)) return { ok: false, field, reason: "not_a_whole_number" };
+    const n = Number(text);
+    return isWholeIn(range, n) ? n : { ok: false, field, reason: "out_of_range" };
+  };
+  const slot = whole(perSlot, PTM_PER_SLOT_RANGE, "perSlot");
+  if (typeof slot !== "number") return slot;
+  const length = whole(minutes, PTM_MINUTES_RANGE, "minutes");
+  if (typeof length !== "number") return length;
+  return { ok: true, value: { from, per_slot: slot, minutes: length } };
 }

@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-12-23 at 4df4053
+verified: 2026-12-26 at 336cf02b
 ---
 
 # The school import format
@@ -100,8 +100,8 @@ Which subjects a Class studies in a session: `id`, `session`, `class`, `subject`
 | Field | What it holds |
 | --- | --- |
 | `id`, `full_name` | |
-| `kind` | The kind of account, by its built-in key: `principal`, `teacher`, `counselor`, `office`, `accounts`, `medical`, `library_lab`, `transport` or `support` (`docs/staff-kinds.md`). The admin is not here: `school:create` makes the admin |
-| `designation` | The post title (`PGT`, `Early Years Teacher`). One the school does not have yet is added under the person's kind |
+| `kind` | The kind of account, by its built-in key: `principal`, `teacher`, `counselor`, `office`, `accounts`, `medical`, `library_lab`, `transport`, `driver`, `marshal` or `support` (`docs/staff-kinds.md`). The admin is not here: `school:create` makes the admin |
+| `designation` | The post title (`PGT`, `Early Years Teacher`). One the school does not have yet is added under the person's kind. A `support` person whose title is a driver's or a marshal's (`Driver`, `Conductor`, `Bus Attendant`, `Marshal`) comes in as that user type, so a package from before 22 December 2026 still loads |
 | `joined_on`, `left_on` | |
 | `email`, `phone` | Optional. A phone is 10 to 15 digits |
 
@@ -372,9 +372,8 @@ How the converter reads NextGen, where a choice had to be made:
 - **Posts.** The Principal and Vice Principals are `principal`; teachers `teacher`; counsellors
   and special educators `counselor`, where Rahat keeps the Special Educator title; the office
   posts `office`; accounts `accounts`; the nurse `medical`; library, laboratory and IT staff
-  `library_lab`; the Transport Manager and Dispatcher `transport`; the rest `support`, bus drivers
-  and attendants among them until Driver and Marshal are user types of their own
-  (`docs/transport.md`). A post Rahat already names
+  `library_lab`; the Transport Manager and Dispatcher `transport`, bus drivers
+  `driver` and bus attendants `marshal` (`docs/transport.md`); the rest `support`. A post Rahat already names
   takes Rahat's title (`PGT`, `TGT`, `PRT`, `NTT`, `PET`, `Nurse`), so the school's list holds one
   of each. NextGen's School Administrator is the school's admin, the post Rahat's admin holds:
   `school:create` makes that account under their name, and they are not loaded again as staff.

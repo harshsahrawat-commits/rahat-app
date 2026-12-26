@@ -428,14 +428,18 @@ async function loadShape(L) {
   );
   await loadKind(L, "staff", L.records.staff ?? [], {
     write: async (r) => {
-      const kind = kinds.get(r.kind);
+      let kind = kinds.get(r.kind);
       if (!kind) throw new LoadProblem(`the school has no ${r.kind} kind of account`);
       let designation = null;
       if (r.designation) {
         const found = await L.db.query(
-          "select id from public.staff_designations where school_id = $1 and lower(name) = lower($2) and archived_at is null order by sort_order limit 1",
+          `select d.id, k.built_in_key as kind from public.staff_designations d left join public.staff_kinds k on k.id = d.kind_id
+            where d.school_id = $1 and lower(d.name) = lower($2) and d.archived_at is null order by d.sort_order limit 1`,
           [S, r.designation],
         );
+        // A package from before Driver and Marshal were user types (22 December
+        // 2026) has them under support: their post title says which one they are.
+        if (r.kind === "support" && ["driver", "marshal"].includes(found.rows[0]?.kind)) kind = kinds.get(found.rows[0].kind) ?? kind;
         designation =
           found.rows[0]?.id ??
           (
