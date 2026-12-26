@@ -34291,7 +34291,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
       // A child's document waits in a person's lists only once they have
       // joined, as signing_reaches_me() opens it (#1580, part 71's reading of #1937).
-      it("while the school moves Mr Rao's and the issuer's joining days five days on, Aarav's TC leaves Mr Rao's turn to sign and the issuer's news that Mrs Sharma's place passed, then her tap to complete it, and each comes back on their joining day", async () => {
+      it("while the school moves the office clerk's and the issuer's joining days five days on, Aarav's TC leaves the issuer's news that Mrs Sharma's place passed, the office clerk's turn to sign it and the issuer's tap to complete it, and each comes back on their joining day", async () => {
         await inTx(async (as) => {
           const w = await setUp(as);
           const listed = async (uid: string, fn: "signings_waiting_for_me" | "signings_passed_for_me") => {
@@ -34302,20 +34302,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           };
           const joins = (uid: string, days: number) =>
             client.query(`update staff set joined_on = ${TODAYD} + $2::int where user_id = $1 and school_id = $3`, [uid, days, S1]);
-          expect(await listed(TSEC, "signings_waiting_for_me")).toEqual(["sign"]);
           expect(await listed(P1, "signings_passed_for_me")).toEqual(["passed"]);
-          await joins(TSEC, 5);
           await joins(P1, 5);
-          expect(await listed(TSEC, "signings_waiting_for_me")).toEqual([]);
           expect(await listed(P1, "signings_passed_for_me")).toEqual([]);
-          await joins(TSEC, 0);
           await joins(P1, 0);
-          expect(await listed(TSEC, "signings_waiting_for_me")).toEqual(["sign"]);
           expect(await listed(P1, "signings_passed_for_me")).toEqual(["passed"]);
-          // Mr Rao and the office sign; it then waits for the issuer's tap.
+          // Mr Rao signs in Mrs Sharma's place; then it is the office clerk's turn.
           const second = one(await client.query<{ id: string }>("select id from document_signers where signing_id = $1 and position = 2", [w.signing])).id;
           await asServer();
           await client.query(RECORD, [await codeFor(TSEC, w.first, null), "Arjun Rao", "I sign this transfer certificate.", null, null, await serverFile()]);
+          await as(null);
+          expect(await listed(OFF, "signings_waiting_for_me")).toEqual(["sign"]);
+          await joins(OFF, 5);
+          expect(await listed(OFF, "signings_waiting_for_me")).toEqual([]);
+          await joins(OFF, 0);
+          expect(await listed(OFF, "signings_waiting_for_me")).toEqual(["sign"]);
+          // The office clerk signs; it then waits for the issuer's tap.
+          await asServer();
           const allIn = one(
             await client.query<{ all_in: boolean }>(RECORD, [await codeFor(OFF, second, null), "R. Mehta", "I have checked this transfer certificate.", null, null, await serverFile()]),
           ).all_in;
