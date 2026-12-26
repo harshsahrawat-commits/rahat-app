@@ -2,7 +2,7 @@
 purpose: Homework as built so far, the database and the teacher's page. A teacher sets a class homework with the day it is due and up to five worksheets or photos. The tables and functions, who sets, changes, deletes, marks and reads what, how long it shows, the screens, and what is not built
 read_when: Changing the homework, homework_files or homework_not_done tables, set_homework(), change_homework(), delete_homework(), mark_homework_not_done(), homework_class(), groups_i_set_homework(), parent_child_homework(), child_homework(), homework_file(), who sets or reads homework, or the Homework page or its side-menu row
 kind: living
-verified: 2026-12-26 at f21423a
+verified: 2026-12-26 at 3e808bc
 ---
 # Homework
 
