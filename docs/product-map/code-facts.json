@@ -6804,13 +6804,13 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:88",
+     "at": "components/app/InformationCard.tsx:93",
      "from": "layout"
     },
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/InformationCard.tsx:118",
+     "at": "components/app/InformationCard.tsx:123",
      "from": "layout"
     },
     {
@@ -7389,17 +7389,17 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:171",
+     "at": "app/[school]/information.ts:177",
      "from": "layout"
     },
     {
      "gate": "registersITakeToday",
-     "at": "app/[school]/information.ts:233",
+     "at": "app/[school]/information.ts:240",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/information.ts:222",
+     "at": "app/[school]/information.ts:228",
      "from": "layout"
     },
     {
@@ -7575,6 +7575,11 @@
     {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:43",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "lib/fees/reads.ts:38",
      "from": "layout"
     },
     {
@@ -43026,7 +43031,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:38",
+     "at": "app/[school]/menu-reach.ts:39",
      "from": "layout"
     },
     {
@@ -111339,7 +111344,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:38",
+     "at": "app/[school]/menu-reach.ts:39",
      "from": "layout"
     },
     {
@@ -112220,7 +112225,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:38",
+     "at": "app/[school]/menu-reach.ts:39",
      "from": "layout"
     },
     {
@@ -114922,7 +114927,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/menu-reach.ts:38",
+     "at": "app/[school]/menu-reach.ts:39",
      "from": "layout"
     },
     {
