@@ -7,7 +7,8 @@
  * The office types only the APAAR ID (audit F-006 a). A name or a birth date
  * is the family's to change, so for those the office can only ask the family
  * (audit F-004). CBSE asks for full names, with no initials and no title
- * (its circular of 11 September 2025). What only looks wrong (an initial, a
+ * (its circular of 11 September 2025); "Late" round a parent's name is told as
+ * a school's own list is read (lib/adapting/student-list.ts). What only looks wrong (an initial, a
  * name unlike the form's) stops being something to check once the family has
  * confirmed the details: they have looked, and a child may have no more name
  * than that. A missing birth date or APAAR ID is missing whoever confirmed.
@@ -18,7 +19,7 @@
  */
 
 import { formatDate } from "@/lib/dates";
-import { NAME_TITLES } from "@/lib/adapting/student-list";
+import { NAME_TITLES, namePartsWith } from "@/lib/adapting/student-list";
 import { CHILD_ID_WORDS } from "@/lib/admissions/child-ids";
 import { checkLabel, dueByAsk, isDue, NOTE_LONGEST, toConfirmation } from "@/lib/parent/confirmation";
 import { indianDay } from "@/lib/pay/payslip";
@@ -76,22 +77,39 @@ const blank = (value: string | null) => value === null || value.trim() === "";
 /** A name as two writings of it are compared: capitals, dots and spaces apart. */
 const plain = (name: string) => name.normalize("NFC").toLocaleLowerCase("en-IN").replace(/[.\s]+/g, " ").trim();
 
-const TITLES = new Set<string>([...NAME_TITLES, "late"]);
+const TITLES = new Set<string>(NAME_TITLES);
 /** A man's titles. Before a child's or a mother's name they are part of it: "Sri Lakshmi", "Shri Devi". */
 const MENS_TITLES = new Set(["shriman", "shri", "sri", "sh", "श्री"]);
+/** A father's name, and a child's or a mother's, apart from the titles before it and the words that say the parent has died. */
+const fathersName = namePartsWith(NAME_TITLES);
+const otherName = namePartsWith(NAME_TITLES.filter((t) => !MENS_TITLES.has(t)));
 
-/** What a name has that the board does not take: a title before it, or an initial in it. Null when it has neither. */
-function notFull(field: AskField, name: string): string | null {
-  const words = name.split(/[.\s]+/).filter((w) => w !== "");
-  let first = 0;
-  const isTitle = (word: string) => TITLES.has(word) && (field === "father_name" || !MENS_TITLES.has(word));
-  while (first < words.length - 1 && isTitle(words[first].toLowerCase())) first++;
-  const quoted = (list: string[]) => list.map((w) => `"${w}"`).join(" and ");
+/**
+ * Whether a word of a name is initials: one letter, or two or three in capitals ("KP Singh", "Suresh RK"). Where the
+ * whole name is in capitals only letters that no name could be are ("KP SINGH"; "OM RAO" and "RAM LAL" are names), and a
+ * last word of three letters that can be a name is a surname in capitals ("Rohan DAS").
+ */
+function isInitials(word: string, allCapitals: boolean, last: boolean): boolean {
+  if (/^\p{L}$/u.test(word)) return true;
+  if (!/^\p{Lu}{2,3}$/u.test(word) || TITLES.has(word.toLowerCase())) return false;
+  const canBeAName = /[AEIOUY]/.test(word);
+  return !canBeAName || !(allCapitals || (last && word.length === 3));
+}
+
+/** What a name has that the board does not take: words round it, or initials in it. Null when it has neither. */
+function notFull(field: AskField, written: string): string | null {
+  const { before, name, after } = (field === "father_name" ? fathersName : otherName)(written);
+  if (name === "") return `Says only "${after}". The board asks for the name.`;
   const said: string[] = [];
-  if (first > 0) said.push(`Begins with "${words.slice(0, first).join(" ")}". The board asks for the name alone.`);
-  const rest = words.slice(first);
-  const initials = rest.length > 1 ? rest.filter((w) => /^\p{L}$/u.test(w)) : [];
-  if (initials.length > 0) said.push(`Has ${initials.length === 1 ? "an initial" : "initials"}, ${quoted(initials)}. The board asks for full names.`);
+  const round = [before && `begins with "${before.replace(/[.\s]+/g, " ").trim()}"`, after && `ends with "${after}"`].filter(Boolean).join(" and ");
+  if (round) said.push(`${round.charAt(0).toUpperCase()}${round.slice(1)}. The board asks for the name alone.`);
+  const words = name.split(/[.,()\s]+/).filter((w) => w !== "");
+  const allCapitals = !/\p{Ll}/u.test(name);
+  const initials = words.length > 1 ? words.filter((w, i) => isInitials(w, allCapitals, i === words.length - 1)) : [];
+  if (initials.length > 0) {
+    const quoted = initials.map((w) => `"${w}"`).join(" and ");
+    said.push(`Has ${initials.join("").length === 1 ? "an initial" : "initials"}, ${quoted}. The board asks for full names.`);
+  }
   return said.length > 0 ? said.join(" ") : null;
 }
 

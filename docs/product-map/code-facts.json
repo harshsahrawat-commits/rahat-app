@@ -116406,7 +116406,7 @@
      "kind": "link",
      "written": "/${school}/students/${c.id}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/students/board-registration/page.tsx:78",
+     "at": "app/[school]/students/board-registration/page.tsx:79",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -116418,7 +116418,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "app/[school]/students/board-registration/page.tsx:207",
+     "at": "app/[school]/students/board-registration/page.tsx:210",
      "from": "screen",
      "targets": [
       "/[school]/students"
@@ -116428,7 +116428,7 @@
      "kind": "link",
      "written": "/${school}/students#${CONFIRM_ANCHOR}",
      "pattern": "/*/students",
-     "at": "app/[school]/students/board-registration/page.tsx:223",
+     "at": "app/[school]/students/board-registration/page.tsx:226",
      "from": "screen",
      "targets": [
       "/[school]/students"
@@ -116937,12 +116937,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/students/board-registration/page.tsx:187",
+     "at": "app/[school]/students/board-registration/page.tsx:190",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/board-registration/page.tsx:186",
+     "at": "app/[school]/students/board-registration/page.tsx:189",
      "from": "screen"
     },
     {
@@ -117249,12 +117249,12 @@
    "actions": [
     {
      "action": "child-ids.saveChildId",
-     "at": "app/[school]/students/board-registration/Fixes.tsx:16",
+     "at": "app/[school]/students/board-registration/Fixes.tsx:18",
      "from": "screen"
     },
     {
      "action": "family-confirm.askFamilyToCheck",
-     "at": "app/[school]/students/board-registration/Fixes.tsx:17",
+     "at": "app/[school]/students/board-registration/Fixes.tsx:19",
      "from": "screen"
     },
     {

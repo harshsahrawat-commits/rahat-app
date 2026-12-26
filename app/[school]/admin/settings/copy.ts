@@ -57,7 +57,7 @@ export function settingsCopy(t: Terms) {
       affiliation: "Affiliation number",
       affiliationHint: "The number your board gave your school. It is printed on the cover page of a leaving child's school transfer package.",
       optional: "Optional",
-      notUsed: `Your board, UDISE code and affiliation number are printed on the cover page of a leaving child's school transfer package. Your board also suggests the Board's attendance rule for ${t.Classes} 10 and 12 on Attendance rules, and nothing changes until you save that rule there. At a CBSE school, Rahat asks the families of ${t.Classes} 9 to 12 each September to check their child's details, and the office finds them under Board registration on Students.`,
+      notUsed: `Your board, UDISE code and affiliation number are printed on the cover page of a leaving child's school transfer package. Your board also suggests the Board's attendance rule for ${t.Classes} 10 and 12 on Attendance rules, and nothing changes until you save that rule there. At a CBSE school, Rahat asks the families of ${t.Classes} 9 to 12 from 1 September each year to check their child's details, and the office finds them under Board registration on Students.`,
       saved: "Saved.",
       errors: {
         nameMissing: "Write your school's name.",

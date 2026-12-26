@@ -77,6 +77,45 @@ describe("what the office checks for a child on Board registration", () => {
     for (const name of ["Rohan D'Souza", "Om Rao", "Rohan", "A", "Jo-Ann Sen"]) expect(initials(name), name).toEqual([]);
   });
 
+  it("initials written together, 'KP Singh' and 'RK Sharma', are shown as 'K.P. Singh' is; a short name or a surname in capitals is not", () => {
+    const initials = (father_name: string) => words(child({ father_name })).map((w) => /Has initials, (.+)\. The board/.exec(w)?.[1]);
+    expect(initials("KP Singh")).toEqual(['"KP"']);
+    expect(initials("RK Sharma")).toEqual(['"RK"']);
+    expect(initials("AK Sharma")).toEqual(['"AK"']);
+    expect(initials("Suresh KP")).toEqual(['"KP"']);
+    expect(initials("APJ Abdul Kalam")).toEqual(['"APJ"']);
+    expect(words(child({ father_name: "Mr. KP Singh" }))).toEqual([
+      `Father's name: Begins with "Mr". The board asks for the name alone. Has initials, "KP". The board asks for full names.`,
+    ]);
+    // A list all in capitals: letters no name could be are initials, and "OM" or "RAM" may be the whole name.
+    expect(initials("KP SINGH")).toEqual(['"KP"']);
+    for (const name of ["Om Rao", "OM RAO", "RAM LAL", "Rohan DAS", "Suresh ROY", "Sri Ram Iyer"]) expect(words(child({ name })), name).toEqual([]);
+  });
+
+  it("a father who has died, 'Bimal Roy (Late)', is shown however the school's list wrote it, and a father called Lateef is not", () => {
+    const said = (father_name: string) => words(child({ father_name }));
+    const begins = (before: string) => [`Father's name: Begins with "${before}". The board asks for the name alone.`];
+    const ends = (after: string) => [`Father's name: Ends with "${after}". The board asks for the name alone.`];
+    expect(said("Bimal Roy (Late)")).toEqual(ends("(Late)"));
+    expect(said("Bimal Roy (Expired in 2021)")).toEqual(ends("(Expired in 2021)"));
+    expect(said("Bimal Roy - Late")).toEqual(ends("Late"));
+    expect(said("Bimal Roy Expired")).toEqual(ends("Expired"));
+    expect(said("Late Suresh Nair")).toEqual(begins("Late"));
+    expect(said("(Late) Suresh Nair")).toEqual(begins("(Late)"));
+    expect(said("Swargiya Suresh Nair")).toEqual(begins("Swargiya"));
+    expect(said("Sw. Suresh Nair")).toEqual(begins("Sw"));
+    expect(said("Sw.Suresh Nair")).toEqual(begins("Sw"));
+    expect(said("स्व. सुरेश नायर")).toEqual(begins("स्व"));
+    expect(said("स्वर्गीय श्री सुरेश नायर")).toEqual(begins("स्वर्गीय श्री"));
+    expect(said("Sh. Late Suresh Nair")).toEqual(begins("Sh Late"));
+    expect(said("Lt. Sh. Suresh Nair")).toEqual(begins("Lt Sh"));
+    expect(said("Shri Bimal Roy (Late)")).toEqual([`Father's name: Begins with "Shri" and ends with "(Late)". The board asks for the name alone.`]);
+    for (const only of ["Late", "Expired", "(Late)"]) expect(said(only), only).toEqual([`Father's name: Says only "${only}". The board asks for the name.`]);
+    for (const name of ["Lateef Om", "Anita Late", "Swati Nair", "Suresh Nair"]) expect(said(name), name).toEqual([]);
+    // The family reads it as a sentence.
+    expect(linesFor(child({ father_name: "Bimal Roy (Late)" }))[0]).toHaveProperty("note", 'It ends with "(Late)". The board asks for the name alone.');
+  });
+
   it("a title before a name is shown, but not a name that only begins like one", () => {
     const titles = (father_name: string) => words(child({ father_name }));
     expect(titles("Mr. Suresh Nair")).toEqual(["Father's name: Begins with \"Mr\". The board asks for the name alone."]);

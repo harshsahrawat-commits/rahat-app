@@ -14,9 +14,10 @@ describe("the line that says when Rahat asks families for the board", () => {
     expect(copy.asks(days, "2027-08-31")).toBe("Rahat asks these families to check the details on 1 September 2027. A family that confirmed them in the 30 days before is not asked.");
   });
 
-  it("from 1 September to 31 October 2027 says it asked, and that a child who joins is asked that day", () => {
-    const line = "Rahat asked these families to check the details on 1 September 2027. A family that confirmed them in the 30 days before was not asked. Until 31 October 2027, a child who joins is asked for that day.";
+  it("from 1 September to 31 October 2027 says from when it asks, never that a family was asked: a school that began on Rahat on 20 September has asked nobody yet", () => {
+    const line = "Rahat asks these families to check the details from 1 September 2027, and until 31 October 2027 a child who joins is asked too. A family that confirmed them in the 30 days before is not asked.";
     expect(copy.asks(days, "2027-09-01")).toBe(line);
+    expect(copy.asks(days, "2027-09-20")).toBe(line);
     expect(copy.asks(days, "2027-10-31")).toBe(line);
   });
 
@@ -28,5 +29,11 @@ describe("the line that says when Rahat asks families for the board", () => {
     const grades = boardCopy({ ...DEFAULT_TERMS, Classes: "Grades" });
     expect(grades.intro).toContain("Grades 9 to 12");
     expect(grades.asks({ from: "2028-09-01", until: "2028-10-31", over: true }, "2028-01-10")).toContain("in Grades 9 to 12 then");
+  });
+});
+
+describe("the note Mrs Iyer (office; admits children) writes when she asks Rohan's family", () => {
+  it("is said to be where Meera (parent; mother of Rohan) finds it: beside the detail on Rohan's page, not in her Waiting for you", () => {
+    expect(copy.fix.noteHint).toBe("The family sees this beside the detail on their child's page.");
   });
 });

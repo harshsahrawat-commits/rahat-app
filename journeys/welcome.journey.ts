@@ -19,10 +19,10 @@
 // Vihaan to 4-A as the only Section of Class IV. A new journey that adds people to the
 // school, or gives one a last day, goes here, and journey 17, which ends
 // Sunita's work, stays the last of all.
-import { addDays } from "../lib/calendar/days";
 import { testLimit } from "../lib/test-time";
-import { rahatAsksFamiliesBeforeForms } from "./rahats-hour";
+import { daysRahatAsksForCbse, rahatAsksFamiliesBeforeForms } from "./rahats-hour";
 import { SCHOOL, expect, pdfWords, spoken, step, test, today, walks } from "./kit";
+import { leavesWithinTwoWeeks } from "./school-day-rule";
 
 test("7. A new family applies and the office admits the child: Omkar opens admissions, the Guptas apply for Class IV, and Vihaan joins 4-A's attendance register", async ({ cast }) => {
   walks(
@@ -224,11 +224,11 @@ test("41. Parents check a child's details before an official form: Rahat asks Me
   const parent = await cast.asNewcomer(meera.name, meera.email);
   const waiting = parent.getByRole("region", { name: "Waiting for you" });
   const leaving = parent.getByRole("region", { name: "Leaving the school" });
-  await step("Step 3: Meera signs in, says Rohan is her child, and informs the school that his last day is in two weeks", async () => {
+  await step("Step 3: Meera signs in, says Rohan is her child, and informs the school that his last day is within two weeks", async () => {
     await parent.getByRole("button", { name: "Correct", exact: true }).click();
     await parent.getByRole("button", { name: "My child", exact: true }).click();
     await leaving.getByRole("button", { name: "Inform school that Rohan is leaving" }).click();
-    await leaving.getByLabel("Last day").fill(addDays(today(), 14));
+    await leaving.getByLabel("Last day").fill(leavesWithinTwoWeeks(today(), await daysRahatAsksForCbse(today())));
     await leaving.getByRole("textbox", { name: /^Reason/ }).fill("We are moving to Pune.");
     await leaving.getByRole("button", { name: "Inform school", exact: true }).click();
     await expect(leaving.getByText(/^You told the school Rohan is leaving\./)).toBeVisible();
@@ -253,12 +253,22 @@ test("41. Parents check a child's details before an official form: Rahat asks Me
   // The office types the APAAR ID (audit F-006 a); a name is the family's to change, so Omkar can only ask (audit F-004).
   const nineB = omkar.getByRole("table", { name: "9-B" });
   const row = nineB.getByRole("row").filter({ hasText: child });
-  await step("Step 6: Omkar opens Board registration, adds Rohan's APAAR ID, and asks the family about his father's name, which has an initial", async () => {
+  await step("Step 6: Omkar opens Board registration; a note he has begun to the family stays when he presses Add for the APAAR ID; he adds that ID, and asks the family about Rohan's father's name, which has an initial", async () => {
     await omkar.goto(`${SCHOOL}/students`);
     await omkar.getByRole("link", { name: "Board registration", exact: true }).click();
     await expect(omkar.getByRole("heading", { level: 1, name: "Board registration" })).toBeVisible();
     await omkar.getByRole("link", { name: "Open 9-B" }).click();
     await expect(row.getByText("Unconfirmed")).toBeVisible();
+    // A save loads the page again, so one box is open at a time, and one with his own words is never closed for another.
+    await row.getByRole("button", { name: "Ask Rohan Nair's family: Father's name" }).click();
+    const note = row.getByRole("textbox", { name: /^Note/ });
+    await note.fill("Is it Suresh?");
+    await row.getByRole("button", { name: "Add Rohan Nair's APAAR ID" }).click();
+    await expect(row.getByText("Send or cancel this first.")).toBeVisible();
+    await expect(note).toHaveValue("Is it Suresh?");
+    await expect(note).toBeFocused();
+    await expect(row.getByRole("textbox", { name: /^APAAR ID/ })).toHaveCount(0);
+    await row.getByRole("button", { name: "Cancel", exact: true }).click();
     await row.getByRole("button", { name: "Add Rohan Nair's APAAR ID" }).click();
     // An empty box is refused, never read as taking a number off.
     await row.getByRole("button", { name: "Save", exact: true }).click();

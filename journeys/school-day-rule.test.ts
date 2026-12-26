@@ -2,9 +2,9 @@
 // (journeys/school-day-rule.ts), and the guard that keeps them on the local
 // test stack.
 import { describe, expect, it } from "vitest";
-import type { CalendarDay, SessionCalendar } from "../lib/calendar/days";
+import { addDays, type CalendarDay, type SessionCalendar } from "../lib/calendar/days";
 import { todayInIndia } from "../lib/attendance/register";
-import { closedClasses, isLocalDatabase, needsWeek, nextOpenDay } from "./school-day-rule";
+import { closedClasses, isLocalDatabase, leavesWithinTwoWeeks, needsWeek, nextOpenDay } from "./school-day-rule";
 import { MINUTES_A_WALK_NEEDS, waitForNewDay } from "./wait-for-new-day";
 
 const CLASS_IV = "class-iv";
@@ -114,5 +114,24 @@ describe("the journeys do not walk across midnight in India (#1677)", () => {
     for (const start of ["2026-12-22T14:00:00+05:30", "2026-12-22T23:35:00+05:30", "2026-12-23T00:00:01+05:30"]) {
       expect(waitForNewDay(new Date(start), MINUTES_A_WALK_NEEDS), start).toBe(0);
     }
+  });
+});
+
+describe("the last day Meera Nair (parent; mother of Rohan in 9-B) gives in journey 41", () => {
+  const cbse = { opens: "2027-09-01", closes: "2027-10-31" };
+
+  it("is two weeks away on 26 December 2026 and on 10 October 2027", () => {
+    expect(leavesWithinTwoWeeks("2026-12-26", { opens: "2026-09-01", closes: "2026-10-31" })).toBe("2027-01-09");
+    expect(leavesWithinTwoWeeks("2027-10-10", cbse)).toBe("2027-10-24");
+  });
+
+  it("on every day CBSE registers children comes by the last of them, so her family is asked for the transfer certificate and never for both forms at once", () => {
+    for (let day = cbse.opens; day <= cbse.closes; day = addDays(day, 1)) {
+      const last = leavesWithinTwoWeeks(day, cbse);
+      expect(last <= cbse.closes && last >= day, day).toBe(true);
+    }
+    expect(leavesWithinTwoWeeks("2027-10-18", cbse)).toBe("2027-10-31");
+    expect(leavesWithinTwoWeeks("2027-10-31", cbse)).toBe("2027-10-31");
+    expect(leavesWithinTwoWeeks("2027-11-01", cbse)).toBe("2027-11-15");
   });
 });

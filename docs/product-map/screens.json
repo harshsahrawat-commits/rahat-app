@@ -7621,7 +7621,7 @@
    "purpose": "The school's details and choices for the whole school: its name, board and UDISE code, its words for Class and Section, its pass mark, whom parents may write to in Messages, and how long a teacher's answer may be given again (requests, R14).",
    "shows": [
     "Heading 'Settings' and an intro",
-    "'School details': School name ('As parents know it. Parents see it beside their child's details.'), Board with one-tap suggestions (CBSE, CISCE, State board, IB, Cambridge, NIOS), UDISE code (11 digits) and Affiliation number, and a note saying what they are used for: printed on a leaving child's cover page; the board suggests the Board's attendance rule; and at a CBSE school Rahat asks the families of Classes 9 to 12 each September to check their child's details, and the office finds them under Board registration on Students",
+    "'School details': School name ('As parents know it. Parents see it beside their child's details.'), Board with one-tap suggestions (CBSE, CISCE, State board, IB, Cambridge, NIOS), UDISE code (11 digits) and Affiliation number, and a note saying what they are used for: printed on a leaving child's cover page; the board suggests the Board's attendance rule; and at a CBSE school Rahat asks the families of Classes 9 to 12 from 1 September each year to check their child's details, and the office finds them under Board registration on Students",
     "'Class, Grade or Standard': a choice of the school's word, a preview of how School set-up will read, and 'Also rename \u2026' to rename Classes named with the old word (with a note if unticked)",
     "'Section or Division': a choice of the word, with a preview; labels such as IV-A stay as they are",
     "Both word cards: 'These words show in School set-up and on your staff's home page.'",
@@ -16145,11 +16145,11 @@
    "purpose": "Lets the office and the admin of a CBSE school check each child of Classes 9 to 12 before registering them with CBSE: the details as CBSE takes them, whether the family has confirmed them, and what is missing or differs from the admission form, with who can put it right (Harsh, 22 December 2026).",
    "shows": [
     "A 'Students' link back, the heading 'Board registration' and 'The details CBSE registers of each child in Classes 9 to 12. A name or a birth date is the family's to change, so ask the family. An APAAR ID is yours to add.'",
-    "When Rahat asks the families by itself: before 1 September, 'Rahat asks these families to check the details on 1 September 2027. A family that confirmed them in the 30 days before is not asked.'; from then to 31 October, 'Rahat asked these families to check the details on 1 September 2027. A family that confirmed them in the 30 days before was not asked. Until 31 October 2027, a child who joins is asked for that day.'; from 1 November to the end of the session, 'Rahat next asks families to check the details on 1 September 2028, for the children in Classes 9 to 12 then.' Then 'CBSE also asks for each child's gender and category. Rahat does not keep those yet.'",
+    "When Rahat asks the families by itself: before 1 September, 'Rahat asks these families to check the details on 1 September 2027. A family that confirmed them in the 30 days before is not asked.'; from then to 31 October, 'Rahat asks these families to check the details from 1 September 2027, and until 31 October 2027 a child who joins is asked too. A family that confirmed them in the 30 days before is not asked.'; from 1 November to the end of the session, 'Rahat next asks families to check the details on 1 September 2028, for the children in Classes 9 to 12 then.' Then 'CBSE also asks for each child's gender and category. Rahat does not keep those yet.'",
     "'Ask families', a link to Confirmation on Students, where all families, a Class or a Section are asked",
     "Each Section of Classes 9 to 12 in one row: '9-B', '32 children', '30 confirmed' (or 'All confirmed'), '3 to check' (or 'None to check'), '1 leaving' when a child leaves before CBSE's days end (never from 1 November, when this session's children are registered), and 'Open'. One Section is open at a time, in the address (?section=)",
     "An opened Section's table, the children the office can do something for first, then those waiting for the family, the rest, and those leaving: Child (with 'Adm <number>'), Birth date, Parents ('Father Suresh Nair', 'Mother Meera Nair'), APAAR ID ('Empty' for one that is missing, 'Not shown to you' for one this person may not read), Confirmation ('Confirmed by Meera Nair (mother), 3 September 2027', 'Unconfirmed' with 'Asked on \u2026' or, with no parent on Rahat, 'No parent on Rahat yet, so nobody can be asked.', or 'Leaves on \u2026, so not registered') and To check",
-    "To check, each with what is wrong: 'Missing.', 'The admission form says \"Rohan S Nair\".', 'Has an initial, \"S\". The board asks for full names.', 'Begins with \"Mr\". The board asks for the name alone.' (any title a school's register puts before a name; 'Sri' only before a father's), 'Declined on the admission form.' for an APAAR ID; 'Asked on \u2026' once the office has asked; or 'Nothing'. What only looks wrong stops being something to check once the family has confirmed",
+    "To check, each with what is wrong: 'Missing.', 'The admission form says \"Rohan S Nair\".', 'Has an initial, \"S\". The board asks for full names.' (also initials written together, 'KP Singh'), 'Begins with \"Mr\". The board asks for the name alone.' (any title a school's register puts before a name; 'Sri' only before a father's), 'Ends with \"(Late)\".' and the other ways a list says a parent has died, 'Declined on the admission form.' for an APAAR ID; 'Asked on \u2026' once the office has asked; or 'Nothing'. What only looks wrong stops being something to check once the family has confirmed",
     "At a school of another board: 'This page is for schools with the CBSE board.'; with no children there, 'No children in Classes 9 to 12 to show this session.'",
     "The side menu. 'One moment\u2026' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
@@ -16158,19 +16158,19 @@
      "label": "Open / Fold (a Section)",
      "does": "Opens the Section's children under its row, or folds them again; the page loads afresh and lands on the Section",
      "calls": null,
-     "at": "app/[school]/students/board-registration/page.tsx:145"
+     "at": "app/[school]/students/board-registration/page.tsx:146"
     },
     {
      "label": "Ask family, then Send",
-     "does": "For a name or a birth date that is missing or looks wrong, at a child with a parent on Rahat: opens Note, already written from what looks wrong, which the family sees in their Waiting for you; Cancel sends nothing. Then the row says 'Asked on \u2026'",
+     "does": "For a name or a birth date that is missing or looks wrong, at a child with a parent on Rahat: opens Note, already written from what looks wrong, which the family sees beside the detail on their child's page; Cancel sends nothing. Then the row says 'Asked on \u2026'. One box is open at a time: with words of the person's own in it, another box's button brings them back to it with 'Send or cancel this first.' ('Save or cancel this first.' for an APAAR ID). After a save the page loads again at the height it was",
      "calls": "app/actions/family-confirm.askFamilyToCheck",
-     "at": "app/[school]/students/board-registration/Fixes.tsx:66"
+     "at": "app/[school]/students/board-registration/Fixes.tsx:103"
     },
     {
      "label": "Add, then Save (APAAR ID)",
      "does": "Types the child's APAAR ID, 12 digits, started from the one on the admission form if there is one; an empty box, a number that is not 12 digits, or that another child has, is refused beside the box",
      "calls": "app/actions/child-ids.saveChildId",
-     "at": "app/[school]/students/board-registration/Fixes.tsx:125"
+     "at": "app/[school]/students/board-registration/Fixes.tsx:166"
     }
    ],
    "leadsTo": [
@@ -16178,19 +16178,19 @@
      "label": "Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/board-registration/page.tsx:207"
+     "at": "app/[school]/students/board-registration/page.tsx:210"
     },
     {
      "label": "Ask families",
      "to": "/[school]/students",
      "when": "At Confirmation on that page",
-     "at": "app/[school]/students/board-registration/page.tsx:223"
+     "at": "app/[school]/students/board-registration/page.tsx:226"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": "In an opened Section",
-     "at": "app/[school]/students/board-registration/page.tsx:78"
+     "at": "app/[school]/students/board-registration/page.tsx:79"
     },
     {
      "label": "Rahat (wordmark)",
@@ -16258,7 +16258,7 @@
      ],
      "result": "opens",
      "note": "The Office kind holds 'admit children', and the admin holds it by being the admin (#1025). Each sees only the children they admit (board_registration())",
-     "at": "app/[school]/students/board-registration/page.tsx:189",
+     "at": "app/[school]/students/board-registration/page.tsx:192",
      "text": "if (!can(actor, \"pupils.admit\")) {"
     },
     {
@@ -16270,7 +16270,7 @@
      ],
      "result": "refused",
      "note": "They do not hold 'admit children': 'This page is for the staff who admit children.' and who they are signed in as, with 'Home', beside the side menu (#228). The admin can give the ability to a kind or a person",
-     "at": "app/[school]/students/board-registration/page.tsx:194",
+     "at": "app/[school]/students/board-registration/page.tsx:197",
      "text": "return <RefusalView words={refusalWords({ why: \"admitters_only\" }, who)} />;"
     }
    ],

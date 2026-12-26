@@ -16,7 +16,7 @@ import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
 import { CONFIRM_ANCHOR } from "../confirmation";
 import { BOARD_REGISTRATION, boardCopy, type BoardCopy } from "./copy";
-import { AddApaarId, AskFamily } from "./Fixes";
+import { AddApaarId, AskFamily, OneBoxAtATime } from "./Fixes";
 import { readBoardRegistration } from "./read";
 import { linesFor, waitingNote, type BoardChildRow, type BoardSection } from "./rows";
 
@@ -38,7 +38,8 @@ export const metadata: Metadata = { title: `${BOARD_REGISTRATION} — Rahat` };
  *
  * One Section's children are open at a time, in the address (?section=), so a
  * school of 3,500 children never sends them all. Every link loads the page
- * afresh (#252), and lands on the Section it opened.
+ * afresh (#252), and lands on the Section it opened; a save comes back at the
+ * height the page was (Fixes.tsx).
  */
 
 const TEXT_LINK =
@@ -119,7 +120,7 @@ function Child({ c, school, copy }: { c: BoardChildRow; school: string; copy: Bo
                 {l.kind === "ask" && !l.askedAt && c.on_rahat ? (
                   <AskFamily school={school} studentId={c.id} field={l.field} note={l.note} label={askLabel(c.name, l.label)} words={words} />
                 ) : null}
-                {l.kind === "apaar" ? <AddApaarId school={school} studentId={c.id} offered={l.offered} label={copy.addLabel(c.name)} /> : null}
+                {l.kind === "apaar" ? <AddApaarId school={school} studentId={c.id} offered={l.offered} label={copy.addLabel(c.name)} finishFirst={copy.addFinishFirst} /> : null}
               </li>
             ))}
           </ul>
@@ -164,9 +165,11 @@ function Section({ s, open, school, copy }: { s: BoardSection; open: boolean; sc
               </tr>
             </thead>
             <tbody>
-              {s.children.map((c) => (
-                <Child key={c.id} c={c} school={school} copy={copy} />
-              ))}
+              <OneBoxAtATime>
+                {s.children.map((c) => (
+                  <Child key={c.id} c={c} school={school} copy={copy} />
+                ))}
+              </OneBoxAtATime>
             </tbody>
           </table>
         </div>

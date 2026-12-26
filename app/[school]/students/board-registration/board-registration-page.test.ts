@@ -37,3 +37,9 @@ describe("Mrs Iyer adds a missing APAAR ID (check 7)", () => {
     expect(src("Fixes.tsx")).toMatch(/if \(typed\.trim\(\) === ""\) \{\s*setError\(W\.errors\.format\.apaar\);\s*return;\s*\}\s*void save\(\(\) => saveChildId\(/);
   });
 });
+
+describe("Mrs Iyer puts one child after another right, down a list of 40", () => {
+  it("a save brings the page back at the height it was, not to the Section's heading that the address still names from Open", () => {
+    expect(src("Fixes.tsx")).toMatch(/window\.history\.replaceState\(null, "", window\.location\.pathname \+ window\.location\.search\);\s*window\.location\.reload\(\);/);
+  });
+});

@@ -638,6 +638,34 @@ function saysLate(words: string): boolean {
   return LATE_FIRST.test(t) || LT_FIRST.test(t) || DIED_IN_BRACKETS.test(t) || DIED_AFTER.test(t) || DIED_LAST.test(t);
 }
 
+/** A name as a cell writes it: what stands before it ("Late Shri"), the name alone, and the words after it that say the parent has died ("(Late)"). */
+export type NameParts = { before: string; name: string; after: string };
+
+/**
+ * Tells a name from what a register writes round it, by the rules above: the
+ * given titles and "Late" before it, "(Late)", "- Late" or "Expired" after it.
+ * A cell with only such a word has no name, and the word is its `after`.
+ * Board registration reads names with it, since the board takes the name
+ * alone; each caller says which titles are no part of its names.
+ */
+export function namePartsWith(titles: readonly string[]): (words: string) => NameParts {
+  const title = `(?:${titles.join("|")})(?![\\p{L}\\p{M}\\p{N}'\u2019-])[.\\s]*`;
+  const late = `[([]?\\s*(?:${LATE})(?![\\p{L}\\p{M}\\p{N}])[.\\s]*[)\\]]?[.\\s]*`;
+  const lt = `lt\\.?\\s+(?=(?:${TITLE})(?![\\p{L}\\p{M}]))`;
+  const first = new RegExp(`^(?:${title}|${late}|${lt})+(?=.*\\p{L})`, "iu");
+  return (words) => {
+    // A dot ends a short form whether or not a space follows it: "Sw.Suresh Nair".
+    const t = tidy(words.replace(/\.(?=\S)/g, ". "));
+    if (ONLY_LATE.test(wordsKey(t))) return { before: "", name: "", after: t };
+    const before = first.exec(t)?.[0] ?? "";
+    const rest = t.slice(before.length);
+    const died = DIED_IN_BRACKETS.exec(rest) ?? DIED_AFTER.exec(rest) ?? DIED_LAST.exec(rest);
+    const name = died ? rest.slice(0, died.index) : rest;
+    if (!died || !/\p{L}/u.test(name)) return { before: before.trim(), name: rest, after: "" };
+    return { before: before.trim(), name: name.trim(), after: died[0].replace(/^[-\u2013\u2014,\s]+/, "").trim() };
+  };
+}
+
 /** One Class of a list is the same Class however it is written: "8", "VIII" and "Class 8th"; "KG-1" and "LKG". */
 function identityOf(hit: ClassHit): string {
   return hit.kind === "chosen" ? `w:${hit.key}` : `l:${hit.level}`;

@@ -1293,9 +1293,9 @@ code is optional and, when given, is its 11 digits. The board, the UDISE code
 and the affiliation number are printed on the cover page of a leaving child's
 transfer package. At a CBSE school the board also lets Attendance rules
 suggest CBSE's rule, brings the board's circulars, opens Board registration
-to the office, and has Rahat ask the families of Classes 9 to 12 to check
-their child's details each September. Only the admin changes the school's
-details (#131). The school's web address
+to the office, and has Rahat ask the families of Classes 9 to 12 from
+1 September each year to check their child's details. Only the admin changes
+the school's details (#131). The school's web address
 (app.userahat.com/dev-school) is set when the Rahat team creates the school
 and never changes after, because every link and bookmark depends on it; it is
 lowercase letters, digits and hyphens, and never one of Rahat's own page
@@ -2040,8 +2040,8 @@ The owner's decisions:
   admin check Classes 9 to 12 before registering them: Section by Section,
   each child's name, birth date, parents' names and APAAR ID, whether the
   family has confirmed, and what is missing, differs from the admission form
-  or is not written as CBSE asks (an initial, a title). They add an APAAR ID
-  there; for a name or a birth date they can only ask the family. Only
+  or is not written as CBSE asks (initials, a title, "Late"). They add an
+  APAAR ID there; for a name or a birth date they can only ask the family. Only
   whoever admits children, and the admin, may open it, for the children they
   admit (`board_registration()`). From 1 November the page says when Rahat asks
   next, for whoever is in those Classes then, and sets nobody apart as leaving:
