@@ -10033,6 +10033,7 @@ export type Database = {
           days_kept_late: number
           due_before: string[]
           due_on: string
+          due_set_on: string
           ended_by: string | null
           ended_on: string | null
           id: string
@@ -10059,6 +10060,7 @@ export type Database = {
           days_kept_late?: number
           due_before?: string[]
           due_on: string
+          due_set_on?: string
           ended_by?: string | null
           ended_on?: string | null
           id?: string
@@ -10084,6 +10086,7 @@ export type Database = {
           days_kept_late?: number
           due_before?: string[]
           due_on?: string
+          due_set_on?: string
           ended_by?: string | null
           ended_on?: string | null
           id?: string
@@ -19984,6 +19987,7 @@ export type Database = {
           author: string | null
           days_late: number
           due_on: string
+          due_set_on: string
           issued_on: string
           late_fee_amount: number | null
           late_fee_charged: string | null

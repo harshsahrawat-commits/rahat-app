@@ -83786,6 +83786,35 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a renewed library book, or one whose return date is changed by hand, says to Aarav's family that its return date was set that day; nothing else moves that day", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        await lateFee("day", 1);
+        const { loan_id } = await issue("1041", { child: s.stuPriA });
+        const set = async () => one(await client.query<{ due_set_on: string }>("select due_set_on::text from library_child_books($1, $2)", [S1, s.stuPriA])).due_set_on;
+        const today = await dayOf(0);
+        /** On the owner connection: as if the return date had been set 40 days ago. */
+        const longAgo = async () => {
+          await as(null);
+          await client.query("update library_loans set due_set_on = $2 where id = $1", [loan_id, await dayOf(-40)]);
+          await as(LIBN);
+        };
+        expect(await set()).toBe(today);
+        await longAgo();
+        expect(await set()).toBe(await dayOf(-40));
+        for (const until of [30, 20]) {
+          // Renewed for longer, then set back by hand to an earlier day.
+          await client.query("select library_renew($1, $2::date)", [loan_id, await dayOf(until)]);
+          expect(await set(), `until day ${until}`).toBe(today);
+          await longAgo();
+        }
+        await as(null);
+        await client.query("update library_loans set late_fee_amount = 2, due_on = due_on where id = $1", [loan_id]);
+        expect(one(await client.query("select due_set_on::text from library_loans where id = $1", [loan_id]))).toEqual({ due_set_on: await dayOf(-40) });
+      });
+    });
+
     it("late fee: a book that was already late when Mrs Joshi typed it into Rahat costs only the days after that, because the family was told of no late fee before", async () => {
       await inTx(async (as) => {
         await everyDayOpen();
@@ -84414,7 +84443,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await can("anon", fn), fn).toBe(false);
       }
       for (const fn of ["library_admission_on(uuid, uuid, date)", "library_class_on(uuid, uuid, date)", "library_open_days(uuid, uuid[], date[])", "library_rule_for(uuid, uuid, uuid, date)", "library_borrower_there(uuid, uuid, uuid, date)", "library_loans_out(uuid, uuid, uuid, uuid)", "library_sheet_rows(jsonb)",
-        "library_late_fee_for(text, numeric, numeric, integer)", "library_days_charged(uuid, date)", "library_loan_terms()", "library_loan_told()", "library_loan_ended()", "library_fee_head(uuid, uuid)", "fee_plans_library_head()", "fee_heads_library_guard()", "library_fee_in_fees(uuid, uuid)", "library_late_fees_of(uuid, uuid)"]) {
+        "library_late_fee_for(text, numeric, numeric, integer)", "library_days_charged(uuid, date)", "library_loan_terms()", "library_loan_told()", "library_loan_due_set()", "library_loan_ended()", "library_fee_head(uuid, uuid)", "fee_plans_library_head()", "fee_heads_library_guard()", "library_fee_in_fees(uuid, uuid)", "library_late_fees_of(uuid, uuid)"]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
       for (const table of ["library_books", "library_copies", "library_rules", "library_loans", "library_late_fee_rules", "library_late_fees"]) {
