@@ -777,20 +777,21 @@ in.
   clubs page (`app/parent/ClubChoices.tsx`, through
   `/api/parent/children/[studentId]/club-choices`), which the child's own page
   leads to as well until the last day is over, so an answer can still change; a
-  chosen club that closes brings the item back. After the last day "Give the
-  clubs their places" waits for the admin, and opens the page (Club choices ›
-  Give places) where the admin makes the draw, reads who would get which club,
-  changes what they like (kept in that browser until the save, `kept.ts`) and
-  gives the places in one save (`place_club_children()`), which is refused for a
-  list made before families were given another day: a child leaves the other
-  clubs of that round he was in and joins the one he is given, and one left out
-  of the save keeps what he has. The family then reads for 30 days which club he
-  got and which choice it was, or that there was no place. The database never
-  refuses a child because a club is full. What families chose is the admin's and
-  the child's own family's to read, and nobody else's. Which clubs a child is
-  offered is worked out in one place, `club_round_offers()`, and what his family
-  chose last in another, `club_round_answers()`, as it gave it, so a second
-  choice is still the second when the first has closed.
+  chosen club that closes, or is not for the child's Class any more, brings the
+  item back. After the last day "Give the clubs their places" waits for the
+  admin, and opens the page (Club choices › Give places) where the admin makes
+  the draw, reads who would get which club, changes what they like (kept in
+  that browser until the save, `kept.ts`) and gives the places in one save
+  (`place_club_children()`), which is refused for a list made before families
+  were given another day: a child leaves the other clubs of that round he was
+  in and joins the one he is given, and one left out of the save keeps what he
+  has. The family then reads for 30 days which club he got and which choice it
+  was, or that there was no place. The database never refuses a child because a
+  club is full. What families chose is the admin's and the child's own family's
+  to read, and nobody else's. Which clubs a child is offered is worked out in
+  one place, `club_round_offers()`, and what his family chose last in another,
+  `club_round_answers()`, as it gave it, so a second choice is still the second
+  when the first is no longer on offer.
 - **A club more children want than it has places is shared by a fair draw,
   unless the school picks another way** (the owner, 22 December 2026: it "might
   be different for every school", with "an inbuilt feature of basically a fair
@@ -860,8 +861,9 @@ in.
   house's** (the owner, 22 December 2026; `house_points`, migration
   `20261224020000`). The admin writes
   what the houses earned or lost at one event together, for today or an earlier
-  day of the year, with a line saying what for; a save sent twice counts once,
-  and points written by mistake are taken back, stay on record and no longer
+  day of the year, with a line saying what for; a save sent twice counts once
+  (one changed after a lost answer is refused, and the page empties the boxes of
+  the houses that have their points already), and points written by mistake are taken back, stay on record and no longer
   count. A total is that of the session the admin has made the current one, so
   it begins again with that change, not by itself on 1 April. The principal
   sees every house's total and changes none: what each was for, giving points

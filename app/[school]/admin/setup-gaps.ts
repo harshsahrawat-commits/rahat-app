@@ -22,6 +22,7 @@
 
 import { cache } from "react";
 import { addDays } from "@/lib/attendance/register";
+import { choosingIsOver } from "@/lib/school/club-choices";
 import { staffsOn } from "@/lib/school/departments";
 import { BUILT_IN_RESPONSIBILITIES } from "@/lib/school/responsibilities";
 import { createClient } from "@/lib/supabase/server";
@@ -125,17 +126,18 @@ export const readSetupGaps = cache(async (schoolId: string, today: string): Prom
       .eq("school_id", schoolId)
       .lte("valid_from", today)
       .or(`valid_to.is.null,valid_to.gte.${today}`),
-    // The families' choice of clubs whose last day is over, until its places are given (one at a time in a school).
+    // The families' choice of clubs, until its places are given (one at a time in a school).
     supabase
       .from("club_choice_rounds")
       .select("id, last_day")
       .eq("school_id", schoolId)
       .is("stopped_at", null)
       .is("placed_at", null)
-      .lt("last_day", today)
       .maybeSingle(),
   ]);
-  const clubRound = readData(clubRoundRes);
+  // Its places wait from the day after its last day, the day Club choices says that choosing is over.
+  const going = readData(clubRoundRes);
+  const clubRound = going && choosingIsOver(going.last_day, today) ? going : null;
   const withCalendar = new Set((readData(weeksRes) ?? []).map((w) => w.session_id));
   const noCalendar = [
     ...(withCalendar.has(current.id) ? [] : [{ name: current.name, startsOn: current.starts_on, current: true }]),

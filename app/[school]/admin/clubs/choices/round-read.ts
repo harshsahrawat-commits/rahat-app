@@ -9,7 +9,7 @@
 import { istDayOf } from "@/lib/admissions/status-view";
 import { todayInIndia } from "@/lib/attendance/register";
 import { everyRow } from "@/lib/fees/reads";
-import type { ClubPlacesBy } from "@/lib/school/club-choices";
+import { choosingIsOver, type ClubPlacesBy } from "@/lib/school/club-choices";
 import type { RoundChild } from "@/lib/school/club-round";
 import { sectionLabel } from "@/lib/school/labels";
 import type { createClient } from "@/lib/supabase/server";
@@ -59,7 +59,7 @@ export async function readGoingRound(supabase: ServerSupabase, schoolId: string,
   return {
     id: round.id,
     lastDay: round.last_day,
-    over: round.last_day < today,
+    over: choosingIsOver(round.last_day, today),
     placesBy: round.places_by as ClubPlacesBy,
     takeTurns: round.take_turns,
     drawnOn: round.drawn_at ? istDayOf(round.drawn_at) : null,

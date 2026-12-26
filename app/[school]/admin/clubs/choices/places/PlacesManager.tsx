@@ -5,7 +5,8 @@
  * each would have, then the children in none, and the one list that is open
  * with what each child's family chose and the club proposed. The admin may
  * choose another club for any child; "Give places" asks first, then saves the
- * whole list or none of it.
+ * whole list or none of it. "Undo" takes back every change at once, so it asks
+ * first too.
  *
  * A child whose club is changed stays in the open list until another one is
  * opened, so a wrong press can be put right where it was made. The changes wait
@@ -75,7 +76,9 @@ export default function PlacesManager({
   const lists = useMemo(() => groupPlaces(pupils, places, ids), [pupils, places, ids]);
   const counts = useMemo(() => countPlaces(pupils, places, running), [pupils, places, running]);
   const [open, setOpen] = useState(() => openFirst(lists, ids));
-  const [asking, setAsking] = useState(false);
+  // Whose question is open, and the button that takes the keyboard back once it is closed.
+  const [asking, setAsking] = useState<"give" | "undo" | null>(null);
+  const [focusOn, setFocusOn] = useState<"give" | "undo" | null>(null);
   // Saved, and the page is loading Club choices afresh.
   const [leaving, setLeaving] = useState(false);
   const action = useSetupAction();
@@ -98,13 +101,19 @@ export default function PlacesManager({
     keepChanges({ round, lastDay }, next);
   };
 
+  const close = (to: "give" | "undo" | null) => {
+    action.setError(null);
+    setAsking(null);
+    setFocusOn(to);
+  };
+
   const full = (id: string) => {
     const limit = running.find((c) => c.id === id)?.places ?? null;
     return limit !== null && (counts.get(id) ?? 0) >= limit;
   };
   const place = (child: string, value: string) => {
-    action.setError(null);
-    setAsking(false);
+    // The keyboard stays in this child's box.
+    close(null);
     const next = { ...mine };
     const club = value === NONE ? null : value;
     if (value === KEEP || (child in proposed && proposed[child] === club)) delete next[child];
@@ -159,11 +168,16 @@ export default function PlacesManager({
           <p className="mt-4 text-[15px] text-muted">{copy.empty}</p>
         ) : (
           <table className="w-full table-fixed border-collapse">
+            <colgroup>
+              <col className="w-[30%]" />
+              <col />
+              <col className="w-[15rem]" />
+            </colgroup>
             <thead className="sr-only">
               <tr>
-                <th scope="col" className="w-[30%]">{copy.columns.child}</th>
+                <th scope="col">{copy.columns.child}</th>
                 <th scope="col">{copy.columns.chose}</th>
-                <th scope="col" className="w-[15rem]">{copy.columns.place}</th>
+                <th scope="col">{copy.columns.place}</th>
               </tr>
             </thead>
             <tbody>
@@ -176,15 +190,23 @@ export default function PlacesManager({
 
         {/* Kept at the foot of the screen while the list scrolls, as on Give houses. */}
         <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-x-5 gap-y-2 border-t border-border bg-bg px-1 py-3">
-          {asking ? (
+          {asking === "undo" ? (
+            <Question
+              words={copy.undoQuestion(changed)}
+              yes={copy.undo}
+              busy={false}
+              onCancel={() => close("undo")}
+              onYes={() => {
+                change({});
+                close("give");
+              }}
+            />
+          ) : asking === "give" ? (
             <Question
               words={copy.question(Object.values(places).filter((p) => p !== null).length, lists.get(NO_PLACE)!.length)}
               yes={busy ? copy.giving : copy.confirm}
               busy={busy}
-              onCancel={() => {
-                action.setError(null);
-                setAsking(false);
-              }}
+              onCancel={() => close("give")}
               onYes={() =>
                 action.run(() => placeClubChildren(school, round, lastDay, placesToSave(places)), {
                   onDone: () => {
@@ -200,12 +222,12 @@ export default function PlacesManager({
               {changed > 0 ? (
                 <>
                   <p className="text-[15px] text-muted">{copy.changed(changed)}</p>
-                  <TextButton type="button" onClick={() => change({})}>
+                  <TextButton type="button" autoFocus={focusOn === "undo"} onClick={() => setAsking("undo")}>
                     {copy.undo}
                   </TextButton>
                 </>
               ) : null}
-              <PrimaryButton type="button" onClick={() => setAsking(true)}>
+              <PrimaryButton type="button" autoFocus={focusOn === "give"} onClick={() => setAsking("give")}>
                 {copy.give}
               </PrimaryButton>
             </>

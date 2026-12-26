@@ -440,9 +440,12 @@ export const PARENT_COPY = {
     whenFull: {
       draw: "If a club fills up, the children who chose are put in one random order, and each in turn gets the highest choice that still has a place.",
       turns: "If a club fills up, the children take turns: one who came late in the last draw comes early in this one, and each in turn gets the highest choice that still has a place.",
-      first_come: "If a club fills up, children whose families chose first go first. If you change your choices, your child goes behind those who chose before.",
+      first_come: "If a club fills up, children whose families chose first go first.",
       school: "The school decides which child gets a place in each club.",
     },
+    /** After "first_come". A family asked again because a club it chose is gone keeps its turn (choose_clubs()). */
+    losesTurn: "If you change your choices, your child goes behind those who chose before.",
+    keepsTurn: "Your child keeps the same turn when you choose again now.",
     none: "The school isn't asking about clubs now.",
     /** The heading over the clubs, for a screen reader. */
     offered: "Clubs to choose from",

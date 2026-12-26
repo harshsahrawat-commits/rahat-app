@@ -20,6 +20,8 @@ import Question from "./Question";
 export default function DrawNow({ school, terms, round, headingId }: { school: string; terms: Terms; round: string; headingId: string }) {
   const copy = clubsCopy(terms).choices.giving.draw;
   const [asking, setAsking] = useState(false);
+  // Cancelled: the keyboard goes back to the button.
+  const [back, setBack] = useState(false);
   const action = useSetupAction();
 
   return (
@@ -32,12 +34,13 @@ export default function DrawNow({ school, terms, round, headingId }: { school: s
           onCancel={() => {
             action.setError(null);
             setAsking(false);
+            setBack(true);
           }}
           // The list takes this button's place, so reading goes on from the page's heading.
           onYes={() => action.run(() => drawClubRound(school, round), { onDone: () => document.getElementById(headingId)?.focus() })}
         />
       ) : (
-        <PrimaryButton type="button" onClick={() => setAsking(true)}>
+        <PrimaryButton type="button" autoFocus={back} onClick={() => setAsking(true)}>
           {copy.button}
         </PrimaryButton>
       )}

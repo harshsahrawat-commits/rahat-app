@@ -11236,8 +11236,8 @@
     "Heading 'House points', the way back to Clubs, houses and teams, and a line saying who sees what: the admin and the principal every house, whoever is in charge of a house and its families that house's total alone",
     "'Points in 2026-27': a card for each house that runs, by name and never by rank, with a spot in its colour and its total, 0 before it has any",
     "'Add points': a box for each house ('Fill in only the houses that earned some. To take points off, write a minus first, like -5.'), 'What for' (optional) and 'Day' (today unless changed; an earlier day of this session may be chosen)",
-    "'Points given': every entry of this session, the newest first, with its day, house, '+20' or '\u22125' and what it was for, and 'Take back'; one taken back is struck through with 'Taken back on 22 December 2026', and a house closed since says '(closed)'. The newest 100, with 'Show all' when there are more. 'No points yet this year.' before the first",
-    "Confirmations ('Saved: Nilgiri \u22125 and Udaigiri +20.', 'Udaigiri +100 taken back.') and refusals in plain words, such as 'A whole number up to 1000, or a minus for points off.' under the box, 'Write the points of at least one house.' or 'Choose a day of this session, up to today.'",
+    "'Points given': every entry of this session, the newest first, with its day, house, '+20' or '\u22125' and what it was for (on a line of its own where the list is narrow), and 'Take back'; one taken back is struck through with 'Taken back on 22 December 2026', and a house closed since says '(closed)'. The newest 100, with 'Show all' when there are more. 'No points yet this year.' before the first",
+    "Confirmations ('Saved: Nilgiri \u22125 and Udaigiri +20.', 'Udaigiri +100 taken back.') and refusals in plain words, such as 'A whole number up to 1000, or a minus for points off.' under the box, 'Write the points of at least one house.' or 'Choose a day of this session, up to today.' A save changed after an answer that was lost: 'Your last save was kept, as Points given shows, so its boxes are empty again. This one was not kept. Save again with what is still missing.', and if its points were taken back since, 'Your last save was kept and then taken back, as Points given shows. This one was not kept. Save again to give these points.'",
     "Before there is anything to give: 'Your school has no houses yet.' or 'Your school has no session running yet.', each with a link to the page that adds it; '2027-28 begins on 1 April 2027. You can add points from that day.' until the session begins",
     "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
@@ -11252,7 +11252,7 @@
      "label": "Take back, then Take back",
      "does": "After asking, 'Take back Udaigiri +100? It no longer counts. It stays in this list, marked as taken back.', stops an entry written by mistake from counting",
      "calls": "app/actions/setup-clubs.takeBackHousePoints",
-     "at": "app/[school]/admin/clubs/points/PointsManager.tsx:273"
+     "at": "app/[school]/admin/clubs/points/PointsManager.tsx:281"
     }
    ],
    "leadsTo": [
@@ -11445,13 +11445,13 @@
    "shows": [
     "Heading 'Club choices', the way back to Clubs, houses and teams, and a line saying what the page is for",
     "'Ask families', with 'Every family sees these clubs in Rahat at once, and gives each child a first, a second and a third choice until the end of the last day.': the clubs on offer, every one that has both lines ticked; 'Not ready: Music and Robotics. Write About and Learning for each below.'; 'Last day' with the day in words beside it; 'Giving places', with 'Fair draw' (and its box 'Take turns'), 'First come' and 'School decides', each with a line saying what it does, starting from what the school used last; and 'The last places were given on 12 April 2026.' once an earlier choice was finished. With no club ready: 'Write About and Learning for a club below, then ask the families here.'",
-    "While families are asked, 'Families are choosing' ('Choosing is over' after the last day) in its place: 'Until the end of Tuesday, 5 January. 2 of 3 children's families have answered. 1 child's family isn't on Rahat yet.', how the places will be given ('Places go by a fair draw.'), and a table of the clubs on offer with 'Places', 'First choice', 'Second choice', 'Third choice' and 'In it now', and 'Closed' beside one closed since. Once the draw is made: 'The draw was made on 6 January 2027, so no family can choose any more.' in its place, and no 'Change day'",
+    "While families are asked, 'Families are choosing' ('Choosing is over' after the last day) in its place: 'Until the end of Tuesday, 5 January 2027. 2 of 3 children's families have answered. 1 child's family isn't on Rahat yet.', how the places will be given ('Places go by a fair draw.'), and a table of the clubs on offer with 'Places', 'First choice', 'Second choice', 'Third choice' and 'In it now', and 'Closed' beside one closed since. Once the draw is made: 'The draw was made on 6 January 2027, so no family can choose any more.' in its place, and no 'Change day'",
     "'Not answered \u00b7 1' under it opens the children whose families have not answered, by Section, with '(not on Rahat)' after a child none of whose family is on Rahat",
     "After the last day, 'Give places' under it, until they are given",
     "Beside the box or the button, in plain words: 'Choose today or a later day.', 'Tick at least one club.', 'Families are already being asked. Reload the page.'",
     "'What families read' with 'Every club has both lines.' or '4 of 6 clubs have both lines.', and a table of every running club by name: 'Club' with its note and '30 places \u00b7 Class VI to Class VIII' (in the school's own words) under it, 'About' and 'Learning'; 'Not written yet', 'No limit on places' and 'Every Class' where nothing is set",
     "'Edit' opens that club's own form under its row, one at a time: 'About' ('What the club is.'), 'Learning' ('What a child learns there.'), 'Places' ('How many children it has room for. Leave it empty for no limit.'), and 'Every Class' or the Classes ticked one by one",
-    "'Robotics saved.' and refusals in plain words beside the box, such as 'Keep it to 300 characters.', 'A whole number from 1 to 1000, or nothing for no limit.' or 'Tick at least one Class, or \u201cEvery Class\u201d.'; while families are choosing, 'Families are choosing clubs now, so About and Learning can change but not be empty.'",
+    "'Robotics saved.' and refusals in plain words beside the box, such as 'Keep it to 300 characters.' (a longer line stays whole in its box), 'A whole number from 1 to 1000, or nothing for no limit.' or 'Tick at least one Class, or \u201cEvery Class\u201d.'; while families are choosing, 'Families are choosing clubs now, so About and Learning can change but not be empty.'",
     "Before there is a club: 'Your school has no clubs yet.' with 'Add your clubs first'",
     "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
@@ -11466,19 +11466,19 @@
      "label": "Change day, then Save",
      "does": "Gives families another last day, also after the first one is over, until the draw is made",
      "calls": "app/actions/setup-club-choices.moveClubRound",
-     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:370"
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:371"
     },
     {
      "label": "Stop asking",
      "does": "Asks first ('Stop asking? Families can no longer choose, and the choices made so far can't be used after this. Every child stays in the clubs they are in. To give places by choice, you would ask every family again.'; after the last day 'Stop without giving the places? \u2026'), then takes the question away from every family, for good",
      "calls": "app/actions/setup-club-choices.stopClubRound",
-     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:330"
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:331"
     },
     {
      "label": "Edit, then Save",
      "does": "Keeps the club's two lines, its places and its Classes together, all of them or none",
      "calls": "app/actions/setup-club-choices.saveClubDetails",
-     "at": "app/[school]/admin/clubs/choices/ChoicesManager.tsx:160"
+     "at": "app/[school]/admin/clubs/choices/ChoicesManager.tsx:161"
     }
    ],
    "leadsTo": [
@@ -11600,7 +11600,7 @@
      "label": "Give places",
      "to": "/[school]/admin/clubs/choices/places",
      "when": "families were asked and the last day is over",
-     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:303"
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:304"
     },
     {
      "label": "Add your clubs first",
@@ -11683,13 +11683,19 @@
      "label": "Draw now, twice",
      "does": "Asks first ('Make the draw? It is made only once, and no family can choose after it.'), then puts the children whose families chose in one random order, and the page shows the list",
      "calls": "app/actions/setup-club-choices.drawClubRound",
-     "at": "app/[school]/admin/clubs/choices/places/DrawNow.tsx:37"
+     "at": "app/[school]/admin/clubs/choices/places/DrawNow.tsx:40"
+    },
+    {
+     "label": "Undo, twice",
+     "does": "Asks first ('Undo? All 2 children you changed go back to how this list began.'), then takes back every change made by hand, the ones kept in this browser too",
+     "calls": null,
+     "at": "app/[school]/admin/clubs/choices/places/PlacesManager.tsx:200"
     },
     {
      "label": "Give places, then Give now",
      "does": "Asks first ('412 children get a club, and 3 have no place. Their families read it in Rahat at once. Places are given only once; later changes are made on each club's own page.'), then saves the whole list or none of it, and opens Club choices; a list opened before families were given another day is refused, 'Families were given another day after you opened this page, so this list may be old. Reload the page.'",
      "calls": "app/actions/setup-club-choices.placeClubChildren",
-     "at": "app/[school]/admin/clubs/choices/places/PlacesManager.tsx:189"
+     "at": "app/[school]/admin/clubs/choices/places/PlacesManager.tsx:211"
     }
    ],
    "leadsTo": [
@@ -23231,7 +23237,13 @@
     {
      "label": "Open clubs (an item in For your information)",
      "to": "/parent/children/[studentId]",
-     "when": "the school gave the places of its clubs in the last 30 days",
+     "when": "the school gave the child a place in a club in the last 30 days",
+     "at": "components/app/InformationCard.tsx:93"
+    },
+    {
+     "label": "Aarav's page (an item in For your information)",
+     "to": "/parent/children/[studentId]",
+     "when": "in the last 30 days there was no place for the child in the clubs the family chose",
      "at": "components/app/InformationCard.tsx:93"
     },
     {
@@ -23445,7 +23457,7 @@
     "The child's full name as the heading, with class and school name under it when known",
     "Under the name, one quiet line with today's mark: 'Today: Present, marked at 9:10 am in 4-A's register' (or Absent, On approved leave, On medical leave), or 'Today's attendance isn't marked yet'; on a day the school is closed for the child's Class by its calendar, 'Today: school is closed (Diwali break)' (or '(Second Saturday)'). None on a Sunday",
     "Under the name (and today's line), 'Ask Ritu Sharma' (the child's Class teacher) and 'Ask office', each opening New message about the child with that person chosen; when the school has neither, or who to write to can't be read, one 'Message school' (read out as 'Message school about Aarav'; requests, R5)",
-    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one quiet button, 'Clear'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Each piece of homework is one of them, from the day it is set until its due day has passed: 'Hindi homework for Aarav Mehta', the teacher's words, 'Due 7 Jan 2027', 'Homework' to the child's page and 'Clear' (Harsh, 22 December 2026). Then each notice the school sent that needs the family, until a parent presses Done on it, or clears one with no deadline from their own list: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago' with 'Read notice' and 'Clear' (Harsh, 22 December 2026); the others' button is 'Read notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. A meeting or class a child is invited to today, until it ends, unless every child invited can't come: its name, 'Today, 4 pm to 5 pm \u00b7 For Riya Sharma', 'Due today' and 'See it on your calendar'. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. While the school asks its families to choose clubs, for each child 'Choose Aarav's clubs', 'A first, a second and a third choice \u00b7 New: Robotics' and the last day, with 'Choose clubs', until the family has answered; a chosen club that closes brings it back with 'A club you chose has closed. Choose again.'. This child's items only, and a notice that reached this child and a brother or sister too",
+    "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one quiet button, 'Clear'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Each piece of homework is one of them, from the day it is set until its due day has passed: 'Hindi homework for Aarav Mehta', the teacher's words, 'Due 7 Jan 2027', 'Homework' to the child's page and 'Clear' (Harsh, 22 December 2026). Then each notice the school sent that needs the family, until a parent presses Done on it, or clears one with no deadline from their own list: its title, 'From Priya Principal Test \u00b7 For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago' with 'Read notice' and 'Clear' (Harsh, 22 December 2026); the others' button is 'Read notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. A meeting or class a child is invited to today, until it ends, unless every child invited can't come: its name, 'Today, 4 pm to 5 pm \u00b7 For Riya Sharma', 'Due today' and 'See it on your calendar'. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. While the school asks its families to choose clubs, for each child 'Choose Aarav's clubs', 'A first, a second and a third choice \u00b7 New: Robotics' and the last day, with 'Choose clubs', until the family has answered; a chosen club that closes, or is not for the child's Class any more, brings it back with 'A club you chose is no longer on offer. Choose again.'. This child's items only, and a notice that reached this child and a brother or sister too",
     "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'Attendance register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'. This child's items only, and a notice that reached this child and a brother or sister too Each result shared in the last 30 days: \"Riya Sharma's Mathematics result: Unit Test 1\", '21 out of 25 (84%) \u00b7 Class average 17.4 out of 25', with 'See results'; a mark they had seen that was corrected and shared again comes back as \"Riya Sharma's Mathematics mark was corrected: Unit Test 1\" with 'Corrected on 18 Nov 2026'. Each parent-teacher meeting's remarks shared in the last 30 days: \"Riya Sharma's remarks from the parent-teacher meeting\", '4 remarks \u00b7 Shared 21 Nov 2026', with 'Read remarks', which opens this page at the remarks (#remarks) Each change to the calendar of this child's Class that the school told families about in the last 30 days: the school's sentence, 'School calendar \u00b7 For Riya Sharma' and 'See calendar'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 \u00b7 Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'Welcome guide' and 'Clear' Each document the school issued for the child and showed the family in the last 30 days: 'A document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0001 \u00b7 Issued 28 Oct 2026', or for a correction of a copy the family had, 'A corrected document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0002 replaces DPS/CT/2026-27/0001'; a report card by its term, \"Riya Sharma's report card for Term II is ready\" (or \"Riya Sharma's corrected report card for Term II is ready\"); with 'Open document', which opens this page at the documents (#documents). A meeting or class a member of staff invited this child to, and its changes and cancellations, as on Home, with 'See it on your calendar'. A change to the bus, the stop or the time this child rides, saved in the last 30 days: \"Change to Aarav Sharma's school bus\", with the days, the ride and what it was before, 'To school, 11 January 2027 to 15 January 2027: Bus 4, Sector 21 market at 6:55 am instead of 7:05 am', the reason, 'See bus', which opens the child's page at the bus (#bus), and 'Clear'; nothing while the bus, the stop and the time stay the same (docs/transport.md, part 3). Once the school has given the places, for 30 days: 'Aarav Test is in Music', 'Your second choice \u00b7 Tuesdays, last period' (or 'The school chose it'), with 'Open clubs', which opens this page at the child's clubs; or 'There was no place for Aarav Test in the clubs you chose'",
     "In 'For your information', for 30 days, each answer to a certificate the family asked for: 'The school gave Zoya Khan's certificate on paper: Bonafide certificate', 'The school declined a certificate for Zoya Khan: Bonafide certificate' with 'Reason: \u2026', or, for one issued but not shown to the family on Rahat, 'The school issued a certificate for Zoya Khan: Bonafide certificate' with 'Ask the school office for your copy.'; each with 'Open request' and 'Clear'. One they can see on Rahat is told as a document",
     "Under today's absence in 'Waiting for you', 'Tell why' (the child's Class teacher, else the office) with 'Unwell', 'Family matter', 'Travelling' and 'Other' (which opens 'Why absent' and 'Send'), and 'Was present' (which asks 'Ask Ritu Sharma to check the register? You're saying Riya was at school on today.' with 'Note' and 'Send'); under an earlier absence in 'For your information', while its register can still change, one quiet 'Tell why' that opens the same. Once sent: 'Sent to Ritu Sharma.' with 'Open message', and the absence leaves 'Waiting for you'. Once the family has told the school about a day, that day offers nothing more (requests, R7)",
@@ -23727,7 +23739,13 @@
     {
      "label": "Open clubs (an item in For your information)",
      "to": "/parent/children/[studentId]",
-     "when": "the school gave the places of its clubs in the last 30 days",
+     "when": "the school gave the child a place in a club in the last 30 days",
+     "at": "components/app/InformationCard.tsx:93"
+    },
+    {
+     "label": "Aarav's page (an item in For your information)",
+     "to": "/parent/children/[studentId]",
+     "when": "in the last 30 days there was no place for the child in the clubs the family chose",
      "at": "components/app/InformationCard.tsx:93"
     },
     {
@@ -23870,11 +23888,11 @@
    "shows": [
     "The child's full name, back to the child's page",
     "'One moment.' while the child and the clubs load",
-    "Heading 'Aarav's clubs' and 'Give a first, a second and a third choice by the end of 5 January 2027.' (with two clubs on offer a first and a second, with one 'Say by the end of 5 January 2027 if Aarav joins this club.'); beside it how the places are given: once a club on offer has a number of places 'If a club fills up, the children who chose are put in one random order, and each in turn gets the highest choice that still has a place.', or that the children take turns, or that those whose families chose first go first; always 'The school decides which child gets a place in each club.' when the school picked that",
+    "Heading 'Aarav's clubs' and 'Give a first, a second and a third choice by the end of 5 January 2027.' (with two clubs on offer a first and a second, with one 'Say by the end of 5 January 2027 if Aarav joins this club.'); beside it how the places are given: once a club on offer has a number of places 'If a club fills up, the children who chose are put in one random order, and each in turn gets the highest choice that still has a place.', or that the children take turns, or that those whose families chose first go first, with 'If you change your choices, your child goes behind those who chose before.' or, for a family asked again because a club it chose is gone, 'Your child keeps the same turn when you choose again now.'; always 'The school decides which child gets a place in each club.' when the school picked that",
     "A card for each club on offer to the child's Class, by name: 'New' on one that was not on offer when families chose before, the school's line about it ('Fridays, last period'), what it is, 'What children learn' and what that is, '30 places', 'In charge: Sunita Teacher Test', and 'First', 'Second' and 'Third' (one 'Choose' when it is the only club); the pressed one is filled dark, and pressing another club's takes the choice from it",
     "'Your choices' beside them: 'First', 'Second' and 'Third', each with its club or 'Not chosen yet'; 'No club' with 'Tick this if Aarav joins none of these clubs this time.'; and 'Save'",
     "Under Save: 'Give all three choices, or tick No club.' when some are missing; 'Saved. You can change it until the end of 5 January 2027.'; and who chose last, 'Chosen by Pooja Test (Mother) on 22 December 2026.'",
-    "A chosen club that has closed since: 'A club you chose has closed. Choose again.', with the other choices kept",
+    "A chosen club that has closed since, or is not for the child's Class any more: 'A club you chose is no longer on offer. Choose again.', with the other choices kept",
     "When the school asks nothing of this child: 'The school isn't asking about clubs now.'",
     "An address that names a child who isn't theirs: 'Not on your list' and 'That child isn't on your list.', with 'Children' back to the parent's home"
    ],
