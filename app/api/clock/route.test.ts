@@ -19,6 +19,7 @@ import { runRahatClock } from "@/lib/agent/clock";
 import { runRequestsClock } from "@/lib/requests/clock";
 import { runRecheckClock } from "@/lib/recheck/clock";
 import { runLeaversClock } from "@/lib/leaving/clock";
+import { runHandOnClock } from "@/lib/staff-page/hand-on-clock";
 import { runTransferClock } from "@/lib/leaving/transfer-clock";
 import { runFormsClock } from "@/lib/parent/forms-clock";
 import { runBoardClock } from "@/lib/board-circulars/watch";
@@ -102,6 +103,10 @@ vi.mock("@/lib/board-circulars/watch", async (importOriginal) => {
 vi.mock("@/lib/leaving/clock", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/leaving/clock")>();
   return { ...actual, runLeaversClock: vi.fn() };
+});
+vi.mock("@/lib/staff-page/hand-on-clock", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/staff-page/hand-on-clock")>();
+  return { ...actual, runHandOnClock: vi.fn() };
 });
 vi.mock("@/lib/leaving/transfer-clock", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/leaving/transfer-clock")>();
@@ -192,6 +197,7 @@ const CLAUDE_CREDIT_IDLE = { refused: { credit: 0, setup: 0 }, dayUnread: false,
 
 const RECHECK = { failed: false, counts: { schools: 1, raised: 0, withdrawn: 2, lapsed: 0, offered_back: 0 } };
 const LEAVERS = { failed: false, passed: 1, moved: 0 };
+const HAND_ONS_IDLE = { told: 0, copiesRemoved: 0, waiting: 0, failed: 0, listFailed: false };
 const FILE_SORT = { listFailed: false, sorted: 2, notSure: 1, failed: 0, callsFailed: 0, waiting: 0, inputTokens: 3000, outputTokens: 200 };
 /** As the run's record keeps it: with the files Claude's service failed on, which the answer leaves out. */
 const FILE_SORT_KEPT = { ...FILE_SORT, down: ["d0000000-0000-4000-8000-000000000001:2"] };
@@ -244,6 +250,7 @@ beforeEach(() => {
   vi.mocked(runRequestsClock).mockReset().mockResolvedValue({ ...REQUESTS });
   vi.mocked(runRecheckClock).mockReset().mockResolvedValue({ ...RECHECK });
   vi.mocked(runLeaversClock).mockReset().mockResolvedValue({ ...LEAVERS });
+  vi.mocked(runHandOnClock).mockReset().mockResolvedValue({ ...HAND_ONS_IDLE });
   vi.mocked(runFormsClock).mockReset().mockResolvedValue({ ...FORMS });
   vi.mocked(runTransferClock).mockReset().mockResolvedValue({ ...TRANSFER });
   vi.mocked(runBoardClock).mockReset().mockResolvedValue({ ...BOARD });
@@ -292,7 +299,7 @@ describe("POST /api/clock", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS, credit: CREDIT_IDLE, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, planners: PLANNERS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, forms: FORMS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK, fileSort: FILE_SORT, fileCopy: FILE_COPY_OFF, claudeCredit: CLAUDE_CREDIT_IDLE, firecrawlCredit: { checked: false, remaining: null, emailed: null } });
+    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS, credit: CREDIT_IDLE, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, planners: PLANNERS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, handOns: HAND_ONS_IDLE, forms: FORMS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK, fileSort: FILE_SORT, fileCopy: FILE_COPY_OFF, claudeCredit: CLAUDE_CREDIT_IDLE, firecrawlCredit: { checked: false, remaining: null, emailed: null } });
     expect(runs.from).toHaveBeenCalledWith("clock_runs");
     expect(runs.insert).toHaveBeenCalledWith({ summary: {} });
     expect(runMemoryClock).toHaveBeenCalledWith(expect.anything(), null);
@@ -303,7 +310,7 @@ describe("POST /api/clock", () => {
     // The Workspace's calls start only before the same moment.
     expect(vi.mocked(runDocumentsClock).mock.calls[0]![1]!.stopBy).toBe(stopBy);
     expect(runs.update).toHaveBeenCalledWith(
-      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, credit: CREDIT_IDLE, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, planners: PLANNERS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, forms: FORMS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING_KEPT, feedback: FEEDBACK, fileSort: FILE_SORT_KEPT, fileCopy: FILE_COPY_OFF, claudeCredit: CLAUDE_CREDIT_IDLE, claudeOrganizations: [], firecrawlCredit: FIRECRAWL_CREDIT_IDLE }, finished_at: expect.any(String) }),
+      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, credit: CREDIT_IDLE, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, planners: PLANNERS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, handOns: HAND_ONS_IDLE, forms: FORMS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING_KEPT, feedback: FEEDBACK, fileSort: FILE_SORT_KEPT, fileCopy: FILE_COPY_OFF, claudeCredit: CLAUDE_CREDIT_IDLE, claudeOrganizations: [], firecrawlCredit: FIRECRAWL_CREDIT_IDLE }, finished_at: expect.any(String) }),
     );
     expect(runs.eq).toHaveBeenCalledWith("id", RUN_ID);
     // The run's start is recorded before the work begins.
@@ -667,6 +674,18 @@ describe("POST /api/clock", () => {
     expect(deps.stopBy).toBe(vi.mocked(runHabitsClock).mock.calls[0]![1]!.stopBy);
     expect(deps.endBy - before).toBeGreaterThanOrEqual(170_000 - 1_000);
     expect(deps.endBy - deps.stopBy).toBe(20_000);
+  });
+
+  it("does the steps of hand-overs of an admin account nobody finished, before the moment to stop, and counts them only in an hour that had one", async () => {
+    wireRuns();
+    await call(`Bearer ${SECRET}`);
+    const deps = vi.mocked(runHandOnClock).mock.calls[0]![1]!;
+    expect(deps.stopBy).toBe(vi.mocked(runHabitsClock).mock.calls[0]![1]!.stopBy);
+    // A note that did not go makes the run partial; an idle hour, as above, leaves it ok.
+    vi.mocked(runHandOnClock).mockResolvedValueOnce({ ...HAND_ONS_IDLE, told: 1, failed: 1 });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial", handOns: { told: 1, failed: 1 } });
+    vi.mocked(runHandOnClock).mockResolvedValueOnce({ ...HAND_ONS_IDLE, told: 2 });
+    expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "ok", handOns: { told: 2 } });
   });
 
   it("calls a run partial when a file could not be copied to the second copy, and leaves the copy out while it is off", async () => {
