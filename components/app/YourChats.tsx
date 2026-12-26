@@ -204,7 +204,8 @@ export default function YourChats({ where }: { where: ChatsSide }) {
     setNote(null);
     setReply("");
     const before = chat.chatId.current;
-    const ended = await chat.send(question, body);
+    // This page has no listening: every word of a question here is typed, so a child's name counts as typed (#1550).
+    const ended = await chat.send(question, { ...body, spoken: "no" });
     if (!ended) return;
     const id = chat.chatId.current;
     if (!id) return;

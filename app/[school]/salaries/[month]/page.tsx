@@ -20,10 +20,13 @@ import UploadSheet from "./UploadSheet";
 // of leave without pay that month (./unpaid-leave.ts; docs/leave.md).
 //
 // The address names the month (/salaries/2026-10), up to this month: a
-// month is recorded once it has come (mark_pay()). Only for whoever looks
-// after salaries at this school today (salariesForPage()); anyone else, and
-// any other address, is not found. The [school] layout above has already
-// turned away anyone not of the school.
+// month is recorded once it has come (mark_pay()). Only for whoever sees
+// salaries at this school today (salariesForPage()); anyone else, and any
+// other address, is not found. Someone the admin gave "See salaries" (audit
+// F-017, b22) reads the same list with no boxes, no Upload sheet, no Tick
+// paid and no leave without pay, which are the recorder's
+// (leave_without_pay_days() answers only them). The [school] layout above has
+// already turned away anyone not of the school.
 
 // Saving the sheet and Tick paid run as requests to this page, and each
 // prints the payslip of a leaver whose days in Rahat are over with headless
@@ -47,11 +50,11 @@ export default async function SalaryMonthPage({ params }: { params: Promise<{ sc
   const actor = await salariesForPage(school);
   if (!actor) notFound();
 
-  // Leave without pay is read beside the month, not after it.
-  const unpaidRead = readUnpaidLeave(actor, first);
+  // Leave without pay is read beside the month, not after it, and only for whoever records the month.
+  const unpaidRead = actor.records ? readUnpaidLeave(actor, first) : null;
   const { staff, slips } = await readSalaryMonth(actor, first);
   const unpaid = await unpaidRead;
-  const unpaidLines = unpaidLeaveLines(unpaid, new Map(staff.map((p) => [p.id, p.full_name?.trim() || words.noName] as const)), words.noName);
+  const unpaidLines = unpaid ? unpaidLeaveLines(unpaid, new Map(staff.map((p) => [p.id, p.full_name?.trim() || words.noName] as const)), words.noName) : null;
   const list = salaryRows(staff, slips, first);
   const counts = monthCounts(list);
   const label = monthWords(first);
@@ -76,35 +79,40 @@ export default async function SalaryMonthPage({ params }: { params: Promise<{ sc
       </p>
       <h1 className="mt-3 font-heading font-semibold text-text text-[32px] leading-[1.15]">{words.monthTitle(label)}</h1>
       <p className="mt-2 text-[18px] leading-[1.5] text-text tabular-nums">{words.counts(counts.recorded, counts.onStaff, counts.paid)}</p>
+      {actor.records ? null : <p className={`mt-2 text-[16px] leading-[1.5] text-muted ${PROSE}`}>{words.seeOnly}</p>}
       {rows.length === 0 ? (
         <p className={`mt-8 rounded-xl border border-border bg-surface p-5 text-[18px] leading-[1.5] text-text ${PROSE}`}>{words.nobody}</p>
-      ) : (
+      ) : actor.records ? (
         <>
           <UploadSheet slug={school} month={monthSlug(first)} days={days} />
           <TickPaid slug={school} month={monthSlug(first)} rows={rows} days={days} />
         </>
+      ) : (
+        <TickPaid slug={school} month={monthSlug(first)} rows={rows} days={days} seeOnly />
       )}
-      <section aria-labelledby="unpaid-leave" className={`mt-12 ${PROSE}`}>
-        <h2 id="unpaid-leave" className="font-heading font-semibold text-text text-[22px] leading-[1.25]">
-          {UNPAID_LEAVE_WORDS.heading(label)}
-        </h2>
-        <p className="mt-2 text-[15px] leading-[1.5] text-muted">{UNPAID_LEAVE_WORDS.about}</p>
-        {/* The month's count takes in approved days not yet reached (leave_without_pay_days()). */}
-        {first === monthOf(today) ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{UNPAID_LEAVE_WORDS.stillToCome}</p> : null}
-        {unpaidLines === null ? (
-          <p className="mt-3 text-[18px] leading-[1.5] text-error">{UNPAID_LEAVE_WORDS.failed}</p>
-        ) : unpaidLines.length === 0 ? (
-          <p className="mt-3 text-[18px] leading-[1.5] text-text">{UNPAID_LEAVE_WORDS.nobody(label)}</p>
-        ) : (
-          <ul className="mt-3 divide-y divide-border rounded-md border border-border bg-surface">
-            {unpaidLines.map((line, i) => (
-              <li key={`${i}:${line}`} className="px-5 py-3 text-[18px] leading-[1.4] text-text tabular-nums">
-                {line}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {actor.records ? (
+        <section aria-labelledby="unpaid-leave" className={`mt-12 ${PROSE}`}>
+          <h2 id="unpaid-leave" className="font-heading font-semibold text-text text-[22px] leading-[1.25]">
+            {UNPAID_LEAVE_WORDS.heading(label)}
+          </h2>
+          <p className="mt-2 text-[15px] leading-[1.5] text-muted">{UNPAID_LEAVE_WORDS.about}</p>
+          {/* The month's count takes in approved days not yet reached (leave_without_pay_days()). */}
+          {first === monthOf(today) ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{UNPAID_LEAVE_WORDS.stillToCome}</p> : null}
+          {unpaidLines === null ? (
+            <p className="mt-3 text-[18px] leading-[1.5] text-error">{UNPAID_LEAVE_WORDS.failed}</p>
+          ) : unpaidLines.length === 0 ? (
+            <p className="mt-3 text-[18px] leading-[1.5] text-text">{UNPAID_LEAVE_WORDS.nobody(label)}</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-border rounded-md border border-border bg-surface">
+              {unpaidLines.map((line, i) => (
+                <li key={`${i}:${line}`} className="px-5 py-3 text-[18px] leading-[1.4] text-text tabular-nums">
+                  {line}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

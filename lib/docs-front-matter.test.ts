@@ -10,8 +10,8 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 /**
  * Markdown allowed outside docs/: the rule file CLAUDE.md (loaded in full, so
  * it carries no header), the short README GitHub shows on the repository page,
- * agent definitions, which carry their own front matter for Claude Code, and
- * the Markdown a generated NextGen package keeps in Git beside its manifest
+ * agent definitions and skills, which carry their own front matter for Claude
+ * Code, and the Markdown a generated NextGen package keeps in Git beside its manifest
  * (its README and validation results; .gitignore, and
  * docs/nextgen-generation-contract.md).
  */
@@ -19,6 +19,7 @@ const ALLOWED_OUTSIDE_DOCS = [
   /^CLAUDE\.md$/,
   /^README\.md$/,
   /^\.claude\/agents\/[^/]+\.md$/,
+  /^\.claude\/skills\/[^/]+\/SKILL\.md$/,
   /^artifacts\/nextgen\//,
 ];
 
@@ -137,7 +138,7 @@ describe("documentation lives in docs/, and every docs/ file has a header", () =
     expect(files.filter((f) => f.startsWith("docs/")).length).toBeGreaterThanOrEqual(10);
   });
 
-  it("keeps Markdown outside docs/ to CLAUDE.md, README.md, agent definitions and the NextGen package", () => {
+  it("keeps Markdown outside docs/ to CLAUDE.md, README.md, agent definitions, skills and the NextGen package", () => {
     const outside = files.filter((f) => !f.startsWith("docs/"));
     expect(outside.filter((f) => !ALLOWED_OUTSIDE_DOCS.some((re) => re.test(f)))).toEqual([]);
   });

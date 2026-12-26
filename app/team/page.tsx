@@ -4,6 +4,7 @@ import { hasTypedTeamCode, isRahatTeam } from "@/lib/supabase/access";
 import { readData } from "@/lib/supabase/read-guard";
 import { createClient } from "@/lib/supabase/server";
 import { FeedbackReview, FeedbackReviews } from "./FeedbackReview";
+import { FitRequests } from "./FitRequests";
 import { isReviewId } from "./review-view";
 import { TEAM_COPY, teamSchools } from "./team-view";
 
@@ -11,7 +12,9 @@ import { TEAM_COPY, teamSchools } from "./team-view";
  * The Rahat team's home: every school on Rahat, and whether its onboarding
  * case file is open. A school's name leads to its case file
  * (app/team/[school]/page.tsx), where a case is opened and added to
- * (docs/adapting-plan.md, section 5.1). Under the schools sits the list of
+ * (docs/adapting-plan.md, section 5.1). Under the schools sit the schools'
+ * Fit my school requests with the team's answers (docs/fit-my-school.md),
+ * then the list of
  * fortnightly reviews of Feedback and ideas, and /team?review=<id> opens one
  * review in the schools' place (docs/adapting-plan.md, section 5.8, F2): an
  * address of its own under /team would be taken for a school's.
@@ -69,6 +72,7 @@ export default async function TeamHome({ searchParams }: { searchParams: Promise
         </table>
       )}
 
+      <FitRequests />
       <FeedbackReviews />
     </>
   );

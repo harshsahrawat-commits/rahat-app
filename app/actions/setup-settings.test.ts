@@ -19,7 +19,7 @@ vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin })
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
-import { removePassMark, saveClassWord, saveCoverRules, saveLateWorkStepDays, saveLongLeavePlanDays, saveNoticePeriod, saveEarlyCollection, saveParentsMayMessage, savePassMark, saveSchoolDetails, saveSectionWord, saveStandingAnswerHours } from "./setup-settings";
+import { removePassMark, saveClassWord, saveCoverRules, saveEarlyCollection, saveLateWorkStepDays, saveLongLeavePlanDays, saveNoticePeriod, saveParentsMayMessage, savePassMark, savePtmTimes, saveSchoolDetails, saveSectionWord, saveStandingAnswerHours } from "./setup-settings";
 
 const SCHOOL = "school-1";
 const STAFF = "staff-admin";
@@ -818,6 +818,86 @@ describe("the notice period: Greenfield School asks for 30 days' notice (the lea
     ]);
   });
 
+  it("Sunrise School keeps a family 30 days after their child's last day, 0 or a whole year of 365; 366 is refused in its own words, and an empty box over the 30 goes back to Rahat's 90, written down so the day it changed is kept (#1187)", async () => {
+    setup();
+    expect(await saveNoticePeriod("sunrise", { staff: "", family: "", leaver: "", familyLeaver: "366" })).toEqual({
+      ok: false,
+      error: "A family's days after their child's last day must be from 0 to 365.",
+      field: "familyLeaver",
+    });
+    expect(await saveNoticePeriod("sunrise", { staff: "", family: "", leaver: "", familyLeaver: "a month" })).toEqual({
+      ok: false,
+      error: "Write the days as a whole number, such as 30.",
+      field: "familyLeaver",
+    });
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+
+    for (const days of [30, 0, 365]) {
+      const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-6" }] }, "school_settings.delete": { data: [] } });
+      expect(await saveNoticePeriod("sunrise", { staff: "", family: "", leaver: "", familyLeaver: String(days) })).toEqual({ ok: true });
+      expect(supabase.callsFor("school_settings").filter((c) => c.method === "upsert").map((c) => c.args[0])).toEqual([
+        { school_id: SCHOOL, key: "family_leaver_access_days", value: days },
+      ]);
+      expect(mockRecordEvent.mock.calls.at(-1)![1]).toMatchObject({ action: "school_setting.updated", payload: { key: "family_leaver_access_days", value: days } });
+    }
+
+    const back = setup({
+      "school_settings.select": { data: { value: 30 } },
+      "school_settings.upsert": { data: [{ id: "set-6" }] },
+      "school_settings.delete": { data: [] },
+    });
+    expect(await saveNoticePeriod("sunrise", { staff: "", family: "", leaver: "", familyLeaver: "" })).toEqual({ ok: true });
+    expect(back.callsFor("school_settings").filter((c) => c.method === "upsert").map((c) => c.args[0])).toEqual([
+      { school_id: SCHOOL, key: "family_leaver_access_days", value: 90 },
+    ]);
+    expect(back.callsFor("school_settings").filter((c) => c.method === "delete")).toHaveLength(3);
+    expect(mockRecordEvent.mock.calls.at(-1)![1]).toMatchObject({ action: "school_setting.updated", payload: { key: "family_leaver_access_days", value: 90 } });
+  });
+
+  it("Sunrise School never chose a number for families: the admin changing only the staff notice to 60 days writes no Family access row and records no change to it, so no family's erasure waits a week for nothing (#1572 review)", async () => {
+    const supabase = setup({
+      "school_settings.select": { data: null },
+      "school_settings.upsert": { data: [{ id: "set-8" }] },
+      "school_settings.delete": { data: [] },
+    });
+    expect(await saveNoticePeriod("sunrise", { staff: "60", family: "", leaver: "", familyLeaver: "" })).toEqual({ ok: true });
+    expect(supabase.callsFor("school_settings").filter((c) => c.method === "upsert").map((c) => c.args[0])).toEqual([
+      { school_id: SCHOOL, key: "staff_notice_days", value: 60 },
+    ]);
+    expect(supabase.callsFor("school_settings").filter((c) => c.method === "eq").map((c) => c.args)).toContainEqual(["school_id", SCHOOL]);
+    expect(mockRecordEvent.mock.calls.map((c) => (c[1] as { payload: { key: string } }).payload.key)).not.toContain("family_leaver_access_days");
+  });
+
+  it("Sunrise School already back on 90 days for families: an empty box writes nothing again and records no change (#1572 review)", async () => {
+    const supabase = setup({
+      "school_settings.select": { data: { value: 90 } },
+      "school_settings.upsert": { data: [{ id: "set-9" }] },
+      "school_settings.delete": { data: [] },
+    });
+    expect(await saveNoticePeriod("sunrise", { staff: "", family: "", leaver: "", familyLeaver: "" })).toEqual({ ok: true });
+    expect(supabase.callsFor("school_settings").filter((c) => c.method === "upsert")).toEqual([]);
+    expect(mockRecordEvent.mock.calls.map((c) => (c[1] as { payload: { key: string } }).payload.key)).not.toContain("family_leaver_access_days");
+  });
+
+  it("refuses to save the Notice period card when the school's Family access row cannot be read, rather than guessing (#1572 review)", async () => {
+    const supabase = setup({
+      "school_settings.select": { error: { message: "boom", code: "XX000" } },
+      "school_settings.upsert": { data: [{ id: "set-10" }] },
+    });
+    const result = await saveNoticePeriod("sunrise", { staff: "45", family: "", leaver: "", familyLeaver: "" });
+    expect(result.ok).toBe(false);
+    expect(supabase.callsFor("school_settings").filter((c) => c.method === "upsert")).toEqual([]);
+  });
+
+  it("leaves Sunrise School's 30 days for families as they are when a page open from before the family box existed saves the other three boxes", async () => {
+    const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-7" }] }, "school_settings.delete": { data: [] } });
+    expect(await saveNoticePeriod("sunrise", { staff: "45", family: "", leaver: "" })).toEqual({ ok: true });
+    expect(supabase.callsFor("school_settings").filter((c) => c.method === "eq").map((c) => c.args)).not.toContainEqual(["key", "family_leaver_access_days"]);
+    expect(supabase.callsFor("school_settings").filter((c) => c.method === "upsert").map((c) => c.args[0])).toEqual([
+      { school_id: SCHOOL, key: "staff_notice_days", value: 45 },
+    ]);
+  });
+
   it("keeps 0 days: a school may ask for no notice", async () => {
     const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-3" }] }, "school_settings.delete": { data: [] } });
     expect(await saveNoticePeriod("sunrise", { staff: "0", family: "0", leaver: "" })).toEqual({ ok: true });
@@ -865,5 +945,57 @@ describe("saveLongLeavePlanDays: Mrs Rao (admin) sets how long a leave needs a p
     setup();
     mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
     expect(await saveLongLeavePlanDays("sunrise", "10")).toEqual({ ok: false, error: NOT_ADMIN });
+  });
+});
+
+describe("Parent-teacher meeting times: Mrs Rao (admin) sets 9 am, 15 roll numbers a slot, 60 minutes each (audit F-286)", () => {
+  it("checks each box before asking the database anything, in its own words", async () => {
+    setup();
+    const cases: [{ from: string; perSlot: string; minutes: string }, string, string][] = [
+      [{ from: "", perSlot: "15", minutes: "60" }, "Write when the first slot starts.", "from"],
+      [{ from: "9 am", perSlot: "15", minutes: "60" }, "Write the time as hours and minutes, such as 09:00.", "from"],
+      [{ from: "09:00", perSlot: "", minutes: "60" }, "Write how many roll numbers each slot holds.", "perSlot"],
+      [{ from: "09:00", perSlot: "fifteen", minutes: "60" }, "Write a whole number, such as 15.", "perSlot"],
+      [{ from: "09:00", perSlot: "101", minutes: "60" }, "A slot holds from 1 to 100 roll numbers.", "perSlot"],
+      [{ from: "09:00", perSlot: "15", minutes: "" }, "Write how many minutes each slot lasts.", "minutes"],
+      [{ from: "09:00", perSlot: "15", minutes: "4" }, "A slot lasts from 5 to 240 minutes.", "minutes"],
+      [{ from: "09:00", perSlot: "15", minutes: "1.5" }, "Write a whole number, such as 15.", "minutes"],
+      // Part 67's finding on #1891 (26 Dec 2026): times where no slot ends before midnight give nobody a time.
+      [{ from: "23:30", perSlot: "15", minutes: "60" }, "The first slot must end before midnight.", "from"],
+    ];
+    for (const [input, error, field] of cases) {
+      expect(await savePtmTimes("sunrise", input)).toEqual({ ok: false, error, field });
+    }
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("saves the three numbers as one row and records them", async () => {
+    const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-8" }] } });
+    expect(await savePtmTimes("sunrise", { from: "09:00", perSlot: " 15 ", minutes: "60" })).toEqual({ ok: true });
+    expect(supabase.callsFor("school_settings").find((c) => c.method === "upsert")?.args[0]).toEqual({
+      school_id: SCHOOL,
+      key: "ptm_times",
+      value: { from: "09:00", per_slot: 15, minutes: 60 },
+    });
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({
+      action: "school_setting.updated",
+      payload: { key: "ptm_times", value: { from: "09:00", per_slot: 15, minutes: 60 } },
+    });
+  });
+
+  it("all three boxes empty removes the row, so families are given no time", async () => {
+    const supabase = setup({ "school_settings.delete": { data: [{ id: "set-8" }] } });
+    expect(await savePtmTimes("sunrise", { from: "", perSlot: "", minutes: "" })).toEqual({ ok: true });
+    expect(supabase.callsFor("school_settings").filter((c) => c.method === "eq").map((c) => c.args)).toEqual([
+      ["school_id", SCHOOL],
+      ["key", "ptm_times"],
+    ]);
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "school_setting.removed", payload: { key: "ptm_times", value: null } });
+  });
+
+  it("only the admin may change it", async () => {
+    setup();
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await savePtmTimes("sunrise", { from: "09:00", perSlot: "15", minutes: "60" })).toEqual({ ok: false, error: NOT_ADMIN });
   });
 });

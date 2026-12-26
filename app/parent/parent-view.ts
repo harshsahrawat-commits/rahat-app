@@ -38,7 +38,7 @@ export type ChildRow = {
   identityConfirmedAt: string | null;
   /** The last day the office recorded for the child (YYYY-MM-DD); null while he has not left. */
   lastDay: string | null;
-  /** The last day his family reads his pages: 90 days after his last day (the leaving plan, Part 8). */
+  /** The last day his family reads his pages: the school's days after his last day, 90 unless it chose another number (the leaving plan, Part 8; #1187). */
   readsUntil: string | null;
   /** Still at the school today: up to and including his last day. The Rahat bar follows it. */
   atSchool: boolean;
@@ -268,10 +268,10 @@ export type ParentPlace =
 
 /**
  * Which place in the side menu (ParentSideMenu.tsx) the page at this address
- * belongs to, so the menu can raise it as the current page. A child's page
- * belongs to that child, by the id in its address; a notice's page belongs to
- * Notices, and a conversation and New message to Messages. A page that
- * belongs to no place raises none.
+ * belongs to, so the menu can raise it as the current page. A child's page,
+ * and the one where his clubs are chosen, belong to that child, by the id in
+ * the address; a notice's page belongs to Notices, and a conversation and New
+ * message to Messages. A page that belongs to no place raises none.
  */
 export function parentPlace(pathname: string): ParentPlace | null {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
@@ -285,7 +285,7 @@ export function parentPlace(pathname: string): ParentPlace | null {
   if (path === FEEDBACK_PATH) return { kind: "feedback" };
   if (path === FEES_PATH) return { kind: "fees" };
   if (path === "/parent/me") return { kind: "me" };
-  const child = /^\/parent\/children\/([^/]+)$/.exec(path);
+  const child = /^\/parent\/children\/([^/]+)(?:\/clubs)?$/.exec(path);
   if (child) {
     try {
       return { kind: "child", id: decodeURIComponent(child[1]!) };
@@ -320,7 +320,7 @@ export function schoolForBar(children: ChildRow[], pathname: string): string | n
 /**
  * Whether the family has Rahat at all (the bar, their chats, their diary, and
  * feedback to the Rahat team): a child of theirs still at a school. A family
- * whose only children have left reads their pages for 90 days without it
+ * whose only children have left reads their pages for the school's days (90 by default) without it
  * (docs/leaving-plan.md, Part 8).
  */
 export function rahatOn(children: ChildRow[]): boolean {

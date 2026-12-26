@@ -5,10 +5,13 @@ import { fileURLToPath } from "node:url";
 
 // Salaries shows every employee's pay, so only whoever looks after salaries
 // at this school today may open any of its pages (docs/pay.md; the owner's
-// decision 3a of 15 November 2026). vitest here cannot render a page, so this
-// reads the code: each page asks salariesForPage() before it reads anything,
-// that asks the database's own schools_i_pay() for this school, and every
-// read names this school, through the person's own client.
+// decision 3a of 15 November 2026), and, since should-have b22, whoever the
+// admin gave "See salaries" (audit F-017, Harsh, 5 December 2026: each school
+// decides whether its principal views the payslips), who records nothing.
+// vitest here cannot render a page, so this reads the code: each page asks
+// salariesForPage() before it reads anything, that asks the database's own
+// schools_i_see_pay() for this school and schools_i_pay() for whether they
+// record, and every read names this school, through the person's own client.
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..", "..", "..");
@@ -25,11 +28,29 @@ const pages = {
 };
 const reads = read(root, "lib", "pay", "salaries-reads.ts");
 
-describe("Salaries opens only for whoever looks after salaries", () => {
-  it("asks the database whether the person looks after salaries at this school today", () => {
+describe("Salaries opens only for whoever looks after or sees salaries", () => {
+  it("asks the database whether the person sees salaries at this school today, and whether they record them", () => {
     expect(reads).toMatch(/const actor = await staffForPage\(slug\);\s*if \(!actor\) return null;/);
-    expect(reads).toMatch(/readData\(await actor\.supabase\.rpc\("schools_i_pay"\)\)/);
-    expect(reads).toMatch(/return schools\.includes\(actor\.schoolId\) \? actor : null;/);
+    expect(reads).toMatch(/actor\.supabase\.rpc\("schools_i_see_pay"\), actor\.supabase\.rpc\("schools_i_pay"\)/);
+    expect(reads).toMatch(/const schools = readData\(seeing\) \?\? \[\];\s*if \(!schools\.includes\(actor\.schoolId\)\) return null;/);
+    expect(reads).toMatch(/return \{ \.\.\.actor, records: \(readData\(recording\) \?\? \[\]\)\.includes\(actor\.schoolId\) \};/);
+  });
+
+  it("someone who only sees salaries gets the month's list with no boxes, no Upload sheet, no Tick paid and no leave without pay", () => {
+    const month = pages["a month"];
+    // Upload sheet and the list with its boxes only for whoever records the month; everyone else the list alone.
+    expect(month).toMatch(
+      /\) : actor\.records \? \(\s*<>\s*<UploadSheet [^>]*\/>\s*<TickPaid slug=\{school\} month=\{monthSlug\(first\)\} rows=\{rows\} days=\{days\} \/>\s*<\/>\s*\) : \(\s*<TickPaid [^>]*seeOnly \/>\s*\)\}/,
+    );
+    expect(month.match(/<UploadSheet /g)).toHaveLength(1);
+    // Leave without pay is the recorder's: leave_without_pay_days() answers only them.
+    expect(month).toMatch(/const unpaidRead = actor\.records \? readUnpaidLeave\(actor, first\) : null;/);
+    expect(month).toMatch(/\{actor\.records \? \(\s*<section aria-labelledby="unpaid-leave"/);
+    const tick = read(here, "[month]", "TickPaid.tsx");
+    // In the see-only list no box is drawn, and Tick paid and Mark unpaid are not there at all.
+    expect(tick.match(/type="checkbox"/g)).toHaveLength(2);
+    expect(tick.match(/\{seeOnly \? null : \(/g)).toHaveLength(3);
+    expect(tick.indexOf("{seeOnly ? null : (\n        <>")).toBeLessThan(tick.indexOf("words.tickPaid"));
   });
 
   for (const [name, src] of Object.entries(pages)) {

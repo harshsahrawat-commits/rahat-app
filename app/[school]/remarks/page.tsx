@@ -17,8 +17,8 @@
  */
 
 import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import MoveOn from "@/components/app/MoveOn";
 import { RECENT_COPY } from "@/lib/habits/copy";
 import { screensAdapt } from "@/lib/habits/adapts";
 import { readLastOpened } from "@/lib/habits/recent";
@@ -27,6 +27,7 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { readMyClassSections } from "../your-class/read";
 import { REMARKS_COPY as COPY } from "./copy";
 import { readGroupRoster, readRemarkGroups, readSectionRoster, writesRemarks } from "./read";
+import NudgedLink from "./NudgedLink";
 
 export const metadata: Metadata = { title: COPY.tabTitle };
 
@@ -43,9 +44,9 @@ export default async function RemarksPage({ params }: { params: Promise<{ school
   const writes = writesRemarks(actor);
   const [groups, sections] = writes ? await Promise.all([readRemarkGroups(actor), readMyClassSections(actor)]) : [[], []];
   const onlyGroup = groups.length === 1 && sections.length === 0 ? groups[0] : undefined;
-  if (onlyGroup) redirect(`/${school}/remarks/groups/${onlyGroup.id}`);
+  if (onlyGroup) return <MoveOn href={`/${school}/remarks/groups/${onlyGroup.id}`} />;
   const onlySection = sections.length === 1 && groups.length === 0 ? sections[0] : undefined;
-  if (onlySection) redirect(`/${school}/remarks/sections/${onlySection.id}`);
+  if (onlySection) return <MoveOn href={`/${school}/remarks/sections/${onlySection.id}`} />;
   // "Last opened" on a card, but never for the admin, whose screens Rahat does not arrange (audit F-254).
   const last =
     groups.length + sections.length > 1 && screensAdapt(actor.role)
@@ -55,8 +56,8 @@ export default async function RemarksPage({ params }: { params: Promise<{ school
 
   // How far each list has got: "18 of 32 written".
   const [groupCounts, sectionCounts] = await Promise.all([
-    Promise.all(groups.map(async (g) => (await readGroupRoster(actor, g)).reduce((n, r) => ({ done: n.done + (r.remarkId ? 1 : 0), total: n.total + 1 }), { done: 0, total: 0 }))),
-    Promise.all(sections.map(async (s) => (await readSectionRoster(actor, s.id)).rows.reduce((n, r) => ({ done: n.done + (r.remarkId ? 1 : 0), total: n.total + 1 }), { done: 0, total: 0 }))),
+    Promise.all(groups.map(async (g) => (await readGroupRoster(actor, g)).reduce((n, r) => ({ done: n.done + (r.mine > 0 ? 1 : 0), total: n.total + 1 }), { done: 0, total: 0 }))),
+    Promise.all(sections.map(async (s) => (await readSectionRoster(actor, s.id)).rows.reduce((n, r) => ({ done: n.done + (r.mine > 0 ? 1 : 0), total: n.total + 1 }), { done: 0, total: 0 }))),
   ]);
   const card =
     "flex min-h-[64px] flex-col justify-center gap-0.5 rounded-md border border-border bg-bg px-4 py-3 text-[18px] font-medium text-text hover:border-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 group/card";
@@ -80,11 +81,11 @@ export default async function RemarksPage({ params }: { params: Promise<{ school
               <ul className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                 {sections.map((s, i) => (
                   <li key={s.id}>
-                    <Link href={`/${school}/remarks/sections/${s.id}`} className={card}>
+                    <NudgedLink href={`/${school}/remarks/sections/${s.id}`} className={card}>
                       <span className="group-hover/card:underline underline-offset-4 decoration-muted">{COPY.yourClassLabel(s.label)}</span>
                       <span className={count}>{COPY.written(sectionCounts[i].done, sectionCounts[i].total)}</span>
                       {isLast(SECTION_SCREEN, s.id) ? <span className={LAST_TAG}>{RECENT_COPY.lastOpened}</span> : null}
-                    </Link>
+                    </NudgedLink>
                   </li>
                 ))}
               </ul>
@@ -98,11 +99,11 @@ export default async function RemarksPage({ params }: { params: Promise<{ school
               <ul className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                 {groups.map((g, i) => (
                   <li key={g.id}>
-                    <Link href={`/${school}/remarks/groups/${g.id}`} className={card}>
+                    <NudgedLink href={`/${school}/remarks/groups/${g.id}`} className={card}>
                       <span className="group-hover/card:underline underline-offset-4 decoration-muted">{g.label}</span>
                       <span className={count}>{COPY.written(groupCounts[i].done, groupCounts[i].total)}</span>
                       {isLast(GROUP_SCREEN, g.id) ? <span className={LAST_TAG}>{RECENT_COPY.lastOpened}</span> : null}
-                    </Link>
+                    </NudgedLink>
                   </li>
                 ))}
               </ul>

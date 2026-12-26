@@ -105,7 +105,7 @@ describe("the notices a sender's notes are worked out from", () => {
     expect(supabase.callsFor("calendar_days")).toHaveLength(0);
   });
 
-  it("finds the Classes each reached: named, its Section's, its group's, its child's today, or the school's as a whole for staff, the teachers of a Class among them", async () => {
+  it("finds the Classes each reached: named, its Section's, its group's, its child's today, or the school's as a whole for staff, the teachers of a Class among them, and for a house, club or team", async () => {
     mockGroups.mockResolvedValue([{ id: "g1", classLevelIds: ["c7", "c8"] }]);
     const { me } = actor("teacher", {
       "notices.select": {
@@ -116,6 +116,7 @@ describe("the notices a sender's notes are worked out from", () => {
           row({ id: "classes", audience: "classes", class_level_ids: ["c4", "c5"] }),
           row({ id: "section", audience: "section", section_id: "sec-4a" }),
           row({ id: "group", audience: "group", teaching_group_id: "g1" }),
+          row({ id: "club", audience: "student_group" }),
           row({ id: "child", audience: "child", student_id: "kid" }),
           row({ id: "gone", audience: "child", student_id: "left" }),
         ],
@@ -131,6 +132,7 @@ describe("the notices a sender's notes are worked out from", () => {
       classes: ["c4", "c5"],
       section: ["c4"],
       group: ["c7", "c8"],
+      club: null,
       child: ["c6"],
       gone: null,
     });

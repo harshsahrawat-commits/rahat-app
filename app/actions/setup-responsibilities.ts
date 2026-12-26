@@ -55,6 +55,8 @@ export type ResponsibilityInput = {
    * the whole school (audit F-059).
    */
   departmentIds?: readonly string[] | null;
+  /** The house a House master or mistress is of, or the club or team a Club or activity in-charge has. */
+  studentGroupId?: string | null;
   /** The day it starts, "2026-04-01". */
   from: string;
 };
@@ -84,6 +86,9 @@ function assignmentRefusal(error: { code?: string; message?: string; hint?: stri
       return { ok: false, error: copy.errors.classesUnknown, field: "classLevel" };
     case "responsibility_department_unknown":
       return { ok: false, error: copy.errors.departmentsUnknown, field: "departments" };
+    case "responsibility_group_wrong":
+    case "student_group_closed":
+      return { ok: false, error: copy.errors.groupGone, field: "studentGroup" };
     case "duplicate":
       return { ok: false, error: copy.errors.alreadyHolds, field: "staff" };
     case "in_use":
@@ -140,6 +145,8 @@ export async function assignResponsibility(slug: string, input: ResponsibilityIn
   if (!classLevel.ok) return { ok: false, error: copy.errors.gone, field: "classLevel" };
   const subject = optionalId(input?.subjectId);
   if (!subject.ok) return { ok: false, error: copy.errors.gone, field: "subject" };
+  const group = optionalId(input?.studentGroupId);
+  if (!group.ok) return { ok: false, error: copy.errors.gone, field: "studentGroup" };
   if (isBuiltIn(code) && !section.id) return { ok: false, error: copy.errors.sectionRequired, field: "section" };
   const from = checkDay(input?.from);
   if (!from.ok) return { ok: false, error: copy.errors.fromRequired, field: "from" };
@@ -172,6 +179,22 @@ export async function assignResponsibility(slug: string, input: ResponsibilityIn
     }
   }
 
+  // Nobody is put in charge of the same house, club or team twice. The
+  // database refuses a second time with no last day; one whose last day is
+  // still ahead is found here.
+  if (group.id) {
+    const held = await actor.supabase
+      .from("responsibility_assignments")
+      .select("id")
+      .eq("school_id", actor.schoolId)
+      .eq("staff_id", input.staffId)
+      .eq("student_group_id", group.id)
+      .or(runsOnOrAfterFilter(from.day))
+      .limit(1);
+    if (held.error) return { ok: false, error: COULDNT_REACH };
+    if ((held.data ?? []).length > 0) return { ok: false, error: copy.errors.alreadyHolds, field: "staff" };
+  }
+
   const { data, error } = await actor.supabase
     .from("responsibility_assignments")
     .insert({
@@ -184,6 +207,7 @@ export async function assignResponsibility(slug: string, input: ResponsibilityIn
       class_level_ids: classLevelIds.length > 0 ? classLevelIds : null,
       // A Leave approver's departments (audit F-059); none leaves the column empty.
       ...(departmentIds.length > 0 ? { department_ids: departmentIds } : {}),
+      ...(group.id ? { student_group_id: group.id } : {}),
       valid_from: from.day,
     })
     .select("id")
@@ -204,6 +228,7 @@ export async function assignResponsibility(slug: string, input: ResponsibilityIn
       subject_id: subject.id,
       class_level_ids: classLevelIds.length > 0 ? classLevelIds : null,
       ...(departmentIds.length > 0 ? { department_ids: departmentIds } : {}),
+      ...(group.id ? { student_group_id: group.id } : {}),
       valid_from: from.day,
     },
   });

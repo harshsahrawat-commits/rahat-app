@@ -16,6 +16,7 @@
 
 import { cache } from "react";
 import { todayInIndia } from "@/lib/attendance/register";
+import { isAdminRole } from "@/lib/roles";
 import { requestNews, staffRequestHref, type RequestInfoItem, type RequestWaitingItem } from "@/lib/requests/news";
 import { isDepartmentRequest, onStaffLists } from "@/lib/requests/messages";
 import { readMyDepartments, readRequests, staffMe } from "@/lib/requests/read";
@@ -46,7 +47,7 @@ export const staffRequestNews = cache(async (slug: string): Promise<StaffRequest
   const departments = requests.some(isDepartmentRequest)
     ? await readMyDepartments(actor.supabase, actor.schoolId, actor.staffId, today)
     : new Map<string, string>();
-  return requestNews(requests, { today, staffId: actor.staffId, userId: actor.userId, departments, href: staffRequestHref(slug) });
+  return requestNews(requests, { today, staffId: actor.staffId, userId: actor.userId, departments, admin: isAdminRole(actor.role), href: staffRequestHref(slug) });
 });
 
 /**

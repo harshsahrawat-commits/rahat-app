@@ -48,6 +48,8 @@ const notice = (over: Partial<FamilyNotice> = {}): FamilyNotice => ({
   level: "waiting",
   withdrawnAt: null,
   withdrawnByName: null,
+  closedAt: null,
+  closedByName: null,
   children: [{ id: AARAV.id, name: AARAV.name }],
   doneAt: null,
   asksReply: false,
@@ -370,13 +372,13 @@ describe("child_leave", () => {
 });
 
 describe("child_remarks, child_documents and child_details", () => {
-  it("reads the remarks by meeting, the child as a whole first", async () => {
+  it("reads the remarks by meeting, the child as a whole first, each with the day it was written (audit F-267)", async () => {
     const r = reads({
-      remarks: vi.fn(async () => [{ sharedAt: "2026-10-31T09:00:00Z", remarks: [{ remarkId: "r1", writtenBy: "Mrs Sunita Sharma", subject: null, body: "Aarav is attentive." }, { remarkId: "r2", writtenBy: "Mr Rao", subject: "Mathematics", body: "Good with fractions." }] }]),
+      remarks: vi.fn(async () => [{ sharedAt: "2026-10-31T09:00:00Z", remarks: [{ remarkId: "r1", writtenBy: "Mrs Sunita Sharma", subject: null, body: "Aarav is attentive.", writtenAt: "2026-10-20T05:30:00Z" }, { remarkId: "r2", writtenBy: "Mr Rao", subject: "Mathematics", body: "Good with fractions.", writtenAt: "2026-10-22T05:30:00Z" }] }]),
     });
     const out = await run(tool("child_remarks", r), { child: null });
     expect(out.output).toMatchObject({
-      meetings: [{ sharedOn: "Saturday, 31 October 2026", remarks: [{ about: "Aarav Mehta as a whole", by: "Mrs Sunita Sharma" }, { about: "Mathematics", by: "Mr Rao" }] }],
+      meetings: [{ sharedOn: "Saturday, 31 October 2026", remarks: [{ about: "Aarav Mehta as a whole", by: "Mrs Sunita Sharma", writtenOn: "Tuesday, 20 October 2026" }, { about: "Mathematics", by: "Mr Rao", writtenOn: "Thursday, 22 October 2026" }] }],
     });
     expect(JSON.stringify((await run(tool("child_remarks"), { child: null })).output)).toContain("No remarks about Aarav Mehta have been shared yet");
   });
@@ -426,6 +428,17 @@ describe("family_notices", () => {
     expect(noticeState(notice({ withdrawnAt: "2026-11-03T08:00:00Z", withdrawnByName: "Arjun Rao", body: null }), "2026-11-04").state).toBe(
       "Withdrawn by Arjun Rao on Tuesday, 3 November 2026; its text is no longer shown",
     );
+    // Closed by its sender after its deadline (decision 11, should-have a46): waits for nothing, and what the family did still shows.
+    expect(noticeState(notice({ closedAt: "2026-11-07T05:00:00Z", closedByName: "Mrs Rao" }), "2026-11-08")).toEqual({
+      state: "Closed by Mrs Rao on Saturday, 7 November 2026; it no longer needs anything from your family",
+      waitsFor: null,
+    });
+    expect(noticeState(notice({ closedAt: "2026-11-07T05:00:00Z", closedByName: "Mrs Rao", doneAt: "2026-11-05T08:00:00Z" }), "2026-11-08").state).toBe(
+      "Done on Thursday, 5 November 2026",
+    );
+    expect(
+      noticeState(notice({ asksReply: true, repliesCloseOn: "2026-11-09", closedAt: "2026-11-07T05:00:00Z", closedByName: null }), "2026-11-08"),
+    ).toEqual({ state: "Closed by Mrs Sunita Sharma on Saturday, 7 November 2026; it no longer needs anything from your family", waitsFor: null });
     // A state waiting on the family says it in plain words; only theirPress names the button (#730).
     for (const n of [notice(), notice({ dueOn: null }), notice({ dueOn: null, cleared: true }), notice({ asksReply: true, repliesCloseOn: "2026-11-07" })]) {
       expect(noticeState(n, "2026-11-04").state).not.toMatch(/\b(Done|I know)\b/);
@@ -501,6 +514,46 @@ describe("family_calendar", () => {
       ],
     });
     expect(JSON.stringify((out.output as { closedDays: unknown }).closedDays)).not.toContain("Sunday");
+  });
+
+  it("gives each child's time on a PTM when the school gives times by roll number, as the family's School calendar does", async () => {
+    const times = { from: "09:00", per_slot: 15, minutes: 60 };
+    const r = reads({
+      places: vi.fn(async (_db, id: string) => [{ ...place([ptm]), ptm: { rollNo: id === AARAV.id ? "16" : null, times } }]),
+    });
+    const out = await run(tool("family_calendar", r, context([AARAV, RIYA])), { from: "2026-11-08", to: "2026-11-15" });
+    expect(out.output).toMatchObject({
+      entries: [
+        {
+          kind: "PTM",
+          name: "PTM",
+          for: ["Aarav Mehta", "Riya Mehta"],
+          times: ["Aarav Mehta: 10 am to 11 am (roll numbers 16 to 30)", "Riya Mehta: no time by roll number. Ask the Class teacher."],
+        },
+      ],
+    });
+  });
+
+  it("gives no time to a holiday such as the Diwali break, only to the PTM, when the school gives times by roll number", async () => {
+    const times = { from: "09:00", per_slot: 15, minutes: 60 };
+    const r = reads({ places: vi.fn(async () => [{ ...place([diwali, ptm]), ptm: { rollNo: "16", times } }]) });
+    const out = await run(tool("family_calendar", r, context([AARAV])), { from: "2026-11-08", to: "2026-11-15" });
+    const entries = (out.output as { entries: { name: string; times?: string[] }[] }).entries;
+    expect(entries.map((e) => [e.name, e.times])).toEqual([
+      ["Diwali break", undefined],
+      ["PTM", ["Aarav Mehta: 10 am to 11 am (roll numbers 16 to 30)"]],
+    ]);
+  });
+
+  it("reads each place's roll number and the school's times with the child's calendar", async () => {
+    const db = createMockSupabase({
+      responses: {
+        "rpc.parent_child_calendar": { data: [{ place_from: "2026-04-01", place_to: null, session_starts: "2026-04-01", session_ends: "2027-03-31", kind: "place", name: null, starts_on: null, ends_on: null, saturdays: null, day_id: null, whole_school: null, created_at: null }], error: null },
+        "rpc.parent_child_ptm_times": { data: [{ place_from: "2026-04-01", place_to: null, session_starts: "2026-04-01", roll_no: "16", ptm_times: { from: "09:00", per_slot: 15, minutes: 60 } }], error: null },
+      },
+    });
+    const [got] = await REAL_PARENT_READS.places(db as never, AARAV.id);
+    expect(got!.ptm).toEqual({ rollNo: "16", times: { from: "09:00", per_slot: 15, minutes: 60 } });
   });
 
   it("refuses more than two months at once", async () => {

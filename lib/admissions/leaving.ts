@@ -101,6 +101,36 @@ export async function readLeaving(db: Db, r: { schoolId: string; studentId: stri
   return { admitted: row.left_on === null, leftOn: row.left_on, reason: row.leaving_reason };
 }
 
+/** One of a child's admissions, as the leaving it records is read from it. */
+export type AdmissionLeaving = {
+  admitted_on: string;
+  left_on: string | null;
+  leaving_reason: string | null;
+  entered_in_error_at: string | null;
+};
+
+/**
+ * The leaving the office recorded for a child, for a transfer certificate's
+ * "Date on which the pupil's name was struck off" and "Reason for leaving"
+ * (#749): the newest last day among the child's admissions while they hold
+ * no open one (a child admitted again is at the school), never one entered
+ * in error, as child_recorded_last_day() decides it (migration
+ * 20261202200000; the database keeps that function for the family's pages,
+ * so a screen works it out again, and supabase/rls.integration.test.ts
+ * compares the two). The reason is the one recorded with that last day, as
+ * remark_child_siblings() picks it (20261208200000). A family's own notice
+ * of leaving does not count. Null when the child has not left.
+ */
+export function recordedLeaving(rows: readonly AdmissionLeaving[]): { leftOn: string; reason: string | null } | null {
+  const real = rows.filter((r) => r.entered_in_error_at === null);
+  if (real.some((r) => r.left_on === null)) return null;
+  let last: AdmissionLeaving | null = null;
+  for (const r of real) {
+    if (last === null || r.left_on! > last.left_on! || (r.left_on === last.left_on && r.admitted_on > last.admitted_on)) last = r;
+  }
+  return last ? { leftOn: last.left_on!, reason: last.leaving_reason } : null;
+}
+
 export type LeaverSigners = {
   leftOn: string;
   /** The Class teacher of the child's last Section on their last day, by sign-in. */

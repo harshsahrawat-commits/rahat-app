@@ -68,6 +68,18 @@ describe("My pay and the payslip read only the person's own pay", () => {
     expect(tool).toMatch(/readMyPayslip\(\{ supabase: ctx\.db, schoolId: ctx\.schoolId, staffId \}, month\)/);
   });
 
+  it("after the admin account is handed on, My pay, a month's payslip and the paid-month line start at the next holder's first own month, so Kavita never sees Anita's payslips as hers (20261223150000)", () => {
+    // The first own month is the database's answer (my_own_pay_from(), compared on a real database in supabase/rls.integration.test.ts, check 13).
+    expect(reads).toMatch(/rpc\("my_own_pay_from", \{ s: actor\.schoolId \}\)/);
+    const chains = reads.split('.from("payslips")').slice(1).map((chain) => chain.slice(0, chain.search(/\.(range|limit)\(/)));
+    // My pay's months and the paid-month line's first read start there; the second reads only the months the first found.
+    expect(chains[0]).toMatch(/\.gte\("month", ownFrom\)/);
+    expect(chains[2]).toMatch(/\.gte\("month", ownFrom\)/);
+    expect(chains[3]).toMatch(/\.in\("month", months\)/);
+    // A month before the first own month has no payslip of theirs.
+    expect(reads).toMatch(/if \(month < \(await myOwnPayFrom\(actor\)\)\) return null;\s*return readData\(\s*await actor\.supabase\s*\.from\("payslips"\)/);
+  });
+
   it("My pay reads every month the person has; the payslip, the version in force of one", () => {
     expect(pages["My pay"]).toMatch(/await readMyMonths\(actor\)/);
     expect(pages["the payslip"]).toMatch(/await readMyPayslip\(actor, first\);\s*if \(!row\) notFound\(\);/);

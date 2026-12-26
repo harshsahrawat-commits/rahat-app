@@ -55,6 +55,12 @@ const family = {
       { student_id: ARJUN, school_id: SCHOOL_B, school_name: "Other School", class_label: "8-B" },
     ],
   },
+  "rpc.my_own_children": {
+    data: [
+      { student_id: RIYA, school_id: SCHOOL_A, on_parent_side: true },
+      { student_id: ARJUN, school_id: SCHOOL_B, on_parent_side: true },
+    ],
+  },
   "students.select": {
     data: [
       { id: ARJUN, full_name: "Arjun Sharma", school_id: SCHOOL_B },
@@ -160,6 +166,81 @@ describe("GET /api/parent/waiting", () => {
       [`absent-on:${RIYA}:2026-10-27`, undefined],
       [`absent-on:${RIYA}:2026-10-20`, undefined],
     ]);
+  });
+
+  it("Kabir's record was taken back as entered in error: what his mother asked the office about him never waits on her as if the school had asked it (#1593)", async () => {
+    const KABIR = "00000000-0000-4000-8000-0000000000e9";
+    const asked = {
+      id: "r-kabir",
+      school_id: SCHOOL_A,
+      kind: "question",
+      title: "Kabir's bus pass",
+      state: "open",
+      asker_kind: "family",
+      asker_name: "Priya Sharma",
+      asker_staff_id: null,
+      asker_student_id: KABIR,
+      about_student_id: KABIR,
+      about_section_id: null,
+      about_on: null,
+      needed_by: null,
+      sent_at: `${TODAY}T05:00:00Z`,
+      sent_on: TODAY,
+      last_message_at: `${TODAY}T05:00:00Z`,
+      last_message_side: "asker",
+      expires_on: "2026-11-05",
+      closed_at: null,
+      closed_side: null,
+      decline_reason: null,
+      decline_words: null,
+    };
+    const withKabir = (own: unknown[]) => signedIn({ ...family, "requests.select": { data: [asked] }, "rpc.my_own_children": { data: own } });
+    const waits = async () => (await (await GET(req())).json()).waiting.map((i: { key: string }) => i.key).filter((k: string) => k.includes("r-kabir"));
+    withKabir(family["rpc.my_own_children"].data);
+    expect(await waits(), "someone else's child: the school's side, as the read alone would say").toHaveLength(1);
+    withKabir([...family["rpc.my_own_children"].data, { student_id: KABIR, school_id: SCHOOL_A, on_parent_side: false }]);
+    expect(await waits()).toEqual([]);
+  });
+
+  it("Kabir was her only child at that school: the office's answer about him still waits on her, and what she cleared there is read (#1593)", async () => {
+    const KABIR = "00000000-0000-4000-8000-0000000000e9";
+    const SCHOOL_C = "00000000-0000-4000-8000-00000000000c";
+    const answered = {
+      id: "r-kabir",
+      school_id: SCHOOL_C,
+      kind: "question",
+      title: "Kabir's bus pass",
+      state: "open",
+      asker_kind: "family",
+      asker_name: "Priya Sharma",
+      asker_staff_id: null,
+      asker_student_id: KABIR,
+      about_student_id: KABIR,
+      about_section_id: null,
+      about_on: null,
+      needed_by: null,
+      sent_at: `${TODAY}T05:00:00Z`,
+      sent_on: TODAY,
+      last_message_at: `${TODAY}T06:00:00Z`,
+      last_message_side: "recipient",
+      expires_on: "2026-11-05",
+      closed_at: null,
+      closed_side: null,
+      decline_reason: null,
+      decline_words: null,
+    };
+    const supabase = signedIn({
+      ...family,
+      "rpc.my_own_children": { data: [...family["rpc.my_own_children"].data, { student_id: KABIR, school_id: SCHOOL_C, on_parent_side: false }] },
+      "requests.select": (chain: CallRecord[]) => ({
+        data: (chain.find((c) => c.method === "in" && c.args[0] === "school_id")?.args[1] as string[] | undefined)?.includes(SCHOOL_C)
+          ? [answered, { ...answered, id: "r-done", state: "done", closed_at: `${TODAY}T06:00:00Z`, closed_side: "recipient" }]
+          : [],
+      }),
+    });
+    const waits = (await (await GET(req())).json()).waiting.map((i: { key: string }) => i.key).filter((k: string) => k.includes("r-kabir"));
+    expect(waits).toHaveLength(1);
+    expect(supabase.callsFor("cleared_items").some((c) => c.args[0] === "school_id" && c.args[1] === SCHOOL_C)).toBe(true);
   });
 
   it("records no visit at any school (F-076), and reads each child's register through the gated function", async () => {
@@ -300,6 +381,7 @@ describe("GET /api/parent/waiting", () => {
       written_by: "Priya Teacher",
       subject: null,
       body: "Settles quickly.",
+      written_at: "2026-10-20T05:30:00+00:00",
       shared_at: "2026-10-28T06:00:00+00:00",
       ...over,
     });
@@ -488,6 +570,75 @@ describe("GET /api/parent/waiting", () => {
     );
   });
 
+  it("gives Riya's mother one notification for each piece of homework, and Clear on the Hindi one leaves the Maths one (Harsh, 22 December 2026)", async () => {
+    const HINDI = "11111111-0000-4000-8000-000000000001";
+    const MATHS = "22222222-0000-4000-8000-000000000002";
+    const piece = (over: Record<string, unknown>) => ({
+      homework_id: HINDI,
+      teaching_group_id: "33333333-0000-4000-8000-000000000003",
+      subject: "Hindi",
+      body: "Write page 12 again",
+      due_on: "2026-11-02",
+      set_by_name: "Mrs Rao",
+      set_at: "2026-10-29T06:00:00Z",
+      changed_at: null,
+      files: [],
+      ...over,
+    });
+    const rows = { [RIYA]: [piece({}), piece({ homework_id: MATHS, subject: "Maths", body: "The sum sheet", set_by_name: "Mr Khan" })] };
+    const responses = { ...family, "rpc.parent_child_attendance": registers({}), "rpc.parent_child_homework": registers(rows) };
+    const supabase = signedIn(responses);
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("rpc.parent_child_homework").map((c) => c.args[0])).toEqual([{ stu: ARJUN }, { stu: RIYA }]);
+    expect(body.waiting).toEqual([
+      expect.objectContaining({ key: `homework:${RIYA}:${HINDI}`, what: "Hindi homework for Riya Sharma", dueOn: "2026-11-02", studentId: RIYA, schoolId: SCHOOL_A }),
+      expect.objectContaining({ key: `homework:${RIYA}:${MATHS}`, what: "Maths homework for Riya Sharma", dueOn: "2026-11-02", studentId: RIYA, schoolId: SCHOOL_A }),
+    ]);
+    expect(bellCount(body.waiting, body.today)).toBe(2);
+    expect(body.information).toEqual([]);
+
+    // She clears the Hindi one: it was asked for by its key, and stays away.
+    const later = signedIn({
+      ...responses,
+      "cleared_items.select": (chain: CallRecord[]) => {
+        const keys = chain.find((c) => c.method === "in")?.args[1] as string[];
+        return { data: keys.filter((k) => k === `homework:${RIYA}:${HINDI}`).map((item_key) => ({ item_key })) };
+      },
+    });
+    const next = await (await GET(req())).json();
+    expect(later.callsFor("cleared_items").length).toBeGreaterThan(0);
+    expect(next.waiting.map((i: { key: string }) => i.key)).toEqual([`homework:${RIYA}:${MATHS}`]);
+  });
+
+  it("Riya's mother reads that Riya went to the medical room, through the gated function, for each child and not once she cleared it", async () => {
+    const visit = {
+      id: "dddddddd-0000-4000-8000-000000000001",
+      came_at: `${TODAY}T05:10:00+00:00`,
+      reason: "headache",
+      details: null,
+      given: "Water and rest",
+      outcome: "back_to_class",
+      left_at: `${TODAY}T05:25:00+00:00`,
+      written_by_name: "Ms Joseph",
+      reason_kept_back: false,
+      in_error_at: null,
+    };
+    const key = `family-medical-visit:${visit.id}:back_to_class`;
+    const answers = {
+      ...family,
+      "rpc.parent_child_attendance": registers({}),
+      "rpc.family_medical_visits": (chain: CallRecord[]) => ({ data: (chain[0]?.args[0] as { p_student: string }).p_student === RIYA ? [visit] : [] }),
+    };
+    const supabase = signedIn(answers);
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("rpc.family_medical_visits").map((c) => c.args[0])).toEqual([{ p_student: ARJUN }, { p_student: RIYA }]);
+    expect(body.information).toEqual([
+      expect.objectContaining({ key, what: "Riya Sharma went to the medical room", studentId: RIYA, schoolId: SCHOOL_A, href: `/parent/children/${RIYA}?visit=${visit.id}#medical-room` }),
+    ]);
+    signedIn({ ...answers, "cleared_items.select": { data: [{ item_key: key }] } });
+    expect((await (await GET(req())).json()).information).toEqual([]);
+  });
+
   it("tells the family a document reached them or was corrected, through the gated function, never where its file is kept, and leaves out one they cleared", async () => {
     const doc = (over: Record<string, unknown>) => ({
       id: "ffffffff-0000-4000-8000-000000000001",
@@ -641,9 +792,149 @@ describe("GET /api/parent/waiting", () => {
     expect(supabase.callsFor("rpc.child_detail_checks").map((c) => c.args[0])).toEqual([{ p_student: RIYA }]);
   });
 
+  it("tells Riya's mother her grandfather collected Riya early, with the ID the office checked, and a wrong entry in its place (docs/early-collection.md)", async () => {
+    const supabase = signedIn({
+      ...family,
+      "rpc.parent_child_attendance": registers({}),
+      "early_collections.select": {
+        data: [
+          {
+            id: "e1",
+            student_id: RIYA,
+            collected_at: `${TODAY}T06:12:00+00:00`,
+            collector_name: "Ramesh Sharma",
+            collector_relation: "Grandfather",
+            id_checked: "photo_id",
+            recorded_by_name: "Mrs Kapoor",
+            in_error_at: null,
+          },
+          {
+            id: "e0",
+            student_id: RIYA,
+            collected_at: "2026-10-27T05:00:00+00:00",
+            collector_name: "Meena Sharma",
+            collector_relation: null,
+            id_checked: "parent_card",
+            recorded_by_name: "Mrs Kapoor",
+            in_error_at: "2026-10-27T05:20:00+00:00",
+          },
+        ],
+      },
+    });
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("early_collections")).toContainEqual(expect.objectContaining({ method: "gte", args: ["collected_on", "2026-09-30"] }));
+    expect(body.information).toEqual([
+      expect.objectContaining({
+        key: "early-collection:e1",
+        what: "Ramesh Sharma (grandfather) collected Riya at 11:42 am",
+        detail: "Another photo ID checked at reception by Mrs Kapoor.",
+        href: `/parent/children/${RIYA}#early-collection`,
+        studentId: RIYA,
+        schoolId: SCHOOL_A,
+      }),
+      expect.objectContaining({
+        key: "early-collection:e0:wrong-entry",
+        what: "The school's record that Riya was collected at 10:30 am was a wrong entry",
+        detail: "The office marked it a wrong entry.",
+      }),
+    ]);
+    expect(body.waiting).toEqual([]);
+  });
+
+  it("a collection Riya's mother cleared stays cleared, and the office's wrong entry of it still reaches her (docs/early-collection.md)", async () => {
+    const row = {
+      id: "e1",
+      student_id: RIYA,
+      collected_at: `${TODAY}T06:12:00+00:00`,
+      collector_name: "Ramesh Sharma",
+      collector_relation: "Grandfather",
+      id_checked: "photo_id",
+      recorded_by_name: "Mrs Kapoor",
+      in_error_at: null as string | null,
+    };
+    /** cleared_items answers only for the keys the route asks about, as the database does. */
+    const clearedFirst = (chain: CallRecord[]) => {
+      const asked = (chain.find((c) => c.method === "in")?.args[1] ?? []) as string[];
+      return { data: asked.filter((k) => k === "early-collection:e1").map((item_key) => ({ item_key })) };
+    };
+    const asCleared = signedIn({ ...family, "rpc.parent_child_attendance": registers({}), "early_collections.select": { data: [row] }, "cleared_items.select": clearedFirst });
+    const before = await (await GET(req())).json();
+    expect(asCleared.callsFor("cleared_items")).toContainEqual(expect.objectContaining({ method: "in", args: ["item_key", expect.arrayContaining(["early-collection:e1"])] }));
+    expect(before.information).toEqual([]);
+
+    const marked = signedIn({
+      ...family,
+      "rpc.parent_child_attendance": registers({}),
+      "early_collections.select": { data: [{ ...row, in_error_at: `${TODAY}T06:20:00+00:00` }] },
+      "cleared_items.select": clearedFirst,
+    });
+    const after = await (await GET(req())).json();
+    expect(marked.callsFor("cleared_items").length).toBeGreaterThan(0);
+    expect(after.information).toEqual([
+      expect.objectContaining({ key: "early-collection:e1:wrong-entry", what: "The school's record that Riya was collected at 11:42 am was a wrong entry" }),
+    ]);
+  });
+
+  it("check 12: tells the family their child's bus stop is at another time for some days, with the reason, for that child only, and leaves out one they cleared", async () => {
+    const saved = "2026-10-28T04:30:00+00:00";
+    const change = (student_id: string) => ({
+      student_id,
+      changed_at: saved,
+      reason: "The road to Sector 21 is dug up",
+      trip: "to_school",
+      valid_from: "2026-11-02",
+      valid_to: "2026-11-06",
+      was_bus: "Bus 4",
+      was_stop: "Sector 21 market",
+      was_at: "07:05:00",
+      bus: "Bus 4",
+      stop: "Sector 21 market",
+      at: "06:55:00",
+    });
+    // A mother who also keeps the school's transport may read every child's change; her family's lists hold only her own child's.
+    const bus = (chain: CallRecord[]) => ({
+      data: (chain[0]?.args[0] as { p_school: string }).p_school === SCHOOL_A ? [change(RIYA), change("some-other-child")] : [],
+    });
+    const supabase = signedIn({ ...family, "rpc.parent_child_attendance": registers({}), "rpc.bus_rides_changed": bus });
+    const body = await (await GET(req())).json();
+    expect(body.waiting).toEqual([]);
+    expect(body.information).toEqual([
+      {
+        key: `bus-change:${RIYA}:${Date.parse(saved)}`,
+        what: "Change to Riya Sharma's school bus",
+        detail: null,
+        lines: ["To school, 2 November 2026 to 6 November 2026: Bus 4, Sector 21 market at 6:55 am instead of 7:05 am", "Reason: The road to Sector 21 is dug up"],
+        arrivedAt: saved,
+        href: `/parent/children/${RIYA}#bus`,
+        action: "See bus",
+        studentId: RIYA,
+        schoolId: SCHOOL_A,
+      },
+    ]);
+    // Each school is asked for the 30 days the list holds, and for the family's own children there.
+    const asked = supabase.callsFor("rpc.bus_rides_changed");
+    expect(asked.filter((c) => c.method === "rpc").map((c) => c.args[0])).toEqual([
+      { p_school: SCHOOL_B, p_since: "2026-09-30T00:00:00+05:30" },
+      { p_school: SCHOOL_A, p_since: "2026-09-30T00:00:00+05:30" },
+    ]);
+    expect(asked.filter((c) => c.method === "in").map((c) => c.args)).toEqual([
+      ["student_id", [ARJUN]],
+      ["student_id", [RIYA]],
+    ]);
+
+    signedIn({
+      ...family,
+      "rpc.parent_child_attendance": registers({}),
+      "rpc.bus_rides_changed": bus,
+      "cleared_items.select": { data: [{ item_key: `bus-change:${RIYA}:${Date.parse(saved)}` }] },
+    });
+    expect((await (await GET(req())).json()).information).toEqual([]);
+  });
+
   it("is a 502, never empty lists, when any read fails", async () => {
     for (const broken of [
       "rpc.parent_children_display",
+      "rpc.my_own_children",
       "students.select",
       "rpc.parent_child_attendance",
       "rpc.parent_notices",
@@ -654,7 +945,12 @@ describe("GET /api/parent/waiting", () => {
       "rpc.parent_child_changes",
       "rpc.parent_child_substitutions",
       "rpc.parent_child_documents",
+      "rpc.parent_child_certificate_requests",
+      "rpc.parent_child_homework",
       "fee_pay_claims.select",
+      "early_collections.select",
+      "rpc.bus_rides_changed",
+      "rpc.family_medical_visits",
       "cleared_items.select",
       "rpc.child_details_confirmation",
       "rpc.child_detail_checks",
@@ -672,6 +968,24 @@ describe("GET /api/parent/waiting", () => {
     }
   });
 
+  it("tells the family a certificate they asked for was declined, with the school's reason, until they clear it", async () => {
+    const row = {
+      id: "ffffffff-0000-4000-8000-0000000000c1", certificate: "Bonafide certificate", purpose: "her passport", asked_by_name: "Sunil Sharma", asked_at: "2026-10-27T06:00:00+00:00",
+      being_made: false, taken_back_at: null, closed_at: "2026-10-28T06:00:00+00:00", outcome: "declined", reply: "Please bring her birth certificate first.", issued_number: null,
+    };
+    const answers = {
+      ...family,
+      "rpc.parent_child_attendance": registers({}),
+      "rpc.parent_child_certificate_requests": (chain: CallRecord[]) => ({ data: (chain[0]?.args[0] as { stu: string }).stu === RIYA ? [row] : [] }),
+    };
+    signedIn(answers);
+    expect((await (await GET(req())).json()).information).toEqual([
+      expect.objectContaining({ key: `certificate-answer:${row.id}`, detail: "Reason: Please bring her birth certificate first.", href: `/parent/children/${RIYA}#certificates`, studentId: RIYA, schoolId: SCHOOL_A }),
+    ]);
+    signedIn({ ...answers, "cleared_items.select": { data: [{ item_key: `certificate-answer:${row.id}` }] } });
+    expect((await (await GET(req())).json()).information).toEqual([]);
+  });
+
   it("never hands on the teacher's note, even if the function were widened", async () => {
     signedIn({
       ...family,
@@ -679,5 +993,40 @@ describe("GET /api/parent/waiting", () => {
     });
     const text = await (await GET(req())).text();
     expect(text).not.toContain("STAFF-ONLY-NOTE");
+  });
+
+  it("tells the family to choose clubs for the child the school asks about, until they have, and later which club the child got, through the gated functions, and leaves out what they cleared", async () => {
+    const club = (group_id: string, name: string, more: object = {}) => ({
+      round_id: "round-1", last_day: "2026-11-30", group_id, name, note: null, about: "a", learns: "b", places: null, in_charge: [], is_new: false,
+      choice: null, answered: false, chosen_at: null, chosen_by_name: null, chosen_by_relation: null, places_by: "draw", take_turns: false, ...more,
+    });
+    const asked = { [RIYA]: [club("chess", "Chess Club"), club("music", "Music"), club("robotics", "Robotics", { is_new: true })] };
+    const placed = { [ARJUN]: [{ round_id: "round-0", placed_at: "2026-10-28T09:00:00Z", group_id: "music", name: "Music", note: null, choice: 2 }] };
+    const supabase = signedIn({ ...family, "rpc.parent_club_choices": registers(asked), "rpc.parent_club_places": registers(placed) });
+    const body = await (await GET(req())).json();
+    expect(body.waiting).toEqual([
+      expect.objectContaining({ key: `club-choice:round-1:${RIYA}`, what: "Choose Riya's clubs", detail: "A first, a second and a third choice · New: Robotics", dueOn: "2026-11-30", studentId: RIYA, schoolId: SCHOOL_A, href: `/parent/children/${RIYA}/clubs` }),
+    ]);
+    expect(bellCount(body.waiting, TODAY)).toBe(1);
+    expect(body.information).toEqual([
+      expect.objectContaining({ key: `club-place:round-0:${ARJUN}`, what: "Arjun Sharma is in Music", detail: "Your second choice", studentId: ARJUN, schoolId: SCHOOL_B }),
+    ]);
+    for (const fn of ["parent_club_choices", "parent_club_places"]) {
+      expect(supabase.callsFor(`rpc.${fn}`).map((c) => (c.args[0] as { stu: string }).stu).sort(), fn).toEqual([RIYA, ARJUN].sort());
+    }
+
+    const said = { answered: true, chosen_at: "2026-10-29T06:00:00Z", chosen_by_name: "Pooja Sharma" };
+    signedIn({
+      ...family,
+      "rpc.parent_club_choices": registers({ [RIYA]: asked[RIYA]!.map((c, i) => ({ ...c, ...said, choice: i + 1 })) }),
+      "rpc.parent_club_places": registers(placed),
+      "cleared_items.select": { data: [{ item_key: `club-place:round-0:${ARJUN}` }] },
+    });
+    expect(await (await GET(req())).json()).toMatchObject({ waiting: [], information: [] });
+
+    for (const fn of ["parent_club_choices", "parent_club_places"]) {
+      signedIn({ ...family, [`rpc.${fn}`]: { error: { message: "down" } } });
+      expect((await GET(req())).status, fn).toBe(502);
+    }
   });
 });

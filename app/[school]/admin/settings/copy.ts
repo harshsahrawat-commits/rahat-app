@@ -1,16 +1,20 @@
 /**
  * The words of the Settings page (docs/school-architecture.md, part 10,
  * "Settings"): the school's word for Class, its word for Section, its pass
- * mark, and Messages' two settings (capability 3, R14). The actions in app/actions/setup-settings.ts return these too, so
+ * mark, Messages' two settings (capability 3, R14) and the times families
+ * come to a parent-teacher meeting by roll number (audit F-286). The actions in app/actions/setup-settings.ts return these too, so
  * a refusal reads the same wherever it is shown.
  *
  * HONEST ABOUT WHAT A SETTING DOES TODAY. The words for Class and Section
  * name them on the staff screens rebuilt since step 5. The pass mark draws
  * the line on a Section's "How it is doing" pages in Classes, for the
  * principal and the admin (3 November 2026), and no line while none is set.
- * Nothing reads the UDISE code; the board only lets Attendance rules
- * propose CBSE's rule for Classes 10 and 12, which the admin still saves
- * (lib/attendance-rules/setup.ts). The school's name is shown to parents. Whom parents may write to is the address book their New message
+ * The board, the UDISE code and the affiliation number are printed on a
+ * leaving child's cover page; the board also lets Attendance rules propose
+ * CBSE's rule for Classes 10 and 12, which the admin still saves
+ * (lib/attendance-rules/setup.ts), and at a CBSE school opens Board
+ * registration and has Rahat ask the families of Classes 9 to 12 to check
+ * their child's details (students/board-registration, 20261225040000). The school's name is shown to parents. Whom parents may write to is the address book their New message
  * offers (request_people()). The standing-answer hours set how long a
  * teacher's typed answer is kept; Rahat gives one again only once a checker
  * is switched on (STANDING_CHECKER, lib/requests/standing-checks.ts), so that
@@ -18,7 +22,8 @@
  * when it stops being true.
  */
 
-import type { EarlyCollection } from "@/lib/settings/registry";
+import { lastRollWithTime, MAX_ROLL, PTM_WORDS, ptmSlot } from "@/lib/calendar/ptm-times";
+import { isValidSettingValue, type EarlyCollection, type PtmTimes } from "@/lib/settings/registry";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { AFFILIATION_MAX, UDISE_DIGITS } from "./details";
@@ -54,7 +59,7 @@ export function settingsCopy(t: Terms) {
       affiliation: "Affiliation number",
       affiliationHint: "The number your board gave your school. It is printed on the cover page of a leaving child's school transfer package.",
       optional: "Optional",
-      notUsed: `Your board, UDISE code and affiliation number are printed on the cover page of a leaving child's school transfer package. Your board also suggests the Board's attendance rule for ${t.Classes} 10 and 12 on Attendance rules, and nothing changes until you save that rule there.`,
+      notUsed: `Your board, UDISE code and affiliation number are printed on the cover page of a leaving child's school transfer package. Your board also suggests the Board's attendance rule for ${t.Classes} 10 and 12 on Attendance rules, and nothing changes until you save that rule there. At a CBSE school, Rahat asks the families of ${t.Classes} 9 to 12 from 1 September each year to check their child's details, and the office finds them under Board registration on Students.`,
       saved: "Saved.",
       errors: {
         nameMissing: "Write your school's name.",
@@ -151,7 +156,7 @@ export function settingsCopy(t: Terms) {
           description: "The parents, and the people the office lists on each child's record.",
         },
       },
-      note: "The office checks an ID at reception (the school's parent card or another photo ID) and records each collection on the child's record. Changing who keeps the list takes everyone off it, so whoever keeps it next adds again the people it trusts.",
+      note: `The office checks an ID at reception (the school's parent card or another photo ID) and records each collection on the child's record. The child's Class teacher is told at once, and the ${t.Section}'s attendance register shows when the child left. Changing who keeps the list takes everyone off it, so whoever keeps it next adds again the people it trusts.`,
       /** The box a change of who keeps the list opens first: "You are about to remove everyone the families have listed …". */
       emptyWhat: (keeper: EarlyCollection) =>
         keeper === "office_list" ? "everyone the office has listed to collect a child early" : "everyone the families have listed to collect a child early",
@@ -195,23 +200,66 @@ export function settingsCopy(t: Terms) {
     },
     noticePeriod: {
       heading: "Notice period",
-      current: (staff: number, family: number, leaver: number) =>
-        `Staff give ${daysNotice(staff)} notice; families give ${daysNotice(family)}. After their last day, a member of staff keeps ${leaverDays(leaver)}.`,
+      current: (staff: number, family: number, leaver: number, familyLeaver: number) =>
+        `Staff give ${daysNotice(staff)} notice; families give ${daysNotice(family)}. After their last day, a member of staff keeps ${leaverDays(leaver)}. After their child's last day, a family keeps ${familyLeaverDays(familyLeaver)}.`,
       staffLabel: "Staff notice",
-      staffHint: "Days' notice a member of staff gives. A whole number from 0 to 180. Leave it empty for Rahat's 30 days.",
+      // A kind of staff can have its own notice days (audit F-153), on its card under Staff.
+      staffHint:
+        "Days' notice a member of staff gives. A whole number from 0 to 180. Leave it empty for Rahat's 30 days. A kind of account can have its own, on Staff › Kinds of account.",
       familyLabel: "Family notice",
       familyHint: "Days' notice a family gives. A whole number from 0 to 60. Leave it empty for Rahat's 30 days.",
-      leaverLabel: "After leaving",
+      leaverLabel: "Staff access",
       leaverHint: "Days a member of staff can still sign in to Your time after their last day. A whole number from 0 to 14. Leave it empty for Rahat's 2 days.",
+      familyLeaverLabel: "Family access",
+      familyLeaverHint:
+        "Days a family still reads their child's pages and documents, and writes to the office and the principal, after the child's last day. A whole number from 0 to 365. Leave it empty for Rahat's 90 days.",
       /** Beside each box; hidden from screen readers, as the hint says it. */
       suffix: "days",
       note:
-        "How far ahead the school asks to be told that someone is leaving. A member of staff gives notice from My details, and the admin confirms it; a family tells the school on their child's page, and the office records it. A last day that comes with less notice is never refused: Rahat says it is less than the school's notice and still saves it. For the days after their last day, a member of staff signs in to Your time at the school only: their own payslips, their own files to read and download, and messages to the office.",
+        "How far ahead the school asks to be told that someone is leaving. A member of staff gives notice from My details, and the admin confirms it; a family tells the school on their child's page, and the office records it. A last day that comes with less notice is never refused: Rahat says it is less than the school's notice and still saves it. For the days after their last day, a member of staff signs in to Your time at the school only: their own payslips, their own files to read and download, and messages to the office. For the days after their child's last day, a family reads the child's pages and documents and writes to the office and the principal, without the Rahat bar; their diary goes seven days later. A lower number for families shuts them out at once, but nothing of theirs is erased until seven days after the change. The days count whether the school is open or not.",
       errors: {
         notWholeNumber: "Write the days as a whole number, such as 30.",
         staffOutOfRange: "A member of staff's notice must be from 0 to 180 days.",
         familyOutOfRange: "A family's notice must be from 0 to 60 days: the office records a leaving at most 60 days ahead.",
         leaverOutOfRange: "The days after a last day must be from 0 to 14.",
+        familyLeaverOutOfRange: "A family's days after their child's last day must be from 0 to 365.",
+      },
+    },
+    /** Parent-teacher meeting times by roll number (audit F-286; lib/calendar/ptm-times.ts). */
+    ptmTimes: {
+      heading: "Parent-teacher meetings",
+      /**
+       * "9 am to 10 am (roll numbers 1 to 15), then 10 am to 11 am (roll numbers 16 to 30), and so on.", then
+       * where the times stop before midnight, since a later roll number gets no time (#1891).
+       */
+      current: (t: PtmTimes | null) => {
+        if (!t || !isValidSettingValue("ptm_times", t)) return "No times by roll number: families aren't given a time.";
+        const first = ptmSlot("1", t);
+        const next = ptmSlot(String(t.per_slot + 1), t);
+        if (!first) return "No times by roll number: families aren't given a time.";
+        const reach = lastRollWithTime(t);
+        const stop = reach < MAX_ROLL ? ` The times reach roll number ${reach} before midnight; a later roll number gets no time.` : "";
+        return (next ? `${PTM_WORDS.slot(first)}, then ${PTM_WORDS.slot(next)}, and so on.` : `${PTM_WORDS.slot(first)}.`) + stop;
+      },
+      fromLabel: "First slot",
+      fromHint: "When the first families come, such as 9:00 am.",
+      perSlotLabel: "Roll numbers",
+      perSlotHint: "How many roll numbers each slot holds. A whole number from 1 to 100, such as 15.",
+      perSlotSuffix: "a slot",
+      minutesLabel: "Slot length",
+      minutesHint: "How long each slot lasts. A whole number from 5 to 240, such as 60.",
+      minutesSuffix: "minutes",
+      note: `With 15 roll numbers a slot, the families of roll numbers 1 to 15 of each ${t.Section} come in the first slot on every parent-teacher meeting day, 16 to 30 in the next, and so on, each to their own Class teacher. Each family sees its child's time on its calendar, and the Class teacher sees who comes when. A child whose roll number is missing or isn't a whole number, or whose slot would end after midnight, gets no time, and the Class teacher tells that family when to come. Leave all three boxes empty for no times.`,
+      removed: "Saved. Families aren't given a time.",
+      errors: {
+        fromMissing: "Write when the first slot starts.",
+        notATime: "Write the time as hours and minutes, such as 09:00.",
+        perSlotMissing: "Write how many roll numbers each slot holds.",
+        perSlotOutOfRange: "A slot holds from 1 to 100 roll numbers.",
+        minutesMissing: "Write how many minutes each slot lasts.",
+        minutesOutOfRange: "A slot lasts from 5 to 240 minutes.",
+        notWholeNumber: "Write a whole number, such as 15.",
+        noSlotBeforeMidnight: "The first slot must end before midnight.",
       },
     },
     errors: {
@@ -226,6 +274,12 @@ export function settingsCopy(t: Terms) {
 function leaverDays(n: number): string {
   if (n === 0) return "nothing: their time at the school ends with their last day";
   return `${n === 1 ? "1 day" : `${n} days`} of their own payslips, files and messages to the office`;
+}
+
+/** "90 days of their child's pages, documents and messages", "nothing: their time ends with their child's last day". */
+function familyLeaverDays(n: number): string {
+  if (n === 0) return "nothing: their time at the school ends with their child's last day";
+  return `${n === 1 ? "1 day" : `${n} days`} of their child's pages, documents and messages to the office and the principal`;
 }
 
 /** "30 days'", "1 day's". */

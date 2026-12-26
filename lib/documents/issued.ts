@@ -143,6 +143,60 @@ export async function readCorrecting(db: Db, r: { schoolId: string; issueId: str
   };
 }
 
+/**
+ * The relieving letter about a member of staff that stands (printed, and not
+ * replaced by a printed correction), as the copy a relieving letter's Issue
+ * replaces when "Correct it" named none: a person who leaves has at most one
+ * relieving letter that can be issued, whoever wrote it
+ * (issued_documents_one_relieving_letter(), audit F-062), so a second letter,
+ * made by the admin or a colleague who issues them, is issued as its
+ * correction. Null when none stands, the person can't read it, or it was
+ * issued from this very letter, whose own copies its Issue offers already.
+ */
+export async function readStandingRelievingLetter(
+  db: Db,
+  r: { schoolId: string; staffId: string; documentId: string },
+): Promise<Replaceable | null> {
+  const printed =
+    readData(
+      await db
+        .from("issued_documents")
+        .select("id, number, kind, student_id, issued_on, family_visible_from, source_document_id")
+        .eq("school_id", r.schoolId)
+        .eq("staff_id", r.staffId)
+        .eq("kind", "letter")
+        .not("pdf_file_id", "is", null)
+        .order("issued_on", { ascending: false })
+        .order("number", { ascending: false }),
+    ) ?? [];
+  if (printed.length === 0) return null;
+  const replaced = new Set(
+    (
+      readData(
+        await db
+          .from("issued_documents")
+          .select("replaces_id")
+          .eq("school_id", r.schoolId)
+          .in(
+            "replaces_id",
+            printed.map((x) => x.id),
+          )
+          .not("pdf_file_id", "is", null),
+      ) ?? []
+    ).map((x) => x.replaces_id),
+  );
+  const x = printed.find((p) => !replaced.has(p.id));
+  if (!x || x.source_document_id === r.documentId) return null;
+  return {
+    id: x.id,
+    number: x.number,
+    kind: x.kind,
+    studentId: x.student_id,
+    issuedOn: x.issued_on,
+    shownToFamily: x.family_visible_from !== null,
+  };
+}
+
 export type IssueStart = {
   /** Whether the person may issue this document as some kind: the admin, or whoever holds a kind's issue tick (migration 20261221230000). */
   mayIssue: boolean;

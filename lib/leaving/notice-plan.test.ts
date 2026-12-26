@@ -182,6 +182,13 @@ describe("the plan for the notice period: Mrs Gupta's classes after her last day
     expect(plan.groups.find((g) => g.groupId === hindi("6-C"))!.swap).toBeNull();
   });
 
+  it("counts only the periods each colleague teaches in the week, not a day's substitution", () => {
+    // Mr Verma is booked once, on a free Saturday period: it is not one of his periods a week.
+    const free = noticePlan(timetable({}), RULES).weeks;
+    const withBooking = noticePlan(timetable({ booked: [{ staffId: "verma", weekday: 6, periodId: "p8" }] }), RULES).weeks;
+    expect(withBooking.find((w) => w.staffId === "verma")?.periodsNow).toBe(free.find((w) => w.staffId === "verma")?.periodsNow);
+  });
+
   it("does not give Mr Verma 6-A when he is already booked as a substitute in Monday's Period 1 on 11 January", () => {
     const plan = noticePlan(timetable({ booked: [{ staffId: "verma", weekday: 1, periodId: "p1" }] }), RULES);
     const sixA = plan.groups.find((g) => g.groupId === hindi("6-A"))!;
@@ -342,5 +349,38 @@ describe("what Apply hands over for Mrs Gupta's classes", () => {
     const seen = { groups: [], posts: [{ section: sectionId("6-B"), staff: "das" }] };
     expect(sameNoticeItems(seen, { groups: [], posts: [{ section: sectionId("6-B"), staff: "das" }] })).toBe(true);
     expect(sameNoticeItems(seen, { groups: [], posts: [{ section: sectionId("6-B"), staff: "verma" }] })).toBe(false);
+  });
+});
+
+// Mr Verma's 8-B (Period 2) and 9-A (Period 4), every day, are classes Apply has since handed to him: two extra periods a day.
+describe("the plan counts the classes already handed to a colleague towards the school's extra periods a day (#1743)", () => {
+  const handed = (...sections: string[]) =>
+    sections.map((sec) => ({ fromStaffId: "khan", groupId: hindi(sec), from: "2026-04-01", to: null, lessonIds: LESSONS.filter((l) => l.groupId === hindi(sec)).map((l) => l.id) }));
+  const sixA = (plan: ReturnType<typeof noticePlan>) => plan.groups.find((g) => g.groupId === hindi("6-A"))!.takenBy?.name ?? null;
+  const sixC = (plan: ReturnType<typeof noticePlan>) => plan.groups.find((g) => g.groupId === hindi("6-C"))!.swap?.staffId ?? null;
+
+  it("gives Mr Verma no third extra period a day after two were handed to him", () => {
+    const plan = noticePlan(timetable({ handed: handed("8-B", "9-A") }), RULES);
+    expect(sixA(plan)).toBeNull();
+    expect(sixC(plan)).toBeNull();
+  });
+
+  it("still gives him one more after one was handed over, and then offers no swap for a third", () => {
+    const plan = noticePlan(timetable({ handed: handed("8-B") }), RULES);
+    expect(sixA(plan)).toBe("Mr Verma");
+    expect(sixC(plan)).toBeNull();
+  });
+
+  it("offers no swap that would move a class already handed to him", () => {
+    const plan = noticePlan(timetable({ handed: handed("8-A") }), { ...RULES, maxADay: 4 });
+    expect(sixC(plan)).toBeNull();
+  });
+
+  it("moves no handed-over class whose period changes later in the year", () => {
+    // 8-A on Tuesdays is in Period 3 until 31 January and in Period 6 from 1 February: never both on one date.
+    const later: DayLesson = { ...VERMA_8A_TUESDAY, id: "8a-later", periodId: "p6", validFrom: "2027-02-01" };
+    const lessons = [later, ...LESSONS.map((l) => (l === VERMA_8A_TUESDAY ? { ...l, validTo: "2027-01-31" } : l))];
+    const rows = handed("8-A").map((h) => ({ ...h, lessonIds: [...h.lessonIds, later.id] }));
+    expect(sixC(noticePlan(timetable({ lessons, handed: rows }), { ...RULES, maxADay: 4 }))).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { AARAV, IYER, IYER_LATE, iyerSchool, KABIR, lateRow, RAO, requestRow, SCHOOL } from "@/lib/test-utils/staff-parent-school";
+import { AARAV, IYER, IYER_LATE, iyerSchool, KABIR, lateRow, RAO, requestRow, RIYA, SCHOOL } from "@/lib/test-utils/staff-parent-school";
 
 /**
  * Waiting for you, the bell and late work (./requests-reads.ts) for a member
@@ -15,7 +15,7 @@ vi.mock("@/lib/school/staff-actor", () => ({ staffForPage: mockActor }));
 
 import { staffLateWork, staffRequestNews } from "./requests-reads";
 
-function signIn(children: string[] = [AARAV], late: readonly unknown[] = IYER_LATE) {
+function signIn(children: Parameters<typeof iyerSchool>[0] = [AARAV], late: readonly unknown[] = IYER_LATE) {
   const supabase = iyerSchool(children, late);
   mockActor.mockResolvedValue({ supabase, schoolId: SCHOOL, slug: "dev", staffId: IYER, userId: "u-iyer", role: "office", fullName: "Lata Iyer", codes: [] });
 }
@@ -30,6 +30,13 @@ describe("an office clerk whose own family wrote to the office (#934)", () => {
 
   it("leaves her own family's late question out of her late work, and keeps Riya's family's", async () => {
     signIn();
+    expect((await staffLateWork("dev"))?.map((r) => r.request_id)).toEqual(["r-riya"]);
+  });
+
+  it("with Aarav, her only child here, taken off the record: her question is on her own lists, never one to answer, and never her late work (#1593)", async () => {
+    signIn([{ offRecord: AARAV }]);
+    const news = await staffRequestNews("dev");
+    expect(news?.waiting.map((w) => w.requestId).sort()).toEqual(["r-answered", "r-riya"]);
     expect((await staffLateWork("dev"))?.map((r) => r.request_id)).toEqual(["r-riya"]);
   });
 
@@ -67,5 +74,13 @@ describe("a Class teacher whose own family wrote to her by name (#934)", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("a parent's \"was at school\" that reached the office (#953)", () => {
+  it("waits under the admin's Waiting for you after a clerk has opened it, since only the admin can mark him present", async () => {
+    const correction = requestRow("r-present", { asker_name: "Sunita Mehta", asker_student_id: RIYA, about_student_id: RIYA, about_on: "2026-11-08", needed_by: "2026-11-15", title: "Riya was present on 8 November" });
+    mockActor.mockResolvedValue({ supabase: iyerSchool([], [], [], [correction]), schoolId: SCHOOL, slug: "dev", staffId: IYER, userId: "u-iyer", role: "admin", fullName: "Lata Iyer", codes: [] });
+    expect((await staffRequestNews("dev"))?.waiting.map((w) => w.requestId)).toContain("r-present");
   });
 });

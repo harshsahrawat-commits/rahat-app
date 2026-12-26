@@ -22,7 +22,8 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import MoveOn from "@/components/app/MoveOn";
 import { RECENT_COPY } from "@/lib/habits/copy";
 import { screensAdapt } from "@/lib/habits/adapts";
 import { readLastOpened } from "@/lib/habits/recent";
@@ -53,9 +54,9 @@ export default async function MarksPage({ params }: { params: Promise<{ school: 
     classSections.map((s) => s.id),
   );
   const onlyGroup = groups.length === 1 && sections.length === 0 ? groups[0] : undefined;
-  if (onlyGroup) redirect(`/${school}/marks/groups/${onlyGroup.id}`);
+  if (onlyGroup) return <MoveOn href={`/${school}/marks/groups/${onlyGroup.id}`} />;
   const onlySection = sections.length === 1 && groups.length === 0 ? sections[0] : undefined;
-  if (onlySection) redirect(`/${school}/marks/sections/${onlySection.id}`);
+  if (onlySection) return <MoveOn href={`/${school}/marks/sections/${onlySection.id}`} />;
   // "Last opened" on a card, but never for the admin, whose screens Rahat does not arrange (audit F-254).
   const last =
     groups.length + sections.length > 1 && screensAdapt(actor.role)

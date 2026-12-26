@@ -75,10 +75,21 @@ function keepInView(id: string): () => void {
   };
   watchAbove();
   // A section that shows nothing until its read answers (Early collection) is put in later, so it is watched then
-  // (#1685). Watching a new one calls go() once; watching one again does nothing.
-  const putIn = new MutationObserver(watchAbove);
-  const column = document.getElementById(id)?.parentElement;
-  if (column) putIn.observe(column, { childList: true });
+  // (#1685). Watching a new one calls go() once; watching one again does nothing. The part itself can be the one put in
+  // later (School bus): the whole page is watched until it is there, since beside longer details the page may not grow
+  // with it, and from then on its own column alone.
+  let column = document.getElementById(id)?.parentElement ?? null;
+  const putIn = new MutationObserver(() => {
+    if (!column) {
+      column = document.getElementById(id)?.parentElement ?? null;
+      if (!column) return;
+      putIn.disconnect();
+      putIn.observe(column, { childList: true });
+      go();
+    }
+    watchAbove();
+  });
+  putIn.observe(column ?? document.body, { childList: true, subtree: column === null });
   const stop = () => {
     putIn.disconnect();
     grown.disconnect();

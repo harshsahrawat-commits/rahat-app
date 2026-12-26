@@ -42,4 +42,12 @@ describe("the admission form's words", () => {
     const words = allStrings(applyCopy(termsFor({ termForClass: "Class", termForSection: "Section" }))).join(" ");
     expect(words).not.toMatch(/\bsoon\b|access code/i);
   });
+
+  it("tell the parent, before the yes, that the public list shows a claim the school does not accept and the child's place in a draw of lots", () => {
+    const line = applyCopy(termsFor({ termForClass: "Class", termForSection: "Section" })).finish.dataUse.published;
+    expect(line).toContain("even a claim the school does not accept");
+    expect(line).toContain("draw of lots held on screen");
+    // A school that fills its seats by lottery alone gives no points, so points are never promised.
+    expect(line).toContain("any points");
+  });
 });

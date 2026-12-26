@@ -8,7 +8,7 @@
  * (components/app/Bell.tsx). The person's
  * places: Home, Students, Messages, the Calendar, Workspace, Leave, and, for
  * those who use them, Your Class, Classes, Marks, Remarks, Notices, Cover,
- * Admissions, Salaries and School set-up. At the
+ * Admissions, Salaries, Fees, Transport and School set-up. At the
  * foot: Your chats (their chats with Rahat; the Rahat bar, pull request 7),
  * My memory (everything the person noted; the memory plan, pull
  * request 5), My pay (their own salary; docs/pay.md), My details, the parent
@@ -25,6 +25,8 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
   BookMarked,
+  BookOpenText,
+  BusFront,
   CalendarClock,
   CalendarDays,
   CircleUserRound,
@@ -35,6 +37,7 @@ import {
   FolderOpen,
   GraduationCap,
   House,
+  LibraryBig,
   Luggage,
   Mail,
   Megaphone,
@@ -85,6 +88,8 @@ type SideMenuProps = {
    * Section's results for them (Harsh, 3 November 2026).
    */
   usesMarks: boolean;
+  /** Someone who sets a class homework today, its teacher or that day's substitute (groups_i_set_homework()): Homework appears (docs/homework.md). */
+  setsHomework: boolean;
   /**
    * Someone who holds "Write remarks about children" and is a Class teacher
    * or teaches a group today: Remarks appears, with its picker (the owner, 30
@@ -93,10 +98,14 @@ type SideMenuProps = {
   writesRemarks: boolean;
   /** Someone who may write a notice to anyone (notice_audiences()): Notices appears. */
   writesNotices: boolean;
-  /** Someone who looks after salaries (schools_i_pay()): Salaries appears, every employee's pay (docs/pay.md). */
+  /** Someone who looks after or sees salaries (schools_i_see_pay()): Salaries appears, every employee's pay (docs/pay.md). */
   looksAfterSalaries: boolean;
   /** Someone who keeps fees, or the admin, at a school using Rahat's fees (schools_i_keep_fees()): Fees appears, every child's fees by Class and the school's fee plan (docs/fees.md). */
   keepsFees: boolean;
+  /** Someone who keeps transport, or the admin, at a school using Rahat's transport (schools_i_keep_transport()): Transport appears, the buses, their routes and the children on them (docs/transport.md). */
+  keepsTransport: boolean;
+  /** Someone who keeps the library, or the admin, at a school using Rahat's library (schools_i_keep_library()): Library appears, the school's books and who has them (docs/library.md). */
+  keepsLibrary: boolean;
   /** Someone who arranges cover for a Section of this school (sections_i_arrange()): Cover appears, who is away and who covers (docs/timetable.md). */
   arrangesCover: boolean;
   /**
@@ -125,10 +134,13 @@ export default function SideMenu({
   isClassTeacher,
   classes,
   usesMarks,
+  setsHomework,
   writesRemarks,
   writesNotices,
   looksAfterSalaries,
   keepsFees,
+  keepsTransport,
+  keepsLibrary,
   arrangesCover,
   entersTimetable,
   isParent,
@@ -174,6 +186,11 @@ export default function SideMenu({
           {usesMarks ? (
             <li>
               <MenuLink href={`/${school}/marks`} icon={NotebookPen} move="write" label={MENU_COPY.marks} current={place === "marks"} />
+            </li>
+          ) : null}
+          {setsHomework ? (
+            <li>
+              <MenuLink href={`/${school}/homework`} icon={BookOpenText} move="page" label={MENU_COPY.homework} current={place === "homework"} />
             </li>
           ) : null}
           {writesRemarks ? (
@@ -229,6 +246,16 @@ export default function SideMenu({
           {keepsFees ? (
             <li>
               <MenuLink href={`/${school}/fees`} icon={ReceiptIndianRupee} move="count" label={MENU_COPY.fees} current={place === "fees"} />
+            </li>
+          ) : null}
+          {keepsTransport ? (
+            <li>
+              <MenuLink href={`/${school}/transport`} icon={BusFront} move="drive" label={MENU_COPY.transport} current={place === "transport"} />
+            </li>
+          ) : null}
+          {keepsLibrary ? (
+            <li>
+              <MenuLink href={`/${school}/library`} icon={LibraryBig} move="lift" label={MENU_COPY.library} current={place === "library"} />
             </li>
           ) : null}
           {isAdmin ? (

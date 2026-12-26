@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 import { createRateLimiter } from "@/lib/rate-limit";
+import { CLOSE_WORDS } from "@/lib/notices/closing";
 
 export const runtime = "nodejs";
 
@@ -19,7 +20,8 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
  * children they have confirmed, on a notice that still stands. Pressing it
  * twice, or on a notice that was withdrawn meanwhile or was never theirs,
  * changes nothing and is no error: the page reads the notice again and shows
- * where it stands.
+ * where it stands. One its sender closed after its deadline (should-have a46)
+ * takes no more presses: the database refuses, and the parent is told why.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ noticeId: string }> }) {
   const session = await resolveApiSession(req);
@@ -42,6 +44,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ noticeI
 
   const { error } = await session.supabase.rpc("mark_notice_done", { p_notice_id: noticeId });
   if (error) {
+    if (error.hint === "notice_closed") return json({ ok: false, error: CLOSE_WORDS.errors.familyClosed }, 409);
     limiter.forget(session.user.id);
     console.error("[parent/notices/:id/done] write failed:", error);
     return json({ ok: false, error: "Couldn't save that right now. Try again in a moment." }, 502);

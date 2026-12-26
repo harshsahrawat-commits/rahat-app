@@ -17,6 +17,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { noteClaudeFailure } from "@/lib/claude-credit";
 import { noteForLines, UnreadableLines, type NoteLinesRead, type NoteLinesReader } from "./note-lines";
 
 type Db = SupabaseClient<Database>;
@@ -89,6 +90,7 @@ export async function runNoteLinesClock(db: Db, options: NoteLinesClockOptions):
           continue;
         }
       }
+      noteClaudeFailure(e);
       counts.failed += 1;
       console.error("[clock] a note's lines failed:", e instanceof Error ? e.message : "unknown error");
     }

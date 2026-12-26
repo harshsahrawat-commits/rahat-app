@@ -40,7 +40,7 @@ export default function ConversationRow({
 }) {
   const child = showChild ? childOf(r) : null;
   const childName = child ? names.children.get(child) : undefined;
-  const turn = isYourTurn(r, staffId, today, names.myDepartments);
+  const turn = isYourTurn(r, staffId, today, names.myDepartments, names.admin);
   const held = handlingLine(r, staffId, names.staff);
   const details = [
     withWhom(r),

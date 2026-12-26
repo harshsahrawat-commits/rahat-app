@@ -156,6 +156,8 @@ export function applicationCopy(t: Terms) {
       adminNote: "The office decides on applications; as the admin you can see them.",
       accepted: "This child has been admitted.",
       openRecord: "Open record",
+      /** Beside the link to a record this application's admission was taken back from, while a parent still signs in there (#906). */
+      takenBack: "The record that was taken back still has a parent's sign-in. Open it to take the sign-in away.",
       accept: "Admit…",
       actions: {
         under_review: "Under review",

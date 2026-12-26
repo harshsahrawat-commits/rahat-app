@@ -68,7 +68,7 @@ export const DATED_COPY = {
   /** A note in "For your information" for a notice's sender: notices are never changed, so nothing is asked. */
   notice: {
     what: (title: string, due: string) => `The calendar now closes ${dayNamed(due)}, the deadline of ${title}`,
-    detail: (audience: string, why: string) => `${why} · ${audience} still see that deadline. To give another, use Withdraw & edit on the notice.`,
+    detail: (audience: string, why: string) => `${why} · ${audience} still see that deadline. To give another, open the notice and use Withdraw & edit while you can still write to them.`,
     action: "Open notice",
   },
   action: { cancel_days: { one: "Cancel day", many: "Cancel days" }, move: "Move it", open: "Change date" },

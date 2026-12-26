@@ -10,6 +10,11 @@
  * sends it to tickPay() (app/actions/pay.ts) with a key that names the save,
  * so the same save sent again after an answer that never came is recorded
  * once (mark_pay()).
+ *
+ * With seeOnly, for someone the admin gave "See salaries" (audit F-017,
+ * b22), it is the same list with no boxes and nothing under it: they read
+ * every row and payslip and record nothing, as the database holds it
+ * (mark_pay() asks schools_i_pay()).
  */
 
 import { useId, useRef, useState } from "react";
@@ -37,12 +42,15 @@ export default function TickPaid({
   month,
   rows,
   days,
+  seeOnly = false,
 }: {
   slug: string;
   /** The month's address word, "2026-10". */
   month: string;
   rows: TickRow[];
   days: { min: string; max: string; start: string };
+  /** The list alone, with no boxes and no Tick paid: for someone who sees salaries and records none. */
+  seeOnly?: boolean;
 }) {
   const [chosen, setChosen] = useState<Set<string>>(() => new Set());
   const [paidOn, setPaidOn] = useState(days.start);
@@ -103,16 +111,18 @@ export default function TickPaid({
         <table className="w-full border-collapse text-[18px] leading-[1.45]">
           <thead>
             <tr className="text-left text-[15px] text-muted">
-              <th scope="col" className="w-[56px] py-3 pl-5 pr-2">
-                <input
-                  type="checkbox"
-                  className="size-5 cursor-pointer accent-primary"
-                  aria-label={words.chooseAll}
-                  checked={all}
-                  onChange={(e) => setChosen(e.target.checked ? new Set(rows.map((r) => r.staffId)) : new Set())}
-                />
-              </th>
-              <th scope="col" className="py-3 pr-4 font-medium">
+              {seeOnly ? null : (
+                <th scope="col" className="w-[56px] py-3 pl-5 pr-2">
+                  <input
+                    type="checkbox"
+                    className="size-5 cursor-pointer accent-primary"
+                    aria-label={words.chooseAll}
+                    checked={all}
+                    onChange={(e) => setChosen(e.target.checked ? new Set(rows.map((r) => r.staffId)) : new Set())}
+                  />
+                </th>
+              )}
+              <th scope="col" className={`py-3 pr-4 font-medium ${seeOnly ? "pl-5" : ""}`}>
                 {words.name}
               </th>
               <th scope="col" className="py-3 pr-4 font-medium">
@@ -129,16 +139,18 @@ export default function TickPaid({
           <tbody>
             {rows.map((r) => (
               <tr key={r.staffId} className="border-t border-border">
-                <td className="py-3 pl-5 pr-2 align-top">
-                  <input
-                    type="checkbox"
-                    className="mt-1 size-5 cursor-pointer accent-primary"
-                    aria-label={words.choose(r.name)}
-                    checked={chosen.has(r.staffId)}
-                    onChange={(e) => choose(r.staffId, e.target.checked)}
-                  />
-                </td>
-                <td className="py-3 pr-4 align-top text-text">
+                {seeOnly ? null : (
+                  <td className="py-3 pl-5 pr-2 align-top">
+                    <input
+                      type="checkbox"
+                      className="mt-1 size-5 cursor-pointer accent-primary"
+                      aria-label={words.choose(r.name)}
+                      checked={chosen.has(r.staffId)}
+                      onChange={(e) => choose(r.staffId, e.target.checked)}
+                    />
+                  </td>
+                )}
+                <td className={`py-3 pr-4 align-top text-text ${seeOnly ? "pl-5" : ""}`}>
                   {r.name}
                   {r.code ? <span className="block text-[15px] text-muted">{r.code}</span> : null}
                 </td>
@@ -163,44 +175,47 @@ export default function TickPaid({
           </tbody>
         </table>
       </div>
+      {seeOnly ? null : (
+        <>
+          <div className="mt-6 flex flex-wrap items-end gap-4">
+            <Button type="button" variant="secondary" onClick={() => setChosen(new Set(rows.filter((r) => !r.paid).map((r) => r.staffId)))}>
+              {words.chooseUnpaid}
+            </Button>
+            <p className="min-h-[44px] content-center text-[15px] text-muted" aria-live="polite">
+              {words.chosen(chosen.size)}
+            </p>
+          </div>
 
-      <div className="mt-6 flex flex-wrap items-end gap-4">
-        <Button type="button" variant="secondary" onClick={() => setChosen(new Set(rows.filter((r) => !r.paid).map((r) => r.staffId)))}>
-          {words.chooseUnpaid}
-        </Button>
-        <p className="min-h-[44px] content-center text-[15px] text-muted" aria-live="polite">
-          {words.chosen(chosen.size)}
-        </p>
-      </div>
-
-      <div className="mt-6 flex flex-wrap items-end gap-4">
-        <label htmlFor={dayId} className="flex flex-col gap-1">
-          <span className="text-[15px] font-medium text-text">{words.paidOn}</span>
-          <input
-            id={dayId}
-            type="date"
-            value={paidOn}
-            min={days.min}
-            max={days.max}
-            required
-            aria-describedby={`${dayId}-hint`}
-            onChange={(e) => setPaidOn(e.target.value)}
-            className="min-h-[44px] rounded-md border border-edge bg-bg px-4 py-2 text-[18px] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
-          />
-        </label>
-        <Button type="button" busy={busy !== null} onClick={() => void save(true)}>
-          {busy === "paid" ? words.saving : words.tickPaid}
-        </Button>
-        <Button type="button" variant="secondary" busy={busy !== null} onClick={() => void save(false)}>
-          {busy === "unpaid" ? words.saving : words.untick}
-        </Button>
-        <p id={`${dayId}-hint`} className="w-full text-[15px] text-muted">
-          {words.paidOnHint}
-        </p>
-      </div>
-      <p role={said && !said.ok ? "alert" : "status"} className={`mt-3 min-h-[1.5em] text-[16px] leading-[1.5] ${said && !said.ok ? "text-error" : "text-text"}`}>
-        {said?.text}
-      </p>
+          <div className="mt-6 flex flex-wrap items-end gap-4">
+            <label htmlFor={dayId} className="flex flex-col gap-1">
+              <span className="text-[15px] font-medium text-text">{words.paidOn}</span>
+              <input
+                id={dayId}
+                type="date"
+                value={paidOn}
+                min={days.min}
+                max={days.max}
+                required
+                aria-describedby={`${dayId}-hint`}
+                onChange={(e) => setPaidOn(e.target.value)}
+                className="min-h-[44px] rounded-md border border-edge bg-bg px-4 py-2 text-[18px] text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+              />
+            </label>
+            <Button type="button" busy={busy !== null} onClick={() => void save(true)}>
+              {busy === "paid" ? words.saving : words.tickPaid}
+            </Button>
+            <Button type="button" variant="secondary" busy={busy !== null} onClick={() => void save(false)}>
+              {busy === "unpaid" ? words.saving : words.untick}
+            </Button>
+            <p id={`${dayId}-hint`} className="w-full text-[15px] text-muted">
+              {words.paidOnHint}
+            </p>
+          </div>
+          <p role={said && !said.ok ? "alert" : "status"} className={`mt-3 min-h-[1.5em] text-[16px] leading-[1.5] ${said && !said.ok ? "text-error" : "text-text"}`}>
+            {said?.text}
+          </p>
+        </>
+      )}
     </div>
   );
 }

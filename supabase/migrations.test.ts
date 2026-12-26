@@ -526,3 +526,46 @@ describe("planned Section moves are made at five past every hour in India (20261
     expect(india(new Date(Date.UTC(2026, 11, 24, 18, 35)))).toBe("25, 00:05");
   });
 });
+
+// Each new school setting rewrites the whole list of allowed ones, so a
+// change built beside another one, not on top of it, would silently take the
+// other's setting away again: a school could then no longer save it. Two such
+// changes can go live in one group (scripts/promote-migration-lib.mjs), and
+// one can wait for weeks while others go live, so every rewrite is held to the
+// one numbered just before it.
+describe("the list of allowed school settings only ever grows", () => {
+  type Migration = { name: string; sql: string };
+
+  /** The settings each rewrite of the list allows, in the order of the migrations. */
+  function allowedSettings(migrations: Migration[]): { name: string; settings: string[] }[] {
+    const list = /create\s+(?:or\s+replace\s+)?function\s+public\.school_setting_is_valid\s*\([^)]*\)[\s\S]*?as\s+(\$\w*\$)([\s\S]*?)\1/gi;
+    return migrations.flatMap(({ name, sql }) =>
+      [...stripSqlComments(sql).matchAll(list)].map((found) => ({ name, settings: [...found[2].matchAll(/\bwhen\s+'(\w+)'\s+then\b/g)].map((when) => when[1]) })),
+    );
+  }
+
+  /** Each setting a rewrite drops, as "<migration> drops <setting>". */
+  function dropped(migrations: Migration[]): string[] {
+    const lists = allowedSettings(migrations);
+    return lists.flatMap(({ name, settings }, i) => (lists[i - 1]?.settings ?? []).filter((s) => !settings.includes(s)).map((s) => `${name} drops ${s}`));
+  }
+
+  it("when two changes in a group both rewrite the list of allowed school settings, the later one still allows the earlier one's setting", () => {
+    const rewrite = (settings: string[]) =>
+      `create or replace function public.school_setting_is_valid(setting text, value jsonb) returns boolean language sql as $$ select case setting ${settings.map((s) => `when '${s}' then true`).join(" ")} else false end; $$;`;
+    const medical = { name: "20261223200000_medical_room.sql", sql: rewrite(["quiet_hours", "medical_room"]) };
+    expect(dropped([medical, { name: "20261223210000_library.sql", sql: rewrite(["quiet_hours", "medical_room", "library"]) }])).toEqual([]);
+    expect(dropped([medical, { name: "20261223210000_library.sql", sql: rewrite(["quiet_hours", "library"]) }])).toEqual(["20261223210000_library.sql drops medical_room"]);
+  });
+
+  it("holds for every migration on disk", () => {
+    const dir = join(process.cwd(), "supabase", "migrations");
+    const migrations = readdirSync(dir)
+      .filter((f) => f.endsWith(".sql"))
+      .sort()
+      .map((name) => ({ name, sql: readFileSync(join(dir, name), "utf8") }));
+    const newest = allowedSettings(migrations).at(-1)!;
+    expect(newest.settings).toEqual(expect.arrayContaining(["quiet_hours", "early_collection"]));
+    expect(dropped(migrations)).toEqual([]);
+  });
+});

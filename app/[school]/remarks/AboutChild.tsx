@@ -102,8 +102,10 @@ export default function AboutChild({ firstName, about }: { firstName: string; ab
             {about.earlier.map((r) => (
               <li key={r.id}>
                 <p className="text-[15px] text-muted">
-                  {COPY.sharedOn(r.sharedAt)}
+                  {COPY.writtenOn(r.writtenAt)}
                   {r.subject ? `, ${r.subject}` : ""}
+                  {" · "}
+                  {COPY.sharedOn(r.sharedAt)}
                 </p>
                 <p className="mt-0.5 whitespace-pre-line text-[15px] leading-[1.55] text-text">{r.body}</p>
               </li>

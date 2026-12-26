@@ -25,6 +25,22 @@ describe("Board circulars in the menu", () => {
   });
 });
 
+describe("Board registration, reached from Students (Harsh, 22 December 2026)", () => {
+  const at = (board: string | null, who: { role: string; codes?: readonly string[] }) =>
+    read({ "rpc.notice_audiences": NONE, "schools.select": { data: { board }, error: null } }, who).reach;
+
+  it("is Mrs Iyer's (office; admits children) and the admin's at a CBSE school, and nobody's at another", async () => {
+    expect(await at("CBSE", { role: "office", codes: ["pupils.admit"] })).toMatchObject({ registersBoard: true });
+    expect(await at("CBSE", { role: "admin", codes: [] })).toMatchObject({ registersBoard: true });
+    expect(await at("ICSE", { role: "admin", codes: ["pupils.admit"] })).toMatchObject({ registersBoard: false, runsAdmissions: true });
+    expect(await at(null, { role: "office", codes: ["pupils.admit"] })).toMatchObject({ registersBoard: false });
+  });
+
+  it("is not Mr Verma's (teacher; Class teacher of 9-B)", async () => {
+    expect(await at("CBSE", { role: "teacher", codes: ["pupils.details", "pupils.family"] })).toMatchObject({ registersBoard: false });
+  });
+});
+
 describe("the side menu's places", () => {
   it("gives a Class teacher who keeps marks and writes remarks those places, with the codes they already hold", async () => {
     const { db, reach } = read(
@@ -40,13 +56,17 @@ describe("the side menu's places", () => {
     expect(await reach).toEqual({
       isAdmin: false,
       runsAdmissions: false,
+      registersBoard: false,
       isClassTeacher: true,
       seesClasses: false,
       usesMarks: true,
+      setsHomework: false,
       writesRemarks: true,
       writesNotices: false,
       looksAfterSalaries: false,
       keepsFees: false,
+      keepsTransport: false,
+      keepsLibrary: false,
       arrangesCover: false,
       entersTimetable: false,
       followsBoard: false,
@@ -61,12 +81,19 @@ describe("the side menu's places", () => {
         "rpc.groups_i_mark": NONE,
         "rpc.groups_i_see_published": SOME,
         "rpc.groups_i_teach": NONE,
-        "rpc.notice_audiences": { data: ["all_staff"], error: null },
+        "rpc.notice_audiences": { data: [{ audience: "staff", target_id: null, label: "All staff", sort_order: 0 }], error: null },
         "rpc.my_codes": { data: ["pupils.admit"], error: null },
       },
       { role: "principal" },
     );
     expect(await reach).toMatchObject({ seesClasses: true, usesMarks: false, writesNotices: true, runsAdmissions: true, isAdmin: false });
+  });
+
+  it("gives no Notices row to a games teacher whose only audience is one the Notices page does not know yet, so the row never opens a page that isn't theirs", async () => {
+    const offered = (audience: string) =>
+      read({ "rpc.notice_audiences": { data: [{ audience, target_id: "a-1", label: "Football", sort_order: 0 }], error: null } }, { role: "teacher", codes: ["notices.send"] }).reach;
+    expect(await offered("an_audience_not_built_yet")).toMatchObject({ writesNotices: false });
+    expect(await offered("group")).toMatchObject({ writesNotices: true });
   });
 
   it("gives the admin School set-up and Admissions by role, without reading their codes", async () => {
@@ -86,14 +113,48 @@ describe("the side menu's places", () => {
     expect(await unread.reach).toMatchObject({ isAdmin: true, runsAdmissions: true, writesRemarks: true });
   });
 
-  it("gives Salaries to whoever looks after salaries at this school, as the database answers it, and to nobody for another school", async () => {
-    const here = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_pay": { data: ["school-dev"], error: null } }, { role: "custom", codes: ["pay.manage"] });
+  it("gives Salaries to whoever looks after or sees salaries at this school, as the database answers it, and to nobody for another school", async () => {
+    const here = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_see_pay": { data: ["school-dev"], error: null } }, { role: "custom", codes: ["pay.manage"] });
     expect(await here.reach).toMatchObject({ looksAfterSalaries: true });
-    const elsewhere = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_pay": { data: ["school-other"], error: null } }, { role: "custom", codes: ["pay.manage"] });
+    const elsewhere = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_see_pay": { data: ["school-other"], error: null } }, { role: "custom", codes: ["pay.manage"] });
     expect(await elsewhere.reach).toMatchObject({ looksAfterSalaries: false });
     // The tick alone is not the answer: someone added before their joining day holds it but reads nobody's pay.
-    const notYet = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_pay": NONE }, { role: "custom", codes: ["pay.manage"] });
+    const notYet = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_see_pay": NONE }, { role: "custom", codes: ["pay.manage"] });
     expect(await notYet.reach).toMatchObject({ looksAfterSalaries: false });
+    // Mrs Priya (principal) given "See salaries" by the admin (audit F-017, b22): the database's same answer puts Salaries in her menu.
+    const seeing = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_see_pay": { data: ["school-dev"], error: null } }, { role: "principal", codes: ["pay.see"] });
+    expect(await seeing.reach).toMatchObject({ looksAfterSalaries: true });
+  });
+
+  it("gives Homework to whoever sets it for a class today, as the database answers it: a teacher or that day's substitute, never the principal who teaches none", async () => {
+    const hindi = { data: ["hindi-4-a"], error: null };
+    const teacher = read({ "rpc.notice_audiences": NONE, "rpc.groups_i_set_homework": hindi, "teaching_groups.select": SOME }, { role: "teacher" });
+    expect(await teacher.reach).toMatchObject({ setsHomework: true });
+    const principal = read({ "rpc.notice_audiences": NONE, "rpc.groups_i_set_homework": NONE }, { role: "principal" });
+    expect(await principal.reach).toMatchObject({ setsHomework: false });
+    const failed = read({ "rpc.notice_audiences": NONE, "rpc.groups_i_set_homework": { data: null, error: { message: "timeout" } } }, { role: "teacher" });
+    expect(await failed.reach).toMatchObject({ setsHomework: false });
+    const halfRead = read({ "rpc.notice_audiences": NONE, "rpc.groups_i_set_homework": hindi, "teaching_groups.select": FAILED }, { role: "teacher" });
+    expect(await halfRead.reach).toMatchObject({ setsHomework: false });
+  });
+
+  it("gives no Homework row at Sunrise to Mr Das (office at Sunrise), who teaches a class only at another school of his", async () => {
+    const his = { data: ["maths-6-a-elsewhere"], error: null };
+    const das = read({ "rpc.notice_audiences": NONE, "rpc.groups_i_set_homework": his, "teaching_groups.select": NONE }, { role: "office" });
+    expect(await das.reach).toMatchObject({ setsHomework: false });
+    // Asked of this school's classes among his.
+    const asked = das.db.callsFor("teaching_groups").map((c) => [c.method, ...c.args]);
+    expect(asked).toContainEqual(["eq", "school_id", "school-dev"]);
+    expect(asked).toContainEqual(["in", "id", ["maths-6-a-elsewhere"]]);
+  });
+
+  it("gives Library to whoever keeps the library at this school with Rahat's library on, as the database answers it, and to nobody for another school", async () => {
+    const at = (rpc: { data: string[] | null; error: null }) =>
+      read({ "rpc.notice_audiences": NONE, "rpc.schools_i_keep_library": rpc }, { role: "custom", codes: ["library.manage"] }).reach;
+    expect(await at({ data: ["school-dev"], error: null })).toMatchObject({ keepsLibrary: true });
+    expect(await at({ data: ["school-other"], error: null })).toMatchObject({ keepsLibrary: false });
+    // The tick alone is not the answer: a school that does not use Rahat's library gives nobody the row.
+    expect(await at(NONE)).toMatchObject({ keepsLibrary: false });
   });
 
   it("gives Fees to whoever keeps fees at this school with Rahat's fees on, as the database answers it, and to nobody for another school", async () => {
@@ -104,6 +165,16 @@ describe("the side menu's places", () => {
     // The tick alone is not the answer: a school that does not use Rahat's fees gives nobody the row.
     const moduleOff = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_keep_fees": NONE }, { role: "custom", codes: ["fees.manage"] });
     expect(await moduleOff.reach).toMatchObject({ keepsFees: false });
+  });
+
+  it("gives Transport to whoever keeps it at this school, as the database answers it, so a pinned Transport link goes when Mr Khan (Transport in-charge) hands it on or the school stops using it", async () => {
+    const here = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_keep_transport": { data: ["school-dev"], error: null } }, { role: "custom", codes: ["transport.manage"] });
+    expect(await here.reach).toMatchObject({ keepsTransport: true });
+    const elsewhere = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_keep_transport": { data: ["school-other"], error: null } }, { role: "custom", codes: ["transport.manage"] });
+    expect(await elsewhere.reach).toMatchObject({ keepsTransport: false });
+    // The tick alone is not the answer: a school that does not use transport in Rahat gives nobody the page.
+    const moduleOff = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_keep_transport": NONE }, { role: "custom", codes: ["transport.manage"] });
+    expect(await moduleOff.reach).toMatchObject({ keepsTransport: false });
   });
 
   it("gives Cover to whoever arranges cover for a Section of this school, and not for a Section of another school of theirs", async () => {
@@ -156,7 +227,7 @@ describe("the side menu's places", () => {
         "rpc.groups_i_see_published": SOME,
         "rpc.groups_i_teach": SOME,
         "rpc.notice_audiences": FAILED,
-        "rpc.schools_i_pay": FAILED,
+        "rpc.schools_i_see_pay": FAILED,
         "rpc.sections_i_arrange": FAILED,
         "rpc.sections_i_timetable": FAILED,
       },
@@ -165,13 +236,17 @@ describe("the side menu's places", () => {
     expect(await reach).toEqual({
       isAdmin: false,
       runsAdmissions: false,
+      registersBoard: false,
       isClassTeacher: true,
       seesClasses: false,
       usesMarks: true,
+      setsHomework: false,
       writesRemarks: false,
       writesNotices: false,
       looksAfterSalaries: false,
       keepsFees: false,
+      keepsTransport: false,
+      keepsLibrary: false,
       arrangesCover: false,
       entersTimetable: false,
       followsBoard: false,

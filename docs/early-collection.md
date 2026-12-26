@@ -2,7 +2,7 @@
 purpose: Early collection as built. Who may collect a child early at reception, the list of people a school lets collect and who keeps it, the office recording each collection after an ID check, who reads it and who is told
 read_when: Changing the early_collection setting, early_collection_people or early_collections, add_collect_person(), remove_collect_person(), record_early_collection(), early_collection_in_error(), child_collect_rule(), section_children_collected_early() or early_collections_to_tell_me(), or the screens that show a child collected early
 kind: living
-verified: 2026-12-22 at 22910ad
+verified: 2026-12-22 at 9991960
 ---
 # Early collection
 
@@ -139,9 +139,11 @@ recorded it, and, if it was recorded in error, who said so and when.
   reason ("Mrs Kapoor already marked it a wrong entry."). A refusal that means
   the record changed since the page read it (already marked, already off the
   list, already collected today, the school's rule or who keeps the list
-  changed, a full list, a person no longer on it) comes with the record as it
-  now stands (`present`), and the panel shows it beside the reason, so it stops
-  offering what was just refused (#1631; `changedSince()` names those hints).
+  changed, a full list, a person no longer on it, a parent picked under
+  "Collected by" who is no longer linked to the child) comes with the record as
+  it now stands (`present`), and the panel shows it beside the reason, so it
+  stops offering what was just refused (#1631, #1663; `changedSince()` names
+  those hints, and a "who" refusal counts when a parent was picked).
 - **The family's page** (`app/parent/EarlyCollectionSection.tsx`, through
   `app/api/parent/children/[studentId]/early-collection/route.ts`): the same
   panel for the family, with Add and Remove (which asks first, in the same
@@ -149,13 +151,35 @@ recorded it, and, if it was recorded in error, who said so and when.
   asking "Who is this?" as the child's details do when the family has more than
   one sign-in. The page asks it once for both sections
   (`app/parent/who-choice.ts`): a parent chosen, or Switch pressed, under one
-  is the one the other names at once. Where early collection is off and nothing is on record, the
+  is the one the other names at once, and a form already open asks again
+  with nobody ticked. A "who" refusal (a parent this sign-in
+  spoke for was given a sign-in of their own since the page was read) asks
+  again and reads the parents anew, as the child's details do (#1663); if
+  that read fails, the list, the form and the refusal stay as they were. The
+  panel waits for that read before it gives the refusal back, so an Add
+  pressed meanwhile is not saved and then put back off the screen by the
+  older list, and a read that brings the next day keeps the refusal and the
+  words typed (the panel starts afresh only for another child). Where
+  early collection is off and nothing is on record, the
   section does not show. A person someone else in the family took off since
   the page was read is told as such ("Ramesh Kumar is already off the list.")
   and the list shows as it now stands, as on the child's record; a change that
   gets no answer says to reload and look before trying again, so nobody is
   listed twice.
+- **The class attendance page** (`app/[school]/sections/[sectionId]/attendance/`):
+  "Left early at 11:42 am" under the child's name, from
+  `section_children_collected_early()`.
+- **For your information:** the Class teacher reads "Aarav left early on
+  22 Dec 2026 at 11:42 am, collected by Rajesh Kumar (father)", with the day
+  because the staff list shows none of its own (`lib/waiting/early-collection-item.ts`,
+  from `early_collections_to_tell_me()`); the family reads "Rajesh Kumar
+  (father) collected Aarav at 11:42 am" with the ID checked and who recorded it
+  (`lib/waiting/family-collection-items.ts`, from `early_collections` under its
+  own rule, through `app/api/parent/waiting/route.ts`). Each stays 30 days; a
+  wrong entry replaces it under a key of its own, so a person who cleared the
+  first still reads it, and says only "The office marked it a wrong entry.":
+  the office may have marked it to record the right person or ID next, so it
+  never says the child was not collected. User journey 39 walks the whole flow
+  (`docs/user-journeys.md`).
 
-Not built yet: the attendance register's line and the two "For your
-information" items come in the next pull request; a photo of each person on the
-list is not built.
+Not built: a photo of each person on the list.

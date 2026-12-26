@@ -21,3 +21,19 @@ export function daysOver(leftOn: string | null, accessDays: number, today: strin
   if (!leftOn) return false;
   return addDays(leftOn, Math.max(0, Math.trunc(accessDays))) < today;
 }
+
+/**
+ * The last day a child's family still reads him and his Documents: his
+ * recorded last day plus the school's family_leaver_access_days (90 unless it
+ * chose another number), as family_window_open() and
+ * parent_children_display()'s reads_until decide it (migration
+ * 20261223140000, #1187). With Aarav's last day Tuesday 15 December 2026 and
+ * Sunrise School's 30 days, Thursday 14 January 2027. The child's page tells
+ * the office this day, so it never says the family still has the transfer
+ * package after their days are over (#1572 review); daysOver() with the same
+ * two numbers says whether that day has passed. A test on a real database
+ * compares this with the database's answer.
+ */
+export function familyReadsUntil(lastDay: string, familyDays: number): string {
+  return addDays(lastDay, Math.max(0, Math.trunc(familyDays)));
+}

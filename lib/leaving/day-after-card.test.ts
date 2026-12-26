@@ -80,6 +80,13 @@ describe("what still points at a leaver, on their page in School set-up", () => 
     expect(looseLine({ kind: "job", title: "Fee receipts", dept: "the Office" }).what).toBe("Fee receipts in the Office");
   });
 
+  it("names the Chess Club nobody has been in charge of since Mrs Gupta left, and where the admin adds someone", () => {
+    expect(looseLine({ kind: "studentGroup", name: "Chess Club", of: "club" })).toEqual({
+      what: "Chess Club, a club they were in charge of",
+      then: "Nobody is in charge of it after them: add someone in Clubs, houses and teams, in School set-up.",
+    });
+  });
+
   it("has a line for every kind the database counts", () => {
     for (const kind of LOOSE_ORDER) {
       const item =
@@ -87,6 +94,8 @@ describe("what still points at a leaver, on their page in School set-up", () => 
           ? { kind, lesson: "Hindi, 7-B" }
           : kind === "classTeacher"
             ? { kind, section: "6-B" }
+            : kind === "studentGroup"
+              ? { kind, name: "Chess Club", of: "club" }
             : kind === "head"
               ? { kind, dept: "Finance" }
               : kind === "job"

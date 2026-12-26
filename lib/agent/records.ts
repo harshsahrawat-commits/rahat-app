@@ -12,6 +12,7 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/database.types";
+import { aboutIn } from "./chat-about";
 import type { RunUsage } from "./cost";
 import type { RunOutcome } from "./loop";
 import type { RouteKind } from "./router";
@@ -37,15 +38,28 @@ export type StoredLink = { type: "link"; href: string; title: string };
  */
 export type StoredTakeover = { type: "took_over"; runId: string };
 
-/** What a Rahat message keeps beside its words. */
-export type StoredPart = StoredStep | StoredLink | StoredTakeover;
+/**
+ * On a person's message: they typed every word of it, so a child's name in it is spelled as they meant when a later
+ * question in the chat puts that child on a card (#1550, the review of #1636). Never replayed to the model.
+ */
+export type StoredTyped = { type: "typed" };
+
+/**
+ * On the question of a reply Rahat prepared by itself: the conversation it answers, by id. The question names no title and
+ * no person, so this is how a later question in the chat ("try again") finds the conversation (chat-about.ts).
+ */
+export type StoredAbout = { type: "about"; requestId: string };
+
+/** What a message keeps beside its words. */
+export type StoredPart = StoredStep | StoredLink | StoredTakeover | StoredTyped | StoredAbout;
 
 /**
  * A message as the replay reads it. A person's question carries the effort
  * its run was answered at, so the replay puts back the same effort note
- * before it and the chat's cached start stays the same.
+ * before it and the chat's cached start stays the same, whether they
+ * typed it (StoredTyped), and the conversation it is about (StoredAbout).
  */
-export type StoredMessage = { author: "person" | "rahat"; body: string; parts: StoredStep[]; effort?: string | null };
+export type StoredMessage = { author: "person" | "rahat"; body: string; parts: StoredStep[]; effort?: string | null; typed?: boolean; about?: string };
 
 export type ChatRecord = { id: string; model: string | null };
 
@@ -174,11 +188,15 @@ export function supabaseRecords(db: Admin = createAdminClient()): RunRecords {
       const effortOf = new Map((runs.data ?? []).map((r) => [r.id, r.effort]));
       return (read.data ?? []).map((m) => {
         const author = m.author === "rahat" ? ("rahat" as const) : ("person" as const);
+        const about = author === "person" && Array.isArray(m.parts) ? aboutIn(m.parts) : null;
         return {
           author,
           body: m.body,
           parts: Array.isArray(m.parts) ? (m.parts as unknown as StoredStep[]).filter((p) => p?.type === "step") : [],
-          ...(author === "person" ? { effort: (m.run_id && effortOf.get(m.run_id)) || null } : {}),
+          ...(author === "person"
+            ? { effort: (m.run_id && effortOf.get(m.run_id)) || null, typed: Array.isArray(m.parts) && m.parts.some((p) => (p as { type?: unknown } | null)?.type === "typed") }
+            : {}),
+          ...(about ? { about } : {}),
         };
       });
     },

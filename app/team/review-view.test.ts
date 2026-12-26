@@ -113,6 +113,11 @@ describe("the words for where a review stands", () => {
     expect(stateWords("failed", "something_new")).toBe("Rahat could not read it: something_new");
     expect(stateWords("sent", "expired")).toBe(w.state.sent);
   });
+
+  it("says a review is waiting, not being read, while the model cannot be asked, and that it was not sent again", () => {
+    expect(stateWords("sent", "waiting")).toBe("Waiting until the model can be asked");
+    expect(reviewView({ ...data(), state: "sent", reason: "waiting" })!.againWords).toBeNull();
+  });
 });
 
 describe("the words for a first look's place", () => {

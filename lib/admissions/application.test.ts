@@ -47,7 +47,6 @@ function filled(over: Partial<Draft> = {}): Draft {
     main: "father",
     signIn: "mother",
     address: "12 Park Street",
-    locality: "Pitampura",
     pincode: "110 034",
     firstTime: "no",
     previousSchool: "Bal Bharati",
@@ -55,8 +54,8 @@ function filled(over: Partial<Draft> = {}): Draft {
     previousClass: "VII",
     previousResult: "",
     tcStatus: "later",
-    latestRecord: "",
     declared: true,
+    consent: true,
     ...over,
   };
 }
@@ -116,13 +115,11 @@ describe("checking each step", () => {
     expect(checkStep("schooling", filled(), klass({ level: 10, transfer_only: true }), TODAY)).toEqual({ transferReason: "required" });
   });
 
-  it("checks identifiers only when given and not declined, and needs the declaration", () => {
+  it("needs both ticks before sending: that it is true, and the parent's yes to using the details", () => {
     expect(checkStep("finish", filled({ declared: false }), klass(), TODAY)).toEqual({ declared: "declare" });
-    expect(checkStep("finish", filled({ aadhaar: "1234 5678 9012", pen: "123", apaarId: "1" }), klass(), TODAY)).toEqual({
-      pen: "digits11",
-      apaarId: "digits12",
-    });
-    expect(checkStep("finish", filled({ pen: "123", penDeclined: true }), klass(), TODAY)).toEqual({});
+    expect(checkStep("finish", filled({ consent: false }), klass(), TODAY)).toEqual({ consent: "declare" });
+    expect(checkStep("finish", filled({ declared: false, consent: false }), klass(), TODAY)).toEqual({ declared: "declare", consent: "declare" });
+    expect(checkStep("finish", filled(), klass(), TODAY)).toEqual({});
   });
 
   it("finds the first step that still needs something", () => {
@@ -166,16 +163,26 @@ describe("the application as it is sent", () => {
     expect(checkApplication(a, TODAY)).toEqual(a);
   });
 
-  it("drops the previous school for a first-timer and a declined identifier", () => {
-    const a = toApplication(filled({ firstTime: "yes", aadhaar: "123412341234", aadhaarDeclined: true }), klass());
-    expect(a).toMatchObject({ previous_school: null, tc_status: null, aadhaar: null, aadhaar_declined: true });
+  it("drops the previous school for a first-timer", () => {
+    const a = toApplication(filled({ firstTime: "yes" }), klass());
+    expect(a).toMatchObject({ previous_school: null, tc_status: null });
     expect(checkApplication(a, TODAY)).not.toBeNull();
+  });
+
+  it("sends no APAAR ID, PEN, Aadhaar, latest results or typed locality: the form asks none of them", () => {
+    const a = toApplication(filled(), klass());
+    expect(a).toMatchObject({ apaar_id: null, apaar_declined: false, pen: null, pen_declined: false, aadhaar: null, aadhaar_declined: false, latest_record: null, locality: null });
+    for (const over of [{ apaar_id: "123412341234" }, { pen: "12345678901" }, { aadhaar: "123412341234" }, { apaar_declined: true }, { pen_declined: true }, { aadhaar_declined: true }, { latest_record: "Class 7, 85%" }, { locality: "Pitampura" }]) {
+      expect(checkApplication({ ...a, ...over }, TODAY)).toBeNull();
+    }
   });
 
   it("is refused by the server when its shape or a rule is wrong", () => {
     const good = toApplication(filled(), klass());
     expect(checkApplication(null, TODAY)).toBeNull();
     expect(checkApplication({ ...good, declared: false }, TODAY)).toBeNull();
+    expect(checkApplication({ ...good, consent: false }, TODAY)).toBeNull();
+    expect(checkApplication({ ...good, consent: undefined }, TODAY)).toBeNull();
     expect(checkApplication({ ...good, gender: "other" }, TODAY)).toBeNull();
     expect(checkApplication({ ...good, first_name: " Aarav" }, TODAY)).toBeNull();
     expect(checkApplication({ ...good, date_of_birth: "2027-01-01" }, TODAY)).toBeNull();
@@ -183,16 +190,18 @@ describe("the application as it is sent", () => {
     expect(checkApplication({ ...good, people: [] }, TODAY)).toBeNull();
     expect(checkApplication({ ...good, people: [good.people[0], { ...good.people[1]!, relation: "father" }] }, TODAY)).toBeNull();
     expect(checkApplication({ ...good, people: good.people.map((p) => ({ ...p, for_sign_in: false })) }, TODAY)).toBeNull();
-    expect(checkApplication({ ...good, aadhaar: "123412341234", aadhaar_declined: true }, TODAY)).toBeNull();
   });
 });
 
 describe("a draft kept on the phone", () => {
-  it("comes back where its shape is right, never already declared", () => {
+  it("comes back where its shape is right, never already ticked", () => {
     const back = restoreDraft(JSON.parse(JSON.stringify(filled())));
     expect(back.firstName).toBe(" Aarav ");
     expect(back.people.father.phone).toBe("+91 98765 43210");
     expect(back.declared).toBe(false);
+    expect(back.consent).toBe(false);
+    // A draft saved before the form stopped asking them is not kept on the phone.
+    expect(restoreDraft({ aadhaar: "123412341234", latestRecord: "85%", locality: "Pitampura" })).toEqual(emptyDraft());
     expect(restoreDraft({ gender: "robot", main: 7, people: { father: { name: 3 } } })).toEqual(emptyDraft());
     expect(restoreDraft("nonsense")).toEqual(emptyDraft());
   });
@@ -241,8 +250,6 @@ describe("an entry-level form (step 14)", () => {
     expect(checkStep("points", alumni, nursery(), TODAY)).toEqual({ "claim-alumni-parent": "choose", "claim-alumni-year": "year", entryGroup: "choose" });
     const ready = entryDraft({ group: "alumni", claims: { alumni: { on: true, choice: "", details: { parent: "mother", year: "1998" } } } });
     expect(checkStep("points", ready, nursery(), TODAY)).toEqual({});
-    // The home step no longer asks the locality: "Your points" does.
-    expect(checkStep("home", filled({ locality: "x".repeat(101) }), nursery(), TODAY)).toEqual({});
   });
 
   it("sends the entry part, and the chosen locality as the application's", () => {

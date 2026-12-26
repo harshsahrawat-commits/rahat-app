@@ -74,7 +74,14 @@ export type SetupNow = {
   klass(db: ServerSupabase, id: string): Promise<{ name: string; shortName: string; level: number | null } | null>;
   classOrder(db: ServerSupabase, anyClassId: string): Promise<string[]>;
   section(db: ServerSupabase, id: string): Promise<{ name: string | null; capacity: number | null } | null>;
+  /** Whether a child's move to the Section waits for a later day. */
+  moveWaiting(db: ServerSupabase, sectionId: string): Promise<boolean>;
 };
+
+/** A move planned for a later day into any of these Sections: removing one would call it off (#1644). */
+export async function plannedMoveInto(db: ServerSupabase, sectionIds: readonly string[]): Promise<boolean> {
+  return (readData(await db.from("section_move_plans").select("id").in("to_section_id", [...sectionIds]).eq("status", "waiting").limit(1)) ?? []).length > 0;
+}
 
 // Loaded when a card is carried out, as every page action is.
 const sessions = () => import("@/app/actions/setup-sessions");
@@ -126,6 +133,7 @@ const REAL_NOW: SetupNow = {
     const r = readData(await db.from("sections").select("name, capacity").eq("id", id).maybeSingle());
     return r ? { name: r.name, capacity: r.capacity } : null;
   },
+  moveWaiting: (db, sectionId) => plannedMoveInto(db, [sectionId]),
 };
 
 export const SETUP_WORDS = {
@@ -403,6 +411,7 @@ export function setupRuntimes(actions: SetupActions = REAL, now: SetupNow = REAL
       async (c, ctx) => {
         const id = str(c.undoWith?.sectionId);
         if (!id) return { ok: false, words: SETUP_WORDS.lost };
+        if (await now.moveWaiting(ctx.db, id)) return { ok: true, outcome: "changed_since" };
         const removed = await removeIfAsMade(c.undoWith?.made, () => now.section(ctx.db, id), () => actions.removeSection(ctx.slug, id));
         if (!removed.ok || removed.outcome !== "undone") return removed;
         // The Class's one Section, named first, goes back to having no name, unless it was renamed since.

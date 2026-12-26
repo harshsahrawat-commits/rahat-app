@@ -2,8 +2,10 @@
 // (journeys/school-day-rule.ts), and the guard that keeps them on the local
 // test stack.
 import { describe, expect, it } from "vitest";
-import type { CalendarDay, SessionCalendar } from "../lib/calendar/days";
-import { closedClasses, isLocalDatabase, needsWeek, nextOpenDay } from "./school-day-rule";
+import { addDays, type CalendarDay, type SessionCalendar } from "../lib/calendar/days";
+import { todayInIndia } from "../lib/attendance/register";
+import { closedClasses, isLocalDatabase, leavesWithinTwoWeeks, needsWeek, nextOpenDay } from "./school-day-rule";
+import { MINUTES_A_WALK_NEEDS, waitForNewDay } from "./wait-for-new-day";
 
 const CLASS_IV = "class-iv";
 const CLASS_VIII = "class-viii";
@@ -79,5 +81,57 @@ describe("the journeys write only to the local test stack", () => {
     expect(isLocalDatabase("postgresql://postgres:secret@127.0.0.1.example.com:5432/postgres")).toBe(false);
     expect(isLocalDatabase("http://127.0.0.1:54322/")).toBe(false);
     expect(isLocalDatabase("not an address")).toBe(false);
+  });
+});
+
+describe("the journeys do not walk across midnight in India (#1677)", () => {
+  /** The school day a half of the check that may start at `start` is set up and walked on, after any wait. */
+  const dayItWalks = (start: string) => {
+    const at = new Date(start);
+    return todayInIndia(new Date(at.getTime() + waitForNewDay(at, MINUTES_A_WALK_NEEDS)));
+  };
+
+  it("a walk that would start at 11:59:39 PM India time on 22 December 2026 waits and walks on 23 December", () => {
+    expect(dayItWalks("2026-12-22T23:59:39+05:30")).toBe("2026-12-23");
+  });
+
+  it("a walk that would start at 11:52 PM India time on 22 December 2026 waits and walks on 23 December", () => {
+    expect(dayItWalks("2026-12-22T18:22:39Z")).toBe("2026-12-23");
+  });
+
+  it("the wait leaves room for the set-up of up to 11 minutes and the walk of up to 12", () => {
+    expect(dayItWalks("2026-12-22T23:38:00+05:30")).toBe("2026-12-23");
+  });
+
+  it("the wait ends just after midnight, not before it", () => {
+    const at = new Date("2026-12-22T23:50:00+05:30");
+    const end = at.getTime() + waitForNewDay(at, MINUTES_A_WALK_NEEDS);
+    expect(end).toBeGreaterThan(new Date("2026-12-23T00:00:00+05:30").getTime());
+    expect(end).toBeLessThan(new Date("2026-12-23T00:01:00+05:30").getTime());
+  });
+
+  it("a walk with the whole time it needs left in the day does not wait", () => {
+    for (const start of ["2026-12-22T14:00:00+05:30", "2026-12-22T23:35:00+05:30", "2026-12-23T00:00:01+05:30"]) {
+      expect(waitForNewDay(new Date(start), MINUTES_A_WALK_NEEDS), start).toBe(0);
+    }
+  });
+});
+
+describe("the last day Meera Nair (parent; mother of Rohan in 9-B) gives in journey 41", () => {
+  const cbse = { opens: "2027-09-01", closes: "2027-10-31" };
+
+  it("is two weeks away on 26 December 2026 and on 10 October 2027", () => {
+    expect(leavesWithinTwoWeeks("2026-12-26", { opens: "2026-09-01", closes: "2026-10-31" })).toBe("2027-01-09");
+    expect(leavesWithinTwoWeeks("2027-10-10", cbse)).toBe("2027-10-24");
+  });
+
+  it("on every day CBSE registers children comes by the last of them, so her family is asked for the transfer certificate and never for both forms at once", () => {
+    for (let day = cbse.opens; day <= cbse.closes; day = addDays(day, 1)) {
+      const last = leavesWithinTwoWeeks(day, cbse);
+      expect(last <= cbse.closes && last >= day, day).toBe(true);
+    }
+    expect(leavesWithinTwoWeeks("2027-10-18", cbse)).toBe("2027-10-31");
+    expect(leavesWithinTwoWeeks("2027-10-31", cbse)).toBe("2027-10-31");
+    expect(leavesWithinTwoWeeks("2027-11-01", cbse)).toBe("2027-11-15");
   });
 });

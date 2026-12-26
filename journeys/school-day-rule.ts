@@ -22,6 +22,17 @@ export function isLocalDatabase(url: string): boolean {
   return parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost";
 }
 
+/**
+ * The last day a family gives in journey 41: two weeks from today, but never past the last day Rahat asks for CBSE
+ * (board_form_window()) while those days run. A child who is still here after it is registered too, so from 18 October
+ * both forms would be asked for at one moment, and the family's item names only one of them.
+ */
+export function leavesWithinTwoWeeks(today: string, cbse: { opens: string; closes: string }): string {
+  const inTwoWeeks = addDays(today, 14);
+  const cbseAsks = today >= cbse.opens && today <= cbse.closes;
+  return cbseAsks && inTwoWeeks > cbse.closes ? cbse.closes : inTwoWeeks;
+}
+
 /** The Classes, of those given, for which `date` is not a school day by the session's calendar (null: none yet). */
 export function closedClasses(calendar: SessionCalendar | null, date: string, classLevelIds: readonly string[]): string[] {
   return classLevelIds.filter((id) => !schoolDay(calendar, date, id).open);

@@ -85,6 +85,114 @@ export async function readSessionSections(db: ServerSupabase, schoolId: string):
  */
 const squash = (label: string) => label.normalize("NFC").toUpperCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
 
+/** A Class said as a word ("four") or as a Roman numeral ("IV"), as schools write Class VIII-A for 8-A. */
+const CLASS_WORDS: Readonly<Record<string, number>> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+};
+const ROMAN: Readonly<Record<string, number>> = {
+  i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12,
+};
+
+/** Whether a word is a Class number in Roman numerals, I to XII, in any case. */
+export const isRomanClass = (word: string): boolean => Object.hasOwn(ROMAN, word.toLowerCase());
+
+/** The words before a roll number: "roll 4 a" gives roll 4 a leave, it does not name 4-A. */
+const ROLL_WORDS = new Set(["roll", "number", "no", "num"]);
+
+/**
+ * A Class's number from one word: figures (Latin or Devanagari), a word or a Roman numeral. In what a
+ * person says, a one-letter Roman numeral counts only in capitals, so "i" and "v" stay words; a
+ * Section's own label is read in any case.
+ */
+export function classNumber(word: string, fromLabel: boolean): number | null {
+  const figures = word.replace(/[\u0966-\u096F]/g, (d) => String(d.charCodeAt(0) - 0x0966));
+  if (/^[0-9]+$/.test(figures)) return Number(figures);
+  const lower = word.toLowerCase();
+  if (CLASS_WORDS[lower] !== undefined) return CLASS_WORDS[lower];
+  if (ROMAN[lower] !== undefined && (fromLabel || word.length > 1 || word === word.toUpperCase())) return ROMAN[lower];
+  return null;
+}
+
+/** A word of the person's words, with what stands between it and the word before ("" when they are joined, as in "4a"). */
+type SaidWord = { text: string; before: string; after: string };
+
+function saidWords(words: string): SaidWord[] {
+  const found = [...words.matchAll(/\p{N}+|[\p{L}\p{M}]+/gu)];
+  return found.map((m, k) => {
+    const start = m.index ?? 0;
+    const end = start + m[0].length;
+    const previousEnd = k === 0 ? 0 : (found[k - 1]!.index ?? 0) + found[k - 1]![0].length;
+    const nextStart = k + 1 < found.length ? found[k + 1]!.index ?? words.length : words.length;
+    return { text: m[0], before: words.slice(previousEnd, start), after: words.slice(end, nextStart) };
+  });
+}
+
+/** Whether two words of a Section's name are said together: joined ("4a"), with spaces ("4 a") or with a dash ("4 - a"). */
+const together = (between: string) => /^\s*$/.test(between) || /^\s*[-‐‑–—]\s*$/.test(between);
+
+const sameWord = (a: string, b: string) => a.toUpperCase() === b.toUpperCase();
+
+/**
+ * Whether the person's words name this Section: "4-A", "4A", "4 a", "4 - A", "four A", "IV A",
+ * "class 4 section A", and "8-A" for a school that writes VIII-A, each as words of their own ("14-A"
+ * and "4-AB" are other Sections). The Class is compared by its number. A number after "roll" or
+ * "number" is a roll number, not a Class, and a lone "a" after a number with another word following
+ * ("Riya of 4 a medical leave") is the word "a", unless the person joined it to the number or said
+ * "class" or "section". A name the bar hears is judged over every child the person could mean unless
+ * they named the Section (#1550).
+ */
+export function sectionNamedIn(words: string, label: string): boolean {
+  const name = saidWords(label.normalize("NFC"));
+  if (name.length < 2) return wholeLabelIn(words, label);
+  const said = saidWords(words.normalize("NFC"));
+  const classPart = name.slice(0, -1).map((w) => w.text);
+  const sectionPart = name[name.length - 1]!.text;
+  return said.some((_, at) => sectionNamedAt(said, at, classPart, sectionPart));
+}
+
+function sectionNamedAt(said: readonly SaidWord[], at: number, classPart: readonly string[], sectionPart: string): boolean {
+  const first = said[at]!;
+  const before = said[at - 1]?.text.toLowerCase();
+  let introduced = before === "class" || before === "section";
+  if (at > 0 && first.before === "" && !introduced) return false;
+  if (before !== undefined && ROLL_WORDS.has(before) && /^\.?\s*$/.test(first.before)) return false;
+  let next = at;
+  for (const [k, part] of classPart.entries()) {
+    const word = said[next];
+    if (word === undefined || (k > 0 && !together(word.before))) return false;
+    const wanted = classNumber(part, true);
+    if (wanted !== null ? classNumber(word.text, false) !== wanted : !sameWord(word.text, part)) return false;
+    next += 1;
+  }
+  if (said[next]?.text.toLowerCase() === "section" && /^[\s,]+$/.test(said[next]!.before)) {
+    introduced = true;
+    next += 1;
+  }
+  const section = said[next];
+  if (section === undefined || !together(section.before) || !sameWord(section.text, sectionPart)) return false;
+  const following = said[next + 1];
+  if (following !== undefined && section.after === "") return false;
+  // Only a small "a", the word: "4 A today" with a capital is the Section, as "4 B today" is (the second reading of #1636).
+  const loneA = section.text === "a" && /^\s+$/.test(section.before) && !introduced;
+  if (loneA && following !== undefined && (/^[^\S\n]+$/.test(section.after) || !/\s/.test(section.after))) return false;
+  return true;
+}
+
+/** A one-word Section name ("Nursery"), as a word of its own. */
+function wholeLabelIn(words: string, label: string): boolean {
+  const parts = label.normalize("NFC").split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+  if (parts.length === 0) return false;
+  const escaped = parts.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const edge = "[\\p{L}\\p{M}\\p{N}]";
+  return new RegExp(`(?<!${edge})${escaped.join("[\\s\\-‐‑–—]*")}(?!${edge})`, "iu").test(words.normalize("NFC"));
+}
+
+/** Whether the person asked from a page of one of these (a Section's, a group's or a test's), by its id in the page's address. */
+export function onPageOf(ctx: Pick<StaffToolContext, "place">, ids: readonly string[]): boolean {
+  const parts = new Set((ctx.place ?? "").split(/[/?#&=]/));
+  return ids.some((id) => parts.has(id));
+}
+
 /** The Section the model named, or null when none (or more than one) is called that. */
 export function findSection(sections: readonly SectionRef[], asked: string): SectionRef | null {
   const key = squash(asked);

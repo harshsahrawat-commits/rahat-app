@@ -7,8 +7,9 @@
  *   - the open messages, as Messages reads them (readRequests), of which the
  *     families' to the Office are listed, with the colleague handling each
  *     (their names read as Messages reads them);
- *   - for whoever admits children by their own place in the school, the new
- *     applications, as "Waiting for you" counts them (./waiting.ts);
+ *   - for whoever may admit children, an admin in the Office included, the new
+ *     applications, counted as "Waiting for you" counts them (./waiting.ts), and
+ *     the certificates families asked for that are still to be made;
  *   - the places that begin in the next seven days, school-wide, of which a
  *     child's first place at the school is a child joining.
  * A failed read, the person's place in the office included, is said in the
@@ -16,6 +17,8 @@
  */
 
 import { addDays } from "@/lib/attendance/register";
+import { readCertificateRequests } from "@/lib/documents/certificate-request-reads";
+import { officeActsOn } from "@/lib/documents/certificate-requests";
 import { can } from "@/lib/permissions/check";
 import { idBatches, readRequests, staffMe, type RequestSummary } from "@/lib/requests/read";
 import { sectionLabel } from "@/lib/school/labels";
@@ -59,8 +62,10 @@ export async function readOfficeToday(actor: StaffActor, today: string): Promise
   if (!officeId) return null;
 
   try {
-    const admits = can({ codes: await ownCodes(actor) }, "pupils.admit");
-    const [requests, applications, joining] = await Promise.all([
+    // What waits for the office, not what the person is asked to do ("Waiting for you", ownCodes()): an admin in it
+    // reads what the clerk beside them reads (#1867).
+    const admits = can(actor, "pupils.admit");
+    const [requests, applications, certificates, joining, own] = await Promise.all([
       staffMe(supabase, actor.staffId).then((me) => readRequests(supabase, [schoolId], me, { openOnly: true })),
       admits
         ? supabase
@@ -71,11 +76,13 @@ export async function readOfficeToday(actor: StaffActor, today: string): Promise
             .is("entry_scheme_id", null)
             .then(readCount)
         : Promise.resolve(null),
+      admits ? readCertificateRequests(actor).then((asked) => asked.filter(officeActsOn)) : Promise.resolve([]),
       readJoining(actor, today),
+      ownCodes(actor),
     ]);
     // Only the messages the box lists are looked at for who is handling them; the rest are "and 4 more messages".
     const { shown, more } = messagesShown(familiesWritingToOffice(requests, officeId));
-    return { messages: officeMessages(shown, actor.staffId, await readHandlerNames(actor, shown)), moreMessages: more, applications, joining };
+    return { messages: officeMessages(shown, actor.staffId, await readHandlerNames(actor, shown)), moreMessages: more, applications, certificates, everyCertificate: !can({ codes: own }, "pupils.admit"), joining };
   } catch (error) {
     // Said in the box, never shown as nothing waiting (the home page still opens).
     console.error("[office today] couldn't read what is waiting for the office:", error);

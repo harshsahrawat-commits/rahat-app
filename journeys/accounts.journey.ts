@@ -1,6 +1,7 @@
 // User journeys of Accounts (docs/user-journeys.md, journeys 8 and 20):
 // salaries the accounts office records reach each person's own My pay, and
-// nobody else's; a family's UPI payment becomes a receipt only once Accounts
+// nobody else's, but whoever the admin gives "See salaries" (b22, audit
+// F-017) reads every payslip and records none; a family's UPI payment becomes a receipt only once Accounts
 // confirms it, the family then gets its certificate of tuition fees for income
 // tax, Accounts sees the school's ways to pay but only the admin changes them,
 // and the families still late are listed for Accounts while the principal
@@ -21,8 +22,16 @@ function lastMonth(): { slug: string; words: string } {
   };
 }
 
-test("8. Salaries reach each person's own payslip: Arun ticks Sunita's salary for last month paid, Sunita sees it on My pay, and Tarun cannot open hers", async ({ cast }) => {
-  walks("/[school]/pay", "/[school]/pay/[month]", "/[school]/salaries", "/[school]/salaries/[month]", "/[school]/salaries/[month]/[staffId]");
+test("8. Salaries reach each person's own payslip: Arun ticks Sunita's salary for last month paid, Sunita sees it on My pay, Anita gives Priya See salaries and Priya reads Sunita's payslip with nothing to tick, and Tarun cannot open hers", async ({ cast }) => {
+  walks(
+    "/[school]/pay",
+    "/[school]/pay/[month]",
+    "/[school]/salaries",
+    "/[school]/salaries/[month]",
+    "/[school]/salaries/[month]/[staffId]",
+    "/[school]/admin/staff/people",
+    "/[school]/admin/staff/[staffId]",
+  );
   const month = lastMonth();
 
   // Sunita (teacher; Class teacher of 8-A): the sample school recorded her salary for last month but has not paid it yet (supabase/seed.sql, step 10).
@@ -52,6 +61,38 @@ test("8. Salaries reach each person's own payslip: Arun ticks Sunita's salary fo
     await expect(card.getByText(/^Paid on /)).toBeVisible();
     await card.getByRole("link", { name: `See payslip, ${month.words}` }).click();
     await expect(sunita.getByRole("heading", { level: 1, name: `${month.words} payslip` })).toBeVisible();
+  });
+
+  // Anita (admin) lets Priya (principal) see the school's salaries, as a school whose owners want her to may
+  // (audit F-017, Harsh, 5 December 2026: "it is their decision on whether they want the principal to be able
+  // to view the payments, payslips, or whatever"; should-have b22). No kind holds the tick, so she gives it.
+  const anita = await cast.as("anita");
+  await step("Step 4: Anita gives Priya See salaries on Priya's page under Staff", async () => {
+    await anita.goto(`${SCHOOL}/admin/staff/people`);
+    await anita.getByRole("link", { name: PEOPLE.priya.name, exact: true }).click();
+    await expect(anita.getByRole("heading", { level: 1, name: PEOPLE.priya.name })).toBeVisible();
+    const abilities = anita.getByRole("region", { name: "Abilities for this person" });
+    await abilities.getByRole("combobox", { name: "Ability" }).selectOption({ label: "See salaries: every employee's payslips, without recording them." });
+    // Salaries are for the whole school only, so the form asks no "Where".
+    await expect(abilities.getByRole("group", { name: "Where" })).toHaveCount(0);
+    await abilities.getByRole("button", { name: "Record it" }).click();
+    await expect(abilities.getByText(/^Given: See salaries: every employee's payslips, without recording them, across the school/)).toBeVisible();
+  });
+
+  // Priya opens Salaries from her side menu: she reads Sunita's month and payslip, and records nothing.
+  const priya = await cast.as("priya");
+  await step("Step 5: Priya reads last month's salaries and Sunita's payslip, with no box to tick and no Tick paid", async () => {
+    await priya.goto(SCHOOL);
+    await priya.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: "Salaries", exact: true }).click();
+    await expect(priya.getByRole("heading", { level: 1, name: "Salaries" })).toBeVisible();
+    await priya.goto(`${SCHOOL}/salaries/${month.slug}`);
+    await expect(priya.getByRole("heading", { level: 1, name: `${month.words} salaries` })).toBeVisible();
+    await expect(priya.getByText("You can see this month but not record it: whoever looks after salaries records each month.")).toBeVisible();
+    await expect(priya.getByRole("checkbox", { name: `Choose ${PEOPLE.sunita.name}` })).toHaveCount(0);
+    await expect(priya.getByRole("button", { name: "Tick paid" })).toHaveCount(0);
+    await expect(priya.getByText("Upload sheet", { exact: true })).toHaveCount(0);
+    await priya.getByRole("link", { name: `See payslip, ${PEOPLE.sunita.name}` }).click();
+    await expect(priya.getByRole("heading", { level: 1, name: `${PEOPLE.sunita.name}, ${month.words} payslip` })).toBeVisible();
   });
 
   // Tarun (teacher; Class teacher of 4-A) types the address of Sunita's payslip, as Accounts sees it.

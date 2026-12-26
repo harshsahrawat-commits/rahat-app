@@ -7,8 +7,9 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { dayInWords } from "@/lib/school/dates";
 import { REPLY_LIMIT, sentInWords } from "@/lib/notices/compose";
-import { noticeKey, PARENT_NOTICE_COPY, repliesOpen, type FamilyNotice } from "@/lib/notices/parent-items";
+import { levelShown, noticeKey, PARENT_NOTICE_COPY, repliesOpen, type FamilyNotice } from "@/lib/notices/parent-items";
 import { REMINDER_WORDS } from "@/lib/notices/reminder";
+import { CLOSE_WORDS } from "@/lib/notices/closing";
 import type { FamilyCarry } from "@/lib/documents/signing/family-items";
 import { FAMILY_SIGNING_SCREEN_WORDS } from "@/lib/documents/words";
 import { fetchNotice, fetchNoticePage, markNoticeDone, replyToNotice, type NoticePage } from "./parent-api";
@@ -41,8 +42,10 @@ const PRESS =
  * parent's list when they clear it there. A notice that asked the
  * family for a reply carries a box to write it in instead, until a parent
  * sends one or replies close; then the reply, or that they closed. A
- * withdrawn notice says so, without its text. Opening it stores nothing, so
- * nobody is told who has read it (audit F-076).
+ * withdrawn notice says so, without its text. One its sender closed after its
+ * deadline (should-have a46) says so too, and keeps its text and what the
+ * family already gave, but takes no press, reply, upload or signature. Opening
+ * it stores nothing, so nobody is told who has read it (audit F-076).
  *
  * A notice can also carry an issued document, and ask each family to sign it
  * (the signing tail's S4; NoticeCarries.tsx): then the document and a signing
@@ -136,6 +139,10 @@ function Notice({
         <p className="mt-6 max-w-[44rem] rounded-md border border-edge bg-bg px-5 py-4 text-[18px] font-medium text-text">
           {COPY.withdrawn(n.withdrawnByName ?? n.senderName, dayOf(n.withdrawnAt))}
         </p>
+      ) : n.closedAt ? (
+        <p className="mt-6 max-w-[44rem] rounded-md border border-edge bg-bg px-5 py-4 text-[18px] font-medium text-text">
+          {CLOSE_WORDS.family(n.closedByName ?? n.senderName, dayOf(n.closedAt))}
+        </p>
       ) : null}
 
       <div className="mt-10 grid grid-cols-1 gap-x-16 gap-y-10 xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
@@ -149,7 +156,7 @@ function Notice({
           {n.asksReply && !n.withdrawnAt ? <Reply notice={n} onChange={onChange} /> : null}
         </div>
 
-        {n.withdrawnAt ? null : (
+        {!levelShown(n) ? null : (
           <aside aria-label={COPY.aside} className="min-w-0">
             <div className="rounded-md border border-border bg-surface p-5 sm:p-6 space-y-3">
               <p className="text-[15px] font-medium">
@@ -162,7 +169,7 @@ function Notice({
                   <span className="text-text">{COPY.levels[n.level]}</span>
                 )}
               </p>
-              {n.remindedAt && !n.doneAt && n.level !== "information" ? (
+              {n.remindedAt && !n.doneAt && !n.closedAt && n.level !== "information" ? (
                 <p className="text-[15px] leading-[1.5] text-text">{REMINDER_WORDS.families.received(n.senderName, dayOf(n.remindedAt))}</p>
               ) : null}
               <Done notice={n} waits={asksOfFamily(carries)} onChange={onChange} />
@@ -196,6 +203,8 @@ function Done({
 
   // A reply is its own answer: the reply box already says when the family replied.
   if (n.asksReply || n.dueOn === null) return null;
+  // Closed by its sender after its deadline: the line at the top says so, and it takes no press.
+  if (n.closedAt && !n.doneAt) return null;
   if (n.doneAt) return <p className="text-[18px] leading-[1.5] text-text">{COPY.doneOn(dayOf(n.doneAt))}</p>;
   if (n.level === "information") return null;
   if (waits) return <p className="text-[15px] leading-[1.5] text-text">{FAMILY_SIGNING_SCREEN_WORDS.doneFollows(waits)}</p>;
@@ -264,6 +273,8 @@ function Reply({ notice: n, onChange }: { notice: FamilyNotice; onChange: (n: Fa
       </section>
     );
   }
+  // Closed by its sender after its deadline, unanswered: the line at the top says so.
+  if (n.closedAt) return null;
   if (!repliesOpen(n, todayInIndia())) {
     return (
       <section aria-labelledby="your-reply" className={frame}>

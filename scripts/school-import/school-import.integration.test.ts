@@ -52,9 +52,10 @@ dbDescribe("school:create", () => {
     expect(school.rows).toEqual([{ id: out.schoolId, name: "Mini School", board: "CBSE" }]);
 
     // The defaults every new school starts with, from the school's own triggers.
+    // Driver and Marshal are kinds of their own since 20261223130000 (Harsh, 22 December 2026).
     const kinds = await db.query("select built_in_key from public.staff_kinds where school_id = $1 order by 1", [out.schoolId]);
     expect(kinds.rows.map((r) => r.built_in_key)).toEqual([
-      "accounts", "admin", "counselor", "library_lab", "medical", "office", "principal", "support", "teacher", "transport",
+      "accounts", "admin", "counselor", "driver", "library_lab", "marshal", "medical", "office", "principal", "support", "teacher", "transport",
     ]);
     const posts = await db.query("select count(*)::int as n from public.staff_designations where school_id = $1", [out.schoolId]);
     expect(posts.rows[0].n).toBeGreaterThan(30);
@@ -665,6 +666,23 @@ dbDescribe("school:import", () => {
     ]);
   });
 
+  it("signs in a driver to his own bus only, and changes nothing the second time", async () => {
+    const { dir, edit } = copyOfMini("driver-signs-in");
+    edit("staff", (r) => (r.id === "st-gar" ? { ...r, designation: "Driver" } : r));
+    await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", "admin@driver-signs-in.test"]));
+    expect((await importPackage(db, dir, { upTo: UP_TO })).problems).toEqual([]);
+    const path = join(dir, "people.json");
+    const { source } = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    writeFileSync(path, JSON.stringify({ school: "driver-signs-in", source, people: [{ email: "bhola@driver-signs-in.test", staff: "st-gar", why: "A driver" }] }));
+    for (const created of [true, false]) {
+      expect((await signIn(db, readPeople(path))).map((r) => [r.staff, r.created, r.problem])).toEqual([["Bhola Ram Mini", created, null]]);
+      const { rows } = await db.query(
+        "select s.user_id, u.email from public.staff s join auth.users u on u.id = s.bus_user_id where s.email = 'bhola@driver-signs-in.test'",
+      );
+      expect(rows).toEqual([{ user_id: null, email: "bhola@driver-signs-in.test" }]);
+    }
+  }, testLimit(20000));
+
   it("leaves out a record a rule refuses, names it, and loads the rest", async () => {
     const { dir, edit } = copyOfMini("spoiled-school");
     // A mark above its test's maximum, and a second Class teacher for 4-A.
@@ -940,6 +958,23 @@ dbDescribe("school:import", () => {
       const school = (await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", `admin@${slug}.test`]))).schoolId;
       for (const upTo of days) expect((await importPackage(db, dir, { upTo })).problems).toEqual([]);
       expect(await subjectLines(school, "Reyansh Mini", "EVS")).toEqual(reyansh);
+    }
+  }, testLimit(20000));
+
+  it("a driver and a bus attendant whom an older package calls support come in as Driver and Marshal", async () => {
+    for (const [title, kind] of [["Driver", "driver"], ["Bus Attendant", "marshal"]]) {
+      const slug = `older-package-${kind}`;
+      const { dir, edit } = copyOfMini(slug);
+      edit("staff", (r) => (r.id === "st-gar" ? { ...r, designation: title } : r));
+      await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", `admin@${slug}.test`]));
+      expect((await importPackage(db, dir, { upTo: UP_TO })).problems).toEqual([]);
+      const { rows } = await db.query(
+        `select k.built_in_key as kind, d.name as title from public.staff st join public.schools s on s.id = st.school_id
+           join public.staff_kinds k on k.id = st.kind_id join public.staff_designations d on d.id = st.designation_id
+          where s.slug = $1 and st.full_name = 'Bhola Ram Mini'`,
+        [slug],
+      );
+      expect(rows).toEqual([{ kind, title }]);
     }
   }, testLimit(20000));
 

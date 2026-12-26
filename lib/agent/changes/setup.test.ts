@@ -67,6 +67,7 @@ function now(over: Partial<SetupNow> = {}): SetupNow {
     klass: vi.fn(async () => ({ name: "Class VIII", shortName: "VIII", level: 8 })),
     classOrder: vi.fn(async () => [uid(8), uid(4)]),
     section: vi.fn(async () => ({ name: "A", capacity: 30 })),
+    moveWaiting: vi.fn(async () => false),
     ...over,
   };
 }
@@ -255,6 +256,18 @@ describe("carrying out School set-up's cards", () => {
     expect(await run.undo(done, CTX)).toEqual({ ok: true, outcome: "undone" });
     expect(a.removeSection).toHaveBeenCalledWith("dev-school", uid(500));
     expect(a.updateSection).toHaveBeenLastCalledWith("dev-school", uid(41), { name: null, capacity: 30 });
+  });
+
+  it("leaves an added Section on Undo when a child is planned to move there (#1644)", async () => {
+    const a = actions();
+    const n = now({ section: vi.fn(async () => ({ name: "B", capacity: 35 })), moveWaiting: vi.fn(async () => true) });
+    vi.mocked(n.section).mockResolvedValueOnce({ name: null, capacity: 30 });
+    const run = setupRuntimes(a, n).add_section!;
+    const done = await run.carryOut(SECTION, CTX);
+    if (!done.ok) throw new Error("not carried out");
+    expect(await run.undo(done, CTX)).toEqual({ ok: true, outcome: "changed_since" });
+    expect(n.moveWaiting).toHaveBeenCalledWith(CTX.db, uid(500));
+    expect(a.removeSection).not.toHaveBeenCalled();
   });
 
   it("refuses a card whose change, current session, order or unnamed Section was changed since, changing nothing", async () => {

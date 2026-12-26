@@ -4,6 +4,7 @@ import RecentList from "@/components/app/RecentList";
 import ScrollToHash from "@/components/app/ScrollToHash";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import { isCbse } from "@/lib/attendance-rules/setup";
 import { todayInIndia } from "@/lib/attendance/register";
 import { RECENT_COPY } from "@/lib/habits/copy";
 import { screensAdapt } from "@/lib/habits/adapts";
@@ -14,6 +15,7 @@ import { staffForPage } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
+import { BOARD_REGISTRATION } from "./board-registration/copy";
 import { OTHERS_PAGE, studentsCopy } from "./copy";
 import { readChildrenByIds, readOthers, readOverview, readSectionChildren, searchChildren } from "./read";
 import Confirmations from "./Confirmations";
@@ -60,7 +62,8 @@ export const metadata = { title: "Students — Rahat" };
  * children under its own address (#209).
  *
  * Whoever holds "admit children" (pupils.admit; the office by default) has
- * an "Admit child" button here (docs/admissions.md, step 1).
+ * an "Admit child" button here (docs/admissions.md, step 1), and at a CBSE
+ * school a link to "Board registration" beside it (./board-registration).
  */
 
 /** `names`: the Section whose families not confirmed are listed by name, or "none" for the children in no Section yet. */
@@ -163,12 +166,19 @@ export default async function StudentsPage({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{copy.title}</h1>
         {admits ? (
-          <a
-            href={`/${school}/students/admit`}
-            className="inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-5 py-2.5 text-[18px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
-          >
-            {copy.admit}
-          </a>
+          <div className="flex flex-wrap items-center gap-3">
+            {isCbse(overview.board) ? (
+              <a href={`/${school}/students/board-registration`} className={`${CHIP} bg-bg text-text border-edge hover:border-muted font-medium text-[18px]`}>
+                {BOARD_REGISTRATION}
+              </a>
+            ) : null}
+            <a
+              href={`/${school}/students/admit`}
+              className="inline-flex items-center justify-center bg-primary text-on-primary font-medium rounded-md transition-colors duration-150 hover:bg-primary-hover min-h-[44px] px-5 py-2.5 text-[18px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+            >
+              {copy.admit}
+            </a>
+          </div>
         ) : null}
       </div>
       <p className="mt-2 text-muted text-[18px]">

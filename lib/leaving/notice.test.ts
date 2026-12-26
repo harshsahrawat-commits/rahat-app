@@ -7,8 +7,10 @@ import { describe, expect, it } from "vitest";
 import {
   NOTICE_WORDS,
   noticeConfirmedInfoItem,
+  noticeDaysFor,
   noticeShortWords,
   noticeWaitingItem,
+  previewKindNote,
   shortNotice,
   typedDayShortWords,
 } from "./notice";
@@ -96,5 +98,52 @@ describe("when the admin types a last day on the staff form", () => {
 
   it("an empty box says nothing", () => {
     expect(typedDayShortWords({ typed: "", saved: null, givenOn: null, ...rule })).toBeNull();
+  });
+});
+
+describe("each kind of staff can have its own notice days (Harsh, 5 December 2026, audit F-153)", () => {
+  // Greenfield School asks its teachers for 60 days' notice; its office staff give the school's 30.
+  const rule = { days: 30, byKind: { teacher: 60 } as Record<string, number> };
+
+  it("Mrs Gupta, a teacher, giving notice on Monday 2 November for a last day of Thursday 31 December is told it is less than the school's 60 days' notice", () => {
+    const days = noticeDaysFor(rule, "teacher");
+    expect(days).toBe(60);
+    expect(noticeShortWords({ lastDay: "2026-12-31", from: "2026-11-02", noticeDays: days })).toBe("Less than the school's 60 days' notice");
+  });
+
+  it("Mr Verma, in the office, giving the same notice hears nothing: his kind has no number of its own, so the school's 30 days hold", () => {
+    const days = noticeDaysFor(rule, "office");
+    expect(days).toBe(30);
+    expect(noticeShortWords({ lastDay: "2026-12-31", from: "2026-11-02", noticeDays: days })).toBeNull();
+  });
+
+  it("a member of staff with no kind, or a school with no kind numbers, follows the school's number", () => {
+    expect(noticeDaysFor(rule, null)).toBe(30);
+    expect(noticeDaysFor({ days: 45 }, "teacher")).toBe(45);
+  });
+
+  it("a kind that asks for no notice never hears a day is short, even at a school that asks for 30", () => {
+    const days = noticeDaysFor({ days: 30, byKind: { support: 0 } }, "support");
+    expect(days).toBe(0);
+    expect(noticeShortWords({ lastDay: "2026-11-03", from: "2026-11-02", noticeDays: days })).toBeNull();
+  });
+
+  // The list before Save is read by the database, which counts the kind still saved until Save (#1575 review).
+  it("the admin changes Mrs Sharma from Office to Teacher and types her last day in the same edit: beside the list before Save she is told it counts the 30 days' notice saved now, and that Save counts the Teacher's 60, which can change who receives her work (#1575 review)", () => {
+    expect(previewKindNote(rule, "office", "teacher")).toBe(
+      "This list counts the 30 days' notice of the kind saved now. Save counts the 60 days' notice of the kind you chose, which can change who receives their work.",
+    );
+  });
+
+  it("a kind changed to one that asks the same notice, or no change of kind, adds nothing beside the list (#1575 review)", () => {
+    expect(previewKindNote(rule, "office", "support")).toBeNull();
+    expect(previewKindNote(rule, "teacher", "teacher")).toBeNull();
+    expect(previewKindNote(rule, null, "office")).toBeNull();
+  });
+
+  it("a kind with one day's notice is said in the singular beside the list (#1575 review)", () => {
+    expect(previewKindNote({ days: 1, byKind: { teacher: 60 } }, "teacher", null)).toBe(
+      "This list counts the 60 days' notice of the kind saved now. Save counts the 1 day's notice of the kind you chose, which can change who receives their work.",
+    );
   });
 });

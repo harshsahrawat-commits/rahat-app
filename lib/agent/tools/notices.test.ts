@@ -91,6 +91,28 @@ describe("draft_notice", () => {
     expect((await noticeTool("draft_notice", reads).run({ ...DRAFT, audience: "school", to: [] }, undefined)).card?.proposal).toMatchObject({ audience: "school", targets: [] });
   });
 
+  it("proposes a notice to the families of the Chess Club for Sunita, who is in charge of it, and offers her nobody else", async () => {
+    const CHESS = uid(51);
+    const TEAM = uid(52);
+    const rows: AudienceRow[] = [
+      { audience: "student_group", target_id: CHESS, label: "Chess Club", sort_order: 1 },
+      { audience: "student_group", target_id: TEAM, label: "Football (team)", sort_order: 2 },
+    ];
+    const reads = noticeReads({ audiences: vi.fn(async () => rows) });
+    const club = await noticeTool("draft_notice", reads).run({ ...DRAFT, audience: "student_group", to: ["chess club"] }, undefined);
+    expect(club.card?.proposal).toMatchObject({ audience: "student_group", targets: [CHESS], to: "Parents of Chess Club" });
+    expect((club.output as { reaches: string }).reaches).toBe("Reaches 32 families today.");
+    const team = await noticeTool("draft_notice", reads).run({ ...DRAFT, audience: "student_group", to: ["football team"] }, undefined);
+    expect(team.card?.proposal).toMatchObject({ targets: [TEAM] });
+    // Her reach is the club's families: no child of a Section to look for.
+    const child = await noticeTool("draft_notice", reads).run({ ...DRAFT, audience: "child", to: ["Aarav"] }, undefined);
+    expect(child.output).toEqual({
+      notProposed: expect.stringContaining("can't send a notice"),
+      mayWriteTo: [{ audience: "student_group", means: "Parents of a house, club or team", choices: ["Chess Club", "Football (team)"] }],
+    });
+    expect(noticeTool("draft_notice").description).toContain("student_group (parents of the children in one house, club or team)");
+  });
+
   it("finds one child's parents by name and asks which when several fit, never asking them for a reply", async () => {
     const one = await noticeTool("draft_notice").run({ ...DRAFT, audience: "child", to: ["Aarav"] }, undefined);
     expect(one.card?.proposal).toMatchObject({ audience: "child", targets: [uid(1)], to: "Aarav Mehta's parents", asksReply: false });
@@ -126,6 +148,10 @@ describe("draft_notice", () => {
     });
     const other = await noticeTool("draft_notice").run({ ...DRAFT, to: ["4-A"] }, undefined);
     expect(other.output).toEqual({ notProposed: expect.stringContaining("4-A"), choices: ["3-A", "3-B"] });
+    // A teacher with no group of hers to write to, and a child within her reach.
+    const oneChild = noticeReads({ audiences: vi.fn(async () => [{ audience: "child", target_id: null, label: "One child's parents", sort_order: 0 }]) });
+    expect((await noticeTool("draft_notice", oneChild).run({ ...DRAFT, audience: "child", to: ["Aarav"] }, undefined)).card?.proposal).toMatchObject({ audience: "child", targets: [uid(1)] });
+    expect((await noticeTool("draft_notice", oneChild).run(DRAFT, undefined)).output).toMatchObject({ mayWriteTo: [{ audience: "child", means: "One child's parents" }] });
     const none = await noticeTool("draft_notice", noticeReads({ audiences: vi.fn(async () => []) })).run(DRAFT, undefined);
     expect(none.output).toEqual({ notProposed: expect.stringContaining("may not send notices") });
   });

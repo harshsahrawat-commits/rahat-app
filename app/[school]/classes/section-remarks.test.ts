@@ -59,6 +59,7 @@ const remark = (student: string, sharedAt: string, more: Partial<RemarkRow> = {}
   writer_name: "Anita Rao",
   subject_id: null,
   body: "Works hard.",
+  written_at: "2026-07-01T05:30:00Z",
   shared_at: sharedAt,
   ...more,
 });
@@ -83,11 +84,25 @@ describe("meetingsOf", () => {
       ["2026-07-12", ["c2", "c10"], 4],
     ]);
     expect(meetings[1]!.children[0]!.remarks).toEqual([
-      { subject: null, writer: "Anita Rao", body: "Works hard." },
-      { subject: "Hindi", writer: "Sunita Joshi", body: "Works hard." },
-      { subject: "Mathematics", writer: "Ravi Kumar", body: "Works hard." },
+      { subject: null, writer: "Anita Rao", body: "Works hard.", writtenAt: "2026-07-01T05:30:00Z" },
+      { subject: "Hindi", writer: "Sunita Joshi", body: "Works hard.", writtenAt: "2026-07-01T05:30:00Z" },
+      { subject: "Mathematics", writer: "Ravi Kumar", body: "Works hard.", writtenAt: "2026-07-01T05:30:00Z" },
     ]);
     expect(meetings[1]!.children[1]).toMatchObject({ name: "Kabir Shah", rollNo: "10" });
+  });
+
+  it("lists Mrs Sharma's two English remarks about Aarav, written on 10 and 17 December, in the order she wrote them, each with its day (Harsh, 5 December 2026, audit F-267)", () => {
+    const ENGLISH = "english";
+    const rows = [
+      // The database hands them back in id order, which says nothing about when they were written.
+      remark("c2", "2026-12-19T08:00:00Z", { subject_id: ENGLISH, writer_name: "Meena Sharma", body: "Reads aloud well now.", written_at: "2026-12-17T05:30:00Z" }),
+      remark("c2", "2026-12-19T08:00:00Z", { subject_id: ENGLISH, writer_name: "Meena Sharma", body: "Spelling needs practice.", written_at: "2026-12-10T05:30:00Z" }),
+    ];
+    const meetings = meetingsOf(rows, children, new Map([[ENGLISH, "English"]]));
+    expect(meetings[0]!.children[0]!.remarks).toEqual([
+      { subject: "English", writer: "Meena Sharma", body: "Spelling needs practice.", writtenAt: "2026-12-10T05:30:00Z" },
+      { subject: "English", writer: "Meena Sharma", body: "Reads aloud well now.", writtenAt: "2026-12-17T05:30:00Z" },
+    ]);
   });
 
   it("leaves out a child no longer in the Section, and names no subject it can't find", () => {
@@ -125,6 +140,7 @@ describe("readSectionRemarks", () => {
     expect(meetings[0]!.children[0]!.remarks[0]!.subject).toBe("Mathematics");
     const calls = supabase.callsFor("remarks");
     expect(String(calls.find((c) => c.method === "select")?.args[0])).not.toContain("writer_staff_id");
+    expect(String(calls.find((c) => c.method === "select")?.args[0])).toContain("written_at");
     expect(calls).toContainEqual({ table: "remarks", method: "not", args: ["shared_at", "is", null] });
     expect(calls).toContainEqual({ table: "remarks", method: "gte", args: ["shared_at", "2026-04-01T00:00:00+05:30"] });
     expect(calls).toContainEqual({ table: "remarks", method: "in", args: ["student_id", ["c2", "c3", "c10"]] });

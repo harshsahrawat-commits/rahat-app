@@ -165,6 +165,10 @@ export const FEES_WORDS = {
   // One child.
   backToSection: "Fees",
   childTitle: (name: string) => `${name}'s fees`,
+  // A leaving child (audit d55): the day only, never why or who told it.
+  lastDay: (day: string) => `Last day at school: ${day}.`,
+  owedByLastDay: (amount: string, months: string) => `Still owed up to then: ${amount} for ${months}.`,
+  nothingByLastDay: "Nothing is owed up to then.",
   linesTitle: "Month by month",
   noLines: "Nothing is charged for this child in this session yet.",
   month: "Month",
@@ -334,8 +338,13 @@ export function feesPayError(raw: unknown): string | null {
 /** The yearly fee certificate for income tax on a child's fees page (docs/fees.md, part 9), as Accounts reads it; the family's words are PARENT_COPY.fees.tax. */
 export const FEES_TAX_WORDS = {
   title: "Tax certificate",
-  intro:
-    "For the family's income-tax return: the tuition fees received from April to March, with each receipt and who paid it. The family gets it on their own Fees page too, until 90 days after the child leaves.",
+  /** familyDays: the school's days after a last day that a family still opens their child's pages (90 unless it chose another number, #1187), worded as LEAVING_COPY.intro words them. */
+  intro: (familyDays: number) =>
+    `For the family's income-tax return: the tuition fees received from April to March, with each receipt and who paid it. ${
+      familyDays > 0
+        ? `The family gets it on their own Fees page too, until ${familyDays === 1 ? "1 day" : `${familyDays} days`} after the child leaves.`
+        : "The family gets it on their own Fees page too, up to the child's last day only."
+    }`,
   nothingPaid: "No fees paid yet.",
   make: "Make certificate",
   download: "Download",
@@ -492,6 +501,7 @@ export const FEES_NOT_PAID_WORDS = {
   waiting: "Waiting",
   openChild: (name: string) => `Open ${name}'s fees`,
   unnamed: "Unnamed child",
+  lastDay: (day: string) => `Last day ${day}`,
   toConfirm: "To confirm",
   alsoWaiting: (amount: string) => `${amount} more waiting for you to confirm.`,
 };

@@ -44,9 +44,21 @@ export type SendEmailInput = {
   text: string;
   html?: string;
   attachments?: readonly EmailAttachment[];
+  /** Resend sends one email for a key in 24 hours (its Idempotency-Key header, read through Context7 on 23 December 2026). */
+  idempotencyKey?: string;
 };
 /** An email whose replies come back to an address of its own (an email of questions, A9). */
 export type SendTrackedEmailInput = SendEmailInput & { replyTo: string };
+
+/**
+ * Whether an email refused with a 409 had gone before: Resend gives it when a
+ * day's idempotency key was used already, with other words or a moment ago
+ * (its errors page, read 26 December 2026). For an email whose words may
+ * change between tries, that is a success.
+ */
+export function alreadySent(result: SendEmailResult): boolean {
+  return !result.ok && !result.skipped && result.error === "resend_409";
+}
 
 export type SendEmailResult =
   | { ok: true }
@@ -154,7 +166,11 @@ async function deliver(input: SendEmailInput & { replyTo?: string }): Promise<Se
   try {
     const res = await fetch(RESEND_ENDPOINT, {
       method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        ...(input.idempotencyKey ? { "Idempotency-Key": input.idempotencyKey } : {}),
+      },
       body: JSON.stringify({
         from,
         to: [input.to],

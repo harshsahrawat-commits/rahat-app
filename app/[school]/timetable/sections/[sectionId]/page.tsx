@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import MoveOn from "@/components/app/MoveOn";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { isUuid } from "@/lib/school/sessions";
 import { DEFAULT_TERMS } from "@/lib/terms";
@@ -25,7 +26,7 @@ export default async function HolderSectionWeekPage({ params }: { params: Promis
   const { school, sectionId } = await params;
   const place = await timetablePlace(school);
   if (!place) notFound();
-  if (place.kind === "admin") redirect(`/${place.actor.slug}/admin/timetable/sections/${encodeURIComponent(sectionId)}`);
+  if (place.kind === "admin") return <MoveOn href={`/${place.actor.slug}/admin/timetable/sections/${encodeURIComponent(sectionId)}`} />;
   if (place.kind !== "holder" || !isUuid(sectionId) || !place.sections.has(sectionId)) notFound();
   const section = await readSection(school, sectionId);
   if (!section) notFound();
