@@ -142,4 +142,5 @@ drop function public.session_end_moves_section_jobs();
 drop function public.session_change_ends_section_jobs();
 drop function public.responsibility_ends_with_session();
 drop function public.section_jobs_back(uuid, date);
+drop function public.section_job_own_last_day(uuid, date);
 drop table public.section_jobs_ended_by_session;

@@ -23,7 +23,9 @@ create table public.section_jobs_ended_by_session (
   assignment_id uuid primary key,
   school_id uuid not null references public.schools (id) on delete cascade,
   section_id uuid not null,
-  -- The last day the job had, null when it had none.
+  -- The last day the job had, null when it had none. One that only somebody's
+  -- last day at the school had given it is not the job's own: the day it had
+  -- before that is what stands here (section_job_own_last_day()).
   valid_to_before date,
   -- The last day the start gave it. While the job still has it, the job is the
   -- start's to give back; another day is someone's own, and stands.
@@ -39,6 +41,24 @@ create index section_jobs_ended_by_session_section_idx on public.section_jobs_en
 alter table public.section_jobs_ended_by_session enable row level security;
 comment on table public.section_jobs_ended_by_session is
   'What starting a later session changed on the jobs for an earlier session''s Sections (#1720), so that reopening that session gives them back. Read and written by section_jobs_back() and the two triggers of 20261225210000 alone; nobody signed in reaches it.';
+
+-- The last day a job has of its own: p_valid_to, or, where somebody's last day at
+-- the school is what gave it that day, the one it had before. A last day at the
+-- school is asked for afresh whenever a job is given back, so it is never
+-- written down as the job's.
+create or replace function public.section_job_own_last_day(p_assignment uuid, p_valid_to date)
+returns date
+language sql stable security definer set search_path = '' as $$
+  select case when l.id is null then p_valid_to else l.ended_from end
+    from (select 1) one
+    left join (public.staff_leaving_ends l join public.staff st on st.id = l.staff_id)
+      on l.kind = 'responsibility' and l.row_id = p_assignment and l.open and l.removed_row is null
+     -- The second while a last day is being moved: the job has the new one before it is written down.
+     and (l.ended_to = p_valid_to or st.left_on = p_valid_to);
+$$;
+revoke execute on function public.section_job_own_last_day(uuid, date) from public, anon, authenticated, service_role;
+comment on function public.section_job_own_last_day(uuid, date) is
+  'Internal: a job''s own last day, before anybody''s last day at the school shortened it (staff_leaving_ends). (#1720)';
 
 -- Its name sorts before responsibility_assignments_guard, so the guard (one
 -- Class teacher at a time) checks the days the job really has.
@@ -98,7 +118,7 @@ begin
   end if;
   new.valid_to := greatest(new.valid_from, v_ends);
   insert into public.section_jobs_ended_by_session as e (assignment_id, school_id, section_id, valid_to_before, ended_to)
-  values (new.id, new.school_id, new.section_id, v_before, new.valid_to)
+  values (new.id, new.school_id, new.section_id, public.section_job_own_last_day(new.id, v_before), new.valid_to)
   on conflict (assignment_id) do update
     set valid_to_before = excluded.valid_to_before, ended_to = excluded.ended_to, removed_row = null;
   return new;
@@ -138,8 +158,7 @@ begin
       select l.* into v_l from public.staff_leaving_ends l
        where l.kind = 'responsibility' and l.row_id = v_e.assignment_id
        order by l.open desc, l.changed_at desc limit 1;
-      -- Where the job ran before anyone's leaving, when that is what gave it its last day.
-      v_to := case when v_l.id is not null and v_l.ended_to = v_e.valid_to_before then v_l.ended_from else v_e.valid_to_before end;
+      v_to := v_e.valid_to_before;
       v_run := least(v_to, v_e.left_on);
       if v_e.removed_row is not null then
         if v_e.job is not null then
@@ -220,7 +239,7 @@ begin
     returning ra.id, ra.school_id, ra.section_id, ra.valid_to, to_jsonb(ra) as whole
   )
   insert into public.section_jobs_ended_by_session (assignment_id, school_id, section_id, valid_to_before, removed_row)
-  select g.id, g.school_id, g.section_id, g.valid_to, g.whole from gone g
+  select g.id, g.school_id, g.section_id, public.section_job_own_last_day(g.id, g.valid_to), g.whole from gone g
   on conflict (assignment_id) do update
     set valid_to_before = excluded.valid_to_before, ended_to = null, removed_row = excluded.removed_row;
   -- Every other one ends with that year: the trigger above sets the day.
@@ -251,19 +270,30 @@ declare
   v_run date;
 begin
   for v_e in
-    select e.assignment_id, ra.staff_id, ra.school_id, ra.valid_from, st.left_on,
+    select e.assignment_id, ra.staff_id, ra.school_id, ra.valid_from, st.left_on, l.id as leaving,
            greatest(ra.valid_from, least(e.valid_to_before, new.ends_on)) as day
       from public.section_jobs_ended_by_session e
       join public.sections sec on sec.id = e.section_id and sec.session_id = new.id
-      join public.responsibility_assignments ra on ra.id = e.assignment_id and ra.valid_to = e.ended_to
+      join public.responsibility_assignments ra on ra.id = e.assignment_id
       join public.staff st on st.id = ra.staff_id
+      -- Their last day at the school, before the year's own, cut the job shorter
+      -- after the start: the day it goes back to moves with the year.
+      left join public.staff_leaving_ends l
+        on l.kind = 'responsibility' and l.row_id = ra.id and l.open and l.removed_row is null
+       and l.ended_to = ra.valid_to and l.ended_from = e.ended_to
+     where ra.valid_to = e.ended_to or l.id is not null
      order by e.assignment_id
   loop
     update public.section_jobs_ended_by_session e set ended_to = v_e.day where e.assignment_id = v_e.assignment_id;
     -- Never past someone's last day at the school, which then is what ends it.
     v_run := greatest(v_e.valid_from, least(v_e.day, v_e.left_on));
     update public.responsibility_assignments ra set valid_to = v_run where ra.id = v_e.assignment_id;
-    if v_run < v_e.day then
+    if v_e.leaving is not null and v_run < v_e.day then
+      update public.staff_leaving_ends set ended_from = v_e.day, ended_to = v_run where id = v_e.leaving;
+    elsif v_e.leaving is not null then
+      -- The year now ends no later than they left, so the year is what ends the job.
+      delete from public.staff_leaving_ends where id = v_e.leaving;
+    elsif v_run < v_e.day then
       perform public.leaving_ended(v_e.school_id, v_e.staff_id, 'responsibility', v_e.assignment_id, v_e.day, v_run, v_e.left_on);
     end if;
   end loop;
