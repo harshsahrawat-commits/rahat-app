@@ -120,6 +120,21 @@ describe("a child's late fees on their card", () => {
     expect([...person.feeSoFar]).toEqual([[id(20), 30]]);
   });
 
+  it("a book given in spite of a late fee says who allowed it: Mrs Joshi (Librarian), or the email of someone with no name saved, read from this school's open loans", async () => {
+    const actor = reader({
+      "rpc.library_borrower": { data: [{ at_school: true, loan_days: 14, books_at_once: 2, times_late: 1 }] },
+      "rpc.library_child_books": { data: [] },
+      "rpc.library_child_late_fees": { data: [] },
+      "library_loans.select": { data: [{ id: id(20), allowed_by: id(9) }, { id: id(21), allowed_by: id(8) }, { id: id(22), allowed_by: id(7) }] },
+      "staff.select": { data: [{ user_id: id(9), full_name: "Mrs Joshi", email: "joshi@sunrise.test" }, { user_id: id(7), full_name: null, email: "office@sunrise.test" }] },
+    });
+    const person = (await readPerson(actor as never, { kind: "child", id: id(4) }, "2027-01-10"))!;
+    expect([...person.allowedBy]).toEqual([[id(20), "Mrs Joshi"], [id(22), "office@sunrise.test"]]);
+    for (const table of ["library_loans", "staff"]) {
+      expect(actor.supabase.callsFor(table).filter((c) => c.method === "eq")).toContainEqual(expect.objectContaining({ args: ["school_id", expect.any(String)] }));
+    }
+  });
+
   it("asks for no late fee of Mrs Sharma (teacher): staff owe none", async () => {
     const { actor, person } = card("staff");
     expect((await person)!.lateFees).toEqual([]);

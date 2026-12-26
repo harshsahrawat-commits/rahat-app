@@ -81,7 +81,9 @@ async function copyNumbered(actor: StaffActor, number: string): Promise<{ ok: tr
  * Gives a book to the person whose page is open. The book is named by the copy
  * picked, by its number, or by its title: a title the library has on its shelf
  * is asked about once (which copy is it?), and any other title is added to the
- * library as it is given.
+ * library as it is given. A child with a book out and a late fee to pay is
+ * refused; Allow, a button of its own on the page that opens, sends the same
+ * book again with `allow`, and the loan keeps who allowed it.
  */
 export async function giveBook(slug: string, form: FormData): Promise<string> {
   return saved(slug, form, async (actor) => {
@@ -101,6 +103,7 @@ export async function giveBook(slug: string, form: FormData): Promise<string> {
       p_staff: person.kind === "staff" ? person.id : null,
       p_due: due,
       ...(on ? { p_on: on } : {}),
+      ...(text(form, "allow") === "1" ? { p_allow: true } : {}),
     };
 
     const fresh = !number && text(form, "fresh") === "1";
@@ -125,7 +128,12 @@ export async function giveBook(slug: string, form: FormData): Promise<string> {
       : fresh
         ? await actor.supabase.rpc("library_give_new_copy", { p_school: actor.schoolId, p_title: title, p_author: author || null, ...to })
         : await actor.supabase.rpc("library_give_by_title", { p_school: actor.schoolId, p_title: title, p_author: author || null, p_accession_no: number || null, ...to });
-    if (error) return { ...refused(error, "giving a book"), back };
+    if (error) {
+      const no = refused(error, "giving a book");
+      // Allow gives the very copy that was picked, so the question which one it is is not asked again.
+      const picked: Record<string, string> = no.error !== "late_fee" ? {} : text(form, "copy") && copy ? { copy } : fresh ? { fresh: "1" } : {};
+      return { ...no, back: { ...back, ...picked } };
+    }
     const loan = data?.[0]?.loan_id;
     return loan ? { ok: true, done: "given", at: { loan } } : no("try_again");
   });

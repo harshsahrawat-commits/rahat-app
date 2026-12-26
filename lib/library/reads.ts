@@ -264,6 +264,8 @@ export type Person = {
   feeSoFar: Map<string, number>;
   /** A child's late fees still to be paid, the newest first. */
   lateFees: OwedFee[];
+  /** Who allowed each book they have that was given in spite of a late fee, by its loan. */
+  allowedBy: Map<string, string>;
 };
 
 export type OwedFee = {
@@ -281,13 +283,28 @@ export type OwedFee = {
   inFees: boolean;
 };
 
-/** What one child owes the library in late fees, and what the late books they have now come to. */
-async function readChildFees(actor: Reader, student: string): Promise<Pick<Person, "feeSoFar" | "lateFees">> {
-  const [books, fees] = await Promise.all([
+/** Who allowed each book a child has that was given in spite of a late fee. */
+async function readAllowedBy(actor: Reader, student: string): Promise<Map<string, string>> {
+  const loans =
+    readData(
+      await actor.supabase.from("library_loans").select("id, allowed_by").eq("school_id", actor.schoolId).eq("student_id", student).is("ended_on", null).not("allowed_by", "is", null),
+    ) ?? [];
+  const by = [...new Set(loans.flatMap((l) => l.allowed_by ?? []))];
+  if (by.length === 0) return new Map();
+  const staff = readData(await actor.supabase.from("staff").select("user_id, full_name, email").eq("school_id", actor.schoolId).in("user_id", by)) ?? [];
+  const names = new Map(staff.map((p) => [p.user_id, p.full_name || p.email]));
+  return new Map(loans.flatMap((l) => (names.get(l.allowed_by) ? [[l.id, names.get(l.allowed_by)!] as const] : [])));
+}
+
+/** What one child owes the library in late fees, what the late books they have now come to, and who allowed a book in spite of them. */
+async function readChildFees(actor: Reader, student: string): Promise<Pick<Person, "feeSoFar" | "lateFees" | "allowedBy">> {
+  const [allowedBy, books, fees] = await Promise.all([
+    readAllowedBy(actor, student),
     actor.supabase.rpc("library_child_books", { p_school: actor.schoolId, p_student: student }),
     actor.supabase.rpc("library_child_late_fees", { p_school: actor.schoolId, p_student: student }),
   ]);
   return {
+    allowedBy,
     feeSoFar: new Map((readData(books) ?? []).flatMap((b) => (Number(b.late_fee_so_far) > 0 ? [[b.loan_id, Number(b.late_fee_so_far)] as const] : []))),
     lateFees: (readData(fees) ?? [])
       .filter((f) => f.standing === "owed" || f.standing === "waiting")
@@ -315,7 +332,7 @@ export async function readPerson(actor: StaffActor, who: Who, today: string): Pr
   )?.[0];
   if (!row) return null;
   let borrower: Borrower | null = null;
-  const fees = who.kind === "child" ? await readChildFees(actor, who.id) : { feeSoFar: new Map<string, number>(), lateFees: [] };
+  const fees = who.kind === "child" ? await readChildFees(actor, who.id) : { feeSoFar: new Map<string, number>(), lateFees: [], allowedBy: new Map<string, string>() };
   if (who.kind === "child") {
     const c = (await readChildrenByIds(actor, [who.id], today)).get(who.id);
     if (c) borrower = { kind: "child", id: c.id, name: c.name, admissionNo: c.admissionNo, place: c.place };

@@ -1,7 +1,7 @@
 /**
  * The words of the Library pages (docs/library.md), and which of them each
  * refusal of the database becomes. The hints are the ones the functions of
- * 20261223210000 and 20261224220000 raise.
+ * 20261223210000, 20261224220000 and 20261227070000 raise.
  */
 
 import { formatDate } from "@/lib/dates";
@@ -22,6 +22,7 @@ export const LIBRARY_ERRORS = {
   returned_day: "Choose a day from the day the book was given up to today.",
   nothing_typed: "Type the book's number or its title.",
   limit: "This person already has as many books as the library allows.",
+  late_fee: "This child has a book out and a late fee to pay, so the book was not given. Allow gives it anyway.",
   reference: "This is a reference copy: it stays in the library.",
   copy_out: "This copy is already with someone. Return it first.",
   copy_gone: "This copy is marked lost or withdrawn, so it can't be given.",
@@ -42,6 +43,7 @@ const BY_HINT: Readonly<Record<string, LibraryError>> = {
   library_not_yours: "not_yours",
   library_no_rules: "no_rules",
   library_limit: "limit",
+  library_late_fee: "late_fee",
   library_reference: "reference",
   library_copy_out: "copy_out",
   library_copy_gone: "copy_gone",
@@ -137,6 +139,11 @@ lateBooks: (now: number, before: number) =>
   dueHint: (days: number | null) => (days === null ? "The library has no number of days yet, so choose the day." : `The library's own ${days} day${s(days)}, or another day.`),
   on: "Given on",
   give: "Give",
+  needsWord: "This child has a book out and a late fee to pay, so another book needs your word: after Give, press Allow.",
+  allow: "Allow",
+  allowFor: (book: string, name: string) => `Allow ${book} for ${name}`,
+  allowNote: (book: string) => `Give ${book} in spite of the late fee. Your name is kept with it.`,
+  allowedBy: (name: string) => `Allowed by ${name}`,
   which: "The library has this title. Which copy is it?",
   whichMore: (shown: number) => `Only ${shown} copies are shown. If yours is not here, type its number above.`,
   newCopy: "New copy",

@@ -9709,6 +9709,7 @@ export type Database = {
       }
       library_loans: {
         Row: {
+          allowed_by: string | null
           copy_id: string
           created_at: string
           days_kept_late: number
@@ -9735,6 +9736,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          allowed_by?: string | null
           copy_id: string
           created_at?: string
           days_kept_late?: number
@@ -9760,6 +9762,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          allowed_by?: string | null
           copy_id?: string
           created_at?: string
           days_kept_late?: number
@@ -19031,6 +19034,7 @@ export type Database = {
       library_give_by_title: {
         Args: {
           p_accession_no: string | null
+          p_allow?: boolean
           p_author: string | null
           p_due?: string
           p_on?: string
@@ -19046,6 +19050,7 @@ export type Database = {
       }
       library_give_new_copy: {
         Args: {
+          p_allow?: boolean
           p_author: string | null
           p_due?: string
           p_on?: string
@@ -19061,6 +19066,7 @@ export type Database = {
       }
       library_issue: {
         Args: {
+          p_allow?: boolean
           p_copy: string
           p_due?: string
           p_on?: string
@@ -19077,6 +19083,7 @@ export type Database = {
         Returns: number
       }
       library_late_fee_paid: { Args: { p_fee: string }; Returns: undefined }
+      library_late_fee_unpaid: { Args: { s: string; stu: string }; Returns: boolean }
       library_late_fees_of: {
         Args: { s: string; stu: string }
         Returns: {

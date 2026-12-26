@@ -30,18 +30,32 @@ describe("the Library page", () => {
 
   it("check 1: the person comes first: Give stands only on the page of the child or member of staff whose books and late books it shows", () => {
     const card = page.slice(page.indexOf("function personCard"), page.indexOf("function copyCard"));
-    expect(page.match(/action=\{giveBook/g)).toHaveLength(1);
-    expect(card).toMatch(/action=\{giveBook/);
+    // Give, and Allow for a child with a book out and a late fee (the owner, 26 December 2026).
+    expect(page.match(/action=\{giveBook/g)).toHaveLength(2);
+    expect(card.match(/action=\{giveBook/g)).toHaveLength(2);
     expect(card.indexOf("W.has(")).toBeLessThan(card.indexOf("action={giveBook"));
     expect(card.indexOf("W.lateBooks(")).toBeLessThan(card.indexOf("action={giveBook"));
     expect(card.indexOf("<PersonBook")).toBeLessThan(card.indexOf("action={giveBook"));
   });
 
-  it("the child's card says what they owe in late fees before Give, and a book is never refused for it", () => {
+  // The owner, 26 December 2026: such a child gets no other book, except when the teacher makes an exception.
+  it("the child's card says what they owe in late fees before Give, and that a child with a book out and a late fee needs the librarian's word", () => {
     const card = page.slice(page.indexOf("function personCard"), page.indexOf("function copyCard"));
     expect(card.indexOf("W.owes(")).toBeGreaterThan(-1);
     expect(card.indexOf("<OwedLateFee")).toBeLessThan(card.indexOf("action={giveBook"));
     expect(card).toMatch(/\{!person\.atSchool \|\| full \? \(/);
+    expect(card).toMatch(/const word = needsAllow\(/);
+    expect(card.indexOf("W.needsWord")).toBeGreaterThan(-1);
+    expect(card.indexOf("W.needsWord")).toBeLessThan(card.indexOf("<GiveDays"));
+  });
+
+  it("Allow stands only after Give was refused for the late fee, in a form of its own that holds the refused book and nothing to type, so a scanner's Enter never presses it", () => {
+    const forms = page.match(/<SaveForm action=\{giveBook[\s\S]*?<\/SaveForm>/g)!;
+    expect(forms.filter((f) => /name="allow"/.test(f))).toHaveLength(1);
+    const allow = forms.find((f) => /name="allow"/.test(f))!;
+    expect(allow).not.toMatch(/<TextField|<GiveDays/);
+    expect(allow).toMatch(/\{W\.allow\}/);
+    expect(page).toMatch(/const refused = word && ask\("error"\) === "late_fee"/);
   });
 
   it("Owes adds up what is left of each late fee, and what a late book comes to so far stands on that very book", () => {
@@ -64,7 +78,7 @@ describe("the Library page", () => {
   });
 
   it("Enter after a scanned number presses Give itself, never a copy in the list below it", () => {
-    const give = page.match(/<SaveForm action=\{giveBook[\s\S]*?<\/SaveForm>/)![0];
+    const give = page.match(/<SaveForm action=\{giveBook[\s\S]*?<\/SaveForm>/g)!.find((f) => !/name="allow"/.test(f))!;
     expect(give.match(/<Button type="submit"[^>]*>/)![0]).not.toMatch(/name=/);
     expect(give).toMatch(/<GiveDays /);
   });

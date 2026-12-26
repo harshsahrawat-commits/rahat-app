@@ -29,7 +29,7 @@ import {
   type Loan,
   type OwedFee,
 } from "@/lib/library/reads";
-import { atLimit } from "@/lib/library/may-give";
+import { atLimit, needsAllow } from "@/lib/library/may-give";
 import { LIBRARY_WORDS as W, libraryDone, libraryError } from "@/lib/library/words";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { isUuid } from "@/lib/school/sessions";
@@ -42,7 +42,8 @@ import { GiveDays } from "./GiveDays";
 // first and sees the books they have, how many were ever late and the late fees
 // they owe (part 3), each waived with a reason or marked paid here, then gives
 // them a book by its number or its title, with the day it is wanted back (the
-// owner, 22 December 2026). The same Find box finds a book and who has it, and
+// owner, 22 December 2026). A child with a book out and a late fee to pay gets
+// another only after Give was refused and Allow is pressed (part 5). The same Find box finds a book and who has it, and
 // beside it are the books that are out, the late ones first. What is open lives
 // in the address (?find=, ?person=, ?copy=, ?list=), so Back shows the same
 // thing. Only for whoever keeps the library, and the admin (libraryForPage());
@@ -106,7 +107,7 @@ function DueDay({ loan }: { loan: Loan }) {
 }
 
 /** One book on the person's card: Return in one press; a new day, an earlier return or a lost book one step further. */
-function PersonBook({ school, loan, keep, today, days, feeSoFar, href }: { school: string; loan: Loan; keep: Keep; today: string; days: number | null; feeSoFar: number | undefined; href: string }) {
+function PersonBook({ school, loan, keep, today, days, feeSoFar, allowedBy, href }: { school: string; loan: Loan; keep: Keep; today: string; days: number | null; feeSoFar: number | undefined; allowedBy: string | undefined; href: string }) {
   const next = days === null ? "" : addDays(today, days);
   return (
     <li className="py-4">
@@ -116,7 +117,7 @@ function PersonBook({ school, loan, keep, today, days, feeSoFar, href }: { schoo
             {loan.title}
           </a>
           <span className="block text-[15px] tabular-nums text-muted">
-            {[loan.number ?? W.noNumber, `${W.given} ${formatDate(loan.givenOn)}`, loan.renewals > 0 ? W.renewed(loan.renewals) : null].filter(Boolean).join(" · ")}
+            {[loan.number ?? W.noNumber, `${W.given} ${formatDate(loan.givenOn)}`, loan.renewals > 0 ? W.renewed(loan.renewals) : null, allowedBy ? W.allowedBy(allowedBy) : null].filter(Boolean).join(" · ")}
           </span>
         </div>
         <div className="text-[16px] text-text">
@@ -269,6 +270,9 @@ export default async function LibraryPage({
   else if (!error && settledFee?.settled && settledFee.settled === doneWord) done = W.done[settledFee.settled](settledFee.title);
 
   const typed = { number: ask("number", 60), title: ask("title"), author: ask("author") };
+  const givenDays = { due: isDay(ask("due")) ? ask("due") : "", on: isDay(ask("on")) && ask("on") <= today ? ask("on") : "" };
+  // The copy picked from the list, read again: the book Allow names is the one it gives.
+  const refusedCopy = person && ask("error") === "late_fee" && isUuid(ask("copy")) ? await readCopy(actor, ask("copy").toLowerCase()) : null;
   const sameTitle = person && ask("error") === "which" ? await copiesToGive(actor, typed.title) : { copies: [], more: false };
   const which = sameTitleAsked(sameTitle.copies, typed.author);
 
@@ -289,6 +293,9 @@ export default async function LibraryPage({
     const lateNow = theirs.filter((l) => l.daysLate > 0).length;
     const owes = person.lateFees.reduce((paise, f) => paise + Math.round(f.owed * 100), 0) / 100;
     const full = atLimit(theirs.length, person.limit);
+    const word = needsAllow(theirs.length, person.feeSoFar.size, person.lateFees);
+    const refused = word && ask("error") === "late_fee";
+    const book = refusedCopy?.title || typed.title || typed.number;
     return (
       <section aria-label={name} className={CARD}>
         <h2 className="text-[22px] font-semibold leading-snug text-text">{name}</h2>
@@ -307,7 +314,7 @@ export default async function LibraryPage({
         {theirs.length > 0 ? (
           <ul aria-label={W.booksOf(name)} className="mt-3 divide-y divide-border border-t border-border">
             {theirs.map((l) => (
-              <PersonBook key={l.id} school={school} loan={l} keep={keep} today={today} days={person.days} feeSoFar={person.feeSoFar.get(l.id)} href={to({ copy: l.copyId })} />
+              <PersonBook key={l.id} school={school} loan={l} keep={keep} today={today} days={person.days} feeSoFar={person.feeSoFar.get(l.id)} allowedBy={person.allowedBy.get(l.id)} href={to({ copy: l.copyId })} />
             ))}
           </ul>
         ) : null}
@@ -323,17 +330,32 @@ export default async function LibraryPage({
             </ul>
           </div>
         ) : null}
+        {refused && book && person.atSchool && !full ? (
+          // A form of its own with nothing to type, so Enter after a scanned number never allows anything.
+          <SaveForm action={giveBook.bind(null, school)} className="mt-4 flex flex-wrap items-center gap-4 border-t border-border pt-5">
+            <Kept {...keep} />
+            {Object.entries({ ...typed, due: givenDays.due, on: givenDays.on, copy: refusedCopy?.id ?? "", fresh: ask("fresh") === "1" ? "1" : "" }).map(([name, value]) =>
+              value ? <input key={name} type="hidden" name={name} value={value} /> : null,
+            )}
+            <input type="hidden" name="allow" value="1" />
+            <p className="text-[16px] text-text">{W.allowNote(book)}</p>
+            <Button type="submit" aria-label={W.allowFor(book, name)}>
+              {W.allow}
+            </Button>
+          </SaveForm>
+        ) : null}
         {!person.atSchool || full ? (
           <p className="mt-4 border-t border-border pt-4 text-[16px] text-text">{!person.atSchool ? W.notHere : person.limit === 0 ? W.noneAllowed : W.full}</p>
         ) : (
           <SaveForm action={giveBook.bind(null, school)} className="mt-4 border-t border-border pt-5">
             <Kept {...keep} />
             <h3 className="text-[18px] font-semibold text-text">{W.giveTitle}</h3>
+            {word && !refused ? <p className="mt-1 text-[16px] text-text">{W.needsWord}</p> : null}
             <div className="mt-4 grid items-end gap-x-6 gap-y-5 sm:grid-cols-2">
               <TextField id="number" name="number" label={W.number} hint={W.numberHint} defaultValue={typed.number} autoFocus={done === null} autoComplete="off" maxLength={30} frameClassName="sm:col-span-2" />
               <TextField id="title" name="title" label={W.bookTitle} hint={W.bookTitleHint} defaultValue={typed.title} autoComplete="off" maxLength={200} />
               <TextField id="author" name="author" label={W.author} defaultValue={typed.author} autoComplete="off" maxLength={200} />
-              <GiveDays today={today} days={person.days} due={isDay(ask("due")) ? ask("due") : ""} on={isDay(ask("on")) && ask("on") <= today ? ask("on") : ""} />
+              <GiveDays today={today} days={person.days} due={givenDays.due} on={givenDays.on} />
             </div>
             {lateFee && person.who.kind === "child" ? <p className="mt-4 text-[15px] text-muted">{W.feeIfLate(lateFee)}</p> : null}
             <Button type="submit" className="mt-5">

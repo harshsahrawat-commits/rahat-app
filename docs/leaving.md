@@ -656,6 +656,7 @@ A family's "90 days" in the rows below are the school's own number of days after
 | library_loans | student_id | child | kept | A library book he still has stays open on the Library's list after his last day, with that day beside it; nothing is due later than it (`library_loans_out()`, 20261223210000), and it can still be returned or marked lost. | `docs/library.md` |
 | library_loans | staff_id | staff | kept | The same for a library book she still has. | `docs/library.md` |
 | library_loans | issued_by | account | kept | A record of who gave the book. |  |
+| library_loans | allowed_by | account | kept | A record of who allowed the book in spite of a late fee (20261227070000). |  |
 | library_loans | ended_by | account | kept | A record of who took the book back or marked it lost. |  |
 | marks | student_id | child | kept | His marks are kept. A test held after his last day with a mark for him refuses the leaving. | `withdraw_student()` |
 | medical_visits | student_id | child | kept | His visits to the medical room are kept with his record; none is written after his last day (`staff_may_add_medical_visit()`), and his family reads them for its 90 days. | 20261223200000 |
