@@ -36,7 +36,7 @@ import { notFound } from "next/navigation";
 import { readCertificateRequests } from "@/lib/documents/certificate-request-reads";
 import { issueNoteFor, officeActsOn } from "@/lib/documents/certificate-requests";
 import { ISSUE_KINDS } from "@/lib/documents/issue";
-import { readCorrecting, readIssuesOf, readIssueStart } from "@/lib/documents/issued";
+import { readCorrecting, readIssuesOf, readIssueStart, readStandingRelievingLetter } from "@/lib/documents/issued";
 import { isSchoolDocumentKind } from "@/lib/documents/school-documents";
 import { readDocumentLook } from "@/lib/documents/look-read";
 import { currentStaff, listVersions, readDocument, readOriginalUpload, readSlidesTemplateId } from "@/lib/documents/reads";
@@ -90,9 +90,13 @@ export default async function WorkspaceDocumentPage({
   const [request, correcting] = await Promise.all([
     isDocument && !view.deletedAt && !view.isTemplate ? readRequestState(actor.supabase, { ...where, isOwner }) : Promise.resolve(NO_REQUEST),
     // The copy "Correct it" names, while it can still be replaced; otherwise the page opens as it would.
+    // A relieving letter with none named offers the letter that stands about its person, wherever that
+    // was issued from: only one can stand, so a second letter is its correction (audit F-062).
     isDocument && !view.deletedAt && typeof correct === "string" && isUuid(correct)
       ? readCorrecting(actor.supabase, { schoolId: actor.schoolId, issueId: correct.toLowerCase() })
-      : Promise.resolve(null),
+      : isDocument && !view.deletedAt && !view.isTemplate && view.staffId
+        ? readStandingRelievingLetter(actor.supabase, { schoolId: actor.schoolId, staffId: view.staffId, documentId: view.id })
+        : Promise.resolve(null),
   ]);
   // The school's current staff: whom the owner shares with, and whom the issuer asks to sign. And for
   // a presentation, which deck is the school's slide template (the slides plan, pull request 7).

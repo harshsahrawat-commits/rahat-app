@@ -2,7 +2,8 @@
  * The words for a member of staff's last day on their page in School set-up
  * (docs/recheck.md, "A person's last day"; #921): what still stands on them after
  * it, each with who takes it on (staff_leaving_stands(), migration
- * 20261123120000), and, when the admin moves the day later or clears it,
+ * 20261123120000; a bus left without its driver or marshal,
+ * bus_jobs_left_by(), 20261223120000), and, when the admin moves the day later or clears it,
  * what came back (staff_left_back(), the same migration).
  *
  * Each thing moves on by itself the day after their last day, by the rules
@@ -12,7 +13,9 @@
  * Pure: no Supabase, no React.
  */
 
+import type { CrewJob } from "@/lib/transport/form";
 import { dayInWords, dayWithWeekday } from "./dates";
+import type { StudentGroupKind } from "./student-groups";
 
 /** One thing that stands on a person after their last day, with names already read. */
 export type StandItem =
@@ -26,6 +29,10 @@ export type StandItem =
   /** A class she teaches: handed over with Apply (to `handedTo`, from `from`), or not, when it needs a substitute arranged by `takers`. */
   | { kind: "lesson"; lesson: string; handedTo: string | null; from: string | null; takers: readonly string[] }
   | { kind: "classTeacher"; section: string; takers: readonly string[] }
+  /** A house, a club or a team in her charge; `takers` are in charge of it the day after (migration 20261223190000). */
+  | { kind: "studentGroup"; name: string; of: StudentGroupKind; takers: readonly string[] }
+  /** The bus they drive, or are the marshal of: from `from` to `to` (open when null) it has nobody, and then `after`, if anyone. */
+  | { kind: "bus"; bus: string; job: CrewJob; from: string; to: string | null; after: string | null }
   | { kind: "signature"; title: string; takers: readonly string[] }
   /** A notice of hers still collecting answers after the day; `takers` hold it besides the admin. */
   | { kind: "notice"; title: string; due: string; takers: readonly string[] }
@@ -41,6 +48,8 @@ export const STAND_ORDER: readonly StandItem["kind"][] = [
   "handling",
   "lesson",
   "classTeacher",
+  "studentGroup",
+  "bus",
   "job",
   "head",
   "signature",
@@ -173,6 +182,21 @@ export function standLine(item: StandItem): { what: string; then: string } {
             ? `${andNames(item.takers)} ${item.takers.length === 1 ? "is" : "are"} ${item.section}'s Class teacher after them.`
             : `${item.section} has no Class teacher after their last day: choose one, or hand it over with the plan for their notice period.`,
       };
+    case "studentGroup":
+      return {
+        what: `${item.name}, a ${item.of} they are in charge of`,
+        then:
+          item.takers.length > 0
+            ? `${andNames(item.takers)} ${item.takers.length === 1 ? "is" : "are"} in charge of it after them.`
+            : "Nobody is in charge of it after their last day: add someone in Clubs, houses and teams, in School set-up.",
+      };
+    case "bus": {
+      const days = item.to === null ? `from ${dayOfWeek(item.from)}` : item.to === item.from ? `on ${dayOfWeek(item.from)}` : `from ${dayOfWeek(item.from)} to ${dayOfWeek(item.to)}`;
+      return {
+        what: `${item.job === "driver" ? "Driver" : "Marshal"} of ${item.bus}`,
+        then: `${item.bus} has no ${item.job} ${days}: choose one on the bus's page, under Transport.${item.after ? ` After that ${item.after} is its ${item.job}.` : ""}`,
+      };
+    }
     case "signature":
       return {
         what: `“${item.title}”, waiting for their signature`,
@@ -207,7 +231,7 @@ export function standLine(item: StandItem): { what: string; then: string } {
 export type ChildStandItem =
   | { kind: "group"; group: string }
   /** A house, a club or a team (student_group_members, 20261223080000). */
-  | { kind: "studentGroup"; name: string; of: "house" | "club" | "team" }
+  | { kind: "studentGroup"; name: string; of: StudentGroupKind }
   /** A test the person may not open comes with no name or day (assessments_read). */
   | { kind: "test"; title: string | null; group: string; on: string | null }
   | { kind: "notice"; title: string; due: string }

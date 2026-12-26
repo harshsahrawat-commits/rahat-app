@@ -45,7 +45,7 @@ import { WORKING_FILES_WORDS, type WorkingFilesView } from "@/lib/leaving/workin
 import LeavingStands from "./LeavingStands";
 import { staffListAfterRemoval } from "../left";
 
-export type AbilityView = { id: string; what: string; given: boolean; where: string; from: string; to: string | null };
+export type AbilityView = { id: string; what: string; given: boolean; where: string; from: string; to: string | null; /** Why it does nothing today, when their place in the Office outweighs it. */ note?: string };
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
 const SECTION = "min-w-0 border-t border-border pt-8";
@@ -725,7 +725,11 @@ function AbilitiesPart({
           {current.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-5">
               <p className="text-[15px] text-text">
-                {line(a)} <span className="text-muted">· {since(copy.person, a)}</span>
+                {line(a)}{" "}
+                <span className="text-muted">
+                  · {since(copy.person, a)}
+                  {a.note ? `, ${a.note}` : null}
+                </span>
               </p>
               <EndOnForm
                 label={copy.person.endsOn}

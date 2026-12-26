@@ -1,23 +1,19 @@
 ---
-purpose: Homework as built so far, which is its database part. A teacher sets a class homework with the day it is due and up to five worksheets or photos, and the class's families read it. Once it is due the teacher can mark who did not do it. The tables and functions, who sets, changes, deletes, marks and reads what, how long it shows, and what is still to come
-read_when: Changing the homework, homework_files or homework_not_done tables, set_homework(), change_homework(), delete_homework(), mark_homework_not_done(), homework_class(), groups_i_set_homework(), parent_child_homework(), child_homework(), homework_file(), or who sets or reads homework
+purpose: Homework as built. A teacher sets a class homework with the day it is due and up to five worksheets or photos, and every family of the class has one notification for it and reads it on their child's page. The tables and functions, who sets, changes, deletes, marks and reads what, how long it shows, the screens, and what is not built
+read_when: Changing the homework, homework_files or homework_not_done tables, set_homework(), change_homework(), delete_homework(), mark_homework_not_done(), homework_class(), groups_i_set_homework(), parent_child_homework(), child_homework(), homework_file(), who sets or reads homework, a homework notification or Clear all, the Homework page or its side-menu row, the Homework part of a child's page or of Your Class, or the homework endpoints
 kind: living
-verified: 2026-12-26 at 5bc8373
+verified: 2026-12-26 at 3e808bc
 ---
 # Homework
 
 On Monday Mrs Rao (teacher; teaches Hindi in 4-A and 4-B) sets "Write page 12
-again" for both classes, due on Thursday, with a photo of the page. Aarav's
-mother reads it on Aarav's page, under Homework, and opens the photo. On
-Thursday Mrs Rao taps "Not done" beside Dev (4-A), and only Dev's family reads
-that. A child has no sign-in of his own, so his family reads it for him.
-
-**This is the database part; the screens follow it** ([What is still to
-come](#what-is-still-to-come)).
+again" for both classes, due on Thursday. Aarav's mother has a notification that
+evening and reads it on Aarav's page, under Homework. A child has no sign-in of
+his own, so his family reads it for him.
 
 **Paper and Rahat go together** (the owner, 22 December 2026): the teacher
-still hands the sheet over in class, and also adds it here, so the family has
-it even if the child loses the paper.
+still tells the class and hands any sheet over in person, and the family reads
+the homework here too, even if the child loses the paper.
 
 The owner asked for it on 22 December 2026 ("build transport and homework
 now"; trips come later). "Class" on these screens is the word a teacher uses
@@ -26,20 +22,21 @@ and "French, 7-A and 7-B" are each one.
 
 ## The rules
 
-The database holds every one of them (`20261223110000_homework.sql`).
+The database holds every one of them (`20261223110000_homework.sql`); the
+screens say the same thing earlier and in words.
 
 | Rule | Where |
 |---|---|
 | **Who sets it:** the class's own teachers today, and whoever takes one of its lessons today as the substitute. Not the principal, and not the admin unless they teach the class. | `groups_i_set_homework()` |
 | **Each class gets its own copy.** One press sets it for up to 20 classes, for all of them or none; a day can then be moved for 4-B alone. A repeated press sets it once (`request_key`). | `set_homework()` |
-| **The words** are 1 to 2,000 characters; spaces and blank lines alone are none. | `homework_body_check` |
-| **The due day** is a school day after today, inside the class's year, that the school's calendar has open for that Class. A changed piece may keep the day it has. | `homework_due_day_open()` |
+| **The words** are 1 to 2,000 characters; spaces and blank lines alone are none. | `homework_body_check`, `lib/homework/rules.ts` |
+| **The due day** is a school day after today, inside the class's year, that the school's calendar has open for that Class. A changed piece may keep the day it has. The form starts with the first such day for the classes ticked. | `homework_due_day_open()`; the screen's copy is `lib/homework/due-days.ts` |
 | **A class with no children on the due day** is refused, since no family would read it: also a class the admin closed today, whose children are in it until tonight. A piece's day can't move past them either. | `homework_has_children()` |
 | **Who changes or deletes it:** any teacher of the class today, its substitute today, and the admin. So homework stays with the class when a teacher leaves, and the next teacher takes it over. | `homework_to_change()` |
-| **A change is marked,** and families read the new words at once. The worksheets stay as they are unless the change names a new list of them; an empty list takes them all off. | `change_homework()` |
-| **Delete** takes the piece off every page. Its row stays, read by nobody signed in. | `delete_homework()` |
+| **A change is marked** ("Changed on 5 January"), and families read the new words at once. The worksheets stay as they are unless the change names a new list of them; an empty list takes them all off. A piece somebody changed since the page opened is refused, so a corrected page number does not take back a new day a colleague gave it, unless the piece says already what is sent (a Save whose answer was lost). The look comes just before the change, not with it, so two saves in the same moment can still pass each other (#1860). | `change_homework()`, `changed_at`; the refusal is `changeHomework()`'s (`app/actions/homework.ts`) |
+| **Delete asks first,** then takes the piece off every page. Its row stays, read by nobody signed in. | `delete_homework()` |
 | **"Not done"** is the teacher's own tap beside a child, from the due day on, by whoever could change the piece. Rahat never marks a child by itself. A second tap takes it back. Moving the due day to a later one takes every mark off, since the homework is no longer due. | `mark_homework_not_done()` |
-| **Worksheets and photos:** up to five, each a PDF, JPEG or PNG of up to 10 MB, uploaded by the person who puts it on, so never a document Rahat printed. | `homework_keep_files()` |
+| **Worksheets and photos:** up to five, each a PDF, JPEG or PNG of up to 10 MB, uploaded by the person who puts it on, so never a document Rahat printed. | `homework_keep_files()`, `lib/documents/signing/family-file-rules.ts` |
 
 ## Who reads it
 
@@ -47,18 +44,55 @@ The database holds every one of them (`20261223110000_homework.sql`).
 |---|---|
 | The child's confirmed family | What was set for the classes the child is in, never a neighbour class's. A child who joined on Wednesday sees what is due from then on, not what was due before; one who left keeps what was due up to the last day (`homework_for_child()`, through `parent_child_homework()`). |
 | The class's teachers, and its substitute today | Every piece of the class. |
-| The Class teacher, the head of the subject, the examination in-charge, the principal, the office and the admin | The same classes whose published marks they see (`groups_i_see_published()`), one child at a time and only a child whose marks they see: in a class drawn from 4-A and 4-B, 4-A's Class teacher reads nothing of a 4-B child (`child_homework()`). |
+| The Class teacher, the head of the subject, the examination in-charge, the principal, the office and the admin | The same classes whose published marks they see (`groups_i_see_published()`), on a child's page and, for the Class teacher, in Your Class. On a child's page only a child whose marks they see: in a class drawn from 4-A and 4-B, 4-A's Class teacher reads nothing of a 4-B child (`child_homework()`). |
 
 **A "Not done" mark** is read by that child's own family and by the staff who
 read the child's homework, never by another family. The teacher reads the
 whole class beside the piece, each child with the roll number they had on the
 day it was due, also after a move to another Section (`homework_class()`).
 
-A child's homework goes back 30 days from today, or from the last day of a
-child who has left.
-
 There is no list of homework teacher by teacher for the principal or the
-admin: Rahat never watches a teacher's work item by item.
+admin: Rahat never watches a teacher's work item by item. They meet homework on
+a child's own page.
+
+A list shows what is due today and later first, the soonest day at the top,
+then "Past", folded, for 30 days (`HOMEWORK_PAST_DAYS`). `lib/homework/by-day.ts`
+orders it and `components/homework/HomeworkList.tsx` draws it, the same
+everywhere.
+
+## The notifications
+
+A family has one notification for each piece of homework, for each child (the
+owner, 22 December 2026), in the bell and under "Waiting for you"
+(`lib/waiting/homework-items.ts`). It names the subject, the child and the due
+day, and opens the child's page at Homework.
+
+- **It is cleared, never answered.** The button says "Clear", and nothing asks
+  the family to say they have read it. "Clear all" clears every one at once
+  (`lib/waiting/clear-all.ts`), and with them a notice that has no deadline and
+  asks for no reply. It leaves out whatever needs an answer, any absence the
+  family may still explain, and news that may still need putting right: a
+  payment the school didn't receive and, for staff, a child on leave marked
+  absent today and a leave corrected after its month was paid. Clearing takes
+  the notification away and nothing else: the homework stays on the child's
+  page, and the notice on Notices.
+- **It goes by itself** once the due day is over or the piece is deleted.
+- **A changed piece does not come back** as a second notification; the child's
+  page says when it was changed.
+
+## The screens
+
+| Screen | For | File |
+|---|---|---|
+| Homework, a row of the side menu | Whoever sets some class homework today | `app/[school]/homework/page.tsx` |
+| Change homework | A teacher of the class, its substitute today, the admin | `app/[school]/homework/[homeworkId]/page.tsx` |
+| Homework, on a child's page | The readers above, once there is some | `app/[school]/students/[studentId]/page.tsx` |
+| Homework, in Your Class | The Class teacher | `app/[school]/your-class/page.tsx` |
+| Homework, on the family's page of the child | The family | `app/parent/HomeworkSection.tsx` |
+
+The family's page reads `GET /api/parent/children/[studentId]/homework`
+(`lib/parent/homework.ts` is its contract), so the phone apps can use the same
+endpoint.
 
 ## The files
 
@@ -70,10 +104,15 @@ The clock erases an upload no piece has used, 30 days after it arrived, and a
 worksheet's bytes 30 days after it was taken off or its piece was deleted
 (`documents_file_in_use()`), as it does the Workspace's uploads.
 
-## What is still to come
+## What is not built
 
-- The screens, in this order: the teacher's Homework page; the family's
-  Homework part with one notification for each piece, and Homework on a child's
-  page and in Your Class; worksheets; the "Not done" tap.
-- Each school's choice of how finished work comes back, on paper only or
-  through Rahat as well.
+- Adding a worksheet or a photo to a piece: the database already keeps them
+  (`homework_files`, `homework_file()`), and the screens come next.
+- The teacher's tap "Not done" beside a child: the database keeps a mark and
+  the pages that would show one are ready, and the tap itself comes next.
+- Handing homework in through Rahat, or marking it.
+- Asking Rahat about homework in the bar, beyond opening the page ("open
+  homework").
+- A stop for Classes 1 and 2, for which the national School Bag Policy 2020
+  asks schools to give no homework: which Classes set it is the school's own
+  rule, and Rahat does not enforce it.

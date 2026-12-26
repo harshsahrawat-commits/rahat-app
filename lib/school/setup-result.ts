@@ -25,6 +25,8 @@ export type SetupField =
   | "leftOn"
   | "description"
   | "codes"
+  /** A kind of staff's own notice days (audit F-153). */
+  | "noticeDays"
   // Class teachers, responsibilities and teaching groups (step 4b)
   | "staff"
   // The notice period's family box (docs/leaving-plan.md, Part 1)

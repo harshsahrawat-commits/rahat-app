@@ -79,6 +79,10 @@ const FEES = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261222010000_fee_plan_and_what_each_child_owes.sql"),
   "utf8",
 );
+const LIBRARY = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261223210000_library_books_and_who_has_them.sql"),
+  "utf8",
+);
 // Transport (20261223090000): the school's buses. Drivers, conductors and bus
 // attendants leave the Transport kind for the one that never signs in,
 // until Driver and Marshal are user types of their own (the owner, 22 December
@@ -221,12 +225,13 @@ describe("the permission catalogue", () => {
     }
   });
 
-  it("gives or takes salaries, seeing them, the board's circulars, relieving letters, fees and transport for the whole school only, as the database holds it", () => {
+  it("gives or takes salaries, seeing them, the board's circulars, relieving letters, fees, transport and the library for the whole school only, as the database holds it", () => {
     // Relieving letters joined on 21 December 2026 (20261221230000): a letter about a member of staff, not a child.
     // Transport joined on 22 December 2026 (20261223090000): keeping it reads every child's place on a bus.
+    // The Library joined the same day (20261223210000): its books are the school's.
     // "See salaries" joined on 23 December 2026 (20261223070000; audit F-017): pay is about staff, not children.
     expect(PERMISSION_CODES.filter(isWholeSchoolOnly)).toEqual([
-      "documents.issue_relieving", "pay.see", "pay.manage", "circulars.receive", "fees.manage", "transport.manage",
+      "documents.issue_relieving", "pay.see", "pay.manage", "circulars.receive", "fees.manage", "transport.manage", "library.manage",
     ]);
     expect(SEE_SALARIES).toMatch(/add constraint staff_abilities_pay_see_whole_school check \(code <> 'pay\.see' or scope = 'school'\)/);
     expect(ISSUE_TICKS).toMatch(
@@ -239,13 +244,14 @@ describe("the permission catalogue", () => {
       /add constraint staff_abilities_circulars_whole_school check \(code <> 'circulars\.receive' or scope = 'school'\)/,
     );
     expect(FEES).toMatch(/add constraint staff_abilities_fees_whole_school check \(code <> 'fees\.manage' or scope = 'school'\)/);
+    expect(LIBRARY).toMatch(/add constraint staff_abilities_library_whole_school check \(code <> 'library\.manage' or scope = 'school'\)/);
     expect(TRANSPORT).toMatch(/add constraint staff_abilities_transport_whole_school check \(code <> 'transport\.manage' or scope = 'school'\)/);
   });
 
-  it("keeps fees and transport off a kind that reaches only its own children, as the database does", () => {
-    expect(PERMISSION_CODES.filter(needsEveryChild)).toEqual(["fees.manage", "transport.manage"]);
+  it("keeps fees, transport and the library off a kind that reaches only its own children, as the database does", () => {
+    expect(PERMISSION_CODES.filter(needsEveryChild)).toEqual(["fees.manage", "transport.manage", "library.manage"]);
     expect(needsEveryChild("no.such")).toBe(false);
-    for (const [sql, code] of [[FEES, "fees\\.manage"], [TRANSPORT, "transport\\.manage"]] as const) {
+    for (const [sql, code] of [[FEES, "fees\\.manage"], [TRANSPORT, "transport\\.manage"], [LIBRARY, "library\\.manage"]] as const) {
       expect(sql).toMatch(new RegExp(`check \\(reach = 'school' or not \\('${code}' = any\\(codes\\)\\)\\)`));
     }
     for (const k of DEFAULT_KINDS.filter((k) => k.reach === "own")) expect(k.codes.some(needsEveryChild), k.key).toBe(false);

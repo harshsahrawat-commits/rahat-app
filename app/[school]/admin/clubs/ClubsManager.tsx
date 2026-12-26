@@ -6,9 +6,10 @@
  * one card each, side by side on a wide screen. A card says how many
  * children are in it and who is in charge; the admin edits its name, colour
  * and note, puts someone in charge or ends their time, and closes it after
- * being asked. Closed ones wait under their own line, to open again. Beside
- * Houses, "Give houses" opens the page that gives a whole Section its houses
- * (houses/page.tsx).
+ * being asked. "Children" opens the group's own page, with its children and
+ * its captains (../../clubs/[studentGroupId]/page.tsx). Closed ones wait under their
+ * own line, to open again. Beside Houses, "Give houses" opens the page that
+ * gives a whole Section its houses (houses/page.tsx).
  *
  * The database decides every rule (migration 20261223080000): two running
  * ones of a kind never share a name, closing takes today and ends every
@@ -265,7 +266,7 @@ function GroupCard({
         </h3>
         <p className="shrink-0 text-[15px] text-muted">{copy.card.children(g.children)}</p>
       </header>
-      {g.note ? <p className="text-[15px] leading-[1.5] text-muted">{g.note}</p> : null}
+      {g.note ? <p className="text-[15px] leading-[1.5] text-muted [overflow-wrap:anywhere]">{g.note}</p> : null}
       <div>
         <h4 className="text-[15px] text-muted">{copy.card.inCharge}</h4>
         {g.inCharge.length === 0 ? (
@@ -295,6 +296,9 @@ function GroupCard({
       <div className="mt-auto flex flex-wrap items-center gap-x-4">
         {open === null ? (
           <>
+            <a href={`/${school}/clubs/${g.id}`} aria-label={copy.card.pageAria(g.name)} className={LINK}>
+              {copy.card.page}
+            </a>
             <TextButton type="button" busy={save.pending} aria-label={copy.lead.aria(g.name)} onClick={() => show("lead")}>
               {copy.lead.button}
             </TextButton>
@@ -551,6 +555,7 @@ function DetailsForm({
           id={`${idBase}-note`}
           label={copy.fields.note}
           optional={copy.fields.optional}
+          hint={copy.fields.noteHint}
           placeholder={kind === "house" ? undefined : copy.fields.noteExample}
           value={note}
           onChange={(e) => setNote(e.target.value)}

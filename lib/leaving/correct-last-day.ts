@@ -85,8 +85,8 @@ export function familySees(first: string, lastDay: string, familyDays: number, t
   return `${family} Any fees owed follow the new day too.`;
 }
 
-/** The parts of the transfer package that print the last day. */
-const SAYS_LAST_DAY = ["transfer_certificate", "progress_record", "character_certificate", "cover_page"];
+/** A certificate about the child outside the transfer package that prints the last day. */
+export type PrintedCertificate = { title: string; number: string; issuedOn: string };
 
 /** What was already printed, sent for signing, marked in UDISE+ or emailed, and whether a printed certificate or one being signed is among it. */
 export type AlreadyDone = { lines: string[]; certificate: boolean; signing: boolean };
@@ -98,20 +98,28 @@ export type AlreadyDone = { lines: string[]; certificate: boolean; signing: bool
  */
 export function alreadyDone(done: {
   rows: readonly PackageRow[];
+  characters: readonly PrintedCertificate[];
   udise: "waiting" | { on: string } | null;
   sends: readonly { toEmail: string; sentAt: string }[];
   signings: readonly { title: string; sentAt: string }[];
 }): AlreadyDone {
-  const printed = SAYS_LAST_DAY.flatMap((part) => done.rows.filter((r) => r.part === part && r.applies && r.ready));
+  // Report cards carry no last day, so they are not named.
+  const printed = (part: string) =>
+    done.rows
+      .filter((r) => r.part === part && r.applies && r.ready)
+      .map((r) => [TRANSFER_WORDS.names[r.part], r.number, r.issued_on ? `of ${day(r.issued_on)}` : null].filter(Boolean).join(" "));
+  const certificates = [...printed("transfer_certificate"), ...done.characters.map((c) => `${c.title} ${c.number} of ${day(c.issuedOn)}`)];
   const lines = [
-    ...printed.map((r) => [TRANSFER_WORDS.names[r.part], r.number, r.issued_on ? `of ${day(r.issued_on)}` : null].filter(Boolean).join(" ")),
+    ...certificates,
+    ...printed("progress_record"),
+    ...printed("cover_page"),
     ...done.signings.map((s) => `${s.title}, being signed since ${day(istDayOf(s.sentAt))}`),
     ...(done.udise && done.udise !== "waiting" ? [TRANSFER_WORDS.udise.doneOn(done.udise.on)] : []),
     ...done.sends.map((s) => `Papers emailed to ${s.toEmail} on ${day(istDayOf(s.sentAt))}`),
   ];
   return {
     lines,
-    certificate: printed.some((r) => r.part === "transfer_certificate" || r.part === "character_certificate"),
+    certificate: certificates.length > 0,
     signing: done.signings.length > 0,
   };
 }

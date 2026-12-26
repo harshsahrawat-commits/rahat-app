@@ -7,8 +7,9 @@
  * throws.
  */
 
+import { looksLikeTransferCertificate } from "@/lib/admissions/leaving";
 import { istDayOf } from "@/lib/admissions/status-view";
-import type { LastDayChange, LastDayCorrection, LastDayItem } from "@/lib/leaving/correct-last-day";
+import type { LastDayChange, LastDayCorrection, LastDayItem, PrintedCertificate } from "@/lib/leaving/correct-last-day";
 import { sectionLabel } from "@/lib/school/labels";
 import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
@@ -50,35 +51,47 @@ export async function readLastDayChange(supabase: ServerSupabase, schoolId: stri
 }
 
 /**
- * The child's certificates still being signed, those the person may read
- * (signing_reaches_me()): each is issued as it was sent, whatever the last
- * day becomes.
+ * The child's certificates a corrected last day leaves as they are and the
+ * transfer package does not name, those the person may read: the character
+ * certificates printed during this stay and still standing, given separately
+ * from the package (Harsh, 5 December 2026, audit F-097), and every
+ * certificate still being signed (signing_reaches_me()), issued as it was
+ * sent whatever the last day becomes.
  */
-export async function readCertificatesBeingSigned(supabase: ServerSupabase, r: { schoolId: string; studentId: string }): Promise<{ title: string; sentAt: string }[]> {
+export async function readCertificatesOfThisStay(
+  supabase: ServerSupabase,
+  r: { schoolId: string; studentId: string; stayFrom: string | null },
+): Promise<{ characters: PrintedCertificate[]; signings: { title: string; sentAt: string }[] }> {
   const issues =
     readData(
       await supabase
         .from("issued_documents")
-        .select("id, title")
+        .select("id, title, number, issued_on, pdf_file_id, replaces_id")
         .eq("school_id", r.schoolId)
         .eq("student_id", r.studentId)
         .eq("kind", "certificate")
-        .is("pdf_file_id", null),
+        .order("issued_at"),
     ) ?? [];
-  if (issues.length === 0) return [];
+  const printed = issues.filter((i) => i.pdf_file_id);
+  const replaced = new Set(printed.map((i) => i.replaces_id));
+  const characters = printed
+    .filter((i) => /\bcharacter\b/i.test(i.title) && !looksLikeTransferCertificate(i.title) && !replaced.has(i.id) && i.issued_on >= (r.stayFrom ?? ""))
+    .map((i) => ({ title: i.title, number: i.number, issuedOn: i.issued_on }));
+  const unprinted = issues.filter((i) => !i.pdf_file_id);
+  if (unprinted.length === 0) return { characters, signings: [] };
   const open =
     readData(
       await supabase
         .from("document_signings")
         .select("issue_id, sent_at")
         .eq("school_id", r.schoolId)
-        .in("issue_id", issues.map((i) => i.id))
+        .in("issue_id", unprinted.map((i) => i.id))
         .is("completed_at", null)
         .is("withdrawn_at", null)
         .order("sent_at"),
     ) ?? [];
-  const title = new Map(issues.map((i) => [i.id, i.title] as const));
-  return open.map((g) => ({ title: title.get(g.issue_id) ?? "Certificate", sentAt: g.sent_at }));
+  const title = new Map(unprinted.map((i) => [i.id, i.title] as const));
+  return { characters, signings: open.map((g) => ({ title: title.get(g.issue_id) ?? "Certificate", sentAt: g.sent_at })) };
 }
 
 /**
