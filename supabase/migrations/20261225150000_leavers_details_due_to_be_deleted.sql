@@ -9,7 +9,11 @@
 -- absent. Harsh decided that his report cards and marks, the transfer
 -- certificate and other issued documents, and the fee receipts stay, and that
 -- the rest (health details, staff notes, messages with the family and daily
--- attendance) goes after a time each school sets when it joins.
+-- attendance) goes after a time each school sets when it joins. Of what his
+-- family sent to be admitted, the form with his birth certificate and his
+-- previous school's leaving certificate stays, and the photo, the address
+-- proof, the old report cards and the other proofs go (26 December 2026,
+-- question 3).
 --
 -- On 24 March 2028 Mrs Kapoor (admin) sees Aarav on the list: his details are
 -- kept through 31 March, with how many of each kind go then. She confirms him,
@@ -75,12 +79,12 @@
 --      first is kept, and how many kept children Rahat asks about again). And
 --      note_leaver_details_asked(), which Rahat's clock will call each hour
 --      once the list is on the screens; nothing calls it yet.
---   §6 Three indexes, so that a child's working documents, his doubts and his
---      family's own invitations are found by the child and not by reading the
---      whole school's.
+--   §6 Four indexes, so that a child's working documents, his doubts, his
+--      family's own invitations and the form he was admitted on are found by the
+--      child and not by reading the whole school's.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. It widens a check, and adds two tables,
--- three indexes and functions that the deployed app never reads. Nothing a screen
+-- four indexes and functions that the deployed app never reads. Nothing a screen
 -- uses today changes.
 --
 -- Its reverse, supabase/reverse/20261225150000_leavers_details_due_to_be_deleted.sql,
@@ -358,6 +362,30 @@ begin
       left join lateral (select max(c.created_at) as at from public.document_comments c where c.document_id = w.id) said on true
       where w.student_id = stu and w.school_id = s
       union all
+      -- On the form he was admitted on, which itself stays: what the office
+      -- wrote (a test result, why it doubted a proof, a staff note, a line in
+      -- someone's own diary), and what his family asked and was answered.
+      select max(greatest(step.at, claim.at, asked.at, note.at, line.at))
+      from public.admission_applications a
+      left join lateral (
+        select max(x.created_at) as at from public.admission_application_steps x
+        where x.application_id = a.id and x.note is not null
+      ) step on true
+      left join lateral (
+        select max(x.decided_at) as at from public.admission_application_claims x
+        where x.application_id = a.id and x.note is not null and not x.by_rahat
+      ) claim on true
+      left join lateral (
+        select max(greatest(x.asked_at, x.answered_at)) as at from public.admission_questions x where x.application_id = a.id
+      ) asked on true
+      left join lateral (
+        select max(x.noted_at) as at from public.record_notes x where x.application_id = a.id and x.school_id = s
+      ) note on true
+      left join lateral (
+        select max(x.noted_at) as at from public.personal_memory x where x.application_id = a.id and x.school_id = s
+      ) line on true
+      where a.student_id = stu and a.school_id = s
+      union all
       select max(l.created_at) from public.document_links l where l.school_id = s and l.entity_type = 'student' and l.entity_id = stu
     ) written
   );
@@ -365,7 +393,7 @@ end;
 $$;
 revoke execute on function public.child_details_last_written(uuid, uuid) from public, anon, authenticated, service_role;
 comment on function public.child_details_last_written(uuid, uuid) is
-  'The last moment anyone wrote something about a child that is deleted with his details: a message, a notice''s reply, a staff note, a health detail, a day of attendance, a leave, a detail his family changed, the words of a working document filed under him. A press that writes nothing (opening a document, marking a reminder done, sharing, closing) does not count. For child_details_due_on(), so nothing goes inside a year of being written; 20261225150000.';
+  'The last moment anyone wrote something about a child that is deleted with his details: a message, a notice''s reply, a staff note, a health detail, a day of attendance, a leave, a detail his family changed, the words of a working document filed under him, a note or a question on the form he was admitted on. A press that writes nothing (opening a document, marking a reminder done, sharing, closing) does not count. For child_details_due_on(), so nothing goes inside a year of being written; 20261225150000.';
 
 -- Kept through this day, and for a week after the admin was asked (§3, goes_after).
 create function public.child_details_due_on(s uuid, stu uuid) returns date
@@ -507,9 +535,12 @@ begin
                   from public.student_health h where h.school_id = s and h.student_id = stu), 0)
         + (select count(*) from public.student_health_notes n where n.school_id = s and n.student_id = stu)
         + (select count(*) from public.student_emergency_contacts c where c.school_id = s and c.student_id = stu),
-      -- A note changed by its writer is one note.
+      -- A note changed by its writer is one note. Those on his form are notes about him too.
       'staff_notes',
-        (select count(distinct n.chain_id) from public.record_notes n where n.school_id = s and n.student_id = stu),
+        (select count(distinct n.chain_id) from public.record_notes n where n.school_id = s and n.student_id = stu)
+        + (select count(distinct n.chain_id)
+           from public.admission_applications a join public.record_notes n on n.application_id = a.id and n.school_id = s
+           where a.school_id = s and a.student_id = stu),
       'messages',
         (select count(*)
          from (
@@ -517,16 +548,25 @@ begin
            union
            select rr.request_id from public.request_recipients rr where rr.student_id = stu and rr.school_id = s
          ) his
-         join public.request_messages m on m.request_id = his.id and m.side <> 'rahat'),
+         join public.request_messages m on m.request_id = his.id and m.side <> 'rahat')
+        -- What his family asked about the form, and each answer.
+        + (select count(*) + count(q.answered_at)
+           from public.admission_applications a join public.admission_questions q on q.application_id = a.id
+           where a.school_id = s and a.student_id = stu),
       'attendance_days',
-        (select count(distinct a.day) from public.attendance a where a.school_id = s and a.student_id = stu)
+        (select count(distinct a.day) from public.attendance a where a.school_id = s and a.student_id = stu),
+      -- Each picture or PDF his family sent with the form, but the two kinds that stay with it.
+      'admission_papers',
+        (select count(*)
+         from public.admission_applications a join public.admission_application_documents d on d.application_id = a.id
+         where a.school_id = s and a.student_id = stu and d.kind not in ('birth_certificate', 'transfer_certificate'))
     )
   );
 end;
 $$;
 revoke execute on function public.leaver_details_counts(uuid, uuid) from public, anon, authenticated, service_role;
 comment on function public.leaver_details_counts(uuid, uuid) is
-  'How many of each kind Rahat holds about a child who has left, for the admin''s list, never the words: health (the details filled in, the health notes and the emergency contacts), staff_notes, messages (with his family) and attendance_days. The deletion''s own migration replaces it with everything that migration removes. For leaver_details_due() only; 20261225150000.';
+  'How many of each kind Rahat holds about a child who has left, for the admin''s list, never the words: health (the details filled in, the health notes and the emergency contacts), staff_notes, messages (with his family), attendance_days and admission_papers (what his family sent with the form he was admitted on, without the birth certificate and the previous school''s leaving certificate, which stay with it). The deletion''s own migration replaces it with everything that migration removes. For leaver_details_due() only; 20261225150000.';
 
 -- ─── §4 the admin's Confirm, Keep and Take back ──────────────────────────────
 
@@ -766,3 +806,4 @@ comment on function public.note_leaver_details_asked(date) is
 create index workspace_documents_student_idx on public.workspace_documents (student_id, school_id) where student_id is not null;
 create index verification_tasks_student_idx on public.verification_tasks (student_id, school_id) where student_id is not null;
 create index meeting_invites_child_idx on public.meeting_invites (targets) where audience = 'child';
+create index admission_applications_student_idx on public.admission_applications (student_id, school_id) where student_id is not null;

@@ -93,12 +93,18 @@ export const NOTHING_NEW_AFTER: Readonly<Record<string, string>> = {
 
 /** Tables that hang from one that goes, and that child_details_last_written() does not read, with the reason. */
 export const HANGS_WITHOUT_WORDS: Readonly<Record<string, string>> = {
+  admission_access: "his family's private code for the form's own page",
+  admission_application_documents: "sent with the form, within a day of it",
   child_note_line_wrongs: "a press that says one of Rahat's own lines is wrong",
   child_note_reads: "Rahat's own nightly look at notes that are read",
   child_pattern_hides: "a press that hides one of Rahat's own patterns",
   deck_pictures: "a picture is in the presentation's own words, which are read when saved",
   document_settings: "the school's letterhead and layouts, about no child",
   document_shares: "whom a document is shared with, a press that writes nothing",
+  entry_draw_slips: "the school's own draw, which stays with its lists",
+  entry_list_entries: "the school's own published list, which stays",
+  entry_offer_ends: "how a seat the school offered ended, which stays with its lists",
+  entry_twins: "two forms the office tied together for the school's own lists",
   leaver_file_pieces: "passages Rahat copied from a teacher's own files when she left",
   leaver_file_sorts: "where Rahat sorted a teacher's files when she left",
   notice_attachments: "sent with its notice, whose day is read",

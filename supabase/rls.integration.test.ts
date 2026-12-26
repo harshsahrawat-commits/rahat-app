@@ -58863,7 +58863,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       left_typed_by: string | null;
       left_typed_on: string | null;
       certificate_on: string | null;
-      goes: { health: number; staff_notes: number; messages: number; attendance_days: number };
+      goes: { health: number; staff_notes: number; messages: number; attendance_days: number; admission_papers: number };
     };
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
     const LIST = `student_id, student_name, admission_no, section, last_day::text, due_on::text, goes_after::text, status,
@@ -58939,7 +58939,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                 (select count(*) from student_health_notes where student_id = $1) as health_notes,
                 (select count(*) from record_notes where student_id = $1) as notes,
                 (select count(*) from request_messages m join requests r on r.id = m.request_id where r.asker_student_id = $1) as messages,
-                (select count(*) from attendance where student_id = $1) as attendance`,
+                (select count(*) from attendance where student_id = $1) as attendance,
+                (select count(*) from admission_application_documents d join admission_applications a on a.id = d.application_id where a.student_id = $1) as admission_papers`,
         [s.stuPriA],
       );
     // Each written at a moment, on the owner connection; nothing already written can be changed (the guards of 20261031120000, 20261110150000).
@@ -59005,7 +59006,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const invited = (at: string) => `insert into meeting_invites (meeting_id, school_id, audience, targets, label, created_at) select m.id, $1, 'child', array[$2::uuid], 'Aarav Mehta''s family', ${at} from m`;
     const document = (createdAt: string) =>
       `insert into workspace_documents (school_id, owner_id, kind, title, student_id, created_at, updated_at) values ($1, '${TPRI}', 'document', 'How Aarav is settling', $2, ${createdAt}, ${createdAt}) returning id`;
+    /** The admission form he was admitted on, sent long before; his record follows from it. */
+    const form = (columns: Record<string, string> = {}) => {
+      const row: Record<string, string> = {
+        school_id: "$1", session_id: "gen_random_uuid()", class_level_id: "gen_random_uuid()", student_id: "$2", kind: "'application'", status: "'accepted'",
+        reference: "upper('ADM-' || substr(md5(gen_random_uuid()::text), 1, 4) || '-' || substr(md5(gen_random_uuid()::text), 1, 4))",
+        first_name: "'Aarav'", last_name: "'Mehta'", date_of_birth: "'2018-06-01'", gender: "'boy'", address: "'1 Main Road'", pincode: "'110001'", first_time_in_school: "true", declared: "true",
+        submitted_at: LONG_BEFORE, created_at: LONG_BEFORE, updated_at: LONG_BEFORE, ...columns,
+      };
+      return `insert into admission_applications (${Object.keys(row).join(", ")}) values (${Object.values(row).join(", ")}) returning id`;
+    };
     const WRITES: readonly [what: string, table: string, sql: string][] = [
+      ["the office writes a note on his admission form", "admission_applications", `with f as (${form()}) insert into admission_application_steps (school_id, application_id, action, note, created_at) select $1, f.id, 'test_result', 'Reads well', $3 from f`],
+      ["the office writes why it doubts a proof", "admission_applications", `with f as (${form()}) insert into admission_application_claims (school_id, application_id, scheme_id, kind, details, status, reason, note, decided_at) select $1, f.id, gen_random_uuid(), 'sibling', '{}', 'refused', 'other', 'The sister is at another school', $3 from f`],
+      ["his mother asks about his points", "admission_applications", `with f as (${form()}) insert into admission_questions (school_id, application_id, round, question, asked_at) select $1, f.id, 'first', 'Was his sister counted?', $3 from f`],
+      ["the office answers her", "admission_applications", `with f as (${form()}) insert into admission_questions (school_id, application_id, round, question, asked_at, answer, answered_at) select $1, f.id, 'first', 'Was his sister counted?', ${LONG_BEFORE}, 'Yes, she was.', $3 from f`],
+      ["a staff note written on his admission form", "record_notes", `with f as (${form()}) insert into record_notes (school_id, chain_id, application_id, writer_name, body, about_on, request_key, noted_at) select $1, gen_random_uuid(), f.id, 'Mrs Das', 'His mother asked about the bus', ${DAY}, gen_random_uuid(), $3 from f`],
+      ["a line about his admission form in the office's own diary", "personal_memory", `with f as (${form()}) insert into personal_memory (school_id, owner_user_id, side, chain_id, kind, body, about_on, application_id, request_key, noted_at) select $1, '${TPRI}', 'staff', gen_random_uuid(), 'note', 'Asked for the bus list', ${DAY}, f.id, gen_random_uuid(), $3 from f`],
       ["his father asks a question", "requests", question({ ...HIS_FAMILY, sent_at: "$3", sent_on: DAY, expires_on: `${DAY} + 30` })],
       ["Mrs Iyer (teacher) answers his father", "requests", `with q as (${question(HIS_FAMILY)}) ${message("recipient", "Mrs Iyer")}`],
       ["Mrs Iyer declines his father's question and writes why", "requests", question({ ...HIS_FAMILY, state: "'declined'", closed_at: "$3", closed_side: "'recipient'", decline_reason: "'other'", decline_words: "'Please ask the office, he has left my Section.'" })],
@@ -59097,6 +59114,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "insert into request_messages (request_id, school_id, side, body, line, sent_at) select id, school_id, 'rahat', 'Mrs Sharma answers now.', 'moved', sent_at from requests where asker_student_id = $1",
           [s.stuPriA],
         );
+        // The form he was admitted on: seven papers, of which the birth certificate's two pages and the previous
+        // school's leaving certificate stay; a note of the office's; and his mother's question with its answer.
+        await write(
+          `with f as (${form()}),
+             papers as (insert into admission_application_documents (school_id, application_id, kind, n, storage_path, content_type, size_bytes)
+               select $1, f.id, d.kind, d.n, f.id || '/' || d.kind || d.n, 'image/jpeg', 1000
+               from f cross join (values ('photo', 1), ('birth_certificate', 1), ('birth_certificate', 2), ('transfer_certificate', 1), ('report_card', 1), ('report_card', 2), ('address_proof', 1)) d(kind, n)),
+             asked as (insert into admission_questions (school_id, application_id, round, question, asked_at, answer, answered_at) select $1, f.id, 'first', 'Was his sister counted?', $3, 'Yes, she was.', $3 from f)
+           insert into record_notes (school_id, chain_id, application_id, writer_name, body, about_on, request_key, noted_at) select $1, gen_random_uuid(), f.id, 'Mrs Das', 'His mother asked about the bus', ${DAY}, gen_random_uuid(), $3 from f`,
+          "2025-06-01 10:00+05:30",
+        );
+        // Another child's form is none of his.
+        await write(`with f as (${form({ student_id: `'${s.stuPriB}'` })}) insert into admission_application_documents (school_id, application_id, kind, n, storage_path, content_type, size_bytes) select $1, f.id, 'photo', 1, f.id || '/photo', 'image/jpeg', 1000 from f`, "2025-06-01 10:00+05:30");
         await client.query("set local session_replication_role = origin");
         const before = await heldAboutAarav();
         const days = Number((await rowOf<{ n: string }>("select count(distinct day) as n from attendance where student_id = $1", [s.stuPriA])).n);
@@ -59104,11 +59134,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await leaves(await lastDayDueIn(5));
         await as(ADM);
         const list = await listed();
-        // Blood group, allergies and one health note; one staff note; two messages.
+        // Blood group, allergies and one health note; a staff note on his page and one on his form; two messages and the
+        // question with its answer; the photo, two old report cards and the address proof.
         expect(list.map((r) => [r.student_name, r.status, r.goes])).toEqual([
-          ["Aarav Mehta", "waiting", { health: 3, staff_notes: 1, messages: 2, attendance_days: days }],
+          ["Aarav Mehta", "waiting", { health: 3, staff_notes: 2, messages: 4, attendance_days: days, admission_papers: 4 }],
         ]);
-        expect(JSON.stringify(list)).not.toMatch(/Peanuts|window|cap/);
+        expect(JSON.stringify(list)).not.toMatch(/Peanuts|window|cap|bus|sister/);
         await as(null);
         expect(await heldAboutAarav()).toEqual(before);
       });
@@ -59542,6 +59573,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await due(), `before ${what}`).toBe("2028-03-31");
         }
         expect(moved).toEqual(WRITES.map(([what]) => `${what}: 2028-06-09`));
+        // A question on another child's form says nothing about him.
+        await write(`with f as (${form({ student_id: `'${s.stuPriB}'` })}) insert into admission_questions (school_id, application_id, round, question, asked_at) select $1, f.id, 'first', 'Was his sister counted?', $3 from f`, "2027-06-09 10:00+05:30");
+        expect(await due(), "another child's form").toBe("2028-03-31");
       });
       // The list above has every table that goes, in full or in part, but those the reason is given for.
       const goes = readStaysOrGoes(readFileSync(join(process.cwd(), "docs", "leavers-details.md"), "utf8")).filter((r) => r.rule === "goes" || r.rule === "part");
@@ -59586,10 +59620,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ["an earlier number is closed", null, "update identity_claims set valid_to = current_date where student_id = $1"],
           ["a value read from a form is set aside", null, "update student_claims set status = 'superseded' where student_id = $1"],
           ["a doubt is settled", null, "update verification_tasks set status = 'resolved', resolved_at = now() where student_id = $1"],
+          ["the office clears a test result", null, "insert into admission_application_steps (school_id, application_id, action) select school_id, id, 'test_result' from admission_applications where student_id = $1"],
         ];
         for (const [what, who, sql] of presses) {
           await as(who);
           expect((await client.query(sql, [s.stuPriA])).rowCount, what).toBeGreaterThan(0);
+          await as(ADM);
+          expect((await listed()).map((r) => [r.due_on, r.status]), what).toEqual([[shown!.due_on, "confirmed"]]);
+        }
+        // His form's claims name a made-up scheme, so these two are written as the helper writes.
+        for (const [what, set] of [
+          ["the office accepts a claim on his admission form with no words", "status = 'accepted', reason = null, note = null, decided_at = now(), original_seen_at = now()"],
+          ["Rahat settles it by itself", "status = 'accepted', reason = null, note = null, by_rahat = true, decided_at = now()"],
+        ]) {
+          await as(null);
+          await write(`update admission_application_claims set ${set} where school_id = $1 and application_id in (select a.id from admission_applications a where a.student_id = $2) and $3::timestamptz is not null`, "2025-06-01");
+          expect((await client.query("select 1 from admission_application_claims where decided_at = now()")).rowCount, what).toBeGreaterThan(0);
           await as(ADM);
           expect((await listed()).map((r) => [r.due_on, r.status]), what).toEqual([[shown!.due_on, "confirmed"]]);
         }

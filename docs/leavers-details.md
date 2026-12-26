@@ -43,6 +43,11 @@ The owner, 22 December 2026 (option A):
   opens it, each opening is recorded with its reason, and after 90 days it is
   deleted too. Parents are told so on the page where they agree to what Rahat
   keeps.
+- **Of his admission papers, three stay** (the owner, 26 December 2026,
+  question 3): the admission form, the birth certificate and the previous
+  school's leaving certificate. The photo, the address proof, the old report
+  cards and the other proofs go with the rest. An Aadhaar number on the form
+  is blanked; the form has not asked for one since 22 December 2026.
 
 One year as the time a school has until it chooses is Rahat's own suggestion,
 as are the lines marked "our reading" below; the owner can change either.
@@ -80,7 +85,8 @@ months.
 What counts as written: every word, answer and value someone gives, from the
 day they give it. That includes a question declined with words, an invitation
 to a meeting for his family by name, the words of a working document filed
-under him and a comment on it, and his family's own Done on a notice. A press
+under him and a comment on it, a note or a question on the form he was
+admitted on, and his family's own Done on a notice. A press
 that writes nothing does not count, and neither does anything Rahat does by
 itself: opening an old document, passing a teacher's files on when she leaves,
 marking a reminder done, sharing, taking back or closing. Otherwise a weekly
@@ -109,10 +115,13 @@ school changes its months, the day moves with it.
 `leaver_details_due()` gives the school's admin, and nobody else, every child
 due within seven days or already due: his name, last Section and last day, the
 day through which his details are kept (`goes_after`), and how many of each
-kind go then (`health`, `staff_notes`, `messages`, `attendance_days`), never
-the words. The number of messages is those with his family; what staff wrote to
+kind go then (`health`, `staff_notes`, `messages`, `attendance_days`,
+`admission_papers`), never the words. The number of messages is those with his
+family, their questions about the admission form included; what staff wrote to
 each other about him, and the lines in their own diaries, are not counted yet
-and join the numbers with the deletion's own migration. Each child is one of
+and join the numbers with the deletion's own migration. The admission papers
+are each picture or PDF sent with the form, without the birth certificate and
+the previous school's leaving certificate, which stay. Each child is one of
 three:
 
 - **waiting** for the admin;
@@ -189,8 +198,8 @@ emailed or downloaded, and papers sent to his new school.
 
 | Table | After the school's time | What stays or goes | Decided |
 | --- | --- | --- | --- |
-| admission_application_people | waits | The family as they wrote themselves on the admission form. | #1715, question 3 |
-| admission_applications | waits | The admission form as it was sent, with its papers. | #1715, question 3 |
+| admission_application_people | stays | The family as they wrote themselves on the admission form, which stays as it was sent. | the owner, 26 December 2026 |
+| admission_applications | part | The form as it was sent stays, with the birth certificate and the previous school's leaving certificate. Its Aadhaar number, the photo, the address proof, the old report cards and the other proofs go. So do the test result, the office's notes and the family's questions about it (our reading). | the owner, 26 December 2026 |
 | attendance | goes | Each day present, late, absent or on leave. How many days he came in each school year stays as two numbers, since a transfer certificate asks for them. | the owner, 22 December 2026; the two numbers are our reading |
 | attendance_warnings | goes | Letters to his family about his attendance. | our reading |
 | child_leaving_notices | goes | His family's own notice that he would leave. The last day and the reason the office recorded stay with his admission. | our reading |

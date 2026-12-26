@@ -2,11 +2,12 @@
 -- every school's leaver_details_months setting, puts
 -- school_setting_is_valid() back as 20261222210000 left it, and drops the
 -- tables of what each admin decided and since when each was asked, with their
--- functions and the three indexes. What the admins confirmed or kept is lost; no
+-- functions and the four indexes. What the admins confirmed or kept is lost; no
 -- child's details are touched.
 
 set lock_timeout = '10s';
 
+drop index public.admission_applications_student_idx;
 drop index public.meeting_invites_child_idx;
 drop index public.verification_tasks_student_idx;
 drop index public.workspace_documents_student_idx;
