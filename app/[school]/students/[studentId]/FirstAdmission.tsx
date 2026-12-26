@@ -76,7 +76,8 @@ export default function FirstAdmission({
   };
 
   return (
-    <div>
+    // Open, the form takes the whole row of the details grid, so its fields are not squeezed into one column.
+    <div className={open ? "col-span-full" : undefined}>
       <dt className="text-muted text-[15px]">{W.label}</dt>
       <dd className="mt-0.5 text-text text-[18px]">{admission ? W.value(admission.admittedOn, admission.classFilledIn ? null : admission.className) : W.none}</dd>
       {admission?.dayFilledIn ? <dd className="mt-0.5 max-w-[40ch] text-muted text-[15px]">{W.dayFilledIn}</dd> : null}
