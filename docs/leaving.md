@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-26 at 9f28bdc1
+verified: 2026-12-26 at 62c64c89
 ---
 # When someone leaves the school
 
@@ -578,7 +578,7 @@ A family's "90 days" in the rows below are the school's own number of days after
 | entry_twins | confirmed_by | staff | kept | A record of who did it, kept with their name. |  |
 | events | actor_id | staff | kept | The ledger is append-only: every line keeps who acted. |  |
 | events | entity_id | several | kept | The ledger is append-only: a line about Aarav or Mrs Sharma keeps naming them. |  |
-| family_confirm_asks | student_id | child | kept | The school's asks to confirm his details again, and Rahat's own before an official form (20261225040000), stay with his record; once he has left nobody asks again (`ask_families_to_confirm()`, `family_forms_due()`). | 20261222185000 |
+| family_confirm_asks | student_id | child | kept | The school's asks to confirm his details again, and Rahat's own before an official form (20261225040000) or a certificate (20261225060000), stay with his record; once he has left nobody asks again (`ask_families_to_confirm()`, `family_forms_due()`, `ask_family_before_certificate()`). | 20261222185000 |
 | family_confirm_asks | asked_by | account | kept | A record of who asked, kept with their name. | 20261222185000 |
 | family_confirmations | student_id | child | kept | When his family confirmed his details, kept with his record; once he has left his family confirms nothing more (`family_confirm_details()`). | 20261222185000 |
 | family_confirmations | confirmed_by_guardian_id | family | kept | A record of who confirmed, kept with their name. | 20261222185000 |

@@ -7154,9 +7154,11 @@ export type Database = {
           asked_at: string
           asked_by: string | null
           asked_by_name: string
+          document_id: string | null
           form: string | null
           id: string
           reason: string | null
+          request_id: string | null
           school_id: string
           student_id: string
         }
@@ -7164,9 +7166,11 @@ export type Database = {
           asked_at?: string
           asked_by?: string | null
           asked_by_name: string
+          document_id?: string | null
           form?: string | null
           id?: string
           reason?: string | null
+          request_id?: string | null
           school_id: string
           student_id: string
         }
@@ -7174,13 +7178,29 @@ export type Database = {
           asked_at?: string
           asked_by?: string | null
           asked_by_name?: string
+          document_id?: string | null
           form?: string | null
           id?: string
           reason?: string | null
+          request_id?: string | null
           school_id?: string
           student_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "family_confirm_asks_document_fkey"
+            columns: ["document_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "family_confirm_asks_request_fkey"
+            columns: ["request_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "certificate_requests"
+            referencedColumns: ["id", "school_id"]
+          },
           {
             foreignKeyName: "family_confirm_asks_school_id_fkey"
             columns: ["school_id"]
@@ -7200,6 +7220,7 @@ export type Database = {
       family_confirmations: {
         Row: {
           asks_seen_until: string | null
+          asks_set_aside: string[]
           confirmed_at: string
           confirmed_by_guardian_id: string | null
           confirmed_by_name: string
@@ -7211,6 +7232,7 @@ export type Database = {
         }
         Insert: {
           asks_seen_until?: string | null
+          asks_set_aside?: string[]
           confirmed_at?: string
           confirmed_by_guardian_id?: string | null
           confirmed_by_name: string
@@ -7222,6 +7244,7 @@ export type Database = {
         }
         Update: {
           asks_seen_until?: string | null
+          asks_set_aside?: string[]
           confirmed_at?: string
           confirmed_by_guardian_id?: string | null
           confirmed_by_name?: string
@@ -15529,9 +15552,11 @@ export type Database = {
           entered_via: string | null
           father_name: string | null
           full_name: string
+          gender: string | null
           id: string
           mother_name: string | null
           school_id: string
+          social_category: string | null
           source: string | null
           updated_at: string
           verified_at: string | null
@@ -15547,9 +15572,11 @@ export type Database = {
           entered_via?: string | null
           father_name?: string | null
           full_name: string
+          gender?: string | null
           id?: string
           mother_name?: string | null
           school_id: string
+          social_category?: string | null
           source?: string | null
           updated_at?: string
           verified_at?: string | null
@@ -15565,9 +15592,11 @@ export type Database = {
           entered_via?: string | null
           father_name?: string | null
           full_name?: string
+          gender?: string | null
           id?: string
           mother_name?: string | null
           school_id?: string
+          social_category?: string | null
           source?: string | null
           updated_at?: string
           verified_at?: string | null
@@ -16734,6 +16763,17 @@ export type Database = {
         Args: { p_reason?: string; p_students: string[] }
         Returns: number
       }
+      // Called only by the triggers of 20261225060000; nobody may call it directly.
+      ask_family_before_certificate: {
+        Args: {
+          p_certificate: string
+          p_document: string
+          p_request: string
+          p_school: string
+          p_student: string
+        }
+        Returns: undefined
+      }
       ask_family_to_check: {
         Args: { p_field: string; p_note?: string; p_student: string }
           Returns: string
@@ -16983,6 +17023,10 @@ export type Database = {
       calendar_started: { Args: { p_session: string }; Returns: boolean }
       cancel_cover: { Args: { p_substitution: string }; Returns: undefined }
       cancel_leave: { Args: { p_leave: string }; Returns: undefined }
+      // Called only inside family_confirm_state(), ask_family_before_certificate() and confirmation_sets_asks_aside() (no grant to anyone).
+      certificate_ask_counts: { Args: { p_ask: string }; Returns: boolean }
+      // Called only by the triggers of 20261225060000; nobody may call it directly.
+      certificate_belongs_to_request: { Args: { p_document: string }; Returns: boolean }
       // Called only by the certificate request functions; nobody may call it directly.
       certificate_request_copy: {
         Args: { p_family: boolean; p_issued: string }
@@ -17330,9 +17374,12 @@ export type Database = {
           address: string | null
           date_of_birth: string | null
           father_name: string | null
+          gender: string | null
           mother_name: string | null
           sees_details: boolean
           sees_family: boolean
+          sees_gender_and_category: boolean
+          social_category: string | null
           student_id: string
         }[]
       }
@@ -17668,7 +17715,7 @@ export type Database = {
         Returns: boolean
       }
       family_confirm_state: {
-        Args: { p_student: string }
+        Args: { p_leave_out?: string; p_student: string }
         Returns: {
           confirmed_at: string | null
           confirmed_by_name: string | null
