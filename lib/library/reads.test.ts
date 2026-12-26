@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 vi.mock("server-only", () => ({}));
 
-import { copiesToGive, findBorrowers, findCopies, sameTitleAsked, whoOf } from "./reads";
+import { canBeGiven } from "./may-give";
+import { COPIES_SHOWN, copiesToGive, findBorrowers, findCopies, sameTitleAsked, whoOf } from "./reads";
 
 // What the Library page asks the database for, with Supabase mocked; who may
 // borrow is the database's own rule (library_issue(), the tenant-isolation suite).
@@ -40,7 +41,7 @@ describe("finding a book and a person", () => {
       id: id(n), accession_no: String(n), standing: "shelf", reference_only: false, library_books: { title, author: null, shelf: null }, library_loans: loans,
     });
     const actor = reader({ "library_copies.select": { data: [row(10, "Godaan"), row(11, "Godaan", [{ id: id(20) }]), row(12, "Godaan and other stories")] } });
-    expect((await copiesToGive(actor, " GODAAN ")).map((c) => c.number)).toEqual(["10"]);
+    expect((await copiesToGive(actor, " GODAAN ")).copies.map((c) => c.number)).toEqual(["10"]);
   });
 
   it("the copies that are out are left out by the database, so 21 of 40 copies out never hide the ones on the shelf", async () => {
@@ -49,6 +50,26 @@ describe("finding a book and a person", () => {
     const calls = actor.supabase.calls.map((c) => [c.method, ...c.args]);
     expect(calls).toContainEqual(["is", "library_loans", null]);
     expect(calls).toContainEqual(["is", "library_loans.ended_on", null]);
+    // Nor do the lost and the reference ones.
+    expect(calls).toContainEqual(["eq", "standing", "shelf"]);
+    expect(calls).toContainEqual(["eq", "reference_only", false]);
+  });
+
+  it("30 copies of the Class 8 reader on the shelf: 20 are asked about, those with no number first, and the page knows there are more", async () => {
+    const readers = Array.from({ length: COPIES_SHOWN + 1 }, (_, i) => ({
+      id: id(100 + i), accession_no: String(3001 + i), standing: "shelf", reference_only: false, library_books: { title: "Class 8 Reader", author: null, shelf: null }, library_loans: [],
+    }));
+    const actor = reader({ "library_copies.select": { data: readers } });
+    const { copies, more } = await copiesToGive(actor, "Class 8 Reader");
+    expect([copies.length, more]).toEqual([COPIES_SHOWN, true]);
+    expect(actor.supabase.calls.map((c) => [c.method, ...c.args])).toContainEqual(["order", "accession_no", { nullsFirst: true }]);
+    const few = await copiesToGive(reader({ "library_copies.select": { data: readers.slice(0, COPIES_SHOWN) } }), "Class 8 Reader");
+    expect([few.copies.length, few.more]).toEqual([COPIES_SHOWN, false]);
+  });
+
+  it("a reference copy, a lost one and one that is out are never offered", () => {
+    const copy = { standing: "shelf", referenceOnly: false, isOut: false };
+    expect([copy, { ...copy, referenceOnly: true }, { ...copy, standing: "lost" }, { ...copy, standing: "withdrawn" }, { ...copy, isOut: true }].map(canBeGiven)).toEqual([true, false, false, false, false]);
   });
 
   it("1984 finds both the copy numbered 1984 and the novel 1984, the numbered copy first", async () => {

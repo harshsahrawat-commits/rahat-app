@@ -149,7 +149,7 @@ describe("Library's saves", () => {
     expect(await landing(renewBook("nextgen", form({ person: CHILD, loan: LOAN, due: "2027-02-01" })))).toBe(`${AT}&done=renewed&loan=${LOAN}`);
     expect(await landing(returnBook("nextgen", form({ person: CHILD, loan: LOAN })))).toBe(`${AT}&done=returned&loan=${LOAN}`);
     expect(await landing(returnBook("nextgen", form({ loan: LOAN, on: "2027-01-15" })))).toBe(`/nextgen/library?done=returned&loan=${LOAN}`);
-    expect(await landing(markBookLost("nextgen", form({ copy: COPY })))).toBe(`/nextgen/library?done=lost&copy=${COPY}`);
+    expect(await landing(markBookLost("nextgen", form({ copy: COPY, loan: LOAN })))).toBe(`/nextgen/library?done=lost&copy=${COPY}`);
     expect(await landing(markBookFound("nextgen", form({ copy: COPY })))).toBe(`/nextgen/library?done=found&copy=${COPY}`);
     expect(asked(supabase)).toEqual([
       ["rpc.library_renew", { p_loan: LOAN, p_due: "2027-02-01" }],
@@ -158,6 +158,22 @@ describe("Library's saves", () => {
       ["rpc.library_mark_copy", { p_copy: COPY, p_standing: "lost" }],
       ["rpc.library_mark_copy", { p_copy: COPY, p_standing: "shelf" }],
     ]);
+  });
+
+  it("Mark lost pressed on Aarav's page, left open since he returned Godaan and Meera borrowed that copy, says the book came back and leaves Meera's loan alone", async () => {
+    // The copy's open loan is Meera's now, so the one Mrs Joshi pressed for is not found open.
+    const supabase = setup({ "library_loans.select": { data: null }, "rpc.library_mark_copy": { data: null } });
+    expect(await landing(markBookLost("nextgen", form({ person: CHILD, copy: COPY, loan: LOAN })))).toBe(`${AT}&error=ended`);
+    expect(supabase.callsFor("library_loans").map((c) => [c.method, ...c.args])).toEqual([
+      ["select", "id"],
+      ["eq", "id", LOAN],
+      ["eq", "copy_id", COPY],
+      ["eq", "school_id", SCHOOL],
+      ["is", "ended_on", null],
+      ["maybeSingle"],
+    ]);
+    expect(await landing(markBookLost("nextgen", form({ copy: COPY })))).toBe("/nextgen/library?error=try_again");
+    expect(asked(supabase)).toEqual([]);
   });
 
   it("a day a book cannot have come back on is said in words about coming back, not about giving", async () => {

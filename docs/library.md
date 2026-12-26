@@ -2,7 +2,7 @@
 purpose: The Library as built, part by part. The school's books and copies, the school's own loan rules, who has which book until when, who sees it, the owner's decision, and what is not built yet
 read_when: Changing library_books, library_copies, library_rules or library_loans, giving, renewing or taking back a book, the library module, the tick library.manage, or what a last day does to a library book
 kind: living
-verified: 2026-12-26 at d43897e7
+verified: 2026-12-26 at 9f28bdc1
 ---
 # The Library
 
@@ -82,10 +82,13 @@ This part keeps the days a book was late; what they cost is part 3. Rahat counts
 
 The page is only for whoever keeps the library (`libraryForPage()`,
 `lib/library/reads.ts`). Due days and late days come from `library_out()` and
-are never worked out on the page; it only proposes a return date. Each save (`app/actions/library.ts`) checks
+are never worked out on the page; it only proposes a return date. Whether a
+person may have another book and which copies are offered (`lib/library/may-give.ts`)
+are tested beside `library_issue()` on a real database. Each save (`app/actions/library.ts`) checks
 that the copy or loan is this school's, calls the function in the table above,
 and comes back with what happened or the refusal in words
-(`lib/library/words.ts`).
+(`lib/library/words.ts`). Mark lost also names the loan it was pressed for, so a page
+left open never ends the loan of whoever has the copy now.
 
 ## Part 3: the late fee (20261224220000)
 

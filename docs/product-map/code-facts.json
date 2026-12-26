@@ -82449,7 +82449,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/library/page.tsx:353",
+     "at": "app/[school]/library/page.tsx:357",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -82469,7 +82469,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "app/[school]/library/page.tsx:108",
+     "at": "app/[school]/library/page.tsx:110",
      "from": "screen"
     },
     {
@@ -82996,12 +82996,12 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/library/page.tsx:169",
+     "at": "app/[school]/library/page.tsx:171",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/library/page.tsx:380",
+     "at": "app/[school]/library/page.tsx:384",
      "from": "screen"
     },
     {
@@ -83011,7 +83011,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/library/reads.ts:38",
+     "at": "lib/library/reads.ts:39",
      "from": "screen"
     },
     {

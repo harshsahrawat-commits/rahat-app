@@ -32,6 +32,7 @@ import { bookedFor } from "../lib/leave/long-leave-plan";
 import { REAL_SETUP_KIND_READS } from "../lib/agent/tools/setup-kinds";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
 import { dueDayProblem, dueDays } from "../lib/homework/due-days";
+import { atLimit, canBeGiven } from "../lib/library/may-give";
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk } from "../lib/requests/cover";
 import { sideOf, staffMeFrom } from "../lib/requests/read";
@@ -69632,14 +69633,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // What is asked for "New copy", in the order library_give_new_copy() takes it.
+    const NEW_COPY = "select loan_id, due_on::text from library_give_new_copy($1, $2, $3, $4, $5, $6, $7)";
+    /** The books of one title in school 1, with how many copies each has. */
+    const booksCalled = async (title: string) =>
+      (
+        await client.query<{ author: string | null; copies: number }>(
+          "select b.author, count(c.id)::integer as copies from library_books b left join library_copies c on c.book_id = b.id where b.school_id = $1 and lower(b.title) = lower($2) group by b.id, b.author order by b.author nulls first",
+          [S1, title],
+        )
+      ).rows;
+
     it("New copy adds another copy of Godaan and gives that one, and the old copy with no number stays on the shelf (20261226180000)", async () => {
       await inTx(async (as) => {
+        await everyDayOpen();
         await library(as);
         await client.query("delete from library_rules");
         const due = await dayOf(14);
         const old = (await giveNew("Godaan", "Premchand", null, { child: s.stuPriA }, due)).loan_id;
         await client.query("select * from library_return($1, null)", [old]);
-        const NEW_COPY = "select loan_id, due_on::text from library_give_new_copy($1, $2, $3, $4, $5, $6, $7)";
         const fresh = (title: string, author: string | null) => client.query<{ loan_id: string; due_on: string }>(NEW_COPY, [S1, title, author, s.stuPriA, null, null, due]);
         const loan = one(await fresh(" godaan ", null));
         expect(loan.due_on).toBe(due);
@@ -69663,6 +69675,144 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(null);
         await as(TPRI);
         expect(await hintFrom(NEW_COPY, [S1, "Godaan", null, s.stuPriA, null, null, due])).toBe("library_not_yours");
+      });
+    });
+
+    it("New copy of Selected Poems, a title two poets share, joins neither when no author is typed: it is a book of its own (20261226180000)", async () => {
+      await inTx(async (as) => {
+        await library(as);
+        await add([
+          { accession_no: "3001", title: "Selected Poems", author: "Nissim Ezekiel" },
+          { accession_no: "3002", title: "Selected Poems", author: "Kamala Das" },
+        ]);
+        await client.query(NEW_COPY, [S1, "Selected Poems", null, s.stuPriA, null, null, null]);
+        expect(await booksCalled("Selected Poems")).toEqual([
+          { author: null, copies: 1 },
+          { author: "Kamala Das", copies: 1 },
+          { author: "Nissim Ezekiel", copies: 1 },
+        ]);
+      });
+    });
+
+    it("New copy of Godaan at a school whose list has it with no author, while another school owns it too, joins the school's own book, which takes the author typed (20261226180000)", async () => {
+      await inTx(async (as) => {
+        await client.query("insert into library_books (school_id, title, author) values ($1, 'Godaan', 'Premchand')", [S2]);
+        await library(as);
+        await add([{ accession_no: "3003", title: "Godaan" }]);
+        await client.query(NEW_COPY, [S1, "Godaan", "Munshi Premchand", s.stuPriA, null, null, null]);
+        expect(await booksCalled("Godaan")).toEqual([{ author: "Munshi Premchand", copies: 2 }]);
+        // A title only the other school has is this school's to add, by the very author theirs has.
+        await as(null);
+        await client.query("insert into library_books (school_id, title, author) values ($1, 'Nirmala', 'Premchand')", [S2]);
+        await as(LIBN);
+        await client.query(NEW_COPY, [S1, "Nirmala", "Premchand", s.stuPriA, null, null, null]);
+        expect(await booksCalled("Nirmala")).toEqual([{ author: "Premchand", copies: 1 }]);
+        await as(null);
+        expect((await client.query("select 1 from library_copies where school_id = $1", [S2])).rowCount).toBe(0);
+      });
+    });
+
+    it("New copy given to Mrs Sharma (teacher) last week and typed today is hers from the day she took it (20261226180000)", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        const sharma = one(await client.query<{ id: string }>("select id from staff where school_id = $1 and user_id = $2", [S1, TPRI])).id;
+        await library(as);
+        const { loan_id } = one(await client.query<{ loan_id: string }>(NEW_COPY, [S1, "Godaan", "Premchand", null, sharma, await dayOf(-7), null]));
+        expect(one(await client.query("select staff_id, student_id, issued_on::text, due_on::text from library_loans where id = $1", [loan_id]))).toEqual({
+          staff_id: sharma, student_id: null, issued_on: await dayOf(-7), due_on: await dayOf(23),
+        });
+      });
+    });
+
+    it("two desks pressing New copy for the same new title at one moment wait for each other, so it is one book and not two (20261226180000)", async () => {
+      // Another connection asks for the lock while the first press is not yet committed (inTx never commits).
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const free = async () =>
+        one(await other.query<{ free: boolean }>("select pg_try_advisory_xact_lock(hashtextextended('library.books:' || $1::text, 0)) as free", [S1])).free;
+      try {
+        await inTx(async (as) => {
+          await libraryOn();
+          await joshi();
+          await as(LIBN);
+          await rules();
+          expect(await free()).toBe(true);
+          await client.query(NEW_COPY, [S1, "Godaan", "Premchand", s.stuPriA, null, null, null]);
+          expect(await free()).toBe(false);
+        });
+      } finally {
+        await other.end();
+      }
+    });
+
+    it("a school that had the Library and laboratory kind already reads its new sentence after the change, and one that wrote its own keeps it (20261226180000)", async () => {
+      // The step that rewrites the sentence, run as it stands.
+      const sql = readFileSync("supabase/migrations/20261226180000_library_in_the_menu_and_its_department.sql", "utf8");
+      const rewording = /update public\.staff_kinds k\s+set description = 'Librarian[\s\S]*?;/.exec(sql)?.[0];
+      expect(rewording).toBeTruthy();
+      await inTx(async () => {
+        const sentence = async (school: string) =>
+          one(await client.query<{ description: string }>("select description from staff_kinds where school_id = $1 and built_in_key = 'library_lab'", [school])).description;
+        const write = (school: string, words: string) =>
+          client.query("update staff_kinds set description = $2 where school_id = $1 and built_in_key = 'library_lab'", [school, words]);
+        await write(S1, "Librarian and laboratory staff: finds any child and, when built, keeps the library.");
+        await write(S2, "Our librarian, Mrs Joshi.");
+        await client.query(rewording!);
+        expect(await sentence(S1)).toBe("Librarian and laboratory staff: finds any child and keeps the library.");
+        expect(await sentence(S2)).toBe("Our librarian, Mrs Joshi.");
+      });
+    });
+
+    it("the Library page offers Give exactly when the database would allow it: one book under the school's limit, at it, a limit of none and no limit; and a copy on the shelf, a reference one, a lost, a withdrawn and one that is out", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        const due = await dayOf(5);
+        // What library_issue() answers, taken back when it gives the book.
+        const tried = async (no: string) => {
+          await client.query("savepoint before_giving");
+          const hint = await issueHint(no, { child: s.stuPriA }, null, due);
+          await client.query("rollback to savepoint before_giving");
+          return hint;
+        };
+        // Who may have another book: atLimit() beside library_issue().
+        const mayHave = async (label: string) => {
+          const [{ books_at_once }, had] = [
+            one(await client.query<{ books_at_once: number | null }>("select books_at_once from library_borrower($1, $2, null)", [S1, s.stuPriA])),
+            (await out()).length,
+          ];
+          const hint = await tried("1043");
+          expect(hint, label).toBe(atLimit(had, books_at_once) ? "library_limit" : "no error");
+          return hint === "no error";
+        };
+        const limit = (n: number) => client.query("update library_rules set books_at_once = $2 where school_id = $1 and borrower = 'child'", [S1, n]);
+        await issue("1041", { child: s.stuPriA });
+        expect(await mayHave("one of two")).toBe(true);
+        await limit(1);
+        expect(await mayHave("one of one")).toBe(false);
+        await client.query("select library_return(l.id) from library_loans l");
+        await limit(0);
+        expect(await mayHave("none allowed")).toBe(false);
+        await client.query("delete from library_rules");
+        expect(await mayHave("no limit typed")).toBe(true);
+        // Which copy can be given: canBeGiven() beside library_issue().
+        await issue("1041", { child: s.stuPriA }, null, due);
+        await client.query("select library_mark_copy($1, 'lost')", [await copy("1042")]);
+        await add([{ accession_no: "1044", title: "Malgudi Days" }]);
+        await client.query("select library_mark_copy($1, 'withdrawn')", [await copy("1044")]);
+        const copies = (
+          await client.query<{ no: string; standing: string; referenceOnly: boolean; isOut: boolean }>(
+            `select c.accession_no as no, c.standing, c.reference_only as "referenceOnly", exists (select 1 from library_loans l where l.copy_id = c.id and l.ended_on is null) as "isOut" from library_copies c order by 1`,
+          )
+        ).rows;
+        const offered: string[] = [];
+        for (const c of copies) {
+          const hint = await tried(c.no);
+          expect(hint === "no error", `${c.no}: ${hint}`).toBe(canBeGiven(c));
+          if (canBeGiven(c)) offered.push(c.no);
+        }
+        expect([copies.length, offered]).toEqual([5, ["1043"]]);
       });
     });
 

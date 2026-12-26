@@ -25,6 +25,7 @@ import {
   type Copy,
   type Loan,
 } from "@/lib/library/reads";
+import { atLimit } from "@/lib/library/may-give";
 import { LIBRARY_WORDS as W, libraryDone, libraryError } from "@/lib/library/words";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { isUuid } from "@/lib/school/sessions";
@@ -74,13 +75,14 @@ function ReturnButton({ school, loan, keep }: { school: string; loan: Loan; keep
   );
 }
 
-function LostForm({ school, copyId, title, keep }: { school: string; copyId: string; title: string; keep: Keep }) {
+function LostForm({ school, loan, keep }: { school: string; loan: Loan; keep: Keep }) {
   return (
     <SaveForm action={markBookLost.bind(null, school)} className="flex max-w-[24rem] flex-col items-start gap-3">
-      <input type="hidden" name="copy" value={copyId} />
+      <input type="hidden" name="copy" value={loan.copyId} />
+      <input type="hidden" name="loan" value={loan.id} />
       <Kept {...keep} />
       <p className="text-[15px] leading-[1.5] text-muted">{W.lostNote}</p>
-      <Button type="submit" variant="secondary" aria-label={W.lostOf(title)}>
+      <Button type="submit" variant="secondary" aria-label={W.lostOf(loan.title)}>
         {W.markLost}
       </Button>
     </SaveForm>
@@ -143,7 +145,7 @@ function PersonBook({ school, loan, keep, today, days, href }: { school: string;
                     {W.return}
                   </Button>
                 </SaveForm>
-                <LostForm school={school} copyId={loan.copyId} title={loan.title} keep={keep} />
+                <LostForm school={school} loan={loan} keep={keep} />
               </div>
             ),
           },
@@ -209,7 +211,8 @@ export default async function LibraryPage({
   else if (!error && doneWord === "found" && markedCopy?.standing === "shelf") done = W.done.found(markedCopy.title);
 
   const typed = { number: ask("number", 60), title: ask("title"), author: ask("author") };
-  const which = person && ask("error") === "which" ? sameTitleAsked(await copiesToGive(actor, typed.title), typed.author) : [];
+  const sameTitle = person && ask("error") === "which" ? await copiesToGive(actor, typed.title) : { copies: [], more: false };
+  const which = sameTitleAsked(sameTitle.copies, typed.author);
 
   const late = loans.filter((l) => l.daysLate > 0);
   const shown = list === "all" ? loans : late;
@@ -226,7 +229,7 @@ export default async function LibraryPage({
     const keep: Keep = { person: whoAt(person.who), list };
     const name = person.borrower?.name ?? theirs[0]?.name ?? W.unlisted;
     const lateNow = theirs.filter((l) => l.daysLate > 0).length;
-    const full = person.limit !== null && theirs.length >= person.limit;
+    const full = atLimit(theirs.length, person.limit);
     return (
       <section aria-label={name} className={CARD}>
         <h2 className="text-[22px] font-semibold leading-snug text-text">{name}</h2>
@@ -244,7 +247,7 @@ export default async function LibraryPage({
           </ul>
         ) : null}
         {!person.atSchool || full ? (
-          <p className="mt-4 border-t border-border pt-4 text-[16px] text-text">{person.atSchool ? W.full : W.notHere}</p>
+          <p className="mt-4 border-t border-border pt-4 text-[16px] text-text">{!person.atSchool ? W.notHere : person.limit === 0 ? W.noneAllowed : W.full}</p>
         ) : (
           <SaveForm action={giveBook.bind(null, school)} className="mt-4 border-t border-border pt-5">
             <Kept {...keep} />
@@ -275,6 +278,7 @@ export default async function LibraryPage({
                       </Button>
                     </li>
                   ))}
+                  {sameTitle.more ? <li className="py-2.5 text-[15px] text-muted">{W.whichMore(which.length)}</li> : null}
                   <li className="flex items-center justify-between gap-4 py-2.5">
                     <span className="text-[17px] text-text">{W.newCopyNote}</span>
                     <Button type="submit" variant="secondary" name="fresh" value="1">
@@ -323,7 +327,7 @@ export default async function LibraryPage({
                   {W.lost}
                 </summary>
                 <div className="mt-3">
-                  <LostForm school={school} copyId={copy.id} title={copy.title} keep={{ list }} />
+                  <LostForm school={school} loan={loan} keep={{ list }} />
                 </div>
               </details>
             </div>
