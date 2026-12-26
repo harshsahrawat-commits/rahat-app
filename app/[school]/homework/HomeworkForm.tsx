@@ -52,10 +52,13 @@ export default function HomeworkForm(props: Props) {
   // it; anything else is new homework with a new key.
   const attempt = useRef<{ key: string; what: string } | null>(null);
   const classes = props.mode === "set" ? props.classes : [props.of];
+  // The piece as she opened it, kept while Rahat reads the page again under her: the words here
+  // stay hers, so her save must still say which ones she changed, or it would pass over a colleague's.
+  const [opened] = useState(props.mode === "change" ? props.piece : null);
   const [chosen, setChosen] = useState<string[]>(classes.length === 1 ? [classes[0]!.id] : []);
-  const [body, setBody] = useState(props.mode === "change" ? props.piece.body : "");
+  const [body, setBody] = useState(opened?.body ?? "");
   /** The day she picked, or null while the form still offers one. */
-  const [picked, setPicked] = useState<string | null>(props.mode === "change" ? props.piece.dueOn : null);
+  const [picked, setPicked] = useState<string | null>(opened?.dueOn ?? null);
   const ticked = classes.filter((c) => chosen.includes(c.id));
   const dueOn = picked ?? startingDueDay(ticked.map((c) => c.days), classes.map((c) => c.days)) ?? "";
   const [pending, startTransition] = useTransition();
@@ -76,7 +79,7 @@ export default function HomeworkForm(props: Props) {
 
   /** Why the day picked will not do, for the first class it will not do for; the day a piece already has always stands. */
   function dayProblem(): string | null {
-    if (dueOn === "" || (props.mode === "change" && dueOn === props.piece.dueOn)) return null;
+    if (dueOn === "" || dueOn === opened?.dueOn) return null;
     for (const c of ticked) {
       const problem = dueDayProblem(c.days, dueOn);
       if (problem) return HOMEWORK_COPY.dueDay(problem, dueOn, c.label);
@@ -112,7 +115,7 @@ export default function HomeworkForm(props: Props) {
     if (body.trim() === "") return setError(HOMEWORK_COPY.refusals.empty);
     if (dueOn === "") return setError(HOMEWORK_COPY.refusals.noDueDay);
     const piece = { body, dueOn };
-    if (props.mode === "change") return run(() => changeHomework(slug, { homeworkId: props.piece.id, changedAt: props.piece.changedAt, ...piece }));
+    if (opened) return run(() => changeHomework(slug, { homeworkId: opened.id, changedAt: opened.changedAt, ...piece }));
     const what = JSON.stringify([[...chosen].sort(), piece]);
     if (attempt.current?.what !== what) attempt.current = { key: crypto.randomUUID(), what };
     const { key } = attempt.current;
