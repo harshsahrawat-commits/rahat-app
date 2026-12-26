@@ -14198,6 +14198,7 @@ export type Database = {
           designation_id: string | null
           email: string | null
           full_name: string | null
+          held_since: string | null
           id: string
           joined_on: string | null
           kind_id: string | null
@@ -14216,6 +14217,7 @@ export type Database = {
           designation_id?: string | null
           email?: string | null
           full_name?: string | null
+          held_since?: string | null
           id?: string
           joined_on?: string | null
           kind_id?: string | null
@@ -14234,6 +14236,7 @@ export type Database = {
           designation_id?: string | null
           email?: string | null
           full_name?: string | null
+          held_since?: string | null
           id?: string
           joined_on?: string | null
           kind_id?: string | null
@@ -16699,6 +16702,34 @@ export type Database = {
         }
         Returns: string
       }
+      admin_hand_on_finished: { Args: { p_hand_over: number; p_step: string }; Returns: undefined }
+      admin_hand_on_offered: { Args: { p_school: string; p_staff: string }; Returns: boolean }
+      admin_hand_on_settle: { Args: { p_hand_over: number }; Returns: boolean }
+      admin_hand_on_sign_in: { Args: { p_email: string; p_user: string }; Returns: undefined }
+      // Kept by hand: the account's sign-in and the payload's words can be empty
+      // (an account no longer signed in, an address the account never had).
+      admin_hand_ons_to_finish: {
+        Args: { p_limit?: number; p_settled?: string }
+        Returns: {
+          by_name: string | null
+          copies: string[]
+          hand_over: number
+          next_email: string | null
+          next_name: string | null
+          previous_email: string | null
+          previous_name: string | null
+          school_id: string
+          school_name: string
+          staff_id: string
+          tell_before: boolean
+          tell_next: boolean
+          user_id: string | null
+        }[]
+      }
+      admin_hand_over_months: {
+        Args: { p_school: string }
+        Returns: { first_month: string; staff_id: string }[]
+      }
       admin_holds: { Args: { p_code: string }; Returns: boolean }
       // Kept by hand: capacity, free, seats_offered, standard_level and streams
       // can be empty (see admission_seats). Called only by Rahat's own functions.
@@ -18731,6 +18762,10 @@ export type Database = {
       }
       // Called only inside the habits functions (no grant to anyone).
       habits_window: { Args: { p_night: string; p_school: string; p_user: string }; Returns: string[] }
+      hand_on_admin_account: {
+        Args: { p_email: string; p_name: string; p_school: string; p_staff: string }
+        Returns: Json
+      }
       hand_over_documents: {
         Args: { p_from_user: string; p_school_id: string; p_to_user: string }
         Returns: number
@@ -18891,6 +18926,7 @@ export type Database = {
         }
       }
       i_admit_child: { Args: { p_student: string }; Returns: boolean }
+      in_my_time: { Args: { p_at: string; s: string }; Returns: boolean }
       is_admin: { Args: { s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
@@ -19788,6 +19824,7 @@ export type Database = {
         }[]
       }
       my_own_codes: { Args: { s: string }; Returns: string[] }
+      my_own_pay_from: { Args: { s: string }; Returns: string | null }
       my_rahat_updates: {
         Args: { p_school: string; p_side: string }
         Returns: {
@@ -20525,6 +20562,10 @@ export type Database = {
       pay_month_counts: {
         Args: { p_month: string; p_school: string }
         Returns: { on_staff: number; paid: number; recorded: number }[]
+      }
+      pay_names_in_month: {
+        Args: { p_month: string; p_school: string }
+        Returns: { email: string; name: string; staff_id: string }[]
       }
       pay_office_today: { Args: { s: string }; Returns: string[] }
       pay_on_staff: { Args: { p_month: string; p_school: string; p_staff: string }; Returns: boolean }

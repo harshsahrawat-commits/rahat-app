@@ -15523,7 +15523,8 @@
     "'What Rahat has learned', beside it: 'How Meena Sharma works, as the work records show it. Each line names its proof.', then her lines from the nightly checks (task P5), each with its proof as counts and dates, such as 'Usually the substitute for Maths, 8-B' ('From 4 substitutions, 2 October to 20 November.'), 'Usually takes 8-B's attendance register around 8:10 am' ('From 11 days of that attendance register, 2 to 13 November.') or 'Usually answers parents' messages the same day'; never a line that counts lateness. With none, 'Nothing yet. Rahat adds lines here once the work records show a clear pattern.'",
     "On her own page, above her lines, 'A line you delete is gone for good, and Rahat never adds it again.', and 'Delete' under each line; a colleague reading it has none",
     "After her last day, no Part B lines: 'Rahat no longer learns from these work records, as this member of staff has left the school.'",
-    "On her own page, unless she is the admin, under Part A: 'Request change', and 'Something missing or wrong? The admin updates these records in School set-up.'; a colleague reading it has none"
+    "On her own page, unless she is the admin, under Part A: 'Request change', and 'Something missing or wrong? The admin updates these records in School set-up.'; a colleague reading it has none",
+    "Not shown to schools yet (HAND_ON_OPEN, until the leave balance counts from the hand-over); once on: on an admin account's page, for the principal in force or another admin but never the account's holder (admin_hand_on_offered()), 'Hand on this account' below both parts: what passes to the next person and what does not, then 'Name' and 'Email' and 'Hand on'"
    ],
    "actions": [
     {
@@ -15531,6 +15532,12 @@
      "does": "Asks once, 'You are about to delete this line. Rahat never adds it again. Do you still want to delete it?', with 'Cancel' and 'Delete forever' (Escape cancels); 'Delete forever' deletes the line for good through staff_pattern_delete(), which refuses anyone but her, and the page redraws without it. Says 'That line could not be deleted. Try again.' if it couldn't",
      "calls": "app/actions/staff-page.deleteLearnedLine",
      "at": "app/[school]/staff/[staffId]/DeleteLine.tsx:39"
+    },
+    {
+     "label": "Hand on (under Hand on this account, on an admin account's page)",
+     "does": "Asks first, 'Hand the admin account on to Kavita Sen (kavita@example.in)? Anita Rao is signed out on every device, their diary and chats with Rahat on this account are erased, their open messages with colleagues are closed, and both addresses get an email.', with 'Back' and 'Hand on'; the second 'Hand on' hands the account on through hand_on_admin_account(), moves its sign-in to the new address, signs it out everywhere and emails both addresses, and the page redraws with the new name. Says why when it can't, such as 'This address already signs in to Rahat. Type an address of theirs that signs in to nothing else.' (audit F-039; Harsh, 16 December 2026). Not shown to schools yet (HAND_ON_OPEN)",
+     "calls": "app/actions/admin-hand-on.handOnAdminAccount",
+     "at": "app/[school]/staff/[staffId]/HandOn.tsx:54"
     }
    ],
    "leadsTo": [
@@ -15538,7 +15545,7 @@
      "label": "Request change",
      "to": "/[school]/messages/new",
      "when": "For everyone but the admin",
-     "at": "app/[school]/staff/[staffId]/page.tsx:88",
+     "at": "app/[school]/staff/[staffId]/page.tsx:100",
      "toNote": "/[school]/messages/new?page=<her own staff id>"
     }
    ],
@@ -15563,7 +15570,7 @@
      ],
      "result": "opens",
      "note": "Opens for any staff of the school, the person's own page and every colleague's alike (Harsh's decision 4 of 14 December 2026: every employee sees both parts). Someone not on this school's staff, or an address that is not a person's, is 'not found'.",
-     "at": "app/[school]/staff/[staffId]/page.tsx:51",
+     "at": "app/[school]/staff/[staffId]/page.tsx:58",
      "text": "const page = await readStaffPage(actor.supabase, actor.schoolId, staffId.toLowerCase(), todayInIndia());"
     },
     {

@@ -34,7 +34,8 @@ import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from
 import { dueDayProblem, dueDays } from "../lib/homework/due-days";
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, nameStillCounts, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk, opensRegister } from "../lib/requests/cover";
-import { sideOf, staffMeFrom } from "../lib/requests/read";
+import { holderOf } from "../lib/pay/salaries";
+import { handOverCouldClose, sideOf, staffMeFrom } from "../lib/requests/read";
 import { readsSectionAttendance } from "../app/[school]/classes/read";
 import { countTest } from "../app/[school]/marks/read";
 import { readPlacedChildren } from "../app/[school]/admin/teaching/read";
@@ -52,6 +53,7 @@ import {
   isValidSettingValue,
 } from "../lib/settings/registry";
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
+import { SIGN_IN_ADDRESS_CASES } from "../lib/test-utils/sign-in-address-cases";
 import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
 import { saveDocument } from "../lib/documents/operations";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
@@ -154,7 +156,29 @@ create schema if not exists auth;
 
 create table if not exists auth.users (
   id uuid primary key,
-  email text
+  email text,
+  -- When the address was confirmed, and when the row last changed: the
+  -- admin account's hand-over (20261223150000) moves the address as
+  -- GoTrue's admin update does, confirmed.
+  email_confirmed_at timestamptz,
+  updated_at timestamptz,
+  -- What GoTrue keeps of a sign-in that is on its way (an address change,
+  -- a code, a phone), with GoTrue's own defaults: the admin account's
+  -- hand-over (20261223150000) clears them so the person before cannot
+  -- come back in.
+  email_change varchar(255) default '',
+  email_change_token_new varchar(255) default '',
+  email_change_token_current varchar(255) default '',
+  email_change_confirm_status smallint default 0,
+  email_change_sent_at timestamptz,
+  confirmation_token varchar(255) default '',
+  recovery_token varchar(255) default '',
+  reauthentication_token varchar(255) default '',
+  phone text default null,
+  phone_confirmed_at timestamptz,
+  phone_change text default '',
+  phone_change_token varchar(255) default '',
+  phone_change_sent_at timestamptz
 );
 
 -- Step 4a's auth_end_sessions deletes a person's sessions and refresh
@@ -169,6 +193,19 @@ create table if not exists auth.sessions (
 create table if not exists auth.refresh_tokens (
   id bigint generated always as identity primary key,
   user_id varchar(255)
+);
+-- An account's email identity, as GoTrue keeps it: its email column
+-- follows identity_data. The admin account's hand-over (20261223150000)
+-- moves the address there too.
+create table if not exists auth.identities (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null,
+  provider text not null,
+  provider_id text not null,
+  identity_data jsonb not null,
+  email text generated always as (lower(identity_data->>'email')) stored,
+  created_at timestamptz,
+  updated_at timestamptz
 );
 
 create or replace function auth.uid() returns uuid language sql stable as $$
@@ -38297,6 +38334,51 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
     });
+
+    it("a signature never places a picture kept from before an admin account was handed on: once Mrs Kapoor (principal) hands Anita's admin account to Kavita, Rahat refuses Anita's old picture on Kavita's signature and places one Kavita saved (audit F-039; 20261223150000)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        const picture = async (savedAt: string) => {
+          const f = randomUUID();
+          await client.query(
+            "insert into files (id, school_id, storage_path, content_type, size_bytes, sha256, original_name, uploaded_by) values ($1, $2, $3, 'image/png', 40000, $4, 'signature.png', $5)",
+            [f, S1, `${S1}/uploads/${ADM}/${f}.png`, sha(f), ADM],
+          );
+          await client.query(`insert into signature_images (school_id, user_id, file_id, saved_at) values ($1, $2, $3, ${savedAt})`, [S1, ADM, f]);
+          return f;
+        };
+        const anitas = await picture("now() - interval '30 days'");
+        await as(P1);
+        const issue = await startIssue();
+        const signing = one(
+          await client.query<{ id: string }>(SEND_SIGN, [issue.id, JSON.stringify([{ user_id: ADM, role: "Checked by" }]), "issuer_taps", true]),
+        ).id;
+        await as(null);
+        const signer = one(await client.query<{ id: string }>("select id from document_signers where signing_id = $1", [signing])).id;
+        await asServer();
+        await client.query("select signing_printed($1, $2, $3::jsonb)", [
+          signing,
+          await serverFile("issued"),
+          JSON.stringify([{ position: 1, page: 1, x: 72, y: 90, w: 160, h: 48 }]),
+        ]);
+        await as(P1);
+        await client.query(
+          "select hand_on_admin_account($1, (select id from staff where user_id = $2 and school_id = $1), 'Kavita Rao', 'kavita.rao@example.test')",
+          [S1, ADM],
+        );
+        await asServer();
+        const k = await codeFor(ADM, signer, null);
+        const words = "I sign this transfer certificate as Checked by.";
+        expect(await hintFrom(RECORD, [k, "Kavita Rao", words, null, anitas, await serverFile()])).toBe("signing_image");
+        await as(null);
+        const kavitas = await picture("now()");
+        await asServer();
+        expect(await hintFrom(RECORD, [k, "Kavita Rao", words, null, kavitas, await serverFile()])).toBe("no error");
+        await as(null);
+        expect(one(await client.query<{ image_file_id: string }>("select image_file_id from document_signatures where signer_id = $1", [signer])).image_file_id).toBe(kavitas);
+      });
+    });
   });
 
   describe("speech uses are numbers only, and the person's own (20261114170000)", () => {
@@ -46081,6 +46163,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await inTx(async (as) => {
         const w = await school();
         await clerkOut(w);
+        // A second admin account goes on (it joins no department), so what refuses here is the Office's rule, not
+        // the admin account's: a school's last admin account is never given a last day (audit F-039, 20261223150000).
+        await addStaff(A2, S3, "admin", "d1adm2");
         const d10 = await day(10);
         await as(A1);
         // The deployed staff page meets this one: the school's only admin is the Office's only member.
@@ -63930,9 +64015,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const TODAYD = "(now() at time zone 'Asia/Kolkata')::date";
     const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
     const lineIds = async () => (await client.query<{ id: string }>("select id from staff_patterns")).rows.map((r) => r.id);
-    /** On the owner connection: one substitution Mrs Sharma (TPRI here) took last week, for a colleague's English lesson. */
+    /**
+     * On the owner connection: one substitution Mrs Sharma (TPRI here) took last week, for a colleague's English lesson,
+     * or on the day given (an SQL date, never a Sunday), for that weekday's lesson.
+     */
     let periods = 0;
-    const substitutionOf = async (uid: string) => {
+    const substitutionOf = async (uid: string, day?: string) => {
       periods += 1;
       const period = await insId(
         `insert into timetable_periods (school_id, session_id, name, starts_at, ends_at)
@@ -63941,10 +64029,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       );
       const lesson = await insId(
         `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
-         values ($1, $2, $3, 1, $4, $5, '2026-04-01') returning id`,
-        [S1, s.sess1, period, s.grpPriA, await staffOf(TSEC)],
+         values ($1, $2, $3, $6, $4, $5, '2026-04-01') returning id`,
+        [S1, s.sess1, period, s.grpPriA, await staffOf(TSEC), day ? one(await client.query<{ w: number }>(`select extract(isodow from ${day})::int as w`)).w : 1],
       );
-      const monday = one(await client.query<{ d: string }>(`select (${TODAYD} - extract(isodow from ${TODAYD})::int - 6)::text as d`)).d;
+      const monday = one(
+        await client.query<{ d: string }>(`select (${day ?? `${TODAYD} - extract(isodow from ${TODAYD})::int - 6`})::text as d`),
+      ).d;
       return insId(
         "insert into substitutions (school_id, lesson_id, on_date, kind, staff_id, confirmed_by) values ($1, $2, $3::date, 'substitute', $4, $5) returning id",
         [S1, lesson, monday, await staffOf(uid), await staffOf(P1)],
@@ -64215,6 +64305,50 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await onList(), "on her last day").toBe(true);
         await client.query(`update staff set left_on = ${TODAYD} - 1 where id = $1`, [staff]);
         expect(await onList(), "after her last day").toBe(false);
+      });
+    });
+
+    it("When Mrs Kapoor hands Anita's admin account to Kavita, what Rahat learned about Anita's work leaves the account's page, and the nightly checks read only what the account did after the hand-over: its substitutions on later days, its attendance marks and its replies to families (audit F-039; 20261223150000)", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const adm = await staffOf(ADM);
+        // Before the hand-over: a substitution Anita took last week, a register she took four days ago, a family she answered five days ago, and a line Rahat learned from them.
+        const subBefore = await substitutionOf(ADM);
+        const markBefore = await markOf(ADM, { day: `${TODAYD} - 4`, at: `((${TODAYD} - 4)::timestamp + time '08:10') at time zone 'Asia/Kolkata'` });
+        const answeredBefore = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_student_id, asker_name, kind, title, about_student_id,
+                                 sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'family', $2, 'Parent', 'question', 'Homework', $2,
+                   now() - interval '6 days', ${TODAYD} - 6, now() - interval '6 days', ${TODAYD} + 5) returning id`,
+          [S1, s.stuPriA],
+        );
+        await client.query(
+          `insert into request_messages (request_id, school_id, side, author_name, author_staff_id, body, message_key, sent_at)
+           values ($1, $2, 'recipient', 'x', $3, 'Thank you, noted.', gen_random_uuid(), now() - interval '5 days')`,
+          [answeredBefore, S1, adm],
+        );
+        await recordLines([line({ kind: "register_time", key: "register_time:3-A", marks: [markBefore] })], ADM);
+        await as(TSEC);
+        expect(await lineIds(), "before the hand-over").toHaveLength(1);
+        await as(P1);
+        await client.query("select hand_on_admin_account($1, $2, 'Kavita Rao', 'kavita.rao@example.test')", [S1, adm]);
+        await as(TSEC);
+        expect(await lineIds(), "after the hand-over").toEqual([]);
+        await as(null);
+        expect((await client.query("select 1 from staff_patterns where staff_id = $1", [adm])).rowCount).toBe(0);
+        // Say the hand-over was three days ago at noon: what the account did after it is Kavita's, and only that is read.
+        await client.query(`update staff set held_since = ((${TODAYD} - 3)::timestamp + time '12:00') at time zone 'Asia/Kolkata' where id = $1`, [adm]);
+        const markAfter = await markOf(ADM, { section: s.secPriB, student: s.stuPriB });
+        const answeredAfter = await familyMessage(ADM);
+        // A substitution on a later day (yesterday, or the day before when yesterday was a Sunday) is Kavita's.
+        const subAfter = await substitutionOf(ADM, `${TODAYD} - case when extract(isodow from ${TODAYD} - 1) = 7 then 2 else 1 end`);
+        type Row = { staff_id: string; substitutions: { id: string }[]; registers: { attendanceId: string }[]; replies: { requestId: string }[] };
+        const listed = (await client.query<Row>("select * from staff_patterns_to_check(500)")).rows.find((r) => r.staff_id === adm);
+        expect(listed).toBeDefined();
+        expect(listed!.substitutions.map((x) => x.id)).toEqual([subAfter]);
+        expect(listed!.substitutions.map((x) => x.id)).not.toContain(subBefore);
+        expect(listed!.registers.map((x) => x.attendanceId)).toEqual([markAfter]);
+        expect(listed!.replies.map((x) => x.requestId)).toEqual([answeredAfter]);
       });
     });
   });
@@ -75396,6 +75530,1752 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  // Audit F-029 and F-039: the admin is a separate account with its own
+  // sign-in, and when the person who holds it leaves, "the account stays as it
+  // is. It is just handed over to the next person who is assigned to be the
+  // admin"; "I'm gonna leave it up to the principal to assign the next person
+  // who takes the responsibility of an admin" (Harsh, 16 December 2026). What
+  // was the person before's own stays closed to the next holder: nobody but its
+  // owner reads a diary or a chat with Rahat, the admin included (audit F-026
+  // and E8b, 8 December 2026), a leaver's diary and chats never pass on
+  // (docs/leaving.md), and one-to-one messages and the signature picture keep
+  // the same rule (the coordinator's reading of those decisions, 22 December 2026).
+  describe("the admin account handed on: Mrs Kapoor (principal) hands Anita's admin account to Kavita, the account keeps its work, and Anita's own things stay closed to Kavita (audit F-029, F-039; Harsh, 16 December 2026; 20261223150000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const HAND = "select hand_on_admin_account($1, $2, $3, $4) as r";
+    const KAVITA = "kavita.rao@example.test";
+    const IYER = "00000000-9595-9595-9595-000000000001"; // Mrs Iyer, a second admin account at School One
+    const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+    type Handed = { hand_over: number; user_id: string; previous_name: string; previous_email: string; next_name: string; copies: string[] };
+    const staffOf = (uid: string, school = S1) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, school]);
+    /** Inside inTx, signed in: hands Anita's account (ADM) on to Kavita. */
+    const handOn = async (staff: string, name = "Kavita Rao", email = KAVITA) =>
+      one(await client.query<{ r: Handed }>(HAND, [S1, staff, name, email])).r;
+    const accountRow = async (staff: string) =>
+      one(
+        await client.query<{ full_name: string; email: string | null; phone: string | null; role: string; user_id: string; handed: boolean }>(
+          "select full_name, email, phone, role, user_id, held_since is not null as handed from staff where id = $1",
+          [staff],
+        ),
+      );
+
+    it("check 1: Mrs Kapoor hands Anita's admin account to Kavita: it takes Kavita's name and address and drops Anita's phone, its sign-in moves to Kavita's address, confirmed, and every session Anita had ends, all at once; it keeps its working document and its place as the school's admin, the ledger says who handed it on, and Mrs Sharma's sign-in and sessions stay as they were", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await client.query("update staff set phone = '9876543210' where id = $1", [adm]);
+        // Anita and Mrs Sharma are each signed in somewhere, each with an email identity, as GoTrue keeps them.
+        for (const [uid, email] of [[ADM, "adm@example.test"], [TPRI, "tpri@example.test"]]) {
+          await client.query(
+            "insert into auth.identities (user_id, provider, provider_id, identity_data) values ($1::uuid, 'email', $1::text, jsonb_build_object('sub', $1::text, 'email', $2::text, 'email_verified', true))",
+            [uid, email],
+          );
+          await client.query("insert into auth.sessions (user_id) values ($1)", [uid]);
+          await client.query("insert into auth.refresh_tokens (user_id) values ($1::text)", [uid]);
+        }
+        const doc = await insId(
+          "insert into workspace_documents (school_id, owner_id, kind, title) values ($1, $2, 'document', 'School calendar draft') returning id",
+          [S1, ADM],
+        );
+        await as(P1);
+        expect(await handOn(adm)).toEqual({
+          hand_over: expect.any(Number),
+          user_id: ADM,
+          previous_name: "adm",
+          previous_email: "adm@example.test",
+          next_name: "Kavita Rao",
+          copies: [],
+        });
+        await as(null);
+        expect(await accountRow(adm)).toEqual({ full_name: "Kavita Rao", email: KAVITA, phone: null, role: "admin", user_id: ADM, handed: true });
+        // The account's work goes with it: Kavita opens its working document and is the school's admin.
+        await as(ADM);
+        expect((await client.query("select 1 from workspace_documents where id = $1", [doc])).rowCount).toBe(1);
+        expect(one(await client.query<{ a: boolean }>("select is_admin($1) as a", [S1])).a).toBe(true);
+        await as(null);
+        expect(
+          one(
+            await client.query<{ actor_id: string; was: string; next: string; at: string; by: string }>(
+              "select actor_id, payload->>'previous_name' as was, payload->>'next_name' as next, payload->>'next_email' as at, payload->>'by_name' as by from events where entity_id = $1 and action = 'staff.admin_account_handed_on'",
+              [adm],
+            ),
+          ),
+        ).toEqual({ actor_id: await staffOf(P1), was: "adm", next: "Kavita Rao", at: KAVITA, by: one(await client.query<{ n: string }>("select full_name as n from staff where user_id = $1 and school_id = $2", [P1, S1])).n });
+        // The sign-in moved with the row, in the same step: Kavita's address, confirmed, on the account and its email identity.
+        const signIn = async (uid: string) =>
+          one(
+            await client.query<{ email: string; confirmed: boolean; identity: string; verified: boolean; sessions: number; tokens: number }>(
+              `select u.email, u.email_confirmed_at is not null as confirmed, i.email as identity,
+                      (i.identity_data->>'email_verified')::boolean as verified,
+                      (select count(*) from auth.sessions s where s.user_id = u.id)::int as sessions,
+                      (select count(*) from auth.refresh_tokens t where t.user_id = u.id::text)::int as tokens
+                 from auth.users u join auth.identities i on i.user_id = u.id and i.provider = 'email'
+                where u.id = $1`,
+              [uid],
+            ),
+          );
+        expect(await signIn(ADM)).toEqual({ email: KAVITA, confirmed: true, identity: KAVITA, verified: true, sessions: 0, tokens: 0 });
+        expect(await signIn(TPRI)).toMatchObject({ email: "tpri@example.test", identity: "tpri@example.test", sessions: 1, tokens: 1 });
+      });
+    });
+
+    it("check 2: only the principal in force or another admin hands it on; never Anita herself, a teacher, the office, the counselor, a parent, another school's principal, a principal whose last day has passed, or anyone not signed in", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        for (const uid of [TPRI, OFF, CNS, GPAR, P2]) {
+          await as(uid);
+          expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", KAVITA]), uid).toBe("admin_hand_on_who");
+        }
+        await as(ADM);
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", KAVITA])).toBe("admin_hand_on_own");
+        await as(null);
+        await client.query("set local role anon");
+        expect((await attempt(HAND, [S1, adm, "Kavita Rao", KAVITA]))?.code).toBe("42501");
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where id = $1`, [await staffOf(P1)]);
+        await as(P1);
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", KAVITA])).toBe("admin_hand_on_who");
+        // Mrs Iyer, a second admin account in use, hands Anita's on.
+        await as(null);
+        await addStaff(IYER, S1, "admin", "Mrs Iyer");
+        await as(IYER);
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", KAVITA])).toBe("no error");
+        await as(null);
+        expect((await accountRow(adm)).full_name).toBe("Kavita Rao");
+      });
+    });
+
+    it("check 3: a name over 80 characters or none, an address that is not one, the address it already signs in with, an address that signs in to Mrs Sharma's account, and a teacher's own account are each refused, and the account stays as it was", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await as(P1);
+        expect(await hintFrom(HAND, [S1, adm, "K".repeat(81), KAVITA])).toBe("admin_hand_on_name");
+        expect(await hintFrom(HAND, [S1, adm, "  ", KAVITA])).toBe("admin_hand_on_name");
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", "kavita.example.test"])).toBe("admin_hand_on_email");
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", " ADM@Example.test "])).toBe("admin_hand_on_same");
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", "TPRI@example.test"])).toBe("admin_hand_on_taken");
+        expect(await hintFrom(HAND, [S1, await staffOf(TPRI), "Kavita Rao", KAVITA])).toBe("admin_hand_on_account");
+        await as(null);
+        expect(await accountRow(adm)).toEqual({ full_name: "adm", email: "adm@example.test", phone: null, role: "admin", user_id: ADM, handed: false });
+      });
+    });
+
+    it("check 4: a sign-in that also opens another account is never handed on: Anita's sign-in opening a place at School Two, Anita's sign-in that is also School Two's bus marshal's, or Mrs Iyer's admin sign-in that is also a mother's at the school", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await client.query("insert into staff (school_id, user_id, role, full_name) values ($1, $2, 'teacher', 'Anita at School Two')", [S2, ADM]);
+        await as(P1);
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", KAVITA])).toBe("admin_hand_on_shared");
+      });
+      // A driver's or marshal's sign-in is kept in staff.bus_user_id (#1875), not
+      // staff.user_id: Anita, School One's admin, is also the marshal on a bus at
+      // School Two. Handed on, Kavita's sign-in would open that school's bus and
+      // its children (part 68's reading of the fourth group, 26 December 2026).
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await client.query(
+          "insert into staff (school_id, bus_user_id, kind_id, full_name) select $1, $2, k.id, 'Anita, marshal at School Two' from staff_kinds k where k.school_id = $1 and k.built_in_key = 'marshal'",
+          [S2, ADM],
+        );
+        const placed = await client.query("select user_id, bus_user_id from staff where school_id = $1 and full_name = 'Anita, marshal at School Two'", [S2]);
+        expect(placed.rows).toEqual([{ user_id: null, bus_user_id: ADM }]);
+        await as(P1);
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", KAVITA])).toBe("admin_hand_on_shared");
+      });
+      // A sign-in that was a family's before it got its admin account: Mrs
+      // Iyer, a mother at the school, is given School One's second admin account.
+      await inTx(async (as) => {
+        await addParentUser(IYER, "iyer");
+        await client.query("insert into guardians (school_id, full_name, user_id) values ($1, 'Mrs Iyer', $2)", [S1, IYER]);
+        await client.query("insert into staff (school_id, user_id, role, full_name) values ($1, $2, 'admin', 'Mrs Iyer')", [S1, IYER]);
+        await as(P1);
+        expect(await hintFrom(HAND, [S1, await staffOf(IYER), "Kavita Rao", KAVITA])).toBe("admin_hand_on_shared");
+      });
+    });
+
+    it("check 4b: once Anita's admin account is Kavita's, School Two cannot give that sign-in a place under Anita's address, or under none, as a teacher, as its bus marshal or as a mother, new or already on its lists; under Kavita's address, the one it signs in with now, it can", async () => {
+      // A school saving Anita at the very moment of the hand-over had looked
+      // her address up before it: what it saves names Anita's address, but the
+      // sign-in it carries is now Kavita's (part 68's second reading of #1571).
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        const marshal = "insert into staff (school_id, bus_user_id, kind_id, full_name, email) select $1, $2, k.id, 'Anita, marshal at School Two', $3 from staff_kinds k where k.school_id = $1 and k.built_in_key = 'marshal'";
+        const teacher = "insert into staff (school_id, user_id, role, full_name, email) values ($1, $2, 'teacher', 'Anita at School Two', $3)";
+        const mother = "insert into guardians (school_id, full_name, user_id, email) values ($1, 'Anita, a mother at School Two', $2, $3)";
+        for (const sql of [marshal, teacher, mother]) {
+          expect(await hintFrom(sql, [S2, ADM, "adm@example.test"]), sql).toBe("admin_hand_on_moved");
+          expect(await hintFrom(sql, [S2, ADM, null]), sql).toBe("admin_hand_on_moved");
+        }
+        // Someone already on School Two's lists with no sign-in yet, given
+        // that sign-in later: its marshal from Edit (#1886, part 68's third
+        // reading of #1571), a teacher, a mother. The same refusal; under
+        // Kavita's address the marshal and the teacher go in, and the mother
+        // is refused only because an admin's sign-in is never a parent's
+        // (20261005240000, parent_is_admin).
+        const already = [
+          {
+            table: "staff",
+            column: "bus_user_id",
+            asKavita: "no error",
+            id: await insId(
+              "insert into staff (school_id, kind_id, full_name) select $1, k.id, 'Anita, marshal at School Two' from staff_kinds k where k.school_id = $1 and k.built_in_key = 'marshal' returning id",
+              [S2],
+            ),
+          },
+          {
+            table: "staff",
+            column: "user_id",
+            asKavita: "no error",
+            id: await insId("insert into staff (school_id, role, full_name) values ($1, 'teacher', 'Anita at School Two') returning id", [S2]),
+          },
+          {
+            table: "guardians",
+            column: "user_id",
+            asKavita: "parent_is_admin",
+            id: await insId("insert into guardians (school_id, full_name) values ($1, 'Anita, a mother at School Two') returning id", [S2]),
+          },
+        ];
+        for (const { table, column, asKavita, id } of already) {
+          const signIn = `update ${table} set ${column} = $2, email = $3 where id = $1`;
+          expect(await hintFrom(signIn, [id, ADM, "adm@example.test"]), signIn).toBe("admin_hand_on_moved");
+          expect(await hintFrom(signIn, [id, ADM, null]), signIn).toBe("admin_hand_on_moved");
+          expect(await hintFrom(signIn, [id, ADM, KAVITA]), signIn).toBe(asKavita);
+          if (asKavita === "no error") {
+            expect((await client.query(`select ${column} as sign_in, email from ${table} where id = $1`, [id])).rows, signIn).toEqual([{ sign_in: ADM, email: KAVITA }]);
+          }
+          await client.query(`delete from ${table} where id = $1`, [id]);
+        }
+        expect(await hintFrom(teacher, [S2, ADM, KAVITA.toUpperCase()])).toBe("no error");
+        // Mrs Sharma's sign-in was never handed on, so its places are as before.
+        expect(await hintFrom(teacher, [S2, TPRI, null])).toBe("no error");
+      });
+    });
+
+    it("check 5: at the hand-over Anita's diary, chats with Rahat and their steps, cards, scheduled tasks, her own skills, reminders, screen visits, habit summaries, the changes Rahat made to her screens and the skills Rahat found in her routines are erased, Let Rahat work while I'm gone is switched off and her remembered devices are forgotten, and the Supermemory copy of her diary is named for removal; Mrs Sharma's stay", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const fill = async (uid: string) => {
+          await client.query(
+            "insert into personal_memory (school_id, owner_user_id, side, chain_id, kind, body, about_on, request_key, copy_document_id) values ($1, $2, 'staff', gen_random_uuid(), 'note', 'Call the bus contractor', current_date, gen_random_uuid(), $3)",
+            [S1, uid, `copy-${uid}`],
+          );
+          await client.query("insert into rahat_chats (school_id, user_id, side, title) values ($1, $2, 'staff', 'Fee reminders')", [S1, uid]);
+          await client.query(
+            "insert into rahat_cards (school_id, user_id, side, tool, title, proposal) values ($1, $2, 'staff', 'attendance.mark', 'Mark 2 absent in 3-A', '{\"absent\": [\"Aarav\"]}')",
+            [S1, uid],
+          );
+          await client.query(
+            "insert into rahat_scheduled_tasks (school_id, user_id, side, title, words, weekdays, at_time) values ($1, $2, 'staff', 'Monday summary', 'Summarise the week', '{1}', '08:00')",
+            [S1, uid],
+          );
+          await client.query(
+            "insert into rahat_reminders (school_id, user_id, words, first_at, due_at, request_key) values ($1, $2, 'Ring the auditor', now() + interval '1 day', now() + interval '1 day', gen_random_uuid())",
+            [S1, uid],
+          );
+          await client.query("insert into habit_visits (school_id, user_id, screen) values ($1, $2, '/[school]/staff')", [S1, uid]);
+          await client.query(
+            `insert into habit_summaries (school_id, user_id, summarised_on, school_days, habits)
+             values ($1, $2, current_date - 1, 20, '[{"key": "register", "screen": "/sections/[sectionId]/attendance", "hour": 8}]')`,
+            [S1, uid],
+          );
+          await client.query(
+            `insert into habit_arrangement (school_id, user_id, kind, key, value, because)
+             values ($1, $2, 'change', 'register', jsonb_build_object('slot', 'quick_links', 'habit', 'register'),
+                     'Rahat put this here because you open it most mornings.')`,
+            [S1, uid],
+          );
+          const run = await insId(
+            "insert into rahat_runs (school_id, user_id, side, started_by, routed_by, request_key) values ($1, $2, 'staff', 'asked', 'fixed', gen_random_uuid()) returning id",
+            [S1, uid],
+          );
+          await client.query(
+            "insert into rahat_steps (school_id, run_id, n, tool, does, input, result) values ($1, $2, 1, 'attendance.read', 'read', '{\"section\": \"3-A\"}', '2 absent')",
+            [S1, run],
+          );
+          await client.query(
+            "insert into rahat_skills (school_id, scope, owner_user_id, side, proposed_by, name, origin, status) values ($1, 'personal', $2, 'staff', null, 'Fee reminders on Fridays', 'asked', 'active')",
+            [S1, uid],
+          );
+          await client.query(
+            `insert into rahat_skill_offers (school_id, user_id, key, tools, weekday, days, out_of, steady_since, seen_on)
+             values ($1, $2, 'fees.overdue|5', '{fees.overdue}', 5, 3, 4, current_date, current_date)`,
+            [S1, uid],
+          );
+          await client.query("insert into rahat_away_switches (school_id, user_id, on_since) values ($1, $2, now())", [S1, uid]);
+          await client.query(
+            "insert into rahat_remembered_sign_ins (user_id, session_id, signed_in_at, ends_at) values ($1, gen_random_uuid(), now(), now() + interval '30 days')",
+            [uid],
+          );
+        };
+        await fill(ADM);
+        await fill(TPRI);
+        // The copy is named by the id Supermemory answered and by the diary row's own id, which Rahat sends as the
+        // document's id, so a copy whose answer never came back is removed too (part 45's second review of #1571).
+        const anitaRow = (await client.query<{ id: string }>("select id::text from personal_memory where owner_user_id = $1", [ADM])).rows[0].id;
+        await as(P1);
+        expect([...(await handOn(adm)).copies].sort()).toEqual([`copy-${ADM}`, anitaRow].sort());
+        await as(null);
+        const left = async (uid: string) =>
+          one(
+            await client.query(
+              `select (select count(*) from personal_memory where owner_user_id = $1)::int as diary,
+                      (select count(*) from rahat_chats where user_id = $1)::int as chats,
+                      (select count(*) from rahat_cards where user_id = $1)::int as cards,
+                      (select count(*) from rahat_scheduled_tasks where user_id = $1)::int as tasks,
+                      (select count(*) from rahat_reminders where user_id = $1)::int as reminders,
+                      (select count(*) from habit_visits where user_id = $1)::int as visits,
+                      (select count(*) from habit_summaries where user_id = $1)::int as summaries,
+                      (select count(*) from habit_arrangement where user_id = $1)::int as arranged,
+                      (select count(*) from rahat_steps s join rahat_runs r on r.id = s.run_id where r.user_id = $1)::int as steps,
+                      (select count(*) from rahat_skills where owner_user_id = $1)::int as skills,
+                      (select count(*) from rahat_skill_offers where user_id = $1)::int as offers,
+                      (select count(*) from rahat_away_switches where user_id = $1 and on_since is not null)::int as away_on,
+                      (select count(*) from rahat_remembered_sign_ins where user_id = $1)::int as devices`,
+              [uid],
+            ),
+          );
+        expect(await left(ADM)).toEqual({
+          diary: 0, chats: 0, cards: 0, tasks: 0, reminders: 0, visits: 0, summaries: 0, arranged: 0, steps: 0, skills: 0, offers: 0, away_on: 0, devices: 0,
+        });
+        expect(await left(TPRI)).toEqual({
+          diary: 1, chats: 1, cards: 1, tasks: 1, reminders: 1, visits: 1, summaries: 1, arranged: 1, steps: 1, skills: 1, offers: 1, away_on: 1, devices: 1,
+        });
+        // The ledger keeps how many went, never what they said.
+        expect(
+          one(
+            await client.query<{ erased: unknown }>(
+              "select payload->'erased' as erased from events where entity_id = $1 and action = 'staff.admin_account_handed_on'",
+              [adm],
+            ),
+          ).erased,
+        ).toEqual({ diary: 1, chats: 1, steps: 1, cards: 1, tasks: 1, skills: 1, reminders: 1, habits: 3, offers: 1, learned: 0 });
+      });
+    });
+
+    it("check 6: Kavita does not see the signature picture Anita saved, and its file does not open for her; a picture Kavita saves after the hand-over is hers", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const picture = async (savedAt: string) => {
+          const f = randomUUID();
+          await client.query(
+            "insert into files (id, school_id, storage_path, content_type, size_bytes, sha256, original_name, uploaded_by) values ($1, $2, $3, 'image/png', 40000, $4, 'signature.png', $5)",
+            [f, S1, `${S1}/uploads/${ADM}/${f}.png`, sha(f), ADM],
+          );
+          await client.query(`insert into signature_images (school_id, user_id, file_id, saved_at) values ($1, $2, $3, ${savedAt})`, [S1, ADM, f]);
+          return f;
+        };
+        const mine = async () => (await client.query<{ file_id: string }>("select file_id from my_signature_image($1)", [S1])).rows.map((r) => r.file_id);
+        const seen = async () => (await client.query<{ file_id: string }>("select file_id from signature_images")).rows.map((r) => r.file_id);
+        const opens = async (f: string) => one(await client.query<{ ok: boolean }>("select file_readable($1) as ok", [f])).ok;
+        const anitas = await picture("now() - interval '30 days'");
+        await as(ADM);
+        expect(await mine()).toEqual([anitas]);
+        expect(await seen()).toEqual([anitas]);
+        expect(await opens(anitas)).toBe(true);
+        await as(P1);
+        await handOn(adm);
+        await as(ADM);
+        expect(await mine()).toEqual([]);
+        expect(await seen()).toEqual([]);
+        expect(await opens(anitas)).toBe(false);
+        await as(null);
+        const kavitas = await picture("now()");
+        await as(ADM);
+        expect(await mine()).toEqual([kavitas]);
+        expect(await seen()).toEqual([kavitas]);
+        expect(await opens(kavitas)).toBe(true);
+      });
+    });
+
+    it("check 7: Anita's one-to-one messages with Mrs Sharma from before the hand-over stay out of Kavita's reach, and the salary question Anita asked Finance is no longer Kavita's own (as the admin she reads it where Finance does); those still open are closed with Rahat's line naming Anita and Kavita, a finished one stays as it was, and Mrs Sharma keeps hers; Anita's message to the Office and Mrs Sharma's stay with the account; one sent to the account after the hand-over reaches Kavita", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const tpri = await staffOf(TPRI);
+        const office = await insId("select id from departments where school_id = $1 and built_in_key = 'office'", [S1]);
+        const finance = await insId("select id from departments where school_id = $1 and built_in_key = 'finance'", [S1]);
+        const ask = (asker: string, name: string, at: string, aboutPay = false) =>
+          insId(
+            `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, sent_at, sent_on, last_message_at, expires_on, about_pay)
+             values ($1, gen_random_uuid(), 'staff', $2, $3, 'question', 'Bus passes for the trip', ${at}, ${TODAY} - 3, ${at}, ${TODAY} + 7, $4) returning id`,
+            [S1, asker, name, aboutPay],
+          );
+        const toPerson = (request: string, staff: string, name: string, at: string) =>
+          client.query(
+            `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at) values ($1, $2, 'staff', $3, 'person', $4, ${at})`,
+            [request, S1, staff, name],
+          );
+        const toPlace = (request: string, kind: "office" | "department", place: string, name: string) =>
+          client.query(
+            `insert into request_recipients (request_id, school_id, kind, department_id, via, name, reached_at) values ($1, $2, $3, $4, $3, $5, now() - interval '1 day')`,
+            [request, S1, kind, place, name],
+          );
+        const fromAnita = await ask(adm, "adm", "now() - interval '2 days'");
+        await toPerson(fromAnita, tpri, "tpri", "now() - interval '2 days'");
+        const toAnita = await ask(tpri, "tpri", "now() - interval '1 day'");
+        await toPerson(toAnita, adm, "adm", "now() - interval '1 day'");
+        // A chat Anita and Mrs Sharma finished before the hand-over.
+        const finished = await ask(adm, "adm", "now() - interval '2 days'");
+        await toPerson(finished, tpri, "tpri", "now() - interval '2 days'");
+        await client.query("update requests set state = 'done', closed_at = now() - interval '1 day', closed_side = 'recipient' where id = $1", [finished]);
+        const toOffice = await ask(tpri, "tpri", "now() - interval '1 day'");
+        await toPlace(toOffice, "office", office, "The office");
+        const anitaToOffice = await ask(adm, "adm", "now() - interval '1 day'");
+        await toPlace(anitaToOffice, "office", office, "The office");
+        // "November 2026 salary not received", about Anita's own pay.
+        const salary = await ask(adm, "adm", "now() - interval '1 day'", true);
+        await toPlace(salary, "department", finance, "Finance");
+        const iSee = async () => (await client.query<{ r: string }>("select r from requests_i_see() r")).rows.map((x) => x.r);
+        // request_side_of_me() is asked only inside the request functions, so
+        // it is asked here on the owner connection for the signed-in person,
+        // one request at a time.
+        const sides = async (requests: string[]) => {
+          await client.query("reset role");
+          const out: (string | null)[] = [];
+          for (const request of requests) out.push(one(await client.query<{ s: string | null }>("select request_side_of_me($1) as s", [request])).s);
+          await client.query("set local role authenticated");
+          return out;
+        };
+        const before = [fromAnita, toAnita, finished, toOffice, anitaToOffice, salary];
+        await as(ADM);
+        expect(await iSee()).toEqual(expect.arrayContaining(before));
+        expect(await sides(before)).toEqual(["asker", "recipient", "asker", "recipient", "asker", "asker"]);
+        await as(P1);
+        await handOn(adm);
+        await as(ADM);
+        const after = await iSee();
+        for (const [name, gone] of Object.entries({ fromAnita, toAnita, finished })) expect(after, name).not.toContain(gone);
+        expect(after).toEqual(expect.arrayContaining([toOffice, anitaToOffice, salary]));
+        // The salary question stays in Finance's list, which the admin reads (audit F-129), never as the one who asked it.
+        expect(await sides(before)).toEqual([null, null, null, "recipient", "asker", "recipient"]);
+        await as(TPRI);
+        expect(await iSee()).toEqual(expect.arrayContaining([fromAnita, toAnita, finished]));
+        await as(null);
+        // The open ones are closed with Rahat's line; the finished one, Anita's message to the Office and Mrs Sharma's stay as they were.
+        const ended = async (request: string) =>
+          one(
+            await client.query<{ state: string; closed_side: string | null; line: string | null; said: string | null }>(
+              `select r.state, r.closed_side, m.line, m.body as said from requests r
+                 left join request_messages m on m.request_id = r.id and m.line = 'handed_on'
+                where r.id = $1`,
+              [request],
+            ),
+          );
+        const closedWith = (said: string) => ({ state: "expired", closed_side: "rahat", line: "handed_on", said });
+        const toColleague =
+          "adm no longer looks after the admin account, so Rahat closed this. Kavita Rao looks after it from today: write to them if this still needs the admin.";
+        expect(await ended(fromAnita)).toEqual(closedWith(toColleague));
+        expect(await ended(toAnita)).toEqual(closedWith(toColleague));
+        expect(await ended(salary)).toEqual(
+          closedWith("adm no longer looks after the admin account, so Rahat closed this salary question. Reach adm directly if it is still open."),
+        );
+        expect(await ended(finished)).toEqual({ state: "done", closed_side: "recipient", line: null, said: null });
+        expect(await ended(toOffice)).toEqual({ state: "open", closed_side: null, line: null, said: null });
+        expect(await ended(anitaToOffice)).toEqual({ state: "open", closed_side: null, line: null, said: null });
+        expect(
+          one(
+            await client.query<{ n: number }>(
+              "select (payload->>'messages_closed')::int as n from events where entity_id = $1 and action = 'staff.admin_account_handed_on'",
+              [adm],
+            ),
+          ).n,
+        ).toBe(3);
+        const toKavita = await ask(tpri, "tpri", "now()");
+        await toPerson(toKavita, adm, "Kavita Rao", "now()");
+        await as(ADM);
+        expect(await iSee()).toContain(toKavita);
+        expect(await sides([toKavita])).toEqual(["recipient"]);
+        // The Messages screen works out the same side from the rows Kavita reads (lib/requests/read.ts, sideOf).
+        const seen = [toOffice, anitaToOffice, salary, toKavita];
+        const rows = (
+          await client.query<{ id: string; asker_kind: string; asker_staff_id: string | null; asker_student_id: string | null; about_pay: boolean; sent_at: string }>(
+            "select id, asker_kind, asker_staff_id, asker_student_id, about_pay, to_json(sent_at)#>>'{}' as sent_at from requests where id = any($1)",
+            [seen],
+          )
+        ).rows;
+        expect(rows.length).toBe(seen.length);
+        const heldSince = one(await client.query<{ h: string }>("select to_json(held_since)#>>'{}' as h from staff where id = $1", [adm])).h;
+        const screen = new Map(rows.map((r) => [r.id, sideOf(r, { staffId: adm, childIds: new Set() }, heldSince)]));
+        expect(seen.map((id) => screen.get(id))).toEqual(await sides(seen));
+        // Mrs Sharma's news asks about every conversation Rahat closed as expired (lib/requests/read.ts, handOverCouldClose)
+        // and then reads Rahat's line, which alone tells a close by the hand-over from seven quiet days: the day it closed
+        // cannot, as late work stays open past its last day (check 29; part 64's second review of #1571). Mrs Sharma's own
+        // question to Mr Sen, whose last day was yesterday, is closed by the clock for comparison.
+        await as(null);
+        const tsec = await staffOf(TSEC);
+        const quiet = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'staff', $2, 'tpri', 'question', 'Sports day lists', now() - interval '9 days', ${TODAY} - 9, now() - interval '9 days', ${TODAY} - 1) returning id`,
+          [S1, tpri],
+        );
+        await toPerson(quiet, tsec, "tsec", "now() - interval '9 days'");
+        await client.query("select requests_upkeep()");
+        await as(TPRI);
+        const hers = (
+          await client.query<{ id: string; state: string; closed_side: string | null; closed_at: string | null; expires_on: string; line: string | null }>(
+            `select r.id, r.state, r.closed_side, to_json(r.closed_at)#>>'{}' as closed_at, r.expires_on::text as expires_on,
+                    (select m.line from request_messages m where m.request_id = r.id and m.side = 'rahat' order by m.sent_at desc limit 1) as line
+               from requests r where r.id = any($1)`,
+            [[fromAnita, toAnita, quiet]],
+          )
+        ).rows;
+        expect(hers.length).toBe(3);
+        expect(hers.map((r) => [r.id, r.state, r.line, handOverCouldClose(r)]).sort()).toEqual(
+          [
+            [fromAnita, "expired", "handed_on", true],
+            [toAnita, "expired", "handed_on", true],
+            [quiet, "expired", "expired", true],
+          ].sort(),
+        );
+        // She reads the hand-over's line herself, as the news does.
+        const lines = await client.query<{ request_id: string; body: string }>(
+          "select request_id, body from request_messages where request_id = any($1) and line = 'handed_on'",
+          [[fromAnita, toAnita, quiet]],
+        );
+        expect(lines.rows.map((m) => m.request_id).sort()).toEqual([fromAnita, toAnita].sort());
+        expect(lines.rows.every((m) => m.body === toColleague)).toBe(true);
+      });
+    });
+
+    it("check 8: an admin account is given a last day only while another admin account has none, so the school is never shut out of its admin account: Anita's is refused while hers is the only one, and while Mrs Iyer's leaves 5 or 15 days from now; allowed once Mrs Iyer's has no last day; and then Mrs Iyer's is refused a last day of its own, even a later one", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const lastDay = `update staff set left_on = ${TODAY} + 10 where id = $1`;
+        await as(ADM);
+        expect(await hintFrom(lastDay, [adm])).toBe("admin_account_stays");
+        await as(null);
+        await addStaff(IYER, S1, "admin", "Mrs Iyer");
+        const iyer = await staffOf(IYER);
+        for (const days of [5, 15]) {
+          await client.query(`update staff set left_on = ${TODAY} + ${days} where id = $1`, [iyer]);
+          await as(ADM);
+          expect(await hintFrom(lastDay, [adm]), `Mrs Iyer leaving in ${days} days`).toBe("admin_account_stays");
+          await as(null);
+        }
+        await client.query("update staff set left_on = null where id = $1", [iyer]);
+        await as(ADM);
+        expect(await hintFrom(lastDay, [adm])).toBe("no error");
+        // Anita's account now leaves in 10 days: Mrs Iyer's is the one that stays.
+        await as(IYER);
+        expect(await hintFrom(`update staff set left_on = ${TODAY} + 20 where id = $1`, [iyer])).toBe("admin_account_stays");
+        expect(await hintFrom(`update staff set left_on = ${TODAY} + 5 where id = $1`, [iyer])).toBe("admin_account_stays");
+      });
+    });
+
+    it("check 9: only a hand-over sets when the account was handed on, and its path opened by hand changes nothing more: Mrs Sharma cannot use it to change her own address, Anita cannot move her own account's time, and Mrs Iyer cannot pick another time, give a last day or mark Mrs Sharma's teacher account through it", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const tpri = await staffOf(TPRI);
+        const open = (row: string) => client.query("select set_config('rahat.handing_on_admin', $1, true)", [row]);
+        await as(ADM);
+        expect(await hintFrom("update staff set held_since = now() where id = $1", [adm])).toBe("staff_held_since");
+        await as(TPRI);
+        await open(tpri);
+        expect(await hintFrom("update staff set email = 'someone.else@example.test' where id = $1", [tpri])).toBe("staff_held_since");
+        await as(ADM);
+        await open(adm);
+        expect(await hintFrom("update staff set held_since = now() where id = $1", [adm])).toBe("staff_held_since");
+        await as(null);
+        await addStaff(IYER, S1, "admin", "Mrs Iyer");
+        await as(IYER);
+        await open(adm);
+        expect(await hintFrom("update staff set held_since = now() - interval '1 day' where id = $1", [adm])).toBe("staff_held_since");
+        expect(await hintFrom(`update staff set held_since = now(), left_on = ${TODAY} + 3 where id = $1`, [adm])).toBe("staff_held_since");
+        // Nor on an account that is not an admin account: Mrs Sharma's teacher account is never handed on.
+        await open(tpri);
+        expect(await hintFrom("update staff set held_since = now() where id = $1", [tpri])).toBe("staff_held_since");
+        await open("");
+        await as(null);
+        expect((await accountRow(adm)).handed).toBe(false);
+      });
+    });
+
+    it("check 10: Hand on shows on an admin account's page to exactly those the database lets hand it on: on Anita's to Mrs Kapoor and Mrs Iyer, on Mrs Iyer's to Mrs Kapoor and Anita; never on their own, never to Mrs Sharma, the office, the counselor, a parent, another school's principal or a principal whose last day has passed, and on Mrs Sharma's teacher page to nobody", async () => {
+      await inTx(async (as) => {
+        await addStaff(IYER, S1, "admin", "Mrs Iyer");
+        const targets = { anita: await staffOf(ADM), iyer: await staffOf(IYER), sharma: await staffOf(TPRI) };
+        const NOT_OFFERED = ["admin_hand_on_who", "admin_hand_on_account", "admin_hand_on_own"];
+        /** Signed in as uid: whether the page offers Hand on, and what pressing it would answer (always undone). */
+        const ask = async (uid: string, target: string) => {
+          await as(uid);
+          const offered = one(await client.query<{ o: boolean }>("select admin_hand_on_offered($1, $2) as o", [S1, target])).o;
+          await client.query("savepoint probe");
+          const hint = await hintFrom(HAND, [S1, target, "Kavita Rao", KAVITA]);
+          await client.query("rollback to savepoint probe");
+          await as(null);
+          return { offered, hint };
+        };
+        const seen: string[] = [];
+        for (const [who, uid] of Object.entries({ kapoor: P1, iyer: IYER, anita: ADM, sharma: TPRI, office: OFF, counselor: CNS, parent: GPAR, otherPrincipal: P2 })) {
+          for (const [page, target] of Object.entries(targets)) {
+            const { offered, hint } = await ask(uid, target);
+            // The page and the database agree, whoever asks about whichever page.
+            expect(offered, `${who} on ${page}'s page (${hint})`).toBe(!NOT_OFFERED.includes(hint));
+            if (offered) seen.push(`${who} on ${page}`);
+          }
+        }
+        expect(seen.sort()).toEqual(["anita on iyer", "iyer on anita", "kapoor on anita", "kapoor on iyer"]);
+        // Mrs Kapoor's last day has passed: no longer the principal in force.
+        await client.query(`update staff set left_on = ${TODAY} - 1 where id = $1`, [await staffOf(P1)]);
+        const after = await ask(P1, targets.anita);
+        expect(after).toEqual({ offered: false, hint: "admin_hand_on_who" });
+      });
+    });
+
+    it("check 11: a press that is refused, for an address that signs in to Mrs Sharma's account or for the address the account already has, writes no line and changes nothing; the press after it, with Kavita's address, is the one hand-over and names Anita; and the next hand-over, to Meera, names Kavita and moves Kavita's sign-in, not Anita's", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const lines = async () =>
+          (await client.query("select payload->>'previous_name' as was, payload->>'next_name' as next from events where entity_id = $1 and action = 'staff.admin_account_handed_on' order by id", [adm])).rows;
+        const email = async () => one(await client.query<{ email: string }>("select email from auth.users where id = $1", [ADM])).email;
+        await as(P1);
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", "TPRI@example.test"])).toBe("admin_hand_on_taken");
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", "adm@example.test"])).toBe("admin_hand_on_same");
+        await as(null);
+        expect(await lines()).toEqual([]);
+        expect(await accountRow(adm)).toMatchObject({ full_name: "adm", email: "adm@example.test", handed: false });
+        expect(await email()).toBe("adm@example.test");
+        await as(P1);
+        expect(await handOn(adm)).toMatchObject({ previous_name: "adm", previous_email: "adm@example.test" });
+        // Pressed again with Kavita's address, it is refused: the account already signs in with it.
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", KAVITA])).toBe("admin_hand_on_same");
+        // A year later Mrs Kapoor hands the account on to Meera.
+        expect(await handOn(adm, "Meera Nair", "meera.nair@example.test")).toMatchObject({ previous_name: "Kavita Rao", previous_email: KAVITA });
+        await as(null);
+        expect(await lines()).toEqual([
+          { was: "adm", next: "Kavita Rao" },
+          { was: "Kavita Rao", next: "Meera Nair" },
+        ]);
+        expect(await email()).toBe("meera.nair@example.test");
+      });
+    });
+
+    it("check 12: the hand-over clears what would let Anita back in to the account: an address change she started, the codes she asked for, those waiting in Supabase's list of emailed codes, and her phone; Mrs Sharma's sign-in keeps hers", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const pending = `update auth.users
+            set email_change = 'anita.home@example.test', email_change_token_new = 'new-code', email_change_token_current = 'old-code',
+                email_change_confirm_status = 1, email_change_sent_at = now(), confirmation_token = 'confirm', recovery_token = 'recover',
+                reauthentication_token = 'again', phone = '919876543210', phone_confirmed_at = now(), phone_change = '919999999999',
+                phone_change_token = 'phone-code', phone_change_sent_at = now()
+          where id = $1`;
+        await client.query(pending, [ADM]);
+        await client.query(pending, [TPRI]);
+        // Hosted Supabase keeps the codes it emails in auth.one_time_tokens, which this test database has none of: a small one stands in.
+        await client.query(
+          "create table auth.one_time_tokens (id uuid primary key default gen_random_uuid(), user_id uuid not null, token_type text not null, token_hash text not null, relates_to text not null)",
+        );
+        for (const uid of [ADM, TPRI]) {
+          await client.query(
+            "insert into auth.one_time_tokens (user_id, token_type, token_hash, relates_to) values ($1, 'recovery_token', 'hash', 'adm@example.test')",
+            [uid],
+          );
+        }
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        const codes = async (uid: string) => (await client.query("select 1 from auth.one_time_tokens where user_id = $1", [uid])).rowCount;
+        expect(await codes(ADM)).toBe(0);
+        expect(await codes(TPRI)).toBe(1);
+        const signIn = async (uid: string) =>
+          one(
+            await client.query(
+              `select email_change, email_change_token_new, email_change_token_current, email_change_confirm_status, email_change_sent_at,
+                      confirmation_token, recovery_token, reauthentication_token, phone, phone_confirmed_at, phone_change,
+                      phone_change_token, phone_change_sent_at
+                 from auth.users where id = $1`,
+              [uid],
+            ),
+          );
+        expect(await signIn(ADM)).toEqual({
+          email_change: "", email_change_token_new: "", email_change_token_current: "", email_change_confirm_status: 0, email_change_sent_at: null,
+          confirmation_token: "", recovery_token: "", reauthentication_token: "", phone: null, phone_confirmed_at: null, phone_change: "",
+          phone_change_token: "", phone_change_sent_at: null,
+        });
+        expect(await signIn(TPRI)).toMatchObject({ email_change: "anita.home@example.test", recovery_token: "recover", phone: "919876543210" });
+      });
+    });
+
+    it("check 13: My pay starts at Kavita's own months: handed on to her on 22 December, her first is January, so Anita's November and December payslips stay the school's record; handed on on 1 December, December is hers; handed on at 00:15 on 2 December, by India's clock, January; an account nobody handed on has every month", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        const from = async (handed: string | null) => {
+          await client.query("update staff set held_since = $2 where id = $1", [adm, handed]);
+          await as(ADM);
+          const answer = one(await client.query<{ f: string | null }>("select my_own_pay_from($1)::text as f", [S1])).f;
+          await as(null);
+          return answer;
+        };
+        expect(await from("2026-12-22 10:30:00+05:30")).toBe("2027-01-01");
+        // Just after midnight in India on 1 December is still 30 November in UTC.
+        expect(await from("2026-12-01 00:15:00+05:30")).toBe("2026-12-01");
+        expect(await from("2026-11-30 23:45:00+05:30")).toBe("2026-12-01");
+        // 00:15 on 2 December is still 1 December in UTC, which would make December Kavita's and open Anita's payslip
+        // of it in her My pay: India's clock makes 2 December her first day, so December names Anita's 1 December too.
+        expect(await from("2026-12-02 00:15:00+05:30")).toBe("2027-01-01");
+        expect(await from(null)).toBe(null);
+        // Mrs Sharma's account was never handed on.
+        await as(TPRI);
+        expect(one(await client.query<{ f: string | null }>("select my_own_pay_from($1)::text as f", [S1])).f).toBe(null);
+      });
+    });
+
+    it("check 14: no open conversation of the admin account is left with nobody after the hand-over, and each that stays goes on in Kavita's name: Mrs Sharma's question to Finance, and her salary question, each moved on to Anita by name, stay with the account and Kavita answers them as their recipient; Meera's mother's question to Anita by name reaches Kavita; Anita's question to the Office is asked by Kavita from today, while what Anita wrote in it keeps her name; a one-to-one the hand-over closed keeps Anita's name; every open one the account asked or holds is either closed or reaches Kavita", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const tpri = await staffOf(TPRI);
+        const finance = await insId("select id from departments where school_id = $1 and built_in_key = 'finance'", [S1]);
+        const movedToAnita = async (aboutPay: boolean) => {
+          const request = await insId(
+            `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, sent_at, sent_on, last_message_at, expires_on, about_pay)
+             values ($1, gen_random_uuid(), 'staff', $2, 'tpri', 'question', 'November 2026 salary not received', now() - interval '2 days', ${TODAY} - 2, now() - interval '1 day', ${TODAY} + 7, $3) returning id`,
+            [S1, tpri, aboutPay],
+          );
+          await client.query(
+            `insert into request_recipients (request_id, school_id, kind, department_id, via, name, reached_at, current, moved_at, moved_reason) values ($1, $2, 'department', $3, 'department', 'Finance', now() - interval '2 days', false, now() - interval '1 day', 'no_pay_view')`,
+            [request, S1, finance],
+          );
+          await client.query(
+            `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at) values ($1, $2, 'staff', $3, 'person', 'adm', now() - interval '1 day')`,
+            [request, S1, adm],
+          );
+          return request;
+        };
+        const work = await movedToAnita(false);
+        const pay = await movedToAnita(true);
+        // Meera's mother asked Anita by name, with no department before her: a family's question is not closed by
+        // the hand-over.
+        const parent = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_student_id, asker_name, kind, title, about_student_id, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'family', $2, 'Parent', 'question', 'Reading book for the holidays', $2, now() - interval '1 day', ${TODAY} - 1, now() - interval '1 day', ${TODAY} + 7) returning id`,
+          [S1, s.stuPriA],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at) values ($1, $2, 'staff', $3, 'person', 'adm', now() - interval '1 day')`,
+          [parent, S1, adm],
+        );
+        // Anita asked the Office something, and wrote in it herself.
+        const office = await insId("select id from departments where school_id = $1 and built_in_key = 'office'", [S1]);
+        const askedOffice = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'staff', $2, 'adm', 'question', 'Bus contract renewal papers', now() - interval '2 days', ${TODAY} - 2, now() - interval '1 day', ${TODAY} + 7) returning id`,
+          [S1, adm],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, department_id, via, name, reached_at) values ($1, $2, 'office', $3, 'office', 'The office', now() - interval '2 days')`,
+          [askedOffice, S1, office],
+        );
+        await client.query(
+          `insert into request_messages (request_id, school_id, side, author_user_id, author_staff_id, author_name, body, message_key, sent_at)
+           values ($1, $2, 'asker', $3, $4, 'adm', 'The papers are with the transport office.', gen_random_uuid(), now() - interval '1 day')`,
+          [askedOffice, S1, ADM, adm],
+        );
+        // Mrs Sharma wrote to Anita alone: the hand-over closes it.
+        const oneToOne = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'staff', $2, 'tpri', 'question', 'Sports day volunteers', now() - interval '1 day', ${TODAY} - 1, now() - interval '1 day', ${TODAY} + 7) returning id`,
+          [S1, tpri],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at) values ($1, $2, 'staff', $3, 'person', 'adm', now() - interval '1 day')`,
+          [oneToOne, S1, adm],
+        );
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        const recipientName = async (request: string) =>
+          one(await client.query<{ name: string }>("select name from request_recipients where request_id = $1 and current", [request])).name;
+        expect(await recipientName(work)).toBe("Kavita Rao");
+        expect(await recipientName(pay)).toBe("Kavita Rao");
+        expect(await recipientName(parent)).toBe("Kavita Rao");
+        // Who it reached before Anita keeps its own name.
+        expect((await client.query<{ name: string }>("select name from request_recipients where request_id = $1 and not current", [work])).rows).toEqual([{ name: "Finance" }]);
+        expect(one(await client.query<{ n: string }>("select asker_name as n from requests where id = $1", [askedOffice])).n).toBe("Kavita Rao");
+        expect(one(await client.query<{ n: string }>("select author_name as n from request_messages where request_id = $1 and side = 'asker'", [askedOffice])).n).toBe("adm");
+        // The one-to-one is closed, and stays as it was written: Anita's.
+        expect(one(await client.query<{ state: string }>("select state from requests where id = $1", [oneToOne])).state).toBe("expired");
+        expect(one(await client.query<{ name: string }>("select name from request_recipients where request_id = $1", [oneToOne])).name).toBe("adm");
+        expect(one(await client.query<{ n: string }>("select asker_name as n from requests where id = $1", [oneToOne])).n).toBe("tpri");
+        const open = (
+          await client.query<{ id: string }>(
+            `select r.id from requests r
+              where r.school_id = $1 and r.state = 'open'
+                and (r.asker_staff_id = $2
+                     or exists (select 1 from request_recipients x where x.request_id = r.id and x.current and x.kind = 'staff' and x.staff_id = $2))`,
+            [S1, adm],
+          )
+        ).rows.map((r) => r.id);
+        expect(open).toEqual(expect.arrayContaining([work, pay, parent, askedOffice]));
+        await as(ADM);
+        const seen = (await client.query<{ r: string }>("select r from requests_i_see() r")).rows.map((x) => x.r);
+        for (const id of open) expect(seen, id).toContain(id);
+        await client.query("reset role");
+        for (const id of open) expect(one(await client.query<{ s: string | null }>("select request_side_of_me($1) as s", [id])).s, id).not.toBeNull();
+        expect(one(await client.query<{ s: string | null }>("select request_side_of_me($1) as s", [work])).s).toBe("recipient");
+        expect(one(await client.query<{ s: string | null }>("select request_side_of_me($1) as s", [parent])).s).toBe("recipient");
+        expect(one(await client.query<{ s: string | null }>("select request_side_of_me($1) as s", [askedOffice])).s).toBe("asker");
+        await client.query("set local role authenticated");
+      });
+    });
+    it("check 15: Salaries, its pay sheet and a payslip's PDF name the person of that month: after Mrs Kapoor hands Anita's account on, last month's payslips read Anita's name and address and the month after next reads nobody's; an account handed to Kavita on 22 December and to Ravi on 15 March reads Anita for November and December, Kavita for January to March and nobody from April; one handed on at 12:15 AM on 1 December reads Anita for November only, and one handed on at 12:15 AM on 2 December reads her for December too; a teacher who does not look after salaries is told nothing, and Mrs Kapoor (principal) is told nothing until the admin gives her See salaries alone, then reads Anita's name too", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const names = async (month: string) =>
+          (await client.query<{ staff_id: string; name: string; email: string | null }>("select staff_id, name, email from pay_names_in_month($1, " + month + ")", [S1])).rows;
+        const LAST_MONTH = "(date_trunc('month', now() at time zone 'Asia/Kolkata') - interval '1 month')::date";
+        const AFTER_NEXT = "(date_trunc('month', now() at time zone 'Asia/Kolkata') + interval '2 months')::date";
+        await as(P1);
+        await handOn(adm);
+        // The account is now Kavita's, and she looks after salaries as the admin.
+        await as(ADM);
+        expect(await names(LAST_MONTH)).toEqual([{ staff_id: adm, name: "adm", email: "adm@example.test" }]);
+        expect(await names(AFTER_NEXT)).toEqual([]);
+        await as(TPRI);
+        expect(await names(LAST_MONTH)).toEqual([]);
+        // Mrs Kapoor reads the payslips once she holds "See salaries" alone (20261223070000), so she reads
+        // the names of their months too, and not before.
+        await as(P1);
+        expect(await names(LAST_MONTH)).toEqual([]);
+        await as(null);
+        await giveAbility(P1, "pay.see");
+        await as(P1);
+        expect((await client.query("select * from schools_i_pay()")).rows).toEqual([]);
+        expect(await names(LAST_MONTH)).toEqual([{ staff_id: adm, name: "adm", email: "adm@example.test" }]);
+        // Two hand-overs of one account on known days, from the ledger the hand-over writes.
+        await as(null);
+        const twice = "00000000-9595-9595-9595-000000000015";
+        const once = "00000000-9595-9595-9595-000000000016";
+        const second = "00000000-9595-9595-9595-000000000017";
+        for (const [entity, at, was] of [
+          [twice, "2026-12-22 10:30:00+05:30", "Anita Rao"],
+          [twice, "2027-03-15 09:00:00+05:30", "Kavita Rao"],
+          [once, "2026-12-01 00:15:00+05:30", "Anita Rao"],
+          [second, "2026-12-02 00:15:00+05:30", "Anita Rao"],
+        ] as const) {
+          await client.query(
+            "insert into events (school_id, entity_type, entity_id, action, payload, created_at) values ($1, 'staff', $2, 'staff.admin_account_handed_on', jsonb_build_object('previous_name', $3::text), $4)",
+            [S1, entity, was, at],
+          );
+        }
+        await as(ADM);
+        const of = async (month: string, entity: string) => (await names(`'${month}'::date`)).find((r) => r.staff_id === entity)?.name ?? null;
+        expect(await of("2026-11-01", twice)).toBe("Anita Rao");
+        expect(await of("2026-12-01", twice)).toBe("Anita Rao");
+        expect(await of("2027-01-01", twice)).toBe("Kavita Rao");
+        expect(await of("2027-03-01", twice)).toBe("Kavita Rao");
+        expect(await of("2027-04-01", twice)).toBe(null);
+        // Just after midnight in India on 1 December is still 30 November in UTC: December is already the next holder's.
+        expect(await of("2026-11-01", once)).toBe("Anita Rao");
+        expect(await of("2026-12-01", once)).toBe(null);
+        // ...and just after midnight on 2 December is still 1 December in UTC: December began before it, so it stays Anita's.
+        expect(await of("2026-12-01", second)).toBe("Anita Rao");
+        expect(await of("2027-01-01", second)).toBe(null);
+        // Another school's principal is told nothing of School One's.
+        await as(P2);
+        expect(await names(LAST_MONTH)).toEqual([]);
+      });
+    });
+
+    it("check 16: only the hand-over writes its line in the ledger: Tarun (teacher) and Kavita (admin) adding a hand-over line that would rename Mrs Sharma's payslips are refused", async () => {
+      await inTx(async (as) => {
+        const sharma = await staffOf(TPRI);
+        const LINE =
+          "insert into events (school_id, entity_type, entity_id, action, payload) values ($1, 'staff', $2, 'staff.admin_account_handed_on', jsonb_build_object('previous_name', 'Someone Else'))";
+        for (const uid of [TPRI, ADM]) {
+          await as(uid);
+          expect((await attempt(LINE, [S1, sharma]))?.code, uid).toBe("42501");
+        }
+        await as(null);
+        await client.query("set local role service_role");
+        expect((await attempt(LINE, [S1, sharma]))?.code).toBe("42501");
+        await as(null);
+        // Another line of the ledger is still theirs to add.
+        await as(TPRI);
+        expect(await attempt("insert into events (school_id, entity_type, action) values ($1, 'student', 'student.updated')", [S1])).toBe(null);
+      });
+    });
+
+    it("check 17: a last day Anita's account was given, and the notice of leaving she gave, do not pass to Kavita: the hand-over clears the account's last day and settles the notice with today as Anita's last day, so no screen lists it as open; Kavita reads it only as the school's admin, as Mrs Iyer does, and once her account is moved to the office's kind she no longer reads it, while a notice Kavita gave after the hand-over stays hers", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        // Mrs Iyer's admin account stays, so Anita's can be given a last day in 10 days, after the notice she gave.
+        await addStaff(IYER, S1, "admin", "Mrs Iyer");
+        await client.query(`update staff set left_on = ${TODAY} + 10 where id = $1`, [adm]);
+        const notice = await insId(
+          `insert into staff_leaving_notices (school_id, staff_id, last_day, note, given_at, request_key)
+           values ($1, $2, ${TODAY} + 10, 'Moving to Pune', now() - interval '5 days', gen_random_uuid()) returning id`,
+          [S1, adm],
+        );
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+        expect(one(await client.query<{ left_on: string | null }>("select left_on::text from staff where id = $1", [adm])).left_on).toBe(null);
+        expect(
+          one(
+            await client.query<{ settled: boolean; day: string; by: string }>(
+              "select settled_at is not null as settled, settled_last_day::text as day, settled_by_staff_id as by from staff_leaving_notices where id = $1",
+              [notice],
+            ),
+          ),
+        ).toEqual({ settled: true, day: today, by: await staffOf(P1) });
+        expect(
+          one(
+            await client.query<{ cleared: string; settled: string }>(
+              `select (select payload->>'last_day_cleared' from events where entity_id = $1 and action = 'staff.admin_account_handed_on') as cleared,
+                      (select payload->>'last_day' from events where entity_id = $2 and action = 'staff_leaving_notice.settled') as settled`,
+              [adm, notice],
+            ),
+          ),
+        ).toEqual({
+          cleared: one(await client.query<{ d: string }>(`select (${TODAY} + 10)::text as d`)).d,
+          settled: today,
+        });
+        const notices = async (uid: string) => {
+          await as(uid);
+          const ids = (await client.query<{ id: string }>("select id from staff_leaving_notices where staff_id = $1", [adm])).rows.map((r) => r.id);
+          await as(null);
+          return ids;
+        };
+        // No screen lists it as open: My page, the admin's Waiting for you and the account's page read open notices only.
+        await as(ADM);
+        expect((await client.query("select 1 from staff_leaving_notices where staff_id = $1 and taken_back_at is null and settled_at is null", [adm])).rowCount).toBe(0);
+        await as(null);
+        expect(await notices(P1)).toEqual([notice]);
+        expect(await notices(IYER)).toEqual([notice]);
+        // The admin reads every notice of the school (docs/leaving.md), so Kavita does too while the account is the school's admin.
+        expect(await notices(ADM)).toEqual([notice]);
+        const kavitas = await insId(
+          `insert into staff_leaving_notices (school_id, staff_id, last_day, given_at, request_key) values ($1, $2, ${TODAY} + 30, now(), gen_random_uuid()) returning id`,
+          [S1, adm],
+        );
+        // Mrs Iyer moves the account to the office's kind: Kavita reads her own notice only, never Anita's.
+        await client.query(
+          "update staff set role = 'office', kind_id = (select id from staff_kinds where school_id = $1 and built_in_key = 'office') where id = $2",
+          [S1, adm],
+        );
+        expect(await notices(ADM)).toEqual([kavitas]);
+      });
+    });
+
+    it("check 18: Anita's request that Tarun (teacher) take 3-A's attendance register today, to which he said I'll do it, stays open through the hand-over, still in Anita's name, so he still takes 3-A's attendance register today; Tarun's own request that Anita take it, to which she said I'll do it, stays open in her name too; the same request nobody has taken on yet, and one for yesterday, are closed with Rahat's line", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const tarun = await staffOf(TSEC);
+        const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+        const askTarun = async (day: string, accepted: boolean) => {
+          const request = await insId(
+            `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, about_section_id, about_on,
+                                   closes_by, needed_by, sent_at, sent_on, last_message_at, expires_on)
+             values ($1, gen_random_uuid(), 'staff', $2, 'adm', 'task', 'Take 3-A''s attendance', $3, ${day},
+                     'register', ${day}, now() - interval '1 day', ${TODAY} - 1, now() - interval '1 day', ${TODAY} + 6) returning id`,
+            [S1, adm, s.secPriA],
+          );
+          await client.query(
+            `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at, accepted_at, accepted_by)
+             values ($1, $2, 'staff', $3, 'person', 'tsec', now() - interval '1 day', $4, $5)`,
+            [request, S1, tarun, accepted ? new Date(Date.now() - 3_600_000).toISOString() : null, accepted ? TSEC : null],
+          );
+          return request;
+        };
+        const takenOn = await askTarun(TODAY, true);
+        const notYet = await askTarun(TODAY, false);
+        // Tarun asked Anita the same for today, and she said I'll do it.
+        const askedAnita = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, about_section_id, about_on,
+                                 closes_by, needed_by, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'staff', $2, 'tsec', 'task', 'Take 3-A''s attendance', $3, ${TODAY},
+                   'register', ${TODAY}, now() - interval '1 day', ${TODAY} - 1, now() - interval '1 day', ${TODAY} + 6) returning id`,
+          [S1, tarun, s.secPriA],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at, accepted_at, accepted_by)
+           values ($1, $2, 'staff', $3, 'person', 'adm', now() - interval '1 day', now() - interval '1 hour', $4)`,
+          [askedAnita, S1, adm, ADM],
+        );
+        const yesterdays = await askTarun(`${TODAY} - 1`, true);
+        const covers = async () => {
+          await as(TSEC);
+          const rows = (await client.query<{ section_id: string; day: string; why: string }>("select section_id, day::text, why from registers_i_cover()")).rows;
+          await as(null);
+          return rows;
+        };
+        expect(await covers()).toEqual([{ section_id: s.secPriA, day: today, why: "asked" }]);
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        expect(await covers()).toEqual([{ section_id: s.secPriA, day: today, why: "asked" }]);
+        const state = async (request: string) =>
+          one(
+            await client.query<{ state: string; line: string | null }>(
+              "select r.state, (select m.line from request_messages m where m.request_id = r.id and m.line = 'handed_on') as line from requests r where r.id = $1",
+              [request],
+            ),
+          );
+        expect(await state(takenOn)).toEqual({ state: "open", line: null });
+        // ...and as it was written: Anita asked it, and Tarun took it on.
+        expect(one(await client.query<{ n: string }>("select asker_name as n from requests where id = $1", [takenOn])).n).toBe("adm");
+        expect(one(await client.query<{ n: string }>("select name as n from request_recipients where request_id = $1 and current", [takenOn])).n).toBe("tsec");
+        expect(await state(askedAnita)).toEqual({ state: "open", line: null });
+        expect(one(await client.query<{ n: string }>("select name as n from request_recipients where request_id = $1 and current", [askedAnita])).n).toBe("adm");
+        expect(await state(notYet)).toEqual({ state: "expired", line: "handed_on" });
+        expect(await state(yesterdays)).toEqual({ state: "expired", line: "handed_on" });
+        // Kept open, it is still Anita's, so it stays out of Kavita's messages.
+        await as(ADM);
+        expect((await client.query<{ r: string }>("select r from requests_i_see() r")).rows.map((x) => x.r)).not.toContain(takenOn);
+      });
+    });
+
+    it("check 19: what Anita sent the Rahat team in Feedback and ideas before the hand-over is not Kavita's to read, what Kavita sends after is hers, Mrs Sharma keeps hers and a parent keeps theirs", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const send = async (uid: string, side: string, words: string) => {
+          await as(uid);
+          const id = one(await client.query<{ id: string }>("select send_feedback($1, $2, $3, gen_random_uuid()) as id", [S1, side, words])).id;
+          await as(null);
+          return id;
+        };
+        const mine = async (uid: string) => {
+          await as(uid);
+          const ids = (await client.query<{ id: string }>("select id from feedback_to_rahat order by sent_at, id")).rows.map((r) => r.id);
+          await as(null);
+          return ids;
+        };
+        const anitas = await send(ADM, "staff", "The fee screen is slow on Mondays");
+        // Sent three days before the hand-over (a send in this test's own moment would share the hand-over's time).
+        await client.query("update feedback_to_rahat set sent_at = now() - interval '3 days' where id = $1", [anitas]);
+        const sharmas = await send(TPRI, "staff", "Please add a homework tab");
+        const parents = await send(GPAR, "parent", "The bus times are hard to find");
+        expect(await mine(ADM)).toEqual([anitas]);
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        expect(await mine(ADM)).toEqual([]);
+        const kavitas = await send(ADM, "staff", "Thank you for the clear menus");
+        expect(await mine(ADM)).toEqual([kavitas]);
+        expect(await mine(TPRI)).toEqual([sharmas]);
+        expect(await mine(GPAR)).toEqual([parents]);
+      });
+    });
+
+    it("check 20: the pay sheet learns where each holder's months begin only where its person looks after salaries: Kavita (admin) reads that the account handed to her on 22 December and to Ravi on 15 March is hers from January and his from April; a teacher and another school's principal read nothing; for every month the sheet's count of holders agrees with whom Salaries names; an account handed on at 00:15 on 2 December, by India's clock, is the next holder's from January on the sheet and on Salaries; and a press of Hand on that is refused adds no holder, so only a hand-over that happened begins one", async () => {
+      await inTx(async (as) => {
+        const twice = "00000000-9595-9595-9595-000000000018";
+        for (const [at, was] of [
+          ["2026-12-22 10:30:00+05:30", "Anita Rao"],
+          ["2027-03-15 09:00:00+05:30", "Kavita Rao"],
+        ] as const) {
+          await client.query(
+            "insert into events (school_id, entity_type, entity_id, action, payload, created_at) values ($1, 'staff', $2, 'staff.admin_account_handed_on', jsonb_build_object('previous_name', $3::text), $4)",
+            [S1, twice, was, at],
+          );
+        }
+        const months = async (uid: string, school = S1) => {
+          await as(uid);
+          const rows = (await client.query<{ staff_id: string; first_month: string }>("select staff_id, first_month::text from admin_hand_over_months($1)", [school])).rows;
+          await as(null);
+          return rows;
+        };
+        const kavita = await months(ADM);
+        expect(kavita).toEqual([
+          { staff_id: twice, first_month: "2027-01-01" },
+          { staff_id: twice, first_month: "2027-04-01" },
+        ]);
+        expect(await months(TPRI)).toEqual([]);
+        expect(await months(P2)).toEqual([]);
+        // The pay sheet (app/actions/pay-sheet.ts) counts a code only from a payslip of the same holder as the sheet's month
+        // (holderOf), and Salaries names the person before by pay_names_in_month(): the two agree on who held every month.
+        const first = kavita.map((r) => r.first_month);
+        await as(ADM);
+        for (const month of ["2026-11-01", "2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01"]) {
+          const named = (await client.query<{ staff_id: string; name: string }>("select staff_id, name from pay_names_in_month($1, $2::date)", [S1, month])).rows.find(
+            (r) => r.staff_id === twice,
+          );
+          const holder = holderOf(first, month);
+          expect(holder < first.length, month).toBe(!!named);
+          if (named) expect(named.name, month).toBe(["Anita Rao", "Kavita Rao"][holder]);
+        }
+        await as(null);
+        // Handed on at 00:15 on 2 December, still 1 December in UTC: by India's clock its next holder's first month is
+        // January, so December's payslips name the person before, on the pay sheet and on Salaries alike.
+        const lateNight = "00000000-9595-9595-9595-000000000019";
+        await client.query(
+          "insert into events (school_id, entity_type, entity_id, action, payload, created_at) values ($1, 'staff', $2, 'staff.admin_account_handed_on', jsonb_build_object('previous_name', 'Anita Rao'), '2026-12-02 00:15:00+05:30')",
+          [S1, lateNight],
+        );
+        expect((await months(ADM)).filter((r) => r.staff_id === lateNight)).toEqual([{ staff_id: lateNight, first_month: "2027-01-01" }]);
+        await as(ADM);
+        const namedIn = async (month: string) =>
+          (await client.query<{ staff_id: string; name: string }>("select staff_id, name from pay_names_in_month($1, $2::date)", [S1, month])).rows.find((r) => r.staff_id === lateNight)?.name ?? null;
+        expect(await namedIn("2026-12-01")).toBe("Anita Rao");
+        expect(await namedIn("2027-01-01")).toBe(null);
+        await as(null);
+        // Every line is a hand-over that happened: a press refused because the address signs in to Mrs Sharma's account
+        // writes none (part 45's second review of #1571), and the press after it writes one.
+        const adm = await staffOf(ADM);
+        const own = async () => (await months(ADM)).filter((r) => r.staff_id === adm);
+        await as(P1);
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", "TPRI@example.test"])).toBe("admin_hand_on_taken");
+        await as(null);
+        expect(await own()).toEqual([]);
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        expect(await own()).toHaveLength(1);
+      });
+    });
+
+    it("check 21: after the hand-over Rahat tells Kavita's address and Anita's and removes Anita's diary copies, each step once: Rahat's clock lists, once settled, each step not yet recorded, so a note that did not go is tried again; the copies it lists include a note whose copy was sent but never confirmed; nobody signed in records a step or reads the clock's list, and nobody adds a finishing line by hand", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const note = "insert into personal_memory (school_id, owner_user_id, side, chain_id, kind, body, about_on, request_key, copy_document_id) values ($1, $2, 'staff', gen_random_uuid(), 'note', $3, current_date, gen_random_uuid(), $4) returning id::text";
+        // One note Supermemory confirmed, and one whose copy was sent but whose answer never came back (no id recorded).
+        const confirmed = one(await client.query<{ id: string }>(note, [S1, ADM, "Call the bus contractor", "copy-anita"])).id;
+        const unconfirmed = one(await client.query<{ id: string }>(note, [S1, ADM, "Ask about the sports day budget", null])).id;
+        await as(P1);
+        const first = await handOn(adm);
+        const copies = ["copy-anita", confirmed, unconfirmed].sort();
+        expect([...first.copies].sort()).toEqual(copies);
+        await as(null);
+        const lines = async (action: string) => (await client.query("select 1 from events where entity_id = $1 and action = $2", [adm, action])).rowCount;
+        type Due = { hand_over: number; staff_id: string; user_id: string; next_email: string; previous_email: string; by_name: string; tell_next: boolean; tell_before: boolean; copies: string[] };
+        const clock = async (settled = "-1 minute") => {
+          await client.query("set local role service_role");
+          const rows = (
+            await client.query<Due>(
+              "select hand_over, staff_id, user_id, next_email, previous_email, by_name, tell_next, tell_before, copies from admin_hand_ons_to_finish($1::interval) where staff_id = $2",
+              [settled, adm],
+            )
+          ).rows;
+          await as(null);
+          return rows.map((r) => ({ ...r, hand_over: Number(r.hand_over), copies: [...r.copies].sort() }));
+        };
+        const finish = async (step: string, hand = first.hand_over) => {
+          await client.query("set local role service_role");
+          const hint = await hintFrom("select admin_hand_on_finished($1, $2)", [hand, step]);
+          await as(null);
+          return hint;
+        };
+        // Just handed on, the clock leaves it to Rahat's server finishing the press; settled (as if fifteen minutes had passed), it lists it.
+        expect(await clock("15 minutes")).toEqual([]);
+        expect(await clock()).toEqual([
+          { hand_over: Number(first.hand_over), staff_id: adm, user_id: ADM, next_email: KAVITA, previous_email: "adm@example.test", by_name: expect.any(String), tell_next: true, tell_before: true, copies },
+        ]);
+        // Kavita's note went and was recorded, twice over: one line. Anita's did not go, so it stays listed.
+        expect(await finish("told_next")).toBe("no error");
+        expect(await finish("told_next")).toBe("no error");
+        expect(await lines("staff.admin_hand_on_finished")).toBe(1);
+        expect(await clock()).toMatchObject([{ tell_next: false, tell_before: true, copies }]);
+        expect(await finish("copies")).toBe("no error");
+        expect(await clock()).toMatchObject([{ tell_next: false, tell_before: true, copies: [] }]);
+        expect(await finish("told_before")).toBe("no error");
+        expect(await clock()).toEqual([]);
+        expect(await lines("staff.admin_hand_on_finished")).toBe(3);
+        // The steps of the earlier design, and a line that is not a hand-over, are refused.
+        expect(await finish("signed_in")).toBe("admin_hand_on_step");
+        expect(await finish("emails")).toBe("admin_hand_on_step");
+        expect(await finish("copies", 0)).toBe("admin_hand_on_step");
+        for (const uid of [ADM, P1, TPRI]) {
+          await as(uid);
+          expect((await attempt("select admin_hand_on_finished($1, 'copies')", [first.hand_over]))?.code, uid).toBe("42501");
+          expect((await attempt("select * from admin_hand_ons_to_finish()"))?.code, uid).toBe("42501");
+        }
+        const typed =
+          "insert into events (school_id, entity_type, entity_id, action, payload) values ($1, 'staff', $2, 'staff.admin_hand_on_finished', jsonb_build_object('hand_over', $3::bigint, 'step', 'told_next'))";
+        await as(TPRI);
+        expect((await attempt(typed, [S1, adm, first.hand_over]))?.code).toBe("42501");
+        await as(null);
+        await client.query("set local role service_role");
+        expect((await attempt(typed, [S1, adm, first.hand_over]))?.code).toBe("42501");
+        await as(null);
+      });
+    });
+
+    it("check 22: Rahat tells the next holder only on the account's latest hand-over, while its sign-in is still that address, and the person before only while their address no longer opens the account: handed from Anita to Kavita, to Ravi and back to Kavita with no note gone, only the last hand-over tells Kavita, Anita and Ravi are told, Kavita is never told the account left her, even once she changes her address, and the steps written for one hand-over never count for another (part 45's third review of #1571)", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await as(P1);
+        const toKavita = await handOn(adm);
+        const toRavi = await handOn(adm, "Ravi Menon", "ravi.menon@example.test");
+        const back = await handOn(adm);
+        await as(null);
+        const clock = async () => {
+          await client.query("set local role service_role");
+          const rows = (
+            await client.query<{ hand_over: number; previous_email: string; tell_next: boolean; tell_before: boolean }>(
+              "select hand_over, previous_email, tell_next, tell_before from admin_hand_ons_to_finish('-1 minute'::interval) where staff_id = $1 order by hand_over",
+              [adm],
+            )
+          ).rows;
+          await as(null);
+          return rows.map((r) => ({ ...r, hand_over: Number(r.hand_over) }));
+        };
+        // The hand-over to Ravi would tell Kavita's address that it no longer opens the account, and it does again:
+        // not listed (part 45's third review of #1571 found this expected as told, which was untrue).
+        expect(toRavi.previous_email).toBe(KAVITA);
+        expect(await clock()).toEqual([
+          { hand_over: Number(toKavita.hand_over), previous_email: "adm@example.test", tell_next: false, tell_before: true },
+          { hand_over: Number(back.hand_over), previous_email: "ravi.menon@example.test", tell_next: true, tell_before: true },
+        ]);
+        // Anita's note on the first hand-over goes and is written down: it is that hand-over's alone, and the last
+        // hand-over still has both its notes to send.
+        await client.query("set local role service_role");
+        await client.query("select admin_hand_on_finished($1, 'told_before')", [toKavita.hand_over]);
+        await client.query("select admin_hand_on_finished($1, 'told_next')", [toKavita.hand_over]);
+        await as(null);
+        expect(await clock()).toEqual([
+          { hand_over: Number(back.hand_over), previous_email: "ravi.menon@example.test", tell_next: true, tell_before: true },
+        ]);
+        // Kavita changes the address she signs in with (her account settings): a note to the old one would be untrue,
+        // and her old address is still not told that the account left her, for it was handed back to her.
+        await client.query("update auth.users set email = 'kavita.home@example.test' where id = $1", [ADM]);
+        expect(await clock()).toEqual([
+          { hand_over: Number(back.hand_over), previous_email: "ravi.menon@example.test", tell_next: false, tell_before: true },
+        ]);
+      });
+    });
+    it("check 23: a hand-over that stops at its very last step, writing its line in the ledger, changes nothing at all: Anita's account keeps her name and address, still signs in with her address on every device she was signed in on, and keeps her diary, so nothing is half done for Rahat's server or its clock to finish", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await client.query(
+          "insert into auth.identities (user_id, provider, provider_id, identity_data) values ($1::uuid, 'email', $1::text, jsonb_build_object('sub', $1::text, 'email', 'adm@example.test'))",
+          [ADM],
+        );
+        await client.query("insert into auth.sessions (user_id) values ($1)", [ADM]);
+        await client.query("insert into auth.refresh_tokens (user_id) values ($1::text)", [ADM]);
+        await client.query(
+          "insert into personal_memory (school_id, owner_user_id, side, chain_id, kind, body, about_on, request_key) values ($1, $2, 'staff', gen_random_uuid(), 'note', 'Call the bus contractor', current_date, gen_random_uuid())",
+          [S1, ADM],
+        );
+        // The server stops as the hand-over writes its last row, its line in the ledger.
+        await client.query(`create function public.stop_at_the_hand_over_line() returns trigger language plpgsql as $f$
+          begin
+            if new.action = 'staff.admin_account_handed_on' then
+              raise exception 'the server stopped' using errcode = 'P0001', hint = 'stopped_at_the_last_step';
+            end if;
+            return new;
+          end $f$`);
+        await client.query("create trigger stop_at_the_hand_over_line before insert on events for each row execute function public.stop_at_the_hand_over_line()");
+        const state = async () =>
+          one(
+            await client.query(
+              `select st.full_name, st.email, st.held_since is null as never_handed, u.email as signs_in, i.email as identity,
+                      (select count(*) from auth.sessions s where s.user_id = u.id)::int as sessions,
+                      (select count(*) from auth.refresh_tokens t where t.user_id = u.id::text)::int as tokens,
+                      (select count(*) from personal_memory m where m.owner_user_id = u.id)::int as diary,
+                      (select count(*) from events e where e.entity_id = st.id and e.action like 'staff.admin_%')::int as lines
+                 from staff st join auth.users u on u.id = st.user_id join auth.identities i on i.user_id = u.id
+                where st.id = $1`,
+              [adm],
+            ),
+          );
+        const before = await state();
+        expect(before).toEqual({ full_name: "adm", email: "adm@example.test", never_handed: true, signs_in: "adm@example.test", identity: "adm@example.test", sessions: 1, tokens: 1, diary: 1, lines: 0 });
+        await as(P1);
+        expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", KAVITA])).toBe("stopped_at_the_last_step");
+        await as(null);
+        expect(await state()).toEqual(before);
+        await client.query("drop trigger stop_at_the_hand_over_line on events");
+        // With nothing half done, the press after it is a whole hand-over.
+        await as(P1);
+        expect(await handOn(adm)).toMatchObject({ previous_name: "adm", previous_email: "adm@example.test" });
+        await as(null);
+        expect(await state()).toMatchObject({ full_name: "Kavita Rao", signs_in: KAVITA, identity: KAVITA, sessions: 0, tokens: 0, diary: 0, lines: 1 });
+      });
+    });
+
+    it("check 24: a sign-in Anita finishes in the same second as Hand on still ends: when her code was read just before the hand-over and her session written just after it, or an address change of hers was confirmed just after it, Rahat's server, straight after the database answers, ends that session, clears her codes and puts the sign-in back on Kavita's address; it leaves alone a hand-over that is not the account's latest or is over a minute old, so Kavita's own sign-in later stays; and nobody signed in can ask for it (part 45's third review of #1571)", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await client.query(
+          "insert into auth.identities (user_id, provider, provider_id, identity_data) values ($1::uuid, 'email', $1::text, jsonb_build_object('sub', $1::text, 'email', 'adm@example.test', 'email_verified', true))",
+          [ADM],
+        );
+        await as(P1);
+        const first = await handOn(adm);
+        await as(null);
+        const settle = async (hand: number): Promise<boolean | string> => {
+          await client.query("set local role service_role");
+          await client.query("savepoint settle");
+          try {
+            const ended = one(await client.query<{ e: boolean }>("select admin_hand_on_settle($1) as e", [hand])).e;
+            await client.query("release savepoint settle");
+            return ended;
+          } catch (e) {
+            await client.query("rollback to savepoint settle");
+            return (e as PgError).hint ?? "no hint";
+          } finally {
+            await as(null);
+          }
+        };
+        const signIn = async () =>
+          one(
+            await client.query(
+              `select u.email, i.email as identity, u.email_change as pending, u.recovery_token as code,
+                      (select count(*) from auth.sessions s where s.user_id = u.id)::int as sessions,
+                      (select count(*) from auth.refresh_tokens t where t.user_id = u.id::text)::int as tokens
+                 from auth.users u join auth.identities i on i.user_id = u.id and i.provider = 'email'
+                where u.id = $1`,
+              [ADM],
+            ),
+          );
+        const kavitas = { email: KAVITA, identity: KAVITA, pending: "", code: "", sessions: 0, tokens: 0 };
+        // Nothing left over: nothing to end.
+        expect(await settle(first.hand_over)).toBe(false);
+        expect(await signIn()).toEqual(kavitas);
+        // As GoTrue writes it when it read Anita's code just before the hand-over and waited for it to finish: her session,
+        // its refresh token, and a code she asked for in the same instant, all after the hand-over.
+        await client.query("insert into auth.sessions (user_id) values ($1)", [ADM]);
+        await client.query("insert into auth.refresh_tokens (user_id) values ($1::text)", [ADM]);
+        await client.query("update auth.users set recovery_token = 'anitas-code' where id = $1", [ADM]);
+        expect(await settle(first.hand_over)).toBe(true);
+        expect(await signIn()).toEqual(kavitas);
+        // An address change Anita confirmed in the same second writes her new address on the identity and the account.
+        await client.query("update auth.identities set identity_data = identity_data || '{\"email\": \"anita.home@example.test\"}'::jsonb where user_id = $1", [ADM]);
+        await client.query("update auth.users set email = 'anita.home@example.test', email_change = 'anita.work@example.test' where id = $1", [ADM]);
+        await client.query("insert into auth.sessions (user_id) values ($1)", [ADM]);
+        expect(await settle(first.hand_over)).toBe(true);
+        expect(await signIn()).toEqual(kavitas);
+        // Caught halfway, with only the identity written yet: that is left over too.
+        await client.query("update auth.identities set identity_data = identity_data || '{\"email\": \"anita.home@example.test\"}'::jsonb where user_id = $1", [ADM]);
+        expect(await settle(first.hand_over)).toBe(true);
+        expect(await signIn()).toEqual(kavitas);
+        expect(await settle(first.hand_over)).toBe(false);
+        // A minute on, Kavita signs in: asking again leaves her session alone, as it does for a hand-over that is not the latest.
+        const later = await insId(
+          "insert into events (school_id, entity_type, entity_id, action, payload, created_at) values ($1, 'staff', $2, 'staff.admin_account_handed_on', jsonb_build_object('user_id', $3::text, 'next_email', $4::text), now() - interval '61 seconds') returning id::text",
+          [S1, adm, ADM, KAVITA],
+        );
+        await client.query("insert into auth.sessions (user_id) values ($1)", [ADM]);
+        expect(await settle(Number(later))).toBe(false);
+        expect(await settle(first.hand_over)).toBe(false);
+        expect(await signIn()).toMatchObject({ email: KAVITA, sessions: 1 });
+        expect(await settle(0)).toBe("admin_hand_on_step");
+        for (const uid of [ADM, P1, TPRI]) {
+          await as(uid);
+          expect((await attempt("select admin_hand_on_settle($1)", [first.hand_over]))?.code, uid).toBe("42501");
+        }
+        await as(null);
+      });
+    });
+
+    it("check 25: the database takes only an address Supabase's sign-in takes, the same as the Hand on form (lib/staff-page/hand-on.ts): \"kavita@example.com,\" with its comma, quotes, brackets, a colon, an empty part or a part that begins or ends with a hyphen are refused and change nothing, and every address the form takes is handed on (part 45's third review of #1571)", async () => {
+      const refused = SIGN_IN_ADDRESS_CASES.filter((c) => !c.signsIn);
+      const taken = SIGN_IN_ADDRESS_CASES.filter((c) => c.signsIn);
+      expect(refused.length).toBeGreaterThan(0);
+      expect(taken.length).toBeGreaterThan(0);
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await as(P1);
+        for (const { address, why } of refused) {
+          expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", address]), `${address}: ${why}`).toBe("admin_hand_on_email");
+        }
+        await as(null);
+        expect(await accountRow(adm)).toMatchObject({ full_name: "adm", email: "adm@example.test", handed: false });
+      });
+      for (const { address, why } of taken) {
+        await inTx(async (as) => {
+          const adm = await staffOf(ADM);
+          await as(P1);
+          expect(await hintFrom(HAND, [S1, adm, "Kavita Rao", address]), `${address}: ${why}`).toBe("no error");
+          await as(null);
+          expect((await accountRow(adm)).email, why).toBe(address.toLowerCase());
+        });
+      }
+    });
+
+    it("check 26: Rahat's clock stops trying to tell either address 12 hours after a hand-over, so a note that can never go does not keep every hour's run unfinished, and it still removes the diary's copies; a hand-over 11 hours old is still told, but never to Anita's address while it opens the account again (part 45's third review of #1571)", async () => {
+      const clock = async (adm: string) => {
+        await client.query("set local role service_role");
+        const rows = (
+          await client.query<{ tell_next: boolean; tell_before: boolean; copies: string[] }>(
+            "select tell_next, tell_before, copies from admin_hand_ons_to_finish('15 minutes'::interval) where staff_id = $1",
+            [adm],
+          )
+        ).rows;
+        await client.query("reset role");
+        return rows;
+      };
+      const line = async (hours: number, copies: string[]) =>
+        client.query(
+          `insert into events (school_id, entity_type, entity_id, action, payload, created_at)
+           values ($1, 'staff', $2, 'staff.admin_account_handed_on',
+                   jsonb_build_object('user_id', $3::text, 'previous_name', 'Anita Rao', 'previous_email', 'anita.home@example.test',
+                                      'next_name', 'adm', 'next_email', 'adm@example.test', 'by_name', 'Mrs Kapoor', 'copies', $4::jsonb),
+                   now() - make_interval(hours => $5))`,
+          [S1, await staffOf(ADM), ADM, JSON.stringify(copies), hours],
+        );
+      await inTx(async () => {
+        await line(11, []);
+        expect(await clock(await staffOf(ADM))).toEqual([{ tell_next: true, tell_before: true, copies: [] }]);
+      });
+      await inTx(async () => {
+        await line(13, []);
+        expect(await clock(await staffOf(ADM))).toEqual([]);
+      });
+      await inTx(async () => {
+        await line(13, ["copy-anita"]);
+        expect(await clock(await staffOf(ADM))).toEqual([{ tell_next: false, tell_before: false, copies: ["copy-anita"] }]);
+      });
+      // The Rahat team put the account's sign-in back on Anita's address (Supabase's dashboard): neither note is true.
+      await inTx(async () => {
+        await line(11, []);
+        await client.query("update auth.users set email = 'anita.home@example.test' where id = $1", [ADM]);
+        expect(await clock(await staffOf(ADM))).toEqual([]);
+      });
+    });
+
+    it("check 27: the hand-over is the only change of name a conversation takes, and only to the account's present name: before the hand-over nobody renames Anita's question to the Office, and after it nobody puts another name on it or on Meera's mother's question to Anita, nor renames it while closing it, nobody renames the one-to-ones it closed, Anita's to Mrs Sharma or Mrs Sharma's to Anita, and Mrs Sharma's question to the Office, on an account never handed on, keeps her name (part 64's first review of #1571)", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const tpri = await staffOf(TPRI);
+        const office = await insId("select id from departments where school_id = $1 and built_in_key = 'office'", [S1]);
+        const asked = async (staff: string, name: string, title: string) => {
+          const request = await insId(
+            `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, sent_at, sent_on, last_message_at, expires_on)
+             values ($1, gen_random_uuid(), 'staff', $2, $3, 'question', $4, now() - interval '2 days', ${TODAY} - 2, now() - interval '1 day', ${TODAY} + 7) returning id`,
+            [S1, staff, name, title],
+          );
+          await client.query(
+            `insert into request_recipients (request_id, school_id, kind, department_id, via, name, reached_at) values ($1, $2, 'office', $3, 'office', 'The office', now() - interval '2 days')`,
+            [request, S1, office],
+          );
+          return request;
+        };
+        const askedOffice = await asked(adm, "adm", "Bus contract renewal papers");
+        const sharmas = await asked(tpri, "tpri", "Library period on Saturdays");
+        const parent = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_student_id, asker_name, kind, title, about_student_id, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'family', $2, 'Parent', 'question', 'Reading book for the holidays', $2, now() - interval '1 day', ${TODAY} - 1, now() - interval '1 day', ${TODAY} + 7) returning id`,
+          [S1, s.stuPriA],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at) values ($1, $2, 'staff', $3, 'person', 'adm', now() - interval '1 day')`,
+          [parent, S1, adm],
+        );
+        const oneToOne = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'staff', $2, 'tpri', 'question', 'Sports day volunteers', now() - interval '1 day', ${TODAY} - 1, now() - interval '1 day', ${TODAY} + 7) returning id`,
+          [S1, tpri],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at) values ($1, $2, 'staff', $3, 'person', 'adm', now() - interval '1 day')`,
+          [oneToOne, S1, adm],
+        );
+        // Anita wrote to Mrs Sharma alone: the hand-over closes that too.
+        const annasOwn = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'staff', $2, 'adm', 'question', 'Assembly on Monday', now() - interval '1 day', ${TODAY} - 1, now() - interval '1 day', ${TODAY} + 7) returning id`,
+          [S1, adm],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at) values ($1, $2, 'staff', $3, 'person', 'tpri', now() - interval '1 day')`,
+          [annasOwn, S1, tpri],
+        );
+        const RENAME_ASKER = "update requests set asker_name = $2 where id = $1";
+        const RENAME_RECIPIENT = "update request_recipients set name = $2 where request_id = $1";
+        // Before the hand-over the account's name is its own, and nobody writes another.
+        await client.query("update staff set full_name = 'Kavita Rao' where id = $1", [adm]);
+        expect(await hintFrom(RENAME_ASKER, [askedOffice, "Kavita Rao"])).toBe("request_as_sent");
+        expect(await hintFrom(RENAME_RECIPIENT, [parent, "Kavita Rao"])).toBe("request_as_sent");
+        await client.query("update staff set full_name = 'adm' where id = $1", [adm]);
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        expect(one(await client.query<{ n: string }>("select asker_name as n from requests where id = $1", [askedOffice])).n).toBe("Kavita Rao");
+        // After it, only the account's present name, never another.
+        expect(await hintFrom(RENAME_ASKER, [askedOffice, "Someone Else"])).toBe("request_as_sent");
+        expect(await hintFrom(RENAME_RECIPIENT, [parent, "Someone Else"])).toBe("request_as_sent");
+        expect(await hintFrom(RENAME_ASKER, [askedOffice, "adm"])).toBe("request_as_sent");
+        // The one-to-one the hand-over closed is kept as it was.
+        expect(await hintFrom(RENAME_RECIPIENT, [oneToOne, "Kavita Rao"])).toBe("request_as_sent");
+        expect(one(await client.query<{ n: string; state: string }>("select asker_name as n, state from requests where id = $1", [annasOwn]))).toEqual({ n: "adm", state: "expired" });
+        expect(await hintFrom(RENAME_ASKER, [annasOwn, "Kavita Rao"])).toBe("request_as_sent");
+        // A change of name comes alone, never with the conversation's close: Kavita's name is now spelt another way.
+        await client.query("update staff set full_name = 'Kavita R. Rao' where id = $1", [adm]);
+        expect(
+          await hintFrom("update requests set asker_name = $2, state = 'withdrawn', closed_at = now(), closed_side = 'asker' where id = $1", [askedOffice, "Kavita R. Rao"]),
+        ).toBe("request_as_sent");
+        expect(one(await client.query<{ n: string; state: string }>("select asker_name as n, state from requests where id = $1", [askedOffice]))).toEqual({ n: "Kavita Rao", state: "open" });
+        // Mrs Sharma's account was never handed on: her question keeps her name.
+        await client.query("update staff set full_name = 'Asha Sharma' where id = $1", [tpri]);
+        expect(await hintFrom(RENAME_ASKER, [sharmas, "Asha Sharma"])).toBe("request_as_sent");
+        expect(one(await client.query<{ n: string }>("select asker_name as n from requests where id = $1", [sharmas])).n).toBe("tpri");
+      });
+    });
+    it("check 28: the hand-over renames only the account's own conversations from before it started: Aarav's mother's open question to Mr Khan (teacher) still names Mr Khan, and a family's question that reached the account, and Anita's question to the Office sent, while Mrs Kapoor's Hand on was still running do not stop it: it goes through, and those two keep the name they were sent with (part 64's second review of #1571)", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const khan = await staffOf(TSEC);
+        const office = await insId("select id from departments where school_id = $1 and built_in_key = 'office'", [S1]);
+        const familyAsks = async (staff: string, name: string, title: string, at: string) => {
+          const request = await insId(
+            `insert into requests (school_id, request_key, asker_kind, asker_student_id, asker_name, kind, title, about_student_id, sent_at, sent_on, last_message_at, expires_on)
+             values ($1, gen_random_uuid(), 'family', $2, 'Parent', 'question', $3, $2, ${at}, ${TODAY}, ${at}, ${TODAY} + 7) returning id`,
+            [S1, s.stuPriA, title],
+          );
+          await client.query(
+            `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at) values ($1, $2, 'staff', $3, 'person', $4, ${at})`,
+            [request, S1, staff, name],
+          );
+          return request;
+        };
+        const toKhan = await familyAsks(khan, "Mr Khan", "Aarav's reading book", "now() - interval '1 day'");
+        // The hand-over started at now(); these two were written by others a moment after it.
+        const justReached = await familyAsks(adm, "adm", "Bus pass for the new term", "now() + interval '5 milliseconds'");
+        const justSent = await insId(
+          `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, sent_at, sent_on, last_message_at, expires_on)
+           values ($1, gen_random_uuid(), 'staff', $2, 'adm', 'question', 'Visitor passes for the annual day', now() + interval '5 milliseconds', ${TODAY}, now() + interval '5 milliseconds', ${TODAY} + 7) returning id`,
+          [S1, adm],
+        );
+        await client.query(
+          `insert into request_recipients (request_id, school_id, kind, department_id, via, name, reached_at) values ($1, $2, 'office', $3, 'office', 'The office', now() + interval '5 milliseconds')`,
+          [justSent, S1, office],
+        );
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        expect(await accountRow(adm)).toMatchObject({ full_name: "Kavita Rao", email: KAVITA, handed: true });
+        const recipientName = async (request: string) =>
+          one(await client.query<{ n: string }>("select name as n from request_recipients where request_id = $1 and current", [request])).n;
+        expect(await recipientName(toKhan)).toBe("Mr Khan");
+        expect(await recipientName(justReached)).toBe("adm");
+        expect(one(await client.query<{ n: string; state: string }>("select asker_name as n, state from requests where id = $1", [justSent]))).toEqual({ n: "adm", state: "open" });
+      });
+    });
+
+    it("check 29: Tarun Sen (teacher) asked Anita for the sports day lists by a day three weeks ago, late work that stays open past its last day; the hand-over closes it with Rahat's line all the same, and the Messages screen, which reads that line for every conversation Rahat closed as expired, finds it there and none on Mrs Sharma's question to him that seven quiet days closed (lib/requests/read.ts, handOverCouldClose; part 64's second review of #1571)", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        const tpri = await staffOf(TPRI);
+        const tsec = await staffOf(TSEC);
+        const asks = async (asker: string, askerName: string, title: string, to: string, toName: string, days: number, neededBy: string, lastDay: string) => {
+          const request = await insId(
+            `insert into requests (school_id, request_key, asker_kind, asker_staff_id, asker_name, kind, title, needed_by, sent_at, sent_on, last_message_at, expires_on)
+             values ($1, gen_random_uuid(), 'staff', $2, $3, 'question', $4, ${neededBy}, now() - interval '${days} days', ${TODAY} - ${days}, now() - interval '${days} days', ${lastDay}) returning id`,
+            [S1, asker, askerName, title],
+          );
+          await client.query(
+            `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, reached_at) values ($1, $2, 'staff', $3, 'person', $4, now() - interval '${days} days')`,
+            [request, S1, to, toName],
+          );
+          return request;
+        };
+        // Asked 25 days ago, needed 19 days ago, last day 14 days ago: late work, which requests_upkeep() never closes.
+        const late = await asks(tsec, "tsec", "Sports day lists", adm, "adm", 25, `${TODAY} - 19`, `${TODAY} - 14`);
+        expect(one(await client.query<{ d: string | null }>("select request_late_from($1, $2)::text as d", [late, S1])).d).not.toBeNull();
+        // Mrs Sharma's question to him, with nothing needed by a day and its last day yesterday.
+        const quiet = await asks(tpri, "tpri", "Library period on Saturdays", tsec, "tsec", 9, "null", `${TODAY} - 1`);
+        await as(P1);
+        await handOn(adm);
+        await as(null);
+        await client.query("select requests_upkeep()");
+        const closed = one(
+          await client.query<{ state: string; after_last_day: boolean }>(
+            "select state, (closed_at at time zone 'Asia/Kolkata')::date > expires_on as after_last_day from requests where id = $1",
+            [late],
+          ),
+        );
+        expect(closed).toEqual({ state: "expired", after_last_day: true });
+        // What the database wrote: the hand-over's line on the late one, seven quiet days' line on Mrs Sharma's.
+        const lineOf = async (request: string) =>
+          one(await client.query<{ line: string }>("select line from request_messages where request_id = $1 and side = 'rahat' order by sent_at desc limit 1", [request])).line;
+        expect([await lineOf(late), await lineOf(quiet)]).toEqual(["handed_on", "expired"]);
+        // What Tarun's Messages screen reads, as he can: the rows, then Rahat's hand-over line on each it could be.
+        await as(TSEC);
+        const rows = (
+          await client.query<{ id: string; state: string; closed_side: string | null; closed_at: string | null }>(
+            "select id, state, closed_side, to_json(closed_at)#>>'{}' as closed_at from requests where id = any($1)",
+            [[late, quiet]],
+          )
+        ).rows;
+        expect(rows.length).toBe(2);
+        const asked = rows.filter(handOverCouldClose).map((r) => r.id);
+        expect(asked.sort()).toEqual([late, quiet].sort());
+        const lines = await client.query<{ request_id: string }>("select request_id from request_messages where request_id = any($1) and line = 'handed_on'", [asked]);
+        expect(lines.rows.map((m) => m.request_id)).toEqual([late]);
+      });
+    });
+
+    const settled = async (hand: number) => {
+      await client.query("set local role service_role");
+      const ended = one(await client.query<{ e: boolean }>("select admin_hand_on_settle($1) as e", [hand])).e;
+      await client.query("reset role");
+      return ended;
+    };
+    const signedIn = async () => one(await client.query<{ n: number }>("select count(*)::int as n from auth.sessions where user_id = $1", [ADM])).n;
+    it("a code Anita typed in the same second as Hand on, read just before it and written just after it, leaves only a session: it ends, and so does a session with its token", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await as(P1);
+        const first = await handOn(adm);
+        await as(null);
+        await client.query("insert into auth.sessions (user_id) values ($1)", [ADM]);
+        await client.query("insert into auth.refresh_tokens (user_id) values ($1::text)", [ADM]);
+        expect(await settled(first.hand_over)).toBe(true);
+        expect(await signedIn()).toBe(0);
+      });
+    });
+    it("handed from Anita to Kavita and on to Ravi, Rahat's clock tells Kavita's address the account left her", async () => {
+      await inTx(async (as) => {
+        const adm = await staffOf(ADM);
+        await as(P1);
+        await handOn(adm);
+        const toRavi = await handOn(adm, "Ravi Menon", "ravi.menon@example.test");
+        await as(null);
+        await client.query("set local role service_role");
+        const rows = (await client.query("select previous_email, tell_before from admin_hand_ons_to_finish('-1 minute'::interval) where hand_over = $1", [toRavi.hand_over])).rows;
+        await client.query("reset role");
+        expect(rows).toEqual([{ previous_email: KAVITA, tell_before: true }]);
+      });
+    });
+    it("a sign-in of Anita's that waited for the hand-over and is still being written when Rahat's server settles the account is waited for, and ends", async () => {
+      // Committed for real, on two connections, then removed: inTx cannot show one sign-in waiting for
+      // another. An admin account made for this test stands in for Anita's, so the school's own admin
+      // account, which later tests read, is left as it was.
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const anita = randomUUID();
+      const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+      try {
+        await addStaff(anita, S1, "admin", `anita-race-${anita.slice(0, 8)}`);
+        const adm = await staffOf(anita);
+        await client.query("begin");
+        await client.query("set local role authenticated");
+        await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: P1, role: "authenticated" })]);
+        const first = await handOn(adm);
+        // Supabase read her code before the hand-over; its write waits for the hand-over to finish.
+        await other.query("begin");
+        const hers = other.query("update auth.users set recovery_token = '', updated_at = now() where id = $1", [anita]);
+        await client.query("select pg_sleep(0.2)");
+        await client.query("commit");
+        await hers;
+        await other.query("insert into auth.sessions (user_id) values ($1)", [anita]);
+        const saved = other.query("select pg_sleep(0.6)").then(() => other.query("commit"));
+        await client.query("begin");
+        const ended = await settled(first.hand_over);
+        await client.query("commit");
+        await saved;
+        expect(ended).toBe(true);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from auth.sessions where user_id = $1", [anita])).n).toBe(0);
+      } finally {
+        await other.query("rollback").catch(() => undefined);
+        await client.query("rollback").catch(() => undefined);
+        await client.query("reset role");
+        await client.query("begin");
+        await client.query("set local session_replication_role = replica");
+        await client.query("delete from events where id > $1", [lastEvent]);
+        await client.query("commit");
+        await client.query("delete from auth.sessions where user_id = $1", [anita]);
+        await client.query("delete from auth.refresh_tokens where user_id = $1", [anita]);
+        await client.query("delete from staff where user_id = $1", [anita]);
+        await client.query("delete from auth.users where id = $1", [anita]);
+        await other.end();
+      }
+    });
+
+    // The two orders of one race: Mrs Kapoor hands Anita's admin account to
+    // Kavita while School Two's admin saves Anita as its bus marshal (part
+    // 68's second reading of #1571). Committed for real, on two connections,
+    // then removed: inTx cannot show one waiting for the other. An admin
+    // account made for each test stands in for Anita's, so the school's own
+    // admin account, which later tests read, is left as it was.
+    const raceAnita = async () => {
+      const anita = randomUUID();
+      const label = `anita-race-${anita.slice(0, 8)}`;
+      await addStaff(anita, S1, "admin", label);
+      return { anita, address: `${label}@example.test`, adm: await staffOf(anita) };
+    };
+    const MARSHAL_AT_TWO =
+      "insert into staff (school_id, bus_user_id, kind_id, full_name, email) select $1, $2, k.id, 'Anita, marshal at School Two', $3 from staff_kinds k where k.school_id = $1 and k.built_in_key = 'marshal'";
+    const signInAs = async (c: Client, uid: string) => {
+      await c.query("begin");
+      await c.query("set local role authenticated");
+      await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: uid, role: "authenticated" })]);
+    };
+    const settles = (q: Promise<unknown>) => {
+      const out = { done: false, hint: "" };
+      const ends = q.then(
+        () => {
+          out.done = true;
+          out.hint = "no error";
+        },
+        (e: { hint?: string; code?: string }) => {
+          out.done = true;
+          out.hint = e.hint ?? e.code ?? "no hint";
+        },
+      );
+      return { out, ends };
+    };
+    const removeRace = async (other: Client, anita: string, lastEvent: string) => {
+      await other.query("rollback").catch(() => undefined);
+      await client.query("rollback").catch(() => undefined);
+      await client.query("reset role");
+      await client.query("begin");
+      await client.query("set local session_replication_role = replica");
+      await client.query("delete from events where id > $1", [lastEvent]);
+      await client.query("commit");
+      await client.query("delete from staff where $1 in (user_id, bus_user_id)", [anita]);
+      await client.query("delete from auth.sessions where user_id = $1", [anita]);
+      await client.query("delete from auth.refresh_tokens where user_id = $1", [anita]);
+      await client.query("delete from auth.users where id = $1", [anita]);
+      await other.end();
+    };
+
+    it("while School Two is saving Anita as its bus marshal, Mrs Kapoor's hand-over of Anita's admin account waits for it, and is then refused: that sign-in opens School Two's bus too", async () => {
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+      const { anita, address, adm } = await raceAnita();
+      try {
+        await other.query("begin");
+        await other.query(MARSHAL_AT_TWO, [S2, anita, address]);
+        await signInAs(client, P1);
+        const handing = settles(client.query(HAND, [S1, adm, "Kavita Rao", KAVITA]));
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        expect(handing.out.done).toBe(false);
+        await other.query("commit");
+        await handing.ends;
+        expect(handing.out.hint).toBe("admin_hand_on_shared");
+        await client.query("rollback");
+        // Nothing moved: the account still signs in with Anita's address.
+        expect(one(await client.query<{ email: string }>("select email from auth.users where id = $1", [anita])).email).toBe(address);
+      } finally {
+        await removeRace(other, anita, lastEvent);
+      }
+    });
+
+    it("while Mrs Kapoor hands Anita's admin account to Kavita, School Two's save of Anita as its bus marshal waits for it, and is then refused: the sign-in it carries opens Kavita's account now, not Anita's", async () => {
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+      const { anita, address, adm } = await raceAnita();
+      try {
+        await signInAs(client, P1);
+        await handOn(adm);
+        // School Two's admin looked Anita's address up before the hand-over, so it saves that address.
+        await other.query("begin");
+        const saving = settles(other.query(MARSHAL_AT_TWO, [S2, anita, address]));
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        expect(saving.out.done).toBe(false);
+        await client.query("commit");
+        await saving.ends;
+        expect(saving.out.hint).toBe("admin_hand_on_moved");
+        await other.query("rollback");
+        expect((await client.query("select 1 from staff where school_id = $1 and $2 in (user_id, bus_user_id)", [S2, anita])).rowCount).toBe(0);
+      } finally {
+        await removeRace(other, anita, lastEvent);
+      }
+    });
+  });
+
   // PostgREST 14 runs a call again without end when it fails with 40001, so a
   // function that raises that code itself leaves the person with no answer and
   // the database busy (#1817). A real clash inside Postgres still carries it.
@@ -77927,6 +79807,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // The admin corrects a paid-or-unpaid answer, and whoever looks after salaries hears of one after the tick (D-2): checks inside.
         "correct_emergency_pay(uuid,boolean)",
         "leave_corrections_after_pay(uuid,timestamp with time zone)",
+        // The principal or another admin hands an admin account on, and what it kept from before is not the next holder's (20261223150000).
+        "hand_on_admin_account(uuid,uuid,text,text)",
+        "admin_hand_on_offered(uuid,uuid)",
+        "in_my_time(uuid,timestamp with time zone)",
+        "my_own_pay_from(uuid)",
+        "pay_names_in_month(uuid,date)",
+        "admin_hand_over_months(uuid)",
       ];
       // The public admission form (docs/admissions.md, step 3): only Rahat's server.
       const serverOnly = [
@@ -77941,6 +79828,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "set_admission_code(text,text,text,boolean)",
         "admission_status(text,text,text)",
         "ask_admission_question(text,text,text,text)",
+        // Rahat's server and clock finish a hand-over of an admin account (20261223150000).
+        "admin_hand_on_finished(bigint,text)",
+        "admin_hand_ons_to_finish(interval,integer)",
       ];
       // The paperwork pipeline's commit is parked (#210): no one's either.
       const triggerOnly = [
@@ -78022,6 +79912,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "department_member_removed_line()",
         "department_member_removed_line_guard()",
         "request_recipients_acceptance_follows_handler()",
+        // A signature places only a picture saved in its signer's own time on the account (20261223150000).
+        "signature_image_in_holders_time()",
       ];
       const can = async (role: string, fn: string) =>
         one(
