@@ -13246,6 +13246,7 @@ export type Database = {
       }
       staff: {
         Row: {
+          bus_user_id: string | null
           created_at: string
           designation_id: string | null
           email: string | null
@@ -13263,6 +13264,7 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          bus_user_id?: string | null
           created_at?: string
           designation_id?: string | null
           email?: string | null
@@ -13280,6 +13282,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          bus_user_id?: string | null
           created_at?: string
           designation_id?: string | null
           email?: string | null
@@ -15921,6 +15924,8 @@ export type Database = {
         Returns: undefined
       }
       // Called only inside the transport functions (no grant to anyone).
+      bus_child_section: { Args: { p_day: string; p_student: string }; Returns: string | null }
+      // Called only inside the transport functions (no grant to anyone).
       bus_crew_dated: {
         Args: { s: string }
         Returns: {
@@ -16054,6 +16059,13 @@ export type Database = {
       bus_runs_route: {
         Args: { p_from: string; p_route: string; p_until: string | null }
         Returns: boolean
+      }
+      bus_sign_in_address_moved: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          admin_email: string
+          full_name: string
+        }[]
       }
       // Called only inside the transport functions (no grant to anyone).
       bus_stops_there: {
@@ -18185,6 +18197,80 @@ export type Database = {
           section_id: string | null
         }[]
       }
+      my_bus_children: {
+        Args: { p_school: string }
+        Returns: {
+          bus_id: string
+          child: string
+          section: string
+          stop_id: string
+          student_id: string
+          trip: string
+        }[]
+      }
+      my_bus_joining_leaving: {
+        Args: { p_school: string }
+        Returns: {
+          at: string
+          bus_id: string
+          child: string
+          on_day: string
+          section: string
+          stop: string
+          student_id: string
+          trip: string
+          until: string
+          was_stop: string
+          what: string
+        }[]
+      }
+      my_bus_schools: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          full_name: string
+          has_left: boolean
+          kind: string
+          left_on: string
+          name: string
+          school_id: string
+          slug: string
+          staff_id: string
+        }[]
+      }
+      my_bus_stops: {
+        Args: { p_school: string }
+        Returns: {
+          bus_id: string
+          route: string
+          route_id: string
+          stop: string
+          stop_id: string
+          to_home: string
+          to_school: string
+        }[]
+      }
+      my_bus_turns: {
+        Args: { p_school: string }
+        Returns: {
+          bus: string
+          bus_id: string
+          is_today: boolean
+          job: string
+          number_plate: string
+          valid_from: string
+          valid_to: string
+          with_name: string
+        }[]
+      }
+      my_buses_today: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          bus_id: string
+          job: string
+          school_id: string
+          staff_id: string
+        }[]
+      }
       my_codes: { Args: { s: string }; Returns: string[] }
       my_departments_today: {
         Args: Record<PropertyKey, never>
@@ -19619,6 +19705,7 @@ export type Database = {
       }
       school_slug_is_allowed: { Args: { slug: string }; Returns: boolean }
       schools_i_read_leaving_children: { Args: Record<PropertyKey, never>; Returns: string[] }
+      schools_i_ride_for: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_whose_buses_i_see: { Args: Record<PropertyKey, never>; Returns: string[] }
       section_children_collected_early: {
         Args: { p_day: string; p_section: string }
