@@ -220,6 +220,17 @@ describe("everyday sentences around a misheard name", () => {
     expect(withoutMarks(said)).toBe(said);
   });
 
+  it.each([
+    ["Rohaan got bs in Hindi, es in Maths.", "Rohaan got … in Hindi, … in Maths."], ["For Rohaan, es in Hindi.", "For Rohaan, … in Hindi."], ["Rohaan got bs in Hindi es in Maths.", "Rohaan got … in Hindi … in Maths."],
+    ["Rohaan's es made us proud.", "Rohaan's … made us proud."], ["In EVS es for Rohaan.", "In EVS … for Rohaan."], ["Es in Hindi and es in Maths for Rohaan.", "… in Hindi and … in Maths for Rohaan."], ["Rohaan ko es mile.", "Rohaan ko … mile."],
+  ])("a small \"es\" that no name can end in is two grades E, and goes: \"%s\"", (said, sent) => {
+    expect(withoutMarks(said)).toBe(sent);
+  });
+
+  it.each([..."abcdefghos"])("the plural of the grade \"%s\" goes, small or with a capital", (letter) => {
+    for (const grades of [`${letter}s`, `${letter.toUpperCase()}s`, `${letter}'s`]) expect(withoutMarks(`Rohaan got two ${grades} in Maths.`)).toBe("Rohaan got … … in Maths.");
+  });
+
   it("a number is never asked about as a child's name, also with a Neel, a Kirti and a Shivan in the Section", () => {
     for (const [said] of WITH_A_MARK) expect([said, doubtfulNames(said, LIKE_NUMBERS)?.words ?? []]).toEqual([said, said.includes("Rohaan") ? ["Rohaan"] : []]);
   });

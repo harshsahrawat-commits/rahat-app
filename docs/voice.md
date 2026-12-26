@@ -432,12 +432,13 @@ for Rohaan." as "… out of … for Rohaan." A small "a" is often a grade the sp
 twice."), and no list of the ways to say one is ever whole, so the word "a" goes too: "I gave Rohaan a book." is sent as
 "I gave Rohaan … book." (#1805), and the word "as", which can be two grades A ("As again for Rohaan."), the same way
 (#1862). Only what the model reads is shortened: the box, and the mark Rahat reads on a sheet, keep every word she said.
-A small "es" after a name stays, for it can be the end of it ("Ram es"). In a name off a sheet only the letters that are
-grades go, a to f and o, for another can be a piece of it ("john v" for Jahnavi), and a part of a mark but a "quarter"
-said first, which is how Kartar is heard. Her other words about the child go as she said them, a place in class ("came first") and a number in Hindi
-words among them. Never a recording, one of Rahat's ids, a mark or the teacher's name. **It answers with numbers of that
-list only,** so it can name nobody else and write no words of its own; a number that is not on the list, or three
-children for one word, counts as nobody (`readMeant`).
+A small "es" with nothing but a space between it and a name stays, for it can be the end of it ("Ram es"). In a name off
+a sheet only the letters that are grades go, a to f and o, for another can be a piece of it ("john v" for Jahnavi), and
+a part of a mark but a "quarter" the name begins with, which is how Kartar is heard. A word that is itself a piece of a
+mark is never asked about, so the model is never asked who "…" is. Her other words about the child go as she said them,
+a place in class ("came first") and a number in Hindi words among them. Never a recording, one of Rahat's ids, a mark or
+the teacher's name. **It answers with numbers of that list only,** so it can name nobody else and write no words of its
+own; a number that is not on the list, or three children for one word, counts as nobody (`readMeant`).
 
 **The server reads the list itself.** The browser sends her words and which page she is on
 (`lib/speech/ask-meant.ts`) to `POST /api/speech/meant`, which reads the children as her, by the pages' own rules

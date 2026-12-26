@@ -101,7 +101,7 @@ function nearlyAName(word: string, names: readonly string[]): boolean {
  * The capitalised words of a piece spoken into a box that may be a child's name written wrongly, after
  * `spellNamesAsTheSchoolDoes` has written the ones it is sure of; null when there are none. A word the page's names
  * hold as it stands is no doubt, nor an everyday word, nor the common words sentences begin with (`nearlyAName` but one),
- * nor a part of a mark, which is not sent.
+ * nor a word of a mark, which is not sent (`marksIn`).
  */
 export function doubtfulNames(text: string, known: readonly string[]): Doubt | null {
   const written = new Set(known.flatMap((n) => tokens(n).map((t) => t.base)));
@@ -109,8 +109,9 @@ export function doubtfulNames(text: string, known: readonly string[]): Doubt | n
   const found: string[] = [];
   const said: string[] = [];
   for (const sentence of text.split(/(?<=[.!?।])\s+/)) {
+    const marks = marksIn(sentence);
     const here = tokens(sentence)
-      .filter(({ base: w }, i) => w.length >= MIN_LETTERS && capitalised(w) && !allCapitals(w) && !written.has(w) && !PART_OF_A_MARK.test(w.toLowerCase()) && (!ordinary(w) || nearlyAName(w, known)) && (i > 0 || somethingLike(w, known)))
+      .filter(({ base: w, start }, i) => w.length >= MIN_LETTERS && capitalised(w) && !allCapitals(w) && !written.has(w) && !marks.some((m) => m.start <= start && start < m.end) && (!ordinary(w) || nearlyAName(w, known)) && (i > 0 || somethingLike(w, known)))
       .map((t) => t.base);
     if (here.length === 0) continue;
     said.push(sentence.trim());
@@ -125,7 +126,7 @@ const NOT_NAMES = new Set(["roll", "role", "number", "absent", "absentee", "mark
 /**
  * The name in what was heard for a mark that fits no child, without the mark or roll number said with it ("swavik
  * thirty six": swavik), so that neither is sent on; null when nothing in it can be a name ("roll sixty two forty",
- * "roll 62 okay 40"). A small word beside a name stays, for it can be a piece of it ("abby now" for Abhinav).
+ * "roll 62 okay 40", "three quarters thirty"). A small word beside a name stays, for it can be a piece of it ("abby now" for Abhinav).
  */
 export function nameHeard(heard: string): string | null {
   const ws = words(heard);
@@ -139,7 +140,9 @@ export function nameHeard(heard: string): string | null {
     if (!/\d/.test(ws[i]!) && /\p{L}/u.test(ws[i]!) && !NOT_NAMES.has(ws[i]!)) kept.push(ws[i]!);
     i += 1;
   }
-  return kept.some((w) => /^\p{L}{3,}/u.test(w) && !FILLER.has(w)) ? kept.join(" ") : null;
+  // Looked for in what the model would read, so that it is never asked who "…" is.
+  const name = kept.join(" ");
+  return withoutMarks(name, true).split(" ").some((w) => /^\p{L}{3,}/u.test(w) && !FILLER.has(w)) ? name : null;
 }
 
 /** A word or a number of what she said, "28.5" whole. An apostrophe at its end is left out, for it can close a quotation: 'A', ‘thirty’. */
@@ -149,15 +152,16 @@ const SAID = /\p{N}+(?:[.,]\p{N}+)*|\p{L}(?:[\p{L}\p{M}'’]*[\p{L}\p{M}])?/gu;
 const HINDI_GRADE = /^(?:बी|सी|डी|एफ\u093c?|जी|एच|एस)(?:['’]s)?$/;
 
 /**
- * What she said with every number and every letter by itself but "I" as "…", so that a mark said beside a name in a note or
- * a remark ("Rohaan got 36", "Thirty-six and a half for Rohaan", "full marks", "an A") goes to no model. Every one, because
- * nothing here can tell a mark from another number, or a grade from the word "a", and with no exception for a word in doubt:
- * a number is never in doubt (`ordinary`). Numbers are known in figures and in English words, as on the mark sheet.
+ * Where the marks and grades stand in what she said: every number and every letter by itself but "I", so that a mark said
+ * beside a name in a note or a remark ("Rohaan got 36", "Thirty-six and a half for Rohaan", "full marks", "an A") goes to no
+ * model. Every one, because nothing here can tell a mark from another number, or a grade from the word "a", and with no
+ * exception for a word in doubt: a word of a mark is never in doubt (`doubtfulNames`, `nameHeard`). Numbers are known in
+ * figures and in English words, as on the mark sheet.
  *
  * `nameAlone`: `said` is the name off a mark sheet (`nameHeard`), where a letter can be a piece of it ("john v" for Jahnavi).
- * There only the letters that are grades go, a to f and o, and a "quarter" said first stays, for so Kartar is heard.
+ * There only the letters that are grades go, a to f and o, and a "quarter" the name begins with stays, for so Kartar is heard, but not "a quarter".
  */
-export function withoutMarks(said: string, nameAlone = false): string {
+function marksIn(said: string, nameAlone = false): { start: number; end: number }[] {
   const ts = [...said.matchAll(SAID)].map((m) => ({ start: m.index, end: m.index + m[0].length, word: m[0] }));
   const ws = ts.map((t) => t.word.toLowerCase());
   // Every letter by itself, but "I", with no look at the words around it: no list of the wordings a grade is said in is ever
@@ -165,10 +169,12 @@ export function withoutMarks(said: string, nameAlone = false): string {
   // The plurals of the grades the same way, "A's", "Bs", "bs", and so the word "as" ("As again for Rohaan" is two grades A).
   const grade = (i: number) => {
     // "एफ़" is written with its dot as one letter or as two.
-    const word = ts[i]!.word.normalize("NFC");
+    const { start, word: written } = ts[i]!;
+    const word = written.normalize("NFC");
     if (nameAlone) return /^(?:[a-foएईओ]|बी|सी|डी|एफ\u093c?)$/.test(word);
-    // "Ram es sang" is Ramesh.
-    if (word === "es" && capitalised(ts[i - 1]?.word ?? "")) return false;
+    // "Ram es sang" is Ramesh, but "bs in Hindi, es in Maths" are grades, and no name goes on after its "'s".
+    const before = ts[i - 1];
+    if (word === "es" && before && capitalised(before.word) && !allCapitals(before.word) && !noName(before.word) && !/['’]s$/.test(before.word) && /^\s+$/.test(said.slice(before.end, start))) return false;
     return /^(?![iI])\p{L}(?:['’]s)?$|^[A-HOSa-hos]s$/u.test(word) || HINDI_GRADE.test(word);
   };
   // "XII marks", "XII out of XX", and not "Class XII" nor "I mark".
@@ -177,22 +183,29 @@ export function withoutMarks(said: string, nameAlone = false): string {
   const endAt = (i: number) => {
     const number = numberAt(ws, i);
     if (number) return number.end;
-    if (PART_OF_A_MARK.test(ws[i]!) && !(nameAlone && i === 0 && ws[i] === "quarter")) return /^(?:mark|score|point)s?$/.test(ws[i + 1] ?? "") ? i + 2 : i + 1;
+    if (PART_OF_A_MARK.test(ws[i]!) && !(nameAlone && ws[i] === "quarter" && ws.slice(0, i).every((w) => FILLER.has(w) && w !== "a"))) return /^(?:mark|score|point)s?$/.test(ws[i + 1] ?? "") ? i + 2 : i + 1;
     if (/^(?:dozens?|centum)$/.test(ws[i]!)) return i + 1;
     if (ws[i] === "cent" && ws[i + 1] === "percent") return i + 2;
     if (ws[i] === "cent" && ws[i + 1] === "per" && ws[i + 2] === "cent") return i + 3;
     return /\p{N}/u.test(ws[i]!) || isNumber(ws[i]!) || grade(i) || roman(i) ? i + 1 : i;
   };
-  let left = "";
-  let at = 0;
+  const found: { start: number; end: number }[] = [];
   for (let i = 0; i < ws.length; ) {
     const end = endAt(i);
-    if (end > i) {
-      const between = said.slice(at, ts[i]!.start);
-      left += between === "" && left !== "" ? "" : `${between}…`;
-      at = ts[end - 1]!.end;
-    }
+    if (end > i) found.push({ start: ts[i]!.start, end: ts[end - 1]!.end });
     i = Math.max(end, i + 1);
+  }
+  return found;
+}
+
+/** What she said with each of them as "…": all that a model reads of it. */
+export function withoutMarks(said: string, nameAlone = false): string {
+  let left = "";
+  let at = 0;
+  for (const { start, end } of marksIn(said, nameAlone)) {
+    const between = said.slice(at, start);
+    left += between === "" && left !== "" ? "" : `${between}…`;
+    at = end;
   }
   return left + said.slice(at);
 }

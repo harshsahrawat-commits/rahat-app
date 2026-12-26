@@ -104,7 +104,7 @@ describe("what is sent to the model", () => {
     ["John V thirty", "john v"], ["S wavik thirty", "s wavik"], ["Yes a swee nineteen", "yes … swee"],
     ["Rohaan b thirty", "rohaan …"], ["Rohaan A thirty", "rohaan …"], ["Rohaan a plus thirty", "rohaan … plus"], ["Rohaan a grade thirty", "rohaan … grade"], ["Rohaan a star thirty", "rohaan … star"], ["Rohaan o thirty", "rohaan …"], ["Rohaan बी thirty", "rohaan …"], ["Rohaan ए thirty", "rohaan …"], ["Rohaan सी thirty", "rohaan …"], ["Rohaan डी thirty", "rohaan …"], ["Rohaan ई thirty", "rohaan …"], ["Rohaan एफ thirty", "rohaan …"], ["Rohaan ओ thirty", "rohaan …"], ["Rohaan \u090f\u092b\u093c thirty", "rohaan …"], ["Rohaan \u090f\u095e thirty", "rohaan …"],
     // "Quarter" is how Kartar is heard, and stands first; after the name it is a part of a mark.
-    ["Quarter Singh thirty", "quarter singh"], ["Quarter thirty", "quarter"], ["Rohaan quarter thirty", "rohaan …"], ["Rohaan three quarters thirty", "rohaan …"], ["Quarters Rohaan thirty", "… rohaan"],
+    ["Quarter Singh thirty", "quarter singh"], ["Quarter thirty", "quarter"], ["Okay quarter Singh thirty", "okay quarter singh"], ["Rohaan quarter thirty", "rohaan …"], ["Rohaan three quarters thirty", "rohaan …"], ["Quarters Rohaan thirty", "… rohaan"],
   ])("keeps the letter that is a piece of a name on a mark sheet, and no grade: \"%s\"", (heard, sent) => {
     const name = nameHeard(heard)!;
     const prompt = meantPrompt({ ...SOUVIK, said: name, doubtful: [name] });
@@ -131,9 +131,14 @@ describe("what is sent to the model", () => {
     expect(prompt).toContain("<words_that_match_nobody>\n1. …\n</words_that_match_nobody>");
   });
 
+  it.each([..."abcdefoएईओ", "बी", "सी", "डी", "एफ"])("is not sent the grade \"%s\" said after a name on a mark sheet", (grade) => {
+    const name = nameHeard(`rohaan ${grade} thirty`)!;
+    expect(meantPrompt({ ...SOUVIK, said: name, doubtful: [name] })).toContain("<said>\nrohaan …\n</said>");
+  });
+
   it("is not asked about a part of a mark with a capital, which would be sent as \"…\"", () => {
     expect(doubtfulNames("In Quarters Rohaan ran.", ["Rohan Gupta", "Kartar Singh"])).toEqual({ said: "In Quarters Rohaan ran.", words: ["Rohaan"] });
-    for (const word of ["Halves", "Quarters", "Thirds"]) expect(doubtfulNames(`Today ${word} were hard.`, ["Rohan Gupta", "Kartar Singh"])).toBeNull();
+    for (const word of ["Halves", "Quarters", "Thirds", "Dozens", "Centum", "Cent Percent"]) expect(doubtfulNames(`Today ${word} were hard.`, ["Rohan Gupta", "Kartar Singh"])).toBeNull();
   });
 
   it("cannot be broken out of by a name or by words with a tag in them", () => {
