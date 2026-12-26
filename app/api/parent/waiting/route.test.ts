@@ -610,6 +610,35 @@ describe("GET /api/parent/waiting", () => {
     expect(next.waiting.map((i: { key: string }) => i.key)).toEqual([`homework:${RIYA}:${MATHS}`]);
   });
 
+  it("Riya's mother reads that Riya went to the medical room, through the gated function, for each child and not once she cleared it", async () => {
+    const visit = {
+      id: "dddddddd-0000-4000-8000-000000000001",
+      came_at: `${TODAY}T05:10:00+00:00`,
+      reason: "headache",
+      details: null,
+      given: "Water and rest",
+      outcome: "back_to_class",
+      left_at: `${TODAY}T05:25:00+00:00`,
+      written_by_name: "Ms Joseph",
+      reason_kept_back: false,
+      in_error_at: null,
+    };
+    const key = `family-medical-visit:${visit.id}:back_to_class`;
+    const answers = {
+      ...family,
+      "rpc.parent_child_attendance": registers({}),
+      "rpc.family_medical_visits": (chain: CallRecord[]) => ({ data: (chain[0]?.args[0] as { p_student: string }).p_student === RIYA ? [visit] : [] }),
+    };
+    const supabase = signedIn(answers);
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("rpc.family_medical_visits").map((c) => c.args[0])).toEqual([{ p_student: ARJUN }, { p_student: RIYA }]);
+    expect(body.information).toEqual([
+      expect.objectContaining({ key, what: "Riya Sharma went to the medical room", studentId: RIYA, schoolId: SCHOOL_A, href: `/parent/children/${RIYA}?visit=${visit.id}#medical-room` }),
+    ]);
+    signedIn({ ...answers, "cleared_items.select": { data: [{ item_key: key }] } });
+    expect((await (await GET(req())).json()).information).toEqual([]);
+  });
+
   it("tells the family a document reached them or was corrected, through the gated function, never where its file is kept, and leaves out one they cleared", async () => {
     const doc = (over: Record<string, unknown>) => ({
       id: "ffffffff-0000-4000-8000-000000000001",
@@ -921,6 +950,7 @@ describe("GET /api/parent/waiting", () => {
       "fee_pay_claims.select",
       "early_collections.select",
       "rpc.bus_rides_changed",
+      "rpc.family_medical_visits",
       "cleared_items.select",
       "rpc.child_details_confirmation",
       "rpc.child_detail_checks",
@@ -963,5 +993,40 @@ describe("GET /api/parent/waiting", () => {
     });
     const text = await (await GET(req())).text();
     expect(text).not.toContain("STAFF-ONLY-NOTE");
+  });
+
+  it("tells the family to choose clubs for the child the school asks about, until they have, and later which club the child got, through the gated functions, and leaves out what they cleared", async () => {
+    const club = (group_id: string, name: string, more: object = {}) => ({
+      round_id: "round-1", last_day: "2026-11-30", group_id, name, note: null, about: "a", learns: "b", places: null, in_charge: [], is_new: false,
+      choice: null, answered: false, chosen_at: null, chosen_by_name: null, chosen_by_relation: null, places_by: "draw", take_turns: false, ...more,
+    });
+    const asked = { [RIYA]: [club("chess", "Chess Club"), club("music", "Music"), club("robotics", "Robotics", { is_new: true })] };
+    const placed = { [ARJUN]: [{ round_id: "round-0", placed_at: "2026-10-28T09:00:00Z", group_id: "music", name: "Music", note: null, choice: 2 }] };
+    const supabase = signedIn({ ...family, "rpc.parent_club_choices": registers(asked), "rpc.parent_club_places": registers(placed) });
+    const body = await (await GET(req())).json();
+    expect(body.waiting).toEqual([
+      expect.objectContaining({ key: `club-choice:round-1:${RIYA}`, what: "Choose Riya's clubs", detail: "A first, a second and a third choice · New: Robotics", dueOn: "2026-11-30", studentId: RIYA, schoolId: SCHOOL_A, href: `/parent/children/${RIYA}/clubs` }),
+    ]);
+    expect(bellCount(body.waiting, TODAY)).toBe(1);
+    expect(body.information).toEqual([
+      expect.objectContaining({ key: `club-place:round-0:${ARJUN}`, what: "Arjun Sharma is in Music", detail: "Your second choice", studentId: ARJUN, schoolId: SCHOOL_B }),
+    ]);
+    for (const fn of ["parent_club_choices", "parent_club_places"]) {
+      expect(supabase.callsFor(`rpc.${fn}`).map((c) => (c.args[0] as { stu: string }).stu).sort(), fn).toEqual([RIYA, ARJUN].sort());
+    }
+
+    const said = { answered: true, chosen_at: "2026-10-29T06:00:00Z", chosen_by_name: "Pooja Sharma" };
+    signedIn({
+      ...family,
+      "rpc.parent_club_choices": registers({ [RIYA]: asked[RIYA]!.map((c, i) => ({ ...c, ...said, choice: i + 1 })) }),
+      "rpc.parent_club_places": registers(placed),
+      "cleared_items.select": { data: [{ item_key: `club-place:round-0:${ARJUN}` }] },
+    });
+    expect(await (await GET(req())).json()).toMatchObject({ waiting: [], information: [] });
+
+    for (const fn of ["parent_club_choices", "parent_club_places"]) {
+      signedIn({ ...family, [`rpc.${fn}`]: { error: { message: "down" } } });
+      expect((await GET(req())).status, fn).toBe(502);
+    }
   });
 });
