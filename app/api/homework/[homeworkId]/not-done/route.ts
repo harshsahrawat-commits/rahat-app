@@ -13,6 +13,9 @@ export const runtime = "nodejs";
  * action's (app/actions/homework.ts), which checks who is signed in and what
  * they may mark, so there is one set of rules; middleware refuses a request
  * sent from another site.
+ *
+ * A mark that is kept is answered with the server's moment, `at`, so the list
+ * knows whether a page was drawn before it (app/[school]/homework/marks.ts).
  */
 export async function POST(req: Request, { params }: { params: Promise<{ homeworkId: string }> }) {
   const { homeworkId } = await params;
@@ -21,7 +24,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ homewor
   if (typeof school !== "string" || typeof studentId !== "string" || typeof notDone !== "boolean") {
     return json({ ok: false, error: "invalid_request" }, 400);
   }
-  return json(await markHomeworkNotDone(school, { homeworkId, studentId, notDone }));
+  const result = await markHomeworkNotDone(school, { homeworkId, studentId, notDone });
+  return json(result.ok ? { ...result, at: Date.now() } : result);
 }
 
 function json(payload: unknown, status = 200) {

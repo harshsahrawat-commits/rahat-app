@@ -18,6 +18,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { todayInIndia } from "@/lib/attendance/register";
+import { notDoneOpen } from "@/lib/homework/rules";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { dayNamed } from "@/lib/recheck/copy";
 import { isUuid } from "@/lib/school/sessions";
@@ -29,14 +30,15 @@ import OneAtATime from "../OneAtATime";
 import { HOMEWORK_COPY as COPY } from "../copy";
 import { readHomeworkChildren, readHomeworkToChange } from "../read";
 
-/** The piece in the address, if the person may change it (cached per request). */
+/** The piece in the address, if the person may change it, and the moment before it was read (cached per request). */
 const toChange = cache(async (school: string, homeworkId: string) => {
   const actor = await staffForPage(school);
   if (!actor || !isUuid(homeworkId)) return null;
   const today = todayInIndia();
+  const drawnAt = Date.now();
   const found = await readHomeworkToChange(actor, homeworkId, await schoolCalendars(actor.schoolId), today);
   if (!found) return null;
-  return { ...found, children: found.piece.dueOn <= today ? await readHomeworkChildren(actor, homeworkId) : null };
+  return { ...found, drawnAt, children: notDoneOpen(found.piece.dueOn, today) ? await readHomeworkChildren(actor, homeworkId) : null };
 });
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; homeworkId: string }> }): Promise<Metadata> {
@@ -55,8 +57,7 @@ export default async function OneHomeworkPage({
   const { school, homeworkId } = await params;
   const found = await toChange(school, homeworkId);
   if (!found) notFound();
-  const { piece, of, children } = found;
-  const drawnAt = Date.now();
+  const { piece, of, children, drawnAt } = found;
   const { child } = await searchParams;
   const fromChild = typeof child === "string" && isUuid(child);
   const back = fromChild ? `/${school}/students/${child}` : `/${school}/homework`;

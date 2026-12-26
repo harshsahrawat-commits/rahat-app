@@ -31,9 +31,11 @@ import { dueDayProblem, startingDueDay } from "@/lib/homework/due-days";
 import { HOMEWORK_CLASSES_MAX, HOMEWORK_MAX, changedFiles } from "@/lib/homework/rules";
 import { dayNamed } from "@/lib/recheck/copy";
 import HomeworkFiles from "./HomeworkFiles";
-import { useHalves } from "./OneAtATime";
+import { useFormAtWork } from "./OneAtATime";
 import { HOMEWORK_COPY } from "./copy";
+import { marksKept } from "./marks";
 import type { HomeworkClass } from "./read";
+import { holdUnsaved } from "./read-again";
 
 const COPY = HOMEWORK_COPY.form;
 const ONE = HOMEWORK_COPY.one;
@@ -73,7 +75,14 @@ export default function HomeworkForm(props: Props) {
   /** Why a delete was refused, said in its own box and never beside Save. */
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const busy = pending || leaving;
-  const { setFormAtWork, marksKept } = useHalves();
+  const formAtWork = useFormAtWork();
+  const unsaved =
+    adding ||
+    body !== (opened?.body ?? "") ||
+    picked !== (opened?.dueOn ?? null) ||
+    changedFiles(opened?.files.map((f) => f.fileId) ?? [], files.map((f) => f.fileId)) !== null;
+
+  useEffect(() => (unsaved ? holdUnsaved() : undefined), [unsaved]);
 
   // The browser's Back can show this page as it was left, frozen on "Saving…".
   useEffect(() => {
@@ -98,10 +107,13 @@ export default function HomeworkForm(props: Props) {
   function run(save: () => Promise<HomeworkResult>, refused = setError) {
     if (busy) return;
     refused(null);
-    setFormAtWork(true);
+    formAtWork.current = true;
     startTransition(async () => {
       // A mark that could not be kept has its reason beside the child, which leaving the page would take away.
-      if (!(await marksKept()) && refused === setError) return setFormAtWork(false);
+      if (opened && !(await marksKept(opened.id)) && refused === setError) {
+        formAtWork.current = false;
+        return;
+      }
       let result: HomeworkResult;
       try {
         result = await save();
@@ -110,7 +122,7 @@ export default function HomeworkForm(props: Props) {
         result = { ok: false, error: HOMEWORK_COPY.refusals.tryAgain };
       }
       if (!result.ok) {
-        setFormAtWork(false);
+        formAtWork.current = false;
         refused(result.error);
         return;
       }

@@ -1,6 +1,6 @@
 // The address a tap on "Not done" is sent to (docs/homework.md): it hands the
 // tap to markHomeworkNotDone(), which decides who may mark whom, and gives its
-// answer back as it is.
+// answer back, with the moment a mark was kept.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -17,11 +17,17 @@ const call = (body: unknown) =>
 beforeEach(() => markHomeworkNotDone.mockReset());
 
 describe("POST /api/homework/[homeworkId]/not-done", () => {
-  it("Mrs Rao's tap beside Dev is kept under her school and that piece, and the answer comes back uncached", async () => {
-    markHomeworkNotDone.mockResolvedValue({ ok: true });
+  it("Mrs Rao's tap beside Dev is kept under her school and that piece, and the answer comes back uncached, with a moment after it was kept", async () => {
+    let clock = 1_000;
+    vi.spyOn(Date, "now").mockImplementation(() => clock);
+    markHomeworkNotDone.mockImplementation(async () => {
+      clock = 2_000;
+      return { ok: true };
+    });
     const res = await call({ school: "sunrise", studentId: "dev", notDone: true });
     expect(markHomeworkNotDone).toHaveBeenCalledWith("sunrise", { homeworkId: "h-1", studentId: "dev", notDone: true });
-    expect([res.status, res.headers.get("Cache-Control"), await res.json()]).toEqual([200, "no-store", { ok: true }]);
+    expect([res.status, res.headers.get("Cache-Control"), await res.json()]).toEqual([200, "no-store", { ok: true, at: 2_000 }]);
+    vi.restoreAllMocks();
   });
 
   it("a refusal keeps its words, for the list to say beside the child", async () => {

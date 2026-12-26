@@ -58,9 +58,18 @@ day it was due, also after a move to another Section (`homework_class()`).
 `POST /api/homework/[homeworkId]/not-done`, so one still on its way when the
 teacher opens another page arrives. When no answer comes it is sent again,
 after one second and again after three, since a mark sent twice is one mark.
-After that the box turns back and says why beside the child. A Save or a Delete waits for
-the taps on their way (`OneAtATime.tsx`), and a Save stops when one of them
-was refused, so its reason stays on the page.
+After that the box turns back and says why beside the child. The marks live
+outside the list, for as long as the tab keeps Rahat loaded
+(`app/[school]/homework/marks.ts`), so a page opened again, also with the
+browser's Back, goes on with the same taps and shows a reason that came
+meanwhile. A Save or a Delete waits for the taps on their way, and a Save
+stops when one of them was refused and not tapped again, so its reason stays
+on the page.
+
+Once the last tap is kept, Rahat reads its pages again, so a child's page
+opened before shows the mark. It waits with that while a homework form holds
+words, a day or worksheets that are not saved, because a read that fails would
+take them away (`app/[school]/homework/read-again.ts`).
 
 There is no list of homework teacher by teacher for the principal or the
 admin: Rahat never watches a teacher's work item by item. They meet homework on

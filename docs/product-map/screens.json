@@ -24939,7 +24939,7 @@
      "label": "Set homework",
      "does": "Sets one piece for each class ticked, up to 20: all of them, or none",
      "calls": "app/actions/homework.setHomework",
-     "at": "app/[school]/homework/HomeworkForm.tsx:137"
+     "at": "app/[school]/homework/HomeworkForm.tsx:149"
     },
     {
      "label": "Add (then the files chosen)",
@@ -24971,7 +24971,7 @@
      "label": "(after setting)",
      "to": "/[school]/homework",
      "when": "The page opens again with the new piece in the list",
-     "at": "app/[school]/homework/HomeworkForm.tsx:118"
+     "at": "app/[school]/homework/HomeworkForm.tsx:130"
     },
     {
      "label": "School set-up",
@@ -25059,21 +25059,21 @@
    "actions": [
     {
      "label": "Not done (beside a child)",
-     "does": "Marks that the child did not do it, or takes the mark back, at once and without a Save: the list says 'Saving…', then 'Saved.', and the browser asks before it closes the page while a tap is on its way. Opening another page of Rahat's loses none, a tap with no answer is sent again twice, and a Save waits for the taps on their way. The child's family and the staff who see the child's homework read 'Not done, marked on 7 January' under the piece; no other family does. When Rahat could not keep it, the box turns back and says why beside the child",
+     "does": "Marks that the child did not do it, or takes the mark back, at once and without a Save: the list says 'Saving…', then 'Saved.', and the browser asks before it closes the page while a tap is on its way. Opening another page of Rahat's loses none, and coming back goes on with the same taps; a tap with no answer is sent again twice, and a Save waits for the taps on their way. The child's family and the staff who see the child's homework read 'Not done, marked on 7 January' under the piece; no other family does. When Rahat could not keep it, the box turns back and says why beside the child",
      "calls": "app/api/homework/[homeworkId]/not-done",
-     "at": "app/[school]/homework/HomeworkChildren.tsx:117"
+     "at": "app/[school]/homework/marks.ts:150"
     },
     {
      "label": "Save",
      "does": "Changes the words, the worksheets and the due day to what the form says. A piece somebody changed since the page opened is refused: 'This homework has changed since you opened it. Reload the page.'",
      "calls": "app/actions/homework.changeHomework",
-     "at": "app/[school]/homework/HomeworkForm.tsx:131"
+     "at": "app/[school]/homework/HomeworkForm.tsx:143"
     },
     {
      "label": "Delete",
      "does": "Takes the piece off every child's page, after asking",
      "calls": "app/actions/homework.deleteHomework",
-     "at": "app/[school]/homework/HomeworkForm.tsx:220"
+     "at": "app/[school]/homework/HomeworkForm.tsx:232"
     },
     {
      "label": "Add (then the files chosen)",
@@ -25093,19 +25093,19 @@
      "label": "\u2190 Homework",
      "to": "/[school]/homework",
      "when": "Unless they came from a child's page",
-     "at": "app/[school]/homework/[homeworkId]/page.tsx:67"
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:68"
     },
     {
      "label": "\u2190 Child's page",
      "to": "/[school]/students/[studentId]",
      "when": "Someone who came from a child's page (?child=)",
-     "at": "app/[school]/homework/[homeworkId]/page.tsx:67"
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:68"
     },
     {
      "label": "(after a save or a delete)",
      "to": "/[school]/homework",
      "when": "Or the child's page they came from",
-     "at": "app/[school]/homework/HomeworkForm.tsx:118"
+     "at": "app/[school]/homework/HomeworkForm.tsx:130"
     },
     {
      "label": "Home",
@@ -25155,7 +25155,7 @@
      ],
      "result": "opens",
      "note": "A teacher of its class (or its substitute today), and the admin, who may correct or delete any piece",
-     "at": "app/[school]/homework/[homeworkId]/page.tsx:37",
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:39",
      "text": "const found = await readHomeworkToChange(actor, homeworkId, await schoolCalendars(actor.schoolId), today);"
     },
     {
@@ -25169,7 +25169,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff, also someone who may read the piece, and an address that is no piece or a deleted one: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/homework/[homeworkId]/page.tsx:57",
+     "at": "app/[school]/homework/[homeworkId]/page.tsx:59",
      "text": "if (!found) notFound();"
     }
    ]
