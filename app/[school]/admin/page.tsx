@@ -22,6 +22,7 @@ import { documentsCopy } from "./documents/copy";
 import { requireAdminSchool } from "./guard";
 import { schoolWords } from "./school-words";
 import { readSetupGaps } from "./setup-gaps";
+import { countLeaveApproversToday } from "./leave/read";
 import { CLOCK_WORDS, clockLine, clockState, clockTimes } from "@/lib/school/clock-heartbeat";
 
 // Overview: what a school sets up in Rahat, in the order it is done, in five
@@ -94,13 +95,8 @@ export default async function AdminOverview({
       .select("id", { count: "exact", head: true })
       .eq("school_id", found.id)
       .is("retired_at", null),
-    supabase
-      .from("responsibility_assignments")
-      .select("id", { count: "exact", head: true })
-      .eq("school_id", found.id)
-      .eq("code", "leave_approver")
-      .lte("valid_from", waiting.today)
-      .or(`valid_to.is.null,valid_to.gte.${waiting.today}`),
+    // As School set-up › Leave lists them: a newcomer from their first day, nobody after their last (#1580).
+    countLeaveApproversToday(supabase, found.id, waiting.today),
     // Departments (docs/departments.md): how many there are, and how many are switched on.
     supabase.from("departments").select("is_on").eq("school_id", found.id),
     // Rahat's clock: when a run last started and when one last finished all its work.
@@ -116,7 +112,7 @@ export default async function AdminOverview({
   const withoutSignIn = readCount(noSignInRes);
   const roomCount = readCount(roomCountRes);
   const leaveKinds = readCount(leaveKindsRes);
-  const leaveApprovers = readCount(leaveApproversRes);
+  const leaveApprovers = leaveApproversRes;
   const departments = readData(departmentsRes) ?? [];
   const departmentsOn = departments.filter((d) => d.is_on).length;
   const now = new Date();

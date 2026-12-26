@@ -24,8 +24,9 @@
  * document or from a copy of it the person saves.
  *
  * Whoever may issue can instead send it for signing (the signing tail's
- * S2): the school's current staff are read here to choose the signers from,
- * and an issue collecting signatures shows above the page with Open the
+ * S2): the school's current staff who have started at the school are read
+ * here to choose the signers from (a colleague added before their first day
+ * is not, #1580), and an issue collecting signatures shows above the page with Open the
  * signing. A certificate about a child who has left starts as their
  * transfer certificate (S3): the Class teacher of the child's last Section,
  * the person who prepared it and the principal are suggested as signers.
@@ -39,7 +40,7 @@ import { ISSUE_KINDS } from "@/lib/documents/issue";
 import { readCorrecting, readIssuesOf, readIssueStart, readStandingRelievingLetter } from "@/lib/documents/issued";
 import { isSchoolDocumentKind } from "@/lib/documents/school-documents";
 import { readDocumentLook } from "@/lib/documents/look-read";
-import { currentStaff, listVersions, readDocument, readOriginalUpload, readSlidesTemplateId } from "@/lib/documents/reads";
+import { currentStaff, listVersions, readDocument, readOriginalUpload, readSlidesTemplateId, signersAmong } from "@/lib/documents/reads";
 import { can } from "@/lib/permissions/check";
 import { isAdminRole } from "@/lib/roles";
 import { readLeaverSigners, transferCertificateSigners } from "@/lib/admissions/leaving";
@@ -138,9 +139,13 @@ export default async function WorkspaceDocumentPage({
   // A correction starts as the kind of the copy it replaces, when the document carries none of its own.
   const issueStart =
     started && !started.kind && correcting && isSchoolDocumentKind(correcting.kind) ? { ...started, kind: correcting.kind } : started;
-  const candidates = isOwner ? staff.filter((x) => x.userId !== user.id) : [];
+  const colleagues = staff.filter((x) => x.userId !== user.id).map(({ userId, name }) => ({ userId, name }));
+  const candidates = isOwner ? colleagues : [];
   // Whom "@" offers while a document is edited (audit F-272): the school's current staff, the person left out.
-  const mentionable = isDocument && !view.deletedAt ? staff.filter((x) => x.userId !== user.id) : [];
+  const mentionable = isDocument && !view.deletedAt ? colleagues : [];
+  // Whom the issuer can ask to sign: the current staff who have started at the school. A colleague added before
+  // their first day is left out of the list and of the suggestions below until that day (#1580).
+  const signable = signersAmong(staff);
   // Whether this presentation is the school's slide template, and whether its owner may make it so
   // (the admin or the principal; the database decides).
   const slidesTemplate = isLiveDeck
@@ -155,7 +160,7 @@ export default async function WorkspaceDocumentPage({
   // A relieving letter (L11b) starts with the principal as its signer, the admin's tap issuing it.
   const relieving = issueStart?.mayIssue && issueStart.staff ? await readRelievingSigners(actor.supabase, { schoolId: actor.schoolId, staffId: issueStart.staff.id }) : null;
   const signingSuggestion = relieving
-    ? relievingLetterSigners({ me: user.id, principal: relieving.principal, leaver: relieving.leaver, staff })
+    ? relievingLetterSigners({ me: user.id, principal: relieving.principal, leaver: relieving.leaver, staff: signable })
     : leaver
     ? transferCertificateSigners({
         me: user.id,
@@ -163,7 +168,7 @@ export default async function WorkspaceDocumentPage({
         classTeacher: leaver.classTeacher,
         preparedBy: view.ownerId,
         principal: leaver.principal,
-        staff,
+        staff: signable,
       })
     : null;
 
@@ -187,7 +192,7 @@ export default async function WorkspaceDocumentPage({
         versions={versions}
         candidates={candidates}
         mentionable={mentionable}
-        signers={issueStart?.mayIssue ? staff : []}
+        signers={issueStart?.mayIssue ? signable : []}
         signingSuggestion={signingSuggestion}
         requestNote={requestNote}
         font={look.font}

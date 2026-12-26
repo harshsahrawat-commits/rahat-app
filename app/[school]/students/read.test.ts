@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
-import { readEarliestStart, searchChildrenBySound } from "./read";
+import { readEarliestStart, readFirstDayAhead, searchChildrenBySound } from "./read";
 
 // The children table of two schools, as the stand-in database applies the
 // read's own filters to it: the school, the register (no archived child), each
@@ -84,5 +84,36 @@ describe("Before the school's first session the Students page says nothing is du
     };
     const supabase = createMockSupabase({ responses: { "academic_sessions.select": answer } });
     expect(await readEarliestStart({ supabase: supabase as never, schoolId: SCHOOL } as never)).toBe("2027-04-01");
+  });
+});
+
+// Before their first day a member of staff signs in and sees the school's frame but no child (#1580, Harsh, 22
+// December 2026), so the page tells them when the children open instead of "No students on the register yet."
+// supabase/rls.integration.test.ts compares this answer with staff_has_joined() on a real database.
+describe("the Students page for someone whose first day is still to come", () => {
+  const me = (row: { role: string; joined_on: string | null }) => {
+    const supabase = createMockSupabase({ responses: { "staff.select": { data: row, error: null } } });
+    return { supabase, actor: { supabase: supabase as never, staffId: "kumar", role: row.role } };
+  };
+
+  it("Mr Kumar, added on 26 December with his first day on 5 January, is told the children open on 5 January", async () => {
+    const { actor } = me({ role: "teacher", joined_on: "2027-01-05" });
+    expect(await readFirstDayAhead(actor, "2026-12-26")).toBe("2027-01-05");
+  });
+
+  it("on 5 January, his first day, Mr Kumar sees the page as everyone does", async () => {
+    const { actor } = me({ role: "teacher", joined_on: "2027-01-05" });
+    expect(await readFirstDayAhead(actor, "2027-01-05")).toBeNull();
+  });
+
+  it("the admin account sees the children from the day it is set up, whatever its joining day says", async () => {
+    const { actor } = me({ role: "admin", joined_on: "2027-01-05" });
+    expect(await readFirstDayAhead(actor, "2026-12-26")).toBeNull();
+  });
+
+  it("reads the person's own staff row, by its id", async () => {
+    const { supabase, actor } = me({ role: "teacher", joined_on: null });
+    expect(await readFirstDayAhead(actor, "2026-12-26")).toBeNull();
+    expect(supabase.callsFor("staff")).toContainEqual(expect.objectContaining({ method: "eq", args: ["id", "kumar"] }));
   });
 });

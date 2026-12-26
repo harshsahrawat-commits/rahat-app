@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { listVersions, listWorkspace, readDocument, readDocumentOnScreen, readOriginalUpload, shareCandidates } from "./reads";
+import { currentStaff, listVersions, listWorkspace, readDocument, readDocumentOnScreen, readOriginalUpload, shareCandidates, signersAmong } from "./reads";
 
 /**
  * The Workspace's reads with Supabase mocked. What each person may open is
@@ -17,9 +17,9 @@ const RITU = id(4);
 const NOW = new Date("2026-11-02T10:00:00Z");
 
 const staff = [
-  { user_id: ME, full_name: "Asha Rao", email: "asha@x.test", left_on: null },
-  { user_id: MEENA, full_name: "Meena Iyer", email: "meena@x.test", left_on: null },
-  { user_id: RITU, full_name: null, email: "ritu@x.test", left_on: null },
+  { user_id: ME, full_name: "Asha Rao", email: "asha@x.test", role: "teacher", joined_on: null, left_on: null },
+  { user_id: MEENA, full_name: "Meena Iyer", email: "meena@x.test", role: "teacher", joined_on: "2026-06-01", left_on: null },
+  { user_id: RITU, full_name: null, email: "ritu@x.test", role: "office", joined_on: null, left_on: null },
 ];
 
 const doc = (n: number, extra: Record<string, unknown> = {}) => ({
@@ -326,5 +326,42 @@ describe("listVersions and shareCandidates", () => {
       { userId: RITU, name: "ritu@x.test" },
     ]);
     expect(supabase.callsFor("staff")).toContainEqual(expect.objectContaining({ method: "or", args: ["left_on.is.null,left_on.gte.2026-11-02"] }));
+  });
+});
+
+// Before their first day a colleague signs in and sees the staff list, but no work waits on them (#1580, Harsh,
+// 22 December 2026): send_for_signing() refuses them through signing_staff_today(), so the Issue panel does not
+// offer them. supabase/rls.integration.test.ts compares this list with the database's answer.
+describe("who an issuer can ask to sign, before and after a colleague's first day", () => {
+  const KUMAR = id(5);
+  const ADMIN = id(6);
+  const joining = [
+    ...staff,
+    { user_id: KUMAR, full_name: "Mr Kumar", email: "kumar@x.test", role: "teacher", joined_on: "2026-11-09", left_on: null },
+    { user_id: ADMIN, full_name: "School admin", email: "admin@x.test", role: "admin", joined_on: "2026-11-09", left_on: null },
+  ];
+  const joiningDb = () => createMockSupabase({ user: { id: ME }, responses: { "staff.select": { data: joining } } });
+
+  it("Mr Kumar, added on 2 November with his first day on 9 November, can be shared with but is not offered as a signer", async () => {
+    const all = await currentStaff(joiningDb() as never, { schoolId: SCHOOL, now: NOW });
+    expect(signersAmong(all).map((x) => x.name)).toEqual(["Asha Rao", "Meena Iyer", "ritu@x.test", "School admin"]);
+    expect((await shareCandidates(joiningDb() as never, { schoolId: SCHOOL, userId: ME, now: NOW })).map((x) => x.name)).toContain("Mr Kumar");
+  });
+
+  it("on 9 November, his first day, Mr Kumar is offered as a signer", async () => {
+    const all = await currentStaff(joiningDb() as never, { schoolId: SCHOOL, now: new Date("2026-11-09T03:00:00Z") });
+    expect(signersAmong(all).map((x) => x.name)).toContain("Mr Kumar");
+  });
+
+  it("the admin account is offered as a signer from the day it is set up, whatever its joining day says", async () => {
+    const all = await currentStaff(joiningDb() as never, { schoolId: SCHOOL, now: NOW });
+    expect(signersAmong(all)).toContainEqual({ userId: ADMIN, name: "School admin" });
+  });
+
+  it("reads each colleague's role and joining day, which decide whether they can sign", async () => {
+    const supabase = joiningDb();
+    await currentStaff(supabase as never, { schoolId: SCHOOL, now: NOW });
+    const select = supabase.callsFor("staff").find((c) => c.method === "select");
+    expect(String(select?.args[0]).split(/,\s*/)).toEqual(expect.arrayContaining(["role", "joined_on"]));
   });
 });

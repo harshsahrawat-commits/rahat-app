@@ -83,6 +83,10 @@ export default async function LeaveSetupPage({
     types.filter((t) => t.allowance === "year" && t.days !== null).map((t) => [t.id, t.days as number] as const),
   );
   const { yearLine, waitingLines, formMonth } = leaveYearLines(year, copy, (d) => dayInWords(d) ?? d);
+  // Today's Leave approvers, then anyone who holds it from a first day still to come (#1580).
+  const approversNow = approvers.filter((a) => a.from === undefined);
+  const approversLater = approvers.filter((a) => a.from !== undefined);
+  const placesOf = (a: (typeof approvers)[number]) => (a.places === null ? copy.approvers.wholeSchool : a.places.join(", "));
   const holidayLines = [
     holidays.counts ? copy.year.holidaysOn : copy.year.holidaysOff,
     ...holidays.waiting.map((w) => copy.year.nextHolidays(dayInWords(w.fromDay) ?? w.fromDay, w.counts)),
@@ -99,21 +103,26 @@ export default async function LeaveSetupPage({
             {copy.approvers.heading}
           </h2>
           <p className="mt-3 text-[15px] leading-[1.55] text-muted">{copy.approvers.intro}</p>
-          {approvers.length === 0 ? (
+          {approversNow.length === 0 ? (
             <p className="mt-4 text-[15px] leading-[1.55] text-text">{copy.approvers.none}</p>
           ) : (
             <ul aria-label={copy.approvers.listLabel} className="mt-4 divide-y divide-border rounded-md border border-border bg-bg">
-              {approvers.map((a) => (
+              {approversNow.map((a) => (
                 <li key={a.id} className="px-4 py-2 text-[15px]">
                   <span className="text-text">{a.name}</span>
                   <span className="text-muted">
                     {" · "}
-                    {a.places === null ? copy.approvers.wholeSchool : a.places.join(", ")}
+                    {placesOf(a)}
                   </span>
                 </li>
               ))}
             </ul>
           )}
+          {approversLater.map((a) => (
+            <p key={a.id} className="mt-3 text-[15px] leading-[1.55] text-muted">
+              {copy.approvers.fromFirstDay(a.name, placesOf(a), dayInWords(a.from ?? "") ?? a.from ?? "")}
+            </p>
+          ))}
           <p className="mt-3 text-[15px]">
             <Link href={`/${found.slug}/admin/staff`} className={LINK}>
               {copy.approvers.give}

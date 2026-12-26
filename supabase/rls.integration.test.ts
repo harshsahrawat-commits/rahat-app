@@ -38,6 +38,9 @@ import { sideOf, staffMeFrom } from "../lib/requests/read";
 import { readsSectionAttendance } from "../app/[school]/classes/read";
 import { countTest } from "../app/[school]/marks/read";
 import { readPlacedChildren } from "../app/[school]/admin/teaching/read";
+import { approverHoldings } from "../app/[school]/admin/leave/read";
+import { readFirstDayAhead } from "../app/[school]/students/read";
+import { currentStaff, signersAmong } from "../lib/documents/reads";
 import { childNoticeOpenUntil, opensTest } from "../lib/leaving/handover-contents";
 import { mayDownloadRegister } from "../lib/attendance/register-download";
 import { preparedReplyKey } from "../lib/agent/prepare";
@@ -18353,6 +18356,150 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await insId(GIVE, [S1, verma]);
         expect(await lists(P1)).toEqual(none);
         expect(await adminReminded()).toEqual(everySection);
+      });
+    }, testLimit(30000));
+
+    // The screens that repeat the joining day (lib/school/joined.ts) against the database's own answer, on the
+    // real rows: before the newcomers' first day, and again once it has come.
+    const firstDayCome = () => client.query(`update staff set joined_on = ${TODAY} where user_id = any($1)`, [[...JOINERS, NAD]]);
+    const todayText = async () => one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+
+    it("the Documents signer list offers exactly the colleagues the database lets an issuer ask to sign, before and on their first day", async () => {
+      await inTx(async () => {
+        await addJoiners();
+        const today = await todayText();
+        // What the Issue panel offers: currentStaff() over the rows its own read asks for, as the database holds them.
+        const offered = async () => {
+          const asked = createMockSupabase({ responses: { "staff.select": { data: [] } } });
+          await currentStaff(asked as never, { schoolId: S1, now: new Date(`${today}T06:30:00Z`) });
+          const select = asked.callsFor("staff").find((c) => c.method === "select");
+          const columns = String(select?.args[0])
+            .split(/,\s*/)
+            .map((c) => (c === "joined_on" || c === "left_on" ? `${c}::text as ${c}` : c));
+          const rows = await client.query(
+            `select ${columns.join(", ")} from staff
+              where school_id = $1 and user_id is not null and (left_on is null or left_on >= ${TODAY})`,
+            [S1],
+          );
+          const fed = createMockSupabase({ responses: { "staff.select": { data: rows.rows } } });
+          return signersAmong(await currentStaff(fed as never, { schoolId: S1, now: new Date(`${today}T06:30:00Z`) }))
+            .map((x) => x.userId)
+            .sort();
+        };
+        // Who send_for_signing() accepts as a signer: signing_staff_today(), among the same current staff.
+        const accepted = async () =>
+          (
+            await client.query<{ user_id: string }>(
+              `select user_id::text from staff
+                where school_id = $1 and user_id is not null and (left_on is null or left_on >= ${TODAY})
+                  and public.signing_staff_today($1, user_id)`,
+              [S1],
+            )
+          ).rows
+            .map((r) => r.user_id)
+            .sort();
+        const before = await offered();
+        expect(before).toEqual(await accepted());
+        // The new principal, Class teacher, counsellor, office clerk and teacher are not offered; the second admin is.
+        for (const uid of JOINERS) expect(before, uid).not.toContain(uid);
+        expect(before).toContain(NAD);
+        await firstDayCome();
+        const on = await offered();
+        expect(on).toEqual(await accepted());
+        for (const uid of JOINERS) expect(on, uid).toContain(uid);
+      });
+    }, testLimit(30000));
+
+    it("School set-up › Leave lists as today's Leave approvers exactly those the database lets approve, a newcomer from their first day", async () => {
+      await inTx(async () => {
+        await addJoiners();
+        const today = await todayText();
+        // Only the holdings below: Mrs Sharma (teacher, 3-A; has worked here for years), the new teacher of 7-A and
+        // the second admin account, each "Leave approver" for the whole school from today, and the new office clerk's.
+        await client.query("delete from responsibility_assignments where school_id = $1 and code = 'leave_approver'", [S1]);
+        const sharma = await insId("select id from staff where user_id = $1 and school_id = $2", [TPRI, S1]);
+        const give = (staffId: string) =>
+          insId(
+            `insert into responsibility_assignments (school_id, staff_id, code, valid_from) values ($1, $2, 'leave_approver', ${TODAY}) returning id`,
+            [S1, staffId],
+          );
+        await give(sharma);
+        await give(people[NTE]);
+        await give(people[NAD]);
+        // The page's rule, over the rows as the database holds them.
+        const listed = async () => {
+          const held = await client.query(
+            `select id, staff_id::text, code, valid_from::text, valid_to::text from responsibility_assignments where school_id = $1`,
+            [S1],
+          );
+          const staff = await client.query(`select id::text, role, joined_on::text, left_on::text from staff where school_id = $1`, [S1]);
+          const all = approverHoldings(held.rows, staff.rows, today);
+          return {
+            now: all.filter((x) => x.from === null).map((x) => x.holding.staff_id).sort(),
+            later: all.filter((x) => x.from !== null).map((x) => [x.holding.staff_id, x.from]),
+          };
+        };
+        // The database's answer for the new counsellor's leave, which every whole-school holder reaches.
+        const decides = async () =>
+          (await client.query<{ id: string }>("select a::text as id from public.leave_approvers($1, $2, " + TODAY + ") as a", [S1, people[NCN]])).rows
+            .map((r) => r.id)
+            .sort();
+        // The new office clerk is given it only until two days before her first day, so she never approves.
+        const short = await insId(
+          `insert into responsibility_assignments (school_id, staff_id, code, valid_from, valid_to)
+           values ($1, $2, 'leave_approver', ${TODAY}, ${TODAY} + 3) returning id`,
+          [S1, people[NOF]],
+        );
+        const firstDay = one(await client.query<{ d: string }>(`select (${TODAY} + 5)::text as d`)).d;
+        const before = await listed();
+        expect(before.now).toEqual(await decides());
+        expect(before.now).toEqual([sharma, people[NAD]].sort());
+        expect(before.later).toEqual([[people[NTE], firstDay]]);
+        // What the page promises for the newcomers' first day is what the database decides on that day.
+        const onFirstDay = (await client.query<{ id: string }>("select a::text as id from public.leave_approvers($1, $2, $3::date) as a", [S1, people[NCN], firstDay])).rows
+          .map((r) => r.id)
+          .sort();
+        expect([...before.now, ...before.later.map(([id]) => id)].sort()).toEqual(onFirstDay);
+        expect(onFirstDay).not.toContain(people[NOF]);
+        await client.query("delete from responsibility_assignments where id = $1", [short]);
+        await firstDayCome();
+        const on = await listed();
+        expect(on.now).toEqual(await decides());
+        expect(on.now).toEqual([sharma, people[NTE], people[NAD]].sort());
+        expect(on.later).toEqual([]);
+      });
+    }, testLimit(30000));
+
+    it("the Students page tells exactly those the database shows no child that their first day is still to come", async () => {
+      await inTx(async (as) => {
+        await addJoiners();
+        const today = await todayText();
+        const everyone = [...JOINERS, NAD, P1, TPRI, ADM];
+        const answers = async () => {
+          const out: { uid: string; told: boolean; seesChildren: boolean }[] = [];
+          for (const uid of everyone) {
+            const row = one(
+              await client.query<{ id: string; role: string; joined_on: string | null }>(
+                "select id::text, role, joined_on::text from staff where user_id = $1 and school_id = $2",
+                [uid, S1],
+              ),
+            );
+            const fed = createMockSupabase({ responses: { "staff.select": { data: { role: row.role, joined_on: row.joined_on } } } });
+            const told = (await readFirstDayAhead({ supabase: fed as never, staffId: row.id }, today)) !== null;
+            await as(uid);
+            const seesChildren = one(await client.query<{ ok: boolean }>("select public.staff_has_joined($1) as ok", [S1])).ok;
+            await as(null);
+            out.push({ uid, told, seesChildren });
+          }
+          return out;
+        };
+        const before = await answers();
+        for (const a of before) expect(a.told, a.uid).toBe(!a.seesChildren);
+        expect(before.filter((a) => a.told).map((a) => a.uid).sort()).toEqual([...JOINERS].sort());
+        await firstDayCome();
+        const on = await answers();
+        for (const a of on) expect(a.told, a.uid).toBe(!a.seesChildren);
+        expect(on.filter((a) => a.told)).toEqual([]);
       });
     }, testLimit(30000));
 
