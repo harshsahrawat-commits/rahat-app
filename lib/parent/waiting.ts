@@ -31,8 +31,11 @@
  * reception, or said was a wrong entry (lib/waiting/family-collection-items.ts;
  * docs/early-collection.md), a change to the bus, the stop or the time a child rides,
  * with the days and the reason (lib/waiting/bus-change-item.ts;
- * docs/transport.md, part 3), and the school's answer to a certificate the
- * family asked for (lib/documents/family-certificates.ts; the office plan's A3). Today's meetings and classes also sit
+ * docs/transport.md, part 3), the school's answer to a certificate the
+ * family asked for (lib/documents/family-certificates.ts; the office plan's A3), and each
+ * new update in Rahat the Rahat team released for a school of the family's
+ * children, for everyone or for the families, one item however many of the
+ * children are there (lib/waiting/rahat-update-items.ts; F-285). Today's meetings and classes also sit
  * in "Waiting for you" until they end, unless every child invited can't come,
  * and come back with the lists for the bar ten minutes before (pull request
  * 5; lib/my-calendar/soon.ts). A teacher's questions add
@@ -76,6 +79,7 @@ import { feeClaimItems, type NotReceivedClaim } from "@/lib/waiting/fee-claim-it
 import { familyCollectionItems, type FamilyCollection } from "@/lib/waiting/family-collection-items";
 import { familyBusItems } from "@/lib/waiting/bus-change-item";
 import type { RideChange } from "@/lib/transport/ride-changes";
+import { familyUpdateItems, type FamilySchoolUpdates } from "@/lib/waiting/rahat-update-items";
 import { toldItems } from "@/lib/waiting/told-items";
 import { homeworkWaiting } from "@/lib/waiting/homework-items";
 import { substitutionItems, type ChildSubstitution } from "@/lib/waiting/substitution-items";
@@ -176,6 +180,7 @@ export function familyLists(
   busChanges: readonly RideChange[] = [],
   certificates: ReadonlyMap<string, readonly FamilyCertificateRequest[]> = new Map(),
   homework: ReadonlyMap<string, readonly HomeworkRow[]> = new Map(),
+  updates: readonly FamilySchoolUpdates[] = [],
 ): FamilyLists {
   const waiting: (WaitingItem & Whose & AbsenceTag)[] = [];
   const information: (InfoItem & Whose & AbsenceTag)[] = [];
@@ -231,6 +236,9 @@ export function familyLists(
   for (const item of familyMeetingInfoItems(meetings, today)) {
     if (!cleared.has(clearedName(item.schoolId, item.key))) information.push(item);
   }
+  for (const item of familyUpdateItems(updates, today)) {
+    if (!cleared.has(clearedName(item.schoolId, item.key))) information.push(item);
+  }
   // The family's conversations: waiting while it is the family's turn
   // (nothing to clear: answering or Done takes it away), and the news of
   // what happened to them without the family, which is cleared like the rest.
@@ -279,6 +287,7 @@ export function possibleKeys(
   busChanges: readonly RideChange[] = [],
   certificates: ReadonlyMap<string, readonly FamilyCertificateRequest[]> = new Map(),
   homework: ReadonlyMap<string, readonly HomeworkRow[]> = new Map(),
+  updates: readonly FamilySchoolUpdates[] = [],
 ): { schoolId: string; key: string }[] {
   const fromRegisters = children.flatMap((child) => {
     const own = marks.get(child.id) ?? [];
@@ -308,5 +317,6 @@ export function possibleKeys(
   const fromCalendar = parentCalendarItems(calendarNews, new Map(), today).map((i) => ({ schoolId: i.schoolId, key: i.key }));
   const fromMeetings = familyMeetingInfoItems(meetings, today).map((i) => ({ schoolId: i.schoolId, key: i.key }));
   const fromRequests = requestNews(requests, { today, staffId: null, href: parentRequestHref }).information.map((i) => ({ schoolId: i.schoolId, key: i.key }));
-  return [...fromRegisters, ...fromNotices, ...fromCalendar, ...fromMeetings, ...fromRequests];
+  const fromUpdates = familyUpdateItems(updates, today).map((i) => ({ schoolId: i.schoolId, key: i.key }));
+  return [...fromRegisters, ...fromNotices, ...fromCalendar, ...fromMeetings, ...fromRequests, ...fromUpdates];
 }
