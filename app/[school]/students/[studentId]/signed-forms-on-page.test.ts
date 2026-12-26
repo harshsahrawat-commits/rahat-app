@@ -18,6 +18,18 @@ import type { SignedCopyRow } from "@/lib/parent/documents";
 vi.mock("@/app/actions/issue", () => ({ showIssuedDocumentToFamily: vi.fn() }));
 vi.mock("@/app/actions/paper-forms", () => ({ markPaperFormMistake: vi.fn(), paperSlipLink: vi.fn(), recordPaperForm: vi.fn() }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: vi.fn() }));
+// What the page hands the slip's panel, noted as the page draws it; the panel itself is drawn as on the page.
+const panels = vi.hoisted(() => [] as Array<Record<string, unknown>>);
+vi.mock("../../notices/PaperSlip", async (importOriginal) => {
+  const real = (await importOriginal<typeof import("../../notices/PaperSlip")>()).default;
+  const { createElement } = await import("react");
+  return {
+    default: (props: Parameters<typeof real>[0]) => {
+      panels.push(props);
+      return createElement(real, props);
+    },
+  };
+});
 
 import ChildDocuments from "./ChildDocuments";
 
@@ -70,5 +82,13 @@ describe("Signed on paper again on a child's Signed forms", () => {
 
   it("shows nowhere when the database offers no slip again, as on a closed notice or to the office", () => {
     expect(again(page(signed))).toEqual([]);
+  });
+
+  it("opens on the trip notice and Aarav, saying the newest slip counts, so Save corrects Aarav's slip on that notice", () => {
+    panels.length = 0;
+    page(signed.map((row) => (row.id === id(401) ? { ...row, recordAgain: { noticeId: id(301) } } : row)));
+    // The notice's id, not the slip's (the server refuses a slip's id as a notice he may not record for), and "again",
+    // which tells him to record a slip again only to correct its answer and that the newest one counts.
+    expect(panels).toEqual([expect.objectContaining({ noticeId: id(301), studentId: id(11), name: "Aarav", about: "Trip consent", again: true })]);
   });
 });

@@ -21255,7 +21255,7 @@
     },
     {
      "label": "Signed on paper, then Save (beside a family's slip in 'The form')",
-     "does": "For the sender and the admin, beside a family whose slip signed in ink stands, while the notice still takes a slip: records the slip again, with its photo or scan and the answer ticked on it, to correct an answer saved wrong; the newest slip counts, the older one stays on record as replaced, and the family stays done (the coordinator's choice of 23 December 2026, for Harsh to overrule, #1779)",
+     "does": "For whoever reads the form's answers here and may record the family's slip (the notice's sender, its holder once the sender has left, the principal or the admin), beside a family whose slip signed in ink stands, while the notice still takes a slip: records the slip again, with its photo or scan and the answer ticked on it, to correct an answer saved wrong; the newest slip counts, the older one stays on record as replaced, and the family stays done (the coordinator's choice of 23 December 2026, for Harsh to overrule, #1779)",
      "calls": "app/actions/paper-forms.recordPaperForm",
      "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:84"
     }

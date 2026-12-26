@@ -13,10 +13,10 @@ const dayOf = (iso: string) => sentInWords(iso).replace(/ at .*$/, "");
 const answerWords = (answers: readonly string[]) => answers.map((a) => FAMILY_SIGNING_WORDS.answers[a] ?? a).join("; ");
 
 /**
- * The form a notice to families carries, on the notice's page for its
- * sender and the admin, who read its attachment (notice_attachments_read;
- * the principal does not yet) (the signing tail's S4c): the issued
- * document, to download, and, where each family signs it, how many have
+ * The form a notice to families carries, on the notice's page for those who
+ * read its attachment (notice_attachments_read): its sender, its holder once
+ * the sender has left, the principal and the admin (the signing tail's S4c):
+ * the issued document, to download, and, where each family signs it, how many have
  * signed and how they answered, each family's answers by the child's name
  * with their signed copy, or "Signed on paper" with the slip's photo where
  * the school recorded the slip signed in ink (should-have a80). The families
