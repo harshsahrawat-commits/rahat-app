@@ -19097,6 +19097,11 @@
      "from": "screen"
     },
     {
+     "action": "setup-settings.savePrivateVisitsFromAge",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:33",
+     "from": "screen"
+    },
+    {
      "action": "setup-settings.saveSchoolDetails",
      "at": "app/[school]/admin/settings/SettingsManager.tsx:33",
      "from": "screen"

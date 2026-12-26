@@ -38,6 +38,7 @@ import {
   saveNoticePeriod,
   saveParentsMayMessage,
   savePassMark,
+  savePrivateVisitsFromAge,
   saveSchoolDetails,
   saveSectionWord,
   saveStandingAnswerHours,
@@ -122,6 +123,7 @@ export default function SettingsManager({
       <EarlyCollectionCard school={school} saved={settings.earlyCollection} copy={copy} />
       <StandingAnswersCard school={school} hours={settings.standingAnswerHours} copy={copy} givenAgain={answersGivenAgain} />
       <LateWorkCard school={school} days={settings.lateWorkStepDays} copy={copy} />
+      <PrivateVisitsCard school={school} age={settings.privateVisitsFromAge} copy={copy} />
       <NoticePeriodCard
         school={school}
         staff={settings.staffNoticeDays}
@@ -856,6 +858,82 @@ function LateWorkCard({ school, days, copy }: { school: string; days: number; co
         <TextField
           ref={inputRef}
           id="late-work-step-days"
+          label={words.label}
+          hint={words.hint}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          readOnly={action.pending}
+          error={fieldError ? action.error : null}
+          suffix={words.suffix}
+          width={WIDTH.number}
+        />
+
+        <p className={`mt-4 ${NOTE}`}>{words.note}</p>
+
+        <div className="mt-auto pt-6">
+          <PrimaryButton type="submit" busy={action.pending}>
+            {action.pending ? COMMON.saving : COMMON.save}
+          </PrimaryButton>
+          <div className="mt-2">
+            <FormMessage error={fieldError ? null : action.error} done={action.done} />
+          </div>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+// ─── private visits to the medical room ───────────────────────────────────────
+
+function PrivateVisitsCard({ school, age, copy }: { school: string; age: number | null; copy: SettingsCopy }) {
+  const [value, setValue] = useState(age === null ? "" : String(age));
+  const [shown, setShown] = useState(age);
+  const [fieldError, setFieldError] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const action = useSetupAction();
+  const headingId = useId();
+  const words = copy.privateVisits;
+
+  function save(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.pending) return;
+    setFieldError(false);
+    // The same check the action makes, only to know what the save will do.
+    const parsed = parseSettingInput("private_visits_from_age", value);
+    const stops = parsed.ok && parsed.value === null;
+    action.run(
+      async () => {
+        const result = await savePrivateVisitsFromAge(school, value);
+        if (!result.ok && result.field === "value") {
+          setFieldError(true);
+          setTimeout(() => inputRef.current?.focus(), 0);
+        }
+        return result;
+      },
+      {
+        doneMessage: stops ? words.stopped : COMMON.saved,
+        onDone: () => {
+          if (!parsed.ok) return;
+          setShown(parsed.value as number | null);
+          setValue(parsed.value === null ? "" : String(parsed.value));
+        },
+      },
+    );
+  }
+
+  return (
+    <section aria-labelledby={headingId} className={CARD}>
+      <h2 id={headingId} className={H2}>
+        {words.heading}
+      </h2>
+      <p className="mt-2 text-[15px] font-medium text-text">{words.current(shown)}</p>
+      <form noValidate onSubmit={save} className="mt-4 flex flex-1 flex-col">
+        <TextField
+          ref={inputRef}
+          id="private-visits-from-age"
           label={words.label}
           hint={words.hint}
           type="text"
