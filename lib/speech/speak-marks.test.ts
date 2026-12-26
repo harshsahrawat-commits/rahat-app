@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NEW_SHEET_VOICE, freshNext, hearOnSheet, notSavedOnSheet, pickedOnSheet } from "./speak-marks";
+import { NEW_SHEET_VOICE, freshNext, hearOnSheet, notSavedOnSheet, pickedOnSheet, pressedAgain } from "./speak-marks";
 import type { SheetChild } from "./spoken-marks";
 
 const sheet: SheetChild[] = [
@@ -53,6 +53,92 @@ describe("spoken pieces on the mark sheet", () => {
     expect(failed.dictation.next).toBe("aarav-s");
     expect(hearOnSheet(failed, "undo", sheet, 50).entries).toEqual([{ kind: "undo", heard: "undo", studentId: null }]);
     expect(notSavedOnSheet(failed, "diya")).toBe(failed);
+  });
+
+  it("takes back the mark she tapped for when a pause cut its half off, and no other", () => {
+    const asked = hearOnSheet(NEW_SHEET_VOICE, "Aarav twenty", sheet, 50);
+    const picked = pickedOnSheet(asked.voice, sheet, "aarav-s", true);
+    expect(hearOnSheet(picked, "and a half", sheet, 50).entries).toMatchObject([
+      { kind: "undo", studentId: "aarav-s" },
+      { kind: "mark", match: { kind: "one", studentId: "aarav-s" }, problem: "not_whole" },
+    ]);
+    // Harsh's twenty came after the question, so the half is his.
+    const later = pickedOnSheet(hearOnSheet(asked.voice, "Harsh twenty", sheet, 50).voice, sheet, "aarav-s", false);
+    expect(hearOnSheet(later, "and a half", sheet, 50).entries).toMatchObject([
+      { kind: "undo", studentId: "harsh" },
+      { kind: "mark", match: { kind: "one", studentId: "harsh" }, problem: "not_whole" },
+    ]);
+  });
+
+  describe("a half or quarters that a pause cut off belong to one mark, and only that one is taken back", () => {
+    const notWhole = (studentId: string) => ({ kind: "mark", match: { kind: "one", studentId }, problem: "not_whole" });
+    const after = (voice: typeof NEW_SHEET_VOICE, words: string, children = sheet) => hearOnSheet(voice, words, children, 50).entries;
+
+    it("leaves Harsh's saved 18 when his 20 was not saved", () => {
+      const heard = hearOnSheet(NEW_SHEET_VOICE, "Harsh 18, Diya 30, Harsh twenty", sheet, 50);
+      const failed = notSavedOnSheet(heard.voice, "harsh");
+      expect(failed.dictation.saved.map((s) => s.studentId)).toEqual(["harsh", "diya"]);
+      const half = hearOnSheet(failed, "and a half", sheet, 50);
+      expect(half.entries).toMatchObject([notWhole("harsh")]);
+      expect(half.voice.dictation.saved.map((s) => s.studentId)).toEqual(["harsh", "diya"]);
+    });
+
+    it("takes Harsh's 20 back when it was his earlier 18 that was not saved", () => {
+      const heard = hearOnSheet(NEW_SHEET_VOICE, "Harsh 18, Harsh twenty", sheet, 50);
+      const failed = notSavedOnSheet(heard.voice, "harsh", 1);
+      expect(after(failed, "and a half")).toMatchObject([{ kind: "undo", studentId: "harsh" }, notWhole("harsh")]);
+    });
+
+    it("clears the question that holds the 20, also after she tapped a child for an earlier one", () => {
+      const asked = hearOnSheet(hearOnSheet(NEW_SHEET_VOICE, "Diya 30, Aarav ten", sheet, 50).voice, "Aarav twenty", sheet, 50);
+      const ten = pickedOnSheet(asked.voice, sheet, "aarav-s", false);
+      const half = hearOnSheet(ten, "and a half", sheet, 50);
+      expect(half.entries).toEqual([{ kind: "undo", heard: "and a half", studentId: null }, { kind: "unclear", heard: "and a half" }]);
+      // Diya's 30 and the ten she tapped for stay.
+      expect(half.voice.dictation.saved.map((s) => s.studentId)).toEqual(["diya", "aarav-s"]);
+    });
+
+    it("leaves a mark she has typed over since", () => {
+      const heard = hearOnSheet(NEW_SHEET_VOICE, "roll order. Harsh twenty", sheet, 50);
+      const holds = (mark: string) => sheet.map((c) => (c.studentId === "harsh" ? { ...c, hasMark: true, mark } : c));
+      expect(after(heard.voice, "and a half", holds("20"))).toMatchObject([{ kind: "undo", studentId: "harsh" }, notWhole("harsh")]);
+      for (const typed of ["20.5", "absent", ""]) expect(after(heard.voice, "and a half", holds(typed))).toMatchObject([notWhole("harsh")]);
+    });
+
+    it("takes nothing back after \"Aarav 20.5\" and a tap: three quarters are the next child's mark", () => {
+      const asked = hearOnSheet(NEW_SHEET_VOICE, "roll order. Aarav 20.5", sheet, 50);
+      const picked = pickedOnSheet(asked.voice, sheet, "aarav-g", true);
+      expect(after(picked, "three quarters")).toMatchObject([{ kind: "mark", match: { kind: "one", studentId: "diya" }, mark: "0.75", problem: null }]);
+    });
+  });
+
+  describe("talk that opens with a half, in the same breath as a mark and with a pause before the next child", () => {
+    const talks = ["half pants", "half sleeves today", "quarter plates"];
+
+    it("leaves Harsh's 20 on the sheet and writes Diya's 40", () => {
+      for (const talk of talks) {
+        const first = hearOnSheet(NEW_SHEET_VOICE, `Harsh twenty, ${talk}`, sheet, 50);
+        expect([talk, first.entries]).toMatchObject([talk, [{ kind: "mark", match: { kind: "one", studentId: "harsh" }, mark: "20", problem: null }]]);
+        const next = hearOnSheet(first.voice, "Diya forty", sheet, 50);
+        expect([talk, next.entries.length, next.entries]).toMatchObject([talk, 1, [{ kind: "mark", match: { kind: "one", studentId: "diya" }, mark: "40", problem: null }]]);
+        expect(next.voice.dictation.saved.map((s) => s.studentId)).toEqual(["harsh", "diya"]);
+      }
+    });
+
+    it("leaves the first child's 20 in roll order, and asks whose the bare 40 is", () => {
+      const first = hearOnSheet(NEW_SHEET_VOICE, "roll order twenty, half pants", sheet, 50);
+      const next = hearOnSheet(first.voice, "forty", sheet, 50);
+      expect(next.entries).toMatchObject([{ kind: "mark", match: { kind: "none" }, mark: "40" }]);
+      expect(next.voice.dictation.saved.map((s) => s.studentId)).toEqual(["aarav-s"]);
+    });
+  });
+
+  it("joins nothing said before \"Speak marks\" was pressed again, neither a name nor a half", () => {
+    const name = pressedAgain(hearOnSheet(NEW_SHEET_VOICE, "Diya Rao forty, Harsh", sheet, 50).voice);
+    expect(name.leftover).toBe("");
+    expect(name.dictation.saved.map((s) => s.studentId)).toEqual(["diya"]);
+    const mark = pressedAgain(hearOnSheet(NEW_SHEET_VOICE, "roll order twenty", sheet, 50).voice);
+    expect(hearOnSheet(mark, "three quarters", sheet, 50).entries).toMatchObject([{ kind: "mark", match: { kind: "one", studentId: "aarav-g" }, mark: "0.75", problem: null }]);
   });
 
   it("never gives a bare mark to the roll-order child when the name before it fitted nobody", () => {
