@@ -37784,7 +37784,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const w = await setUp(as);
           expect(await move(as, w.rao, 5)).toEqual({
             hint: "joining_day_signing_open",
-            detail: { person: "Mr Rao", title: "Transfer certificate", about: "Aarav Kumar", sender: "Mrs Kapoor", sent: false },
+            detail: { person: "Mr Rao", title: "Transfer certificate", about: "Aarav Kumar", sender: "Mrs Kapoor", sent: false, left: false },
           });
           // Not check_violation: the app live before #2056 reads that on a staff save as "A person cannot leave before
           // they joined." under Left on, a false reason; P0001 it reads as "try again".
@@ -37802,7 +37802,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const w = await setUp(as);
           expect(await move(as, w.kapoor, 3)).toEqual({
             hint: "joining_day_signing_open",
-            detail: { person: "Mrs Kapoor", title: "Transfer certificate", about: "Aarav Kumar", sender: "Mrs Kapoor", sent: true },
+            detail: { person: "Mrs Kapoor", title: "Transfer certificate", about: "Aarav Kumar", sender: "Mrs Kapoor", sent: true, left: false },
           });
           expect(await joinedOn(w.kapoor)).toBeNull();
         });
@@ -37887,20 +37887,33 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(null);
           expect(await move(as, rao, 5)).toEqual({
             hint: "joining_day_signing_open",
-            detail: { person: "Mr Rao", title: "Relieving letter: Mrs Sharma", about: "Mrs Sharma", sender: "Mrs Gupta", sent: false },
+            detail: { person: "Mr Rao", title: "Relieving letter: Mrs Sharma", about: "Mrs Sharma", sender: "Mrs Gupta", sent: false, left: false },
           });
         });
       });
 
-      it("Mr Rao, who left five days ago with his place on Aarav's certificate unsigned, is not taken back with a joining day ten days ahead, since his place would come back to him and wait until then; taken back from today, he is", async () => {
+      it("Mr Rao, who left five days ago with his place on Aarav's certificate unsigned, is not taken back with a joining day ten days ahead, since his place would come back to him and wait until then, and the refusal says he has left; taken back from today, he is", async () => {
         await inTx(async (as) => {
           const w = await setUp(as);
           await client.query(`update staff set left_on = ${TODAYD} - 5 where id = $1`, [w.rao]);
           const BACK = `update staff set left_on = null, joined_on = ${TODAYD} + $2::int where id = $1`;
           await as(ADM);
-          expect((await attempt(BACK, [w.rao, 10]))?.hint).toBe("joining_day_signing_open");
+          const refused = (await attempt(BACK, [w.rao, 10])) as (PgError & { detail?: string }) | null;
+          expect(refused?.hint).toBe("joining_day_signing_open");
+          expect(JSON.parse(refused?.detail ?? "{}")).toMatchObject({ person: "Mr Rao", left: true });
           expect(await attempt(BACK, [w.rao, 0])).toBeNull();
           await as(null);
+        });
+        // On his last day he is still at work and signs his own place, so the refusal says he has not left.
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await client.query(`update staff set left_on = ${TODAYD} where id = $1`, [w.rao]);
+          await as(ADM);
+          const refused = (await attempt(`update staff set left_on = null, joined_on = ${TODAYD} + 10 where id = $1`, [w.rao])) as
+            | (PgError & { detail?: string })
+            | null;
+          await as(null);
+          expect(JSON.parse(refused?.detail ?? "{}")).toMatchObject({ person: "Mr Rao", left: false });
         });
       });
 

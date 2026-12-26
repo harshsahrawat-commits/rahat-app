@@ -31,7 +31,9 @@
 -- who has left and is taken back in the same save with a joining day ahead is
 -- stopped as well: the later last day gives their unsigned place back to them
 -- (signing_place_holder()), where it would wait until that day; whoever signs
--- in their place meanwhile clears the way.
+-- in their place meanwhile clears the way. The refusal says whether the
+-- person has left, by the same last day signing_place_holder() goes by, so
+-- the Staff page names whoever signs in their place rather than them.
 --
 -- "Today" is the school's day in India, as everywhere else in Rahat.
 --
@@ -88,14 +90,15 @@ begin
     raise exception 'a joining day moves ahead only once no open paper waits on that person'
       using errcode = 'raise_exception', hint = 'joining_day_signing_open',
             detail = jsonb_build_object('person', new.full_name, 'title', v_paper.title, 'about', v_paper.about,
-                                        'sender', v_paper.sender, 'sent', v_paper.sent)::text;
+                                        'sender', v_paper.sender, 'sent', v_paper.sent,
+                                        'left', old.left_on is not null and old.left_on < v_today)::text;
   end if;
   return new;
 end;
 $$;
 revoke execute on function public.joining_day_waits_for_open_papers() from public, anon, authenticated;
 comment on function public.joining_day_waits_for_open_papers() is
-  'Refuses moving the joining day of someone who has started (at work, or being taken back after leaving) to a day after today while a paper they still sign, or sent, is open and its sender is still at the school (hint joining_day_signing_open; the detail names the person, the paper, whom it is about and its sender). The admin account is never stopped. #1980.';
+  'Refuses moving the joining day of someone who has started (at work, or being taken back after leaving) to a day after today while a paper they still sign, or sent, is open and its sender is still at the school (hint joining_day_signing_open; the detail names the person, the paper, whom it is about and its sender, and says whether the person has left, whose place is then signed by whoever holds their post). The admin account is never stopped. #1980.';
 
 create trigger joining_day_waits_for_open_papers
   before update of joined_on on public.staff
