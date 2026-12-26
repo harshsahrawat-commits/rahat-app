@@ -41,10 +41,26 @@ const NO_COVER: Record<CoverComing, string> = {
   never: "Rahat will not make a cover page for this package, so this email goes without one.",
 };
 
+/**
+ * Until when the family keeps the package in Documents (familyReadsUntil() in
+ * ./leaver-days), and whether that day has passed: with a school's own number
+ * of days, as few as 0, the family can lose it long before the package is
+ * sent, so the office is told the day rather than that the family still has it
+ * (#1572 review).
+ */
+export type FamilyKeeps = { until: string; over: boolean };
+
+function familyKeepsLine(family: FamilyKeeps): string {
+  const day = dayWithWeekday(family.until) ?? family.until;
+  return family.over
+    ? `The family no longer has it in Documents: their days on Rahat ended on ${day}.`
+    : `The family has it in Documents until ${day}.`;
+}
+
 export const SEND_WORDS = {
   heading: "Send to the new school",
-  explain: (first: string) =>
-    `When ${first}'s family gives you the new school's email address and asks for it, Rahat emails the package there, each document attached with its check line. The family still has it in Documents.`,
+  explain: (first: string, family: FamilyKeeps) =>
+    `When ${first}'s family gives you the new school's email address and asks for it, Rahat emails the package there, each document attached with its check line. ${familyKeepsLine(family)}`,
   email: "School email",
   send: "Email school",
   sending: "Sending…",
