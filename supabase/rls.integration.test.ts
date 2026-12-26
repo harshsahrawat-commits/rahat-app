@@ -26,6 +26,7 @@ import { Client, type QueryResult, type QueryResultRow } from "pg";
 import { afterAll, afterEach, aroundEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { testLimit } from "@/lib/test-time";
 import { findPatterns, type PatternDay } from "@/lib/memory/patterns";
+import { timelineLines } from "@/lib/memory/timeline";
 import { endAtTheDatabase, sharedConnection } from "@/lib/test-utils/shared-connection";
 import { normalizeAdmissionNo } from "../lib/admission-no";
 import { bookedFor } from "../lib/leave/long-leave-plan";
@@ -23072,6 +23073,58 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             typed: [false, false],
             lateList: [false, false],
           });
+        });
+      });
+
+      it("What changed on a child's page says what Rahat filled in, as First admission does: Kabir's admission has no Class, Aarav's and Riya's days are Rahat's, Ishaan's stands as the office typed it, Meera with no Class yet is admitted too, and once the office corrects Aarav to 4 April 2019, Class I, it reads as the school's own (#2030)", async () => {
+        await inTx(async (as) => {
+          const ishaan = await loaded(as, "Ishaan, typed by the office", "2019-04-04", { day: false, klass: false });
+          const kabir = await loaded(as, "Kabir, from a list with no Class joined", "2019-04-10", { day: false, klass: true });
+          const aarav = await loaded(as, "Aarav, from a row with no day", "2026-04-01", { day: true, klass: true });
+          const riya = await loaded(as, "Riya, from a row with her Class but no day", "2026-04-01", { day: true, klass: false });
+          await as(null);
+          const meera = await insId("insert into students (school_id, full_name) values ($1, 'Meera, admitted with no Class yet') returning id", [S1]);
+          await client.query("insert into student_admissions (school_id, student_id, admitted_on) values ($1, $2, '2019-04-04')", [S1, meera]);
+          type Event = { happened_on: string; at: string | null; what: string; detail: string | null; ref_id: string | null; day_filled_in: boolean };
+          const story = async (who: string, child: string) => {
+            await as(who);
+            return (
+              await client.query<Event>("select happened_on::text, at::text, what, detail, ref_id, day_filled_in from public.child_timeline($1, $2)", [S1, child])
+            ).rows;
+          };
+          const admitted = async (who: string, child: string) =>
+            (await story(who, child)).filter((e) => e.what === "admitted").map((e) => [e.happened_on, e.detail, e.day_filled_in]);
+          // The admin, and the Class teacher of 3-A, read the same story.
+          for (const who of [ADM, TPRI]) {
+            expect(await admitted(who, ishaan), who).toEqual([["2019-04-04", "Class III", false]]);
+            expect(await admitted(who, kabir), who).toEqual([["2019-04-10", null, false]]);
+            expect(await admitted(who, aarav), who).toEqual([["2026-04-01", null, true]]);
+            expect(await admitted(who, riya), who).toEqual([["2026-04-01", "Class III", true]]);
+          }
+          expect(await admitted(ADM, meera)).toEqual([["2019-04-04", null, false]]);
+          // Only an admission's own day is marked: Aarav's place in 3-A from that day is Rahat's own record.
+          const rest = (await story(ADM, aarav)).filter((e) => e.what !== "admitted");
+          expect(rest.map((e) => e.what)).toContain("placed");
+          expect(rest.every((e) => e.day_filled_in === false)).toBe(true);
+          // The words the page shows, from the database's own answer.
+          const words = async (child: string) =>
+            timelineLines(await story(ADM, child))
+              .map((l) => l.what)
+              .filter((w) => w.startsWith("Admitted"));
+          expect({ ishaan: await words(ishaan), kabir: await words(kabir), aarav: await words(aarav), riya: await words(riya), meera: await words(meera) }).toEqual({
+            ishaan: ["Admitted to Class III"],
+            kabir: ["Admitted"],
+            aarav: ["Admitted (day filled in by Rahat)"],
+            riya: ["Admitted to Class III (day filled in by Rahat)"],
+            meera: ["Admitted"],
+          });
+          // Mrs Sharma (office) corrects Aarav from the admission register: his story then gives the school's own day and Class.
+          await as(null);
+          const classI = await insClassLevel(S1, "Class I", "1", 1);
+          await as(OFF);
+          expect(await correct(aarav, "2026-04-01", "2019-04-04", classI, "Admission register, page 12")).toBeNull();
+          expect(await admitted(ADM, aarav)).toEqual([["2019-04-04", "Class I", false]]);
+          expect(await words(aarav)).toEqual(["Admitted to Class I"]);
         });
       });
     });

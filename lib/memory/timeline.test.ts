@@ -74,6 +74,28 @@ describe("timelineLines", () => {
     expect(new Set(lines.map((l) => l.key)).size).toBe(2);
   });
 
+  it("says Rahat filled in Aarav's admission day, and Kabir's admission with no Class when Rahat filled the Class in, as First admission does (#2030)", () => {
+    // The database leaves out a Class Rahat filled in (detail null) and marks a day it filled in (day_filled_in).
+    const lines = timelineLines([
+      { ...ev("2027-04-01", "admitted", null, "adm-aarav"), day_filled_in: true },
+      { ...ev("2026-04-01", "admitted", "Class IV", "adm-riya"), day_filled_in: true },
+      { ...ev("2019-04-10", "admitted", null, "adm-kabir"), day_filled_in: false },
+      { ...ev("2019-04-04", "admitted", "Class I", "adm-ishaan"), day_filled_in: false },
+    ]);
+    expect(lines.map((l) => l.what)).toEqual([
+      "Admitted (day filled in by Rahat)",
+      "Admitted to Class IV (day filled in by Rahat)",
+      "Admitted",
+      "Admitted to Class I",
+    ]);
+    // A day Rahat filled in, taken back as entered in error the same day, still says the leaving first.
+    const takenBack = timelineLines([
+      { ...ev("2027-04-01", "admitted", null, "adm-1"), day_filled_in: true },
+      { ...ev("2027-04-01", "left", "Entered in error", "adm-1"), day_filled_in: false },
+    ]);
+    expect(takenBack.map((l) => l.what)).toEqual(["Left the school: Entered in error", "Admitted (day filled in by Rahat)"]);
+  });
+
   it("keeps two places starting on one day as separate lines", () => {
     const lines = timelineLines([ev("2026-04-01", "placed", "8-B", "a"), ev("2026-04-01", "placed", "8-C", "b")]);
     expect(lines.map((l) => l.what)).toEqual(["Placed in 8-B", "Placed in 8-C"]);

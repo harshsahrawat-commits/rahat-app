@@ -18481,6 +18481,7 @@ export type Database = {
         Args: { p_student: string; s: string }
         Returns: {
           at: string | null
+          day_filled_in: boolean
           detail: string | null
           happened_on: string
           ref_id: string | null
