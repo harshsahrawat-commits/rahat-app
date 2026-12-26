@@ -7105,7 +7105,7 @@
      "kind": "link",
      "written": "/${school}/admin/clubs/choices/places",
      "pattern": "/*/admin/clubs/choices/places",
-     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:303",
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:304",
      "from": "screen",
      "targets": [
       "/[school]/admin/clubs/choices/places"

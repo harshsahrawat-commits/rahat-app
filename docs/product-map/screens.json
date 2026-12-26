@@ -11438,7 +11438,7 @@
    "shows": [
     "Heading 'Club choices', the way back to Clubs, houses and teams, and a line saying what the page is for",
     "'Ask families', with 'Every family sees these clubs in Rahat at once, and gives each child a first, a second and a third choice until the end of the last day.': the clubs on offer, every one that has both lines ticked; 'Not ready: Music and Robotics. Write About and Learning for each below.'; 'Last day' with the day in words beside it; 'Giving places', with 'Fair draw' (and its box 'Take turns'), 'First come' and 'School decides', each with a line saying what it does, starting from what the school used last; and 'The last places were given on 12 April 2026.' once an earlier choice was finished. With no club ready: 'Write About and Learning for a club below, then ask the families here.'",
-    "While families are asked, 'Families are choosing' ('Choosing is over' after the last day) in its place: 'Until the end of Tuesday, 5 January. 2 of 3 children's families have answered. 1 child's family isn't on Rahat yet.', how the places will be given ('Places go by a fair draw.'), and a table of the clubs on offer with 'Places', 'First choice', 'Second choice', 'Third choice' and 'In it now', and 'Closed' beside one closed since. Once the draw is made: 'The draw was made on 6 January 2027, so no family can choose any more.' in its place, and no 'Change day'",
+    "While families are asked, 'Families are choosing' ('Choosing is over' after the last day) in its place: 'Until the end of Tuesday, 5 January 2027. 2 of 3 children's families have answered. 1 child's family isn't on Rahat yet.', how the places will be given ('Places go by a fair draw.'), and a table of the clubs on offer with 'Places', 'First choice', 'Second choice', 'Third choice' and 'In it now', and 'Closed' beside one closed since. Once the draw is made: 'The draw was made on 6 January 2027, so no family can choose any more.' in its place, and no 'Change day'",
     "'Not answered \u00b7 1' under it opens the children whose families have not answered, by Section, with '(not on Rahat)' after a child none of whose family is on Rahat",
     "After the last day, 'Give places' under it, until they are given",
     "Beside the box or the button, in plain words: 'Choose today or a later day.', 'Tick at least one club.', 'Families are already being asked. Reload the page.'",
@@ -11459,13 +11459,13 @@
      "label": "Change day, then Save",
      "does": "Gives families another last day, also after the first one is over, until the draw is made",
      "calls": "app/actions/setup-club-choices.moveClubRound",
-     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:370"
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:371"
     },
     {
      "label": "Stop asking",
      "does": "Asks first ('Stop asking? Families can no longer choose, and the choices made so far can't be used after this. Every child stays in the clubs they are in. To give places by choice, you would ask every family again.'; after the last day 'Stop without giving the places? \u2026'), then takes the question away from every family, for good",
      "calls": "app/actions/setup-club-choices.stopClubRound",
-     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:330"
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:331"
     },
     {
      "label": "Edit, then Save",
@@ -11593,7 +11593,7 @@
      "label": "Give places",
      "to": "/[school]/admin/clubs/choices/places",
      "when": "families were asked and the last day is over",
-     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:303"
+     "at": "app/[school]/admin/clubs/choices/RoundPanel.tsx:304"
     },
     {
      "label": "Add your clubs first",

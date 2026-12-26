@@ -7,6 +7,7 @@
  * together.
  */
 
+import { dayInWords } from "./dates";
 import { cleanName } from "./validate";
 
 export const CLUB_LINE_MAX = 300;
@@ -42,6 +43,19 @@ export function checkClubDetails(
   // No Class at all would mean every Class to the database.
   if (input?.everyClass !== true && classes.length === 0) return { ok: false, wrong: "classes" };
   return { ok: true, details: { about, learns, places, classes } };
+}
+
+/**
+ * The last day families may be given: today in India or a later day, as
+ * ask_club_choices() and move_club_round() take it (hint club_round_day).
+ */
+export function isLastDay(day: unknown, today: string): day is string {
+  return typeof day === "string" && dayInWords(day) !== null && day >= today;
+}
+
+/** Families choose until the end of the last day, as choose_clubs() lets them; from the next day no family can. */
+export function choosingIsOver(lastDay: string, today: string): boolean {
+  return lastDay < today;
 }
 
 /** Families are asked only about a club that says both (ask_club_choices(), hint club_about_missing). */

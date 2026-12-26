@@ -96,6 +96,7 @@ import { coverCopy } from "../app/[school]/cover/copy";
 import { DEFAULT_TERMS } from "../lib/terms";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { housesOn } from "../lib/school/house-places";
+import { choosingIsOver, isLastDay } from "../lib/school/club-choices";
 import { HOUSE_POINTS_MAX, HOUSE_POINTS_REASON_MAX, typedPoints } from "../lib/school/house-points";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
@@ -71002,6 +71003,29 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query(MOVE, [round, await day(9)]);
           await as(GPAR);
           expect((await client.query("select last_day::text as d from parent_club_choices($1)", [s.stuPriA])).rows).toEqual([{ d: await day(9) }]);
+        });
+      });
+
+      it("yesterday, today and tomorrow: the admin's page takes the last day the database takes, for asking and for moving it, and says that choosing is over exactly when no family can choose any more", async () => {
+        await inTx(async (as) => {
+          const c = await clubsOf(as);
+          const [yesterday, today, tomorrow] = [await day(-1), await day(0), await day(1)];
+          expect(todayInIndia()).toBe(today);
+          const onThePage = (on: string) => (isLastDay(on, today) ? "no error" : "club_round_day");
+          for (const on of [yesterday, today, tomorrow]) {
+            expect(await hintFrom(ASK, [S1, [c.chess], on]), `asked until ${on}`).toBe(onThePage(on));
+            if (isLastDay(on, today)) await client.query("select stop_club_round(id) from club_choice_rounds where school_id = $1 and stopped_at is null", [S1]);
+          }
+          const round = await ask([c.chess], tomorrow);
+          for (const on of [yesterday, today, tomorrow]) expect(await hintFrom(MOVE, [round, on]), `moved to ${on}`).toBe(onThePage(on));
+          for (const [on, over] of [[yesterday, true], [today, false], [tomorrow, false]] as const) {
+            await as(null);
+            await client.query("update club_choice_rounds set last_day = $2 where id = $1", [round, on]);
+            await as(GPAR);
+            expect(await hintFrom(CHOOSE, [round, s.stuPriA, [c.chess]]), `chosen when the last day is ${on}`).toBe(over ? "club_choices_closed" : "no error");
+            expect((await offeredTo(s.stuPriA)).length, `offered when the last day is ${on}`).toBe(over ? 0 : 1);
+            expect(choosingIsOver(on, today), on).toBe(over);
+          }
         });
       });
 
