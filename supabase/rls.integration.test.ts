@@ -33308,16 +33308,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       describe("a child left in last year and the office hears of it only after the children have moved", () => {
         const LEFT = `select public.withdraw_student($1, ${TODAY} + $2::int, 'Moved to Pune')`;
         const CORRECTED = `select public.correct_last_day($1, ${TODAY} + $2::int, ${TODAY} + $3::int, 'The family wrote another day')`;
-        /** 2027-28 began ten days ago; Aarav (stuPriA) moved into 4-A that day, where English is taught to the whole Section, and Kabir (stuPriB) into 4-B. */
-        async function moved(as: (uid: string | null) => Promise<void>) {
+        /** 2027-28 began ten days ago; Aarav (stuPriA) moved into 4-A that day, or on the later day the list was saved, where English is taught to the whole Section, and Kabir (stuPriB) into 4-B. */
+        async function moved(as: (uid: string | null) => Promise<void>, saved = -20) {
           const fx = await sunriseStarting(-10);
           const english = await insId("insert into subjects (school_id, name) values ($1, 'English of 4-A') returning id", [S1]);
           const group = await insId("insert into teaching_groups (school_id, session_id, subject_id, kind, name) values ($1, $2, $3, 'whole_section', 'English 4-A') returning id", [S1, fx.next, english]);
           await client.query("insert into teaching_group_sections (school_id, session_id, teaching_group_id, section_id) values ($1, $2, $3, $4)", [S1, fx.next, group, fx.n4A]);
           const list = await savedFour(as, fx);
-          await savedOn(list, -20);
+          await savedOn(list, saved);
           await run();
-          expect(await nowOf(s.stuPriA)).toEqual({ in: fx.n4A, from: -10, open: true, before: [-11, "promoted"] });
+          expect(await nowOf(s.stuPriA)).toEqual({ in: fx.n4A, from: Math.max(saved, -10), open: true, before: [-11, "promoted"] });
           expect(await subjects(fx.next, s.stuPriA)).toBe(1);
           return { ...fx, list, group };
         }
@@ -33438,6 +33438,105 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(places.at(-1)!.slice(0, 2)).toEqual([fx.n4A, -10]);
             expect(await lastDay(s.stuPriA)).toBe(-6);
             expect((await resultOf(fx.list, s.stuPriA)).result).toBe("placed");
+          });
+        });
+
+        it("Class IV's list was saved late, so Aarav's place in 4-A began on 8 April: a last day of 4 April takes it back and leaves 3-A ended with its year; corrected to 20 March, to 4 April and to 9 April, each day gives the record it would have given typed first", async () => {
+          await inTx(async (as) => {
+            const fx = await moved(as, -3);
+            const says = async (places: unknown[], day: number, result: string) => {
+              await as(null);
+              expect((await placesOf(s.stuPriA)).map((p) => p.slice(2))).toEqual(places);
+              expect(await lastDay(s.stuPriA)).toBe(day);
+              expect((await resultOf(fx.list, s.stuPriA)).result).toBe(result);
+              expect(await subjects(fx.next, s.stuPriA)).toBe(result === "placed" ? 1 : 0);
+              await as(OFF);
+            };
+            await as(OFF);
+            await client.query(LEFT, [s.stuPriA, -7]);
+            await says([[-11, "promoted"]], -7, "left");
+            await client.query(CORRECTED, [s.stuPriA, -7, -25]);
+            await says([[-25, "withdrawn"]], -25, "left");
+            await client.query(CORRECTED, [s.stuPriA, -25, -7]);
+            await says([[-11, "promoted"]], -7, "left");
+            await client.query(CORRECTED, [s.stuPriA, -7, -2]);
+            await says([[-11, "promoted"], [-2, "withdrawn"]], -2, "placed");
+            await client.query(CORRECTED, [s.stuPriA, -2, -7]);
+            await says([[-11, "promoted"]], -7, "left");
+          });
+        });
+
+        it("Aarav came on 1 April, his first day in 4-A, and not again: his last day is 1 April in 4-A, recorded so at once or corrected to it from 31 March", async () => {
+          await inTx(async (as) => {
+            await moved(as);
+            const places = async () => {
+              await as(null);
+              const out = (await placesOf(s.stuPriA)).map((p) => p.slice(2));
+              await as(OFF);
+              return out;
+            };
+            await as(OFF);
+            await client.query(LEFT, [s.stuPriA, -10]);
+            expect(await places()).toEqual([[-11, "promoted"], [-10, "withdrawn"]]);
+            await client.query(CORRECTED, [s.stuPriA, -10, -11]);
+            expect(await places()).toEqual([[-11, "withdrawn"]]);
+            await client.query(CORRECTED, [s.stuPriA, -11, -10]);
+            expect(await places()).toEqual([[-11, "promoted"], [-10, "withdrawn"]]);
+          });
+        });
+
+        it("Rohan, on the list as leaving, last came on 31 March itself or was typed as leaving on 4 April: he finished 3-A with its year, also when the day is corrected to one of them from 17 March", async () => {
+          await inTx(async (as) => {
+            const fx = await sunriseStarting(-10);
+            const rohan = await insStudent(S1, "Rohan");
+            await admitAndPlace(rohan, s.secPriA);
+            const list = await savedFour(as, fx, async (l) => {
+              await client.query(SET, [l, rohan, "leaves", null]);
+            });
+            await savedOn(list, -20);
+            await run();
+            const says = async (place: unknown[], day: number) => {
+              await as(null);
+              expect((await placesOf(rohan)).map((p) => p.slice(2))).toEqual([place]);
+              expect(await lastDay(rohan)).toBe(day);
+              await as(OFF);
+            };
+            await as(OFF);
+            await client.query(LEFT, [rohan, -11]);
+            await says([-11, "completed"], -11);
+            await client.query(CORRECTED, [rohan, -11, -25]);
+            await says([-25, "withdrawn"], -25);
+            await client.query(CORRECTED, [rohan, -25, -7]);
+            await says([-11, "completed"], -7);
+            await client.query(CORRECTED, [rohan, -7, -25]);
+            await says([-25, "withdrawn"], -25);
+            await client.query(CORRECTED, [rohan, -25, -11]);
+            await says([-11, "completed"], -11);
+          });
+        });
+
+        it("Kabir repeats Class III in next year's 3-B: a last day in March corrected back to April says again that he repeated, never that he was promoted", async () => {
+          await inTx(async (as) => {
+            const fx = await sunriseStarting(-10);
+            const four = await savedFour(as, fx, async (l) => {
+              await client.query(SET, [l, s.stuPriB, "repeats", null]);
+            });
+            await as(TSEC);
+            const three = await open(s.lvl3, fx.next);
+            await client.query(SET, [three, s.stuPriB, "placed", fx.n3B]);
+            await client.query(SAVE, [three]);
+            await as(null);
+            for (const list of [four, three]) await savedOn(list, -20);
+            await run();
+            const inThree = [[-11, "repeated"], [-6, "withdrawn"]];
+            await as(OFF);
+            await client.query(LEFT, [s.stuPriB, -6]);
+            for (const [from, to, places] of [[-6, -11, [[-11, "withdrawn"]]], [-11, -6, inThree]] as const) {
+              await client.query(CORRECTED, [s.stuPriB, from, to]);
+              await as(null);
+              expect((await placesOf(s.stuPriB)).map((p) => p.slice(2))).toEqual(places);
+              await as(OFF);
+            }
           });
         });
 
