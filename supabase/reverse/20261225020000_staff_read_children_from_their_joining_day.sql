@@ -65,6 +65,68 @@ grant execute on function public.signing_reaches_me(uuid) to authenticated;
 comment on function public.signing_reaches_me(uuid) is
   'Whether the signed-in member of staff may read a signing: its sender, a signer, whoever signed a place on it, whoever holds a leaver''s place still to sign on an open signing (signing_place_holder()), or whoever may read its issue (issued_document_readable()), while current staff of the school. A signer of a letter about a member of staff reaches it only while its signing is open.';
 
+-- As 20261201140000.
+create or replace function public.signings_waiting_for_me(p_school_id uuid)
+returns table (signing_id uuid, issue_id uuid, number text, title text, waiting_for text, role_label text, sent_by_name text, sent_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select g.id, i.id, i.number, i.title, 'sign', x.role_label,
+         (select st.full_name from public.staff st where st.user_id = g.sent_by and st.school_id = g.school_id limit 1),
+         g.sent_at
+    from public.document_signers x
+    join public.document_signings g on g.id = x.signing_id
+    join public.issued_documents i on i.id = g.issue_id
+   where public.signing_place_holder(x.id) = (select auth.uid()) and g.school_id = p_school_id and public.is_school_staff(p_school_id)
+     and g.printed_at is not null and g.completed_at is null and g.withdrawn_at is null
+     and not exists (select 1 from public.document_signatures d where d.signer_id = x.id)
+     and not exists (select 1 from public.document_signers earlier
+                      where earlier.signing_id = x.signing_id and earlier.position < x.position
+                        and not exists (select 1 from public.document_signatures d where d.signer_id = earlier.id))
+  union all
+  select g.id, i.id, i.number, i.title, 'complete', null,
+         (select st.full_name from public.staff st where st.user_id = g.sent_by and st.school_id = g.school_id limit 1),
+         g.sent_at
+    from public.document_signings g
+    join public.issued_documents i on i.id = g.issue_id
+   where g.sent_by = (select auth.uid()) and g.school_id = p_school_id and public.is_school_staff(p_school_id)
+     and g.printed_at is not null and g.completed_at is null and g.withdrawn_at is null
+     and not exists (select 1 from public.document_signers x
+                      where x.signing_id = g.id and not exists (select 1 from public.document_signatures d where d.signer_id = x.id))
+   order by 8;
+$$;
+revoke execute on function public.signings_waiting_for_me(uuid) from public, anon;
+grant execute on function public.signings_waiting_for_me(uuid) to authenticated;
+comment on function public.signings_waiting_for_me(uuid) is
+  'What waits for the signed-in member of staff at a school: each signing whose turn is theirs (sign), including a place a leaver held that they hold now (signing_place_holder()), and each of their own signings everyone has signed, waiting for their tap or for completion (complete). Oldest first.';
+
+-- As 20261201140000.
+create or replace function public.signings_passed_for_me(p_school_id uuid)
+returns table (signing_id uuid, issue_id uuid, number text, title text, waiting_for text, role_label text, sent_by_name text, sent_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  -- Their own signing with a place a leaver held still to sign: whoever holds it now signs it (L7a).
+  select g.id, i.id, i.number, i.title, 'passed', x.role_label,
+         (select st.full_name from public.staff st where st.user_id = g.sent_by and st.school_id = g.school_id limit 1),
+         g.sent_at
+    from public.document_signings g
+    join public.issued_documents i on i.id = g.issue_id
+    join public.document_signers x on x.signing_id = g.id
+   where g.sent_by = (select auth.uid()) and g.school_id = p_school_id and public.is_school_staff(p_school_id)
+     and g.printed_at is not null and g.completed_at is null and g.withdrawn_at is null
+     and not exists (select 1 from public.document_signatures d where d.signer_id = x.id)
+     and public.signing_place_holder(x.id) is distinct from x.user_id
+     and public.signing_place_holder(x.id) is not null
+     -- One item a signing: its first such place.
+     and not exists (select 1 from public.document_signers y
+                      where y.signing_id = g.id and y.position < x.position
+                        and not exists (select 1 from public.document_signatures d where d.signer_id = y.id)
+                        and public.signing_place_holder(y.id) is distinct from y.user_id
+                        and public.signing_place_holder(y.id) is not null)
+   order by 8;
+$$;
+revoke execute on function public.signings_passed_for_me(uuid) from public, anon;
+grant execute on function public.signings_passed_for_me(uuid) to authenticated;
+comment on function public.signings_passed_for_me(uuid) is
+  'On the signed-in member of staff''s own signings at a school, the first place a leaver held that her post''s next holder or the admin now holds, still to sign (passed), so the issuer knows who signs it. Oldest first. L7a, #1107.';
+
 -- As 20261222180000.
 create or replace function public.leave_approvers(p_school uuid, p_staff uuid, p_day date) returns setof uuid
 language sql stable security definer set search_path = '' as $$

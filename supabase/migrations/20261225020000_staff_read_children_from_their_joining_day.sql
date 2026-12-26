@@ -39,13 +39,17 @@
 --     How many children each house, club or team holds stays open
 --     (student_group_sizes(), houses_by_section()): a count names no child.
 --   * is not yet the one that work waits on (§4): not chosen to sign, and not
---     reached by a signing of a child's document already waiting on them
---     (signing_staff_today(), signing_reaches_me()); not the Leave approver,
+--     reached by a signing of a child's document already waiting on them,
+--     nor shown it in their Waiting list to sign or complete
+--     (signing_staff_today(), signing_reaches_me(), signings_waiting_for_me(),
+--     signings_passed_for_me()); not the Leave approver,
 --     or the principal, who decides a colleague's leave (leave_approvers(),
 --     leave_approvers_without()); not the Substitution in Charge who arranges
 --     a Class's substitutions (sections_i_arrange(),
 --     sections_i_am_reminded_of()). Until they join, such work goes where it
---     would go if they held nothing, most often to the principal. Before it a
+--     would go if they held nothing, most often to the principal, and the
+--     admin is reminded of a Class's substitutions that nobody who has joined
+--     arranges. Before it a
 --     person can open nothing, so work waiting on them would wait with nobody
 --     able to act. The admin account counts from the day it is set up here
 --     too.
@@ -57,9 +61,17 @@
 -- the named teacher of an attendance register). They already count a person
 -- from their joining day (20261226010000, #1616, live), and this migration
 -- re-creates none of them. Nor is who is told of a leaver's lessons
--- (cover_arrangers_on()), which an un-joined Substitution in Charge still
--- counts as arranging, so it leaves the admin unreminded only in a school with
--- no principal, and #1760 brings the joining day to it after this change.
+-- (cover_arrangers_on()), which still counts a Substitution in Charge or a
+-- principal who has not joined; the admin's reminder here looks past them,
+-- and #1760 brings the joining day to it after this change.
+-- The relieving-letter checks (staff_letter_being_written(),
+-- issued_documents_one_relieving_letter(), 20261223160000) also ask
+-- signing_staff_today() of a signing's sender, and are not re-created: a
+-- sender whose joining day the school moves ahead after sending counts, until
+-- that day, like one who has left. Their letter being signed then stops no
+-- other letter about that person, and if another is issued first, completing
+-- theirs is refused (documents_letter_standing), as for a sender who left and
+-- came back (#1573): at most one letter still stands.
 -- Nor are the three keepers'
 -- checks already on main that count everyone from their joining day with no
 -- exception for the admin account (schools_i_keep_fees(),
@@ -69,8 +81,8 @@
 --
 -- ORDER. fees_class_teacher_today() is built on 20261224170000's version
 -- (#1770, the Class teacher alone, without a school's own "Co-class teacher"
--- duty), which goes live before this one; this change adds only the joining
--- day to it, and the reverse gives back #1770's version.
+-- duty), live since 26 December 2026 (#1940); this change adds only the
+-- joining day to it, and the reverse gives back #1770's version.
 
 set lock_timeout = '10s';
 
@@ -146,8 +158,8 @@ $$;
 comment on function public.has_role(uuid, text[]) is
   'True when the signed-in person holds one of the given roles at school s today, from their joining day to their last day (#1580). An admin passes every list, from the day the account is added (step 2); health is the one exception, handled in student_health_rw.';
 
--- Built on 20261224170000's version (#1770, the Class teacher alone, which goes
--- live before this one), with the joining day added.
+-- Built on 20261224170000's version (#1770, the Class teacher alone, live),
+-- with the joining day added.
 create or replace function public.fees_class_teacher_today(s uuid, stu uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   with today as (select (now() at time zone 'Asia/Kolkata')::date as d)
@@ -426,6 +438,76 @@ grant execute on function public.signing_reaches_me(uuid) to authenticated;
 comment on function public.signing_reaches_me(uuid) is
   'Whether the signed-in member of staff may read a signing: its sender, a signer, whoever signed a place on it, whoever holds a leaver''s place still to sign on an open signing (signing_place_holder()), or whoever may read its issue (issued_document_readable()), while current staff of the school, and a signing of a document about a child only from their joining day (#1580). A signer of a letter about a member of staff reaches it only while its signing is open.';
 
+-- What waits for the signed-in person to sign or complete: as 20261201140000,
+-- and a signing of a document about a child only from their joining day, as
+-- signing_reaches_me() opens it.
+create or replace function public.signings_waiting_for_me(p_school_id uuid)
+returns table (signing_id uuid, issue_id uuid, number text, title text, waiting_for text, role_label text, sent_by_name text, sent_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select g.id, i.id, i.number, i.title, 'sign', x.role_label,
+         (select st.full_name from public.staff st where st.user_id = g.sent_by and st.school_id = g.school_id limit 1),
+         g.sent_at
+    from public.document_signers x
+    join public.document_signings g on g.id = x.signing_id
+    join public.issued_documents i on i.id = g.issue_id
+   where public.signing_place_holder(x.id) = (select auth.uid()) and g.school_id = p_school_id and public.is_school_staff(p_school_id)
+     -- A signing of a document about a child is listed only from the joining day (#1580).
+     and (public.staff_has_joined(p_school_id) or i.student_id is null)
+     and g.printed_at is not null and g.completed_at is null and g.withdrawn_at is null
+     and not exists (select 1 from public.document_signatures d where d.signer_id = x.id)
+     and not exists (select 1 from public.document_signers earlier
+                      where earlier.signing_id = x.signing_id and earlier.position < x.position
+                        and not exists (select 1 from public.document_signatures d where d.signer_id = earlier.id))
+  union all
+  select g.id, i.id, i.number, i.title, 'complete', null,
+         (select st.full_name from public.staff st where st.user_id = g.sent_by and st.school_id = g.school_id limit 1),
+         g.sent_at
+    from public.document_signings g
+    join public.issued_documents i on i.id = g.issue_id
+   where g.sent_by = (select auth.uid()) and g.school_id = p_school_id and public.is_school_staff(p_school_id)
+     -- A signing of a document about a child is listed only from the joining day (#1580).
+     and (public.staff_has_joined(p_school_id) or i.student_id is null)
+     and g.printed_at is not null and g.completed_at is null and g.withdrawn_at is null
+     and not exists (select 1 from public.document_signers x
+                      where x.signing_id = g.id and not exists (select 1 from public.document_signatures d where d.signer_id = x.id))
+   order by 8;
+$$;
+revoke execute on function public.signings_waiting_for_me(uuid) from public, anon;
+grant execute on function public.signings_waiting_for_me(uuid) to authenticated;
+comment on function public.signings_waiting_for_me(uuid) is
+  'What waits for the signed-in member of staff at a school: each signing whose turn is theirs (sign), including a place a leaver held that they hold now (signing_place_holder()), and each of their own signings everyone has signed, waiting for their tap or for completion (complete). Oldest first; a signing of a document about a child only from their joining day (#1580).';
+
+-- The sender's signings with a place passed on: the same, as 20261201140000.
+create or replace function public.signings_passed_for_me(p_school_id uuid)
+returns table (signing_id uuid, issue_id uuid, number text, title text, waiting_for text, role_label text, sent_by_name text, sent_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  -- Their own signing with a place a leaver held still to sign: whoever holds it now signs it (L7a).
+  select g.id, i.id, i.number, i.title, 'passed', x.role_label,
+         (select st.full_name from public.staff st where st.user_id = g.sent_by and st.school_id = g.school_id limit 1),
+         g.sent_at
+    from public.document_signings g
+    join public.issued_documents i on i.id = g.issue_id
+    join public.document_signers x on x.signing_id = g.id
+   where g.sent_by = (select auth.uid()) and g.school_id = p_school_id and public.is_school_staff(p_school_id)
+     -- A signing of a document about a child is listed only from the joining day (#1580).
+     and (public.staff_has_joined(p_school_id) or i.student_id is null)
+     and g.printed_at is not null and g.completed_at is null and g.withdrawn_at is null
+     and not exists (select 1 from public.document_signatures d where d.signer_id = x.id)
+     and public.signing_place_holder(x.id) is distinct from x.user_id
+     and public.signing_place_holder(x.id) is not null
+     -- One item a signing: its first such place.
+     and not exists (select 1 from public.document_signers y
+                      where y.signing_id = g.id and y.position < x.position
+                        and not exists (select 1 from public.document_signatures d where d.signer_id = y.id)
+                        and public.signing_place_holder(y.id) is distinct from y.user_id
+                        and public.signing_place_holder(y.id) is not null)
+   order by 8;
+$$;
+revoke execute on function public.signings_passed_for_me(uuid) from public, anon;
+grant execute on function public.signings_passed_for_me(uuid) to authenticated;
+comment on function public.signings_passed_for_me(uuid) is
+  'On the signed-in member of staff''s own signings at a school, the first place a leaver held that her post''s next holder or the admin now holds, still to sign (passed), so the issuer knows who signs it. Oldest first. L7a, #1107; a signing of a document about a child only from their joining day (#1580).';
+
 -- Who decides one person's leave on a day: as 20261222180000, with a Leave
 -- approver, and the principal when nobody holds it for her, counted only from
 -- their joining day (the admin account from the day it is set up). Before it
@@ -520,8 +602,9 @@ comment on function public.leave_approvers_without(uuid, uuid, date, uuid) is
 -- Who arranges substitutions today: as 20261213160000, with a Substitution in
 -- Charge counted only from their joining day (the admin account from the day
 -- it is set up), so the principal arranges the Classes of one who has not
--- joined. Who is told of a leaver's lessons (cover_arrangers_on()) and so
--- the admin's reminder is #1760's, after this one.
+-- joined. Who is told of a leaver's lessons (cover_arrangers_on()) is
+-- #1760's, after this one; the admin's reminder looks past whoever it names
+-- who has not joined.
 create or replace function public.sections_i_arrange() returns setof uuid
 language sql stable security definer set search_path = '' as $$
   with today as (select (now() at time zone 'Asia/Kolkata')::date as d),
@@ -601,9 +684,27 @@ language sql stable security definer set search_path = '' as $$
   union
   select sec.id from public.sections sec cross join today
   where sec.school_id in (select public.schools_i_admin())
-    and not exists (select 1 from public.cover_arrangers_on(sec.school_id, sec.id, today.d, null));
+    -- Someone who has not joined arranges nothing yet, though cover_arrangers_on()
+    -- still names them until #1760 (#1580): the admin is reminded only when
+    -- nobody it names has joined, and no principal who has joined arranges in
+    -- their place, as the principal's part above and cover_arrangers_on() find one.
+    and not exists (select 1 from public.cover_arrangers_on(sec.school_id, sec.id, today.d, null) as a(staff_id)
+                     join public.staff st on st.id = a.staff_id
+                    where st.role = 'admin' or st.joined_on is null or st.joined_on <= today.d)
+    and not exists (
+      select 1 from public.staff st
+       where st.school_id = sec.school_id and st.role = 'principal' and st.user_id is not null
+         and (st.left_on is null or st.left_on >= today.d)
+         and (st.joined_on is null or st.joined_on <= today.d)
+         and not exists (
+           select 1 from public.responsibility_assignments r
+            where r.school_id = sec.school_id and r.staff_id = st.id and r.code = 'in_charge'
+              and r.class_level_ids is not null
+              and r.valid_from <= today.d and (r.valid_to is null or r.valid_to >= today.d)
+         )
+    );
 $$;
 revoke execute on function public.sections_i_am_reminded_of() from public, anon;
 grant execute on function public.sections_i_am_reminded_of() to authenticated;
 comment on function public.sections_i_am_reminded_of() is
-  'The Sections whose substitutions "Waiting for you" reminds the signed-in person of today: as sections_i_arrange() gives them by the Substitution in Charge or as the principal, and for the admin only a Section nobody else arranges (cover_arrangers_on() finds no one), so nobody is reminded twice (the owner, 13 December 2026); a Substitution in Charge counts from their joining day (#1580).';
+  'The Sections whose substitutions "Waiting for you" reminds the signed-in person of today: as sections_i_arrange() gives them by the Substitution in Charge or as the principal, and for the admin only a Section nobody else arranges (cover_arrangers_on() finds no one), so nobody is reminded twice (the owner, 13 December 2026); a Substitution in Charge counts from their joining day, and the admin is reminded of a Section whose only arrangers have not joined yet, when no principal who has joined stands in (#1580).';

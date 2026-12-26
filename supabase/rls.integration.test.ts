@@ -18220,7 +18220,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             s.stuPriA,
             createHash("sha256").update(randomUUID()).digest("hex"),
           ]);
-        // Mrs Rao (principal) starts Aarav's certificate and names him as a signer: refused until he joins.
+        // Mrs Kapoor (principal) starts Aarav's certificate and names him as a signer: refused until he joins.
         await as(P1);
         const issue = await startCertificate();
         expect(await hintFrom(SEND, [issue, signer(NTE)])).toBe("signing_signers");
@@ -18274,7 +18274,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(null);
           return ids;
         };
-        // Not him, and not the new principal either, who has not joined: Mrs Rao.
+        // Not him, and not the new principal either, who has not joined: Mrs Kapoor (principal).
         expect(await decides()).toEqual([principal]);
         expect(await decidesWithout()).toEqual([principal]);
         expect(await toDecide(P1)).toContain(counsellor);
@@ -18290,7 +18290,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     }, testLimit(30000));
 
-    it("while the new teacher of 7-A, Substitution in Charge for the whole school, has not joined, the principal arranges and is reminded of every Section's substitutions; from his joining day he does; the admin account holding it counts at once", async () => {
+    it("while the new teacher of 7-A, Substitution in Charge for the whole school, has not joined, the principal arranges and is reminded of every Section's substitutions, and the admin is reminded only once neither has joined; from his joining day he does; the admin account holding it counts at once", async () => {
       await inTx(async (as) => {
         await addJoiners();
         await client.query(
@@ -18311,15 +18311,38 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         };
         const none = { arranges: [], reminded: [] };
         const all = { arranges: everySection, reminded: everySection };
+        // The admin is reminded only of a Section nobody else who has joined arranges.
+        const adminReminded = async () => {
+          await as(ADM);
+          const ids = (await client.query<{ id: string }>("select sections_i_am_reminded_of() as id")).rows.map((r) => r.id).sort();
+          await as(null);
+          return ids;
+        };
+        const joins = (uid: string, days: number) => client.query(`update staff set joined_on = ${TODAY} + $2::int where user_id = $1`, [uid, days]);
         expect(await lists(P1)).toEqual(all);
         for (const uid of [NTE, NP]) expect(await lists(uid), uid).toEqual(none);
-        await client.query(`update staff set joined_on = ${TODAY} where user_id = $1`, [NTE]);
+        expect(await adminReminded()).toEqual([]);
+        // Mrs Kapoor's (principal) joining day moved five days on too: nobody who has joined arranges, so the admin is reminded.
+        await joins(P1, 5);
+        expect(await lists(P1)).toEqual(none);
+        expect(await adminReminded()).toEqual(everySection);
+        await joins(P1, 0);
+        expect(await adminReminded()).toEqual([]);
+        await joins(NTE, 0);
         expect(await lists(P1)).toEqual(none);
         expect(await lists(NTE)).toEqual(all);
+        expect(await adminReminded()).toEqual([]);
         // The admin account holding it instead counts before its joining day.
         await client.query("delete from responsibility_assignments where id = $1", [his]);
-        await insId(GIVE, [S1, people[NAD]]);
+        const theirs = await insId(GIVE, [S1, people[NAD]]);
         expect(await lists(P1)).toEqual(none);
+        expect(await adminReminded()).toEqual([]);
+        // With nobody holding it, the principal arranges; while she has not joined, the admin is reminded.
+        await client.query("delete from responsibility_assignments where id = $1", [theirs]);
+        expect(await lists(P1)).toEqual(all);
+        expect(await adminReminded()).toEqual([]);
+        await joins(P1, 5);
+        expect(await adminReminded()).toEqual(everySection);
       });
     }, testLimit(30000));
 
@@ -34210,6 +34233,46 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await client.query("select 1 from signings_passed_for_me($1)", [S1])).rowCount).toBe(0);
         });
       });
+
+      // A child's document waits in a person's lists only once they have
+      // joined, as signing_reaches_me() opens it (#1580, part 71's reading of #1937).
+      it("while the school moves Mr Rao's and the issuer's joining days five days on, Aarav's TC leaves Mr Rao's turn to sign and the issuer's news that Mrs Sharma's place passed, then her tap to complete it, and each comes back on their joining day", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          const listed = async (uid: string, fn: "signings_waiting_for_me" | "signings_passed_for_me") => {
+            await as(uid);
+            const rows = (await client.query<{ w: string }>(`select waiting_for as w from ${fn}($1) where signing_id = $2`, [S1, w.signing])).rows.map((r) => r.w);
+            await as(null);
+            return rows;
+          };
+          const joins = (uid: string, days: number) =>
+            client.query(`update staff set joined_on = ${TODAYD} + $2::int where user_id = $1 and school_id = $3`, [uid, days, S1]);
+          expect(await listed(TSEC, "signings_waiting_for_me")).toEqual(["sign"]);
+          expect(await listed(P1, "signings_passed_for_me")).toEqual(["passed"]);
+          await joins(TSEC, 5);
+          await joins(P1, 5);
+          expect(await listed(TSEC, "signings_waiting_for_me")).toEqual([]);
+          expect(await listed(P1, "signings_passed_for_me")).toEqual([]);
+          await joins(TSEC, 0);
+          await joins(P1, 0);
+          expect(await listed(TSEC, "signings_waiting_for_me")).toEqual(["sign"]);
+          expect(await listed(P1, "signings_passed_for_me")).toEqual(["passed"]);
+          // Mr Rao and the office sign; it then waits for the issuer's tap.
+          const second = one(await client.query<{ id: string }>("select id from document_signers where signing_id = $1 and position = 2", [w.signing])).id;
+          await asServer();
+          await client.query(RECORD, [await codeFor(TSEC, w.first, null), "Arjun Rao", "I sign this transfer certificate.", null, null, await serverFile()]);
+          const allIn = one(
+            await client.query<{ all_in: boolean }>(RECORD, [await codeFor(OFF, second, null), "R. Mehta", "I have checked this transfer certificate.", null, null, await serverFile()]),
+          ).all_in;
+          expect(allIn).toBe(true);
+          await as(null);
+          expect(await listed(P1, "signings_waiting_for_me")).toEqual(["complete"]);
+          await joins(P1, 5);
+          expect(await listed(P1, "signings_waiting_for_me")).toEqual([]);
+          await joins(P1, 0);
+          expect(await listed(P1, "signings_waiting_for_me")).toEqual(["complete"]);
+        });
+      }, testLimit(30000));
 
       it("when Mrs Sharma, a principal and 3-A's Class teacher, was to sign Aarav's TC as Principal, the school's other principal signs it in her place, not Mr Rao", async () => {
         await inTx(async (as) => {

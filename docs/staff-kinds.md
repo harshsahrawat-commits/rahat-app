@@ -418,13 +418,18 @@ named on an attendance register) count a person from their joining day too (`202
 So do the steps where work waits on one person, so that nothing waits on someone who can open
 nothing yet: a person is chosen to sign, and signs, only from their joining day
 (`signing_staff_today()`), and a signing of a child's document already waiting on them opens to
-them only from then (`signing_reaches_me()`); a Leave approver, or the principal when nobody holds
+them, or shows in their Waiting list, only from then (`signing_reaches_me()`,
+`signings_waiting_for_me()`, `signings_passed_for_me()`); a Leave approver, or the principal when nobody holds
 it, decides a colleague's leave only from their joining day (`leave_approvers()`,
 `leave_approvers_without()`); and a Substitution in Charge arranges a Class's substitutions only
 from theirs, the principal arranging them until then (`sections_i_arrange()`,
-`sections_i_am_reminded_of()`). The admin account counts from the day it is set up here too. Who
-is told of a leaver's lessons (`cover_arrangers_on()`) still counts a Substitution in Charge who
-has not joined, until #1760.
+`sections_i_am_reminded_of()`), and the admin is reminded of a Class's substitutions that nobody
+who has joined arranges. The admin account counts from the day it is set up here too. Who is told
+of a leaver's lessons (`cover_arrangers_on()`) still counts a Substitution in Charge or a
+principal who has not joined, until #1760. A signing's sender whose joining day the school moves
+ahead counts until then like one who has left, in the relieving-letter checks
+(`staff_letter_being_written()`): their letter being signed stops no other letter about that
+person, and completing it is refused if another was issued first.
 
 **The tidy-up (`20261003230000_access_rule_tidy_up.sql`).** Column grants on `students` (all
 but `date_of_birth`, `father_name` and `mother_name`) and `class_roster` without them; table
