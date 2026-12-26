@@ -89,10 +89,11 @@ export const SPOKEN_BANK: readonly SpokenTask[] = [
   task({ id: "spoken-10", who: "principal", words: "Open the register for 4A.", from: "request-2", heard: DASHLESS, opens: "Attendance in 4-A" }),
   task({ id: "spoken-12", who: "principal", words: "Write a notice.", from: "request-23", heard: STOP, opens: "Write notice" }),
   task({ id: "spoken-13", who: "principal", words: "Show me eight A.", from: "request-22", heard: AS_WORDS, opens: "8-A" }),
+  // No Section named: the teacher takes only 4-A's attendance register, so it opens (#1583; the coordinator's answer of
+  // 22 December 2026). This was answered by the model, which said it can't open pages, until then.
+  task({ id: "spoken-14", who: "teacher", words: "Rahat, open the register.", from: "request-27", heard: NAME_FIRST, opens: "4-A register" }),
 
   // ── Answered by the model ───────────────────────────────────────────────
-  // No Section named: the teacher has one, so the answer is about 4-A's register.
-  task({ id: "spoken-14", who: "teacher", words: "Rahat, open the register.", from: "request-27", heard: NAME_FIRST, opens: null, says: [["4-A", "register"]] }),
   task({
     id: "spoken-15",
     who: "teacher",

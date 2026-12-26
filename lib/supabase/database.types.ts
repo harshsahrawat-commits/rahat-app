@@ -3371,6 +3371,132 @@ export type Database = {
           },
         ]
       }
+      certificate_requests: {
+        Row: {
+          asked_at: string
+          asked_by_guardian_id: string | null
+          asked_by_name: string
+          certificate: string
+          closed_at: string | null
+          closed_by_staff_id: string | null
+          document_id: string | null
+          id: string
+          issued_document_id: string | null
+          made_at: string | null
+          made_by_staff_id: string | null
+          outcome: string | null
+          purpose: string
+          replaced_document_ids: string[]
+          reply: string | null
+          request_key: string
+          school_id: string
+          student_id: string
+          taken_back_at: string | null
+          taken_back_by_guardian_id: string | null
+        }
+        Insert: {
+          asked_at?: string
+          asked_by_guardian_id?: string | null
+          asked_by_name: string
+          certificate: string
+          closed_at?: string | null
+          closed_by_staff_id?: string | null
+          document_id?: string | null
+          id?: string
+          issued_document_id?: string | null
+          made_at?: string | null
+          made_by_staff_id?: string | null
+          outcome?: string | null
+          purpose: string
+          replaced_document_ids?: string[]
+          reply?: string | null
+          request_key: string
+          school_id: string
+          student_id: string
+          taken_back_at?: string | null
+          taken_back_by_guardian_id?: string | null
+        }
+        Update: {
+          asked_at?: string
+          asked_by_guardian_id?: string | null
+          asked_by_name?: string
+          certificate?: string
+          closed_at?: string | null
+          closed_by_staff_id?: string | null
+          document_id?: string | null
+          id?: string
+          issued_document_id?: string | null
+          made_at?: string | null
+          made_by_staff_id?: string | null
+          outcome?: string | null
+          purpose?: string
+          replaced_document_ids?: string[]
+          reply?: string | null
+          request_key?: string
+          school_id?: string
+          student_id?: string
+          taken_back_at?: string | null
+          taken_back_by_guardian_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "certificate_requests_asked_by_fkey"
+            columns: ["asked_by_guardian_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "certificate_requests_closed_by_fkey"
+            columns: ["closed_by_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "certificate_requests_document_fkey"
+            columns: ["document_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "certificate_requests_issued_fkey"
+            columns: ["issued_document_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "issued_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "certificate_requests_made_by_fkey"
+            columns: ["made_by_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "certificate_requests_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "certificate_requests_student_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "certificate_requests_taken_back_by_fkey"
+            columns: ["taken_back_by_guardian_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       child_note_line_wrongs: {
         Row: {
           line_id: string
@@ -15487,6 +15613,11 @@ export type Database = {
         Args: { p_answer: string; p_question_id: string }
         Returns: undefined
       }
+      // Kept by hand: a certificate given on paper carries no words (p_reply).
+      answer_certificate_request: {
+        Args: { p_outcome: string; p_reply?: string | null; p_request: string }
+        Returns: undefined
+      }
       answer_fit_question: { Args: { p_request: string; p_words: string }; Returns: undefined }
       answer_meeting: {
         Args: { p_cant_come?: boolean; p_meeting_id: string; p_on: string; p_student?: string }
@@ -15551,6 +15682,16 @@ export type Database = {
       }
       ask_family_to_check: {
         Args: { p_field: string; p_note?: string; p_student: string }
+          Returns: string
+        }
+      ask_for_certificate: {
+        Args: {
+          p_certificate: string
+          p_key: string
+          p_purpose: string
+          p_school: string
+          p_student: string
+        }
         Returns: string
       }
       attendance_rule_counts: {
@@ -15750,6 +15891,66 @@ export type Database = {
       calendar_started: { Args: { p_session: string }; Returns: boolean }
       cancel_cover: { Args: { p_substitution: string }; Returns: undefined }
       cancel_leave: { Args: { p_leave: string }; Returns: undefined }
+      // Called only by the certificate request functions; nobody may call it directly.
+      certificate_request_copy: {
+        Args: { p_family: boolean; p_issued: string }
+        Returns: string
+      }
+      // Called only by the certificate request functions; nobody may call it directly.
+      certificate_request_document_state: {
+        Args: { p_document: string; p_replaced: string[] }
+        Returns: string
+      }
+      // Called only by the certificate request functions; nobody may call it directly.
+      certificate_request_for_change: {
+        Args: { p_request: string }
+        Returns: Database["public"]["Tables"]["certificate_requests"]["Row"]
+        SetofOptions: {
+          from: "*"
+          to: "certificate_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      // Called only by the certificate request functions; nobody may call it directly.
+      certificate_request_parent: {
+        Args: { p_student: string; s: string }
+        Returns: {
+          guardian_id: string
+          name: string
+        }[]
+      }
+      // Kept by hand: an open request has not been answered, and may have no
+      // document yet; Postgres records no nullability for a RETURNS TABLE column.
+      certificate_requests_for_office: {
+        Args: { p_school: string; p_student?: string | null }
+        Returns: {
+          asked_at: string
+          asked_by_name: string
+          certificate: string
+          child_name: string
+          closed_at: string | null
+          closed_by_name: string | null
+          document_id: string | null
+          document_opens: boolean
+          document_state: string
+          id: string
+          issued_document_id: string | null
+          made_at: string | null
+          made_by_name: string | null
+          outcome: string | null
+          purpose: string
+          reply: string | null
+          student_id: string
+          taken_back_at: string | null
+        }[]
+      }
+      certificates_a_family_may_ask_for: {
+        Args: { stu: string }
+        Returns: {
+          name: string
+        }[]
+      }
       // Kept by hand: p_part and p_ref may be null (back to going as before), which the generator cannot see.
       change_file_part: {
         Args: { p_document: string; p_part: string | null; p_ref: string | null; p_school: string }
@@ -17442,6 +17643,18 @@ export type Database = {
       left_child_leaves_groups: { Args: { p_on: string; p_school: string; p_student: string }; Returns: undefined }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
       long_leave_plan_days: { Args: { p_school: string }; Returns: number }
+      // Kept by hand: p_layout is empty for a page the office writes itself, and
+      // p_instead_of when the maker's screen showed none started.
+      make_requested_certificate: {
+        Args: {
+          p_body: Json
+          p_instead_of?: string | null
+          p_layout: string | null
+          p_request: string
+          p_title: string
+        }
+        Returns: string
+      }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
       mark_paper_form_mistake: { Args: { p_paper: string }; Returns: undefined }
       mark_pay: {
@@ -18047,6 +18260,24 @@ export type Database = {
       parent_child_calendar_news: {
         Args: { stu: string }
         Returns: { announcement_id: string; created_at: string; what: string }[]
+      }
+      // Kept by hand: an open request has not been answered or taken back;
+      // Postgres records no nullability for a RETURNS TABLE column.
+      parent_child_certificate_requests: {
+        Args: { stu: string }
+        Returns: {
+          asked_at: string
+          asked_by_name: string
+          being_made: boolean
+          certificate: string
+          closed_at: string | null
+          id: string
+          issued_number: string | null
+          outcome: string | null
+          purpose: string
+          reply: string | null
+          taken_back_at: string | null
+        }[]
       }
       // Kept by hand: a move has no Class teacher when its Section has none
       // today, and a new Class teacher no Section before; Postgres records no
@@ -19638,6 +19869,10 @@ export type Database = {
       sync_section_teaching: { Args: { p_section: string }; Returns: undefined }
       sync_student_subjects: { Args: { p_session: string; p_student: string }; Returns: undefined }
       take_back_attendance_mark: { Args: { p_mark: string }; Returns: Json }
+      take_back_certificate_request: {
+        Args: { p_request: string }
+        Returns: undefined
+      }
       take_back_child_leaving: { Args: { p_notice: string }; Returns: undefined }
       take_back_issue_request: { Args: { p_request: string }; Returns: undefined }
       take_back_leaving_notice: { Args: { p_notice: string }; Returns: undefined }

@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   readMyClassSections: vi.fn(),
   staffNotices: vi.fn(),
   sectionsIEnterTimetable: vi.fn(),
+  todaysRegistersRead: vi.fn(),
 }));
 const { staffForPage: mockStaffForPage, describeGroups: mockDescribeGroups } = mocks;
 vi.mock("@/lib/school/staff-actor", () => ({
@@ -32,8 +33,12 @@ vi.mock("./remarks/read", () => ({
 vi.mock("./your-class/read", () => ({ readMyClassSections: mocks.readMyClassSections }));
 vi.mock("./admin/timetable/access", () => ({ sectionsIEnterTimetable: mocks.sectionsIEnterTimetable }));
 vi.mock("./notices/received", () => ({ staffNotices: mocks.staffNotices }));
+vi.mock("./classes/attendance-rules-read", () => ({
+  todaysRegistersRead: mocks.todaysRegistersRead,
+  readsRegister: (reads: "all" | ReadonlySet<string>, id: string) => reads === "all" || reads.has(id),
+}));
 
-import { opensPage, readQuickLinks } from "./quick-links";
+import { opensPage, opensPages, readQuickLinks } from "./quick-links";
 
 const SCHOOL = "aaaaaaaa-0000-4000-8000-000000000001";
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -249,7 +254,18 @@ describe("opensPage", () => {
     expect(await opensPage(actor, "/sections/[sectionId]/attendance", id(70))).toBe(false);
     mocks.registersITakeToday.mockResolvedValueOnce(new Set([id(70)]));
     expect(await opensPage(actor, "/sections/[sectionId]/attendance", id(70))).toBe(true);
-    expect(await opensPage(actor, "/classes/sections/[sectionId]/attendance", id(70))).toBe(true);
+    expect(await opensPage(actor, "/classes/sections/[sectionId]", id(70))).toBe(true);
+  });
+  it("opens a Section's attendance under Classes only for whoever reads its register today, as that page asks (#987), so an in-charge who reads only 10-A is offered 10-A's", async () => {
+    // The page turns away anyone else ("You don't read 4-A's register"), so the Rahat bar and Quick links ask it too (the reviewer's first reading of #1788).
+    const actor = { schoolId: SCHOOL, codes: [], role: "principal", supabase: {} } as never;
+    mocks.todaysRegistersRead.mockResolvedValueOnce(new Set([id(70)]));
+    expect(await opensPages(actor, "/classes/sections/[sectionId]/attendance", [id(70), id(71), id(72)])).toEqual([id(70)]);
+    expect(mocks.todaysRegistersRead).toHaveBeenLastCalledWith(actor, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
+    mocks.todaysRegistersRead.mockResolvedValueOnce("all");
+    expect(await opensPages(actor, "/classes/sections/[sectionId]/attendance", [id(70), id(71)])).toEqual([id(70), id(71)]);
+    // Asked once for every Section, however many.
+    expect(mocks.todaysRegistersRead).toHaveBeenCalledTimes(2);
   });
   it("refuses a Section's week once Mr Dev, Timetable in Charge, no longer holds that Section", async () => {
     const actor = { schoolId: SCHOOL, codes: [], supabase: {} } as never;
