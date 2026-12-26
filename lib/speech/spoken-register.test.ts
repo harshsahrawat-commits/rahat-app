@@ -265,6 +265,25 @@ describe("attendance spoken over a register", () => {
     expect(said("Harsh present. Late: Riya. Absent: Diya")).toEqual(["harsh: present", "late: late", "order"]);
   });
 
+  it("reads a question mark or an exclamation mark like a full stop where 'late' meets a status, so Rahat asks who was late instead of saving the wrong child (the third reading of #2000)", () => {
+    // Mrs Rao calls "Harsh?" with a rising voice, and the speech service writes
+    // a question mark. Riya may be the one said late, so nothing is saved for
+    // her and Rahat asks; read as a comma, Riya would be saved absent.
+    for (const mark of ["?", "!", ";"]) {
+      const read = readSpokenRegister(`Harsh${mark} Late, Riya, absent, Diya`, REGISTER, NEW_REGISTER_DICTATION);
+      expect(read.calls.map(short)).toEqual(["late: harsh late", "order"]);
+      expect(read.dictation.statusFirst?.asked).toEqual(["riya"]);
+    }
+  });
+
+  it("saves the child a teacher names again in answer to Rahat's question, also straight after a late child's 'present' (the third reading of #2000)", () => {
+    // Rahat asked about Riya; "Riya, absent" after "Harsh late, present" is
+    // the teacher's answer, so it is saved and not asked again. The late line
+    // saves nothing either way, so it is left out here.
+    const calls = said("Absent: Riya. Present: Diya. Harsh late, present, Riya, absent").filter((c) => !c.startsWith("late: "));
+    expect(calls).toEqual(["unclear", "order", "riya: absent"]);
+  });
+
   it("leaves out how late a child is however it is said, and keeps a roll number said before it (the review of #2000)", () => {
     expect(said("Harsh late ten minutes, Sakshi absent")).toEqual(["late: harsh late ten minutes", "sakshi: absent"]);
     expect(said("Harsh late for 10 minutes, Sakshi absent")).toEqual(["late: harsh late for 10 minutes", "sakshi: absent"]);
