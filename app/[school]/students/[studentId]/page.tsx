@@ -336,11 +336,14 @@ export default async function StudentRecordPage({
   // in and what each has answered, and each parent's other children, whom a
   // change to their sign-in also reaches.
   const canChange = can(actor, "pupils.admit");
+  // Whether they admit children for this child: the permission can be given for some Classes, or taken away for some
+  // (#1814). It decides Record leaving, taking the admission back, the APAAR ID and PEN and the transfer package.
+  const admitsChild = canChange && readData(await supabase.rpc("i_admit_child", { p_student: studentId })) === true;
   const signIns = canChange || isAdmin ? await readParentsOnRecord(supabase, schoolId, studentId) : [];
   const otherChildren = canChange ? await readOtherChildren(supabase, schoolId, signIns.map((p) => p.guardianId), studentId) : {};
   // The child's APAAR ID and PEN (the families-own-details plan, P6): child_ids() answers the admin and whoever
-  // admits children, and nobody else on the staff, so nobody else is asked; whoever admits children types them.
-  const childIds = canChange || isAdmin ? ((readData(await supabase.rpc("child_ids", { p_student: studentId })) ?? [])[0] ?? null) : null;
+  // admits children for him, and nobody else on the staff, so nobody else is asked; whoever is answered types them.
+  const childIds = admitsChild || isAdmin ? ((readData(await supabase.rpc("child_ids", { p_student: studentId })) ?? [])[0] ?? null) : null;
   const recordParents: RecordParent[] = signIns.map(({ at, ...p }) => ({
     ...p,
     atWords: at ? receivedAt(at) : null,
@@ -366,10 +369,10 @@ export default async function StudentRecordPage({
     : [null, null];
   const confirmation = toConfirmation((confirmationRow ?? [])[0] ?? null);
   const hidden = !sees.details || !sees.family || !sees.health;
-  // Leaving: "Record leaving" for whoever admits children while the child is
+  // Leaving: "Record leaving" for whoever admits children for him while the child is
   // admitted; once left, the transfer certificate for the office and for
   // whoever may issue for the child, from the school's certificates.
-  const mayRecordLeaving = canChange && leaving?.admitted === true && !student.archived_at;
+  const mayRecordLeaving = admitsChild && leaving?.admitted === true && !student.archived_at;
   // The family's open notice that the child is leaving, which fills in Record leaving (docs/leaving-plan.md, Part 1).
   const familyNotice = mayRecordLeaving
     ? readData(
@@ -388,7 +391,7 @@ export default async function StudentRecordPage({
   const backPath = classesBackPath(school, query.from);
   const takenBack = entry.error;
   // "Admitted by mistake?" for whoever admits children, while the admission is fresh enough to take back.
-  const mayTakeBack = canChange && !student.archived_at && entry.open !== null && stillFresh(entry.open, today);
+  const mayTakeBack = admitsChild && !student.archived_at && entry.open !== null && stillFresh(entry.open, today);
   // A child admitted from a coming day has no Section today, but the take-back still writes to the Class teacher of the
   // Section they are to join, so the line before the tap names that Section (#907).
   const comingPlace =
@@ -408,7 +411,7 @@ export default async function StudentRecordPage({
   const comingSection = comingPlace?.sections?.class_levels
     ? sectionLabel({ name: comingPlace.sections.class_levels.name, shortName: comingPlace.sections.class_levels.short_name }, comingPlace.sections.name)
     : null;
-  const mayMakeTc = Boolean(leaving?.leftOn) && !takenBack && (canChange || issued.kinds.includes("certificate"));
+  const mayMakeTc = Boolean(leaving?.leftOn) && !takenBack && (admitsChild || issued.kinds.includes("certificate"));
   // The certificates his family asked for (the office plan's A3), for the office and the admin.
   const certificateRequests = canChange ? await readCertificateRequests(actor, studentId) : [];
   const mayMakeRequested = certificateRequests.some(officeActsOn);
@@ -420,7 +423,7 @@ export default async function StudentRecordPage({
   // The school transfer package (L8b): for the office and the admin (who holds pupils.admit) once the last day is
   // recorded, with "UDISE+ done" from that day until marked (migration 20261202120000).
   const packageRows: PackageRow[] =
-    canChange && leaving?.leftOn && !takenBack
+    admitsChild && leaving?.leftOn && !takenBack
       ? ((readData(await supabase.rpc("transfer_package", { p_school: schoolId, p_student: studentId })) ?? []) as PackageRow[])
       : [];
   const packageDay = packageRows[0];
@@ -645,7 +648,7 @@ export default async function StudentRecordPage({
               studentId={studentId}
               first={first}
               ids={{ apaar: childIds.apaar_id, pen: childIds.pen }}
-              canChange={canChange && !takenBack}
+              canChange={admitsChild && !takenBack}
             />
           ) : null}
           {keepsFees ? (
