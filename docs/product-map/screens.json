@@ -11236,7 +11236,7 @@
     "Heading 'House points', the way back to Clubs, houses and teams, and a line saying who sees what: the admin and the principal every house, whoever is in charge of a house and its families that house's total alone",
     "'Points in 2026-27': a card for each house that runs, by name and never by rank, with a spot in its colour and its total, 0 before it has any",
     "'Add points': a box for each house ('Fill in only the houses that earned some. To take points off, write a minus first, like -5.'), 'What for' (optional) and 'Day' (today unless changed; an earlier day of this session may be chosen)",
-    "'Points given': every entry of this session, the newest first, with its day, house, '+20' or '\u22125' and what it was for (on a line of its own where the list is narrow), and 'Take back'; one taken back is struck through with 'Taken back on 22 December 2026', and a house closed since says '(closed)'. The newest 100, with 'Show all' when there are more. 'No points yet this year.' before the first",
+    "'Points given': every entry of this session, the newest first, with its day, house, '+20' or '\u22125' and what it was for (on a line of its own where the list is narrow), and 'Take back'; one taken back is struck through, with 'Taken back on 22 December 2026' on a line under it, and a house closed since says '(closed)'. The newest 100, with 'Show all' when there are more. 'No points yet this year.' before the first",
     "Confirmations ('Saved: Nilgiri \u22125 and Udaigiri +20.', 'Udaigiri +100 taken back.') and refusals in plain words, such as 'A whole number up to 1000, or a minus for points off.' under the box, 'Write the points of at least one house.' or 'Choose a day of this session, up to today.' A save changed after an answer that was lost: 'Your last save was kept, as Points given shows, so its boxes are empty again. This one was not kept. Save again with what is still missing.', and if its points were taken back since, 'Your last save was kept and then taken back, as Points given shows. This one was not kept. Save again to give these points.'",
     "Before there is anything to give: 'Your school has no houses yet.' or 'Your school has no session running yet.', each with a link to the page that adds it; '2027-28 begins on 1 April 2027. You can add points from that day.' until the session begins",
     "While it loads: 'One moment\u2026'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
@@ -11246,13 +11246,13 @@
      "label": "Save",
      "does": "Gives every house its points of one event, or takes some off, all of them or none",
      "calls": "app/actions/setup-clubs.giveHousePoints",
-     "at": "app/[school]/admin/clubs/points/PointsManager.tsx:150"
+     "at": "app/[school]/admin/clubs/points/PointsManager.tsx:151"
     },
     {
      "label": "Take back, then Take back",
      "does": "After asking, 'Take back Udaigiri +100? It no longer counts. It stays in this list, marked as taken back.', stops an entry written by mistake from counting",
      "calls": "app/actions/setup-clubs.takeBackHousePoints",
-     "at": "app/[school]/admin/clubs/points/PointsManager.tsx:281"
+     "at": "app/[school]/admin/clubs/points/PointsManager.tsx:283"
     }
    ],
    "leadsTo": [
@@ -11368,7 +11368,7 @@
      "label": "Show all",
      "to": "/[school]/admin/clubs/points",
      "when": "the session has more than 100 entries",
-     "at": "app/[school]/admin/clubs/points/PointsManager.tsx:103"
+     "at": "app/[school]/admin/clubs/points/PointsManager.tsx:104"
     },
     {
      "label": "\u2190 Clubs, houses and teams",
