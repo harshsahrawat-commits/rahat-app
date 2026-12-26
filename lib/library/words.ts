@@ -115,6 +115,7 @@ lateBooks: (now: number, before: number) =>
   unlisted: "No longer on the school's lists",
   notHere: "Not at the school today, so no book can be given.",
   full: "This person has as many books as the library allows. One has to come back first.",
+  noneAllowed: "The library's rules give this person no books.",
 
   return: "Return",
   renew: "Renew",
@@ -138,6 +139,7 @@ lateBooks: (now: number, before: number) =>
   on: "Given on",
   give: "Give",
   which: "The library has this title. Which copy is it?",
+  whichMore: (shown: number) => `Only ${shown} copies are shown. If yours is not here, type its number above.`,
   newCopy: "New copy",
   newCopyNote: "None of these: another copy of it",
   giveCopy: (number: string | null, title: string) => (number ? `Give copy ${number} of ${title}` : `Give the copy of ${title} that has no number`),

@@ -20,6 +20,7 @@ import { readChildrenByIds, searchChildren } from "@/app/[school]/students/read"
 import type { Place } from "@/app/[school]/students/place";
 import { everyRow } from "@/lib/fees/reads";
 import type { LateFee } from "@/lib/library/late-fee";
+import { canBeGiven } from "@/lib/library/may-give";
 import { keyOf, type Rule, type RuleKey } from "@/lib/library/rules";
 import { libraryWords } from "@/lib/library/words-kept";
 import { sectionLabel } from "@/lib/school/labels";
@@ -110,10 +111,14 @@ export async function readCopy(actor: Reader, id: string): Promise<Copy | null> 
   return row ? copyOf(row) : null;
 }
 
-/** The copies of a title a person may be given now, under any author: for the question which copy is being given. */
-export async function copiesToGive(actor: Reader, title: string): Promise<Copy[]> {
+/**
+ * The copies of a title a person may be given now, under any author: for the
+ * question which copy is being given. Those with no number come first, because
+ * any other can be named by its number when there are more than are shown.
+ */
+export async function copiesToGive(actor: Reader, title: string): Promise<FoundCopies> {
   const words = libraryWords(title);
-  if (!words) return [];
+  if (!words) return { copies: [], more: false };
   const rows =
     readData(
       await actor.supabase
@@ -126,12 +131,16 @@ export async function copiesToGive(actor: Reader, title: string): Promise<Copy[]
         .is("library_loans.ended_on", null)
         .is("library_loans", null)
         .ilike("library_books.title", literally(words))
-        .order("accession_no")
+        .order("accession_no", { nullsFirst: true })
         .limit(COPIES_SHOWN + 1),
     ) ?? [];
   // ilike's star also means any letters: only the title itself counts.
   const same = words.toLocaleLowerCase("en");
-  return rows.filter((r) => r.library_loans.length === 0 && r.library_books.title.toLocaleLowerCase("en") === same).map(copyOf);
+  const copies = rows
+    .map((r) => ({ ...copyOf(r), isOut: r.library_loans.length > 0 }))
+    .filter((c) => canBeGiven(c) && c.title.toLocaleLowerCase("en") === same)
+    .map(({ isOut: _, ...c }) => c);
+  return { copies: copies.slice(0, COPIES_SHOWN), more: rows.length > COPIES_SHOWN };
 }
 
 /**

@@ -289,12 +289,15 @@
     "20261223170000_a_character_certificate_is_given_apart_from_the_transfer_package.sql": "sha256:fa7dfcdc48f558a44b98a877ec6f3f214c183114acf0c495cce44a2eefc2ce5c",
     "20261223180000_each_kind_of_staff_can_have_its_own_notice_days.sql": "sha256:ff24c601b0510d5741286eac91678a6aca97346331bc581caa72fb97269caecd",
     "20261223190000_the_leaving_list_names_the_club_she_is_in_charge_of.sql": "sha256:e9bde8cad12eb8e841605d73867adccba2f2d6924fdb8ae63d44dd5f281fe339",
+    "20261223200000_the_medical_room_writes_each_visit.sql": "sha256:c0a34ba1c01499e36b7738d9441bb34bec8b6efc3619de86ecd7571ada441999",
     "20261223210000_library_books_and_who_has_them.sql": "sha256:100a0f3de23ff99afeb2fdfb90a6df0072c431fd8857ea1d52a01a80d252cce1",
-    "20261224220000_library_late_fees.sql": "sha256:7e9842b3c365188b4f8b6308bd937094de2dbf5027d707f67c4e0ac717cc6463",
+    "20261224220000_library_late_fees.sql": "sha256:8c8878a351eb15d99382bae9335fc9835de5098c99847c94ca1ede48f1f2bfdd",
+    "20261226000000_a_familys_late_question_skips_the_childs_own_parent.sql": "sha256:fd8e21d5b80fab9e8d83a190792197616d2ae88b79f577112ef31650b472f52d",
     "20261226080000_a_save_from_an_older_tab_gets_its_answer.sql": "sha256:ad19dde3803a8a5452c452f5f6ceab5b36402508259fc9691d4f0e81681c26f4",
     "20261226100000_a_leave_approver_counts_every_class_handed_over.sql": "sha256:688d3d5beb1f970c019730375e1daf5a90c1ee46ec3871469b48b32c069a7af8",
     "20261226110000_own_familys_certificate_request_left_to_others.sql": "sha256:bb3b2262e8e688c1d90168753ed4e75b7b78d77066538da95e9f0af264bcea7e",
     "20261226120000_everyone_in_the_office_admits_children.sql": "sha256:e44fb3817a9bfa8fbae660628bf73f3e3992c4a3768b213c9e5e89f81bd9af52",
+    "20261226150000_a_bus_keeps_a_persons_two_stays_apart.sql": "sha256:84e398e0df03674bab6ac2843f865994def845453d9d1d82f71fb4c3164401a3",
     "20261226180000_library_in_the_menu_and_its_department.sql": "sha256:21af3acc86bb9060dfd2ba85a11a4ae7ac8c94322f1c3e5cd76109fa885580b9"
   }
 }

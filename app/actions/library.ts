@@ -117,7 +117,7 @@ export async function giveBook(slug: string, form: FormData): Promise<string> {
       copy = numbered.id;
     } else if (!title) {
       return no("nothing_typed");
-    } else if (!number && !fresh && sameTitleAsked(await copiesToGive(actor, title), author).length > 0) {
+    } else if (!number && !fresh && sameTitleAsked((await copiesToGive(actor, title)).copies, author).length > 0) {
       return no("which");
     }
 
@@ -157,11 +157,29 @@ export async function returnBook(slug: string, form: FormData): Promise<string> 
   });
 }
 
-/** Marks a copy lost, which ends the loan it is on, or found, back on the shelf. */
+/**
+ * Marks a copy lost, which ends the loan it is on, or found, back on the shelf.
+ * Lost names the loan it was pressed for: a page left open while the copy came
+ * back and went to someone else would otherwise end that person's loan.
+ */
 async function standing(slug: string, form: FormData, to: "lost" | "shelf"): Promise<string> {
   return saved(slug, form, async (actor) => {
     const copy = await copyHere(actor, text(form, "copy"));
     if (!copy.ok) return copy;
+    if (to === "lost") {
+      const loan = text(form, "loan").toLowerCase();
+      if (!isUuid(loan)) return { ok: false, error: "try_again" };
+      const { data, error } = await actor.supabase
+        .from("library_loans")
+        .select("id")
+        .eq("id", loan)
+        .eq("copy_id", copy.id)
+        .eq("school_id", actor.schoolId)
+        .is("ended_on", null)
+        .maybeSingle();
+      if (error) return refused(error, "reading a copy's loan");
+      if (!data) return { ok: false, error: "ended" };
+    }
     const { error } = await actor.supabase.rpc("library_mark_copy", { p_copy: copy.id, p_standing: to });
     return error ? refused(error, "marking a copy") : { ok: true, done: to === "lost" ? "lost" : "found", at: { copy: copy.id } };
   });

@@ -2,7 +2,7 @@
 purpose: The Library as built, part by part. The school's books and copies, the school's own loan rules, who has which book until when, who sees it, the owner's decision, and what is not built yet
 read_when: Changing library_books, library_copies, library_rules or library_loans, giving, renewing or taking back a book, the library module, the tick library.manage, or what a last day does to a library book
 kind: living
-verified: 2026-12-26 at d43897e7
+verified: 2026-12-26 at 8659dfc4
 ---
 # The Library
 
@@ -82,10 +82,13 @@ This part keeps the days a book was late; what they cost is part 3. Rahat counts
 
 The page is only for whoever keeps the library (`libraryForPage()`,
 `lib/library/reads.ts`). Due days and late days come from `library_out()` and
-are never worked out on the page; it only proposes a return date. Each save (`app/actions/library.ts`) checks
+are never worked out on the page; it only proposes a return date. Whether a
+person may have another book and which copies are offered (`lib/library/may-give.ts`)
+are tested beside `library_issue()` on a real database. Each save (`app/actions/library.ts`) checks
 that the copy or loan is this school's, calls the function in the table above,
 and comes back with what happened or the refusal in words
-(`lib/library/words.ts`).
+(`lib/library/words.ts`). Mark lost also names the loan it was pressed for, so a page
+left open never ends the loan of whoever has the copy now.
 
 ## Part 3: the late fee (20261224220000)
 
@@ -97,11 +100,13 @@ none, and staff owe none.
 |---|---|
 | `library_late_fee_rules` | A school's own late fee: `charged` (`none`, `day`, `book`), `amount`, `most`. |
 | `library_loans.late_fee_charged`, `late_fee_amount`, `late_fee_most` | The terms a child's book was given on, because the family was told them: a later change is for books given after it. `late_from`: the day the loan was typed into Rahat, when the book was late already; the days before it are free. |
+| `library_loans.told_due`, `told_before` | The return date the family was told when the book was given or last renewed, and beside each renewal the one told before it. |
 | `library_late_fees` | What a late book cost, made when it comes back or is lost: the days, the amount, whether it was waived (who, when, why), and what the Library itself took of it (`taken`). |
 
-Every calendar day after the return date the family was told counts: a last day
-typed afterwards adds none, and with no most of its own a book never costs above
-₹1,00,000. A late fee joins the child's fees as Rahat's own
+Every calendar day after the return date the family was told counts
+(`library_days_charged()`): a last day typed or a holiday opened afterwards adds
+none, a day the school closes afterwards moves the first charged day on, and with
+no most of its own a book never costs above ₹1,00,000. A late fee joins the child's fees as Rahat's own
 head, "Library late fee", in the month the book came back, when the session has
 a fee plan and the school uses Fees (never counted on the fee certificate for
 income tax, and Accounts has nothing to mark): the family pays it there with the rest,
