@@ -115,8 +115,38 @@ describe("GET /api/parent/calendar", () => {
     });
   });
 
+  it("names each child's time on a parent-teacher meeting day from the school's times and the child's roll number, read through the gated function", async () => {
+    const PTM = "cccccccc-0000-4000-8000-000000000003";
+    const meeting = row({ kind: "ptm", name: "Parent-teacher meeting", starts_on: "2026-11-14", ends_on: "2026-11-14", day_id: PTM, whole_school: true, created_at: "2026-10-01T00:00:00Z" });
+    const times = { from: "09:00", per_slot: 15, minutes: 60 };
+    const supabase = signedIn({
+      ...family,
+      "rpc.parent_child_calendar": byChild({ [RIYA]: [row({}), meeting], [ARJUN]: [row({}), meeting] }),
+      "rpc.parent_child_ptm_times": byChild({
+        [ARJUN]: [{ place_from: "2026-04-01", place_to: null, session_starts: "2026-04-01", roll_no: "16", ptm_times: times }],
+        [RIYA]: [{ place_from: "2026-04-01", place_to: null, session_starts: "2026-04-01", roll_no: "12A", ptm_times: times }],
+      }),
+    });
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("rpc.parent_child_ptm_times").map((c) => c.args[0])).toEqual([{ stu: ARJUN }, { stu: RIYA }]);
+    expect(body.days).toEqual([
+      {
+        id: PTM,
+        kind: "ptm",
+        name: "Parent-teacher meeting",
+        startsOn: "2026-11-14",
+        endsOn: "2026-11-14",
+        studentIds: [ARJUN, RIYA],
+        ptmTimes: [
+          { studentId: ARJUN, slot: { from: "10:00", to: "11:00", firstRoll: 16, lastRoll: 30 } },
+          { studentId: RIYA, slot: null },
+        ],
+      },
+    ]);
+  });
+
   it("is a 502, never an empty calendar, when any read fails", async () => {
-    for (const broken of ["rpc.parent_children_display", "students.select", "rpc.parent_child_calendar"]) {
+    for (const broken of ["rpc.parent_children_display", "students.select", "rpc.parent_child_calendar", "rpc.parent_child_ptm_times"]) {
       signedIn({ ...family, [broken]: { error: { message: "boom" } } });
       const res = await GET(req());
       expect(res.status, broken).toBe(502);

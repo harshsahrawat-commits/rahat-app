@@ -10,7 +10,8 @@
  * about keeps away, each with the reason (docs/children-leave.md), the
  * children, each opening their page, how far the remarks for the next
  * parent-teacher meeting have got, with the way into the Class's remarks and
- * Share (step 1's remarks flow), and the Section's results: every subject's
+ * Share (step 1's remarks flow), the homework each subject's teacher set for
+ * the Section (the owner, 22 December 2026), and the Section's results: every subject's
  * published tests, child by child (the Class teacher sees them by the 3
  * October rule; #64), and the way into the Section's report cards (the
  * documents' core, pull request 11; ./report-cards). Notices waiting on the
@@ -20,8 +21,10 @@
  * each"): every notice of this session with a deadline that reached them,
  * whoever sent it, its words, and which families haven't done it, each
  * opening a new message about the child (lib/notices/waiting-families.ts).
- * Attendance across the session and the PTM join it as their flows are
- * built (step-1 marks plan, "Later builds").
+ * When a parent-teacher meeting is coming for the Class, its day and, where
+ * the school set times by roll number, which families come in each slot
+ * (audit F-286; ./ptm.ts). Attendance across the session joins it as its
+ * flow is built (step-1 marks plan, "Later builds").
  *
  * Only someone who is a Class teacher today has it; a person with two
  * Sections picks one (?section=). The school comes from the address (#34);
@@ -40,6 +43,9 @@ import { readData } from "@/lib/supabase/read-guard";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import SectionResultsView from "../marks/SectionResultsView";
 import { readSectionResults } from "../marks/results";
+import HomeworkList from "@/components/homework/HomeworkList";
+import { HOMEWORK_COPY } from "../homework/copy";
+import { readSectionHomework } from "../homework/read";
 import { REMARKS_COPY } from "../remarks/copy";
 import { readSectionRemarkCounts, writesRemarks } from "../remarks/read";
 import { YOUR_CLASS_COPY as COPY } from "./copy";
@@ -52,6 +58,9 @@ import { familyWarnedLine, letterHref, STAFF_RULE_WORDS } from "@/lib/attendance
 import type { SectionRule } from "@/lib/attendance-rules/section";
 import { schoolCalendars } from "../calendar-reads";
 import { readSectionRules } from "./attendance-rules-read";
+import { nextMeeting } from "../classes/section-remarks";
+import { schoolWords } from "../admin/school-words";
+import { childrenOnMeeting, meetingPart, type MeetingPart } from "./ptm";
 
 export const metadata: Metadata = { title: COPY.tabTitle };
 
@@ -116,7 +125,7 @@ export default async function YourClassPage({
 
   const { supabase, schoolId } = actor;
   const today = todayInIndia();
-  const [placesRes, marksRes, results, familyNotices, leaves, ruleStandings, keeps] = await Promise.all([
+  const [placesRes, marksRes, results, homework, familyNotices, leaves, ruleStandings, keeps, calendars, words, placesAheadRes] = await Promise.all([
     supabase
       .from("enrollments")
       .select("student_id, roll_no, students(full_name)")
@@ -126,6 +135,7 @@ export default async function YourClassPage({
       .or(`valid_to.is.null,valid_to.gte.${today}`),
     supabase.from("attendance").select("student_id, status").eq("school_id", schoolId).eq("section_id", chosen.id).eq("day", today),
     readSectionResults(actor, chosen.id),
+    readSectionHomework(actor, chosen.id, today),
     // With the waiting families whose form signed on paper the Class teacher may record (should-have a80).
     readClassFamilyNoticesWithSlips(actor, chosen.id),
     // The leaves that keep a child of the person's classes away today (docs/children-leave.md).
@@ -134,6 +144,16 @@ export default async function YourClassPage({
     schoolCalendars(schoolId).then((calendars) => readSectionRules(actor, chosen.id, today, calendars)),
     // Whether the person takes this register: its Class teacher does (lib/attendance/takers.ts).
     registersIKeep(supabase),
+    // The next parent-teacher meeting and the school's times by roll number (audit F-286; ./ptm.ts).
+    schoolCalendars(schoolId),
+    schoolWords(schoolId),
+    // The Section's places from today on, so the meeting lists who is in it on its day (./ptm.ts).
+    supabase
+      .from("enrollments")
+      .select("student_id, roll_no, valid_from, valid_to, students(full_name)")
+      .eq("school_id", schoolId)
+      .eq("section_id", chosen.id)
+      .or(`valid_to.is.null,valid_to.gte.${today}`),
   ]);
   const rules = ruleStandings?.rules ?? [];
   // A child's worst band under the Class's rules, for the children's list: only close and below are shown.
@@ -157,6 +177,15 @@ export default async function YourClassPage({
   );
   const register = `/${school}/sections/${chosen.id}/attendance`;
   const away = awayToday(leaves ?? [], children, today);
+  const nextPtm = nextMeeting(calendars, chosen.classLevelId, today);
+  const placesAhead = (readData(placesAheadRes) ?? []).map((p) => ({
+    studentId: p.student_id,
+    name: p.students?.full_name ?? "",
+    rollNo: p.roll_no,
+    from: p.valid_from,
+    to: p.valid_to,
+  }));
+  const meeting = meetingPart(nextPtm, words.settings.ptmTimes, nextPtm ? childrenOnMeeting(placesAhead, nextPtm).sort(compareRoll) : []);
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
@@ -209,7 +238,15 @@ export default async function YourClassPage({
 
       {rules.length > 0 ? <AttendanceRules school={school} label={chosen.label} rules={rules} /> : null}
 
+      <section aria-label={HOMEWORK_COPY.yourClass.heading} className="mt-12">
+        <h2 className={H2}>{HOMEWORK_COPY.yourClass.heading}</h2>
+        <p className={`mt-1 text-muted text-[15px] ${PROSE}`}>{HOMEWORK_COPY.yourClass.hint}</p>
+        <HomeworkList items={homework} today={today} none={HOMEWORK_COPY.yourClass.none} wide />
+      </section>
+
       <FamilyNotices school={school} label={chosen.label} notices={familyNotices.notices} paper={familyNotices.paper} today={today} />
+
+      {meeting ? <Meeting school={school} part={meeting} /> : null}
 
       {remarks ? (
         <section aria-label={REMARKS_COPY.yourClassPart.heading} className="mt-12">
@@ -242,6 +279,49 @@ export default async function YourClassPage({
         <p className={`mt-1 text-muted text-[15px] ${PROSE}`}>{COPY.resultsHint}</p>
         {results ? <SectionResultsView school={school} results={results} /> : null}
       </section>
+    </section>
+  );
+}
+
+/**
+ * "Parent-teacher meeting": the next one for the Class, and the Section's
+ * children by the slot their families come in, those with no time apart
+ * (audit F-286; ./ptm.ts).
+ */
+function Meeting({ school, part }: { school: string; part: MeetingPart }) {
+  const names = (children: MeetingPart["noTime"]) =>
+    children.map((c, i) => (
+      <span key={c.studentId}>
+        {i > 0 ? ", " : ""}
+        <Link href={`/${school}/students/${c.studentId}`} className="text-text hover:underline underline-offset-4 decoration-muted">
+          {c.name}
+        </Link>
+      </span>
+    ));
+  return (
+    <section aria-labelledby="ptm" className="mt-12">
+      <h2 id="ptm" className={H2}>
+        {COPY.ptm}
+      </h2>
+      <p className="mt-1 text-text text-[18px]">{COPY.ptmWhen(part.when)}</p>
+      <p className={`mt-1 text-muted text-[15px] ${PROSE}`}>{part.slots ? COPY.ptmHint : COPY.ptmNoTimes}</p>
+      {part.slots && (part.slots.length > 0 || part.noTime.length > 0) ? (
+        <ul className="mt-4 grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {part.slots.map((s) => (
+            <li key={s.words} className="rounded-md border border-border bg-surface px-5 py-4">
+              <p className="text-[18px] font-semibold text-text tabular-nums">{s.words}</p>
+              <p className="mt-1 text-[16px] leading-[1.6]">{names(s.children)}</p>
+            </li>
+          ))}
+          {part.noTime.length > 0 ? (
+            <li className="rounded-md border border-border bg-surface px-5 py-4">
+              <p className="text-[18px] font-semibold text-text">{COPY.ptmNoTime}</p>
+              <p className="mt-1 text-[15px] text-muted">{COPY.ptmNoTimeHint}</p>
+              <p className="mt-1 text-[16px] leading-[1.6]">{names(part.noTime)}</p>
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
     </section>
   );
 }

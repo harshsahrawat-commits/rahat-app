@@ -16,7 +16,8 @@ import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { readClassFamilyNotices } from "../notices/read";
 
-export type ClassSection = { id: string; label: string };
+/** classLevelId: the Section's Class, for the school calendar's days that are for some Classes only. */
+export type ClassSection = { id: string; label: string; classLevelId: string };
 
 export async function readMyClassSections(actor: StaffActor): Promise<ClassSection[]> {
   const today = todayInIndia();
@@ -24,7 +25,7 @@ export async function readMyClassSections(actor: StaffActor): Promise<ClassSecti
     readData(
       await actor.supabase
         .from("responsibility_assignments")
-        .select("section_id, sections(id, name, class_levels(name, short_name, sort_order))")
+        .select("section_id, sections(id, name, class_level_id, class_levels(name, short_name, sort_order))")
         .eq("school_id", actor.schoolId)
         .eq("staff_id", actor.staffId)
         .eq("code", "class_teacher")
@@ -40,6 +41,7 @@ export async function readMyClassSections(actor: StaffActor): Promise<ClassSecti
       return [
         {
           id: s.id,
+          classLevelId: s.class_level_id,
           label: sectionLabel({ name: s.class_levels.name, shortName: s.class_levels.short_name }, s.name),
           order: s.class_levels.sort_order,
           name: s.name ?? "",
@@ -47,7 +49,7 @@ export async function readMyClassSections(actor: StaffActor): Promise<ClassSecti
       ];
     })
     .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, "en", { numeric: true }))
-    .map(({ id, label }) => ({ id, label }));
+    .map(({ id, label, classLevelId }) => ({ id, label, classLevelId }));
 }
 
 /**

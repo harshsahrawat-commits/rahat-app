@@ -52,9 +52,10 @@ dbDescribe("school:create", () => {
     expect(school.rows).toEqual([{ id: out.schoolId, name: "Mini School", board: "CBSE" }]);
 
     // The defaults every new school starts with, from the school's own triggers.
+    // Driver and Marshal are kinds of their own since 20261223130000 (Harsh, 22 December 2026).
     const kinds = await db.query("select built_in_key from public.staff_kinds where school_id = $1 order by 1", [out.schoolId]);
     expect(kinds.rows.map((r) => r.built_in_key)).toEqual([
-      "accounts", "admin", "counselor", "library_lab", "medical", "office", "principal", "support", "teacher", "transport",
+      "accounts", "admin", "counselor", "driver", "library_lab", "marshal", "medical", "office", "principal", "support", "teacher", "transport",
     ]);
     const posts = await db.query("select count(*)::int as n from public.staff_designations where school_id = $1", [out.schoolId]);
     expect(posts.rows[0].n).toBeGreaterThan(30);
@@ -940,6 +941,23 @@ dbDescribe("school:import", () => {
       const school = (await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", `admin@${slug}.test`]))).schoolId;
       for (const upTo of days) expect((await importPackage(db, dir, { upTo })).problems).toEqual([]);
       expect(await subjectLines(school, "Reyansh Mini", "EVS")).toEqual(reyansh);
+    }
+  }, testLimit(20000));
+
+  it("a driver and a bus attendant whom an older package calls support come in as Driver and Marshal", async () => {
+    for (const [title, kind] of [["Driver", "driver"], ["Bus Attendant", "marshal"]]) {
+      const slug = `older-package-${kind}`;
+      const { dir, edit } = copyOfMini(slug);
+      edit("staff", (r) => (r.id === "st-gar" ? { ...r, designation: title } : r));
+      await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", `admin@${slug}.test`]));
+      expect((await importPackage(db, dir, { upTo: UP_TO })).problems).toEqual([]);
+      const { rows } = await db.query(
+        `select k.built_in_key as kind, d.name as title from public.staff st join public.schools s on s.id = st.school_id
+           join public.staff_kinds k on k.id = st.kind_id join public.staff_designations d on d.id = st.designation_id
+          where s.slug = $1 and st.full_name = 'Bhola Ram Mini'`,
+        [slug],
+      );
+      expect(rows).toEqual([{ kind, title }]);
     }
   }, testLimit(20000));
 

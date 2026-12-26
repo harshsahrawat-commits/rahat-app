@@ -19,7 +19,7 @@ vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin })
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
-import { removePassMark, saveClassWord, saveCoverRules, saveLateWorkStepDays, saveLongLeavePlanDays, saveNoticePeriod, saveEarlyCollection, saveParentsMayMessage, savePassMark, saveSchoolDetails, saveSectionWord, saveStandingAnswerHours } from "./setup-settings";
+import { removePassMark, saveClassWord, saveCoverRules, saveEarlyCollection, saveLateWorkStepDays, saveLongLeavePlanDays, saveNoticePeriod, saveParentsMayMessage, savePassMark, savePtmTimes, saveSchoolDetails, saveSectionWord, saveStandingAnswerHours } from "./setup-settings";
 
 const SCHOOL = "school-1";
 const STAFF = "staff-admin";
@@ -945,5 +945,55 @@ describe("saveLongLeavePlanDays: Mrs Rao (admin) sets how long a leave needs a p
     setup();
     mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
     expect(await saveLongLeavePlanDays("sunrise", "10")).toEqual({ ok: false, error: NOT_ADMIN });
+  });
+});
+
+describe("Parent-teacher meeting times: Mrs Rao (admin) sets 9 am, 15 roll numbers a slot, 60 minutes each (audit F-286)", () => {
+  it("checks each box before asking the database anything, in its own words", async () => {
+    setup();
+    const cases: [{ from: string; perSlot: string; minutes: string }, string, string][] = [
+      [{ from: "", perSlot: "15", minutes: "60" }, "Write when the first slot starts.", "from"],
+      [{ from: "9 am", perSlot: "15", minutes: "60" }, "Write the time as hours and minutes, such as 09:00.", "from"],
+      [{ from: "09:00", perSlot: "", minutes: "60" }, "Write how many roll numbers each slot holds.", "perSlot"],
+      [{ from: "09:00", perSlot: "fifteen", minutes: "60" }, "Write a whole number, such as 15.", "perSlot"],
+      [{ from: "09:00", perSlot: "101", minutes: "60" }, "A slot holds from 1 to 100 roll numbers.", "perSlot"],
+      [{ from: "09:00", perSlot: "15", minutes: "" }, "Write how many minutes each slot lasts.", "minutes"],
+      [{ from: "09:00", perSlot: "15", minutes: "4" }, "A slot lasts from 5 to 240 minutes.", "minutes"],
+      [{ from: "09:00", perSlot: "15", minutes: "1.5" }, "Write a whole number, such as 15.", "minutes"],
+    ];
+    for (const [input, error, field] of cases) {
+      expect(await savePtmTimes("sunrise", input)).toEqual({ ok: false, error, field });
+    }
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("saves the three numbers as one row and records them", async () => {
+    const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-8" }] } });
+    expect(await savePtmTimes("sunrise", { from: "09:00", perSlot: " 15 ", minutes: "60" })).toEqual({ ok: true });
+    expect(supabase.callsFor("school_settings").find((c) => c.method === "upsert")?.args[0]).toEqual({
+      school_id: SCHOOL,
+      key: "ptm_times",
+      value: { from: "09:00", per_slot: 15, minutes: 60 },
+    });
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({
+      action: "school_setting.updated",
+      payload: { key: "ptm_times", value: { from: "09:00", per_slot: 15, minutes: 60 } },
+    });
+  });
+
+  it("all three boxes empty removes the row, so families are given no time", async () => {
+    const supabase = setup({ "school_settings.delete": { data: [{ id: "set-8" }] } });
+    expect(await savePtmTimes("sunrise", { from: "", perSlot: "", minutes: "" })).toEqual({ ok: true });
+    expect(supabase.callsFor("school_settings").filter((c) => c.method === "eq").map((c) => c.args)).toEqual([
+      ["school_id", SCHOOL],
+      ["key", "ptm_times"],
+    ]);
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "school_setting.removed", payload: { key: "ptm_times", value: null } });
+  });
+
+  it("only the admin may change it", async () => {
+    setup();
+    mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
+    expect(await savePtmTimes("sunrise", { from: "09:00", perSlot: "15", minutes: "60" })).toEqual({ ok: false, error: NOT_ADMIN });
   });
 });
