@@ -316,6 +316,7 @@
     "20261225070000_families_give_gender_and_category.sql": "sha256:98418dcc63f7e9a86ab764417a9dde5842e9f6ea649d20d990f9ee53f8b0650a",
     "20261225100000_a_salary_question_moves_when_salary_work_is_taken_away.sql": "sha256:6803b55bc8bc85b28b347105090895bd9acdebe8b2b74451491b46dd7860fcfd",
     "20261225110000_families_see_earlier_years_fees.sql": "sha256:229d83a3f2cdacd1f6591e03d975cc5c43377e213cc957532c3c412f4171b5f8",
+    "20261225120000_last_years_report_cards_stay_open.sql": "sha256:c6fac5fda4ee3b03314553acd89a9de72f386fc4f086214454c7861f7b5a1a6b",
     "20261225130000_an_ability_taken_away_is_gone_for_a_teaching_group.sql": "sha256:434ba3decb191976d079cf63b930ec29869fdce4351e8a962fec889c0501aad1",
     "20261225160000_leave_years_follow_each_schools_own_session_dates.sql": "sha256:9aee40153ee4aa3b6307e5b003e33203488e1dcf958a4a946efe3ffa4f0ddfc2",
     "20261225190000_taken_away_stays_after_a_child_leaves.sql": "sha256:b7e98eb0a9f93770ff5db5e67c4d94d46a35b361283024b5b8672638d1268867",
