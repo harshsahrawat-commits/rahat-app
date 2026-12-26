@@ -25,7 +25,7 @@ export type FamilyVisit = {
   reason: string | null;
   details: string | null;
   given: string | null;
-  /** Empty while the child is still in the medical room. */
+  /** Empty until the nurse writes how the visit ended. */
   outcome: string | null;
   leftAt: string | null;
   writtenBy: string;
@@ -50,11 +50,19 @@ export function toFamilyVisits(rows: readonly VisitRpcRow[]): FamilyVisit[] {
 }
 
 /**
- * How the visit ended, for the family: "Sent home, 11:40 am", or "Still in the
- * medical room" today. Of an earlier visit nobody finished, nothing: that the
+ * What a family reads while nobody has written how today's visit ended. Never
+ * "Still in the medical room", which the nurse's own page says: when she
+ * forgets to finish a visit, a mother would read that in the evening with the
+ * child at home beside her, or while she waits for him.
+ */
+export const NOT_ENDED = "Not yet marked as back in class or sent home";
+
+/**
+ * How the visit ended, for the family: "Sent home, 11:40 am", or today that it
+ * is not written yet. Of an earlier visit nobody finished, nothing: that the
  * nurse did not write its end is the school's own matter.
  */
 export function familyEnding(v: FamilyVisit, today: string): string | null {
-  if (!v.outcome && dayInIndia(v.cameAt) !== today) return null;
+  if (!v.outcome) return dayInIndia(v.cameAt) === today ? NOT_ENDED : null;
   return endingLine({ outcome: v.outcome, left_at: v.leftAt, came_at: v.cameAt }, today);
 }

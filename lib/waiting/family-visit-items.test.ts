@@ -24,16 +24,16 @@ describe("Aarav's mother reads his visits to the medical room under For your inf
         what: "Aarav Test went to the medical room",
         detail: "Headache · Given: Water and rest · Came 10:40 am · Back to class, 10:55 am",
         arrivedAt: "2026-12-22T05:25:00Z",
-        href: "/parent/children/a1#medical-room",
+        href: "/parent/children/a1?visit=v1#medical-room",
         action: "Open visit",
       },
     ]);
   });
 
-  it("a fever says he is still in the medical room, then that he was sent home at 11:40, as a new line even if she cleared the first", () => {
+  it("a fever says how it ended is not written yet, never that he is still there, then that he was sent home at 11:40, as a new line even if she cleared the first", () => {
     const here = { ...headache, reason: "fever", details: "101 F", given: null, outcome: null, leftAt: null };
     const home = { ...here, outcome: "sent_home", leftAt: "2026-12-22T06:10:00Z", given: "Water\nParacetamol, 5 ml" };
-    expect(lines(here)[0]).toMatchObject({ detail: "Fever: 101 F · Came 10:40 am · Still in the medical room", arrivedAt: here.cameAt });
+    expect(lines(here)[0]).toMatchObject({ detail: "Fever: 101 F · Came 10:40 am · Not yet marked as back in class or sent home", arrivedAt: here.cameAt });
     expect(lines(home)[0]).toMatchObject({
       what: "Aarav Test was sent home from the medical room",
       detail: "Fever: 101 F · Given: Water, Paracetamol, 5 ml · Came 10:40 am · Sent home, 11:40 am",

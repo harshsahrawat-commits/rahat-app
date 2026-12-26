@@ -38,8 +38,14 @@ const COPY = FAMILY_VISIT_COPY;
 
 const stateOf = (v: FamilyVisit) => (v.inErrorAt ? "wrong" : (v.outcome ?? "here"));
 
+/** How the key of every line about a visit begins. */
+export const FAMILY_VISIT_KEY = "family-medical-visit:";
+
 /** The key a visit keeps in cleared_items: one for each thing that happens to it. */
-export const familyVisitKey = (v: FamilyVisit) => `family-medical-visit:${v.id}:${stateOf(v)}`;
+export const familyVisitKey = (v: FamilyVisit) => `${FAMILY_VISIT_KEY}${v.id}:${stateOf(v)}`;
+
+/** The visit a line opens the child's page at (app/parent/MedicalRoomSection.tsx), which folds the older ones away. */
+export const ASKED_VISIT = "visit";
 
 /** One line of what the nurse typed: its lines joined, and cut, since the child's page has it whole. */
 const inOneLine = (words: string) => {
@@ -47,7 +53,11 @@ const inOneLine = (words: string) => {
   return line.length > 120 ? `${line.slice(0, 119).trimEnd()}…` : line;
 };
 
-/** When the news of a visit reached the family: a mistake may be found weeks after the visit, and is told from that day. */
+/**
+ * When the news of a visit reached the family: a mistake may be found weeks
+ * after the visit, and is told from that day. A visit finished on a later day
+ * has no time he left, so its news stands at the time he came.
+ */
 const newsAt = (v: FamilyVisit) => v.inErrorAt ?? v.leftAt ?? v.cameAt;
 
 /** A parent's lines about one child's visits, each for 30 days from its news, from family_medical_visits(). */
@@ -70,7 +80,7 @@ export function familyVisitItems(child: { id: string; fullName: string }, visits
         what: what(child.fullName),
         detail: detail.filter(Boolean).join(" · "),
         arrivedAt: newsAt(v),
-        href: `/parent/children/${encodeURIComponent(child.id)}#medical-room`,
+        href: `/parent/children/${encodeURIComponent(child.id)}?${ASKED_VISIT}=${encodeURIComponent(v.id)}#medical-room`,
         action: COPY.action,
       };
     });

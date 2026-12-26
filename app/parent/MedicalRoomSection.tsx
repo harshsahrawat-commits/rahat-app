@@ -1,15 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { TextButton } from "@/app/[school]/admin/ui/buttons";
 import { reasonLine } from "@/lib/medical-room/visits";
 import { familyEnding, type FamilyVisit } from "@/lib/parent/medical-visits";
 import { todayInIndia } from "@/lib/attendance/register";
 import { markTime } from "@/lib/waiting/child-attendance";
+import { ASKED_VISIT, FAMILY_VISIT_KEY } from "@/lib/waiting/family-visit-items";
 import { PROSE } from "@/lib/page-frame";
 import { fetchMedicalVisits } from "./parent-api";
-import type { Loaded } from "./parent-view";
+import { useParentLists } from "./ParentLists";
 import { dayInIndia } from "./results-view";
+import { useReadAgain } from "./use-read-again";
 import { PARENT_COPY } from "./copy";
 
 const COPY = PARENT_COPY.medicalRoom;
@@ -23,24 +26,30 @@ const SHOWN = 5;
  * only when the child was sent home, and says to ask the school; a wrong entry
  * says it was one. Both are decided by the database (family_medical_visits(),
  * 20261223200000); this component fetches and draws.
+ *
+ * "Open visit" on a line of "For your information" names its visit in the
+ * address, and that one shows also when five newer ones would fold it away: a
+ * child who takes a medicine at school each day has five in a week. When a
+ * line brings news, the visits are read again, so the two never disagree.
  */
 export default function MedicalRoomSection({ studentId }: { studentId: string }) {
-  const [result, setResult] = useState<Loaded<FamilyVisit[]> | null>(null);
+  const read = useCallback(() => fetchMedicalVisits(studentId), [studentId]);
+  const [result, readAgain] = useReadAgain<FamilyVisit[]>(read);
   const [all, setAll] = useState(false);
+  useEffect(() => setAll(false), [studentId]);
 
+  const { lists } = useParentLists();
+  const news = (lists?.ok ? lists.value.information : [])
+    .filter((i) => i.studentId === studentId && i.key.startsWith(FAMILY_VISIT_KEY))
+    .map((i) => i.key)
+    .join(" ");
   useEffect(() => {
-    let live = true;
-    setResult(null);
-    setAll(false);
-    void fetchMedicalVisits(studentId).then((next) => {
-      if (live) setResult(next);
-    });
-    return () => {
-      live = false;
-    };
-  }, [studentId]);
+    if (news) void readAgain();
+  }, [news, readAgain]);
 
+  const asked = useSearchParams().get(ASKED_VISIT);
   const visits = result?.ok ? result.value : [];
+  const shown = all ? visits : visits.filter((v, i) => i < SHOWN || v.id === asked);
   return (
     // "medical-room" is where an item about a visit opens.
     <section id="medical-room" aria-labelledby="medical-room-heading" className="scroll-mt-6">
@@ -59,7 +68,7 @@ export default function MedicalRoomSection({ studentId }: { studentId: string })
       ) : (
         <>
           <ul className="mt-5 divide-y divide-border border-y border-border">
-            {(all ? visits : visits.slice(0, SHOWN)).map((v) => (
+            {shown.map((v) => (
               <li key={v.id} className="py-4 text-[18px] leading-[1.6]">
                 <p className="text-muted text-[15px]">{COPY.when(dayInIndia(v.cameAt), markTime(v.cameAt) ?? "")}</p>
                 {v.inErrorAt ? (
@@ -75,7 +84,7 @@ export default function MedicalRoomSection({ studentId }: { studentId: string })
               </li>
             ))}
           </ul>
-          {!all && visits.length > SHOWN ? (
+          {shown.length < visits.length ? (
             <TextButton type="button" onClick={() => setAll(true)} className="mt-3">
               {COPY.all}
             </TextButton>

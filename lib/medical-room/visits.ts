@@ -95,7 +95,7 @@ export function daysAround(day: string, today: string): { before: string; after:
   return { before: addDays(day, -1), after: day < today ? addDays(day, 1) : null };
 }
 
-/** How many came and how they stand, wrong entries left out: "6 visits, 1 still in the medical room, 2 sent home". */
+/** How many came and how they stand, wrong entries left out: "6 visits, 1 not finished, 2 sent home". */
 export function dayCount(visits: readonly { outcome: string | null; in_error_at: string | null }[]): string {
   const real = visits.filter((v) => !v.in_error_at);
   if (real.length === 0) return "No visits";

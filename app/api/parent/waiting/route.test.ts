@@ -552,7 +552,7 @@ describe("GET /api/parent/waiting", () => {
     const body = await (await GET(req())).json();
     expect(supabase.callsFor("rpc.family_medical_visits").map((c) => c.args[0])).toEqual([{ p_student: ARJUN }, { p_student: RIYA }]);
     expect(body.information).toEqual([
-      expect.objectContaining({ key, what: "Riya Sharma went to the medical room", studentId: RIYA, schoolId: SCHOOL_A, href: `/parent/children/${RIYA}#medical-room` }),
+      expect.objectContaining({ key, what: "Riya Sharma went to the medical room", studentId: RIYA, schoolId: SCHOOL_A, href: `/parent/children/${RIYA}?visit=${visit.id}#medical-room` }),
     ]);
     signedIn({ ...answers, "cleared_items.select": { data: [{ item_key: key }] } });
     expect((await (await GET(req())).json()).information).toEqual([]);
