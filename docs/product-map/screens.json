@@ -18334,6 +18334,12 @@
      "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:221"
     },
     {
+     "label": "Close",
+     "to": "/[school]/next-year/[classId]",
+     "when": "While a child's marks are open beside the list",
+     "at": "app/[school]/next-year/[classId]/page.tsx:121"
+    },
+    {
      "label": "A child's average",
      "to": "/[school]/students/[studentId]",
      "when": "Once the child has published marks this year that the person sees on the child's page",
