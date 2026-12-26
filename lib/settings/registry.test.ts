@@ -11,7 +11,7 @@ import {
 } from "./registry";
 
 describe("the settings registry", () => {
-  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step, the notice period's three, a family's days after their child leaves (#1187), a long leave's plan and who may collect a child early", () => {
+  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step, the notice period's three, a family's days after their child leaves (#1187), a long leave's plan who may collect a child early and private visits to the medical room", () => {
     expect(SETTING_KEYS).toEqual([
       "term_for_class",
       "term_for_section",
@@ -29,6 +29,9 @@ describe("the settings registry", () => {
       "family_leaver_access_days",
       "long_leave_plan_days",
       "early_collection",
+      "private_visits_from_age",
+      "bus_handover_class",
+      "bus_phone",
       "progress_card_up_to",
     ]);
   });
@@ -38,7 +41,7 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, and to a progress card, once switched on, from Nursery to UKG", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, to a family told of every visit to the medical room, to a child up to Class 5 handed only to a named person off the bus, to no transport number until the school gives one, and to a progress card, once switched on, from Nursery to UKG", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
@@ -56,6 +59,9 @@ describe("the settings registry", () => {
       familyLeaverAccessDays: 90,
       longLeavePlanDays: 15,
       earlyCollection: null,
+      privateVisitsFromAge: null,
+      busHandoverClass: 5,
+      busPhone: null,
       progressCardUpTo: 0,
     });
   });
@@ -197,6 +203,31 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     expect(parseSettingInput("long_leave_plan_days", "two weeks")).toEqual({ ok: false, reason: "not_a_whole_number" });
   });
 
+  it("accepts private visits to the medical room only from a whole age of 10 to 18, and an empty box means none are private", () => {
+    for (const v of [10, 13, 18]) expect(isValidSettingValue("private_visits_from_age", v), String(v)).toBe(true);
+    for (const v of [0, 9, 19, 12.5, "13", null]) expect(isValidSettingValue("private_visits_from_age", v), String(v)).toBe(false);
+    expect(parseSettingInput("private_visits_from_age", "13")).toEqual({ ok: true, value: 13 });
+    expect(parseSettingInput("private_visits_from_age", "")).toEqual({ ok: true, value: null });
+    expect(parseSettingInput("private_visits_from_age", "9")).toEqual({ ok: false, reason: "out_of_range" });
+    expect(parseSettingInput("private_visits_from_age", "Class 8")).toEqual({ ok: false, reason: "not_a_whole_number" });
+  });
+
+  it("accepts the last Class whose children are only handed to a named person off the bus from 0 to 12, and an empty box is Rahat's Class 5 again", () => {
+    for (const v of [0, 1, 5, 12]) expect(isValidSettingValue("bus_handover_class", v), String(v)).toBe(true);
+    for (const v of [-1, 13, 5.5, "5", null]) expect(isValidSettingValue("bus_handover_class", v), String(v)).toBe(false);
+    expect(parseSettingInput("bus_handover_class", "3")).toEqual({ ok: true, value: 3 });
+    expect(parseSettingInput("bus_handover_class", "")).toEqual({ ok: true, value: null });
+    expect(parseSettingInput("bus_handover_class", "13")).toEqual({ ok: false, reason: "out_of_range" });
+  });
+
+  it("accepts the school's transport number as digits only, a mobile or a landline with its city code, and an empty box is no number again", () => {
+    for (const v of ["9811144444", "01123456789", "919811144444"]) expect(isValidSettingValue("bus_phone", v), v).toBe(true);
+    for (const v of ["98111 44444", "+919811144444", "981114444", "1234567890123456", 9811144444, null]) expect(isValidSettingValue("bus_phone", v), String(v)).toBe(false);
+    expect(parseSettingInput("bus_phone", " 9811144444 ")).toEqual({ ok: true, value: "9811144444" });
+    expect(parseSettingInput("bus_phone", "")).toEqual({ ok: true, value: null });
+    expect(parseSettingInput("bus_phone", "ask the office")).toEqual({ ok: false, reason: "not_an_option" });
+  });
+
   it("takes the progress card up to UKG, Class 1 or Class 2 only, and an empty box is UKG again (audit F-162)", () => {
     for (const v of [0, 1, 2]) expect(isValidSettingValue("progress_card_up_to", v), String(v)).toBe(true);
     for (const v of [-1, 3, 1.5, "1", null]) expect(isValidSettingValue("progress_card_up_to", v), String(v)).toBe(false);
@@ -235,6 +266,9 @@ describe("settingsFromRows", () => {
         { key: "family_leaver_access_days", value: 30 },
         { key: "long_leave_plan_days", value: 10 },
         { key: "early_collection", value: "parents_only" },
+        { key: "private_visits_from_age", value: 13 },
+        { key: "bus_handover_class", value: 2 },
+        { key: "bus_phone", value: "01123456789" },
         { key: "progress_card_up_to", value: 2 },
       ]),
     ).toEqual({
@@ -254,6 +288,9 @@ describe("settingsFromRows", () => {
       familyLeaverAccessDays: 30,
       longLeavePlanDays: 10,
       earlyCollection: "parents_only",
+      privateVisitsFromAge: 13,
+      busHandoverClass: 2,
+      busPhone: "01123456789",
       progressCardUpTo: 2,
     });
   });

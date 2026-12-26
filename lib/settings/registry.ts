@@ -59,6 +59,16 @@
  * 0 for UKG (the default, so Nursery to UKG), 1 for Class 1, 2 for Class 2.
  * With the module off it changes nothing.
  *
+ * Private visits to the medical room (migration 20261223200000, Harsh, 22
+ * December 2026): from which age a child may keep a visit between them and the
+ * medical room (10 to 18). It has no default on purpose: until the admin
+ * chooses an age, the family is told of every visit.
+ *
+ * The bus home (migration 20261224030000, the owner's plan of 22 December
+ * 2026; docs/transport.md, "The boarding record"): up to which Class a child
+ * gets off the bus only by being handed to a named person (0, only the Classes
+ * before Class 1, to 12; Class 5 by default).
+ *
  * Pure: no Supabase, no React, so the pages, the actions and the tests share it.
  */
 
@@ -90,6 +100,9 @@ export const SETTING_KEYS = [
   "family_leaver_access_days",
   "long_leave_plan_days",
   "early_collection",
+  "private_visits_from_age",
+  "bus_handover_class",
+  "bus_phone",
   "progress_card_up_to",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
@@ -136,6 +149,9 @@ export const FAMILY_LEAVER_ACCESS_DAYS_RANGE = { min: 0, max: 365 } as const;
 /** A leave of this many days or more gets a plan for her classes (audit F-278). */
 export const LONG_LEAVE_PLAN_DAYS_RANGE = { min: 2, max: 90 } as const;
 
+/** Up to this Class a child gets off the bus only by being handed to a named person. */
+export const BUS_HANDOVER_CLASS_RANGE = { min: 0, max: 12 } as const;
+
 /**
  * Who may collect a child early (audit F-012 c, F-100 c): the parents only, or
  * the parents and the people on a list that the family keeps, or that the
@@ -145,6 +161,9 @@ export const EARLY_COLLECTION = ["parents_only", "family_list", "office_list"] a
 export type EarlyCollection = (typeof EARLY_COLLECTION)[number];
 /** The highest Class on the usual list that keeps a progress card: UKG (0), Class 1 or Class 2 (audit F-162). */
 export const PROGRESS_CARD_UP_TO_RANGE = { min: 0, max: 2 } as const;
+
+/** From which age a child may keep a visit to the medical room from the family, at a school that allows it (Harsh, 22 December 2026). */
+export const PRIVATE_VISITS_FROM_AGE_RANGE = { min: 10, max: 18 } as const;
 
 /** Settings as the app uses them, defaults filled in. */
 export type SchoolSettings = {
@@ -178,6 +197,12 @@ export type SchoolSettings = {
   longLeavePlanDays: number;
   /** Null until the school names who may collect: early collection is off. */
   earlyCollection: EarlyCollection | null;
+  /** From which age a child may keep a visit to the medical room from the family; null until the admin allows it: the family is told of every visit. */
+  privateVisitsFromAge: number | null;
+  /** Up to this Class a child gets off the bus only by being handed to a named person. */
+  busHandoverClass: number;
+  /** The number a family calls about the school bus, digits only; null until the school gives one. */
+  busPhone: string | null;
   /** The highest Class on the usual list that keeps a progress card, while the module is on: 0 UKG, 1 Class 1, 2 Class 2. */
   progressCardUpTo: number;
 };
@@ -199,6 +224,9 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   familyLeaverAccessDays: 90,
   longLeavePlanDays: 15,
   earlyCollection: null,
+  privateVisitsFromAge: null,
+  busHandoverClass: 5,
+  busPhone: null,
   progressCardUpTo: 0,
 };
 
@@ -242,13 +270,15 @@ function isWholeIn(range: { min: number; max: number }, value: unknown): value i
   return typeof value === "number" && Number.isInteger(value) && value >= range.min && value <= range.max;
 }
 
-/** The plain whole-number settings (the notice period and the days after leaving, a long leave's plan, the progress card's reach), each with its range. */
+/** The plain whole-number settings (the notice period and the days after leaving, a long leave's plan, private visits, the bus home, the progress card's reach), each with its range. */
 const NOTICE_RANGES = {
   staff_notice_days: STAFF_NOTICE_DAYS_RANGE,
   family_notice_days: FAMILY_NOTICE_DAYS_RANGE,
   leaver_access_days: LEAVER_ACCESS_DAYS_RANGE,
   family_leaver_access_days: FAMILY_LEAVER_ACCESS_DAYS_RANGE,
   long_leave_plan_days: LONG_LEAVE_PLAN_DAYS_RANGE,
+  private_visits_from_age: PRIVATE_VISITS_FROM_AGE_RANGE,
+  bus_handover_class: BUS_HANDOVER_CLASS_RANGE,
   progress_card_up_to: PROGRESS_CARD_UP_TO_RANGE,
 } as const;
 type NoticeKey = keyof typeof NOTICE_RANGES;
@@ -299,10 +329,15 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
     case "leaver_access_days":
     case "family_leaver_access_days":
     case "long_leave_plan_days":
+    case "private_visits_from_age":
+    case "bus_handover_class":
     case "progress_card_up_to":
       return isWholeIn(NOTICE_RANGES[key], value);
     case "early_collection":
       return (EARLY_COLLECTION as readonly unknown[]).includes(value);
+    case "bus_phone":
+      // As staff.phone holds a number.
+      return typeof value === "string" && /^[0-9]{10,15}$/.test(value);
     default:
       return false;
   }
@@ -336,6 +371,9 @@ export function settingsFromRows(
     else if (key === "family_leaver_access_days") out.familyLeaverAccessDays = value as number;
     else if (key === "long_leave_plan_days") out.longLeavePlanDays = value as number;
     else if (key === "early_collection") out.earlyCollection = value as EarlyCollection;
+    else if (key === "private_visits_from_age") out.privateVisitsFromAge = value as number;
+    else if (key === "bus_handover_class") out.busHandoverClass = value as number;
+    else if (key === "bus_phone") out.busPhone = value as string;
     else if (key === "progress_card_up_to") out.progressCardUpTo = value as number;
   }
   return out;
@@ -368,7 +406,7 @@ export function parseSettingInput(key: SettingKey, raw: string): SettingInput {
     return { ok: true, value: n };
   }
   if (isNoticeKey(key)) {
-    // An empty box is Rahat's default (30, 30, 2, 90 or 15 days, or UKG): the row is removed.
+    // An empty box is Rahat's default (30, 30, 2, 90 or 15 days, no private visits, Class 5, or UKG): the row is removed.
     if (text === "") return { ok: true, value: null };
     if (!/^\d+$/.test(text)) return { ok: false, reason: "not_a_whole_number" };
     const n = Number(text);
@@ -382,8 +420,8 @@ export function parseSettingInput(key: SettingKey, raw: string): SettingInput {
     if (!isCoverMaxADay(n)) return { ok: false, reason: "out_of_range" };
     return { ok: true, value: n };
   }
-  if (key === "early_collection") {
-    // Nothing chosen is "not named yet": the row is removed and early collection is off.
+  if (key === "early_collection" || key === "bus_phone") {
+    // Nothing chosen is "not named yet": the row is removed, and early collection is off or no number is shown.
     if (text === "") return { ok: true, value: null };
     return isValidSettingValue(key, text) ? { ok: true, value: text } : { ok: false, reason: "not_an_option" };
   }
