@@ -3,6 +3,7 @@
 // in and the school's letterhead first when the document places none.
 
 import { describe, expect, it } from "vitest";
+import { BLANK_LINE, FILL_WORDS } from "./fill";
 import { childRule, hasLetterhead, issuedBody, ISSUE_KINDS } from "./issue";
 
 const para = (text: string) => ({ type: "paragraph", content: [{ type: "text", text }] });
@@ -63,6 +64,50 @@ describe("the page Issue prints", () => {
         { type: "text", text: ISSUE.date },
       ],
     });
+  });
+
+  // The draft's own words for the office about a child from the school's old list (#1873; the coordinator's option A,
+  // 26 December 2026): the certificate it issues carries no such line, and a Class still empty is a line to write on.
+  it("leaves off the old-list note beside the date of admission, and prints a line to write on where the Class joined is still empty", () => {
+    const italic = (text: string, more: unknown[] = []) => ({ type: "text", text, marks: [...more, { type: "italic" }] });
+    const body = {
+      type: "doc",
+      content: [
+        { type: "letterhead" },
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Date of admission: " },
+            { type: "text", text: "4 April 2019", marks: [{ type: "bold" }] },
+            italic(` ${FILL_WORDS.fromOldList}`, [{ type: "bold" }]),
+            { type: "text", text: ", Class " },
+            italic(FILL_WORDS.beforeRahat),
+            { type: "text", text: "." },
+          ],
+        },
+        // An italic date the editor joined with the note into one run of text.
+        { type: "paragraph", content: [italic(`From 4 April 2019 ${FILL_WORDS.fromOldList} to 31 March 2027`)] },
+      ],
+    };
+    const printed = issuedBody(body, ISSUE);
+    expect(printed.content[1]).toEqual({
+      type: "paragraph",
+      content: [
+        { type: "text", text: "Date of admission: " },
+        { type: "text", text: "4 April 2019", marks: [{ type: "bold" }] },
+        { type: "text", text: ", Class " },
+        { type: "text", text: BLANK_LINE },
+        { type: "text", text: "." },
+      ],
+    });
+    expect(printed.content[2]).toEqual({ type: "paragraph", content: [italic("From 4 April 2019 to 31 March 2027")] });
+    // The draft itself is left as it was.
+    expect(JSON.stringify(body)).toContain(FILL_WORDS.fromOldList);
+  });
+
+  it("keeps the same words where the school typed them in plain text, as its own", () => {
+    const body = { type: "doc", content: [{ type: "letterhead" }, para(`Note: ${FILL_WORDS.fromOldList}`)] };
+    expect(issuedBody(body, ISSUE).content).toEqual(body.content);
   });
 
   it("copes with what is not a page", () => {

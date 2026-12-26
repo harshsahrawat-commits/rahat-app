@@ -80,7 +80,7 @@ import { todayInIndia } from "../lib/attendance/register";
 import { MOVE_DAYS_AHEAD, moveDays } from "../lib/school/section-move";
 import { placesHaveHistory } from "../lib/admissions/entered-in-error";
 import { recordedLeaving, type AdmissionLeaving } from "../lib/admissions/leaving";
-import { firstAdmission, type AdmissionStart } from "../lib/admissions/first-admission";
+import { firstAdmission, joinedClassId, madeInRahat, rahatStartOf, type AdmissionStart } from "../lib/admissions/first-admission";
 import { markTemporary, weighAgainstWeek, type UploadLesson } from "../lib/timetable/upload";
 import { groupIsMine } from "../lib/timetable/holder";
 import { groupsTaughtOn, type TaughtRow } from "../lib/school/new-in-my-classes";
@@ -19562,18 +19562,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a child on the school's old list since 4 April 2019, placed in 3-A this session, has the admission's own day and Class as the date of admission, never the place's 1 April 2026 (#1873)", async () => {
+    it("a certificate's date of admission is the first admission's own day, with its Class only for one made since the school came to Rahat on 15 July 2026: Ishaan, on the old list since 4 April 2019, has none, Meera, admitted on 12 August 2026, has Class III (#1873)", async () => {
       await inTx(async (as) => {
         await as(null);
-        const child = await insId("insert into students (school_id, full_name) values ($1, 'Ishaan, on the old list') returning id", [S1]);
-        // The office admits him as the admission form says, by the function the screens use; his place starts with the session.
+        // The school came to Rahat at 10 AM on 15 July 2026, India's time.
+        await client.query("update schools set created_at = '2026-07-15T04:30:00+00:00' where id = $1", [S1]);
+        const ishaan = await insId("insert into students (school_id, full_name) values ($1, 'Ishaan, on the old list') returning id", [S1]);
+        const meera = await insId("insert into students (school_id, full_name) values ($1, 'Meera, admitted in Rahat') returning id", [S1]);
+        // The office admits each as the admission form says, by the function the screens use; Ishaan's place starts with the session.
         await as(ADM);
-        await client.query("select public.admit_student($1, null, '2019-04-04', $2, '9')", [child, s.secPriA]);
-        const place = one(await client.query<{ valid_from: string }>("select valid_from::text from enrollments where student_id = $1", [child]));
+        await client.query("select public.admit_student($1, null, '2019-04-04', $2, '9')", [ishaan, s.secPriA]);
+        await client.query("select public.admit_student($1, null, '2026-08-12', $2, '10')", [meera, s.secPriA]);
+        const place = one(await client.query<{ valid_from: string }>("select valid_from::text from enrollments where student_id = $1", [ishaan]));
         expect(place.valid_from).toBe("2026-04-01");
-        // What a certificate reads, through each reader's own sign-in (lib/documents/card-records.ts).
-        const readAs = async (who: string) => {
+        // What a certificate reads, through each reader's own sign-in (lib/documents/card-records.ts): the school's
+        // first day as the app's reads give it, the child's admissions, and the Class only for an admission Rahat saw.
+        const readAs = async (who: string, child: string) => {
           await as(who);
+          const school = (await client.query<{ created_at: string }>("select to_json(created_at) #>> '{}' as created_at from schools where id = $1", [S1])).rows[0];
+          const rahatStart = rahatStartOf(school?.created_at);
           const rows = (
             await client.query<AdmissionStart>(
               "select admitted_on::text, class_level_id, entered_in_error_at::text from student_admissions where school_id = $1 and student_id = $2",
@@ -19581,16 +19588,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             )
           ).rows;
           const first = firstAdmission(rows);
-          const level = first?.classLevelId
-            ? (await client.query<{ name: string }>("select name from class_levels where school_id = $1 and id = $2", [S1, first.classLevelId])).rows[0]
-            : undefined;
-          return { day: first?.admittedOn ?? null, klass: level?.name ?? null };
+          const id = joinedClassId(first, rahatStart);
+          const level = id ? (await client.query<{ name: string }>("select name from class_levels where school_id = $1 and id = $2", [S1, id])).rows[0] : undefined;
+          return { rahatStart, day: first?.admittedOn ?? null, inRahat: first ? madeInRahat(first, rahatStart) : null, klass: level?.name ?? null };
         };
-        // The admin, and the teacher of his Section, read 4 April 2019 and Class III.
-        expect(await readAs(ADM)).toEqual({ day: "2019-04-04", klass: "Class III" });
-        expect(await readAs(TPRI)).toEqual({ day: "2019-04-04", klass: "Class III" });
-        // A teacher who teaches no Class of his reads no admission, so no date at all, and never a guess.
-        expect(await readAs(TSEC)).toEqual({ day: null, klass: null });
+        // The admin, and the teacher of their Section, read the day the school came to Rahat, each first day, and Meera's Class III.
+        for (const who of [ADM, TPRI]) {
+          expect(await readAs(who, ishaan), who).toEqual({ rahatStart: "2026-07-15", day: "2019-04-04", inRahat: false, klass: null });
+          expect(await readAs(who, meera), who).toEqual({ rahatStart: "2026-07-15", day: "2026-08-12", inRahat: true, klass: "Class III" });
+        }
+        // A teacher who teaches no Class of theirs reads no admission, so no date at all, and never a guess.
+        expect(await readAs(TSEC, meera)).toEqual({ rahatStart: "2026-07-15", day: null, inRahat: null, klass: null });
       });
     });
 
@@ -22526,7 +22534,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     // the page (#513). Each read below is one of that file's, column for column.
     it("the admin reads every record a report card prints; the date of birth and parents' names through child_record only (#513)", async () => {
       const reads: [string, string][] = [
-        ["schools", "select name, current_session_id from schools where id = $1"],
+        // Its name and session, and when it came to Rahat, for the Class of the date of admission (#1873).
+        ["schools", "select name, current_session_id, created_at from schools where id = $1"],
         ["session_terms", "select id, name, starts_on, ends_on, session_id from session_terms where school_id = $1"],
         ["academic_sessions", "select name from academic_sessions where school_id = $1"],
         ["students", "select full_name, admission_no from students where school_id = $1 and id = $2"],

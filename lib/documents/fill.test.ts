@@ -253,6 +253,66 @@ describe("the number and date of issue, in a Workspace document", () => {
   });
 });
 
+/**
+ * A certificate's date of admission for a child from the school's old list
+ * (#1873; the coordinator's option A, 26 December 2026): the draft says,
+ * beside the day, that it comes from that list and should be checked against
+ * the school's admission register before issuing, and says in the Class's
+ * empty place why it is empty. A report card issued from its Section's cards
+ * prints neither, as the issued certificate does not (issue.test.ts).
+ */
+describe("words for whoever prepares a certificate, on its draft only (#1873)", () => {
+  const chip = (key: string, marks?: unknown[]) => ({ type: "field", attrs: { key, label: key }, ...(marks ? { marks } : {}) });
+  const page = {
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text: "Date of admission: " }, chip("child.joined", [{ type: "bold" }]), { type: "text", text: ", Class " }, chip("child.joined_class")] }],
+  };
+  const ISHAAN: CardRecords = {
+    values: { "child.joined": "4 April 2019", "child.joined_class": null },
+    lists: { subjects: [], assessments: [], areas: [] },
+    whyEmpty: { "child.joined_class": FILL_WORDS.beforeRahat },
+    checkBeside: { "child.joined": FILL_WORDS.fromOldList },
+  };
+
+  it("Ishaan's draft says beside 4 April 2019 that it comes from the school's old list, and in the Class's place why it is empty", () => {
+    const draft = fillLayout(page, ISHAAN, { keepOnIssue: true });
+    const para = (draft.content[0] as { content: unknown[] }).content;
+    expect(para).toEqual([
+      { type: "text", text: "Date of admission: " },
+      { type: "text", text: "4 April 2019", marks: [{ type: "bold" }] },
+      // The note keeps the chip's bold and is in italics, as Rahat's own words in a filled page are.
+      { type: "text", text: ` ${FILL_WORDS.fromOldList}`, marks: [{ type: "bold" }, { type: "italic" }] },
+      { type: "text", text: ", Class " },
+      { type: "text", text: FILL_WORDS.beforeRahat, marks: [{ type: "italic" }] },
+    ]);
+    expect(documentText(draft)).not.toContain(FILL_WORDS.none);
+    expect(checkDocumentBody(draft)).toMatchObject({ ok: true });
+    // The admin's preview of the layout says the same.
+    expect(documentText(fillLayout(page, ISHAAN))).toBe(documentText(draft));
+  });
+
+  it("Meera's draft, whose admission Rahat saw, has no note and her Class, and an empty place with no reason still says No record yet", () => {
+    const meera: CardRecords = { values: { "child.joined": "12 August 2026", "child.joined_class": "Class 6" }, lists: { subjects: [], assessments: [], areas: [] } };
+    expect(documentText(fillLayout(page, meera, { keepOnIssue: true }))).toBe("Date of admission: 12 August 2026, Class Class 6");
+    const noClass: CardRecords = { ...meera, values: { ...meera.values, "child.joined_class": null } };
+    expect(documentText(fillLayout(page, noClass, { keepOnIssue: true }))).toBe(`Date of admission: 12 August 2026, Class ${FILL_WORDS.none}`);
+  });
+
+  it("a report card issued from its Section's cards leaves the note off and prints a line to write on in the Class's place", () => {
+    const card = fillLayout(page, ISHAAN, { keepOnIssue: true, blankLines: true });
+    expect(documentText(card)).toBe(`Date of admission: 4 April 2019, Class ${BLANK_LINE}`);
+  });
+
+  it("a record that is there is never replaced by the reason it might have been empty", () => {
+    const filled: CardRecords = { ...ISHAAN, values: { "child.joined": "4 April 2019", "child.joined_class": "Class 1" } };
+    expect(documentText(fillLayout(page, filled, { keepOnIssue: true }))).toBe(`Date of admission: 4 April 2019 ${FILL_WORDS.fromOldList}, Class Class 1`);
+  });
+
+  it("the Class's place still counts as an empty place, with the reason or without", () => {
+    expect(emptyPlaces(page, ISHAAN)).toEqual(["Class joined"]);
+  });
+});
+
 describe("the places a filled card leaves empty (pull request 11)", () => {
   const page = (...content: unknown[]) => ({ type: "doc", content });
   const chip = (key: string) => ({ type: "field", attrs: { key, label: key } });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstAdmission, type AdmissionStart } from "./first-admission";
+import { firstAdmission, joinedClassId, madeInRahat, rahatStartOf, type AdmissionStart } from "./first-admission";
 
 /**
  * The child's first real admission to the school, which every certificate's
@@ -48,5 +48,55 @@ describe("the child's first real admission", () => {
 
   it("keeps the day of a first admission that names no Class, and no Class: never a guess", () => {
     expect(firstAdmission([admission("2026-08-12", null)])).toEqual({ admittedOn: "2026-08-12", classLevelId: null });
+  });
+});
+
+/**
+ * Rahat vouches only for an admission it saw: one made on or after the
+ * school's first day in Rahat. When the school's old list says nothing of the
+ * Class a child was admitted into, the list import writes the Class the child
+ * is in now (lib/adapting/student-list.ts), and for a row with no admission
+ * day the Rahat team names a stand-in day; so an older admission's Class is
+ * never printed, and its day is printed with a note to check it (#1873; the
+ * coordinator's option A, 26 December 2026).
+ */
+describe("an admission Rahat saw, and one from the school's old list", () => {
+  // NextGen Public School came to Rahat on 15 July 2026, in the middle of its 2026-27 session.
+  const STARTED = "2026-07-15";
+
+  it("the school's first day in Rahat is the day in India its record was made", () => {
+    // 20:00 on 14 July in London is 01:30 on 15 July in India.
+    expect(rahatStartOf("2026-07-14T20:00:00+00:00")).toBe(STARTED);
+    expect(rahatStartOf("2026-07-15T12:00:00+05:30")).toBe(STARTED);
+    expect(rahatStartOf(null)).toBeNull();
+  });
+
+  it("Meera, admitted in Rahat on 12 August 2026 into Class 6, joined Class 6, and her day needs no check", () => {
+    const meera = { admittedOn: "2026-08-12", classLevelId: CLASS_6 };
+    expect(madeInRahat(meera, STARTED)).toBe(true);
+    expect(joinedClassId(meera, STARTED)).toBe(CLASS_6);
+  });
+
+  it("a child admitted on 15 July 2026, the school's first day in Rahat, joined the Class of that admission", () => {
+    expect(joinedClassId({ admittedOn: "2026-07-15", classLevelId: CLASS_6 }, STARTED)).toBe(CLASS_6);
+  });
+
+  it("Ishaan, on the school's old list since 4 April 2019, has no Class and his day needs a check: the list's Class may be the one he is in now", () => {
+    const ishaan = { admittedOn: "2019-04-04", classLevelId: CLASS_1 };
+    expect(madeInRahat(ishaan, STARTED)).toBe(false);
+    expect(joinedClassId(ishaan, STARTED)).toBeNull();
+  });
+
+  it("a child the old list gave 1 April 2026, the session's first day, as a stand-in day is from the list too, since the school came to Rahat later", () => {
+    const standIn = { admittedOn: "2026-04-01", classLevelId: CLASS_6 };
+    expect(madeInRahat(standIn, STARTED)).toBe(false);
+    expect(joinedClassId(standIn, STARTED)).toBeNull();
+  });
+
+  it("no Class and no vouching when the school's first day is not known, and no Class for an admission that names none or no admission", () => {
+    expect(madeInRahat({ admittedOn: "2026-08-12", classLevelId: CLASS_6 }, null)).toBe(false);
+    expect(joinedClassId({ admittedOn: "2026-08-12", classLevelId: CLASS_6 }, null)).toBeNull();
+    expect(joinedClassId({ admittedOn: "2026-08-12", classLevelId: null }, STARTED)).toBeNull();
+    expect(joinedClassId(null, STARTED)).toBeNull();
   });
 });
