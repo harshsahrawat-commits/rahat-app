@@ -72,6 +72,11 @@ export function dayInWords(iso: string): string {
   return DAY.format(at(iso)).replace(",", "");
 }
 
+/** "20 November". */
+export function dayMonthInWords(iso: string): string {
+  return DAY_MONTH.format(at(iso));
+}
+
 /**
  * "Friday 20 November", "Friday 20 November, first half", "20 to 21 November",
  * "30 November to 2 December", "29 December 2026 to 2 January 2027".
