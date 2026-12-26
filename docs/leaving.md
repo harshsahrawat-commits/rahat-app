@@ -444,9 +444,22 @@ A family's "90 days" in the rows below are the school's own number of days after
 | attendance_warnings | student_id | child | kept | Warnings sent about him are kept. |  |
 | attendance_warnings | sent_by_user_id | account | kept | A record of who did it, kept with their name. |  |
 | attendance_warnings | sent_by_staff_id | staff | kept | A record of who did it, kept with their name. |  |
+| bus_answers | student_id | child | kept | Which child one who was not on the bus's list turned out to be is kept. | 20261224030000 |
+| bus_answers | by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224030000 |
 | bus_changes | student_id | child | kept | The log of the changes to his bus is kept. |  |
 | bus_changes | changed_by | staff | kept | A record of who did it, kept with their name. |  |
 | bus_crew | staff_id | staff | ends | Driving a bus, or being its marshal, ends on their last day, and a turn still to begin is not theirs; a last day taken back gives it back. One who comes back on the same record has no bus until given one. | `bus_crew_dated()`, `staff_joining_day_moves_bus()`, `bus_jobs_left_by()` |
+| bus_journeys | started_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224030000 |
+| bus_journeys | finished_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224030000 |
+| bus_marks | student_id | child | kept | Each time he got on and off a bus is kept with his record; his family reads it for 90 days after his last day, as his other pages. | 20261224030000 |
+| bus_marks | to_guardian_id | family | kept | The parent he was handed to at the stop, kept with their name as it was then. | 20261224030000 |
+| bus_marks | by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224030000 |
+| bus_marks | undone_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224030000 |
+| bus_not_riding | student_id | child | kept | The days his family said he does not ride the bus are kept; nobody says a new one after his last day, when he has no place on a bus. | 20261224030000 |
+| bus_not_riding | told_by_guardian_id | family | kept | A record of who did it, kept with their name. | 20261224030000 |
+| bus_not_riding | told_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224030000 |
+| bus_not_riding | taken_back_by_guardian_id | family | kept | A record of who did it, kept with their name. | 20261224030000 |
+| bus_not_riding | taken_back_by_staff_id | staff | kept | A record of who did it, kept with their name. | 20261224030000 |
 | bus_places | student_id | child | ends | His place on the bus ends on his last day, for the journey to school and home, and one still to begin goes. His fees are not touched. | `student_admissions_left_ends_bus()` |
 | bus_ride_changes | student_id | child | kept | What his family was told about his bus is kept. |  |
 | calendar_announcements | created_by | staff | kept | A record of who did it, kept with their name. |  |

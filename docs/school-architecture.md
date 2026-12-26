@@ -2072,7 +2072,10 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   help; the health notes stay with the readers above. Built as
   `child_emergency_card()` (migration `20261214020000_emergency_box.sql`),
   which since `20261222110000` also gives the child's regular medicines and
-  the family's emergency contacts for the box to show.
+  the family's emergency contacts for the box to show. A bus's marshal is not
+  among them: on the road the marshal reads the blood group, the allergies and
+  the phones of the children on that bus, and no condition, medicine or note
+  (`bus_safety()`, [transport.md](transport.md#the-boarding-record-20261224030000)).
 - **Personal details** (date of birth, address) and **family contact details**
   (parents' names, phone numbers and emails) are two abilities. The Class
   teacher (their own Section), subject teachers (the children they teach), the

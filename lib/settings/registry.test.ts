@@ -30,6 +30,7 @@ describe("the settings registry", () => {
       "long_leave_plan_days",
       "early_collection",
       "private_visits_from_age",
+      "bus_handover_class",
     ]);
   });
 
@@ -38,7 +39,7 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, and to a family told of every visit to the medical room", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, to a family told of every visit to the medical room, and to a child up to Class 5 handed only to a named person off the bus", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
@@ -57,6 +58,7 @@ describe("the settings registry", () => {
       longLeavePlanDays: 15,
       earlyCollection: null,
       privateVisitsFromAge: null,
+      busHandoverClass: 5,
     });
   });
 });
@@ -206,6 +208,14 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     expect(parseSettingInput("private_visits_from_age", "Class 8")).toEqual({ ok: false, reason: "not_a_whole_number" });
   });
 
+  it("accepts the last Class whose children are only handed to a named person off the bus from 0 to 12, and an empty box is Rahat's Class 5 again", () => {
+    for (const v of [0, 1, 5, 12]) expect(isValidSettingValue("bus_handover_class", v), String(v)).toBe(true);
+    for (const v of [-1, 13, 5.5, "5", null]) expect(isValidSettingValue("bus_handover_class", v), String(v)).toBe(false);
+    expect(parseSettingInput("bus_handover_class", "3")).toEqual({ ok: true, value: 3 });
+    expect(parseSettingInput("bus_handover_class", "")).toEqual({ ok: true, value: null });
+    expect(parseSettingInput("bus_handover_class", "13")).toEqual({ ok: false, reason: "out_of_range" });
+  });
+
   it("refuses a setting it does not know", () => {
     expect(isValidSettingValue("colour", "red")).toBe(false);
   });
@@ -236,6 +246,7 @@ describe("settingsFromRows", () => {
         { key: "long_leave_plan_days", value: 10 },
         { key: "early_collection", value: "parents_only" },
         { key: "private_visits_from_age", value: 13 },
+        { key: "bus_handover_class", value: 2 },
       ]),
     ).toEqual({
       termForClass: "Grade",
@@ -255,6 +266,7 @@ describe("settingsFromRows", () => {
       longLeavePlanDays: 10,
       earlyCollection: "parents_only",
       privateVisitsFromAge: 13,
+      busHandoverClass: 2,
     });
   });
 

@@ -1,6 +1,6 @@
 ---
-purpose: Transport as built, part by part. The Transport in-charge's pages. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, Driver and Marshal as user types with a sign-in to their own bus, the checks, and what is not built yet
-read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes, bus_ride_changes or staff.bus_user_id, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
+purpose: Transport as built, part by part. The Transport in-charge's pages. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, Driver and Marshal as user types with a sign-in to their own bus, the boarding record (each child who gets on and off, handing a small child over, Not riding), the checks, and what is not built yet
+read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes, bus_ride_changes, bus_journeys, bus_marks, bus_answers, bus_not_riding or staff.bus_user_id, the setting bus_handover_class, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
 kind: living
 verified: 2026-12-26 at 27476cc0
 ---
@@ -56,9 +56,15 @@ And of the driver and marshal (plan of 22 December 2026, its checks 6 to 8):
 | Driver and Marshal are user types in every school, with no permission: the title Driver on one, Conductor, Bus Attendant and Marshal on the other. | "Driver and Marshal" |
 | Kavita (marshal of Bus 4) signs in and sees Bus 4 today: its stops in order and the 48 children at them. She cannot open any other child, bus, mark, fee or member of staff. Ramesh (driver of Bus 4) sees the same without phones and without who collects. | "Driver and Marshal"; phones and who collects not yet |
 | Ramesh's last day on Bus 4 is 10 January. On 11 January he sees no child of Bus 4. | "Driver and Marshal" |
+| 9. On 4 January Kavita taps Aarav at 7:06 at "Sector 21 market". His mother and the school can look up "Got on Bus 4 at 7:06, Sector 21 market". No notification goes to his mother. | "The boarding record" |
+| 10. Aarav got on Bus 4 and is marked absent in 6-B. Mr Khan, Mrs Sharma and the office see it at once. | "The boarding record" |
+| 11. Diya (1-A) was present at school and is not on Bus 4 at 2:05. Kavita taps "Not here", and at that moment Diya's mother, Mr Khan and Mrs Iyer (teacher; Class teacher of 1-A) are all told "Diya is not on Bus 4". At 2:09 Mr Khan writes "She is with Mrs Rao at dance practice", and Diya's mother reads that too. Kabir (1-A), collected early at 11:42, is not on the list at all. | "The boarding record" |
+| 12. At Diya's stop her grandmother, who is on the family's list, takes her: "Handed to Meena Verma (grandmother), 2:34". A neighbour who is not on the list cannot be chosen. | "The boarding record" |
+| 13. Nobody comes for Diya. Kavita taps "Nobody came": she cannot be marked as got off at the stop, her family and Mr Khan are told, and she is later recorded back at school with Mrs Gupta (office). | "The boarding record" |
+| 14. Kavita cannot finish the journey while one child is still on board or before she taps "Bus empty". | "The boarding record" |
 
-Checks 14 to 18 belong to the boarding record and the messages of the driver's
-and marshal's own page, which are not built yet.
+The database holds 9 to 14 since `20261224030000`; the pages that show them
+are not built yet. The late and early messages (15) are not built yet either.
 
 ## Part 1: buses, and which child boards where (20261223090000)
 
@@ -336,10 +342,124 @@ One test signs Ramesh in and asks every table and every function a signed-in
 person may ask, and compares each answer with a stranger's: a new rule that
 opens something to him fails it.
 
+## The boarding record (20261224030000)
+
+Kavita (marshal of Bus 4) taps each child who gets on and off. The tap is a
+saved record that the family and the school look up; it sends nobody a
+message (the owner, 22 December 2026). Four things on the road do tell
+somebody, because a child may be in danger.
+
+| Table | One line is |
+|---|---|
+| `bus_journeys` | One route, one way, on one day: when it started, left the school and finished, on which bus and by whom. |
+| `bus_marks` | One tap on a child, with the time, the stop and who tapped: `on`, `off`, `handed` (to whom), `not_here`, `nobody_came`, `back_at_school` (with whom), `not_listed` (the name and Class written down). Never changed or deleted; a wrong one is marked undone and stays. |
+| `bus_answers` | What Mr Khan (Transport in-charge) found out about a tap, or which child one who was not on the list is, or that it is not known after all. |
+| `bus_not_riding` | A child who does not ride on one day, one way: who said so, and who took it back. |
+
+Only the functions below write them, and only `bus_journeys` is read as a
+table (by whoever keeps transport and the principal). A child is on board
+from `on`, `not_listed` or `nobody_came` until `off`, `handed` or
+`back_at_school`: the last tap that is not undone says where the child is
+(`bus_standing()`).
+
+### Who should be on the bus
+
+`bus_day_list()` takes everyone with a place on the route that day, one way,
+and says why one of them is not expected:
+
+| Why | From |
+|---|---|
+| collected early | Reception's record, on the way home. The child is not on the marshal's list at all. |
+| not riding | The family's or the school's "Not riding". |
+| on another bus | Another bus's record of that journey, until that bus brings the child back to school, or lets the child off on the way there: then the child's own bus waits again. |
+| absent, on leave | The Class's attendance register, on the way home; a leave the family told, while the register is not taken. |
+
+A child who rode to school that morning is expected on the way home even when
+the attendance register says absent: nobody knows where the child is, so the
+bus does not leave quietly. A child with a reason who turns up all the same
+can be tapped on, except one collected early.
+
+### The taps
+
+`record_bus_taps(school, taps)` takes a list of taps in the order they were
+made, each saved or refused on its own, and answers for each whether the phone
+can forget it. It takes them from the marshal of that bus on that day and from
+whoever keeps transport, for that day and the day after.
+
+- **No signal.** The phone makes each tap's id, so one sent twice is saved
+  once, and says how many seconds ago it was, never its own clock's time. A
+  tap that was not saved is remembered with its answer
+  (`bus_journeys.answered`): sent again because the answer got lost, it gets
+  the same one, though a later tap has made room for it by then.
+- **Order.** `start` begins a journey. On the way home `left` is the bus
+  leaving the school and `empty` is "Bus empty". Neither is taken while a child
+  who should be on the bus has no tap, nor `empty` while a child is on board
+  or before the bus left. After `empty` the journey takes no more taps.
+- **A small child is only handed to a named person** on the way home: one of
+  the parents, or a person on the child's list (`bus_may_collect()`, the list
+  of [early-collection.md](early-collection.md)). Small means up to the Class
+  the school chose in the setting `bus_handover_class`, Class 5 while it has
+  not chosen, 0 for the classes before Class 1; a child in no Class counts as
+  small (`bus_needs_person()`). A bigger child gets off alone, or is handed
+  over too.
+- **Nobody came.** The child stays on board and can only be handed over later
+  or be back at school, with the name of the person who took the child.
+- **Another stop.** Getting on at another stop is saved with that stop; getting
+  off there needs a reason written down.
+- **Not on the list.** The marshal writes the name and the Class. Mr Khan says
+  which child it is with `answer_bus_mark()`: then the record is that child's,
+  and the child's own bus does not wait. Named by mistake, he names another
+  child, or says that it is not known after all, and the first child's family
+  no longer reads it.
+- **What Mr Khan writes about a tap** says which news it answers (`about`), so
+  a line about another stop at 7:15 is no answer to the same child being marked
+  absent at 9.
+- **A wrong tap** is undone while the journey is on, only the last one of that
+  child. The school keeps both lines; the family does not read the one that
+  was not true.
+
+### Not riding
+
+A parent says "Not riding" for a day, to school, home or both, up to 30 days
+ahead, and so does whoever keeps transport when a parent calls
+(`say_not_riding()`). It can be said and taken back (`take_back_not_riding()`)
+until the bus to school has started, or until the bus home has left or the
+child is on it.
+
+### Who is told, and who reads what
+
+`bus_news(school, from)` answers what the signed-in person is told, each with
+where the child is now, also when that is on another bus, and what Mr Khan
+found out:
+
+| What happened | Family | Class teacher | Office | Whoever keeps transport |
+|---|---|---|---|---|
+| Not on the bus home | yes | yes | | yes |
+| Nobody came at the stop | yes | | | yes |
+| Got on the bus to school and is marked absent | | yes | yes | yes |
+| Got on or off at another stop; not on the list | | | | yes |
+
+"Not here" on the way to school is on the record and tells nobody: the child
+is at home with the family.
+
+| Function | For whom |
+|---|---|
+| `my_bus_day()`, `my_bus_journeys()` | The driver and the marshal of the bus, today. The driver reads "not today" in place of the reason, and neither to whom a child was handed nor what was written. |
+| `bus_safety(school, route, trip)` | The marshal, only while that journey is on, and whoever keeps transport all day: blood group, allergies, the phones of the family and the emergency contacts, and on the way home who may collect. No condition, medicine or note, and nothing of it for the driver. |
+| `bus_day()`, `bus_day_children()` | Every journey of a day and each child on it: whoever keeps transport and the principal. |
+| `child_bus_record()`, `child_not_riding()` | One child's: the family, whoever keeps transport, the principal and the child's Class teacher today. What Mr Khan wrote is on the family's only for "Not here" and "Nobody came", which the family is told of. |
+
+A route given to another bus while its children are on the road stays on the
+first marshal's phone until the bus is empty (`my_bus_routes_today()`), and
+the record keeps the bus the journey started on.
+
 ## Not built yet
 
-The late-bus notice to one bus's families; a family asking for a stop. After
-those: giving a driver and a marshal their sign-in, their own page, the boarding
-record, handing a small child over at the stop, and late and early messages;
-and the best routes Rahat works out, which write through the functions above.
-Left for later: the bus's live position.
+Giving a driver and a marshal their sign-in, and their own page. Then the pages
+of the boarding record: the marshal's page to tap each child, which keeps the
+taps while there is no signal, "Buses today" for Mr Khan (Transport in-charge)
+with the choice of `bus_handover_class`, the record and "Not riding" in the
+family's app, and the record on the child's page. After those: the late and
+early messages, a family asking for another stop, and the best routes Rahat
+works out, which write through the functions above. Left for later: the bus's
+live position.
