@@ -42,26 +42,29 @@ function boxWords(text: string, max = FLOW_WORDS_MAX): string {
   return `${(at > 0 ? room.slice(0, at) : room.slice(0, max - 1)).join("").replace(/[,;:]$/, "")}…`;
 }
 
+/** A question that only points back to the step before it ("If not: …"). */
+const POINTS_BACK = /^(?:not|so|yes|no|none)$/iu;
+/** Words that tell somebody to say something, so what follows the colon is what they say ("If a parent rings say: …"). */
+const SAYS = /\b(?:say|tell|write|announce)\b|(?:\b(?:says|said|writes|reads|is|are)|(?<!\b(?:a|an|any|no|the)\s)\b(?:ask|reply|text|message)(?:\s+(?:them|him|her))?)$/iu;
+/** Words that make what to do more than one thing to do on Yes ("…, otherwise send them to Accounts"). */
+const MORE_THAN_YES = /\b(?:otherwise|else|unless|if)\b|:\s/iu;
+
 /**
- * The question of an "If" step and what to do on Yes: up to a colon before a
- * space ("If the bus comes after 8:30: note it"), or else up to the step's
- * only comma before a space (the one in "Rs 10,000" is part of the number).
- * A step whose comma leaves that in doubt is not split, so a question is
- * never cut short or drawn wrong: one before the colon ("If a parent rings,
- * say: the bus is late"), or one that only joins two parts of the question
- * ("If the bus is late, or the driver has not rung …").
+ * The question of an "If" step and what to do on Yes, split at the colon the
+ * team's form asks for ("If the bus comes after 8:30: note it"). A comma never
+ * says where a question ends: it can as well stand inside a list ("If the
+ * driver, marshal or a parent rings tell …") or in what to do. A step that
+ * says more than one question and what to do on Yes is not split either, so a
+ * question is never drawn wrong: it stays one box, in the school's words.
  */
 function question(step: string): { asks: string; does: string } | null {
   const said = /^if\s+(.+)$/iu.exec(step.trim())?.[1];
-  if (!said) return null;
-  const colon = /:\s/u.exec(said)?.index ?? null;
-  const commas = [...said.matchAll(/,\s+/gu)];
-  const only = commas.length === 1 && !/^(?:or|and|but|nor)\b/iu.test(said.slice(commas[0]!.index + commas[0]![0].length)) ? commas[0]!.index : -1;
-  const at = colon === null ? only : commas.some((c) => c.index < colon) ? -1 : colon;
-  if (at <= 0) return null;
-  const asks = said.slice(0, at).trim().replace(/\?+$/, "");
-  const does = said.slice(at + 1).trim().replace(/^then\s+/i, "");
-  return asks && does ? { asks, does } : null;
+  const colon = said === undefined ? null : /:\s/u.exec(said);
+  if (!said || !colon) return null;
+  const asks = said.slice(0, colon.index).trim().replace(/\?+$/, "");
+  const does = said.slice(colon.index + 1).trim().replace(/^then\s+/i, "");
+  if (!asks || !does || /,\s/u.test(asks) || POINTS_BACK.test(asks) || SAYS.test(asks) || MORE_THAN_YES.test(does)) return null;
+  return { asks, does };
 }
 
 /** The steps as the diagram draws them. */

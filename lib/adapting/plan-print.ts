@@ -79,11 +79,11 @@ export function planHtml(plan: WeekTwoPlan, version: number): string {
 
 /** The flow diagram on the left, its steps on the right; a procedure stays on one page with its name, and one longer than a page never splits a box. */
 const PROCEDURE_CSS = `
-.procedure { display: grid; grid-template-columns: 74mm 1fr; column-gap: 12mm; align-items: start; margin: 0 0 1.2em; }
+.procedure { display: grid; grid-template-columns: 74mm minmax(0, 1fr); column-gap: 12mm; align-items: start; margin: 0 0 1.2em; }
 .whole { break-inside: avoid; }
 .whole > p { break-after: avoid; }
 .procedure ol { list-style: none; margin: 0; padding: 0; }
-.procedure li { display: grid; grid-template-columns: 1.8em 1fr; margin: 0 0 0.5em; break-inside: avoid; }
+.procedure li { display: grid; grid-template-columns: 1.8em minmax(0, 1fr); margin: 0 0 0.5em; overflow-wrap: anywhere; break-inside: avoid; }
 .procedure b { font-weight: 700; }
 .flow { box-sizing: border-box; width: 100%; margin: 0; padding-right: 9mm; font-size: 9.5pt; line-height: 1.3; text-align: center; }
 .flow .box, .flow .asks, .flow .end { position: relative; box-sizing: border-box; overflow-wrap: anywhere; break-inside: avoid; }

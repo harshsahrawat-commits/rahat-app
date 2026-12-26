@@ -319,12 +319,16 @@ export function makePlan(input: PlanInput): PlanCheck {
     const name = tidy(first.procedureName ?? "");
     const steps = (f: PlanFinding) => stepList(f.procedureSteps ?? "").join("\n");
     const people = (f: PlanFinding) => JSON.stringify([f.forKind ?? null, f.forKind ? null : (f.forCode ?? null)]);
+    const other = holders.find((h) => !sameSkillName(h.procedureName ?? "", name) || steps(h) !== steps(first));
     if (lead.outcome !== "written_down") {
       unsettled.push(`"${name}" has steps, but the finding that speaks for it is not sorted as written down: "${words}"`);
-    } else if (holders.some((h) => !sameSkillName(h.procedureName ?? "", name) || steps(h) !== steps(first))) {
-      unsettled.push(`Findings that say the same hold different steps for one rule: "${words}" Keep one name and one set of steps.`);
+    } else if (other) {
+      // The team's page shows one set only, so the line gives the other in full before saving replaces it.
+      unsettled.push(
+        `Two sets of steps stand for one rule: "${words}" The plan shows "${name}". The other is "${tidy(other.procedureName ?? "")}": ${stepList(other.procedureSteps ?? "").join("; ")}. Open the steps and save the set you want: it takes the place of both.`,
+      );
     } else if (!holders.some((h) => people(h) === people(lead))) {
-      unsettled.push(`The steps of "${name}" were written for other people than its rule is for: "${words}" Say who the rule is for, or write the steps on that rule.`);
+      unsettled.push(`The steps of "${name}" were written for other people than its rule is for: "${words}" Say who the rule is for, or, if the steps are right for them, open the steps and save them.`);
     }
     if (keptSteps(first.procedureSteps ?? "") === null) {
       unsettled.push(`"${name}" is too long for a school skill: keep it to ${SKILL_MAX_STEPS} steps, each of at most ${SKILL_STEP_MAX} characters.`);

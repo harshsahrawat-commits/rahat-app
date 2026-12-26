@@ -409,10 +409,12 @@ export async function saveCaseProcedure(slug: string, input: { findingId?: unkno
     return (f?.procedure_name ?? null) !== change.procedure_name || (f?.procedure_steps ?? null) !== change.procedure_steps;
   });
   if (stale.length === 0) return done;
-  for (const at of stale) {
+  for (const [n, at] of stale.entries()) {
     const changed = await caseChange(m.supabase, "case_findings", m.caseId, at, change);
-    if (changed.error) return failed("saving a procedure's steps", changed.error);
-    if (changed.data === null) return refuse(r.gone);
+    if (!changed.error && changed.data !== null) continue;
+    // What went through before this one stands, so the page is drawn again to show it; saving once more does the rest.
+    if (n > 0) refresh(m);
+    return changed.error ? failed("saving a procedure's steps", changed.error) : refuse(r.gone);
   }
   refresh(m);
   return done;

@@ -393,10 +393,11 @@ describe("a procedure with its steps (Harsh, 28 November 2026)", () => {
 
   it("keeps the plan from the heads while two findings that say the same hold two sets of steps", () => {
     const first = finding({ id: "f-first", sentence: "Parents hear of a late bus.", procedureName: "Late bus", procedureSteps: LATE_BUS });
-    const why = 'Findings that say the same hold different steps for one rule: "Parents hear of a late bus." Keep one name and one set of steps.';
+    const why = (name: string, held: string) =>
+      `Two sets of steps stand for one rule: "Parents hear of a late bus." The plan shows "Late bus". The other is "${name}": ${held}. Open the steps and save the set you want: it takes the place of both.`;
     const made = (over: Partial<PlanFinding>) => makePlan(input({ findings: [{ ...bus, sameAs: "f-first", ...over }, first, ...FINDINGS] }));
-    expect(made({ procedureSteps: "Ring the office" })).toMatchObject({ ready: false, missing: [why] });
-    expect(made({ procedureName: "Bus breaks down" })).toMatchObject({ ready: false, missing: [why] });
+    expect(made({ procedureSteps: "Ring the office\nWait at the gate" })).toMatchObject({ ready: false, missing: [why("Late bus", "Ring the office; Wait at the gate")] });
+    expect(made({ procedureName: "Bus breaks down" })).toMatchObject({ ready: false, missing: [why("Bus breaks down", steps.join("; "))] });
     // The same steps typed twice are one set, however the lines are numbered; the one that speaks for the group is read first.
     expect(made({ procedureName: "late bus", procedureSteps: LATE_BUS.split("\n").map((l, i) => `${i + 1}. ${l}`).join("\n") })).toMatchObject({ ready: true, missing: [] });
     expect(made({ procedureName: "late bus" }).plan.procedures[0]!.procedure).toEqual({ name: "Late bus", steps });
@@ -408,7 +409,7 @@ describe("a procedure with its steps (Harsh, 28 November 2026)", () => {
     const sharma = finding({ id: "f-sharma", sentence: "Cash is counted every day." });
     const das = finding({ id: "f-das", sentence: "The office counts the cash.", sameAs: "f-sharma", forKind: "k-office", procedureName: "Cash counting", procedureSteps: "Count the cash\nSign the book" });
     const made = (...findings: PlanFinding[]) => makePlan(input({ findings: [...findings, ...FINDINGS], whoFor }));
-    const why = 'The steps of "Cash counting" were written for other people than its rule is for: "Cash is counted every day." Say who the rule is for, or write the steps on that rule.';
+    const why = 'The steps of "Cash counting" were written for other people than its rule is for: "Cash is counted every day." Say who the rule is for, or, if the steps are right for them, open the steps and save them.';
     expect(made(sharma, das)).toMatchObject({ ready: false, missing: [why] });
     expect(made({ ...sharma, forCode: "leave_approver" }, das)).toMatchObject({ ready: false, missing: [why] });
     expect(made({ ...sharma, forKind: "k-office" }, { ...das, forKind: null })).toMatchObject({ ready: false, missing: [why] });

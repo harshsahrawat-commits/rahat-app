@@ -1109,10 +1109,12 @@ teacher, and is Finance switched on with someone in it who can sign in
   `ProcedureFlow.tsx` and `lib/adapting/plan-print.ts` draw it). A step
   written "If the bus is more than 15 minutes late: ring each parent" is a
   question, its Yes going down to what to do and its No past it to the next
-  step; every other step is a box, and the last leads to "Done". A step whose
-  commas leave its question in doubt ("If a parent rings, say: the bus is
-  late") stays one box, so a question is never drawn wrong. A rule with
-  no steps stays a sentence, as before.
+  step; every other step is a box, and the last leads to "Done". Only that
+  colon says where a question ends. An "If" step without it, one that also
+  says what to do otherwise, one that only points back ("If not: …") and one
+  whose colon comes before what somebody says ("If a parent rings say: the
+  bus is late") each stay one box, so a question is never drawn wrong. A
+  rule with no steps stays a sentence, as before.
 
 **As built (A12, part 2, 28 November 2026): applying, on a database on this
 machine.** No database change. The plain rules are `lib/adapting/apply.ts`;

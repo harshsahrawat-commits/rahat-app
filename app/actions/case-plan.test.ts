@@ -418,6 +418,16 @@ describe("a procedure's name and steps (Harsh, 28 November 2026)", () => {
     expect(sent(office, "case_change", "case_findings").map((c) => [c.p_id, c.p_change])).toEqual([[id(29), kept]]);
   });
 
+  it("draws the page again when the second of two saves fails, so the team sees what did go through", async () => {
+    const first = finding(29, { sentence: "Parents hear of a late bus." });
+    const s = setup({ case_findings: [first, { ...LATE, ...kept, same_as: id(29) }] });
+    let n = 0;
+    const plain = s.rpc;
+    s.rpc = ((...args: Parameters<typeof plain>) => (args[0] === "case_change" && ++n === 2 ? Promise.resolve({ data: null, error: { message: "connection lost" } }) : plain(...args))) as typeof plain;
+    expect((await saveCaseProcedure("sunrise", { findingId: id(29), name: "Late bus", steps: "Ring the driver" })).ok).toBe(false);
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/team/sunrise/plan");
+  });
+
   it("refuses a name without steps, steps without a name, more than 12 steps, and a step over 300 characters, and says which box", async () => {
     const s = setup(rows);
     const steps = (n: number) => Array.from({ length: n }, (_, i) => `Do ${i + 1}`).join("\n");

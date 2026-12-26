@@ -61,7 +61,7 @@ export default function PlanDocument({ plan }: { plan: WeekTwoPlan }) {
               <p className="mt-2 text-[17px] leading-[1.55] text-text">{withSource(l)}</p>
               <div className="mt-4 grid items-start gap-x-10 gap-y-5 sm:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
                 <ProcedureFlow procedure={l.procedure} />
-                <ol className="list-decimal space-y-2 pl-6 text-[17px] leading-[1.55] text-text">
+                <ol className="list-decimal space-y-2 pl-6 text-[17px] leading-[1.55] text-text [overflow-wrap:anywhere]">
                   {l.procedure.steps.map((step, j) => (
                     <li key={j}>{step}</li>
                   ))}

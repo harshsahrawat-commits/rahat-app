@@ -141,6 +141,21 @@ describe("the plan as the PDF the school keeps", () => {
     }
   });
 
+  it.skipIf(!canPrint)("prints a step's long link whole, inside the paper's edge", { timeout: testLimit(60_000) }, async () => {
+    const link = `https://docs.google.com/forms/d/e/${"1FAIpQLSd".repeat(8)}/viewform`;
+    const { plan } = makePlan(input({ findings: [{ ...LATE_BUS, procedureSteps: `Fill in ${link}\nTell the front desk` }], contradictions: [] }));
+    const pdf = await printPdf(await printablePlan(plan, 1));
+    if (hasPdftotext) {
+      // -bbox gives each word's place on the paper; a word cut off at the edge ends outside it.
+      const boxes = execFileSync("pdftotext", ["-bbox", "-", "-"], { input: Buffer.from(pdf) }).toString("utf8");
+      const width = Number(/<page width="([\d.]+)"/.exec(boxes)![1]);
+      const ends = [...boxes.matchAll(/xMax="([\d.]+)"/g)].map((m) => Number(m[1]));
+      expect(Math.max(...ends)).toBeLessThan(width - 28);
+      const read = [...boxes.matchAll(/<word[^>]*>([^<]*)<\/word>/g)].map((m) => m[1]).join("");
+      expect(read).toContain(link);
+    }
+  });
+
   it.skipIf(!canPrint)("prints Late bus on one page, the drawing and its steps", { timeout: testLimit(60_000) }, async () => {
     const { plan } = makePlan(input({ findings: [LATE_BUS], contradictions: [] }));
     const pdf = await printPdf(await printablePlan(plan, 1));

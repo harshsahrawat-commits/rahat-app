@@ -372,7 +372,7 @@ function ProcedureSteps({ slug, rule }: { slug: string; rule: ProcedureView }) {
           {rule.name !== null ? (
             <div className="mt-3">
               <p className="text-[16px] font-semibold leading-[1.5] text-text">{rule.name}</p>
-              <ol className="mt-1 list-decimal space-y-1 pl-6 text-[16px] leading-[1.5] text-text">
+              <ol className="mt-1 list-decimal space-y-1 pl-6 text-[16px] leading-[1.5] text-text [overflow-wrap:anywhere]">
                 {rule.steps.map((step, i) => (
                   <li key={i}>{step}</li>
                 ))}
