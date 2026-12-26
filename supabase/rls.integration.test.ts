@@ -72783,6 +72783,38 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("late fee: a book renewed to a holiday, whose family was told the next open day, costs nothing when it comes back on that day, although the school has opened the holiday since", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        const [fifth, sixth] = [await dayOf(5), await dayOf(6)];
+        await schoolDays("closed", fifth, fifth);
+        await library(as);
+        await lateFee("day", 1);
+        const given = await issue("1041", { child: s.stuPriA }, null, await dayOf(2));
+        await client.query("select library_renew($1, $2)", [given.loan_id, fifth]);
+        await as(null);
+        expect((await loanNow(given.loan_id)).due_on).toBe(sixth);
+        await holidayTakenBack(fifth);
+        expect(await chargedOn(given.loan_id, sixth)).toBe(0);
+      });
+    });
+
+    it("late fee: a book renewed late is charged from the return date as the calendar moved it, when the school closed the day the family was told", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        await lateFee("day", 1);
+        const given = await issue("1041", { child: s.stuPriA }, await dayOf(-10), await dayOf(0));
+        await as(null);
+        await fixedDates("update library_loans set due_on = $2, told_due = $2 where id = $1", [given.loan_id, await dayOf(-2)]);
+        await schoolDays("closed", await dayOf(-2), await dayOf(-2));
+        await as(LIBN);
+        await client.query("select library_renew($1, $2)", [given.loan_id, await dayOf(5)]);
+        await as(null);
+        expect(await chargedOn(given.loan_id, await dayOf(5))).toBe(1);
+      });
+    });
+
     it("late fee: a book already 3 days late when it was typed into Rahat, then renewed the same day, costs nothing for those 3 days", async () => {
       await inTx(async (as) => {
         await everyDayOpen();
