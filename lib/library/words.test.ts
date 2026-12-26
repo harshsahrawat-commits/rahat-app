@@ -36,6 +36,11 @@ describe("the Library page's words", () => {
     expect(W.done.returned("Godaan", 0, null)).toBe("Godaan is back.");
   });
 
+  it("a late fee's line says how many days were counted and until when, never that each day was charged: a school may charge once for the book, or stop at its most", () => {
+    expect(W.feeDays(40, "2027-01-18")).toBe("40 days counted, until 18 Jan 2027");
+    expect(W.feeDays(1, "2027-01-18")).toBe("1 day counted, until 18 Jan 2027");
+  });
+
   it("check 1: says how many books a child has, how many the school allows, and how many were ever late", () => {
     expect(W.has(0, null)).toBe("No book out");
     expect(W.has(1, 2)).toBe("1 book out, of 2 allowed");
