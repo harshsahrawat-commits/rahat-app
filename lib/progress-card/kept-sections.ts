@@ -4,8 +4,8 @@
  * (progress_card_sections(): this year's where the person is Class teacher
  * today, and the year just before's for whoever was its Class teacher on that
  * year's last day, or the admin). This only names each one and marks last
- * year's, "UKG-A, 2025-26", from its session's last day, so the pages can say
- * that year is over and Your Class and Classes can link back to it. Kept free
+ * year's, "UKG-A, 2025-26", from its session's last day, so the card page can
+ * say that year is over. Kept free
  * of the database client so a database test can compare it with
  * progress_card_sections() on a real Postgres (CLAUDE.md, "A rule the
  * database decides").

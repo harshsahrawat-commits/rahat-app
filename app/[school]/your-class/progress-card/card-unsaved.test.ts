@@ -63,6 +63,12 @@ const radio = (area: string, level: string) => page.querySelector<HTMLInputEleme
 const pick = (area: string, level: string) => act(async () => radio(area, level).click());
 const press = (label: string) =>
   act(async () => [...page.querySelectorAll("button")].filter((b) => b.textContent === label).at(-1)!.click());
+const type = (area: string, words: string) =>
+  act(async () => {
+    const box = page.querySelector<HTMLTextAreaElement>(`#remark-${area}`)!;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(box, words);
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
 const save = () => act(async () => page.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
 const asksBeforeLeaving = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
 const text = () => page.textContent ?? "";
@@ -98,6 +104,19 @@ describe("a progress card with changes not saved yet", () => {
     await press("Share");
     expect(text()).toContain("Share 2 cards with the families?");
     expect(text()).not.toContain("Save Aarav Kumar's card first");
+  });
+
+  it("Mrs Das writes only a remark under Aarav's Language, his level unchanged: the page says it isn't saved, Share asks her to save it first, and Save sends the remark", async () => {
+    saveProgressCard.mockResolvedValue({ ok: true, savedAt: "2026-12-26T07:00:00.111111+00:00" });
+    await type("language", "Names every colour in the story.");
+    expect(text()).toContain("Not saved yet.");
+    expect(asksBeforeLeaving()).toBe(true);
+    await press("Share");
+    expect(text()).toContain("Save Aarav Kumar's card first");
+    expect(shareProgressCards).not.toHaveBeenCalled();
+    await save();
+    expect(saveProgressCard.mock.calls[0]![1].areas.language).toEqual({ level: "beginner", remark: "Names every colour in the story." });
+    expect(text()).not.toContain("Not saved yet.");
   });
 
   it("setting Language back to Beginner by hand undoes the change: nothing asks", async () => {
