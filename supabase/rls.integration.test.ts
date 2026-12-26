@@ -64491,8 +64491,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           }
           // Neither can be given a permission, nor a sign-in to the school's own pages.
           const kept = "staff_kinds_own_bus_only";
-          expect((await attempt("update staff_kinds set no_sign_in = false where school_id = $1 and built_in_key = 'driver'", [S1]))?.constraint).toBe(kept);
-          expect((await attempt("update staff_kinds set codes = '{pupils.details}' where school_id = $1 and built_in_key = 'marshal'", [S1]))?.constraint).toBe("staff_kinds_no_sign_in_no_codes");
+          for (const kind of ["driver", "marshal"]) {
+            expect((await attempt("update staff_kinds set no_sign_in = false where school_id = $1 and built_in_key = $2", [S1, kind]))?.constraint, kind).toBe(kept);
+            expect((await attempt("update staff_kinds set codes = '{pupils.details}' where school_id = $1 and built_in_key = $2", [S1, kind]))?.constraint, kind).toBe("staff_kinds_no_sign_in_no_codes");
+          }
         });
       });
 

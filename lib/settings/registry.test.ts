@@ -11,7 +11,7 @@ import {
 } from "./registry";
 
 describe("the settings registry", () => {
-  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step, the notice period's three, a family's days after their child leaves (#1187), a long leave's plan who may collect a child early and private visits to the medical room", () => {
+  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step, the notice period's three, a family's days after their child leaves (#1187), a long leave's plan, who may collect a child early and private visits to the medical room", () => {
     expect(SETTING_KEYS).toEqual([
       "term_for_class",
       "term_for_section",
