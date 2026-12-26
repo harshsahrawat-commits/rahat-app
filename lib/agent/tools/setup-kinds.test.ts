@@ -128,6 +128,16 @@ describe("Rahat's School set-up, kinds of account and abilities", () => {
     expect((await run(asAdmin(), "kinds_of_account", { ...READ, person: "Ramesh" })).output).toMatchObject({ noAbilities: expect.stringContaining("never signs in") });
   });
 
+  it("says a driver signs in to their own bus only, and gives that kind no ticks and that person no abilities", async () => {
+    const withDriver = () =>
+      asAdmin(reads({ kinds: vi.fn(async () => [...KINDS, kind(35, "driver")]), people: vi.fn(async () => [...PEOPLE, person(66, "Suresh Driver Test", uid(35))]) }));
+    const own = expect.stringContaining("own bus only");
+    expect((await run(withDriver(), "kinds_of_account", { ...READ, kind: "driver" })).output).toMatchObject({ ownBusOnly: own });
+    expect((await run(withDriver(), "kinds_of_account", { ...READ, person: "Suresh" })).output).toMatchObject({ noAbilities: own });
+    expect((await run(withDriver(), "change_kind_of_account", { ...KIND, do: "change", kind: "Driver", add: ["health.see"] })).output).toMatchObject({ notProposed: own });
+    expect((await run(withDriver(), "change_ability", { ...ABILITY, person: "Suresh", ability: "health.see" })).output).toMatchObject({ notProposed: own });
+  });
+
   it("proposes a new kind with the ticks the admin named, and makes no model call for it", async () => {
     const out = await run(asAdmin(), "change_kind_of_account", { ...KIND, name: "Transport in-charge", description: "Plans the bus routes and calls parents when a bus is late.", can: ["pupils.family", "attendance.see"] });
     expect(out.card).toMatchObject({ tool: "make_kind", title: "Add the kind of account Transport in-charge", cannotUndo: false, proposal: { name: "Transport in-charge", reach: "school", schoolId: uid(1) } });

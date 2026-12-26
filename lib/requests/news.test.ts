@@ -36,6 +36,7 @@ const request = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   closedBy: null,
   declineReason: null,
   declineWords: null,
+  handedOnLine: null,
   ...over,
 });
 
@@ -206,6 +207,17 @@ describe("for your information", () => {
     expect(info(closed({ state: "done", closedSide: "asker" }))).toEqual([]);
   });
 
+  // 20261223150000: Tarun Sen (teacher) wrote to Anita Rao (the admin account) on 8 November, and the account was handed on
+  // to Kavita Rao on 9 November, which closed it with Rahat's line. Nobody stayed quiet for seven days.
+  it("tells Tarun Sen that the admin account was handed on to Kavita Rao, never that nobody wrote for seven days, when the hand-over closed his conversation with Anita Rao, as its asker or its recipient", () => {
+    const line = "Anita Rao no longer looks after the admin account, so Rahat closed this. Kavita Rao looks after it from today: write to them if this still needs the admin.";
+    const handedOn = { what: "Admin account handed on: Hindi test chapters", detail: line, key: "request:r1:expired", arrivedAt: "2026-11-09T06:00:00Z", fromRahat: true };
+    expect(info(closed({ state: "expired", closedSide: "rahat", handedOnLine: line }))).toEqual([expect.objectContaining(handedOn)]);
+    // Anita had asked him: seven quiet days tell the recipient nothing, as he let them pass, but a hand-over is news to him too.
+    expect(info(request({ state: "expired", closedSide: "rahat", closedAt: "2026-11-09T06:00:00Z", handedOnLine: line }))).toEqual([expect.objectContaining(handedOn)]);
+    expect(info(request({ state: "expired", closedSide: "rahat", closedAt: "2026-11-09T06:00:00Z" }))).toEqual([]);
+  });
+
   it("tells the recipient the asker's Done or taking it back", () => {
     expect(info(request({ state: "withdrawn", closedSide: "asker", closedAt: "2026-11-09T06:00:00Z" }))[0]).toMatchObject({ what: "Meera Iyer took it back: Hindi test chapters" });
     expect(info(request({ state: "done", closedSide: "asker", closedAt: "2026-11-09T06:00:00Z" }))[0]).toMatchObject({ what: "Meera Iyer marked it done: Hindi test chapters" });
@@ -341,7 +353,7 @@ describe("a Class teacher whose own family sent the reason (#934)", () => {
   });
 
   it("tells Ms Rao no 'Rahat passed it to' line on her staff side when her family's reason moved to her as Kabir's new Class teacher", () => {
-    // Rahat never offers a parent themselves, so a reason she sends goes to the office or a co-Class teacher and
+    // Rahat never offers a parent themselves, so a reason she sends goes to the office (no co-Class teacher, #1567) and
     // reaches her by name when she takes over as Class teacher after it was sent; the line about the move is the
     // family's, on her parent side.
     const reason = request({

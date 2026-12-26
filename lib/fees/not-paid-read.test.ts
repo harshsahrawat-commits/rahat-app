@@ -128,6 +128,28 @@ describe("readNotPaid", () => {
     expect(sunitas?.names.map((c) => c.name)).toEqual(["Kabir Rao", "Meera Rao"]);
   });
 
+  it("Kabir, whose last day at school is 15 January 2027, carries that day beside his name; Meera and Rohan, who are not leaving, carry none (audit d55)", async () => {
+    const leavers = { data: [{ student_id: "kabir", last_day: "2027-01-15" }] };
+    const a = actor("custom", { ...SCHOOL_FEES, "enrollments.select": firstPageOnly(ENROLMENTS) as never, "rpc.fee_leavers": leavers });
+    const { late } = await readNotPaid(a, SESSION, TODAY);
+    const names = late.flatMap((f) => f.names);
+    expect(names.find((c) => c.id === "kabir")?.lastDay).toBe("2027-01-15");
+    expect(names.find((c) => c.id === "meera")).not.toHaveProperty("lastDay");
+    expect(names.find((c) => c.id === "rohan")).not.toHaveProperty("lastDay");
+    const asked = (a.supabase as unknown as { callsFor: (t: string) => { method: string; args: unknown[] }[] }).callsFor("rpc.fee_leavers");
+    expect(asked[0].args).toEqual([{ s: SCHOOL }]);
+  });
+
+  it("throws when who is leaving cannot be read, so Mr Arun is never shown a leaver as staying", async () => {
+    await expect(
+      readNotPaid(
+        actor("custom", { ...SCHOOL_FEES, "enrollments.select": firstPageOnly(ENROLMENTS) as never, "rpc.fee_leavers": { data: null, error: { message: "down" } } }),
+        SESSION,
+        TODAY,
+      ),
+    ).rejects.toBeTruthy();
+  });
+
   it("throws when the children's names cannot be read, so the page says so instead of listing nameless families", async () => {
     await expect(
       readNotPaid(actor("principal", { ...SCHOOL_FEES, "enrollments.select": { data: null, error: { message: "down" } } }), SESSION, TODAY),

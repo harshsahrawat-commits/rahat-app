@@ -185,6 +185,11 @@ export function fetchHomework(studentId: string): Promise<Loaded<ChildHomework>>
   );
 }
 
+/** Where a worksheet or photo on a piece of the child's homework opens. */
+export function homeworkFileAt(studentId: string, fileId: string): string {
+  return `/api/parent/children/${encodeURIComponent(studentId)}/homework/files/${encodeURIComponent(fileId)}`;
+}
+
 /** One child's results: every test the school has shared, in every session, newest first. */
 export function fetchResults(studentId: string): Promise<Loaded<ChildResults>> {
   return request(

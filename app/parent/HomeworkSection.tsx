@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import HomeworkList from "@/components/homework/HomeworkList";
 import type { ChildHomework } from "@/lib/parent/homework";
 import { homeworkItems } from "./homework-view";
-import { fetchHomework } from "./parent-api";
+import { fetchHomework, homeworkFileAt } from "./parent-api";
 import type { Loaded } from "./parent-view";
 import { PARENT_COPY } from "./copy";
 
@@ -14,8 +14,8 @@ const COPY = PARENT_COPY.homework;
  * A child's homework on their page (the owner, 22 December 2026): what the
  * teachers of the child's own classes set, under the day it is due, soonest
  * first, then the last 30 days folded away. Each piece carries its subject,
- * the teacher's words, their name and the day they set it, and says when it
- * was changed since.
+ * the teacher's words, any worksheets and photos to open, their name and the
+ * day they set it, and says when it was changed since.
  *
  * A child who has left keeps only what was set before; with nothing there the
  * section goes, since no homework is coming.
@@ -57,7 +57,13 @@ export default function HomeworkSection({
         // The endpoint's own words, unrewritten.
         <p className="mt-5 text-muted text-[18px] leading-[1.6]">{result.error}</p>
       ) : (
-        <HomeworkList items={homeworkItems(result.value)} today={result.value.today} none={COPY.none(childName)} wide />
+        <HomeworkList
+          items={homeworkItems(result.value)}
+          today={result.value.today}
+          none={COPY.none(childName)}
+          fileAt={(fileId) => homeworkFileAt(studentId, fileId)}
+          wide
+        />
       )}
     </section>
   );

@@ -291,6 +291,17 @@ describe("add_to_calendar", () => {
     expect((noChild.output as { mayInvite: string[] }).mayInvite).not.toContain("child");
   });
 
+  it("invites Aarav's parents for a teacher with no group of hers to invite and a child within her reach, named once among those she may invite", async () => {
+    const oneChild = { ...reads(), audiences: vi.fn(async (): Promise<AudienceRow[]> => [{ audience: "child", target_id: null, label: "One child's parents", sort_order: 0 }]) };
+    const card = await tool("add_to_calendar", oneChild).run({ ...ADD, invite: [{ who: "child", names: ["Aarav"] }] }, undefined);
+    expect((card.card!.proposal as AddMeeting).invites).toEqual([expect.objectContaining({ audience: "child", targets: [AARAV.id] })]);
+    const section = await tool("add_to_calendar", oneChild).run({ ...ADD, invite: [{ who: "section", names: ["4-A"] }] }, undefined);
+    expect((section.output as { mayInvite: string[] }).mayInvite).toEqual(["child", "colleague"]);
+    const oneGroup = { ...reads(), audiences: vi.fn(async (): Promise<AudienceRow[]> => [{ audience: "group", target_id: AARAV.id, label: "English, 3-A", sort_order: 1 }]) };
+    const asBefore = await tool("add_to_calendar", oneGroup).run({ ...ADD, invite: [{ who: "section", names: ["4-A"] }] }, undefined);
+    expect((asBefore.output as { mayInvite: string[] }).mayInvite).toEqual(["group", "child", "colleague"]);
+  });
+
   it("refuses a day or a time that has passed, a link that is not one, and a group that reaches nobody", async () => {
     expect((await tool("add_to_calendar").run({ ...ADD, on: "2026-11-11" }, undefined)).line).toBe("A day that has passed");
     expect((await tool("add_to_calendar").run({ ...ADD, weekly: null, on: "2026-11-12", at: "9 am" }, undefined)).line).toBe("The time has passed");

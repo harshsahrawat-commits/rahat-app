@@ -43,6 +43,7 @@ import {
   updateKind,
 } from "@/app/actions/setup-kinds";
 import { PERMISSIONS, defaultKind, permissionSentence, type KindReach } from "@/lib/permissions/catalogue";
+import { isBusKind } from "@/lib/school/bus-kinds";
 import type { SetupField } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
 import { ConfirmRemove, PrimaryButton, SecondaryButton, TextButton } from "../ui/buttons";
@@ -228,6 +229,11 @@ function CodeChecklist({
   );
 }
 
+/** What a kind that takes no ticks does in Rahat, in a line; null for a kind that takes them. */
+function noTicksLine(copy: StaffCopy, kind: KindView): string | null {
+  return isBusKind(kind.builtInKey) ? copy.kinds.ownBusLine : kind.noSignIn ? copy.kinds.nothing : null;
+}
+
 /** What a kind can do, on its card, with whose records that reaches. */
 function TickedList({ copy, kind }: { copy: StaffCopy; kind: KindView }) {
   const ticked = PERMISSIONS.filter((p) => kind.codes.includes(p.code));
@@ -235,7 +241,7 @@ function TickedList({ copy, kind }: { copy: StaffCopy; kind: KindView }) {
     <>
       <h4 className={`mt-3 ${H4}`}>{copy.kinds.ticked}</h4>
       {ticked.length === 0 ? (
-        <p className="mt-1 text-[15px] leading-[1.5] text-muted">{kind.noSignIn ? copy.kinds.nothing : copy.kinds.noneTicked}</p>
+        <p className="mt-1 text-[15px] leading-[1.5] text-muted">{noTicksLine(copy, kind) ?? copy.kinds.noneTicked}</p>
       ) : (
         <>
           <ul className="mt-1 flex flex-col gap-1.5">
@@ -513,7 +519,7 @@ function KindCard({
   const marks = [
     kind.builtInKey !== null ? copy.kinds.builtIn : null,
     changed ? copy.kinds.changedFromDefault : null,
-    kind.noSignIn ? copy.kinds.noSignIn : null,
+    isBusKind(kind.builtInKey) ? copy.kinds.ownBus : kind.noSignIn ? copy.kinds.noSignIn : null,
     kind.noticeDays !== null ? copy.kinds.noticeMark(kind.noticeDays) : null,
     kind.retired ? copy.kinds.retired : null,
     copy.kinds.version(kind.version),
@@ -721,7 +727,7 @@ function KindEditForm({
         width="w-full"
       />
       {kind.noSignIn ? (
-        <p className="text-[15px] leading-[1.5] text-muted">{copy.kinds.nothing}</p>
+        <p className="text-[15px] leading-[1.5] text-muted">{noTicksLine(copy, kind)}</p>
       ) : (
         <CodeChecklist
           copy={copy}
