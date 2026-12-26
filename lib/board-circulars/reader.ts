@@ -34,7 +34,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { CIRCULAR_EFFORT, DEFAULT_MODEL } from "@/lib/ai-models";
-import { noteClaudeFailure, type ClaudeTrouble } from "@/lib/claude-credit";
+import { claudeFetch, noteClaudeFailure, type ClaudeTrouble } from "@/lib/claude-credit";
 import type { Asker } from "@/lib/jev/system-one";
 import { addDays, todayInIndia } from "@/lib/attendance/register";
 import { actByFrom, datesIn } from "./dates";
@@ -105,7 +105,7 @@ export async function readCircularPdf(
 ): Promise<Lines | { trouble: ReaderTrouble } | null> {
   if (!process.env.ANTHROPIC_API_KEY) return null;
   try {
-    const client = new Anthropic({ timeout: timeoutMs, maxRetries: 0 });
+    const client = new Anthropic({ timeout: timeoutMs, maxRetries: 0, fetch: claudeFetch });
     const response = await client.messages.parse({
       model: DEFAULT_MODEL,
       // Two lines, an account and a quote, with room for the thinking before them.

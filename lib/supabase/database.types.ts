@@ -16508,6 +16508,8 @@ export type Database = {
           title: string | null
         }[]
       }
+      children_i_admit: { Args: Record<PropertyKey, never>; Returns: string[] }
+      children_i_admit_among: { Args: { p_students: string[] }; Returns: string[] }
       children_i_class_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_may_read: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_read_leave_of: { Args: Record<PropertyKey, never>; Returns: string[] }
@@ -17636,6 +17638,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      i_admit_child: { Args: { p_student: string }; Returns: boolean }
       is_admin: { Args: { s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
