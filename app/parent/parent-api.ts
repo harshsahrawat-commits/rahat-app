@@ -185,6 +185,11 @@ export function fetchHomework(studentId: string): Promise<Loaded<ChildHomework>>
   );
 }
 
+/** Where a worksheet or photo on a piece of the child's homework opens. */
+export function homeworkFileAt(studentId: string, fileId: string): string {
+  return `/api/parent/children/${encodeURIComponent(studentId)}/homework/files/${encodeURIComponent(fileId)}`;
+}
+
 /** One child's results: every test the school has shared, in every session, newest first. */
 export function fetchResults(studentId: string): Promise<Loaded<ChildResults>> {
   return request(
@@ -805,6 +810,15 @@ export type SentFeedbackRow = { id: string; words: string; sent_at: string };
 /** What the parent has sent the Rahat team about Rahat at one school, newest first. */
 export function fetchFeedback(schoolId: string): Promise<Loaded<SentFeedbackRow[]>> {
   return request(`/api/parent/feedback?schoolId=${encodeURIComponent(schoolId)}`, (b) => (Array.isArray(b.sent) ? (b.sent as SentFeedbackRow[]) : []));
+}
+
+/** One new update in Rahat at a school, as GET /api/parent/updates gives it (F-285). */
+/** One update, and whether it answers this parent's own feedback, so they read a thank-you on it (b68). */
+export type RahatUpdateRow = { id: string; title: string; words: string; release: string; released_at: string; thanked?: boolean };
+
+/** The new updates in Rahat the family reads at one school, newest first. */
+export function fetchUpdates(schoolId: string): Promise<Loaded<RahatUpdateRow[]>> {
+  return request(`/api/parent/updates?schoolId=${encodeURIComponent(schoolId)}`, (b) => (Array.isArray(b.updates) ? (b.updates as RahatUpdateRow[]) : []));
 }
 
 /** One piece of feedback or an idea. The key is the screen's own id for this Send, so a repeated Send writes one piece. */

@@ -55,6 +55,12 @@ const family = {
       { student_id: ARJUN, school_id: SCHOOL_B, school_name: "Other School", class_label: "8-B" },
     ],
   },
+  "rpc.my_own_children": {
+    data: [
+      { student_id: RIYA, school_id: SCHOOL_A, on_parent_side: true },
+      { student_id: ARJUN, school_id: SCHOOL_B, on_parent_side: true },
+    ],
+  },
   "students.select": {
     data: [
       { id: ARJUN, full_name: "Arjun Sharma", school_id: SCHOOL_B },
@@ -62,6 +68,11 @@ const family = {
     ],
   },
 };
+
+/** The same family, saying which of the children are still at their school. */
+const stillThere = (ids: string[]) => ({
+  "rpc.parent_children_display": { data: family["rpc.parent_children_display"].data.map((row) => ({ ...row, at_school: ids.includes(row.student_id) })) },
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -160,6 +171,81 @@ describe("GET /api/parent/waiting", () => {
       [`absent-on:${RIYA}:2026-10-27`, undefined],
       [`absent-on:${RIYA}:2026-10-20`, undefined],
     ]);
+  });
+
+  it("Kabir's record was taken back as entered in error: what his mother asked the office about him never waits on her as if the school had asked it (#1593)", async () => {
+    const KABIR = "00000000-0000-4000-8000-0000000000e9";
+    const asked = {
+      id: "r-kabir",
+      school_id: SCHOOL_A,
+      kind: "question",
+      title: "Kabir's bus pass",
+      state: "open",
+      asker_kind: "family",
+      asker_name: "Priya Sharma",
+      asker_staff_id: null,
+      asker_student_id: KABIR,
+      about_student_id: KABIR,
+      about_section_id: null,
+      about_on: null,
+      needed_by: null,
+      sent_at: `${TODAY}T05:00:00Z`,
+      sent_on: TODAY,
+      last_message_at: `${TODAY}T05:00:00Z`,
+      last_message_side: "asker",
+      expires_on: "2026-11-05",
+      closed_at: null,
+      closed_side: null,
+      decline_reason: null,
+      decline_words: null,
+    };
+    const withKabir = (own: unknown[]) => signedIn({ ...family, "requests.select": { data: [asked] }, "rpc.my_own_children": { data: own } });
+    const waits = async () => (await (await GET(req())).json()).waiting.map((i: { key: string }) => i.key).filter((k: string) => k.includes("r-kabir"));
+    withKabir(family["rpc.my_own_children"].data);
+    expect(await waits(), "someone else's child: the school's side, as the read alone would say").toHaveLength(1);
+    withKabir([...family["rpc.my_own_children"].data, { student_id: KABIR, school_id: SCHOOL_A, on_parent_side: false }]);
+    expect(await waits()).toEqual([]);
+  });
+
+  it("Kabir was her only child at that school: the office's answer about him still waits on her, and what she cleared there is read (#1593)", async () => {
+    const KABIR = "00000000-0000-4000-8000-0000000000e9";
+    const SCHOOL_C = "00000000-0000-4000-8000-00000000000c";
+    const answered = {
+      id: "r-kabir",
+      school_id: SCHOOL_C,
+      kind: "question",
+      title: "Kabir's bus pass",
+      state: "open",
+      asker_kind: "family",
+      asker_name: "Priya Sharma",
+      asker_staff_id: null,
+      asker_student_id: KABIR,
+      about_student_id: KABIR,
+      about_section_id: null,
+      about_on: null,
+      needed_by: null,
+      sent_at: `${TODAY}T05:00:00Z`,
+      sent_on: TODAY,
+      last_message_at: `${TODAY}T06:00:00Z`,
+      last_message_side: "recipient",
+      expires_on: "2026-11-05",
+      closed_at: null,
+      closed_side: null,
+      decline_reason: null,
+      decline_words: null,
+    };
+    const supabase = signedIn({
+      ...family,
+      "rpc.my_own_children": { data: [...family["rpc.my_own_children"].data, { student_id: KABIR, school_id: SCHOOL_C, on_parent_side: false }] },
+      "requests.select": (chain: CallRecord[]) => ({
+        data: (chain.find((c) => c.method === "in" && c.args[0] === "school_id")?.args[1] as string[] | undefined)?.includes(SCHOOL_C)
+          ? [answered, { ...answered, id: "r-done", state: "done", closed_at: `${TODAY}T06:00:00Z`, closed_side: "recipient" }]
+          : [],
+      }),
+    });
+    const waits = (await (await GET(req())).json()).waiting.map((i: { key: string }) => i.key).filter((k: string) => k.includes("r-kabir"));
+    expect(waits).toHaveLength(1);
+    expect(supabase.callsFor("cleared_items").some((c) => c.args[0] === "school_id" && c.args[1] === SCHOOL_C)).toBe(true);
   });
 
   it("records no visit at any school (F-076), and reads each child's register through the gated function", async () => {
@@ -449,6 +535,119 @@ describe("GET /api/parent/waiting", () => {
         schoolId: SCHOOL_A,
       }),
     ]);
+  });
+
+  it("Riya's and Arjun's mother reads each school's new update in Rahat under For your information, read for the parent side of each school, and leaves out the one she cleared (F-285)", async () => {
+    const update = (id: string, title: string, released_at: string, release = "full") => ({ id, title, words: `${title}.`, release, released_at });
+    const supabase = signedIn({
+      ...family,
+      ...stillThere([RIYA, ARJUN]),
+      "rpc.parent_child_attendance": registers({}),
+      "rpc.my_rahat_updates": (chain: CallRecord[]) => {
+        const school = (chain[0]?.args[0] as { p_school: string }).p_school;
+        return {
+          data:
+            school === SCHOOL_A
+              ? [update("eeeeeeee-0000-4000-8000-00000000000a", "Fees by UPI", "2026-10-28T06:00:00Z", "beta")]
+              : [update("eeeeeeee-0000-4000-8000-00000000000b", "Cleared one", "2026-10-27T06:00:00Z")],
+        };
+      },
+      "cleared_items.select": (chain: CallRecord[]) => {
+        const school = chain.find((c) => c.method === "eq" && c.args[0] === "school_id")?.args[1];
+        return { data: school === SCHOOL_B ? [{ item_key: "rahat-update:eeeeeeee-0000-4000-8000-00000000000b" }] : [] };
+      },
+    });
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("rpc.my_rahat_updates").map((c) => c.args[0])).toEqual([
+      { p_school: SCHOOL_B, p_side: "parent" },
+      { p_school: SCHOOL_A, p_side: "parent" },
+    ]);
+    expect(body.information).toEqual([
+      {
+        key: "rahat-update:eeeeeeee-0000-4000-8000-00000000000a",
+        what: "New in Rahat: Fees by UPI",
+        detail: "New updates in Rahat · Beta",
+        arrivedAt: "2026-10-28T06:00:00Z",
+        href: "/parent/updates",
+        action: "See updates",
+        studentId: RIYA,
+        studentIds: [RIYA],
+        schoolId: SCHOOL_A,
+      },
+    ]);
+    // A new update never adds to the bell's count, as nothing else under For your information does.
+    expect(bellCount(body.waiting, TODAY)).toBe(0);
+  });
+
+  it("Arjun has left Other School: his school's updates are not asked for, and no update is put on his page, though his mother still reads his own pages (F-285)", async () => {
+    const supabase = signedIn({
+      ...family,
+      ...stillThere([RIYA]),
+      "rpc.parent_child_attendance": registers({}),
+      "rpc.my_rahat_updates": { data: [{ id: "eeeeeeee-0000-4000-8000-00000000000c", title: "Fees by UPI", words: "Pay by UPI.", release: "full", released_at: "2026-10-28T06:00:00Z" }] },
+    });
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("rpc.my_rahat_updates").map((c) => c.args[0])).toEqual([{ p_school: SCHOOL_A, p_side: "parent" }]);
+    expect(body.information.map((i: { studentIds: string[] }) => i.studentIds)).toEqual([[RIYA]]);
+  });
+
+  it("Riya is still at Dev School and her brother Kabir has left it: the school's updates are asked for once, for her, and stand on her page alone, not on his (F-285)", async () => {
+    const KABIR = "77777777-6666-5555-4444-333333333333";
+    const supabase = signedIn({
+      "rpc.parent_children_display": {
+        data: [
+          { student_id: KABIR, school_id: SCHOOL_A, school_name: "Dev School", class_label: "8-B", at_school: false },
+          { student_id: RIYA, school_id: SCHOOL_A, school_name: "Dev School", class_label: "4-A", at_school: true },
+        ],
+      },
+      "students.select": {
+        data: [
+          { id: KABIR, full_name: "Kabir Sharma", school_id: SCHOOL_A },
+          { id: RIYA, full_name: "Riya Sharma", school_id: SCHOOL_A },
+        ],
+      },
+      "rpc.parent_child_attendance": registers({}),
+      "rpc.my_rahat_updates": { data: [{ id: "eeeeeeee-0000-4000-8000-00000000000d", title: "Fees by UPI", words: "Pay by UPI.", release: "full", released_at: "2026-10-28T06:00:00Z" }] },
+    });
+    const body = await (await GET(req())).json();
+    expect(body.children.map((c: { studentId: string }) => c.studentId)).toEqual([KABIR, RIYA]);
+    expect(supabase.callsFor("rpc.my_rahat_updates").map((c) => c.args[0])).toEqual([{ p_school: SCHOOL_A, p_side: "parent" }]);
+    expect(body.information.map((i: { key: string; studentId: string; studentIds: string[] }) => [i.key, i.studentId, i.studentIds])).toEqual([
+      ["rahat-update:eeeeeeee-0000-4000-8000-00000000000d", RIYA, [RIYA]],
+    ]);
+  });
+
+  it("Riya's mother, whose own feedback at Riya's school asked for its update, reads that on its item, read for the parent side of each school (b68)", async () => {
+    const UPDATE = "eeeeeeee-0000-4000-8000-00000000000c";
+    const supabase = signedIn({
+      ...family,
+      ...stillThere([RIYA, ARJUN]),
+      "rpc.parent_child_attendance": registers({}),
+      "rpc.my_rahat_updates": (chain: CallRecord[]) => {
+        const school = (chain[0]?.args[0] as { p_school: string }).p_school;
+        return { data: school === SCHOOL_A ? [{ id: UPDATE, title: "Missed lessons", words: "See each missed lesson.", release: "full", released_at: "2026-10-28T06:00:00Z" }] : [] };
+      },
+      "rpc.my_rahat_update_thanks": (chain: CallRecord[]) => {
+        const school = (chain[0]?.args[0] as { p_school: string }).p_school;
+        return { data: school === SCHOOL_A ? [{ id: UPDATE }] : [] };
+      },
+    });
+    const body = await (await GET(req())).json();
+    expect(supabase.callsFor("rpc.my_rahat_update_thanks").map((c) => c.args[0])).toEqual([
+      { p_school: SCHOOL_B, p_side: "parent" },
+      { p_school: SCHOOL_A, p_side: "parent" },
+    ]);
+    expect(body.information).toEqual([
+      expect.objectContaining({ key: `rahat-update:${UPDATE}`, detail: "New updates in Rahat · Your feedback asked for this", schoolId: SCHOOL_A }),
+    ]);
+  });
+
+  it("a failed read of a school's updates, or of its thank-you, fails the lists, never shows them empty", async () => {
+    signedIn({ ...family, ...stillThere([RIYA, ARJUN]), "rpc.parent_child_attendance": registers({}), "rpc.my_rahat_updates": { data: null, error: { message: "boom" } } });
+    const res = await GET(req());
+    expect(res.status).toBe(502);
+    signedIn({ ...family, ...stillThere([RIYA, ARJUN]), "rpc.parent_child_attendance": registers({}), "rpc.my_rahat_update_thanks": { data: null, error: { message: "boom" } } });
+    expect((await GET(req())).status).toBe(502);
   });
 
   it("Riya's mother reads today's substitution in 4-A under For your information, through the gated function, and her bell's count does not go up (C-4, audit F-281)", async () => {
@@ -824,6 +1023,7 @@ describe("GET /api/parent/waiting", () => {
   it("is a 502, never empty lists, when any read fails", async () => {
     for (const broken of [
       "rpc.parent_children_display",
+      "rpc.my_own_children",
       "students.select",
       "rpc.parent_child_attendance",
       "rpc.parent_notices",

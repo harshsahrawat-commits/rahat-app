@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { sentFeedback } from "@/lib/feedback/rules";
 import { FEEDBACK_WORDS as WORDS } from "@/lib/feedback/words";
+import { UPDATES_WORDS } from "@/lib/updates/words";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -12,7 +13,8 @@ import StaffFeedback from "./StaffFeedback";
 // section 5.8, pull request F1; the owner, 28 November 2026), from its row at
 // the foot of the side menu: a box to tell the Rahat team, in their own words,
 // what would make Rahat better or what is not working, and what they have
-// sent, newest first.
+// sent, newest first. A line leads to New updates in Rahat (../updates), what
+// the Rahat team has released for the school (F-285).
 //
 // Only the person's own, read through their own session: the table's one rule
 // lets its writer alone read a row (migration 20261201180000), and the Rahat
@@ -47,6 +49,13 @@ export default async function FeedbackPage({ params }: { params: Promise<{ schoo
         {`${WORDS.aboutSchool} `}
         <Link href={`/${school}/messages`} className="text-primary underline underline-offset-4 hover:text-primary-hover">
           {WORDS.messages}
+        </Link>
+        .
+      </p>
+      <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>
+        {`${UPDATES_WORDS.fromFeedback} `}
+        <Link href={`/${school}/updates`} className="text-primary underline underline-offset-4 hover:text-primary-hover">
+          {UPDATES_WORDS.fromFeedbackLink}
         </Link>
         .
       </p>

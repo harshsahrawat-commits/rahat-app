@@ -93,8 +93,11 @@
  * whoever keeps transport, the principal and a child's Class teacher, each
  * change to the bus, the stop or the time a child rides, one item for a day
  * however many children it touched (lib/waiting/bus-change-item.ts, read in
- * lib/transport/ride-news.ts; docs/transport.md, part 3). Remarks add theirs
- * in a later pull request.
+ * lib/transport/ride-news.ts; docs/transport.md, part 3). And each new
+ * update in Rahat the Rahat team released for the school's staff, opening the
+ * school's updates page (lib/waiting/rahat-update-items.ts, read through
+ * my_rahat_updates(), and my_rahat_update_thanks() for a thank-you; F-285,
+ * b68). Remarks add theirs in a later pull request.
  * The items the person cleared are left out.
  *
  * A failed read throws, as every page read does (readData): a list that
@@ -112,6 +115,7 @@ import { readMovedOutOfMyClass } from "@/lib/school/moved-out-of-my-class";
 import { movedOutItem } from "@/lib/waiting/moved-out-item";
 import { readNewNotesInMyClasses } from "@/lib/memory/new-notes";
 import { staffCalendarItems } from "@/lib/waiting/calendar-items";
+import { staffUpdateItems } from "@/lib/waiting/rahat-update-items";
 import { INFO_DAYS, infoInOrder, type InfoItem } from "@/lib/waiting/information";
 import { comingChildItems } from "@/lib/waiting/coming-child-item";
 import { newChildItem } from "@/lib/waiting/new-child-item";
@@ -180,7 +184,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const today = todayInIndia();
 
   const since = `${addDays(today, -(INFO_DAYS - 1))}T00:00:00+05:30`;
-  const [visit, children, coming, movedOut, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, payCorrections, covers, leave, handedOver, shortened, classLeaves, testLeaves, shortage, deadlinesClosed, circulars, leavers, familyChanges, collectedEarly, waysChanged, buses] = await Promise.all([
+  const [visit, children, coming, movedOut, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, payCorrections, covers, leave, handedOver, shortened, classLeaves, testLeaves, shortage, deadlinesClosed, circulars, leavers, familyChanges, collectedEarly, waysChanged, buses, updates, thanks] = await Promise.all([
     supabase.rpc("note_visit", { p_school_id: schoolId }),
     readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     schoolCalendars(schoolId).then((calendars) => readComingToMyClass(supabase, { schoolId, staffId: actor.staffId, today, calendars })),
@@ -229,7 +233,12 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
       told ? readWaysChanges(actor, { since, notBy: actor.userId, limit: 50 }) : [],
     ),
     busNews(actor, since),
+    // The new updates in Rahat for the staff of this school (F-285; migration 20261224130000); staffUpdateItems keeps the 30 days.
+    supabase.rpc("my_rahat_updates", { p_school: schoolId, p_side: "staff" }).then(readData),
+    // Those that answer this person's own feedback say so on their item (b68; migration 20261224140000).
+    supabase.rpc("my_rahat_update_thanks", { p_school: schoolId, p_side: "staff" }).then(readData),
   ]);
+  const thanked = new Set((thanks ?? []).map((t) => t.id));
   const newSince = readData(visit) ?? null;
   // A teaching group closed under a meeting the person organises (C4): only their own meetings' groups are read.
   const groupsClosed = await readReachNotes(actor, meetings, today);
@@ -252,6 +261,11 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     ...staffCalendarItems(
       slug,
       (readData(told) ?? []).map((a) => ({ id: a.id, what: a.what, createdAt: a.created_at })),
+      today,
+    ),
+    ...staffUpdateItems(
+      slug,
+      (updates ?? []).map((u) => ({ id: u.id, title: u.title, words: u.words, release: u.release, releasedAt: u.released_at, thanked: thanked.has(u.id) })),
       today,
     ),
     ...myRequestNews(slug, mine, today).information,

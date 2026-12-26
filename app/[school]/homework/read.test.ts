@@ -5,14 +5,14 @@
  */
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { readChildHomework, readSectionHomework } from "./read";
+import { readChildHomework, readHomeworkChildren, readSectionHomework } from "./read";
 
 const HINDI = "g-hindi-4a";
 const MATHS = "g-maths-4a";
 const COMPUTER = "g-computer-4a";
 const HINDI_8B = "g-hindi-8b";
 const ROWS = [
-  { homework_id: "h1", subject: "Hindi", body: "Write page 12 again.", due_on: "2027-01-07", set_by_name: "Mrs Rao", set_at: "2027-01-04T05:30:00Z", changed_at: null, files: [] },
+  { homework_id: "h1", subject: "Hindi", body: "Write page 12 again.", due_on: "2027-01-07", set_by_name: "Mrs Rao", set_at: "2027-01-04T05:30:00Z", changed_at: null, files: [{ id: "w1", name: "Page 12.pdf", type: "application/pdf" }] },
   { homework_id: "m1", subject: "Mathematics", body: "Sums 1 to 5.", due_on: "2027-01-08", set_by_name: "Ravi Iyer", set_at: "2027-01-04T06:00:00Z", changed_at: null, files: [] },
 ];
 const OWN = [
@@ -43,6 +43,11 @@ describe("a child's homework on the staff side", () => {
       ["Hindi", "Mrs Rao", true],
       ["Mathematics", "Ravi Iyer", true],
     ]);
+  });
+
+  it("hands on each piece's worksheets to open", async () => {
+    const read = await readChildHomework(as("teacher", "staff-rao", [HINDI]).actor, "aarav");
+    expect(read.map((p) => p.files)).toEqual([[{ id: "w1", name: "Page 12.pdf" }], []]);
   });
 
   it("hands on the day a child was marked as not having done a piece", async () => {
@@ -80,6 +85,25 @@ describe("a child's homework on the staff side", () => {
   });
 });
 
+describe("a piece's children, for its own teacher", () => {
+  it("lists them as the attendance register is called: by roll number, those without one last", async () => {
+    const { actor } = as("teacher", "staff-rao", [HINDI], {
+      "rpc.homework_class": {
+        data: [
+          { student_id: "s-aarav", full_name: "Aarav Mehta", roll_no: "10", not_done_at: null },
+          { student_id: "s-dev", full_name: "Dev Kumar", roll_no: "2", not_done_at: "2027-01-07T04:30:00Z" },
+          { student_id: "s-new", full_name: "Anya Bose", roll_no: null, not_done_at: null },
+        ],
+      },
+    });
+    expect(await readHomeworkChildren(actor, "h1")).toEqual([
+      { id: "s-dev", name: "Dev Kumar", rollNo: "2", notDone: true },
+      { id: "s-aarav", name: "Aarav Mehta", rollNo: "10", notDone: false },
+      { id: "s-new", name: "Anya Bose", rollNo: null, notDone: false },
+    ]);
+  });
+});
+
 describe("a Section's homework in Your Class", () => {
   it("names each piece's class and its teacher, by due day, keeps a closed class's homework, and leaves out 8-B, which Mrs Rao teaches too", async () => {
     // Mrs Rao (Class teacher of 4-A) teaches Hindi in 8-B too, so she may read both; the Computer class was closed in December, when it was regrouped.
@@ -98,10 +122,13 @@ describe("a Section's homework in Your Class", () => {
       { id: HINDI_8B, name: null, kind: "subject", subject_id: "hi", session_id: "ses", closed_on: null },
     ];
     const pieces = [
-      { id: "m1", teaching_group_id: MATHS, body: "Sums 1 to 5.", due_on: "2027-01-08", set_by: "staff-iyer", created_at: "2027-01-04T06:00:00Z", changed_at: null, setter: { full_name: "Ravi Iyer" } },
-      { id: "h1", teaching_group_id: HINDI, body: "Write page 12 again.", due_on: "2027-01-07", set_by: "staff-rao", created_at: "2027-01-04T05:30:00Z", changed_at: null, setter: { full_name: "Mrs Rao" } },
-      { id: "c1", teaching_group_id: COMPUTER, body: "Name five parts of a computer.", due_on: "2026-12-18", set_by: "staff-iyer", created_at: "2026-12-15T06:00:00Z", changed_at: null, setter: { full_name: "Ravi Iyer" } },
-      { id: "h8", teaching_group_id: HINDI_8B, body: "Write an essay on Diwali.", due_on: "2027-01-07", set_by: "staff-rao", created_at: "2027-01-04T05:40:00Z", changed_at: null, setter: { full_name: "Mrs Rao" } },
+      { id: "m1", teaching_group_id: MATHS, body: "Sums 1 to 5.", due_on: "2027-01-08", set_by: "staff-iyer", created_at: "2027-01-04T06:00:00Z", changed_at: null, setter: { full_name: "Ravi Iyer" }, files: [] },
+      { id: "h1", teaching_group_id: HINDI, body: "Write page 12 again.", due_on: "2027-01-07", set_by: "staff-rao", created_at: "2027-01-04T05:30:00Z", changed_at: null, setter: { full_name: "Mrs Rao" }, files: [
+        { id: "w2", file_id: "f2", name: "photo.jpg", position: 2 },
+        { id: "w1", file_id: "f1", name: "Page 12.pdf", position: 1 },
+      ] },
+      { id: "c1", teaching_group_id: COMPUTER, body: "Name five parts of a computer.", due_on: "2026-12-18", set_by: "staff-iyer", created_at: "2026-12-15T06:00:00Z", changed_at: null, setter: { full_name: "Ravi Iyer" }, files: [] },
+      { id: "h8", teaching_group_id: HINDI_8B, body: "Write an essay on Diwali.", due_on: "2027-01-07", set_by: "staff-rao", created_at: "2027-01-04T05:40:00Z", changed_at: null, setter: { full_name: "Mrs Rao" }, files: [] },
     ];
     const { actor } = as("teacher", "staff-rao", [HINDI, HINDI_8B], {
       // As the database does: the Sections asked for, or all she may read when none is named.
@@ -120,6 +147,12 @@ describe("a Section's homework in Your Class", () => {
       ["Computer, 4-A", "2026-12-18", "Ravi Iyer"],
       ["Hindi, 4-A", "2027-01-07", null],
       ["Mathematics, 4-A", "2027-01-08", "Ravi Iyer"],
+    ]);
+    // In the order the teacher put them, whatever order the rows came in.
+    // Each opens by the id of its row, which homework_file() looks up, and a change names it by its upload's.
+    expect(read.find((p) => p.title === "Hindi, 4-A")!.files).toEqual([
+      { id: "w1", name: "Page 12.pdf", fileId: "f1" },
+      { id: "w2", name: "photo.jpg", fileId: "f2" },
     ]);
   });
 });

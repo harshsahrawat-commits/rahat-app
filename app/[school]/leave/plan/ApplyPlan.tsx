@@ -37,10 +37,7 @@ export default function ApplyPlan({
   lines: readonly string[];
 }) {
   const action = useCoverAction();
-  // The changes the person was asked about: when Rahat's plan arrives and names others, the confirm is asked again.
-  const now = JSON.stringify(items);
-  const [askedOf, setAskedOf] = useState<string | null>(null);
-  const asking = askedOf === now || action.pending;
+  const [asking, setAsking] = useState(false);
   return (
     <div className="mt-4">
       <ul className="grid gap-2">
@@ -60,18 +57,18 @@ export default function ApplyPlan({
                 action.run(() => applyLongLeavePlan(slug, { staffId, startsOn, items }), {
                   doneMessage: (r) => A.done(r.applied),
                   aloud: true,
-                  onDone: () => setAskedOf(null),
+                  onDone: () => setAsking(false),
                 })
               }
             >
               {action.pending ? A.working : A.confirm}
             </PrimaryButton>
-            <SecondaryButton type="button" busy={action.pending} onClick={() => setAskedOf(null)}>
+            <SecondaryButton type="button" busy={action.pending} onClick={() => setAsking(false)}>
               {A.cancel}
             </SecondaryButton>
           </>
         ) : (
-          <PrimaryButton type="button" onClick={() => setAskedOf(now)}>
+          <PrimaryButton type="button" onClick={() => setAsking(true)}>
             {A.button}
           </PrimaryButton>
         )}
