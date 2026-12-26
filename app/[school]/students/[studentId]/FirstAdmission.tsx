@@ -68,6 +68,7 @@ export default function FirstAdmission({
   const { pending, error, done, run, setError } = useSetupAction();
   // A child admitted from a coming day keeps that day while only the Class is put right (the database allows it).
   const latest = admission ? latestFirstDay(admission.admittedOn, today) : today;
+  // When Rahat filled that day in, the line names it as Rahat's, never asking to keep it as the school's own.
   const comingDay = admission && admission.admittedOn > today ? admission.admittedOn : null;
 
   const start = () => {
@@ -142,7 +143,7 @@ export default function FirstAdmission({
               label={W.admittedOn}
               value={day}
               max={latest}
-              hint={comingDay ? W.comingDay(comingDay) : undefined}
+              hint={comingDay ? (admission?.dayFilledIn ? W.comingFilledIn(comingDay) : W.comingDay(comingDay)) : undefined}
               readOnly={pending}
               after={dayWithWeekday(day)}
               width={WIDTH.date}

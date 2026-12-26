@@ -114,6 +114,15 @@ describe("The box under Aarav's first admission", () => {
     expect(p.el.textContent).toContain(W.comingDay("2027-04-01"));
   });
 
+  it("tells the office that Kabir's coming day of 1 April 2027 is one Rahat filled in, so nobody keeps it as the school's own without the admission register", async () => {
+    // Part 80's second reading of #2037: "keep it" beside a day Rahat filled in cleared its mark with nothing typed from the register.
+    const p = page(admission({ admittedOn: "2027-04-01", dayFilledIn: true }));
+    await p.press(W.correct);
+    expect([p.field("first-admission-day").value, p.field<HTMLInputElement>("first-admission-day").max]).toEqual(["", "2027-04-01"]);
+    expect(p.el.textContent).toContain(W.comingFilledIn("2027-04-01"));
+    expect(p.el.textContent).not.toContain(W.comingDay("2027-04-01"));
+  });
+
   it("offers no day after today for a child admitted in the past", async () => {
     const p = page(admission());
     await p.press(W.correct);

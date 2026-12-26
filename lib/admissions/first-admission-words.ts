@@ -33,6 +33,8 @@ export const FIRST_ADMISSION_WORDS = {
   admittedOn: "Admitted on",
   /** Beside the day when the child's first day is still to come: the one day after today the database lets stay. */
   comingDay: (day: string) => `${dayInWords(day) ?? day} is still to come: keep it, or choose today or earlier.`,
+  // A coming day Rahat filled in is not the school's word yet, so the line never asks to keep it.
+  comingFilledIn: (day: string) => `Rahat filled in ${dayInWords(day) ?? day}, which is still to come: type it only if the admission register shows it, or choose today or earlier.`,
   classJoined: "Class joined",
   pickClass: "Choose Class",
   why: "Why",
