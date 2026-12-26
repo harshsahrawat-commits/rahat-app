@@ -415,6 +415,16 @@ conditions to it, or a function, is not caught by that test, so a new one that n
 asks `staff_has_joined()` itself. The steps where Rahat picks the next person to hand work on to
 (the next holder of a signing place or a notice, the Class teacher told of a pattern, the teacher
 named on an attendance register) count a person from their joining day too (`20261226010000`, #1616).
+So do the steps where work waits on one person, so that nothing waits on someone who can open
+nothing yet: a person is chosen to sign, and signs, only from their joining day
+(`signing_staff_today()`), and a signing of a child's document already waiting on them opens to
+them only from then (`signing_reaches_me()`); a Leave approver, or the principal when nobody holds
+it, decides a colleague's leave only from their joining day (`leave_approvers()`,
+`leave_approvers_without()`); and a Substitution in Charge arranges a Class's substitutions only
+from theirs, the principal arranging them until then (`sections_i_arrange()`,
+`sections_i_am_reminded_of()`). The admin account counts from the day it is set up here too. Who
+is told of a leaver's lessons (`cover_arrangers_on()`) still counts a Substitution in Charge who
+has not joined, until #1760.
 
 **The tidy-up (`20261003230000_access_rule_tidy_up.sql`).** Column grants on `students` (all
 but `date_of_birth`, `father_name` and `mother_name`) and `class_roster` without them; table

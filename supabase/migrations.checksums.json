@@ -293,7 +293,7 @@
     "20261223210000_library_books_and_who_has_them.sql": "sha256:100a0f3de23ff99afeb2fdfb90a6df0072c431fd8857ea1d52a01a80d252cce1",
     "20261223230000_club_choices.sql": "sha256:dd040304d3fc41d9835befd34470869bfaddc5fde981c13e2fb64a15323444f3",
     "20261224020000_house_points.sql": "sha256:4cf6a9f6fc1a69f612a2bce7ef3a86772932394d174ea2087e9efdb3516bf536",
-    "20261225020000_staff_read_children_from_their_joining_day.sql": "sha256:d8f20991adce999910cb8d05bfac06b8e914f1b5dcd45f23b81c4def940cf9bd",
+    "20261225020000_staff_read_children_from_their_joining_day.sql": "sha256:4b30ae88c38d7798b9f67509fda903792aa85d018df70e158fd16690455f9de6",
     "20261225040000_rahat_asks_families_before_official_forms.sql": "sha256:95944f050e8e818a82102c56cf54a7a9579aec6d1b2692a1365979d4fe126289",
     "20261226000000_a_familys_late_question_skips_the_childs_own_parent.sql": "sha256:fd8e21d5b80fab9e8d83a190792197616d2ae88b79f577112ef31650b472f52d",
     "20261226010000_work_is_handed_on_only_to_staff_who_have_joined.sql": "sha256:0628291a0bd1baede875eec1595f4f18d634c617a34401a6c0205552d8b1d6f2",

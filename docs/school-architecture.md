@@ -690,7 +690,9 @@ owner chose on 5 December 2026 (audit F-105).
 - **A joining day opens the school's children** (#1580). Someone the admin
   adds ahead of their joining day can sign in and see their own details, the
   school calendar, the timetable and the staff list, but no child, until that
-  day; what their kind and posts give them starts then too. The admin account
+  day; what their kind and posts give them starts then too, and so does being
+  asked to sign, deciding a colleague's leave or arranging substitutions (until
+  then the principal does). The admin account
   reads every child from the day it is added (a child's fees, bus place and
   library loans only from its joining day, #1925). The rule is in the database
   (`my_staffing()`, `staff_has_joined()`), described in

@@ -18200,6 +18200,128 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     }, testLimit(30000));
 
+    // The steps that wait on one person count a joiner only from their joining
+    // day too (part 71's reading of #1937): otherwise a signature, a leave or a
+    // substitution waits on someone who can open nothing yet, and nobody else
+    // may act on it.
+    it("the new teacher of 7-A cannot be asked to sign Aarav's transfer certificate before his joining day, and one already waiting on him opens to him only from that day; the admin account can be asked before its joining day", async () => {
+      await inTx(async (as) => {
+        await addJoiners();
+        await client.query(
+          "insert into document_settings (school_id, number_prefix) values ($1, 'NGPS') on conflict (school_id) do update set number_prefix = 'NGPS'",
+          [S1],
+        );
+        const SEND = "select send_for_signing($1, $2::jsonb, 'issuer_taps', false) as id";
+        const signer = (uid: string) => JSON.stringify([{ user_id: uid, role: "Class teacher" }]);
+        const startCertificate = () =>
+          insId("select id from start_issue($1, 'certificate', 'Transfer certificate', $2, null, null, null, $3)", [
+            S1,
+            s.stuPriA,
+            createHash("sha256").update(randomUUID()).digest("hex"),
+          ]);
+        // Mrs Rao (principal) starts Aarav's certificate and names him as a signer: refused until he joins.
+        await as(P1);
+        const issue = await startCertificate();
+        expect(await hintFrom(SEND, [issue, signer(NTE)])).toBe("signing_signers");
+        // The admin account is open from the day it is set up, so it can be asked at once.
+        expect(await hintFrom(SEND, [await startCertificate(), signer(NAD)])).toBe("no error");
+        // From his joining day he can be asked.
+        await as(null);
+        await client.query(`update staff set joined_on = ${TODAY} where user_id = $1`, [NTE]);
+        await as(P1);
+        const signing = one(await client.query<{ id: string }>(SEND, [issue, signer(NTE)])).id;
+        // The school then moves his joining day five days on: the certificate
+        // still waits on him, and opens to him only from that day.
+        await as(null);
+        await client.query(`update staff set joined_on = ${TODAY} + 5 where user_id = $1`, [NTE]);
+        const opens = async () => {
+          await as(NTE);
+          const row = one(
+            await client.query<{ page: number; signings: number; signers: number }>(
+              `select (select count(*)::int from signing_page($1)) as page,
+                      (select count(*)::int from document_signings where id = $1) as signings,
+                      (select count(*)::int from document_signers where signing_id = $1) as signers`,
+              [signing],
+            ),
+          );
+          await as(null);
+          return row;
+        };
+        expect(await opens()).toEqual({ page: 0, signings: 0, signers: 0 });
+        await client.query(`update staff set joined_on = ${TODAY} where user_id = $1`, [NTE]);
+        expect(await opens()).toEqual({ page: 1, signings: 1, signers: 1 });
+      });
+    }, testLimit(30000));
+
+    it("the counsellor's leave goes to the principal while the new teacher of 7-A, Leave approver for the whole school, has not joined; from his joining day it goes to him; the admin account holding it counts at once", async () => {
+      await inTx(async (as) => {
+        await addJoiners();
+        const staffId = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
+        const [counsellor, principal, office] = [await staffId(CNS), await staffId(P1), await staffId(OFF)];
+        const GIVE = `insert into responsibility_assignments (school_id, staff_id, code, valid_from) values ($1, $2, 'leave_approver', ${TODAY}) returning id`;
+        const his = await insId(GIVE, [S1, people[NTE]]);
+        const decides = async () =>
+          (await client.query<{ id: string }>(`select leave_approvers($1, $2, ${TODAY}) as id`, [S1, counsellor])).rows.map((r) => r.id);
+        // As the admin's list before Save finds them, with the office clerk leaving.
+        const decidesWithout = async () =>
+          (await client.query<{ id: string }>(`select leave_approvers_without($1, $2, ${TODAY}, $3) as id`, [S1, counsellor, office])).rows.map(
+            (r) => r.id,
+          );
+        const toDecide = async (uid: string) => {
+          await as(uid);
+          const ids = (await client.query<{ id: string }>("select staff_i_approve_leave() as id")).rows.map((r) => r.id);
+          await as(null);
+          return ids;
+        };
+        // Not him, and not the new principal either, who has not joined: Mrs Rao.
+        expect(await decides()).toEqual([principal]);
+        expect(await decidesWithout()).toEqual([principal]);
+        expect(await toDecide(P1)).toContain(counsellor);
+        await client.query(`update staff set joined_on = ${TODAY} where user_id = $1`, [NTE]);
+        expect(await decides()).toEqual([people[NTE]]);
+        expect(await decidesWithout()).toEqual([people[NTE]]);
+        expect(await toDecide(NTE)).toContain(counsellor);
+        expect(await toDecide(P1)).not.toContain(counsellor);
+        // The admin account holding it instead counts before its joining day.
+        await client.query("delete from responsibility_assignments where id = $1", [his]);
+        await insId(GIVE, [S1, people[NAD]]);
+        expect(await decides()).toEqual([people[NAD]]);
+      });
+    }, testLimit(30000));
+
+    it("while the new teacher of 7-A, Substitution in Charge for the whole school, has not joined, the principal arranges and is reminded of every Section's substitutions; from his joining day he does; the admin account holding it counts at once", async () => {
+      await inTx(async (as) => {
+        await addJoiners();
+        await client.query(
+          `update responsibility_assignments set valid_to = ${TODAY} - 1 where code = 'arrangement_in_charge' and school_id = $1 and valid_from < ${TODAY}`,
+          [S1],
+        );
+        await client.query(`delete from responsibility_assignments where code = 'arrangement_in_charge' and school_id = $1 and valid_from >= ${TODAY}`, [S1]);
+        const GIVE = `insert into responsibility_assignments (school_id, staff_id, code, valid_from) values ($1, $2, 'arrangement_in_charge', ${TODAY}) returning id`;
+        const his = await insId(GIVE, [S1, people[NTE]]);
+        const everySection = (await client.query<{ id: string }>("select id from sections where school_id = $1", [S1])).rows.map((r) => r.id).sort();
+        expect(everySection.length).toBeGreaterThan(0);
+        const lists = async (uid: string) => {
+          await as(uid);
+          const ids = async (fn: string) => (await client.query<{ id: string }>(`select ${fn}() as id`)).rows.map((r) => r.id).sort();
+          const row = { arranges: await ids("sections_i_arrange"), reminded: await ids("sections_i_am_reminded_of") };
+          await as(null);
+          return row;
+        };
+        const none = { arranges: [], reminded: [] };
+        const all = { arranges: everySection, reminded: everySection };
+        expect(await lists(P1)).toEqual(all);
+        for (const uid of [NTE, NP]) expect(await lists(uid), uid).toEqual(none);
+        await client.query(`update staff set joined_on = ${TODAY} where user_id = $1`, [NTE]);
+        expect(await lists(P1)).toEqual(none);
+        expect(await lists(NTE)).toEqual(all);
+        // The admin account holding it instead counts before its joining day.
+        await client.query("delete from responsibility_assignments where id = $1", [his]);
+        await insId(GIVE, [S1, people[NAD]]);
+        expect(await lists(P1)).toEqual(none);
+      });
+    }, testLimit(30000));
+
     it("no read rule on a table that holds a child lets in everyone on the school's staff from the day they are added", async () => {
       // A rule that asks only is_school_staff() opens to a joiner before their
       // first day; such a rule asks staff_has_joined() instead (#1580). The

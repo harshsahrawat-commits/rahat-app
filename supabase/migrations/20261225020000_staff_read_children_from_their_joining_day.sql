@@ -38,6 +38,17 @@
 --     ask staff_has_joined(), which is is_school_staff() with the joining day.
 --     How many children each house, club or team holds stays open
 --     (student_group_sizes(), houses_by_section()): a count names no child.
+--   * is not yet the one that work waits on (§4): not chosen to sign, and not
+--     reached by a signing of a child's document already waiting on them
+--     (signing_staff_today(), signing_reaches_me()); not the Leave approver,
+--     or the principal, who decides a colleague's leave (leave_approvers(),
+--     leave_approvers_without()); not the Substitution in Charge who arranges
+--     a Class's substitutions (sections_i_arrange(),
+--     sections_i_am_reminded_of()). Until they join, such work goes where it
+--     would go if they held nothing, most often to the principal. Before it a
+--     person can open nothing, so work waiting on them would wait with nobody
+--     able to act. The admin account counts from the day it is set up here
+--     too.
 -- From the joining day everything is as before. An account whose joining day
 -- is not set (joined_on null) is in force, as every existing account is.
 --
@@ -45,7 +56,11 @@
 -- holder of a signing place or a notice, the Class teacher told of a pattern,
 -- the named teacher of an attendance register). They already count a person
 -- from their joining day (20261226010000, #1616, live), and this migration
--- re-creates none of them. Nor are the three keepers'
+-- re-creates none of them. Nor is who is told of a leaver's lessons
+-- (cover_arrangers_on()), which an un-joined Substitution in Charge still
+-- counts as arranging, so it leaves the admin unreminded only in a school with
+-- no principal, and #1760 brings the joining day to it after this change.
+-- Nor are the three keepers'
 -- checks already on main that count everyone from their joining day with no
 -- exception for the admin account (schools_i_keep_fees(),
 -- schools_i_keep_transport(), schools_i_keep_library()): an admin added with
@@ -348,3 +363,247 @@ language sql stable security definer set search_path = '' as $$
 $$;
 comment on function public.document_access(uuid) is
   'What the signed-in person may do with a working document: own, edit, view, or empty for nothing. While they are current staff of its school: by owning it or its being shared with them, a document made for a child only from their joining day (#1580); whoever may issue the kind of a document sent to be issued, for its child, may view it. In their last days after leaving (my_leaving_days()): view, for what they owned on their last day, passed on since or not, unless it is in the Deleted list, was made for a child or is about a member of staff.';
+
+-- ─── §4 the steps that wait on one person ────────────────────────────────────
+--
+-- Who signs, who decides a leave and who arranges substitutions count a
+-- person from their joining day too: before it they open nothing, so work
+-- waiting on them would wait with nobody able to act (part 71's reading).
+
+-- Who may be named a signer, and who signs: current staff from their joining day
+-- (the admin account from the day it is set up), as 20261111060000 with that
+-- one line.
+create or replace function public.signing_staff_today(s uuid, u uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select u is not null and exists (
+    select 1 from public.staff st
+     where st.user_id = u and st.school_id = s
+       and st.role in ('admin', 'principal', 'teacher', 'office', 'counselor', 'custom')
+       and (st.left_on is null or st.left_on >= (now() at time zone 'Asia/Kolkata')::date)
+       and (st.role = 'admin' or st.joined_on is null or st.joined_on <= (now() at time zone 'Asia/Kolkata')::date)
+  );
+$$;
+revoke execute on function public.signing_staff_today(uuid, uuid) from public, anon, authenticated, service_role;
+comment on function public.signing_staff_today(uuid, uuid) is
+  'Whether a person is current staff of the school today, from their joining day (the admin account from the day it is set up), as staff_has_joined() asks it of the signed-in person (#1580). Called only by the signing functions.';
+
+-- Who reads a signing: as 20261203090000, and a signing of a document about a
+-- child only from the signed-in person's joining day, as the child's own
+-- records.
+create or replace function public.signing_reaches_me(p_signing uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.document_signings g
+     where g.id = p_signing and public.is_school_staff(g.school_id)
+       -- A signing of a document about a child opens only from the joining day (#1580).
+       and (public.staff_has_joined(g.school_id)
+            or not exists (select 1 from public.issued_documents i where i.id = g.issue_id and i.student_id is not null))
+       and (g.sent_by = (select auth.uid())
+            -- A signer of a letter about a member of staff (a relieving letter)
+            -- reaches it only while its signing is open: once it is issued it is
+            -- the admin's and that person's alone (20261203090000).
+            or ((g.completed_at is null and g.withdrawn_at is null
+                 or not exists (select 1 from public.issued_documents i where i.id = g.issue_id and i.staff_id is not null))
+                and (exists (select 1 from public.document_signers x
+                              where x.signing_id = g.id and x.user_id = (select auth.uid()))
+                     -- A place someone signed in a leaver's stead stays readable to them.
+                     or exists (select 1 from public.document_signatures d
+                                 join public.document_signers x on x.id = d.signer_id
+                                 where x.signing_id = g.id and d.user_id = (select auth.uid()))))
+            -- Whoever holds a leaver's place reaches the signing only while that
+            -- place still waits to be signed on an open signing, never what she
+            -- signed herself or a signing that is over (L7a).
+            or (g.printed_at is not null and g.completed_at is null and g.withdrawn_at is null
+                and exists (select 1 from public.document_signers x
+                             where x.signing_id = g.id
+                               and not exists (select 1 from public.document_signatures d where d.signer_id = x.id)
+                               and public.signing_place_holder(x.id) = (select auth.uid())))
+            or public.issued_document_readable(g.issue_id))
+  );
+$$;
+revoke execute on function public.signing_reaches_me(uuid) from public, anon;
+grant execute on function public.signing_reaches_me(uuid) to authenticated;
+comment on function public.signing_reaches_me(uuid) is
+  'Whether the signed-in member of staff may read a signing: its sender, a signer, whoever signed a place on it, whoever holds a leaver''s place still to sign on an open signing (signing_place_holder()), or whoever may read its issue (issued_document_readable()), while current staff of the school, and a signing of a document about a child only from their joining day (#1580). A signer of a letter about a member of staff reaches it only while its signing is open.';
+
+-- Who decides one person's leave on a day: as 20261222180000, with a Leave
+-- approver, and the principal when nobody holds it for her, counted only from
+-- their joining day (the admin account from the day it is set up). Before it
+-- they can open nothing, so the leave would wait with nobody able to decide.
+create or replace function public.leave_approvers(p_school uuid, p_staff uuid, p_day date) returns setof uuid
+language sql stable security definer set search_path = '' as $$
+  with held as (
+    select ra.staff_id, ra.class_level_ids, ra.department_ids
+    from public.responsibility_assignments ra
+    join public.staff st on st.id = ra.staff_id and st.school_id = ra.school_id
+    where ra.school_id = p_school and ra.code = 'leave_approver' and ra.staff_id <> p_staff
+      and ra.valid_from <= p_day and (ra.valid_to is null or ra.valid_to >= p_day)
+      and (st.left_on is null or st.left_on >= p_day)
+      and (st.role = 'admin' or st.joined_on is null or st.joined_on <= p_day)
+  ),
+  reach as (
+    select h.staff_id from held h
+    where (h.class_level_ids is null and h.department_ids is null)
+       or exists (
+         select 1 from public.leave_staff_classes(p_school, p_staff, p_day) as c(lvl)
+         where c.lvl = any (h.class_level_ids)
+       )
+       or exists (
+         select 1 from public.leave_staff_departments(p_school, p_staff, p_day) as d(dept)
+         where d.dept = any (h.department_ids)
+       )
+  )
+  select r.staff_id from reach r
+  union
+  select st.id from public.staff st
+  where not exists (select 1 from reach)
+    and st.school_id = p_school and st.role = 'principal' and st.id <> p_staff
+    and (st.left_on is null or st.left_on >= p_day)
+    and (st.joined_on is null or st.joined_on <= p_day)
+    and not exists (
+      select 1 from public.responsibility_assignments ra
+      where ra.school_id = p_school and ra.staff_id = st.id and ra.code = 'in_charge'
+        and ra.class_level_ids is not null
+        and ra.valid_from <= p_day and (ra.valid_to is null or ra.valid_to >= p_day)
+    );
+$$;
+revoke execute on function public.leave_approvers(uuid, uuid, date) from public, anon, authenticated, service_role;
+comment on function public.leave_approvers(uuid, uuid, date) is
+  'Whoever approves one person''s leave on a day: the holders of "Leave approver" whose Classes she works in or whose departments she is in, or who hold it for the whole school; else the principal (the owner, 17 November 2026, decision 1; departments, audit F-059). Each counts from their joining day, the admin account from the day it is set up (#1580).';
+
+-- The same with one person left out, for the admin's list before Save, as
+-- 20261222180000 with the joining day.
+create or replace function public.leave_approvers_without(p_school uuid, p_staff uuid, p_day date, p_leaver uuid)
+returns setof uuid
+language sql stable security definer set search_path = '' as $$
+  with held as (
+    select ra.staff_id, ra.class_level_ids, ra.department_ids
+    from public.responsibility_assignments ra
+    join public.staff st on st.id = ra.staff_id and st.school_id = ra.school_id
+    where ra.school_id = p_school and ra.code = 'leave_approver' and ra.staff_id <> p_staff
+      and ra.staff_id is distinct from p_leaver
+      and ra.valid_from <= p_day and (ra.valid_to is null or ra.valid_to >= p_day)
+      and (st.left_on is null or st.left_on >= p_day)
+      and (st.role = 'admin' or st.joined_on is null or st.joined_on <= p_day)
+  ),
+  reach as (
+    select h.staff_id from held h
+    where (h.class_level_ids is null and h.department_ids is null)
+       or exists (
+         select 1 from public.leave_staff_classes(p_school, p_staff, p_day) as c(lvl)
+         where c.lvl = any (h.class_level_ids)
+       )
+       or exists (
+         select 1 from public.leave_staff_departments(p_school, p_staff, p_day) as d(dept)
+         where d.dept = any (h.department_ids)
+       )
+  )
+  select r.staff_id from reach r
+  union
+  select st.id from public.staff st
+  where not exists (select 1 from reach)
+    and st.school_id = p_school and st.role = 'principal' and st.id <> p_staff
+    and st.id is distinct from p_leaver
+    and (st.left_on is null or st.left_on >= p_day)
+    and (st.joined_on is null or st.joined_on <= p_day)
+    and not exists (
+      select 1 from public.responsibility_assignments ra
+      where ra.school_id = p_school and ra.staff_id = st.id and ra.code = 'in_charge'
+        and ra.class_level_ids is not null
+        and ra.valid_from <= p_day and (ra.valid_to is null or ra.valid_to >= p_day)
+    );
+$$;
+revoke execute on function public.leave_approvers_without(uuid, uuid, date, uuid) from public, anon, authenticated, service_role;
+comment on function public.leave_approvers_without(uuid, uuid, date, uuid) is
+  'Who decides staff member p_staff''s leave on p_day, as leave_approvers() finds them (Classes, departments or the whole school), with p_leaver left out (else the principal). For the admin''s list before Save (staff_leaving_stands()), where the leaver''s last day is only typed. Called only by that function. Each counts from their joining day, the admin account from the day it is set up (#1580).';
+
+-- Who arranges substitutions today: as 20261213160000, with a Substitution in
+-- Charge counted only from their joining day (the admin account from the day
+-- it is set up), so the principal arranges the Classes of one who has not
+-- joined. Who is told of a leaver's lessons (cover_arrangers_on()) and so
+-- the admin's reminder is #1760's, after this one.
+create or replace function public.sections_i_arrange() returns setof uuid
+language sql stable security definer set search_path = '' as $$
+  with today as (select (now() at time zone 'Asia/Kolkata')::date as d),
+  mine as (
+    select r.school_id, r.class_level_ids
+    from public.my_responsibilities() r
+    where r.code = 'arrangement_in_charge'
+  ),
+  held as (
+    select ra.school_id, ra.class_level_ids
+    from public.responsibility_assignments ra
+    join public.staff st on st.id = ra.staff_id and st.school_id = ra.school_id
+    cross join today
+    where ra.code = 'arrangement_in_charge'
+      and ra.school_id in (select public.schools_i_principal())
+      and ra.valid_from <= today.d and (ra.valid_to is null or ra.valid_to >= today.d)
+      and (st.left_on is null or st.left_on >= today.d)
+      and (st.role = 'admin' or st.joined_on is null or st.joined_on <= today.d)
+  )
+  select sec.id from public.sections sec
+  where exists (
+    select 1 from mine m
+    where m.school_id = sec.school_id
+      and (m.class_level_ids is null or sec.class_level_id = any (m.class_level_ids))
+  )
+  union
+  select sec.id from public.sections sec
+  where sec.school_id in (select public.schools_i_principal())
+    and not exists (
+      select 1 from held h
+      where h.school_id = sec.school_id
+        and (h.class_level_ids is null or sec.class_level_id = any (h.class_level_ids))
+    )
+  union
+  select sec.id from public.sections sec
+  where sec.school_id in (select public.schools_i_admin());
+$$;
+revoke execute on function public.sections_i_arrange() from public, anon;
+grant execute on function public.sections_i_arrange() to authenticated;
+comment on function public.sections_i_arrange() is
+  'The Sections whose substitutions the signed-in person arranges today: by their Arrangement in-charge (its Classes, or the whole school), for the principal every Class nobody holds it for (the owner, 15 November 2026, decision 3a), and for the admin every Section of their school (the owner, 13 December 2026); a Substitution in Charge counts from their joining day (#1580).';
+
+-- Who "Waiting for you" reminds of them: the same, as 20261213160000.
+create or replace function public.sections_i_am_reminded_of() returns setof uuid
+language sql stable security definer set search_path = '' as $$
+  with today as (select (now() at time zone 'Asia/Kolkata')::date as d),
+  mine as (
+    select r.school_id, r.class_level_ids
+    from public.my_responsibilities() r
+    where r.code = 'arrangement_in_charge'
+  ),
+  held as (
+    select ra.school_id, ra.class_level_ids
+    from public.responsibility_assignments ra
+    join public.staff st on st.id = ra.staff_id and st.school_id = ra.school_id
+    cross join today
+    where ra.code = 'arrangement_in_charge'
+      and ra.school_id in (select public.schools_i_principal())
+      and ra.valid_from <= today.d and (ra.valid_to is null or ra.valid_to >= today.d)
+      and (st.left_on is null or st.left_on >= today.d)
+      and (st.role = 'admin' or st.joined_on is null or st.joined_on <= today.d)
+  )
+  select sec.id from public.sections sec
+  where exists (
+    select 1 from mine m
+    where m.school_id = sec.school_id
+      and (m.class_level_ids is null or sec.class_level_id = any (m.class_level_ids))
+  )
+  union
+  select sec.id from public.sections sec
+  where sec.school_id in (select public.schools_i_principal())
+    and not exists (
+      select 1 from held h
+      where h.school_id = sec.school_id
+        and (h.class_level_ids is null or sec.class_level_id = any (h.class_level_ids))
+    )
+  union
+  select sec.id from public.sections sec cross join today
+  where sec.school_id in (select public.schools_i_admin())
+    and not exists (select 1 from public.cover_arrangers_on(sec.school_id, sec.id, today.d, null));
+$$;
+revoke execute on function public.sections_i_am_reminded_of() from public, anon;
+grant execute on function public.sections_i_am_reminded_of() to authenticated;
+comment on function public.sections_i_am_reminded_of() is
+  'The Sections whose substitutions "Waiting for you" reminds the signed-in person of today: as sections_i_arrange() gives them by the Substitution in Charge or as the principal, and for the admin only a Section nobody else arranges (cover_arrangers_on() finds no one), so nobody is reminded twice (the owner, 13 December 2026); a Substitution in Charge counts from their joining day (#1580).';
