@@ -163,7 +163,11 @@ every child.
 **Responsibilities bring what they need.** The examination in-charge sees every published
 mark; a head of department or subject coordinator sees the published marks of their
 subject's groups; a Class teacher sees the published marks of their Section's children in
-every subject; Section allotment, for its Classes, brings `pupils.place`.
+every subject; Section allotment, for its Classes, brings `pupils.place`, and, until the first
+day carries out a list of next year for one of them, the published marks of the children
+coming up to it, with each test and its date, and nothing else of theirs: no table's rule
+opens, so neither the marking teacher's private note nor Rahat's lines about the marks nor
+who published a test (`incoming_published_marks_i_see()`, migration `20261227170000`).
 
 **A person's abilities.** The admin can give one person a code beyond their kind, or take one
 away, for the whole school, some Classes or one Section, from a date (`staff_abilities`).
@@ -283,7 +287,10 @@ The database enforces the ticks (migration `20261003180000_access_rule_in_force.
   December 2026). A child who has left the school counts in the last Section they sat in. "No
   mark yet" and the number Publish asks about leave such a child out, so neither says whether
   they have a mark; another teacher of the group enters it, or the test goes out with a gap.
-  Sharing with parents needs
+  Whoever holds Section allotment for a Class reads the published marks of the children
+  coming up to its list of next year, with each test's name and date, through
+  `incoming_published_marks_i_see()` only, never the test's or the mark's row. Sharing with
+  parents needs
   publishing first (`share_needs_publish`), and unpublishing withdraws the share; a parent sees
   shared marks through `parent_child_results(child)`, with the class average and when a
   correction reached them (migration `20261030120000`, which also keeps every Publish,
@@ -399,7 +406,9 @@ left-on date: `my_staffing()`, `my_abilities(code)` and `my_responsibilities()` 
 the others); `sections_in_scope(code)` and `children_in_scope(code)`, the sets the table rules
 ask for; `has_ability(school, code)`; `my_codes`, `codes_for_child`, `codes_for_section`;
 `groups_i_teach()`, `groups_i_mark()`, `tests_i_mark()`, `groups_i_see_published()`,
-`published_tests_i_see_whole()`, `tests_published()`, `schools_i_admin()`. `assessments`
+`published_tests_i_see_whole()`, `tests_published()`, `schools_i_admin()`; for Next year's
+Sections page alone, `incoming_children_i_see_published()` and
+`incoming_published_marks_i_see()`, which no table rule asks. `assessments`
 gained `published_at`/`published_by` and `shared_with_parents_at`/`shared_by`, stamped from
 the signed-in person by `assessments_guard`; `marks_published_guard` keeps a published test's
 marks. The attendance, test and mark guards now run for anyone who holds the ability, not only

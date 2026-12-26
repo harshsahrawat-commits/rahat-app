@@ -19749,6 +19749,28 @@ export type Database = {
       }
       i_admit_child: { Args: { p_student: string }; Returns: boolean }
       in_my_time: { Args: { p_at: string; s: string }; Returns: boolean }
+      incoming_children_i_see_published: { Args: Record<PropertyKey, never>; Returns: string[] }
+      // The published marks, tests and blanks of the children coming up to a
+      // list of next year the signed-in person arranges; status and marks are
+      // null for a blank ("No mark yet"). Postgres records no nullability for
+      // a RETURNS TABLE column, so those three and term_id are kept by hand.
+      incoming_published_marks_i_see: {
+        Args: { p_students?: string[] }
+        Returns: {
+          conducted_on: string
+          mark_id: string | null
+          max_marks: number
+          obtained_marks: number | null
+          session_id: string
+          status: string | null
+          student_id: string
+          subject_id: string
+          teaching_group_id: string
+          term_id: string | null
+          test_id: string
+          test_name: string
+        }[]
+      }
       is_admin: { Args: { s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
@@ -20817,6 +20839,16 @@ export type Database = {
           admission_id: string
           class_level_id: string
           place_id: string
+          section_id: string
+          student_id: string
+        }[]
+      }
+      // Called only by incoming_children_i_see_published() (no grant to anyone).
+      next_year_incoming_children: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          class_level_id: string
+          school_id: string
           section_id: string
           student_id: string
         }[]
