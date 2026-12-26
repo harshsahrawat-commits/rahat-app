@@ -44,6 +44,7 @@ import { preparedReplyKey } from "../lib/agent/prepare";
 import { DEFAULT_KINDS, PERMISSION_CODES } from "../lib/permissions/catalogue";
 import { seesFullHealth } from "../lib/school/health-readers";
 import { oneClassNamed } from "../lib/school/presets";
+import { familyLine, VISIT_OUTCOMES, VISIT_REASONS } from "../lib/medical-room/visits";
 import {
   CLASS_WORDS,
   DEFAULT_SETTINGS,
@@ -15017,6 +15018,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const thisMinute = async () => (await rowOf<{ t: Date }>("select date_trunc('minute', now()) as t")).t;
         const staffIdOf = async (uid: string) => (await rowOf<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [uid, S1])).id;
 
+        it("each reason and each ending Rahat has words for is one the database takes, and it takes no other", async () => {
+          // The words live in lib/medical-room/visits.ts; the table's own checks decide.
+          const listed = async (column: string) => {
+            const { def } = await rowOf<{ def: string }>(
+              `select string_agg(pg_get_constraintdef(oid), ' ') as def from pg_constraint
+                where conrelid = 'medical_visits'::regclass and contype = 'c' and conname = $1`,
+              [`medical_visits_${column}_check`],
+            );
+            return [...def.matchAll(/'([a-z_]+)'::text/g)].map((m) => m[1]).sort();
+          };
+          expect(await listed("reason")).toEqual([...VISIT_REASONS].sort());
+          expect(await listed("outcome")).toEqual([...VISIT_OUTCOMES].sort());
+        });
+
         it("Ms Joseph writes Kabir's headache, water and rest, back to class: it is saved with the time and her name, and his mother reads it at once; no other family does", async () => {
           await inTx(async (as) => {
             await ready();
@@ -15200,6 +15215,34 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(await mayBePrivate(s.stuPriA)).toBe(true);
           });
           // Many saves in one case: past the default 5 seconds on GitHub's runners.
+        }, testLimit(20000));
+
+        it("what the nurse's page says his family hears of a visit is what his mother reads: all of it, only that he was sent home, or nothing", async () => {
+          // The words are worked out in lib/medical-room/visits.ts; family_medical_visits() decides.
+          await inTx(async (as) => {
+            await ready({ privateFrom: 13 });
+            for (const tell of [true, false]) {
+              for (const outcome of [null, "back_to_class", "sent_home"]) {
+                for (const wrong of [false, true]) {
+                  await as(MED);
+                  const id = await visit(s.stuPriA, { tell, outcome });
+                  if (wrong) await client.query("select medical_visit_in_error($1)", [id]);
+                  const kept = await rowOf<{ told_family: boolean; outcome: string | null; in_error_at: Date | null }>("select told_family, outcome, in_error_at from medical_visits where id = $1", [id]);
+                  const said = familyLine({ ...kept, in_error_at: kept.in_error_at?.toISOString() ?? null });
+                  await as(GPAR);
+                  const [read] = (await client.query<FamilyLine>("select * from family_medical_visits($1) where id = $2", [s.stuPriA, id])).rows;
+                  const hears = read?.in_error_at ? "a mistake" : !read ? "Not told to the family" : read.reason_kept_back ? "The family is told without the reason" : null;
+                  const of = `told ${tell}, ${outcome}, wrong ${wrong}`;
+                  if (wrong) expect(said, of).toBeNull();
+                  else expect(hears, of).toBe(said);
+                  if (wrong && tell) expect(hears, of).toBe("a mistake");
+                  // One visit still open at a time, so it goes before the next.
+                  await as(null);
+                  await client.query("delete from medical_visits where id = $1", [id]);
+                }
+              }
+            }
+          });
         }, testLimit(20000));
 
         it("Only the medical room is told whether a child's visit may be private, and only for a child it writes for", async () => {
