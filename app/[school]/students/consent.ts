@@ -53,13 +53,11 @@ export function officeConsent(rows: readonly AnswerRow[], inForce: number | null
   };
 }
 
-/** The days a family still opens Rahat after a child's last day (family_window_open(), 20261202200000). */
-export const FAMILY_DAYS = 90;
-
 /**
  * Whether a child's parents are still asked, so the record says "Not answered"
  * for exactly the families Rahat asks: a child who left last week is still
- * asked about, one whose family no longer opens Rahat is not. The database
+ * asked about, one whose family no longer opens Rahat is not. `familyDays` is
+ * the school's own number (family_leaver_access_days, 20261223140000). The database
  * decides the same in family_consent_school(); a test on a real database
  * compares the two. A person who may not read the last day goes by whether the
  * child is in a Section today.

@@ -69,7 +69,7 @@ import ChildHealth from "./ChildHealth";
 import { confirmationBox } from "../confirmation";
 import FamilyConfirmation from "./FamilyConfirmation";
 import ChildConsent from "./ChildConsent";
-import { FAMILY_DAYS, familyAsked, officeConsent } from "../consent";
+import { familyAsked, officeConsent } from "../consent";
 import { checkLabel, confirmationLine, toChecks, toConfirmation } from "@/lib/parent/confirmation";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
@@ -393,7 +393,7 @@ export default async function StudentRecordPage({
     leftOn: leaving?.leftOn ?? null,
     readsLastDay,
     placedToday: placeNow !== null,
-    familyDays: FAMILY_DAYS,
+    familyDays: settings.familyLeaverAccessDays,
     today,
   });
   const [consentRows, wordsInForce] = readsConsent

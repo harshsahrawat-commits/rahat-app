@@ -2,7 +2,7 @@
 purpose: How a parent is asked, at first sign-in, whether the school may keep their child's record in Rahat. What the law asks of that page, the owner's decisions, how each answer is recorded, and what is not built yet
 read_when: Changing family_consent_words, family_consent_contacts or family_consent_answers, consent_words(), parent_consents(), answer_consent(), child_consents(), families_consent() or set_family_consent_contact(), the consent page's words or its screens, or adding anything new Rahat keeps about a child or a family
 kind: living
-verified: 2026-12-22 at be2f530
+verified: 2026-12-26 at 62c64c89
 ---
 # Parents' consent
 
@@ -139,7 +139,8 @@ here.
   each Section's families who have not agreed or not answered, with their names
   (`app/[school]/students/Consents.tsx`), and on a child's record who answered
   and when, the earlier answers below (`ChildConsent.tsx`). A child who left
-  shows "Not answered" for as long as his family is asked, 90 days
+  shows "Not answered" for as long as his family is asked: the days the school
+  keeps families after a last day, 90 unless it chose another number
   (`familyAsked()`, compared with the database in
   `supabase/rls.integration.test.ts`).
 - **The admin** chooses whom families ask under Settings, "Families' data

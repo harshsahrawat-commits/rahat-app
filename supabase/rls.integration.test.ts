@@ -60,7 +60,7 @@ import { dueByAsk } from "../lib/parent/confirmation";
 import { checkFamilyContact } from "../app/[school]/admin/settings/family-contact";
 import { consentGroups, consentShown, toConsentChildren } from "../lib/parent/consent";
 import { confirmationBox, sessionBegun } from "../app/[school]/students/confirmation";
-import { FAMILY_DAYS, familyAsked } from "../app/[school]/students/consent";
+import { familyAsked } from "../app/[school]/students/consent";
 import { claimLines, linesPaise } from "../lib/parent/fees";
 import { upiPayeeFrom } from "../lib/fees/upi";
 import { daysOver, familyReadsUntil } from "../lib/leaving/leaver-days";
@@ -69998,21 +69998,29 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("The office's page says Kabir's family is still asked on exactly the days the database asks them: at the school, up to 90 days after his last day, and never once his record is archived", async () => {
+    it("The office's page says Kabir's family is still asked on exactly the days the database asks them: at the school, up to 90 days after his last day, or 30 or none where the school chose so, and never once his record is archived", async () => {
       await inTx(async (as) => {
         await family();
         await words(1);
         const today = (await rowOf<{ day: string }>(`select ${TODAY}::text as day`, [])).day;
-        for (const [days, archived] of [[null, false], [0, false], [1, false], [89, false], [90, false], [91, false], [1, true]] as const) {
+        for (const chosen of [null, 30, 0]) {
+          const kept = chosen ?? DEFAULT_SETTINGS.familyLeaverAccessDays;
+          expect(kept).toBe(chosen ?? 90);
           await as(null);
-          await client.query("set local session_replication_role = replica");
-          const { left_on } = await rowOf<{ left_on: string | null }>(`update student_admissions set left_on = ${TODAY} - $2::int, leaving_reason = case when $2::int is not null then 'Moved to Pune' end where id = $1 returning left_on::text`, [s.admPriA, days]);
-          await client.query("update students set archived_at = case when $2 then now() end where id = $1", [s.stuPriA, archived]);
-          await client.query("set local session_replication_role = origin");
-          await as(GPAR);
-          const page = familyAsked({ archived, leftOn: left_on, readsLastDay: true, placedToday: days === null, familyDays: FAMILY_DAYS, today });
-          expect((await mineOf(s.stuPriA))?.needs_answer ?? false, `${days} ${archived}`).toBe(page);
-          expect(page, `${days} ${archived}`).toBe(!archived && (days ?? 0) <= 90);
+          await client.query("delete from school_settings where school_id = $1 and key = 'family_leaver_access_days'", [S1]);
+          if (chosen !== null) await client.query("insert into school_settings (school_id, key, value) values ($1, 'family_leaver_access_days', to_jsonb($2::int))", [S1, chosen]);
+          for (const [days, archived] of [[null, false], [0, false], [1, false], [kept, false], [kept + 1, false], [0, true]] as const) {
+            const label = `${chosen ?? "nothing chosen"}, ${days} days, archived ${archived}`;
+            await as(null);
+            await client.query("set local session_replication_role = replica");
+            const { left_on } = await rowOf<{ left_on: string | null }>(`update student_admissions set left_on = ${TODAY} - $2::int, leaving_reason = case when $2::int is not null then 'Moved to Pune' end where id = $1 returning left_on::text`, [s.admPriA, days]);
+            await client.query("update students set archived_at = case when $2 then now() end where id = $1", [s.stuPriA, archived]);
+            await client.query("set local session_replication_role = origin");
+            await as(GPAR);
+            const page = familyAsked({ archived, leftOn: left_on, readsLastDay: true, placedToday: days === null, familyDays: kept, today });
+            expect((await mineOf(s.stuPriA))?.needs_answer ?? false, label).toBe(page);
+            expect(page, label).toBe(!archived && (days ?? 0) <= kept);
+          }
         }
       });
     });
