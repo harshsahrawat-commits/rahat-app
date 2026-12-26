@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance, Medical, Transport or Library carries with its per-person untick, the Office's work that everyone in it does, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "Not received" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-26 at 62c64c89
+verified: 2026-12-27 at 35c60623
 ---
 # Departments
 
@@ -759,7 +759,15 @@ after salaries (Finance's head while she can see payslips, else the admin),
 then the principal, who sees one item, Mrs Sharma's name and its title,
 never its words (audit F-034, Harsh's pick (b) on 5 December 2026; migration
 `20261222220000_late_salary_questions_climb_to_the_principal.sql`;
-[communication](communication.md), "Late work moves up the line"). Mr Bose is
+[communication](communication.md), "Late work moves up the line"). One she
+sent to Mr Arun alone while Finance was off is his only while he looks after
+salaries: once the admin takes his salary work away he stops reading it,
+and the clock moves it, or one he leaves behind when he leaves the school,
+to Finance while it is on and someone in it besides her looks after
+salaries (to Ms Kapoor at once when she is the one Payslips holder at work),
+else to the one person Rahat names for pay, else the admin (#1561, #860;
+migration
+`20261225100000_a_salary_question_moves_when_salary_work_is_taken_away.sql`). Mr Bose is
 never reminded or shown it.
 
 A place in Finance whose salaries the admin unticked, or took away on the
@@ -1041,7 +1049,9 @@ below, and each is built as it reads.
   a department is offered in the picker only while it is on with someone on
   Rahat in it; only someone who can sign in keeps a department staffed
   (#901), including when their kind of account changes; and requests already
-  open with one person about a salary are not moved to Finance.
+  open with one person about a salary are not moved to Finance while that
+  person still looks after salaries (once they stop or leave, the clock
+  moves it by the order a new one follows, Finance first: #1561, #860).
 
 ### Sources
 
