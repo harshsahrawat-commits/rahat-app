@@ -52,6 +52,14 @@ describe("the documents the office sends to Aarav's new school", () => {
     expect(packageToSend(ROWS, ISSUES, ["NGPS/tc", "NGPS/tc"])).toEqual(["tp", "tc"]);
   });
 
+  it("sends the TC first for a child called Arun T.C., whose other certificates' titles end with his initials (#1970)", () => {
+    const issues = [
+      issue("sp", "certificate", "2026-12-14T09:00:00Z", "Sports certificate, Arun T.C."),
+      issue("tc", "certificate", "2026-12-14T10:00:00Z", "Transfer Certificate, Arun T.C."),
+    ];
+    expect(packageToSend(ROWS, issues, ["NGPS/sp", "NGPS/tc"])).toEqual(["tp", "tc", "sp"]);
+  });
+
   it("sends nothing for a child with nothing ready", () => {
     expect(packageToSend([], ISSUES, [])).toEqual([]);
   });

@@ -34968,6 +34968,61 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("a sports certificate for a child called Arun T.C. is not his transfer certificate: his package still waits for it and the UDISE+ reminder has no number, until the real one is issued (#1970)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await client.query("update students set full_name = 'Arun T.C.' where id = $1", [s.stuPriA]);
+          await recordLeaving(as, await dayIs(0));
+          const number = async () => {
+            await as(OFF);
+            return (await client.query<{ student_id: string; tc_number: string | null }>("select student_id, tc_number from transfer_udise_waiting($1)", [S1])).rows
+              .filter((r) => r.student_id === s.stuPriA).map((r) => r.tc_number);
+          };
+          const listed = async () => {
+            await asServer();
+            return one(await client.query<{ d: { documents: { number: string }[] } }>("select transfer_cover_data($1, $2) as d", [S1, s.stuPriA])).d.documents.map((x) => x.number);
+          };
+          await certificate(as, "Sports certificate, Arun T.C.", true);
+          await as(OFF);
+          expect(marks(await pkg()).transfer_certificate).toEqual([true, false]);
+          expect(await number()).toEqual([null]);
+          expect(await listed()).toEqual([]);
+          // Spaced, as somebody may type the initials.
+          await certificate(as, "Sports certificate, Arun T C", true);
+          expect(await number()).toEqual([null]);
+          const tc = await certificate(as, "Transfer certificate, Arun T.C.", true);
+          await as(OFF);
+          expect(marks(await pkg()).transfer_certificate).toEqual([true, true]);
+          expect(await number()).toEqual([tc.number]);
+          expect(await listed()).toEqual([tc.number]);
+        });
+      });
+
+      it("a certificate made from one of the school's own is a transfer certificate by that certificate's name, whatever its title says (#1970)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(0));
+          const format = async (name: string) => {
+            await client.query("reset role");
+            return insId(
+              "insert into document_layouts (school_id, kind, name, status, body, source, activated_at) values ($1, 'certificate', $2, 'active', $3::jsonb, 'blank', now()) returning id",
+              [S1, name, JSON.stringify({ type: "doc", content: [{ type: "paragraph" }] })],
+            );
+          };
+          const sports = await certificate(as, "Winner of the inter-school transfer relay", true);
+          await backdate(sports.id, `layout_id = '${await format("Sports certificate")}'`);
+          await as(OFF);
+          expect(marks(await pkg()).transfer_certificate).toEqual([true, false]);
+          const leaving = await certificate(as, "Arun's certificate", true);
+          await backdate(leaving.id, `layout_id = '${await format("School Leaving Certificate")}'`);
+          await as(OFF);
+          expect(marks(await pkg()).transfer_certificate).toEqual([true, true]);
+          expect((await pkg()).find((p) => p.part === "transfer_certificate")?.number).toBe(leaving.number);
+        });
+      });
+
       it("on Aarav's last day the office is reminded to release him in UDISE+ with his TC's number, marks it once, and a second press changes nothing; his teacher and his family cannot (check 6)", async () => {
         await inTx(async (as) => {
           await as(null);
