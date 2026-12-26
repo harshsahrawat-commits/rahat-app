@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-23 at d66a6936
+verified: 2026-12-26 at 4e70fee
 ---
 
 # How Rahat understands a school
@@ -1006,6 +1006,73 @@ after its onboarding week. Not built yet.
   (onboarding item 2, completed 29 September 2026), which keeps the Class X
   borderline pass wording as a test case instead of deciding it (#157). The
   older universal 33% demo example is superseded.
+
+### The progress card for the youngest Classes
+
+A school does not test a child in Nursery, LKG or UKG, so those Classes can
+keep a **progress card** in place of tests and marks (audit F-162; Harsh, 22
+December 2026: "Mrs Das (UKG-A) opens Aarav's progress card, marks a level in
+each area, writes a remark, and the parents read it at the end of term. She
+never sees a marks screen."). The database part is migration
+`20261224080000`; the screens follow it.
+
+- **Off until onboarding switches it on.** The card is a module, "Progress
+  card", which only the Rahat team switches on for a school
+  ([one Rahat, many loadouts](rahat-product-architecture.md)). While it is on
+  it covers every Class up to UKG on the usual list, or up to Class 1 or
+  Class 2 when the school chooses (the setting `progress_card_up_to`: 0, 1 or
+  2); a Class with no place on the usual list is never covered
+  (`progress_card_classes`).
+- **Six areas on three levels.** The areas are NCERT's for the foundational
+  stage: physical; socio-emotional and ethical; cognitive; language and
+  literacy; aesthetic and cultural; positive learning habits. Each takes
+  Beginner (Stream), Progressing (Mountain) or Proficient (Sky): CBSE's words
+  for NCERT's three levels, shown together. Each area may carry a remark.
+- **The Class teacher writes it, a term at a time.** A term's card belongs to
+  the Section the child sat in that term (`progress_card_children`: placed in
+  it on some day of the term, up to today). Whoever keeps that Section
+  (`progress_card_sections`: its Class teacher today while its school year
+  lasts) saves the card for a term that has begun (`write_progress_card`), an
+  area at a time if she likes, and changes it until she shares the term's
+  cards for her Section (`share_progress_cards`). Share sends only a finished
+  card, one with a level in all six areas (`progress_card_finished`; Harsh:
+  "marks a level in each area"); a remark is her choice in each area, and a
+  card not finished stays open for her. A child who moves on before Share (to
+  another Section in the term, into the next session on 1 April, or out of
+  the school) keeps that term's card with the old Section, whose Class
+  teacher still finishes and shares it; in a term split between two Sections
+  either Class teacher may, and the card names whoever saved it last. Once
+  shared a card is kept as it was, as a shared remark is.
+- **A save never wipes a colleague's.** The page sends the moment it read the
+  card (`p_seen`); if the card has been saved since, the save is refused
+  (`progress_card_stale`, raised as `check_violation`, because the server
+  in front of the database, PostgREST 14, runs a call refused with
+  `serialization_failure` again without end) and the page reads the card
+  again, so two Class teachers of a split term, or two tabs, never overwrite
+  each other unseen.
+- **Last year's cards stay open, as last year's report cards do.** Once the
+  school year is over, whoever was a Section's Class teacher on its last day,
+  while still at the school, or the admin, still finishes, reads and shares
+  that year's cards (`progress_card_last_year`: only the year just before
+  stays open, once it has ended by India's date and while it is not archived;
+  the year still running is never "last year", even when the admin has made
+  the next one current early). She gets none of last year's other records back, and someone
+  who has left the school gets nothing. This was the coordinator's choice of
+  23 December 2026, following #1649, not Harsh's own words; the coordinator
+  lists it for him.
+- **Who reads it.** The child's Class teacher reads her children's cards,
+  open or shared, and whoever keeps a Section the cards of its children for
+  each term, a child who has moved on included
+  (`progress_cards_of_my_sections`). Once shared, whoever sees the child's
+  published marks reads it: the principal, and the admin, who sees no card of
+  the present year before it is shared and writes none, as with marks (audit
+  F-028, F-073); last year's cards are the one exception. A confirmed parent
+  reads the shared cards, the latest term first, through
+  `parent_child_progress_cards`.
+- **No new test in a covered Class.** The database refuses a new test for a
+  teaching group in a covered Class (`progress_card_groups`); tests kept there
+  before the card was switched on, and their marks, stay as they are and stay
+  readable.
 
 ### Records are never lost when the structure changes
 

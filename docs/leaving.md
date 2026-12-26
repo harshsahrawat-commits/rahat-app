@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-23 at 07e9da8
+verified: 2026-12-26 at 4e70fee
 ---
 # When someone leaves the school
 
@@ -632,6 +632,10 @@ whose access has closed.
 | personal_memory | owner_user_id | account | erased | A member of staff's diary is erased seven days after her last day. A family's diary is hidden from the day after their last child's last day there (`memory_side_open()`, 20261202200000) and erased seven days after their 90 days (`family_leaver_due()`, `memory_remove_family_leaver()`), with its Supermemory copy. | 20261202210000 |
 | personal_memory | student_id | child | kept | A note about him in someone's diary stays theirs. |  |
 | personal_memory | staff_id | staff | kept | A note about her in a colleague's diary stays the colleague's. |  |
+| progress_cards | student_id | child | kept | His progress cards are kept; permanent once shared. |  |
+| progress_cards | writer_staff_id | staff | kept | A record of who did it, kept with their name. |  |
+| progress_cards | writer_user_id | staff | kept | A record of who did it, kept with their name. |  |
+| progress_cards | shared_by | staff | kept | A record of who did it, kept with their name. |  |
 | rahat_away_switches | user_id | staff | stops | Nothing runs for her after her last day: her scheduled tasks stop. | `rahat_records_upkeep()` |
 | rahat_cards | user_id | account | erased | A member of staff's waiting cards are cancelled the day after her last day and erased seven days later; a family's are cancelled the day after their last child's last day there and erased seven days after their 90 days (`rahat_records_upkeep()`). | 20261202210000 |
 | rahat_chats | user_id | account | erased | A member of staff's chats are erased seven days after her last day; a family's are hidden from the day after their last child's last day there (`memory_side_open()`) and erased, with their steps, seven days after their 90 days (`rahat_records_upkeep()`). | 20261202210000 |

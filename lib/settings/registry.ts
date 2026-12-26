@@ -47,6 +47,11 @@
  * and the people the office lists". It has no default on purpose: until the
  * school names who may collect, early collection is off and nobody is recorded
  * as collecting a child (docs/early-collection.md).
+ * The progress card's reach (migration 20261224080000, audit F-162): the
+ * highest Class, on the usual list, that keeps a progress card in place of
+ * tests while the Rahat team has the progress card module on for the school:
+ * 0 for UKG (the default, so Nursery to UKG), 1 for Class 1, 2 for Class 2.
+ * With the module off it changes nothing.
  *
  * Pure: no Supabase, no React, so the pages, the actions and the tests share it.
  */
@@ -78,6 +83,7 @@ export const SETTING_KEYS = [
   "leaver_access_days",
   "long_leave_plan_days",
   "early_collection",
+  "progress_card_up_to",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -128,6 +134,8 @@ export const LONG_LEAVE_PLAN_DAYS_RANGE = { min: 2, max: 90 } as const;
  */
 export const EARLY_COLLECTION = ["parents_only", "family_list", "office_list"] as const;
 export type EarlyCollection = (typeof EARLY_COLLECTION)[number];
+/** The highest Class on the usual list that keeps a progress card: UKG (0), Class 1 or Class 2 (audit F-162). */
+export const PROGRESS_CARD_UP_TO_RANGE = { min: 0, max: 2 } as const;
 
 /** Settings as the app uses them, defaults filled in. */
 export type SchoolSettings = {
@@ -159,6 +167,8 @@ export type SchoolSettings = {
   longLeavePlanDays: number;
   /** Null until the school names who may collect: early collection is off. */
   earlyCollection: EarlyCollection | null;
+  /** The highest Class on the usual list that keeps a progress card, while the module is on: 0 UKG, 1 Class 1, 2 Class 2. */
+  progressCardUpTo: number;
 };
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
@@ -177,6 +187,7 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   leaverAccessDays: 2,
   longLeavePlanDays: 15,
   earlyCollection: null,
+  progressCardUpTo: 0,
 };
 
 function isWholePercent(value: unknown): value is number {
@@ -219,12 +230,13 @@ function isWholeIn(range: { min: number; max: number }, value: unknown): value i
   return typeof value === "number" && Number.isInteger(value) && value >= range.min && value <= range.max;
 }
 
-/** The plain whole-number settings (the notice period, a long leave's plan), each with its range. */
+/** The plain whole-number settings (the notice period, a long leave's plan, the progress card's reach), each with its range. */
 const NOTICE_RANGES = {
   staff_notice_days: STAFF_NOTICE_DAYS_RANGE,
   family_notice_days: FAMILY_NOTICE_DAYS_RANGE,
   leaver_access_days: LEAVER_ACCESS_DAYS_RANGE,
   long_leave_plan_days: LONG_LEAVE_PLAN_DAYS_RANGE,
+  progress_card_up_to: PROGRESS_CARD_UP_TO_RANGE,
 } as const;
 type NoticeKey = keyof typeof NOTICE_RANGES;
 const isNoticeKey = (key: string): key is NoticeKey => Object.hasOwn(NOTICE_RANGES, key);
@@ -273,6 +285,7 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
     case "family_notice_days":
     case "leaver_access_days":
     case "long_leave_plan_days":
+    case "progress_card_up_to":
       return isWholeIn(NOTICE_RANGES[key], value);
     case "early_collection":
       return (EARLY_COLLECTION as readonly unknown[]).includes(value);
@@ -308,6 +321,7 @@ export function settingsFromRows(
     else if (key === "leaver_access_days") out.leaverAccessDays = value as number;
     else if (key === "long_leave_plan_days") out.longLeavePlanDays = value as number;
     else if (key === "early_collection") out.earlyCollection = value as EarlyCollection;
+    else if (key === "progress_card_up_to") out.progressCardUpTo = value as number;
   }
   return out;
 }
@@ -339,7 +353,7 @@ export function parseSettingInput(key: SettingKey, raw: string): SettingInput {
     return { ok: true, value: n };
   }
   if (isNoticeKey(key)) {
-    // An empty box is Rahat's default (30, 30, 2 or 15 days): the row is removed.
+    // An empty box is Rahat's default (30, 30, 2 or 15 days, or UKG): the row is removed.
     if (text === "") return { ok: true, value: null };
     if (!/^\d+$/.test(text)) return { ok: false, reason: "not_a_whole_number" };
     const n = Number(text);
