@@ -54,22 +54,34 @@ export type SectionCards = { covered: boolean; terms: CardTerm[]; children: Chil
 /** Ids one request names: a short enough address (#442, #456). */
 const IDS_PER_READ = 50;
 
-/** The Sections whose cards the person keeps (progress_card_sections()), this year's first, each by Class and name. */
+/**
+ * The Sections whose cards the person keeps (progress_card_sections()), in a
+ * Class that keeps a progress card (progress_card_classes()), this year's
+ * first, each by Class and name. Without the second list, Mrs Sharma, Class
+ * teacher of UKG-A and of 1-A at a school that keeps cards up to UKG, would be
+ * asked to pick between the two, and the admin among every one of last year's
+ * Sections, most of which keep marks. The admin's list can be long, so the
+ * Sections are read 50 at a time.
+ */
 export async function readKeptSections(actor: StaffActor, today: string): Promise<KeptSection[]> {
   const { supabase, schoolId } = actor;
   const ids = (readData(await supabase.rpc("progress_card_sections")) ?? []) as string[];
   if (ids.length === 0) return [];
-  const rows =
-    readData(
-      await supabase
+  const reads = [];
+  for (let i = 0; i < ids.length; i += IDS_PER_READ)
+    reads.push(
+      supabase
         .from("sections")
-        .select("id, name, class_levels(name, short_name, sort_order), academic_sessions(name, ends_on)")
+        .select("id, name, class_level_id, class_levels(name, short_name, sort_order), academic_sessions(name, ends_on)")
         .eq("school_id", schoolId)
-        .in("id", ids),
-    ) ?? [];
+        .in("id", ids.slice(i, i + IDS_PER_READ)),
+    );
+  const [classes, ...pages] = await Promise.all([supabase.rpc("progress_card_classes", { s: schoolId }), ...reads]);
+  const covered = new Set((readData(classes) ?? []) as string[]);
+  const rows = pages.flatMap((page) => readData(page) ?? []);
   return rows
     .flatMap((s) => {
-      if (!s.class_levels || !s.academic_sessions) return [];
+      if (!s.class_levels || !s.academic_sessions || !covered.has(s.class_level_id)) return [];
       const closed = s.academic_sessions.ends_on < today;
       return [
         {

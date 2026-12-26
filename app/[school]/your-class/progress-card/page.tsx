@@ -18,8 +18,10 @@
  * Sections listed are the ones the person keeps (progress_card_sections()),
  * her Sections today and, once the school year is over, last year's, whose
  * cards stay open for whoever was their Class teacher on the year's last day,
- * or the admin (#1649; the coordinator's choice, 23 December 2026). Anyone
- * who keeps none reaches only the words saying so, as on Your Class. Each
+ * or the admin (#1649; the coordinator's choice, 23 December 2026), each in a
+ * Class that keeps a progress card (progress_card_classes()). Anyone who
+ * keeps none reaches only the words saying so, as on Your Class, and a Class
+ * teacher whose Sections all keep marks is told that. Each
  * save sends the moment the card was read, so a save over a colleague's
  * newer one is refused and the card is opened again (progress_card_stale).
  *
@@ -65,6 +67,16 @@ export default async function ProgressCardPage({ params, searchParams }: { param
   const today = todayInIndia();
   const [sections, mine] = await Promise.all([readKeptSections(actor, today), readMyClassSections(actor)]);
   const shown = (s: (typeof sections)[number]) => (s.closedYear ? COPY.lastYearSection(s.label, s.closedYear) : s.label);
+
+  // A Class teacher today whose Sections all keep marks is told so, not that she is no Class teacher.
+  if (sections.length === 0 && mine.length > 0) {
+    return (
+      <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
+        <h1 className={H1}>{COPY.heading}</h1>
+        <p className={`mt-4 text-text text-[18px] leading-[1.55] ${PROSE}`}>{COPY.noneCovered(mine.map((m) => m.label))}</p>
+      </section>
+    );
+  }
 
   if (sections.length === 0) {
     return (

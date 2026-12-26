@@ -22,6 +22,11 @@ export const PROGRESS_CARD_COPY = {
   panelHint: "Each child's level in six areas of growth this term, with your remarks. The families read it once you share it.",
   open: "Progress card",
   notCovered: (label: string) => `${label} keeps marks, not a progress card. The progress card is for the youngest Classes, once the school has it.`,
+  /** For a Class teacher whose Sections all keep marks: "1-A keeps marks…", "1-A and 2-B keep marks…". */
+  noneCovered: (labels: readonly string[]) =>
+    labels.length === 1
+      ? `${labels[0]} keeps marks, not a progress card. The progress card is for the youngest Classes, once the school has it.`
+      : `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]} keep marks, not a progress card. The progress card is for the youngest Classes, once the school has it.`,
   noTerms: "There are no terms in this session yet, so there's no card to fill. The admin adds the terms in School set-up.",
   noChildren: "No children have been in this class this term.",
   term: "Term",

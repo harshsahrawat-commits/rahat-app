@@ -233,11 +233,12 @@ export default async function YourClassPage({
       ) : null}
 
       {cardSetting?.covered ? (
+        // Always names the Section: the progress card page also lists last year's Sections, so one Section here can be one of two there.
         <section aria-label={PROGRESS_CARD_COPY.panel} className="mt-12">
           <h2 className={H2}>{PROGRESS_CARD_COPY.panel}</h2>
           <p className={`mt-1 text-muted text-[15px] ${PROSE}`}>{PROGRESS_CARD_COPY.panelHint}</p>
           <a
-            href={`/${school}/your-class/progress-card${sections.length > 1 ? `?section=${chosen.id}` : ""}`}
+            href={`/${school}/your-class/progress-card?section=${chosen.id}`}
             className="mt-4 inline-flex items-center justify-center bg-bg text-text border border-edge hover:border-muted font-medium rounded-md transition-colors duration-150 min-h-[44px] px-5 py-2.5 text-[18px] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
           >
             {PROGRESS_CARD_COPY.open}

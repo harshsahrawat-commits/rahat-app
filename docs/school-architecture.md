@@ -1075,7 +1075,9 @@ never sees a marks screen."). The database part is migration
   readable.
 - **The screens.** Your Class shows a Progress card panel for a Section in a
   covered Class, leading to Your Class › Progress card
-  ([page](../app/[school]/your-class/progress-card/page.tsx)): the term's
+  ([page](../app/[school]/your-class/progress-card/page.tsx)), which lists
+  only the Sections the person keeps in a covered Class (a Class teacher of
+  UKG-A and 1-A, where cards stop at UKG, sees UKG-A alone): the term's
   children with how far each card has got, the open child's card with a Level
   and an optional Remark for each area, and Share for the term's finished
   cards. The children listed are the term's (`progress_card_children`), so a
